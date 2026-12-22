@@ -50,23 +50,27 @@ public final class GolfCards {
         int width = c.width();
         // Sonic 2 title-card homage: a blue band from the left, a gold band from the right.
         // The bands sit under the score chips, clear of the golfer at screen centre.
+        int top = 38 + Math.min(10, GolfOverlay.chipDrop(c));
         var blue = c.offset(Math.round((in - 1) * width), 0);
-        blue.rect(0, 38, width, 28, 0x1F49B8, 0.95f);
-        blue.rect(0, 38, width, 2, 0x6F9BFF);
-        blue.rect(0, 64, width, 2, 0x0D2466);
+        blue.rect(0, top, width, 28, 0x1F49B8, 0.95f);
+        blue.rect(0, top, width, 2, 0x6F9BFF);
+        blue.rect(0, top + 26, width, 2, 0x0D2466);
         String zoneTitle = m.text("card.hole.title");
-        int titleScale = GolfText.covers(zoneTitle) ? 2 : 1;
-        blue.centeredShadowed(zoneTitle, 38 + Math.max(2, (28 - blue.textHeight(zoneTitle, titleScale)) / 2), titleScale, GolfText.CREAM);
+        int titleScale = blue.scale(zoneTitle, 2, width - 16);
+        blue.centeredShadowed(zoneTitle, top + Math.max(2, (28 - blue.textHeight(zoneTitle, titleScale)) / 2), titleScale, GolfText.CREAM);
         var gold = c.offset(Math.round((1 - second) * width), 0);
         String line = subtitle;
         int lineH = gold.textHeight(line, 1);
-        int bandH = Math.max(15, lineH + 6);
+        int bandH = Math.max(15 + gold.accents(), lineH + 6);
         int bandWidth = Math.min(width - 12, gold.textWidth(line, 1) + 28), left = (width - bandWidth) / 2;
-        gold.rect(left, 68, bandWidth, bandH, GolfText.GOLD, 0.97f);
-        gold.rect(left, 68, 4, bandH, 0xAC2638);
-        gold.rect(left + bandWidth - 4, 68, 4, bandH, 0xAC2638);
+        // Shaped text has a dark outline, so there the band is dark and the lettering gold.
+        boolean shaped = GolfText.needsShaping(line);
+        gold.rect(left, top + 30, bandWidth, bandH, shaped ? GolfOverlay.NIGHT : GolfText.GOLD, 0.97f);
+        gold.rect(left, top + 30, 4, bandH, 0xAC2638);
+        gold.rect(left + bandWidth - 4, top + 30, 4, bandH, 0xAC2638);
         String fitted = gold.fit(line, bandWidth - 20, 1);
-        gold.text(fitted, left + (bandWidth - gold.textWidth(fitted, 1)) / 2, 68 + Math.max(2, (bandH - lineH) / 2), 1, GolfOverlay.NIGHT);
+        gold.text(fitted, left + (bandWidth - gold.textWidth(fitted, 1)) / 2, top + 30 + Math.max(2, (bandH - lineH) / 2), 1,
+                shaped ? GolfText.GOLD : GolfOverlay.NIGHT);
     }
 
     // ---- handoff card -------------------------------------------------------------------
@@ -100,9 +104,7 @@ public final class GolfCards {
         String fittedHole = card.fit(holeText, cardWidth / 2 - 12, 1);
         card.text(fittedHole, left + cardWidth - 8 - card.textWidth(fittedHole, 1),
                 cardTop + Math.max(2, (headerH - c.textHeight(fittedHole, 1)) / 2), 1, GolfOverlay.WHITE);
-        int scale = GolfText.covers(title)
-                ? (GolfText.width(title, 3) <= cardWidth - 16 ? 3 : GolfText.width(title, 2) <= cardWidth - 16 ? 2 : 1)
-                : 1;
+        int scale = c.scale(title, 3, cardWidth - 16);
         String fittedTitle = card.fit(title, cardWidth - 16, scale);
         int titleY = cardTop + headerH + (scale == 3 ? 7 : 10);
         card.centeredShadowed(fittedTitle, titleY, scale, GolfText.GOLD);
@@ -113,7 +115,7 @@ public final class GolfCards {
         promptLine(card, h, m, f.clock(), lineY + 8, cardWidth - 16);
     }
 
-    /** Keycap highlight when the full prompt is ASCII; shaped single-run text for non-ASCII / RTL scripts. */
+    /** Draws the key on a keycap, except in joined and right-to-left scripts, whose sentence stays whole. */
     private static void promptLine(GolfCanvas card, Handoff h, ModMessages m, long clock, int y, int maxWidth) {
         String full = h.prompt(m);
         if (!h.viewerOwns() || h.requested() || h.button().isEmpty()) {
@@ -122,16 +124,16 @@ public final class GolfCards {
             return;
         }
         String key = h.button();
-        int idx = GolfText.covers(full) ? full.indexOf(key) : -1;
+        int idx = GolfText.needsShaping(full) ? -1 : full.indexOf(key);
         if (idx >= 0) {
             String before = full.substring(0, idx);
             String after = full.substring(idx + key.length());
-            int keyWidth = GolfText.width(key, 1) + 8;
-            int total = GolfText.width(before, 1) + 6 + keyWidth + GolfText.width(after, 1);
+            int keyWidth = card.textWidth(key, 1) + 8;
+            int total = card.textWidth(before, 1) + 6 + keyWidth + card.textWidth(after, 1);
             if (total <= maxWidth) {
                 int x = (card.width() - total) / 2;
                 card.text(before, x, y, 1, GolfText.CREAM);
-                x += GolfText.width(before, 1) + 6;
+                x += card.textWidth(before, 1) + 6;
                 float glow = 0.75f + 0.25f * GolfMotion.pulse(clock, 30);
                 card.rect(x, y - 3, keyWidth, 13, GolfText.CREAM, glow);
                 card.rect(x, y + 9, keyWidth, 1, 0x8A7A4F);
@@ -159,14 +161,14 @@ public final class GolfCards {
         int lifetime = kind == GolfFeedback.Toast.TEE_OFF ? GolfFeedback.TEE_OFF_TICKS : GolfFeedback.TOAST_TICKS;
         float fade = 1 - GolfMotion.progress(age - (lifetime - 16), 16);
         var view = c.offset(f.shake(), 0).fade(fade);
+        int drop = GolfOverlay.chipDrop(c);
         switch (kind) {
             case TEE_OFF -> {
                 // Waits for the handoff card to leave, then rises into its place.
                 if (age < GolfFeedback.CARD_OUT) break;
                 int rise = Math.round((1 - GolfMotion.easeOut(GolfMotion.progress(age - GolfFeedback.CARD_OUT, 12))) * 10);
                 String teeOff = m.text("toast.tee_off");
-                int scale = GolfText.covers(teeOff) && GolfText.width(teeOff, 3) <= c.width() - 16 ? 3
-                        : GolfText.covers(teeOff) ? 2 : 1;
+                int scale = view.scale(teeOff, 3, c.width() - 16);
                 view.centeredShadowed(view.fit(teeOff, c.width() - 16, scale), 134 + rise, scale, GolfText.GOLD);
             }
             case PENALTY_DAMAGE, PENALTY_LOST, PENALTY_TIME, PENALTY -> {
@@ -178,31 +180,27 @@ public final class GolfCards {
                     case PENALTY_TIME -> m.text("toast.penalty.time");
                     default -> m.text("toast.penalty.generic");
                 };
-                int headScale = GolfText.covers(headline) ? 2 : 1;
+                int headScale = view.scale(headline, 2, c.width() - 32);
                 int headH = view.textHeight(headline, headScale);
                 int whyH = view.textHeight(why, 1);
                 int h = Math.max(38, 6 + headH + 5 + whyH + 6);
                 int w = Math.min(c.width() - 20, Math.max(220, view.textWidth(why, 1) + 20));
-                int left = (c.width() - w) / 2, top = GolfMotion.lerp(18, 36, in);
+                int left = (c.width() - w) / 2, top = GolfMotion.lerp(18, 36, in) + drop;
                 view.panel(left, top, w, h, 0x7A1420, 0.95f, GolfOverlay.RED);
                 view.centeredShadowed(view.fit(headline, w - 12, headScale), top + 6, headScale, GolfOverlay.WHITE);
                 view.centered(view.fit(why, w - 12, 1), top + 6 + headH + 5, 1, 0xFFD0D0);
             }
             case FINISH, GOLFER_DONE -> {
                 String title = m.text(kind == GolfFeedback.Toast.FINISH ? "toast.finish.hole_complete" : "toast.finish.in_the_hole");
-                if (GolfText.covers(title)) {
-                    int scale = GolfText.width(title, 2) <= c.width() - 16 ? 2 : 1;
-                    int x = (c.width() - GolfText.width(title, scale)) / 2;
-                    for (int i = 0; i < title.length(); i++) {
-                        // Letters drop in one after another and bounce on a common baseline.
-                        float t = GolfMotion.bounce(GolfMotion.progress(age - i * 2, 20));
-                        int y = GolfMotion.lerp(-14, 42, t);
-                        view.shadowed(String.valueOf(title.charAt(i)), x + i * 6 * scale, y, scale, GolfText.GOLD);
-                    }
+                if (!GolfText.needsShaping(title)) {
+                    // Letters drop in one after another and bounce on a common baseline.
+                    int scale = view.scale(title, 2, c.width() - 16);
+                    view.spelled(title, (c.width() - view.textWidth(title, scale)) / 2, scale, GolfText.GOLD,
+                            i -> GolfMotion.lerp(-14, 42 + drop, GolfMotion.bounce(GolfMotion.progress(age - i * 2, 20))));
                 } else {
-                    // Keep non-ASCII / joined / RTL scripts intact as a single shaped string.
+                    // Joined and right-to-left scripts stay whole.
                     float t = GolfMotion.bounce(GolfMotion.progress(age, 20));
-                    int y = GolfMotion.lerp(-14, 42, t);
+                    int y = GolfMotion.lerp(-14, 42 + drop, t);
                     view.centeredShadowed(view.fit(title, c.width() - 16, 1), y, 1, GolfText.GOLD);
                 }
                 int owner = Math.clamp(f.toastOwner(), 0, Math.max(0, players.size() - 1));
@@ -215,7 +213,7 @@ public final class GolfCards {
                         who = m.text("toast.finish.solo_summary", Map.of("name", name, "strokes", f.toastValue()));
                     }
                 }
-                if (age > 24 && !who.isEmpty()) view.centeredShadowed(view.fit(who, c.width() - 16, 1), 62, 1, GolfText.CREAM);
+                if (age > 24 && !who.isEmpty()) view.centeredShadowed(view.fit(who, c.width() - 16, 1), 62 + drop, 1, GolfText.CREAM);
             }
             case REFUND -> {
                 String text = f.toastValue() < 0
@@ -224,7 +222,7 @@ public final class GolfCards {
                 int textH = view.textHeight(text, 1);
                 int h = Math.max(13, textH + 6);
                 int w = Math.min(c.width() - 16, view.textWidth(text, 1) + 14), left = (c.width() - w) / 2;
-                int top = GolfMotion.lerp(24, 34, GolfMotion.easeOut(GolfMotion.progress(age, 12)));
+                int top = GolfMotion.lerp(24, 34, GolfMotion.easeOut(GolfMotion.progress(age, 12))) + drop;
                 view.panel(left, top, w, h, GolfOverlay.NIGHT, 0.9f, GolfText.CYAN);
                 String fitted = view.fit(text, w - 10, 1);
                 view.text(fitted, left + (w - view.textWidth(fitted, 1)) / 2, top + Math.max(2, (h - textH) / 2), 1, GolfText.CYAN);

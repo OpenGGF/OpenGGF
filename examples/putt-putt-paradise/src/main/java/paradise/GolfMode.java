@@ -28,7 +28,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
     }
     private final ModMessages messages;
     private String measuredLang = "";
-    private int unicodeLineHeight = 7;
+    private GolfCanvas.Lettering lettering = GolfCanvas.Lettering.compact();
     private GolfMatch match;
     private ShotMeter meter = new ShotMeter();
     private RewindAllowance allowance = new RewindAllowance(RewindAllowance.Rules.defaults());
@@ -68,10 +68,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         String tag = messages.languageTag();
         if (tag.equals(measuredLang)) return;
         measuredLang = tag;
-        unicodeLineHeight = GolfMessages.measureUnicodeHeight(
-                messages.text("hud.mode.local"),
-                messages.text("hint.aim"),
-                messages.text("pause.title"));
+        lettering = GolfMessages.lettering(messages);
     }
 
     public void configure(GolfMenu.Selection choice) {
@@ -705,7 +702,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             com.openggf.level.LevelManager levelManager) {
         if (graphics == null) return;
         refreshTextMetrics();
-        var canvas = new GolfCanvas(graphics, Math.clamp(viewport, 320, 800), 224, unicodeLineHeight);
+        var canvas = new GolfCanvas(graphics, Math.clamp(viewport, 320, 800), 224, lettering);
         var scores = scores(); var m = meter.snapshot();
         var view = overlayView(scores);
         boolean local = online == null || online.state().host();
@@ -753,17 +750,17 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (online != null && online.state().host() && !online.state().ready() && !online.inviteCode().isEmpty()) {
             // Keep every invite digit visible even on the native viewport; the ordinary
             // one-line HUD hint intentionally truncates long messages.
-            String header = messages.text("online.lan.header", Map.of("port", online.port()));
+            String header = messages.text("online.lan.header", Map.of("port", Integer.toString(online.port())));
             String invite = messages.text("online.lan.invite", Map.of("code", online.inviteCode().toUpperCase(java.util.Locale.ROOT)));
             String joinHint = messages.text("online.lan.join_hint");
             String warn = messages.text("online.lan.warning");
             int linePitch = Math.max(12, canvas.textHeight(header, 1) + 2);
-            int boxH = 10 + linePitch * 4;
-            canvas.panel(8, 48, viewport - 16, boxH, 0x101C38, 0.96f, paradise.ui.GolfText.GOLD);
-            canvas.text(canvas.fit(header, viewport - 32, 1), 16, 54, 1, paradise.ui.GolfText.GOLD);
-            canvas.text(canvas.fit(invite, viewport - 32, 1), 16, 54 + linePitch, 1, paradise.ui.GolfText.CREAM);
-            canvas.text(canvas.fit(joinHint, viewport - 32, 1), 16, 54 + linePitch * 2, 1, paradise.ui.GolfText.CREAM);
-            canvas.text(canvas.fit(warn, viewport - 32, 1), 16, 54 + linePitch * 3, 1, paradise.ui.GolfText.CREAM);
+            int boxTop = 48 + GolfOverlay.chipDrop(canvas), boxH = 10 + linePitch * 4;
+            canvas.panel(8, boxTop, viewport - 16, boxH, 0x101C38, 0.96f, paradise.ui.GolfText.GOLD);
+            canvas.text(canvas.fit(header, viewport - 32, 1), 16, boxTop + 6, 1, paradise.ui.GolfText.GOLD);
+            canvas.text(canvas.fit(invite, viewport - 32, 1), 16, boxTop + 6 + linePitch, 1, paradise.ui.GolfText.CREAM);
+            canvas.text(canvas.fit(joinHint, viewport - 32, 1), 16, boxTop + 6 + linePitch * 2, 1, paradise.ui.GolfText.CREAM);
+            canvas.text(canvas.fit(warn, viewport - 32, 1), 16, boxTop + 6 + linePitch * 3, 1, paradise.ui.GolfText.CREAM);
         }
     }
     private boolean viewerOwnsTurn(int owner) { return online == null || owner == online.state().localOwner(); }
@@ -870,8 +867,8 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             String hint = messages.text(m.elevationDegrees() == 0 ? "hud.guide.putt" : "hud.guide.chip");
             float shown = feedback.hudShown();
             var slid = canvas.offset(0, Math.round((1 - shown) * 56));
-            int h = Math.max(12, slid.textHeight(hint, 1) + 5);
-            int yPos = Math.min(165, 224 - 6 - Math.max(38, 22 + unicodeLineHeight * 2) - h - 3);
+            int h = Math.max(12, slid.textHeight(hint, 1) + 5) + slid.accents();
+            int yPos = Math.min(165, 224 - 6 - (lettering.capitals() ? 38 : 22 + lettering.shapedLine() * 2) - h - 3);
             int w = Math.min(viewport - 12, slid.textWidth(hint, 1) + 8);
             slid.panel(6, yPos, w, h, GolfOverlay.NIGHT, 0.88f, GolfText.CYAN);
             slid.text(slid.fit(hint, w - 8, 1), 10, yPos + Math.max(2, (h - slid.textHeight(hint, 1)) / 2), 1, GolfText.CREAM);

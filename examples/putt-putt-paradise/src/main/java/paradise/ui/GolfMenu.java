@@ -91,7 +91,7 @@ public final class GolfMenu implements TitleScreenProvider {
     private boolean gamepadHint;
     private String dirLabel = "", confirmLabel = "", backLabel = "";
     private String measuredLang = "";
-    private int unicodeLineHeight = 7;
+    private GolfCanvas.Lettering lettering = GolfCanvas.Lettering.compact();
     private Selection selected;
     private TitleScreenAction exitAction = TitleScreenAction.OTHER;
 
@@ -163,23 +163,28 @@ public final class GolfMenu implements TitleScreenProvider {
         String tag = messages.languageTag();
         if (tag.equals(measuredLang)) return;
         measuredLang = tag;
-        unicodeLineHeight = GolfMessages.measureUnicodeHeight(
-                messages.text("title.subtitle"),
-                messages.text("mode.local"),
-                messages.text("setup.rewinds_hole"),
-                messages.text("menu.controls.keyboard"));
+        lettering = GolfMessages.lettering(messages);
     }
+
+    /** One where lines keep room for accents above seven-pixel capitals, otherwise zero. */
+    private int accented() { return lettering.letters() == GolfCanvas.Letters.NAME ? 1 : 0; }
 
     private record PanelLayout(int panelTop, int panelHeight, int listTop, int rowPitch, int rowHeight, int visibleRows, int footerTop, int footerHeight) { }
 
     private PanelLayout panelLayout() {
         refreshMetrics();
-        if (unicodeLineHeight <= 7) {
+        if (lettering.letters() == GolfCanvas.Letters.COMPACT) {
             return setup
                     ? new PanelLayout(107, 101, 122, 9, 9, fields().size(), 212, 10)
                     : new PanelLayout(107, 101, 126, 17, 13, 4, 212, 10);
         }
-        int lineH = unicodeLineHeight;
+        if (lettering.capitals()) {
+            if (!setup) return new PanelLayout(107, 100, 126, 17, 13, 4, 209, 13);
+            // The panel grows upwards until every option shows.
+            int listTop = 194 - 12 * fields().size();
+            return new PanelLayout(listTop - 18, 225 - listTop, listTop, 12, 12, fields().size(), 209, 13);
+        }
+        int lineH = lettering.shapedLine();
         int footerH = lineH + 2;
         int footerTop = 224 - footerH;
         int headerH = lineH + 4;
@@ -398,7 +403,7 @@ public final class GolfMenu implements TitleScreenProvider {
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
         if (titleArt != null) titleArt.draw(graphics, width, animationTick);
         else backdrop(width); // Geometry-only preview and input fixtures need no ROM.
-        var c = new GolfCanvas(graphics, width, 224, unicodeLineHeight, unicodeLineHeight > 7);
+        var c = new GolfCanvas(graphics, width, 224, lettering);
         var layout = panelLayout();
         // The banner drops in and settles; the menu panel rises after it.
         float banner = GolfMotion.easeOutBack(GolfMotion.progress(animationTick, 22));
@@ -410,7 +415,7 @@ public final class GolfMenu implements TitleScreenProvider {
         top.rect(bannerLeft, 2, bannerW, 22, 0xAC2638);
         top.rect(bannerLeft, 2, bannerW, 2, 0xE0505E);
         top.frame(bannerLeft, 2, bannerW, 22, GolfText.GOLD);
-        if (GolfText.covers(bannerText)) {
+        if (c.scale(bannerText, 2, width - 32) == 2) {
             top.centered(bannerText, 8, 2, 0x641B36);
             top.centered(bannerText, 7, 2, GolfText.GOLD);
         } else {
@@ -422,9 +427,9 @@ public final class GolfMenu implements TitleScreenProvider {
         var subtitle = c.fade(GolfMotion.progress(animationTick - 10, 14));
         String subText = messages.text("title.subtitle");
         int subW = Math.min(width - 12, Math.max(112, c.textWidth(subText, 1) + 12));
-        int subH = Math.max(10, c.textHeight(subText, 1) + 3);
+        int subH = Math.max(10, c.textHeight(subText, 1) + 3) + c.accents();
         subtitle.rect((width - subW) / 2, 24, subW, subH, 0x15254F);
-        subtitle.centered(subText, 24 + Math.max(1, (subH - c.textHeight(subText, 1)) / 2), 1, GolfText.CREAM);
+        subtitle.centered(subText, 24 + Math.max(1, (subH + c.accents() - c.textHeight(subText, 1)) / 2), 1, GolfText.CREAM);
         int panelWidth = Math.min(width - 24, 376), left = (width - panelWidth) / 2;
         var panel = c.offset(0, GolfMotion.lerp(130, 0, GolfMotion.easeOut(GolfMotion.progress(animationTick - 6, 24))));
         panel.rect(left + 2, layout.panelTop() + 2, panelWidth, layout.panelHeight(), 0x06112B, 0.8f);
@@ -481,14 +486,14 @@ public final class GolfMenu implements TitleScreenProvider {
         int nudge = Math.round(GolfMotion.pulse(animationTick, 30));
         for (int i = 0; i < 4; i++) {
             String label = c.fit(modeLabel(Mode.values()[i]), panelWidth - 36, 1);
-            int textOffset = unicodeLineHeight <= 7 ? 3 : Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2);
+            int textOffset = Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2);
             int y = layout.listTop() + i * layout.rowPitch() + textOffset;
             boolean on = i == selectedMode;
             c.text((on ? ">" : " "), left + 12 + (on ? nudge : 0), layout.listTop() + i * layout.rowPitch() + Math.max(1, (layout.rowHeight() - 7) / 2), 1, GolfText.GOLD);
             c.text(label, left + 24, y, 1, on ? GolfText.GOLD : GolfText.CREAM);
         }
         String tagline = c.fit(messages.text("menu.modes.tagline"), panelWidth - 24, 1);
-        int tagY = unicodeLineHeight <= 7 ? 197 : layout.panelTop() + layout.panelHeight() - c.textHeight(tagline, 1) - 3;
+        int tagY = lettering.capitals() ? 197 - accented() : layout.panelTop() + layout.panelHeight() - c.textHeight(tagline, 1) - 3;
         c.text(tagline, left + 12, tagY, 1, 0x90B9E7);
     }
 
@@ -541,8 +546,8 @@ public final class GolfMenu implements TitleScreenProvider {
             int valueW = c.textWidth(value, 1);
             int labelRoom = Math.max(40, panelWidth - 28 - valueW - (value.isEmpty() ? 0 : 12));
             label = c.fit(label, labelRoom, 1);
-            int labelY = unicodeLineHeight <= 7 ? rowTop + 2 : rowTop + Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2);
-            int valueY = unicodeLineHeight <= 7 ? rowTop + 2 : rowTop + Math.max(0, (layout.rowHeight() - c.textHeight(value, 1)) / 2);
+            int labelY = rowTop + (lettering.capitals() ? 2 + accented() : Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2));
+            int valueY = rowTop + (lettering.capitals() ? 2 + accented() : Math.max(0, (layout.rowHeight() - c.textHeight(value, 1)) / 2));
             c.text(label, left + 12, labelY, 1, on ? GolfText.GOLD : GolfText.CREAM);
             int valueColour = field == Field.PLAYER_ONE || field == Field.PLAYER_TWO
                     ? GolfOverlay.characterColour(field == Field.PLAYER_ONE ? playerOne.name() : playerTwo.name()) : GolfText.CREAM;
@@ -558,7 +563,7 @@ public final class GolfMenu implements TitleScreenProvider {
                 : mode == Mode.JOIN || mode == Mode.HOST ? messages.text("setup.help.online")
                 : messages.text("setup.help.options");
         String fittedHelp = c.fit(help, panelWidth - 28, 1);
-        int helpY = unicodeLineHeight <= 7 ? 198 : layout.panelTop() + layout.panelHeight() - c.textHeight(fittedHelp, 1) - 3;
+        int helpY = lettering.capitals() ? 198 - accented() : layout.panelTop() + layout.panelHeight() - c.textHeight(fittedHelp, 1) - 3;
         c.text(fittedHelp, left + 12, helpY, 1, errorKey.isEmpty() ? 0x90B9E7 : GolfText.GOLD);
     }
 }

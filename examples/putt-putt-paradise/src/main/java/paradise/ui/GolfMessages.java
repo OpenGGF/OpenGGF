@@ -6,6 +6,9 @@ import java.util.Map;
 
 /** Shared localization helpers and script-height probing for Putt Putt Paradise. */
 public final class GolfMessages {
+    /** The fewest rows a line of shaped text takes. */
+    static final int SHAPED_LINE = 16;
+
     private GolfMessages() { }
 
     /** Stateless fallback for unit tests that construct UI classes without a ModContext. */
@@ -17,11 +20,20 @@ public final class GolfMessages {
         };
     }
 
-    /**
-     * Measures the pixel height of host-shaped Unicode text on a {@link PixelCanvas} once per
-     * language change, using only {@code @ModApi} methods.
-     */
-    public static int measureUnicodeHeight(String... samples) {
+    /** The letters {@code messages}' language is drawn in, and the rows its shaped lines take. Measured once per language. */
+    public static GolfCanvas.Lettering lettering(ModMessages messages) {
+        String title = messages.text("pause.title");
+        if (GolfText.needsShaping(title)) {
+            return new GolfCanvas.Lettering(GolfCanvas.Letters.SHAPED,
+                    shapedHeight(title, messages.text("mode.local"), messages.text("setup.rewinds_hole"),
+                            messages.text("menu.controls.keyboard"), messages.text("hint.aim")));
+        }
+        return "en".equals(java.util.Locale.forLanguageTag(messages.languageTag()).getLanguage())
+                ? GolfCanvas.Lettering.compact() : new GolfCanvas.Lettering(GolfCanvas.Letters.NAME, SHAPED_LINE);
+    }
+
+    /** Rows the host's shaped text needs for {@code samples}. */
+    private static int shapedHeight(String... samples) {
         int[] maxY = {0};
         PixelCanvas probe = new PixelCanvas() {
             @Override public int width() { return 1024; }
@@ -30,13 +42,8 @@ public final class GolfMessages {
                 if ((argb >>> 24) != 0 && y + h > maxY[0]) maxY[0] = y + h;
             }
         };
-        boolean anyUnicode = false;
-        for (String sample : samples) {
-            if (sample == null || sample.isEmpty() || GolfText.covers(sample)) continue;
-            anyUnicode = true;
-            probe.text(sample, 0, 0, 0xFFFFFFFF);
-        }
-        return anyUnicode ? Math.max(10, maxY[0]) : 7;
+        for (String sample : samples) probe.text(sample, 0, 0, 0xFFFFFFFF);
+        return Math.max(SHAPED_LINE, maxY[0]);
     }
 
     /** Maps known GolfRoom status/reason tokens to translated player-facing strings. */

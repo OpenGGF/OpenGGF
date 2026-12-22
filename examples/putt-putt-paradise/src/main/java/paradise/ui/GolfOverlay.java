@@ -98,17 +98,9 @@ public final class GolfOverlay {
         draw(canvas, view, motion, GolfMessages.fallback());
     }
 
-    public static void draw(GolfCanvas canvas, View view, Motion motion, ModMessages messages) {
+    public static void draw(GolfCanvas c, View view, Motion motion, ModMessages messages) {
         Objects.requireNonNull(view, "view"); Objects.requireNonNull(motion, "motion");
         ModMessages m = messages == null ? GolfMessages.fallback() : messages;
-        boolean forceUnicode = !GolfText.covers(m.text("hud.hole", Map.of("hole", view.actIndex() + 1)))
-                || !GolfText.covers(modeLabel(view.mode(), m))
-                || !GolfText.covers(GolfHud.stageLabel(view.stage(), m))
-                || !GolfText.covers(view.message())
-                || !GolfText.covers(m.text("results.col.golfer"))
-                || !GolfText.covers(m.text("results.col.strokes"))
-                || !GolfText.covers(m.text("results.col.total"));
-        GolfCanvas c = forceUnicode ? canvas.uniformUnicode(true) : canvas;
         topBar(c, view, motion, m);
         if (view.results()) { scorecard(c, view, motion, m); return; }
         if (view.paused()) return; // GolfOverlay.pause draws the menu over a dimmed course.
@@ -128,13 +120,21 @@ public final class GolfOverlay {
         };
     }
 
+    /** Rows of a score chip whose two lines are each {@code line} rows high. */
+    private static int chipHeight(int line) { return line <= 7 ? 25 : Math.max(25, 4 + line + 1 + line + 5); }
+
+    /** How much lower the score chips reach than in English; whatever stands below them moves by as much. */
+    public static int chipDrop(GolfCanvas c) {
+        return c.lettering().capitals() ? 0 : chipHeight(c.lettering().shapedLine()) - chipHeight(7);
+    }
+
     private static void topBar(GolfCanvas c, View view, Motion motion, ModMessages m) {
         String hole = m.text("hud.hole", Map.of("hole", view.actIndex() + 1));
         String mode = modeLabel(view.mode(), m);
         int holeH = c.textHeight(hole, 1);
         int modeH = c.textHeight(mode, 1);
         int lineH = Math.max(holeH, modeH);
-        int chipH = lineH <= 7 ? 25 : Math.max(25, 4 + lineH + 1 + lineH + 5);
+        int chipH = chipHeight(lineH);
         int row2Y = lineH <= 7 ? 16 : 6 + lineH + 1;
         int left = 6, maxLeftChip = Math.max(96, c.width() / 2 - 20);
         int chipWidth = Math.min(maxLeftChip, Math.max(c.textWidth(hole, 1), c.textWidth(mode, 1)) + 16);
@@ -328,12 +328,17 @@ public final class GolfOverlay {
         int stageWidth = c.textWidth(stage, 1) + 10;
         int lockedWidth = shot && view.showShotControls() ? c.textWidth(lockedText, 1) + 10 : 0;
         int hintRoom = Math.max(24, c.width() - 12 - stageWidth - lockedWidth - 14);
-        String fitted = c.textWidth(wide, 1) <= hintRoom ? wide : c.fit(compact, hintRoom, 1);
-        int textH = Math.max(c.textHeight(stage, 1), Math.max(c.textHeight(fitted, 1), lockedWidth > 0 ? c.textHeight(lockedText, 1) : 7));
+        // A hint too long for the room beside the shot takes a line of its own below it.
+        boolean below = c.textWidth(wide, 1) > hintRoom && c.textWidth(compact, 1) > hintRoom;
+        String fitted = below ? c.fit(c.textWidth(wide, 1) <= c.width() - 22 ? wide : compact, c.width() - 22, 1)
+                : c.textWidth(wide, 1) <= hintRoom ? wide : compact;
+        int textH = Math.max(c.textHeight(stage, 1), Math.max(below ? 7 : c.textHeight(fitted, 1), lockedWidth > 0 ? c.textHeight(lockedText, 1) : 7));
         int pillH = textH <= 7 ? 16 : textH + 6;
-        int width = Math.min(c.width() - 12, stageWidth + lockedWidth + c.textWidth(fitted, 1) + 14);
-        int x = 6, y = 224 - 6 - pillH;
-        c.panel(x, y, width, pillH, NIGHT, 0.88f, stageColour(view.stage()));
+        int hintH = below ? (c.textHeight(fitted, 1) <= 7 ? 13 : c.textHeight(fitted, 1) + 3) : 0;
+        int width = Math.min(c.width() - 12, below ? Math.max(stageWidth + lockedWidth, c.textWidth(fitted, 1) + 10)
+                : stageWidth + lockedWidth + c.textWidth(fitted, 1) + 14);
+        int x = 6, y = 224 - 6 - pillH - hintH;
+        c.panel(x, y, width, pillH + hintH, NIGHT, 0.88f, stageColour(view.stage()));
         int colour = stageColour(view.stage());
         boolean blink = view.stage().equals("REWIND") && !GolfMotion.blink(motion.clock(), 20);
         int stageY = y + (pillH - c.textHeight(stage, 1)) / 2;
@@ -346,7 +351,8 @@ public final class GolfOverlay {
             c.text(lockedText, cursor + 2, y + (pillH - c.textHeight(lockedText, 1)) / 2, 1, full ? WHITE : GolfText.CREAM);
             cursor += lockedWidth;
         }
-        c.text(fitted, cursor + 2, y + (pillH - c.textHeight(fitted, 1)) / 2, 1, GolfText.CREAM);
+        if (below) c.text(fitted, x + 5, y + pillH, 1, GolfText.CREAM);
+        else c.text(fitted, cursor + 2, y + (pillH - c.textHeight(fitted, 1)) / 2, 1, GolfText.CREAM);
     }
 
     // ---- results ------------------------------------------------------------------------
@@ -361,16 +367,16 @@ public final class GolfOverlay {
         String penHead = m.text("results.col.pen");
         String totalHead = m.text("results.col.total");
         int headerH = c.textHeight(golferHead, 1);
-        int titleScale = GolfText.covers(title) && GolfText.width(title, 2) <= panelWidth - 16 ? 2 : 1;
-        int titleBarH = Math.max(20, c.textHeight(title, titleScale) + 4);
+        int titleScale = c.scale(title, 2, panelWidth - 16);
+        int titleRise = (titleScale - 1) * c.accents();
+        int titleBarH = Math.max(20, c.textHeight(title, titleScale) + 4) + titleRise;
         int rowPitch = headerH <= 7 ? 18 : Math.min(22, headerH + 2);
         int headerY = 40 + titleBarH + 3;
         int rowsStart = headerY + Math.max(12, headerH + 2);
         int rowsEnd = rowsStart + view.players().size() * rowPitch;
         int footerH = headerH <= 7 ? 34 : Math.max(34, headerH * 2 + 8);
         int height = rowsEnd + footerH - 40;
-        int topBarH = headerH <= 7 ? 25 : Math.max(25, 4 + headerH + 1 + headerH + 5);
-        int minTop = Math.min(58, Math.max(32, 4 + topBarH + 2));
+        int minTop = Math.min(58, Math.max(32, 4 + chipHeight(headerH) + 2));
         int baseTop = Math.max(minTop, Math.min(58, (224 - height) / 2));
         if (baseTop + height > 222) baseTop = Math.max(32, 222 - height);
         int top = GolfMotion.lerp(-height - 10, baseTop, drop);
@@ -380,7 +386,7 @@ public final class GolfOverlay {
         card.frame(left, 40, panelWidth, height, GolfText.GOLD);
         card.rect(left, 40, panelWidth, titleBarH, 0xAC2638, 0.95f);
         card.centeredShadowed(card.fit(title, panelWidth - 16, titleScale),
-                40 + Math.max(1, (titleBarH - card.textHeight(title, titleScale)) / 2), titleScale, GolfText.GOLD);
+                40 + Math.max(1, (titleBarH + titleRise - card.textHeight(title, titleScale)) / 2), titleScale, GolfText.GOLD);
         int winner = winner(view.players());
         int totalColW = Math.max(40, Math.min(68, card.textWidth(totalHead, 1) + 4));
         int penColW = Math.max(34, Math.min(56, card.textWidth(penHead, 1) + 4));
@@ -415,9 +421,11 @@ public final class GolfOverlay {
             card.text(sText, strokesCenter - card.textWidth(sText, 1) / 2, numY, 1, GolfText.CREAM);
             card.text(pText, penCenter - card.textWidth(pText, 1) / 2, numY, 1, golfer.penalties() > 0 ? 0xFFA0A0 : GolfText.CREAM);
             String total = golfer.dnf() ? m.text("hud.status.dnf") : Integer.toString(counted);
-            int totalScale = GolfText.covers(total) ? 2 : 1;
+            int totalScale = c.scale(total, 2, totalColW + 12);
             int totY = rowY + Math.max(-1, (rowPitch - 4 - card.textHeight(total, totalScale)) / 2);
-            card.shadowed(total, totalCenter - card.textWidth(total, totalScale) / 2, totY, totalScale, golfer.dnf() ? RED : GolfText.GOLD);
+            int totalW = card.textWidth(total, totalScale);
+            card.shadowed(total, Math.min(totalCenter - totalW / 2, left + panelWidth - 6 - totalW), totY, totalScale,
+                    golfer.dnf() ? RED : GolfText.GOLD);
         }
         String verdict = !motion.tallyDone() ? "" : view.players().size() == 1
                 ? (view.players().getFirst().dnf() ? m.text("results.verdict.conceded")
@@ -453,14 +461,14 @@ public final class GolfOverlay {
         for (String item : items) itemH = Math.max(itemH, c.textHeight(item, 1));
         int detailH = c.textHeight(detail, 1);
         int rowPitch = Math.max(14, itemH + 3);
-        int titleH = GolfText.covers(title) ? 14 : Math.max(14, c.textHeight(title, 1));
+        int titleH = Math.max(14, c.textHeight(title, 1));
         int panelH = itemH <= 7 && detailH <= 7 ? 112 : 12 + titleH + 8 + items.size() * rowPitch + 8 + detailH + 8;
         int panelTop = Math.max(24, (224 - panelH) / 2);
         int panelWidth = Math.min(c.width() - 24, 240), left = (c.width() - panelWidth) / 2;
         var panel = c.offset(0, GolfMotion.lerp(-24, 0, t)).fade(t);
         panel.panel(left, panelTop, panelWidth, panelH, NIGHT, 0.95f, GolfText.GOLD);
         panel.frame(left, panelTop, panelWidth, panelH, GolfText.GOLD);
-        int titleScale = GolfText.covers(title) ? 2 : 1;
+        int titleScale = panel.scale(title, 2, panelWidth - 16);
         panel.centeredShadowed(panel.fit(title, panelWidth - 16, titleScale), panelTop + 8, titleScale, GolfText.GOLD);
         int firstRow = itemH <= 7 ? panelTop + 31 : panelTop + 12 + titleH + 8;
         for (int i = 0; i < items.size(); i++) {

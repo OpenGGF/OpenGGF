@@ -1716,9 +1716,9 @@ under the matching area heading; see the
   screen where long ones left five, and four instead of two in Arabic, Urdu and Bengali.
   The hub's help lines no longer run into its buttons in Arabic, Urdu, Hindi, Bengali and
   Thai: they take turns on one line. In Boss Rush, Sitar Hero, Flappy Tails, Robotnik
-  Tower Defence, Eggman's Sky, Starpost Valley and Slay the Robotnik, panels, buttons and
-  lists make room for longer words and taller scripts where text overlapped or was cut
-  off. Time Attack's menus, rooms and race display do the same: rows are as tall as the
+  Tower Defence, Eggman's Sky, Starpost Valley, Putt Putt Paradise and Slay the Robotnik,
+  panels, buttons and lists make room for longer words and taller scripts where text
+  overlapped or was cut off. Time Attack's menus, rooms and race display do the same: rows are as tall as the
   script needs, lists scroll when they no longer fit, and badges leave room for accents.
   Its pages are now drawn in every language by a test that fails when text overlaps or
   leaves the screen. Super Sonic Bros., Starfall Frontier, Act Practice and Hello Scene

@@ -736,7 +736,7 @@
   "@online.lan.header": {
     "description": "Header of the LAN invite panel shown while waiting for a guest.",
     "placeholders": {
-      "port": { "type": "int" }
+      "port": { "type": "String" }
     }
   },
   "online.lan.invite": "INVITE {code}",
@@ -822,7 +822,7 @@
   "@online.status.not_ready": {
     "description": "Online notice when a shot arrived before readiness confirmation."
   },
-  "online.status.host_closed": "HOST CLOSED THE CONNECTION - CHECK MATCHING VERSIONS",
+  "online.status.host_closed": "HOST CLOSED CONNECTION - CHECK MATCHING VERSIONS",
   "@online.status.host_closed": {
     "description": "Online notice when the host closed the connection during handshake."
   },
