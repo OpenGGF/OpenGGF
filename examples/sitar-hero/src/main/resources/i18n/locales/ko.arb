@@ -97,7 +97,7 @@
   "story.backstage": "무대 뒤",
   "story.stage_business": "{speaker} / 무대 동작",
   "story.footer_status": "Robotnik의 월드 투어 / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / 클릭: 다음 / ESC / B: 건너뛰기 / R: 다시 보기",
+  "story.footer_keys": "ENTER/A/클릭: 다음 / ESC/B: 건너뛰기 / 월드 보드 R: 다시 보기",
   "loading.soundcheck": "사운드체크",
   "loading.next_up": "다음 곡",
   "loading.tap_calibration": "탭 보정",
@@ -192,7 +192,7 @@
   "online.no_connection": "연결 없음",
   "online.lobby_host_hint": "ENTER: 상대가 연결되면 곡과 연주자를 선택하세요",
   "online.lobby_guest_hint": "ENTER: 연주자를 고르고 호스트가 제안한 곡을 수락하세요",
-  "online.lobby_status": "양쪽 모두 일치하는 ROM과 같은 모드 빌드가 필요합니다",
+  "online.lobby_status": "양쪽 모두 일치하는 ROM과 같은 Mod 빌드가 필요합니다",
   "online.lobby_keys": "ENTER / A: 준비 / ESC / B: 연결 끊기",
   "online.item.host_coop": "협동 호스트",
   "online.item.host_duel": "점수 대결 호스트",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2133,8 +2133,8 @@
   },
   "@online.lobby_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4ee252627dd4a9272e1d974048d06f1ebaaf585936e3938f708ca42a05d2555",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

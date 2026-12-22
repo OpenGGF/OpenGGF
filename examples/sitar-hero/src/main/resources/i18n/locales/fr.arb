@@ -97,7 +97,7 @@
   "story.backstage": "COULISSES",
   "story.stage_business": "{speaker} / JEU DE SCÈNE",
   "story.footer_status": "Tournée de Robotnik / {performer} au {role}",
-  "story.footer_keys": "ENTRÉE / A / CLIC : SUIVANT / ÉCHAP / B : PASSER / R : REVOIR",
+  "story.footer_keys": "ENTRÉE / A / CLIC : SUIVANT / ÉCHAP / B : PASSER / R SUR LA CARTE : REVOIR",
   "loading.soundcheck": "BALANCE",
   "loading.next_up": "À SUIVRE",
   "loading.tap_calibration": "Calibration au rythme",

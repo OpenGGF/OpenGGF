@@ -81,7 +81,7 @@
   "keyboard.script.tibetan": "티베트 문자",
   "keyboard.script.ethiopic": "에티오피아 문자",
   "title.prompt": "START 입력 또는 Enter 누르기",
-  "title.tagline": "OPENGGF 예제 모드",
+  "title.tagline": "OPENGGF 예제 MOD",
   "menu.title": "메인 메뉴",
   "menu.header.stats": "에메랄드 {emeralds}   평균 {wpm} WPM",
   "menu.item.story": "스토리",
@@ -896,8 +896,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a109f66be96bf1c723fa1060b17118cf59ab517fb75b6b0b10b76189298e4e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

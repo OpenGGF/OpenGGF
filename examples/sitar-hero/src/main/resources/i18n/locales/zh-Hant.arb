@@ -97,7 +97,7 @@
   "story.backstage": "後台",
   "story.stage_business": "{speaker} / 舞台動作",
   "story.footer_status": "Robotnik 的世界巡演 / {performer} 演奏{role}",
-  "story.footer_keys": "ENTER / A / 點擊：繼續 / ESC / B：略過 / R：重播",
+  "story.footer_keys": "ENTER / A / 點擊：繼續 / ESC / B：略過 / 世界地圖按R：重播",
   "loading.soundcheck": "試音",
   "loading.next_up": "即將上演",
   "loading.tap_calibration": "節拍校準",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

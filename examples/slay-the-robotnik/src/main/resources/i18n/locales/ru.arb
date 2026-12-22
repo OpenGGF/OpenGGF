@@ -137,7 +137,7 @@
   "combat.banner.enemy_turn": "ХОД ВРАГА",
   "combat.banner.victory": "ПОБЕДА",
   "combat.banner.defeated": "ПОРАЖЕНИЕ",
-  "combat.end_turn": "ГОТОВО",
+  "combat.end_turn": "КОНЕЦ",
   "combat.choose_target_hint": "ВЫБЕРИТЕ ЦЕЛЬ  (B — ОТМЕНА)",
   "combat.potion.use": "ПРИМЕНИТЬ",
   "combat.potion.discard": "ВЫБРОСИТЬ",

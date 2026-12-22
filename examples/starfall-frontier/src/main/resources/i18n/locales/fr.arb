@@ -44,7 +44,7 @@
   "craft.hint": "Flèches / Molette : Recettes   + = Prêt",
   "inventory.title": "Sac d'explorateur",
   "inventory.slot": "Case {slot}  Q / R / Pad C : Case",
-  "inventory.use_food": "H : Vivre ou pierre de cœur",
+  "inventory.use_food": "H : Vivres, pierre de cœur",
   "inventory.assign": "Entrée / A : Placer en barre",
   "journal.title": "Journal de Starfall",
   "journal.victory": "Angel Island brille à nouveau",

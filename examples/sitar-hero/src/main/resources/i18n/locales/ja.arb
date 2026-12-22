@@ -97,7 +97,7 @@
   "story.backstage": "舞台裏",
   "story.stage_business": "{speaker} / ステージ演出",
   "story.footer_status": "Robotnik のワールドツアー / {performer}（{role}）",
-  "story.footer_keys": "ENTER / A / クリック: 次へ / ESC / B: スキップ / R: 再視聴",
+  "story.footer_keys": "ENTER/A/クリック: 次へ / ESC/B: スキップ / ワールドでR: 再生",
   "loading.soundcheck": "サウンドチェック",
   "loading.next_up": "次の演奏",
   "loading.tap_calibration": "タップ調整",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

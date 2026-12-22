@@ -6,19 +6,19 @@
     "en"
   ],
   "mod.name": "MICA와 TALON",
-  "mod.description": "오리지널 캐릭터 MICA와 TALON 모드 예제입니다.",
+  "mod.description": "오리지널 캐릭터 MICA와 TALON Mod 예제입니다.",
   "patch.gilded_settings": "MICA 길디드 설정",
   "screen.title": "MICA 설정",
   "mutator.gilded.title": "길디드 폼 설정",
   "mutator.gilded.description": "다음 전체 로드 시 MICA의 강화 폼 규칙을 덮어씁니다.",
   "mutator.gilded.s1.label": "Sonic 1 길디드",
-  "mutator.gilded.s1.help": "모드 정의 폼; 도너 ROM 불필요.",
+  "mutator.gilded.s1.help": "Mod 정의 폼; 도너 ROM 불필요.",
   "mutator.gilded.s2.label": "Sonic 2 길디드",
   "mutator.gilded.s2.help": "원작 에메랄드 7개 조건.",
   "mutator.gilded.s3k.label": "Sonic 3K 길디드",
   "mutator.gilded.s3k.help": "원작 카오스/슈퍼 에메랄드 조건.",
   "mutator.gilded.emeralds.label": "S1 필요 에메랄드",
-  "mutator.gilded.emeralds.help": "모드에서 정의한 S1 규칙만 변경합니다.",
+  "mutator.gilded.emeralds.help": "Mod에서 정의한 S1 규칙만 변경합니다.",
   "mutator.gilded.rings.label": "필요 링 수",
   "mutator.gilded.rings.help": "변신에 필요한 최소 링 수.",
   "mutator.gilded.music.label": "S1 폼 음악",
@@ -34,8 +34,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2f205c73473fd6c8daec88c3015f7bf4a9e32ad72d5be013498e722a6f39feeb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -76,8 +76,8 @@
   },
   "@mutator.gilded.s1.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -118,8 +118,8 @@
   },
   "@mutator.gilded.emeralds.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e92563ff92f499b4aa7a58fa69e0796b6dfcfb3fa379c49472c11223ca209f9b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

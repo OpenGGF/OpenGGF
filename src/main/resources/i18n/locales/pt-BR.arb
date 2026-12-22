@@ -31951,7 +31951,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.reason.needs_trust": "Contém código: ative o mod e depois confirme «{action}»",
+  "menu.mods.reason.needs_trust": "Contém código: ative o mod e depois confirme “{action}”",
   "@menu.mods.reason.needs_trust": {
     "x-openggf": {
       "sourceHash": "00eeb405e6d8b71a60a504017c10f595ffe7a2fd21a53f010ce694041000e64b",

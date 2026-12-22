@@ -97,7 +97,7 @@
   "story.backstage": "ZA KULISAMI",
   "story.stage_business": "{speaker} / RUCH SCENICZNY",
   "story.footer_status": "Trasa Robotnika / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / KLIK: DALEJ / ESC / B: POMIŃ / R: POWTÓRZ",
+  "story.footer_keys": "ENTER / A / KLIK: DALEJ / ESC / B: POMIŃ / R NA MAPIE: POWTÓRZ",
   "loading.soundcheck": "PRÓBA DŹWIĘKU",
   "loading.next_up": "NASTĘPNY UTWÓR",
   "loading.tap_calibration": "Kalibracja rytmu",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

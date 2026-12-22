@@ -1718,12 +1718,15 @@ under the matching area heading; see the
   Thai: they take turns on one line. In Boss Rush, Sitar Hero, Flappy Tails, Robotnik
   Tower Defence, Eggman's Sky, Starpost Valley and Slay the Robotnik, panels, buttons and
   lists make room for longer words and taller scripts where text overlapped or was cut
-  off. Super Sonic Bros., Starfall Frontier, Act Practice and Hello Scene have shorter
-  wording where a line did not fit. Boss Rush's custom route no longer shows boxes reading
-  FSI and PDI around names in Arabic and Urdu. Replacing an existing Stageplay scene with
-  Save As asks for confirmation again instead of failing. The translation checks now catch
-  counts that hide their number, wrong message arguments and mods without any language
-  files.
+  off. Time Attack's menus, rooms and race display do the same: rows are as tall as the
+  script needs, lists scroll when they no longer fit, and badges leave room for accents.
+  Its pages are now drawn in every language by a test that fails when text overlaps or
+  leaves the screen. Super Sonic Bros., Starfall Frontier, Act Practice and Hello Scene
+  have shorter wording where a line did not fit. Boss Rush's custom route no longer shows
+  boxes reading FSI and PDI around names in Arabic and Urdu. Replacing an existing
+  Stageplay scene with Save As asks for confirmation again instead of failing. The
+  translation checks now catch counts that hide their number, wrong message arguments and
+  mods without any language files.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,

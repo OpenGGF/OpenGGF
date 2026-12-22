@@ -97,7 +97,7 @@
   "story.backstage": "BASTIDORES",
   "story.stage_business": "{speaker} / AÇÃO NO PALCO",
   "story.footer_status": "Turnê mundial do Robotnik / {performer} no {role}",
-  "story.footer_keys": "ENTER / A / CLIQUE: PRÓXIMO / ESC / B: PULAR / R: REVER",
+  "story.footer_keys": "ENTER / A / CLIQUE: PRÓXIMO / ESC / B: PULAR / R NO MAPA: REVER",
   "loading.soundcheck": "PASSAGEM DE SOM",
   "loading.next_up": "A SEGUIR",
   "loading.tap_calibration": "Calibração de ritmo",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

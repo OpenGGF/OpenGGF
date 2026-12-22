@@ -13439,7 +13439,7 @@
       "reviewed": false
     }
   },
-  "import.help": "Letakkan satu berkas atau folder di mana saja pada layar impor, atau pilih \"Telusuri berkas\". Kolom jalur mendukung pengetikan normal, papan ketik pengontrol, dan Atas untuk menelusuri jalur.\n\nProyek yang dapat diedit: .ogfproject, atau folder/ZIP proyek asli\nLevel: folder level, level.json, atau ZIP berisi satu level\nMod dan mutator: JAR mod, atau ZIP berisi satu JAR\n\nPeriksa nama, jenis, dan tindakan sebelum konfirmasi. Proyek dan level terbuka di editor. Mod dipasang dalam keadaan nonaktif; gunakan \"Mod\" di layar judul untuk memeriksa, mengaktifkan, memercayai kode jika diperlukan, dan menerapkan. Pemeriksaan tidak menjalankan kode pembuat. Membatalkan mempertahankan proyek dan pilihan mod saat ini.",
+  "import.help": "Letakkan satu berkas atau folder di mana saja pada layar impor, atau pilih \"Telusuri berkas\". Kolom jalur mendukung pengetikan normal, papan ketik pengontrol, dan Atas untuk menelusuri jalur.\n\nProyek yang dapat diedit: .ogfproject, atau folder/ZIP proyek native\nLevel: folder level, level.json, atau ZIP berisi satu level\nMod dan mutator: JAR mod, atau ZIP berisi satu JAR\n\nPeriksa nama, jenis, dan tindakan sebelum konfirmasi. Proyek dan level terbuka di editor. Mod dipasang dalam keadaan nonaktif; gunakan \"Mod\" di layar judul untuk memeriksa, mengaktifkan, memercayai kode jika diperlukan, dan menerapkan. Pemeriksaan tidak menjalankan kode pembuat. Membatalkan mempertahankan proyek dan pilihan mod saat ini.",
   "@import.help": {
     "x-openggf": {
       "sourceHash": "987e22b436075a648546eac7537c6087ea74464ac67f3b101a8f0f6739519374",
@@ -24455,11 +24455,11 @@
       "reviewed": false
     }
   },
-  "editor.project.export_native": "Ekspor proyek asli",
+  "editor.project.export_native": "Ekspor proyek native",
   "@editor.project.export_native": {
     "x-openggf": {
       "sourceHash": "d831c5dc705fc135617946d4a0529507bdb636cfa70b574113cb03b32e8c2e39",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

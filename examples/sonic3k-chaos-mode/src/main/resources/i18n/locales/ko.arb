@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Sonic3K 카오스 모드",
-  "mod.description": "네이티브 Sonic 3 & Knuckles 위에서 동작하는 105종 카오스 효과 모드 카탈로그. 캡처된 일정, 타이틀/일시정지 효과 선택 및 선택형 미니게임 포함.",
+  "mod.description": "네이티브 Sonic 3 & Knuckles 위에서 동작하는 105종 카오스 효과 Mod 카탈로그. 캡처된 일정, 타이틀/일시정지 효과 선택 및 선택형 미니게임 포함.",
   "support.start_label": "카오스 시작 / 네이티브 데이터 선택",
   "support.location_label": "S3K 존 {zone} 액트 {act}",
   "category.all": "전체",
@@ -60,7 +60,7 @@
   "menu.help.title.play_normally": "일반 Sonic 3 & Knuckles입니다. 나중에 일시정지 메뉴에서 카오스를 켤 수 있습니다.",
   "menu.help.configure": "등장할 효과, 주기, 동시 활성 수, 지속 시간을 선택합니다.",
   "menu.help.title.reset": "30초 간격, 기본 지속 시간, 동시 2개, 기본 효과 목록으로 되돌립니다.",
-  "menu.help.title.return_hub": "이 모드를 나가 OpenGGF 허브로 돌아갑니다.",
+  "menu.help.title.return_hub": "이 Mod를 나가 OpenGGF 허브로 돌아갑니다.",
   "menu.help.pause.resume": "플레이로 돌아갑니다. 변경 사항은 재개 시 적용됩니다.",
   "menu.help.pause.disable": "새 효과를 멈추고 현재 활성 효과를 모두 해제합니다.",
   "menu.help.pause.enable": "{seconds, plural, other {효과 추첨을 다시 시작합니다: #초마다 새 변수 등장.}}",
@@ -641,8 +641,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8ce44c2dbd9066bafc60f3f58e7ad627ee865adea4fedda917d40f6d225adb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1019,8 +1019,8 @@
   },
   "@menu.help.title.return_hub": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e508a7571568313f164ba897ddf0d53b7c4e3c447a3d17d6ed6a809eed3358e4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -14055,11 +14055,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.ui.dependencies_must_stay_before_their_dependents": "의존성은 해당 의존성을 필요로 하는 모드보다 앞에 있어야 합니다.",
+  "menu.mods.ui.dependencies_must_stay_before_their_dependents": "의존성은 해당 의존성을 필요로 하는 Mod보다 앞에 있어야 합니다.",
   "@menu.mods.ui.dependencies_must_stay_before_their_dependents": {
     "x-openggf": {
       "sourceHash": "dd53b6ea67cbc0367e3f3379d261dbc3262ac8a0d0f4ff4f83b7b59272f63d9f",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14279,11 +14279,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.ui.disabled_dependent_cascade": "의존 모드 연쇄를 비활성화했습니다",
+  "menu.mods.ui.disabled_dependent_cascade": "이 Mod에 의존하는 Mod도 함께 비활성화했습니다",
   "@menu.mods.ui.disabled_dependent_cascade": {
     "x-openggf": {
       "sourceHash": "de8a6cbb0dc8283ffdef11181e8bddcfc3fd2dee9e2a81666b7ffdd3ccb9857b",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

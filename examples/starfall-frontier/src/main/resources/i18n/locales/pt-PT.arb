@@ -43,7 +43,7 @@
   "craft.missing": "Faltam recursos ou estação",
   "craft.hint": "Setas / Roda: Receitas   + = Pronto a fabricar",
   "inventory.title": "Mochila de explorador",
-  "inventory.slot": "Esp. {slot}  Q/R/Pad C: Mudar",
+  "inventory.slot": "Espaço {slot}: Q/R/Pad C",
   "inventory.use_food": "H: Usar comida ou pedra-coração",
   "inventory.assign": "Enter / A: Atribuir à barra",
   "journal.title": "Diário de Starfall",

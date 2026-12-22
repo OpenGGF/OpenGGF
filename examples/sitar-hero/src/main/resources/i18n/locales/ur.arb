@@ -97,7 +97,7 @@
   "story.backstage": "پسِ پردہ",
   "story.stage_business": "{speaker} / اسٹیج حرکت",
   "story.footer_status": "Robotnik کا ورلڈ ٹور / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / کلک: آگے / ESC / B: چھوڑیں / R: دوبارہ",
+  "story.footer_keys": "ENTER/A/کلک: آگے / ESC/B: چھوڑیں / بورڈ پر R: دوبارہ",
   "loading.soundcheck": "ساؤنڈ چیک",
   "loading.next_up": "اگلی پیشکش",
   "loading.tap_calibration": "تال کیلیبریشن",

@@ -97,7 +97,7 @@
   "story.backstage": "BELAKANG PANGGUNG",
   "story.stage_business": "{speaker} / AKSI PANGGUNG",
   "story.footer_status": "Tur dunia Robotnik / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / KLIK: LANJUT / ESC / B: LEWATI / R: ULANG",
+  "story.footer_keys": "ENTER / A / KLIK: LANJUT / ESC / B: LEWATI / R DI PETA: ULANG",
   "loading.soundcheck": "CEK SUARA",
   "loading.next_up": "BERIKUTNYA",
   "loading.tap_calibration": "Kalibrasi ketukan",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

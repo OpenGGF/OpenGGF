@@ -97,7 +97,7 @@
   "story.backstage": "মঞ্চের পেছনে",
   "story.stage_business": "{speaker} / মঞ্চ আচরণ",
   "story.footer_status": "Robotnik-এর ওয়ার্ল্ড ট্যুর / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / ক্লিক: পরের / ESC / B: এড়ান / R: আবার দেখুন",
+  "story.footer_keys": "ENTER/A/ক্লিক: পরের / ESC/B: এড়ান / বোর্ডে R: আবার",
   "loading.soundcheck": "সাউন্ডচেক",
   "loading.next_up": "পরবর্তী গান",
   "loading.tap_calibration": "তাল সমন্বয়",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

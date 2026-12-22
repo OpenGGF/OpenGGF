@@ -97,7 +97,7 @@
   "story.backstage": "หลังเวที",
   "story.stage_business": "{speaker} / ท่าทางบนเวที",
   "story.footer_status": "เวิลด์ทัวร์ของ Robotnik / {performer} เล่น{role}",
-  "story.footer_keys": "ENTER / A / คลิก: ถัดไป / ESC / B: ข้าม / R: ดูซ้ำ",
+  "story.footer_keys": "ENTER / A / คลิก: ถัดไป / ESC / B: ข้าม / R บนแผนที่: ดูซ้ำ",
   "loading.soundcheck": "ซาวด์เช็ก",
   "loading.next_up": "เพลงถัดไป",
   "loading.tap_calibration": "ปรับเทียบการเคาะ",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

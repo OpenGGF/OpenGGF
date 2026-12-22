@@ -4605,7 +4605,7 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Pieno di decollo",
+  "station.service.fill_launch": "Fai il pieno",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",

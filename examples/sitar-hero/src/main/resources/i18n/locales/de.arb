@@ -97,7 +97,7 @@
   "story.backstage": "HINTER DER BÜHNE",
   "story.stage_business": "{speaker} / BÜHNENAKTION",
   "story.footer_status": "Robotniks Welttournee / {performer} an {role}",
-  "story.footer_keys": "ENTER: WEITER / ESC: ÜBERSPRINGEN / R: NEU",
+  "story.footer_keys": "ENTER: WEITER / ESC: ÜBERSPRINGEN / R AUF DER KARTE: ERNEUT",
   "loading.soundcheck": "SOUNDCHECK",
   "loading.next_up": "ALS NÄCHSTES",
   "loading.tap_calibration": "Takt-Kalibrierung",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

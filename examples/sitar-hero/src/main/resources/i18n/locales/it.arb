@@ -97,7 +97,7 @@
   "story.backstage": "DIETRO LE QUINTE",
   "story.stage_business": "{speaker} / AZIONE SCENICA",
   "story.footer_status": "Tour mondiale di Robotnik / {performer} con {role}",
-  "story.footer_keys": "INVIO / A / CLIC: AVANTI / ESC / B: SALTA / R: RIVEDI",
+  "story.footer_keys": "INVIO / A / CLIC: AVANTI / ESC / B: SALTA / R SULLA MAPPA: RIVEDI",
   "loading.soundcheck": "SOUNDCHECK",
   "loading.next_up": "IN ARRIVO",
   "loading.tap_calibration": "Calibrazione battuta",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

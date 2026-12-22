@@ -97,7 +97,7 @@
   "story.backstage": "मंच के पीछे",
   "story.stage_business": "{speaker} / मंच गतिविधि",
   "story.footer_status": "Robotnik का वर्ल्ड टूर / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / क्लिक: आगे / ESC / B: छोड़ें / R: फिर देखें",
+  "story.footer_keys": "ENTER/A/क्लिक: आगे / ESC/B: छोड़ें / बोर्ड पर R: फिर देखें",
   "loading.soundcheck": "साउंडचेक",
   "loading.next_up": "अगला गीत",
   "loading.tap_calibration": "ताल मिलान",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

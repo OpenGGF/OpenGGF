@@ -97,7 +97,7 @@
   "story.backstage": "ЗА КУЛИСАМИ",
   "story.stage_business": "{speaker} / ДЕЙСТВИЕ",
   "story.footer_status": "Турне Robotnik / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / КЛИК: ДАЛЕЕ / ESC / B: ПРОПУСТИТЬ / R: ПОВТОР",
+  "story.footer_keys": "ENTER / A / КЛИК: ДАЛЕЕ / ESC / B: ПРОПУСТИТЬ / R НА КАРТЕ: ПОВТОР",
   "loading.soundcheck": "САУНДЧЕК",
   "loading.next_up": "ДАЛЕЕ",
   "loading.tap_calibration": "Калибровка ритма",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

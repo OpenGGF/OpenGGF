@@ -97,7 +97,7 @@
   "story.backstage": "ENTRE BAMBALINAS",
   "story.stage_business": "{speaker} / ACCIÓN ESCÉNICA",
   "story.footer_status": "Gira mundial de Robotnik / {performer} con {role}",
-  "story.footer_keys": "ENTER / A / CLIC: SIGUIENTE / ESC / B: SALTAR / R: REPETIR",
+  "story.footer_keys": "ENTER / A / CLIC: SIGUIENTE / ESC / B: SALTAR / R EN EL MAPA: REPETIR",
   "loading.soundcheck": "PRUEBA DE SONIDO",
   "loading.next_up": "A CONTINUACIÓN",
   "loading.tap_calibration": "Calibración de pulso",
@@ -1468,8 +1468,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
