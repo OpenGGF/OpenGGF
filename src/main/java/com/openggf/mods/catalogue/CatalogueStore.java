@@ -201,7 +201,13 @@ final class CatalogueStore {
         Copy old = expected(before, release.id(), expected);
         if (old != null && !newer(release, old.release)) throw new IOException("Expected a newer compatible release");
         String digest = CatalogueFiles.sha256(receipt.signed());
-        Copy keep = old != null && !receipt.index().revokedSha256().contains(old.release.sha256()) ? old : null;
+        var withdrawn = receipt.index().revokedSha256();
+        Copy keep = old;
+        if (keep != null && withdrawn.contains(keep.release.sha256())) {
+            // An emergency replacement can skip over a withdrawn version.
+            keep = before.find(release.id(), before.previous);
+            if (keep != null && withdrawn.contains(keep.release.sha256())) keep = null;
+        }
         var after = before.replace(release.id(), new Copy(release, digest), keep);
         Path proof = state.resolve(digest + ".receipt");
         Path target = state.resolve(release.fileName());
@@ -218,7 +224,7 @@ final class CatalogueStore {
                 created.add(proof);
             } else proof(digest, receipt.index());
             commit(release.id(), before, after);
-        } catch (IOException | IllegalArgumentException failure) {
+        } catch (IOException | IllegalArgumentException | SecurityException failure) {
             discard(created, before);
             throw failure;
         }
@@ -243,12 +249,16 @@ final class CatalogueStore {
     private void commit(String disableId, Library before, Library after) throws IOException {
         byte[] bytes = JSON.writeValueAsBytes(after);
         if (bytes.length > ModCatalogue.MAX_BYTES) throw new IOException("Installed catalogue too large");
-        if (disableId != null) disable(disableId);
-        CatalogueFiles.atomicWrite(index, bytes);
+        // Stage the whole index before touching the player's settings. The new bytes
+        // must never become visible with enablement or trust inherited from the old ID.
+        try (var staged = CatalogueFiles.stage(index, bytes)) {
+            if (disableId == null) staged.publish();
+            else publishDisabled(disableId, staged);
+        }
         discard(before.files(state), after);
     }
 
-    private void disable(String id) throws IOException {
+    private void publishDisabled(String id, CatalogueFiles.Staged staged) throws IOException {
         // A vanished manual mod can leave behind enabled/trusted preferences for this ID.
         // The caller reloads the manager immediately after a successful change.
         var saved = preferences.load();
@@ -256,8 +266,22 @@ final class CatalogueStore {
         var previous = saved.state();
         var scrubbed = new ModState(previous.formatVersion(), previous.entries().stream()
                 .map(entry -> entry.id().equals(id) ? new ModState.Entry(id, false, entry.order()) : entry).toList());
-        if (!scrubbed.equals(previous) && preferences.save(scrubbed) instanceof ModStateSaveResult.Failed failure)
-            throw new IOException(failure.message());
+        if (scrubbed.equals(previous)) {
+            staged.publish();
+            return;
+        }
+        if (preferences.save(scrubbed) instanceof ModStateSaveResult.Failed failure) throw new IOException(failure.message());
+        try {
+            staged.publish();
+        } catch (IOException | SecurityException failure) {
+            // Do not overwrite an independent edit made while the index was being committed.
+            var current = preferences.load();
+            if (current.message().isPresent() || !current.state().equals(scrubbed))
+                failure.addSuppressed(new IOException("Mod preferences changed during recovery"));
+            else if (preferences.save(previous) instanceof ModStateSaveResult.Failed restore)
+                failure.addSuppressed(new IOException(restore.message()));
+            throw failure;
+        }
     }
 
     private void discard(Set<Path> removed, Library keep) {

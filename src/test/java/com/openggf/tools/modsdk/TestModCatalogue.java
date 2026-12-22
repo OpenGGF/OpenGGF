@@ -224,10 +224,14 @@ class TestModCatalogue {
         Path folder = Files.createDirectory(reviews.resolve("theme"));
         String review = """
                 {"sha256":"%s","version":"1.0.0","provenance":"Human review evidence","licence":"CC0",
-                 "added":"2026-12-20","notes":"Adds a theme","featured":true}
+                 "baseGame":"s2","kind":"MUSIC","added":"2026-12-20","notes":"Adds a theme","featured":true}
                 """.formatted(hash);
         Path metadata = Files.writeString(folder.resolve("listing.json"), review.replace(hash, SHA));
         String[] check = {"catalogue", "check", "--input", input.toString(), "--listings", reviews.toString()};
+        assertCommandError("CATALOGUE_REJECTED", check);
+        Files.writeString(metadata, review.replace("MUSIC", "CAMPAIGN"));
+        assertCommandError("CATALOGUE_REJECTED", check);
+        Files.writeString(metadata, review.replace("s2", "s1"));
         assertCommandError("CATALOGUE_REJECTED", check);
         Files.writeString(metadata, review);
         var pixels = PixelImage.blank(8, 6);

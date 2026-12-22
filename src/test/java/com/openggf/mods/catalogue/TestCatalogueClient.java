@@ -251,6 +251,24 @@ class TestCatalogueClient {
         assertInstanceOf(InvalidModEntry.class, client.scanInstalled().getFirst());
     }
 
+    @Test void updatePastAWithdrawnVersionKeepsTheLastEligibleRollback() throws Exception {
+        client.refresh();
+        client.install(first, null);
+        Release second = pack(2);
+        publish(2, second, List.of(), List.of());
+        client.refresh();
+        client.install(second, first);
+        Release third = pack(3);
+        publish(3, third, List.of(second.sha256()), List.of());
+        client.refresh();
+        client.install(third, second);
+
+        assertEquals(first, client.shelf(true).installed().get("theme").previous());
+        assertFalse(Files.exists(state.resolve(second.fileName())));
+        client.rollback(third, first);
+        assertEquals(first.sha256(), assertInstanceOf(ModDescriptor.class, client.scanInstalled().getFirst()).sha256());
+    }
+
     @Test void withdrawalBlocksActivationAndRestoringAnOlderPackageButAllowsRemoval() throws Exception {
         client.refresh();
         client.install(first, null);
@@ -505,6 +523,40 @@ class TestCatalogueClient {
         assertTrue(client.scanInstalled().isEmpty());
     }
 
+    @Test void aLateIndexFailureRestoresTheEnabledPackAndItsPreferences() throws Exception {
+        client.refresh();
+        client.install(first, null);
+        var settings = new ModStateStore(mods);
+        var before = new ModState(1, List.of(new ModState.Entry("theme", true, 0),
+                new ModState.Entry("unrelated", true, 1)));
+        settings.save(before);
+        var index = state.resolve("installed.json");
+        // Force the final destination check to fail after disabling, with real on-disk state.
+        try (var files = org.mockito.Mockito.mockStatic(CatalogueFiles.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            files.when(() -> CatalogueFiles.requireSafePath(index)).thenAnswer(call -> {
+                if (!settings.load().state().equals(before)) throw new IOException("Index unavailable");
+                return call.callRealMethod();
+            });
+            assertEquals("Index unavailable", assertThrows(IOException.class, () -> client.remove(first)).getMessage());
+        }
+        assertEquals(before, settings.load().state());
+        assertEquals(first, client.shelf(true).installed().get("theme").current());
+        assertInstanceOf(ModDescriptor.class, client.scanInstalled().getFirst());
+    }
+
+    @Test void brokenCatalogueStorageDoesNotBlockTheBundledShelf() throws Exception {
+        Files.createDirectories(mods);
+        Files.copy(temp.resolve("theme-1.jar"), mods.resolve("bundled.jar"));
+        Files.writeString(state, "unavailable");
+        var menu = new Menu(true);
+        menu.open(true);
+        menu.await("Request failed");
+        menu.press(Key.RIGHT, Key.ACCEPT);
+        assertTrue(menu.render().containsAll(List.of("Bundled with OpenGGF", first.name())), menu.render()::toString);
+        assertEquals("unavailable", Files.readString(state));
+        assertTrue(requests.isEmpty());
+    }
+
     private enum Key implements ModManagerScreen.MenuInput {
         LEFT, RIGHT, ACCEPT, BACK;
         @Override public boolean menuLeft() { return this == LEFT; }
@@ -520,7 +572,12 @@ class TestCatalogueClient {
         private final ModManagerScreen screen;
 
         Menu() {
-            var catalog = new EffectiveCatalogBuilder().build(client.scanInstalled(), ModState.EMPTY);
+            this(false);
+        }
+
+        Menu(boolean bundled) {
+            var entries = bundled ? new DefaultModRepositoryScanner().scan(mods) : client.scanInstalled();
+            var catalog = new EffectiveCatalogBuilder().build(entries, ModState.EMPTY);
             var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
             var font = new PixelFont() {
                 @Override public void beginMegaBatch() { }
@@ -533,7 +590,7 @@ class TestCatalogueClient {
                 }
             };
             screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font),
-                    PatternWindowState.EMPTY, ignored -> false, client);
+                    PatternWindowState.EMPTY, ignored -> bundled, client);
         }
 
         void open(boolean game) {

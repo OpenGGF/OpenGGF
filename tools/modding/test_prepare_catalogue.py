@@ -30,7 +30,8 @@ class TestPrepareCatalogue(TestCase):
         content = version.encode()
         digest = hashlib.sha256(content).hexdigest()
         (self.objects / (digest + ".jar")).write_bytes(content)
-        (folder / "listing.json").write_text(json.dumps({"version": version, "sha256": digest}))
+        (folder / "listing.json").write_text(json.dumps({"version": version, "sha256": digest,
+                                                         "baseGame": "s2", "kind": "MUSIC"}))
         (folder / "source.txt").write_text(f"https://github.com/owner/test/releases/download/v{version}/test.jar\n")
         return digest
 
@@ -103,4 +104,21 @@ class TestPrepareCatalogue(TestCase):
         review = self.mod / "1.0.0/listing.json"
         review.write_text(review.read_text().replace(digest, "b" * 64))
         with self.assertRaisesRegex(ValueError, "new version"):
+            catalogue.check_history(self.repo, baseline)
+
+    def test_new_versions_keep_the_approved_game_and_kind_even_if_prior_version_is_removed(self):
+        self.add("1.0.0")
+        baseline = self.repo.with_name("approved")
+        shutil.copytree(self.repo, baseline)
+        self.add("2.0.0")
+        review = self.mod / "2.0.0/listing.json"
+        data = json.loads(review.read_text())
+        for key, value in (("kind", "CAMPAIGN"), ("baseGame", "s1")):
+            with self.subTest(change=key):
+                review.write_text(json.dumps({**data, key: value}))
+                self.work = self.work.with_name("work-" + key)
+                with self.assertRaisesRegex(ValueError, "new ID"):
+                    self.prepare()
+        shutil.rmtree(self.mod / "1.0.0")
+        with self.assertRaisesRegex(ValueError, "new ID"):
             catalogue.check_history(self.repo, baseline)

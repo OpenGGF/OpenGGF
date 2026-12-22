@@ -52,6 +52,8 @@ import datetime, hashlib, json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 review = {
     "version": "1.0.0",
+    "baseGame": "s2",
+    "kind": "MUSIC",
     "sha256": hashlib.sha256((root / "input/music.jar").read_bytes()).hexdigest(),
     "added": datetime.date.today().isoformat(),
     "featured": False,
@@ -68,6 +70,8 @@ sh ggfmod catalogue verify --repo "$work/gallery" \
   --public-key "$work/pin.der" --state "$work/state"
 ```
 
+The SDK checks the game and kind against the package. In-place updates must
+keep both fields unchanged. Use a new ID if either changes.
 Optionally add one to three non-interlaced PNGs next to `listing.json`.
 Name them `1.png`, `2.png` and `3.png` without gaps. Each must fit 640 × 480
 and 512 KiB before and after normalisation. The publisher decodes and

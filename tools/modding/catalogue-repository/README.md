@@ -20,6 +20,8 @@ scripts and compiled Java.
 ```json
 {
   "version": "1.0.0",
+  "baseGame": "s2",
+  "kind": "MUSIC",
   "sha256": "<64 lower-case digits from sha256sum>",
   "added": "2026-12-22",
   "featured": false,
@@ -29,8 +31,10 @@ scripts and compiled Java.
 }
 ```
 
-The package manifest supplies the title, description, authors, game and API
-range. Give sources and permission evidence for every contribution in
+The SDK checks `baseGame` and `kind` (`MUSIC`, `RESKIN` or `CAMPAIGN`)
+against the package. Use a new ID if either changes. The package manifest
+supplies the title, description, authors and API range.
+Give sources and permission evidence for every contribution in
 `provenance`. It stays in this public review repository. Leave out private
 details. Only curators set `featured` and confirm the original publication
 date in `added`.

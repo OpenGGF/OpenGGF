@@ -32,13 +32,30 @@ public final class CatalogueFiles {
     }
 
     static void atomicWrite(Path file, byte[] bytes) throws IOException {
+        try (var staged = stage(file, bytes)) {
+            staged.publish();
+        }
+    }
+
+    static Staged stage(Path file, byte[] bytes) throws IOException {
         requireSafePath(file);
         Path pending = Files.createTempFile(file.getParent(), ".pending-", ".tmp");
         try {
             Files.write(pending, bytes, LinkOption.NOFOLLOW_LINKS);
+            return new Staged(file, pending);
+        } catch (IOException | SecurityException failure) {
+            Files.deleteIfExists(pending);
+            throw failure;
+        }
+    }
+
+    record Staged(Path file, Path pending) implements AutoCloseable {
+        void publish() throws IOException {
             requireSafePath(file);
             Files.move(pending, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
+        }
+
+        @Override public void close() throws IOException {
             Files.deleteIfExists(pending);
         }
     }

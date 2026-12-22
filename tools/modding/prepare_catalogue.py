@@ -90,7 +90,11 @@ def withdrawal_list(root):
     return set(lines)
 
 
-def submissions(root):
+def submissions(root, identities=None):
+    # Compare the two retained versions, and when checking a PR also any version
+    # removed from the protected base. The SDK checks these claims against the JAR.
+    if identities is None:
+        identities = {}
     count = 0
     for mod in children(root / "submissions", 513):
         if mod.name == ".gitkeep" and mod.is_file():
@@ -100,15 +104,21 @@ def submissions(root):
         require(count <= 512 and MOD_ID.fullmatch(mod.name), "Invalid or excess submission ID")
         versions = children(mod, 2)
         require(versions and all(VERSION.fullmatch(v.name) for v in versions), "Expected one or two versions")
+        for version in versions:
+            review = json.loads(small_file(version / "listing.json", 16384))
+            identity = review["baseGame"], review["kind"]
+            require(identities.setdefault(mod.name, identity) == identity,
+                    f"Use a new ID to change the game or pack kind for {mod.name}")
         yield sorted(versions, key=lambda p: tuple(map(int, p.name.split("."))), reverse=True)
 
 
 def check_history(root, baseline):
     """Compare PR data with the protected base without running either checkout's code."""
     require(withdrawal_list(root).issuperset(withdrawal_list(baseline)), "Cannot drop earlier withdrawals")
+    identities = {}
     approved = {(v.parent.name, v.name): json.loads(small_file(v / "listing.json", 16384))["sha256"]
-                for versions in submissions(baseline) for v in versions}
-    for versions in submissions(root):
+                for versions in submissions(baseline, identities) for v in versions}
+    for versions in submissions(root, identities):
         for v in versions:
             prior = approved.get((v.parent.name, v.name))
             if prior is not None:

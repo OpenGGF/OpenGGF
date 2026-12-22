@@ -2,6 +2,7 @@ package com.openggf.tools.modsdk;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.mods.catalogue.CatalogueFiles;
+import com.openggf.mods.catalogue.ModCatalogue.Kind;
 import com.openggf.mods.catalogue.ModCatalogue.Listing;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
@@ -22,8 +23,8 @@ import java.util.List;
 final class GallerySubmissions {
     private static final ObjectMapper JSON = com.openggf.mods.catalogue.ModCatalogue.mapper();
 
-    private record Review(String sha256, String version, String provenance, String licence, String added, String notes,
-                          boolean featured) { }
+    private record Review(String sha256, String version, String baseGame, Kind kind, String provenance,
+                          String licence, String added, String notes, boolean featured) { }
 
     private GallerySubmissions() { }
 
@@ -54,6 +55,8 @@ final class GallerySubmissions {
             var review = JSON.readValue(text.toString(), Review.class);
             if (review == null || !release.sha256().equals(review.sha256()) || !release.version().equals(review.version()))
                 throw new IOException("Review digest or version does not match " + release.id());
+            if (!release.baseGame().equals(review.baseGame()) || release.kind() != review.kind())
+                throw new IOException("Review game or pack kind does not match " + release.id());
             if (review.provenance().isBlank()) throw new IOException("Missing asset provenance for " + release.id());
             var shots = new ArrayList<Screenshot>();
             for (int n = 1; n <= names.size(); n++) {

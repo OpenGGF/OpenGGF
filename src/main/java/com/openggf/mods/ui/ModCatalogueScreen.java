@@ -223,7 +223,9 @@ final class ModCatalogueScreen {
     }
 
     private List<Action> choices() {
-        if (failed) return List.of(Action.REFRESH, Action.BACK);
+        if (failed) return filters.contains(Filter.BUNDLED)
+                ? List.of(Action.REFRESH, Action.BUNDLED, Action.BACK)
+                : List.of(Action.REFRESH, Action.BACK);
         if (confirmation != null) return List.of(Action.CANCEL, confirmation);
         if (image != null) return List.of(Action.BACK);
         if (detail == null) return switch (filters.get(filter)) {
