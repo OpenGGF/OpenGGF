@@ -320,14 +320,14 @@ jobs:
           cd "$RUNNER_TEMP/native-mod-check"
           # --check-master-discovery: JNDI SRV lookup through the platform resolver (DNS only).
           if [[ "${{ matrix.platform }}" == "windows" ]]; then
-            "$GITHUB_WORKSPACE/target/OpenGGF.exe" --audit
-            "$GITHUB_WORKSPACE/target/OpenGGF.exe" --check-engine time-attack
-            "$GITHUB_WORKSPACE/target/OpenGGF.exe" --check-master-discovery multi.openggf.com
+            engine="$GITHUB_WORKSPACE/target/OpenGGF.exe"
           else
-            "$GITHUB_WORKSPACE/target/OpenGGF" --audit
-            "$GITHUB_WORKSPACE/target/OpenGGF" --check-engine time-attack
-            "$GITHUB_WORKSPACE/target/OpenGGF" --check-master-discovery multi.openggf.com
+            engine="$GITHUB_WORKSPACE/target/OpenGGF"
           fi
+          "$engine" --audit
+          "$engine" --check-engine time-attack
+          "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
+          "$engine" --check-master-discovery multi.openggf.com
 
       - name: Package (Windows)
         if: matrix.platform == 'windows'

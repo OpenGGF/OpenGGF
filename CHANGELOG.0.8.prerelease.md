@@ -69,6 +69,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Saving and rewind now work in the Linux and Windows downloads. Starting
+  Sonic CD could close the game on its first save, and cartridge slots
+  and editor changes could fail to reach disk without an on-screen warning.
 - **Older graphics drivers** on Windows and Linux can run OpenGGF with
   OpenGL 3.3 or 4.0 core. macOS and drivers that support 4.1 keep the
   existing shaders, including GLSL 4.10 display presets. Sonic 2 special
@@ -3174,6 +3177,9 @@ under the matching area heading; see the
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Native builds also keep the Java
   enum definitions needed to validate Time Attack's text layout code at startup.
+  Separately installed mods can use Java regular expressions and gzip streams
+  in native builds. Opening Sitar Hero on Sonic 2 could previously close the
+  game as soon as it drew the control hints.
   A translation that matches the English spelling now counts as that language's own, so it
   shows that language's digits and is not replaced by a parent language's wording.
   Hello Scene, Time Attack, Boss Rush,

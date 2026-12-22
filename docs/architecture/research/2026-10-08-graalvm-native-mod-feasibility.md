@@ -3327,6 +3327,62 @@ raw diagnostics are removed after incorporating their results here; original
 prepared inputs, toolchains and unrelated artifacts remain intact. The existing
 worktree and local branch remain available to the lead.
 
+## JDK calls from installed mods (2026-12-22)
+
+At `b3e7fde422`, Linux x64 with GraalVM Community 25.4.4.1.1 passed the
+native audit and registered all 25 separately packaged mods. The same
+Sitar Hero JAR aborted the process drawing its Sonic 2 control hints.
+The runtime reported a missing AOT body for `Pattern.compile(String)`.
+The gameplay probe defaulted a multi-game patch to S3K and missed this
+path. Select the cartridge with [`--game`](../../../tools/native-image/README.md)
+and verify the detected game. The probe also waits for music preparation
+on the local and practice routes before advancing the performance.
+
+In separate runtime-loaded mods, 24 direct JDK calls or groups of calls
+passed on Java and 17 passed on the original executable. The seven aborts
+involved regex, decimal constants, byte order, calendar units, gzip, file
+timestamps and weak references. Preserving `java.util` alone doesn't cover
+its subpackages. The Sitar Hero change in `67db6caa2d` avoids regex in
+that mod, but leaves previously distributed JARs exposed.
+
+The build now scans a test mod and runs it from outside the image.
+The same 24 cases passed on the first rebuilt Linux executable, as did
+the original Sitar Hero JAR on S1, S2 and S3K. The S2 co-op run reached
+the results screen with 326 notes and produced nonzero offline PCM.
+The generated package set covers the direct JDK packages found across
+the 25 JARs in this sample. Future mods may exercise other packages or
+need runtime metadata for indirect calls.
+
+## Saves and rewind in the extracted player (2026-12-22)
+
+With live rewind enabled the November Linux and Windows executables
+exited in Angel Island while looking up the components of
+`Sonic3kAIZEvents.PendingFireSequence`. Windows was run under Wine.
+With rewind disabled, starting slot 1 exposed a second problem. Jackson
+couldn't write `SaveEnvelope`. The exception precedes creation of the
+temporary file. A copy of a Java slot still loaded on Linux and was
+unchanged after the failed write. A new slot was never created. In the
+December Linux candidate at `b3e7fde422`, the same write aborted the
+first Sonic CD load. Ctrl+S in Green Hill also failed on `EditorSavePayload`.
+
+The December rewind generator already includes the intro record. Keeping
+only `SaveEnvelope` would still miss the editor files. Follow the private
+JSON record components on the build JVM and compare that inventory and
+the rewind metadata with the executable in `--audit`. Include sample saves
+from that same JVM. An empty JSON object would pass a check for file
+existence alone. Neither reflection metadata nor mod signature checks can
+prove that a player can resume play. The separate
+[media check](../../../tools/native-image/README.md#live-rewind-in-a-packaged-build)
+uses ordinary controller inputs through an act, including a held rewind.
+
+The four act checks passed on Linux at `f7b3a2cdb3`, yet checking the
+generic arguments of fields with collection codecs found twelve more
+state classes. All twelve no-argument constructors were absent in that
+executable's member audit. The affected objects include Chemical Plant
+tubes and Launch Base drums. Follow collection arguments when preparing
+the image and compare the codec selected for each field against the JVM.
+Checking only for the presence of the map field missed this case.
+
 ## Compact catalogs and the free Mac runner (2026-12-22)
 
 Shrinking resource files helps the download. The compiler still has to

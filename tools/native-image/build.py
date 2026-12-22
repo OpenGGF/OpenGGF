@@ -16,6 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 from toolchain import VERSION
+from runtime_control import compile_bootstrap_control
 IMPLEMENTATION_ROOTS = (
     'com.openggf.game.GameModule',
     'com.openggf.game.mutators.PreparedMutatorConfiguration',
@@ -151,6 +152,13 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     for directory in (output / 'bundled', mods):
         if directory is not None and directory.is_dir():
             for jar in directory.glob('*.jar'): shutil.copy2(jar, scan / jar.name)
+    # The three bundled mods don't exercise all the JDK packages used by external mods.
+    # Scan a separate mod for the same --jdk-members contract. Never put its classes
+    # on native_cp, where the compiler would see the calls before runtime loading.
+    control = compile_bootstrap_control(work, javac, cp)
+    with zipfile.ZipFile(scan / 'native-jdk-calls.jar', 'x') as jar:
+        for path in sorted(control.rglob('*.class')):
+            jar.write(path, path.relative_to(control))
     contract = work / 'contract'
     run([*launch, 'com.openggf.tools.NativeModMemberContract', engine, scan, contract,
          *('--implementation-root=' + root for root in IMPLEMENTATION_ROOTS), '--service-factories', '--jdk-members'])
@@ -161,6 +169,8 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     metadata.mkdir()
     rewind = work / 'rewind-reflection.json'
     run([*launch, 'com.openggf.tools.NativeRewindMetadata', engine, rewind])
+    run([*launch, 'com.openggf.tools.nativeimage.NativeReflectionAudit',
+         rewind, host / 'native-reflection.json'])
     reflect_json = reflection_metadata(json.loads(rewind.read_text(encoding='utf-8')))
     (metadata / 'reflect-config.json').write_text(reflect_json)
     packages = JDK_PACKAGES | set((contract / 'jdk-preserve-packages.txt').read_text().splitlines())
@@ -189,7 +199,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
         # Preserve Java members, without blanket JNI exports of every member.
         # Actual JNI users (including LWJGL) retain their normal JNI metadata.
         '-H:+UnlockExperimentalVMOptions', '-H:+RuntimeClassLoading', '-H:-PreserveIncludesJNI', '-H:Preserve=' + preserve,
-        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|native-mod-members.tsv',
+        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|native-mod-members.tsv|native-reflection.json',
         '-H:ConfigurationFileDirectories=' + str(metadata),
         '-J--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.hub=ALL-UNNAMED',
         '-J--add-exports=org.graalvm.nativeimage.shared/com.oracle.svm.shared.option=ALL-UNNAMED',

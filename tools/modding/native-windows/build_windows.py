@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 import os
-import re
 from pathlib import Path
 import shutil
 import struct
@@ -21,6 +20,7 @@ from build_inputs import ROOT, tool
 
 sys.path.insert(0, str(ROOT / "tools/native-image"))
 from toolchain import VERSION as GRAAL_VERSION, ASSETS, install
+from runtime_control import bootstrap_manifest, compile_bootstrap_control
 GRAAL_SHA256 = ASSETS[("Windows", "AMD64")][1]
 
 
@@ -163,29 +163,8 @@ def retention_inputs(mods, fixture, output):
     return output
 
 
-def bootstrap_manifest(policy):
-    """This probe loads only in the engine being built. Pin its exact contract."""
-    values = [line.removeprefix("currentApi=") for line in policy.read_text(encoding="utf-8").splitlines()
-              if line.startswith("currentApi=")]
-    if len(values) != 1 or not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", values[0]):
-        raise ValueError("Expected exactly one currentApi version in " + str(policy))
-    return ('formatVersion: 1\nid: native-bootstrap-control\nname: Native bootstrap control\n'
-            'version: 0.1.0\nauthors: [OpenGGF contributors]\n'
-            'description: Runtime-loaded JDK bootstrap regression control.\n'
-            f'engineApiRange: "{values[0]}"\n'
-            'type: patch\nbaseGame: s2\nentrypoint: nativecontrol.BootstrapControl\n'
-            'dependencies: []\naudioOverrides: {}\nartOverrides: {}\n')
-
-
 def bootstrap_control(work, engine):
-    # This shared regression source must never enter native image analysis.
-    classes = work / "bootstrap-control-classes"
-    classes.mkdir()
-    run([tool("javac"), "--release", "25", "-cp", engine, "-d", classes,
-         ROOT / "tools/modding/native-linux/BootstrapControl.java"], work)
-    manifest = classes / "META-INF/openggf-mod.yaml"
-    manifest.parent.mkdir()
-    manifest.write_text(bootstrap_manifest(ROOT / "mod-api-release-policy.properties"), encoding="utf-8")
+    classes = compile_bootstrap_control(work, tool("javac"), engine)
     fixture = work / "bootstrap-control.jar"
     sdk = next((ROOT / "target").glob("*-openggf-mod-sdk.jar"))
     run([tool("java"), "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, (engine, sdk))),
