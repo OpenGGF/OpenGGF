@@ -89,6 +89,31 @@ class TestMessageCatalogs {
     }
 
     @Test
+    void messagesWithTheSameWordsAsEnglishStillBelongToTheirLanguage() {
+        String source = """
+                {"@@locale":"en", "key.enter":"Enter", "score":"{name}: {points}",
+                 "@score":{"placeholders":{"name":{"type":"String"},"points":{"type":"int"}}}}
+                """;
+        var english = CatalogRepository.fromDocuments(Map.of("source/core.arb", source));
+        String entry = "\"%s\":\"%s\",\"@%1$s\":{\"x-openggf\":{\"sourceHash\":\"%s\"}}";
+        String score = entry.formatted("score", "{name}: {points}", english.sourceHash("score"));
+        String enter = english.sourceHash("key.enter");
+        var repository = CatalogRepository.fromDocuments(Map.of("source/core.arb", source,
+                "locales/de.arb", "{\"@@locale\":\"de\"," + score + "}",
+                "locales/ar.arb", "{\"@@locale\":\"ar\"," + score + "}",
+                "locales/es.arb", "{\"@@locale\":\"es\"," + entry.formatted("key.enter", "Intro", enter) + "}",
+                "locales/es-419.arb", "{\"@@locale\":\"es-419\",\"@@parents\":[\"es\"],"
+                        + entry.formatted("key.enter", "Enter", enter) + "}"));
+        var arguments = Map.of("name", "Sonic", "points", 1234);
+        assertEquals("Sonic: 1,234", repository.view("en", 0).text("score", arguments));
+        assertEquals("Sonic: 1.234", repository.view("de", 0).text("score", arguments));
+        assertTrue(repository.view("ar", 0).text("score", arguments).startsWith("\u2068Sonic\u2069"));
+        assertEquals("Enter", repository.view("es-419", 0).text("key.enter"), "A region may keep the English word");
+        repository.languages().stream().filter(language -> !language.tag().equals("en"))
+                .forEach(language -> assertEquals(language.tag().equals("es") ? 1 : 0, language.translated(), language.tag()));
+    }
+
+    @Test
     void sourceChangesMakeTranslationsStaleInsteadOfReusingOldMeaning() {
         String french = """
                 {"@@locale":"fr","action.save":"Enregistrer",

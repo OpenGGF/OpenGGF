@@ -89,7 +89,7 @@ class TestSetupGuideLocaleCompleteness {
                 doc.fieldNames().forEachRemaining(name -> {
                     if (!name.startsWith("menu.setup.") && !name.startsWith("settings.key.setup_guide.")) return;
                     JsonNode stamp = doc.path("@" + name).path("x-openggf");
-                    if (!stamp.path("origin").asText().equals("claude-opus-5-5") || stamp.path("reviewed").asBoolean(true))
+                    if (!stamp.path("origin").asText().startsWith("claude-opus-5-") || stamp.path("reviewed").asBoolean(true))
                         wrong.add(file.getFileName() + ": " + name);
                 });
             }

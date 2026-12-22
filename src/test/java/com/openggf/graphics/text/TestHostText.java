@@ -274,6 +274,47 @@ class TestHostText {
     }
 
     @Test
+    void arabicAndUrduKeepANumberInOnePiece() {
+        for (String tag : List.of("ar", "ur")) {
+            for (String number : List.of("+5", "-5", "+25%", "\u00B13", "1'23\"45", "0:12.34", "-\u206812\u2069", "+\u06F5", "\u206845\u2069\u00B0")) {
+                for (String text : List.of(number, "سرعت " + number + " ہے", "Sonic سرعت " + number)) {
+                    String visible = number.replace("\u2068", "").replace("\u2069", "");
+                    assertEquals(visible, drawn(text, tag, visible.chars().mapToObj(Character::toString).toList()),
+                            tag + ": " + text);
+                }
+            }
+        }
+        assertEquals("3-5", drawn("3-5", "ar", List.of("3", "-", "5")), "A range is not a negative number");
+    }
+
+    @Test
+    void arabicAndUrduLinesTakeTheirDirectionFromTheirOwnLettersAndThenFromTheValuesInThem() {
+        record Case(String tag, String text, boolean rightToLeft, String drawn) { }
+        for (Case test : List.of(
+                new Case("ur", "Stageplay محفوظ کریں", true, "کمS"),
+                new Case("ar", "Sonic 3 & Knuckles", false, "S3K"),
+                new Case("ar", "\u2068مشروع\u2069 in this library", false, "مil"),
+                new Case("ar", "\u2068Motobug\u2069 \u2068B\u2069", false, "MB"),
+                new Case("ur", "\u2068موٹو بگ\u2069 \u2068B\u2069", true, "Bم"),
+                // A stage name made of values, inside a sentence and inside a value of an English message.
+                new Case("ur", "\u2068\u2068کوارٹز\u2069 \u20682 / \u2068حال\u2069\u2069\u2069 مکمل", true, "مح/2و"),
+                new Case("ar", "Loading \u2068\u2068کوارٹز\u2069 \u20682 / \u2068حال\u2069\u2069\u2069", false, "Lح/2و"))) {
+            assertEquals(test.rightToLeft(), TEXT.shape(test.text(), TextFace.COMPACT, TextLanguage.of(test.tag())).rightToLeft(),
+                    test.text());
+            assertEquals(test.drawn(), drawn(test.text(), test.tag(),
+                    test.drawn().chars().mapToObj(Character::toString).toList()), test.text());
+        }
+    }
+
+    /** The given characters, each once in the text, in the order they are drawn from left to right. */
+    private static String drawn(String text, String tag, List<String> characters) {
+        ShapedLine line = TEXT.shape(text, TextFace.COMPACT, TextLanguage.of(tag));
+        return characters.stream().sorted(java.util.Comparator.comparingInt(character -> line.glyphs().stream()
+                .filter(glyph -> glyph.cluster() == text.indexOf(character)).findFirst().orElseThrow().x()))
+                .collect(Collectors.joining());
+    }
+
+    @Test
     void lineMetricsReserveTallerScriptsWithoutShrinkingThem() {
         for (String tag : new String[] {"ar", "ur", "hi", "bn", "th"}) {
             LineMetrics compact = TEXT.lineMetrics(TextFace.COMPACT, TextLanguage.of(tag));

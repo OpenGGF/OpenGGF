@@ -462,6 +462,8 @@ public final class LaunchConfigPanel {
     private void drawRow(Item item, boolean focused, int w) {
         int y = rowY(item);
         if (focused) MenuChrome.focus(font, 8, y - 1, w - 16, rowPitch() - 1, focusTicks);
+        // Taller scripts rise above their nominal cell, so their text starts lower inside the row's frame.
+        y += MenuChrome.compactMetrics().above();
         if (item == Item.MODS) {
             String caption = MenuChrome.fitCompact(item.label(), (w - 48) / 2);
             MenuChrome.compact(font, caption, 18, y + 1, focused ? MenuChrome.WHITE : MenuChrome.TEXT);

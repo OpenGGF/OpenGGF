@@ -1107,7 +1107,7 @@ public final class MenuSetupGuide {
         for (String c : chips) total += MenuChrome.chipWidth(c) + 4;
         int x = (width - total + 4) / 2;
         for (String c : chips) x += MenuChrome.chip(font, x, y, c, false) + 4;
-        return y + Math.max(MenuChrome.CHIP_H, MenuChrome.compactLineHeight() + 3);
+        return y + MenuChrome.chipHeight();
     }
 
     private void goldButton(PixelFont font, int x, int y, int w, int h, String label, boolean focused) {

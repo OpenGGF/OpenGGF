@@ -278,15 +278,26 @@ public class LegalDisclaimerScreen {
                 : UiMessages.text("legal.continue", java.util.Map.of("key", confirmKey));
     }
 
-    /** Measured-pitch pagination keeps every wrapped line reachable above the prompt. */
+    /**
+     * Measured-pitch pagination keeps every wrapped line reachable above the prompt. A paragraph that
+     * would run over the end of a page starts the next one instead when it fits there whole.
+     */
     static List<List<String>> paginateBody(List<String> lines, int lineHeight) {
         int available = PROMPT_Y - BODY_START_Y - Math.max(8, lineHeight);
         List<List<String>> pages = new ArrayList<>();
         List<String> page = new ArrayList<>();
         int height = 0;
-        for (String line : lines) {
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
             int pitch = line.isEmpty() ? BODY_PARAGRAPH_GAP : lineHeight;
-            if (!page.isEmpty() && height + pitch > available) {
+            int room = pitch;
+            if (!line.isEmpty() && (i == 0 || lines.get(i - 1).isEmpty())) {
+                int end = i;
+                while (end < lines.size() && !lines.get(end).isEmpty()) end++;
+                int paragraph = (end - i) * lineHeight;
+                if (paragraph <= available) room = paragraph;
+            }
+            if (!page.isEmpty() && height + room > available) {
                 pages.add(List.copyOf(page));
                 page.clear();
                 height = 0;
