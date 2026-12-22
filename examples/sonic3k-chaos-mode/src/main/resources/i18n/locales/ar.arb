@@ -138,7 +138,7 @@
   "sidegame.score.snake": "الحلقات {score}",
   "sidegame.score.stack": "الصفوف {score}",
   "sidegame.score.rhythm": "الإيقاعات {score}",
-  "sidegame.score.defence": "الموقوفون {score}",
+  "sidegame.score.defence": "أُوقف {score}",
   "sidegame.quit_hint": "START أو ESC: خروج (بلا عقوبة)",
   "sidegame.result.cancelled": "أُلغيت اللعبة. لا مكافأة هذه المرة.",
   "sidegame.result.no_score": "لا نقاط هذه المرة. عودة إلى الفوضى!",
@@ -1575,7 +1575,7 @@
   "@sidegame.score.defence": {
     "x-openggf": {
       "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

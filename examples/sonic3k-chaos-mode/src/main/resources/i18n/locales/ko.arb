@@ -134,7 +134,7 @@
   "sidegame.hint.stack": "좌/우 이동  위 회전  A 낙하",
   "sidegame.hint.rhythm": "박자에 맞춰 A B C 누르기",
   "sidegame.hint.defence": "A B C: 스프링 발사",
-  "sidegame.score.pong": "반격 {score}/3",
+  "sidegame.score.pong": "받아치기 {score}/3",
   "sidegame.score.snake": "링 {score}",
   "sidegame.score.stack": "줄 {score}",
   "sidegame.score.rhythm": "비트 {score}",
@@ -142,8 +142,8 @@
   "sidegame.quit_hint": "START 또는 ESC: 나가기 (페널티 없음)",
   "sidegame.result.cancelled": "중단했습니다. 이번에는 보상이 없습니다.",
   "sidegame.result.no_score": "이번에는 점수가 없습니다. 다시 카오스로!",
-  "sidegame.result.pong_won": "세 번 반격 성공! 링 5개가 곧 들어옵니다.",
-  "sidegame.result.pong": "{score, plural, other {반격 #회}}라서 링은 없습니다.",
+  "sidegame.result.pong_won": "세 번 받아쳤습니다! 링 5개가 곧 들어옵니다.",
+  "sidegame.result.pong": "{score, plural, other {#번 받아쳐서}} 링은 없습니다.",
   "sidegame.result.snake": "{score, plural, other {링 #개를 먹었습니다}}.",
   "sidegame.result.stack": "{score, plural, other {#줄을 지웠습니다}}.",
   "sidegame.result.rhythm": "{score, plural, other {비트 #개를 맞혔습니다}}.",
@@ -1546,8 +1546,8 @@
   },
   "@sidegame.score.pong": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4ed7159b463674118fa0f4c2cf14bb0fac71c48e88d3c7375030785078ed01ae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

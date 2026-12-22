@@ -1706,7 +1706,7 @@ under the matching area heading; see the
   fills beneath it over five seconds. It lights up as soon as you can leave.
   **Language** and **Next** work throughout the wait, and you can leave the
   first page of a longer notice open for the full five seconds without a crash.
-  A second pass then corrected about 7,800 translations in OpenGGF and its mods, plus the
+  A second pass then corrected about 8,000 translations in OpenGGF and its mods, plus the
   spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
   Arabic message was read again, and recurring mistakes were fixed across the other
   languages, such as wrong game terms and counts that said "1" for 0, 21 or 31. 49 more

@@ -84,7 +84,7 @@
   "menu.notice.cleared": "Efeitos ativos limpos.",
   "menu.hint.wait": "Aguarda...",
   "menu.hint.home": "{dir} escolher  {confirm} selecionar",
-  "menu.hint.search": "Escreve a procura  Backspace apagar  Enter pronto",
+  "menu.hint.search": "Escreve para procurar  Backspace apagar  Enter pronto",
   "menu.hint.config_adjust": "{dir} escolher  {sideways} mudar  {back} pronto",
   "menu.hint.config_select": "{confirm} selecionar  {sideways} listas  {back} pronto",
   "menu.hint.list_add": "{confirm} adicionar  {sideways} listas  {back} pronto",
@@ -138,7 +138,7 @@
   "sidegame.score.snake": "ANÉIS {score}",
   "sidegame.score.stack": "LINHAS {score}",
   "sidegame.score.rhythm": "BATIDAS {score}",
-  "sidegame.score.defence": "PARADOS {score}",
+  "sidegame.score.defence": "TRAVADOS {score}",
   "sidegame.quit_hint": "START OU ESC: SAIR (SEM PENALIDADE)",
   "sidegame.result.cancelled": "Cancelado. Desta vez não há recompensa.",
   "sidegame.result.no_score": "Nenhum ponto desta vez. De volta ao caos!",
@@ -147,7 +147,7 @@
   "sidegame.result.snake": "{score, plural, one {# anel comido} other {# anéis comidos}}.",
   "sidegame.result.stack": "{score, plural, one {# linha eliminada} other {# linhas eliminadas}}.",
   "sidegame.result.rhythm": "{score, plural, one {# batida certa} other {# batidas certas}}.",
-  "sidegame.result.defence": "{score, plural, one {# badnik parado} other {# badniks parados}}.",
+  "sidegame.result.defence": "{score, plural, one {# badnik travado} other {# badniks travados}}.",
   "sidegame.result.breather": "{result} {seconds} segundos de folga do caos.",
   "effect.bobble-head.name": "Cabeçudo",
   "effect.bobble-head.description": "Modo cabeçudo! O Sonic, ou toda a equipa, fica com uma cabeça de 150-200%. Só visual.",
@@ -1575,7 +1575,7 @@
   "@sidegame.score.defence": {
     "x-openggf": {
       "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

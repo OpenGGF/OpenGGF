@@ -141,7 +141,7 @@
   "sidegame.score.defence": "ОСТАНОВЛЕНО {score}",
   "sidegame.quit_hint": "START ИЛИ ESC: ВЫХОД (БЕЗ ШТРАФА)",
   "sidegame.result.cancelled": "Отменено. На этот раз без награды.",
-  "sidegame.result.no_score": "На этот раз без очков. Назад в хаос!",
+  "sidegame.result.no_score": "На этот раз 0 очков. Назад в хаос!",
   "sidegame.result.pong_won": "Отбито трижды! Пять колец уже в пути.",
   "sidegame.result.pong": "Отбито {score, plural, one {# раз} few {# раза} many {# раз} other {# раза}} — колец не будет.",
   "sidegame.result.snake": "Съедено {score, plural, one {# кольцо} few {# кольца} many {# колец} other {# кольца}}.",

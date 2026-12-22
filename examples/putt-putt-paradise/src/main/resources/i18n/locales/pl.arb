@@ -53,7 +53,7 @@
   "hud.strokes_unit": "{count, plural, one {UDERZ.} few {UDERZ.} many {UDERZ.} other {UDERZ.}}",
   "hud.penalty_short": "+{count} KAR",
   "hud.penalty_done": "+{count} KAR FIN",
-  "hud.penalty_dnf": "+{count} PODDANIE",
+  "hud.penalty_dnf": "+{count} KAR PODD.",
   "hud.score_label": "G{player} {total}",
   "hud.score_label.pen": "G{player} {total} (+{penalties} KAR)",
   "hud.score_label.done": "G{player} {total} KONIEC",
@@ -146,9 +146,9 @@
   "results.verdict.solo": "{strokes, plural, one {# UDERZENIE – ŚWIETNA GRA!} few {# UDERZENIA – ŚWIETNA GRA!} many {# UDERZEŃ – ŚWIETNA GRA!} other {# UDERZENIA – ŚWIETNA GRA!}}",
   "results.verdict.draw": "REMIS!",
   "results.verdict.winner": "WYGRYWA G{player} {name}!",
-  "results.prompt.menu": "NACIŚNIJ START DLA MENU",
-  "results.message.dnf": "PODDANIE – START DLA MENU",
-  "results.message.room_ended": "POKÓJ ZAKOŃCZONY – START DLA MENU",
+  "results.prompt.menu": "START – POWRÓT DO MENU",
+  "results.message.dnf": "PODDANIE – START: MENU",
+  "results.message.room_ended": "POKÓJ ZAMKNIĘTY – START: MENU",
   "online.lan.header": "HOST LAN – PORT {port}",
   "online.lan.invite": "KOD {code}",
   "online.lan.join_hint": "DOŁĄCZ: IP#KOD + TEN SAM PORT",
@@ -1166,8 +1166,8 @@
   },
   "@results.prompt.menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dbae068a14c70d2a071cba1b42e6f47f2bcf89840c67d38f077fe0c4ec335afc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1180,8 +1180,8 @@
   },
   "@results.message.room_ended": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e5c93f07ed518c3e8550a1165117532c22c869da9d46559cd83bba7b71afa01",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
