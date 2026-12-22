@@ -145,16 +145,12 @@ public final class TitleStage {
 
     public void draw(SceneCanvas c, long ticks, boolean reducedFlashes, ModMessages messages) {
         stage.draw(c, ticks, sway(ticks));
-        drawCast(c, ticks, reducedFlashes, messages);
+        drawCast(c, ticks, reducedFlashes);
+        drawCaption(c, messages, 198);
     }
 
-    /** Everything in front of the venue: haze, lights, the band and the venue caption. */
+    /** Everything in front of the venue: haze, lights and the band. */
     public void drawCast(SceneCanvas c, long ticks, boolean reducedFlashes) {
-        drawCast(c, ticks, reducedFlashes, sitarhero.ui.SitarMessages.fallback());
-    }
-
-    public void drawCast(SceneCanvas c, long ticks, boolean reducedFlashes, ModMessages messages) {
-        ModMessages msg = messages == null ? sitarhero.ui.SitarMessages.fallback() : messages;
         int sway = sway(ticks), shift = sway - stage.slack() / 2;
         // Haze at the top keeps the logo legible over bright skies.
         for (int y = 0; y < 48; y += 4) c.fill(0, y, c.width(), 4, (0x70 - y * 2) << 24 | 0x06102A);
@@ -174,11 +170,15 @@ public final class TitleStage {
             int y = floor - member.art().footOffset() + (member.art().hovers() ? -6 : 1);
             member.art().draw(c, x, y, ticks, member.role(), true);
         }
-        if (venue != null) {
-            String caption = msg.text("title.live_at", Map.of("venue", venue.name().toUpperCase(java.util.Locale.ROOT)));
-            int capY = Math.min(188, 198 - SitarUi.lineHeight(c, caption));
-            SitarUi.overlay(c, caption, Math.max(8, c.width() - 12 - SitarUi.width(c, caption)), capY, SitarUi.GOLD);
-        }
+    }
+
+    /** The venue's name in the corner, over a footer that starts at {@code footerTop}. */
+    public void drawCaption(SceneCanvas c, ModMessages messages, int footerTop) {
+        if (venue == null) return;
+        ModMessages msg = messages == null ? sitarhero.ui.SitarMessages.fallback() : messages;
+        String caption = msg.text("title.live_at", Map.of("venue", venue.name().toUpperCase(java.util.Locale.ROOT)));
+        int capY = Math.min(188, footerTop - 2 - SitarUi.bottom(c, caption, 0));
+        SitarUi.overlay(c, caption, Math.max(8, c.width() - 12 - SitarUi.width(c, caption)), capY, SitarUi.GOLD);
     }
 
     /** A soft stage-light cone from above the frame onto the floor at {@code floorX}. */

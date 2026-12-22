@@ -12,6 +12,8 @@ import towerdefense.core.*;
 public final class BattleView {
     // Slay the Robotnik's Sonic 3 palette and compact font establish the visual vocabulary.
     public static final int WHITE = 0xFFEEEEEE, GOLD = 0xFFFFDA24, MUTED = 0xFF928CA0;
+    /** The widest row of a wave tip centred at x 180 that ends before Robotnik's craft. */
+    private static final int WAVE_TIP_ROOM = 340;
     private final Catalog.Prepared definitions;
     private final PixelFont font;
     private final RomArt art;
@@ -125,7 +127,11 @@ public final class BattleView {
         String waveTip = t(m, "wave." + previewWave + ".tip");
         int nameH = font.lineHeight(c, waveName, 1);
         font.centered(c, waveName, 180, 27, GOLD, 1);
-        font.centered(c, waveTip, 180, 27 + Math.max(10, nameH), WHITE, 1);
+        int tipY = 27 + Math.max(10, nameH);
+        for (String row : tipRows(c, waveTip, lang(m))) {
+            font.centered(c, row, 180, tipY, WHITE, 1);
+            tipY += font.pitch(c, row);
+        }
         // Purpose-built gantries and door are original scene geometry, over ROM scenery.
         c.fill(0, 157, 349, 4, 0xFF576879);
         c.fill(0, 161, 349, 2, 0xFF162430);
@@ -202,6 +208,24 @@ public final class BattleView {
         shop(c, b, site, kind, focus, action, mouse, m, compact);
     }
 
+    private String tip = "";
+    private List<String> tipRows = List.of();
+
+    /** The rows of a wave's tip: one where it fits, else as many as it needs, about equally wide. */
+    private List<String> tipRows(SceneCanvas c, String text, String languageTag) {
+        if (!text.equals(tip)) {
+            int width = WAVE_TIP_ROOM;
+            List<String> rows = font.wrap(c, text, width, 1, languageTag), narrower = rows;
+            while (rows.size() > 1 && narrower.size() == rows.size()) {
+                rows = narrower;
+                narrower = font.wrap(c, text, width -= 8, 1, languageTag);
+            }
+            tip = text;
+            tipRows = rows;
+        }
+        return tipRows;
+    }
+
     private void door(SceneCanvas c, Battlefield b, int ticks, ModMessages m) {
         c.fill(349, 65, 49, 111, 0xFF223544);
         frame(c, 348, 65, 50, 111, 0xFF86A5B5);
@@ -213,7 +237,9 @@ public final class BattleView {
         }
         art.capsule(c, 373, 95);
         font.centered(c, t(m, "door.hq"), 373, 110, GOLD, 1);
-        font.centered(c, t(m, "hud.door"), 373, 150, WHITE, 1);
+        String label = t(m, "hud.door");
+        int height = font.lineHeight(c, label, 1), edge = PixelFont.edge(height);
+        font.centered(c, label, 373, edge == 0 ? 150 : 158 - height + edge, WHITE, 1);     // clear of the strip below
         bar(c, 357, 168, 34, 3, b.doorHp(), 200, 0xFF8BF1AC);
         art.robotnik(c, 373, 57 + (float) Math.sin(ticks * 0.045) * 2, b.doorHp() < 70, 0.6f);
     }
@@ -339,6 +365,10 @@ public final class BattleView {
         c.unclip();
     }
 
+    /** Width of the title's three buttons, which are centred and follow their widest label. */
+    private int titleMenuW = 176;
+    public int titleMenuWidth() { return titleMenuW; }
+
     public void title(SceneCanvas c, Records records, int cursor, int ticks, ModMessages m) {
         background(c, ticks);
         panel(c, 26, 21, 348, 108);
@@ -355,10 +385,11 @@ public final class BattleView {
         String tagline = t(m, "title.tagline");
         font.centered(c, tagline, 200, font.ownFont(tagline) ? 118 : 112, WHITE, 1);
         String start = t(m, "title.start"), help = t(m, "title.help"), play = t(m, "title.play_s3k");
-        int menuW = Math.max(176, 10 + Math.max(font.width(c, start, 1), Math.max(font.width(c, help, 1), font.width(c, play, 1))));
-        button(c, start, 200 - menuW / 2, 139, menuW, 18, cursor == 0, GOLD);
-        button(c, help, 200 - menuW / 2, 162, menuW, 14, cursor == 1, WHITE);
-        button(c, play, 200 - menuW / 2, 181, menuW, 14, cursor == 2, WHITE);
+        titleMenuW = Math.max(176, 10 + Math.max(font.width(c, start, 1), Math.max(font.width(c, help, 1), font.width(c, play, 1))));
+        int menuX = 200 - titleMenuW / 2;
+        button(c, start, menuX, 139, titleMenuW, 18, cursor == 0, GOLD);
+        button(c, help, menuX, 162, titleMenuW, 14, cursor == 1, WHITE);
+        button(c, play, menuX, 181, titleMenuW, 14, cursor == 2, WHITE);
         String stats = t(m, "title.stats", Map.of(
                 "score", records.bestScore(), "wave", records.bestWave(), "wins", records.wins()));
         String controls = t(m, "title.controls");

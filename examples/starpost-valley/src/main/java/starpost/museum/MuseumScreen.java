@@ -208,10 +208,16 @@ final class MuseumScreen implements Screen {
         String footer = soundTab()
                 ? shell.t("museum.footer.sound")
                 : shell.t("museum.footer.donate", java.util.Map.of("count", museum.donatable(game, exhibits.get(tab)).size()));
-        if (!Text.isAscii(footer)) {
-            footer = Text.hints(canvas, footer, w - 20).get(0);     // the hints that fit, whole
+        if (!Text.isAscii(footer) || CompactFont.width(footer, 1) > w - 20) {
+            footer = turn(shell, Text.hints(canvas, footer, w - 20), 1).get(0);
         }
         Text.compactFit(canvas, footer, x + 10, y + h - 11, w - 20, 1, 0xFF92DBFF, 0xFF000000);
+    }
+
+    /** The {@code shown} rows to draw now: rows that don't fit together take turns, three seconds each. */
+    private static List<String> turn(Shell shell, List<String> rows, int shown) {
+        int first = (int) (shell.ticks / 180 % ((rows.size() + shown - 1) / shown)) * shown;
+        return rows.subList(first, Math.min(first + shown, rows.size()));
     }
 
     private void drawTabs(Shell shell, SceneCanvas canvas, int x, int y, int w) {
@@ -332,15 +338,24 @@ final class MuseumScreen implements Screen {
         Item item = game.item(id);
         boolean shown = soundTab() ? game.flags.contains(recordFlag(id)) : sys.museum.donated(id);
         if (shown) {
-            Text.shadow(canvas, starpost.core.Msg.itemName(m, item), x, y, Text.YELLOW);
-            small(canvas, starpost.core.Msg.itemText(m, item), x, y + 12, w, 0xFFDBDBDB, 2, shell.langTag());
+            info(shell, canvas, starpost.core.Msg.itemName(m, item), Text.YELLOW,
+                    starpost.core.Msg.itemText(m, item), 0xFFDBDBDB, x, y, w);
         } else if (!soundTab() && Museum.held(game, id)) {
-            Text.shadow(canvas, starpost.core.Msg.itemName(m, item), x, y, Text.YELLOW);
-            small(canvas, shell.t("museum.info.have_one"), x, y + 12, w, 0xFF92FF49, 2, shell.langTag());
+            info(shell, canvas, starpost.core.Msg.itemName(m, item), Text.YELLOW,
+                    shell.t("museum.info.have_one"), 0xFF92FF49, x, y, w);
         } else {
-            Text.shadow(canvas, shell.t("inn.unknown_track"), x, y, Text.GREY);
-            small(canvas, hint(id, game, m), x, y + 12, w, 0xFFB6B6B6, 2, shell.langTag());
+            info(shell, canvas, shell.t("inn.unknown_track"), Text.GREY, hint(id, game, m), 0xFFB6B6B6, x, y, w);
         }
+    }
+
+    /** A piece's name over its text; two rows of the engine's letters start higher, to end above the milestones. */
+    private static void info(Shell shell, SceneCanvas canvas, String name, int nameArgb, String text, int argb,
+            int x, int y, int w) {
+        if (!Text.isAscii(text) && Text.wrap(canvas, text, w, shell.langTag()).size() > 1) {
+            y -= 3;
+        }
+        Text.shadow(canvas, name, x, y, nameArgb);
+        small(canvas, text, x, y + 12, w, argb, 2, shell.langTag());
     }
 
     /** Small text wrapped to {@code w} pixels, at most {@code lines} lines; consistent font across the whole block. */
@@ -447,6 +462,18 @@ final class MuseumScreen implements Screen {
                 found.get(0) + " OR " + found.get(1));
     }
 
+    /** A reward in rows no wider than {@code room}, broken first after "Record:" or before "+ recipe". */
+    static List<String> rewardRows(SceneCanvas canvas, String reward, int room, String langTag) {
+        if (canvas.textWidth(Text.hosted(reward)) <= room) {
+            return List.of(reward);
+        }
+        List<String> rows = new ArrayList<>();
+        for (String part : reward.split("(?<=[:：])\\s*|\\s+(?=\\+)|(?<=\\S)(?=\\+)")) {
+            rows.addAll(Text.wrap(canvas, Text.hosted(part), room, langTag));
+        }
+        return rows;
+    }
+
     private void drawMilestones(Shell shell, SceneCanvas canvas, Exhibits.Exhibit e, int x, int y, int w) {
         Game game = shell.game;
         int have = sys.museum.count(e);
@@ -493,15 +520,16 @@ final class MuseumScreen implements Screen {
                 small(canvas, rewards.get(i), mx + 21, my + 11, mw - 26, claimed ? 0xFF92FF49 : 0xFFFFFFFF, 2,
                         shell.langTag());
             } else {
-                // Three lines of ordinary letters, or two of a script that stands taller.
+                // Three lines of ordinary letters, or two of a script that stands taller, right of the icon.
+                int tx = mx + 19, room = mw - 20;
                 String reward = rewards.get(i);
                 boolean tall = Text.lift(canvas, reward) > 0;
-                Text.shadow(canvas, Text.fit(canvas, Text.hosted(statuses.get(i)), mw - 26), mx + 21, tall ? my + 1 : my,
+                Text.shadow(canvas, Text.fit(canvas, Text.hosted(statuses.get(i)), room), tx, tall ? my + 1 : my,
                         claimed ? Text.GREEN : reached ? Text.YELLOW : Text.GREY);
-                List<String> rows = tall ? List.of(reward) : Text.wrap(canvas, reward, mw - 26, shell.langTag());
-                for (int r = 0; r < Math.min(2, rows.size()); r++) {
-                    Text.shadow(canvas, Text.fit(canvas, Text.hosted(rows.get(r)), tall ? mw - 22 : mw - 26), mx + 21,
-                            my + (tall ? 13 : 9 * (r + 1)), claimed ? Text.GREEN : Text.WHITE);
+                int ry = my + (tall ? 13 : 9);
+                for (String row : turn(shell, rewardRows(canvas, reward, room, shell.langTag()), tall ? 1 : 2)) {
+                    Text.shadow(canvas, Text.hosted(row), tx, ry, claimed ? Text.GREEN : Text.WHITE);
+                    ry += 9;
                 }
             }
         }

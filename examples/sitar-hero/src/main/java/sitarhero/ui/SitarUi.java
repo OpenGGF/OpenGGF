@@ -54,6 +54,25 @@ public final class SitarUi {
         return compactCovers(text) ? 8 : c.textHeight(text);
     }
 
+    /** Whether a line {@code height} high is in one of the tallest scripts, whose text box has empty rows around the letters. */
+    private static boolean tall(int height) { return height > 18; }
+    /** Whether {@code text} is in one of the tallest scripts: Arabic, Urdu, Hindi, Bengali or Thai. */
+    public static boolean tall(SceneCanvas c, String text) { return tall(lineHeight(c, text)); }
+    /** Rows the letters of a line {@code height} high take. */
+    private static int rows(int height) { return tall(height) ? 16 : height; }
+    /** Empty rows above those letters. */
+    private static int rise(int height) { return tall(height) ? 3 : 0; }
+    /** The row under the letters of {@code text} drawn at {@code y}. */
+    public static int bottom(SceneCanvas c, String text, int y) {
+        int height = lineHeight(c, text);
+        return y + rise(height) + rows(height);
+    }
+    /** Where to draw {@code text} so that its letters sit in the middle of the {@code h} rows from {@code y}. */
+    public static int middle(SceneCanvas c, String text, int y, int h) {
+        int height = lineHeight(c, text);
+        return y + (h - rows(height)) / 2 - rise(height);
+    }
+
     /** {@code text} cut with an ellipsis (three dots) to fit {@code pixels}. */
     public static String fit(SceneCanvas c, String text, int pixels) {
         if (text == null || text.isEmpty()) return "";
@@ -145,13 +164,16 @@ public final class SitarUi {
         else text(c, text, x, y, color);
     }
 
+    /** Rows from one line of a paragraph to the next, for lines {@code height} high. */
+    private static int linePitch(int height) { return tall(height) ? 18 : Math.max(10, height + 1); }
+
     public static int wrappedHeight(SceneCanvas c, String text, int area, String languageTag) {
         if (text == null || text.isEmpty()) return 0;
         boolean forceHost = !coversBlock(c, text);
         String source = (!forceHost && nativeType(c)) ? NativeType.menuText(text) : text;
         List<String> lines = SitarMessages.wrapLines(source, area, v -> widthUniform(c, v, forceHost), languageTag);
         int h = 0;
-        for (String line : lines) h += Math.max(10, heightUniform(c, line, forceHost) + 1);
+        for (String line : lines) h += linePitch(heightUniform(c, line, forceHost));
         return h;
     }
 
@@ -166,8 +188,9 @@ public final class SitarUi {
             // Draw the entire multi-line block uniformly in one host font face.
             List<String> lines = SitarMessages.wrapLines(text, area, v -> widthUniform(c, v, true), languageTag);
             for (String line : lines) {
-                drawUniform(c, line, x, y, color, true);
-                y += Math.max(10, heightUniform(c, line, true) + 1);
+                int height = heightUniform(c, line, true);
+                drawUniform(c, line, x, y - rise(height), color, true);
+                y += linePitch(height);
             }
             return y;
         }
@@ -175,7 +198,7 @@ public final class SitarUi {
         List<String> lines = SitarMessages.wrapLines(t, area, value -> width(c, value), languageTag);
         for (String line : lines) {
             text(c, line, x, y, color);
-            y += Math.max(10, lineHeight(c, line) + 1);
+            y += linePitch(lineHeight(c, line));
         }
         return y;
     }
@@ -214,11 +237,20 @@ public final class SitarUi {
         c.fill(x + 1, y + 1, 3, h - 2, GOLD);
     }
 
+    /**
+     * The {@code rows} of one menu in one face: when one has letters the wide menu font lacks, the
+     * host's face draws them all.
+     */
+    public static List<String> oneFace(SceneCanvas c, List<String> rows) {
+        if (nativeType(c) || rows.stream().allMatch(SitarUi::compactCovers)) return rows;
+        return rows.stream().map(NativeType::hostText).toList();
+    }
+
     /** A row's marker and label without its bar. */
     public static void choiceLabel(SceneCanvas c, String label, int x, int y, int w, int h, boolean selected) {
         int lh = lineHeight(c, label);
         if (nativeType(c)) {
-            int offset = lh <= CELL ? (h - CELL) / 2 : Math.max(0, (h - lh) / 2);
+            int offset = lh <= CELL ? (h - CELL) / 2 : Math.max(0, (h - rows(lh)) / 2) - rise(lh);
             label(c, label, x + 12, y + offset, w - 18, selected ? GOLD : CREAM);
             return;
         }
@@ -307,15 +339,15 @@ public final class SitarUi {
             if (nativeLook && widthUniform(c, first, footHost) > room) {
                 List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
                 if (lines.size() >= 2) {
-                    int lh = Math.max(10, heightUniform(c, lines.get(0), footHost) + 1);
+                    int lh = Math.max(10, rows(heightUniform(c, lines.get(0), footHost)) + 1);
                     return Math.max(24, lh * 2 + 4);
                 }
             }
-            return tall ? h1 + 5 : 14;
+            return tall ? rows(h1) + 5 : 14;
         }
         int keys = footerRows(c, second, room, footHost, languageTag).size();
         int extra = 10 * (statusRows(c, first, keys, room, footHost, languageTag).size() + keys - 2);
-        return (tall ? h1 + h2 + 5 : nativeLook ? 24 : 26) + extra;
+        return (tall ? rows(h1) + rows(h2) + 5 : nativeLook ? 24 : 26) + extra;
     }
 
     /**
@@ -375,31 +407,32 @@ public final class SitarUi {
             if (nativeLook && widthUniform(c, first, footHost) > room) {
                 List<String> lines = SitarMessages.wrapLines(first, room, s -> widthUniform(c, s, footHost), languageTag);
                 if (lines.size() >= 2) {
-                    int lh = Math.max(10, heightUniform(c, lines.get(0), footHost) + 1);
+                    int height = heightUniform(c, lines.get(0), footHost);
+                    int lh = Math.max(10, rows(height) + 1);
                     int bandH = Math.max(24, lh * 2 + 4);
-                    int top = 224 - bandH;
+                    int top = 224 - bandH, y = top + 3 - rise(height);
                     c.fill(0, top, c.width(), bandH, 0xE0000024); c.fill(0, top, c.width(), 1, CARD_BLUE);
-                    drawUniform(c, lines.get(0), 12, top + 3, DIM, footHost);
-                    drawUniform(c, fitUniform(c, lines.get(1), room, footHost), 12, top + 3 + lh, DIM, footHost);
+                    drawUniform(c, lines.get(0), 12, y, DIM, footHost);
+                    drawUniform(c, fitUniform(c, lines.get(1), room, footHost), 12, y + lh, DIM, footHost);
                     return;
                 }
             }
-            int bandH = tall ? h1 + 5 : 14;
+            int bandH = tall ? rows(h1) + 5 : 14;
             int top = 224 - bandH;
             c.fill(0, top, c.width(), bandH, nativeLook ? 0xE0000024 : 0xF5030B22);
             c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-            drawUniform(c, fitUniform(c, first, room, footHost), 12, top + (tall ? 2 : 3), nativeLook ? DIM : CYAN, footHost);
+            drawUniform(c, fitUniform(c, first, room, footHost), 12, top + (tall ? 2 - rise(h1) : 3), nativeLook ? DIM : CYAN, footHost);
             return;
         }
         List<String> keys = footerRows(c, second, room, footHost, languageTag);
         List<String> status = statusRows(c, first, keys.size(), room, footHost, languageTag);
         int extra = 10 * (status.size() + keys.size() - 2);
-        int top = 224 - extra - (tall ? h1 + h2 + 5 : nativeLook ? 24 : 26);
+        int top = 224 - extra - (tall ? rows(h1) + rows(h2) + 5 : nativeLook ? 24 : 26);
         c.fill(0, top, c.width(), 224 - top, nativeLook ? 0xE0000024 : 0xF5030B22);
         c.fill(0, top, c.width(), 1, nativeLook ? CARD_BLUE : 0xFF365E95);
-        int y = top + (tall ? 2 : nativeLook ? 3 : 4);
+        int y = top + (tall ? 2 - rise(h1) : nativeLook ? 3 : 4);
         for (String row : status) { drawUniform(c, row, 12, y, nativeLook ? DIM : CYAN, footHost); y += 10; }
-        y += tall ? h1 - 9 : nativeLook ? 0 : 1;
+        y += tall ? rise(h1) + rows(h1) - 9 - rise(h2) : nativeLook ? 0 : 1;
         for (String row : keys) { drawUniform(c, row, 12, y, CREAM, footHost); y += 10; }
     }
 

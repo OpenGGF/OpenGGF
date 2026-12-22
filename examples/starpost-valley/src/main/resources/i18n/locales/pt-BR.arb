@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Cresce em 28 dias, depois 10 anéis por dia da primavera ao outono. Balance e pegue.",
+  "item.ring_fruit_sapling.text": "Cresce em 28 dias. 10 anéis por dia da primavera ao outono. Balance e pegue.",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Muda de cerejeira e sua receita",
+  "museum.milestone.minerals.1": "Cerejeira e sua receita",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

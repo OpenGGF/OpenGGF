@@ -2,7 +2,9 @@ package starpost.museum;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.state.SnapshotRandom;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -322,5 +324,23 @@ class MuseumRulesTest {
         damaged.save(out);
         assertEquals("lava_ruby,totem_chip", out.get("donated"), "unknown items and items no shelf holds are dropped");
         assertEquals("minerals:3", out.get("claimed"));
+    }
+
+    /** Beside its picture a reward has about 100 pixels; one that needs more breaks where it still reads well. */
+    @Test
+    void aRewardTooWideForItsCardBreaksAfterItsColonOrBeforeItsPlus() {
+        assertEquals(List.of("Kirschbaum"), rows("Kirschbaum"));
+        assertEquals(List.of("Platte:", "Lava Reef"), rows("Platte: Lava Reef"));
+        assertEquals(List.of("\u5531\u7247\uFF1A", "SANDOPOLIS"), rows("\u5531\u7247\uFF1ASANDOPOLIS"));
+        assertEquals(List.of("Kirschbaum", "+ Rezept"), rows("Kirschbaum + Rezept"));
+        assertEquals(List.of("Kirschbaum", "+Rezept"), rows("Kirschbaum+Rezept"));
+        assertEquals(List.of("Cerisier et", "sa recette"), rows("Cerisier et sa recette"));
+    }
+
+    private static List<String> rows(String reward) {
+        SceneCanvas eightPixelLetters = (SceneCanvas) Proxy.newProxyInstance(SceneCanvas.class.getClassLoader(),
+                new Class<?>[]{SceneCanvas.class}, (p, m, a) -> ((String) a[0]).replace("\u2060", "").length() * 8);
+        return MuseumScreen.rewardRows(eightPixelLetters, reward, 100, "de").stream()
+                .map(row -> row.replace("\u2060", "")).toList();
     }
 }

@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Crece en 28 días, luego 10 anillos diarios de primavera a otoño. Sacúdelo y atrápalo.",
+  "item.ring_fruit_sapling.text": "Crece en 28 días. De primavera a otoño, 10 anillos al día. ¡Sacúdelo!",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Crece en 21 días. Da fruto incluso en invierno, más cuantos más animales liberes.",
+  "item.chaos_cherry_sapling.text": "Crece en 21 días. Da fruto hasta en invierno; a más animales libres, más.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Brote de cerezo y su receta",
+  "museum.milestone.minerals.1": "Cerezo y su receta",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

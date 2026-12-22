@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Cresce em 28 dias, depois 10 anéis por dia da primavera ao outono. Abana e apanha.",
+  "item.ring_fruit_sapling.text": "Cresce em 28 dias. 10 anéis por dia da primavera ao outono. Abana e apanha.",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,7 +6445,7 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Cresce em 21 dias. Dá fruto até no inverno: quantos mais animais livres, mais cerejas.",
+  "item.chaos_cherry_sapling.text": "Cresce em 21 dias. Dá fruto até no inverno; mais animais livres, mais fruto.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Muda de cerejeira e a sua receita",
+  "museum.milestone.minerals.1": "Cerejeira e sua receita",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

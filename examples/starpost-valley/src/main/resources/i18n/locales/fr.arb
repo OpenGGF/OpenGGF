@@ -357,11 +357,11 @@
       "reviewed": false
     }
   },
-  "toast.no_room_monitors": "PLUS DE PLACE DANS VOS MONITEURS",
+  "toast.no_room_monitors": "PLUS DE PLACE DANS TES MONITEURS",
   "@toast.no_room_monitors": {
     "x-openggf": {
       "sourceHash": "f509bb8c5706fd22ae4237f1b62d9dcf2327b4e5e920700f244f010f93e69050",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -709,11 +709,11 @@
       "reviewed": false
     }
   },
-  "shop.no_room": "PLUS DE PLACE DANS VOS MONITEURS",
+  "shop.no_room": "PLUS DE PLACE DANS TES MONITEURS",
   "@shop.no_room": {
     "x-openggf": {
       "sourceHash": "63b47b5a15c169ce7a60b67c4f08b8484ad48514ff3731251582a7ccf88a1191",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -773,11 +773,11 @@
       "reviewed": false
     }
   },
-  "capsule.toast.nothing": "VOUS N’AVEZ RIEN DE CE QU’IL FAUT",
+  "capsule.toast.nothing": "TU N’AS RIEN DE CE QU’IL FAUT",
   "@capsule.toast.nothing": {
     "x-openggf": {
       "sourceHash": "f147649ccaa0b04ea603d786986c2d1958d3acb3b7e588ed77be23efc52939a3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -845,11 +845,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots.desc": "Transportez {count} piles.",
+  "workshop.monitor_slots.desc": "Transporte {count} piles.",
   "@workshop.monitor_slots.desc": {
     "x-openggf": {
       "sourceHash": "349a2b679907d53f0f0daedeca3b8913b279a8573e65ba0f656759b949743527",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1149,7 +1149,7 @@
       "reviewed": false
     }
   },
-  "inn.tracks_footer": "{open} SUR {total} PISTES. CHAQUE DISQUE JOUE SON AIR ; INSÉREZ-EN UN POUR UN BONUS.",
+  "inn.tracks_footer": "{open} SUR {total} PISTES. CHAQUE DISQUE JOUE SON AIR ; INSÈRES-EN UN POUR UN BONUS.",
   "@inn.tracks_footer": {
     "x-openggf": {
       "sourceHash": "9365697f9772a32b697af724a2bc4ed3dea6a0a9ff72565478c580f8bb424111",
@@ -2117,11 +2117,11 @@
       "reviewed": false
     }
   },
-  "barn.no_feed": "AUCUNE NOURRITURE DANS VOS MONITEURS",
+  "barn.no_feed": "AUCUNE NOURRITURE DANS TES MONITEURS",
   "@barn.no_feed": {
     "x-openggf": {
       "sourceHash": "ad7d8a5e5563c7972e7e4ee11f4b1a39fe2dc5ccc88122c4332a223786f63aba",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6413,7 +6413,7 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.text": "Pousse en 14 jours. Noix de coco en été et automne ; les orages en font tomber plus.",
+  "item.palm_sapling.text": "Pousse en 14 jours. Noix de coco en été et en automne, plus en cas d’orage.",
   "@item.palm_sapling.text": {
     "x-openggf": {
       "sourceHash": "2b600e1cbfb2af60274718dd53b0525dc61dcd0e5a687eb0fd0408253accdbf9",
@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Pousse en 28 jours, puis 10 anneaux/jour du printemps à l’automne. Secoue et attrape.",
+  "item.ring_fruit_sapling.text": "Pousse en 28 jours. Du printemps à l’automne, 10 anneaux par jour. Secoue !",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Pousse en 21 jours. Donne même en hiver, davantage selon les animaux libérés.",
+  "item.chaos_cherry_sapling.text": "Pousse en 21 jours, donne même l’hiver. Plus d’animaux libres, plus de fruits.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Pousse de cerisier et sa recette",
+  "museum.milestone.minerals.1": "Cerisier et sa recette",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

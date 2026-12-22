@@ -52,6 +52,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     /** The title menu's rows as last drawn: taller scripts show fewer, taller rows. */
     int titleTop = TITLE_TOP, titleWidth = TITLE_WIDTH, titlePitch = TITLE_ROW, titleVisible = Integer.MAX_VALUE;
     int resultsMenuTop = 123, resultsMenuPitch = 16;
+    /** The world board's rows and buttons as last drawn. */
+    int worldPitch = 24, worldVisible = 5, replayTop = 171, finaleTop = 184, boardButton = 12;
 
     // Fields are package-private so SitarScreens can read them; only this class writes them.
     SceneContext context;
@@ -76,6 +78,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     String storyLang = "";
     int storyLine;
     int helpScroll;
+    /** How far the help page scrolls: the rows of its text that its panel does not hold, as last drawn. */
+    int helpRoom;
     Screen storyReturn = Screen.SONGS;
     boolean careerRoleReturn;
     final HighwayView highway = new HighwayView(), highway2 = new HighwayView();
@@ -381,9 +385,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
             if (screen == Screen.HELP) {
                 boolean up = navigationPulse(0, SceneKeys.UP, PhysicalGamepad.BUTTON_DPAD_UP);
                 boolean down = navigationPulse(1, SceneKeys.DOWN, PhysicalGamepad.BUTTON_DPAD_DOWN);
-                if (up) helpScroll = Math.max(0, helpScroll - 16);
-                if (down) helpScroll = Math.min(200, helpScroll + 16);
-                if (context.mouse().wheel() != 0) helpScroll = Math.clamp(helpScroll - context.mouse().wheel() * 16, 0, 200);
+                int rows = (down ? 16 : 0) - (up ? 16 : 0) - context.mouse().wheel() * 16;
+                helpScroll = Math.clamp(helpScroll + rows, 0, helpRoom);
             } else {
                 menuMove(songs.size());
                 Role before = role; Difficulty level = difficulty;
@@ -674,16 +677,16 @@ public final class SitarScene implements ModScene, DebuggableScene {
         }
         int count = screen == Screen.TOURS ? tours.size() : careerTour.worlds().size();
         menuMove(count);
-        mouseRows(count, 18, 60, context.width() - 168, screen == Screen.TOURS ? 40 : 24,
-                screen == Screen.TOURS ? 3 : 5);
+        mouseRows(count, 18, 60, context.width() - 168, screen == Screen.TOURS ? 40 : worldPitch,
+                screen == Screen.TOURS ? 3 : worldVisible);
         if (screen == Screen.WORLDS && (context.keyPressed(SceneKeys.R) || padPressed(PhysicalGamepad.BUTTON_Y)
-                || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, 171, 112, 12))) {
+                || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, replayTop, 112, boardButton))) {
             CareerWorld replay = careerTour.worlds().get(selected);
             if (!career.unlocked(careerTour, replay)) { setNotice("notice.clear_prev_world"); house.cue(Cue.DENIED); return; }
             careerWorld = replay; stage(setlistSongs().getFirst()); openStory(replay.id() + "-intro", Screen.WORLDS); return;
         }
         if (screen == Screen.WORLDS && career.complete(careerTour) && (context.keyPressed(SceneKeys.F) || padPressed(PhysicalGamepad.BUTTON_X)
-                || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, 184, 112, 12))) {
+                || context.mouse().leftPressed() && context.mouse().over(context.width() - 132, finaleTop, 112, boardButton))) {
             openStory(careerTour.id() + "-outro", Screen.WORLDS); return;
         }
         if (accept()) {

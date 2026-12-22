@@ -533,11 +533,11 @@
       "reviewed": false
     }
   },
-  "inv.footer": "UP/E: پڑوسی    O: اختیارات    BACK: بند کریں",
+  "inv.footer": "اوپر/E: پڑوسی    O: اختیارات    واپس: بند کریں",
   "@inv.footer": {
     "x-openggf": {
       "sourceHash": "ba896d1d584201f5df34f799bbeae9f95235913ea90cab37c42ec854375a1310",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -693,11 +693,11 @@
       "reviewed": false
     }
   },
-  "shop.dandel.footer": "تصدیق: ایک خریدیں   BACK: نکلیں",
+  "shop.dandel.footer": "تصدیق: ایک خریدیں   واپس: نکلیں",
   "@shop.dandel.footer": {
     "x-openggf": {
       "sourceHash": "9c74ce176431815061b35224279b1fc6096581d2b3fd62667a1fdd4f4a0ef3d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1749,11 +1749,11 @@
       "reviewed": false
     }
   },
-  "social.footer": "DOWN/Q: سامان    BACK: بند کریں",
+  "social.footer": "نیچے/Q: سامان    واپس: بند کریں",
   "@social.footer": {
     "x-openggf": {
       "sourceHash": "d9d332e723b5c167a37e1613962dd34f4c75f0bac73d5c4dd7f36f0ce5f8ab1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2037,11 +2037,11 @@
       "reviewed": false
     }
   },
-  "barn.door_prompt": "UP: {name}",
+  "barn.door_prompt": "اوپر: {name}",
   "@barn.door_prompt": {
     "x-openggf": {
       "sourceHash": "290992add09fa22ec281d5f6b11e2e1f0daeb0fee9bc580e1a792427e563634e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2701,19 +2701,19 @@
       "reviewed": false
     }
   },
-  "museum.footer.sound": "تصدیق: سرائے کے جوک باکس پر    Q/E: صفحات    BACK: نکلیں",
+  "museum.footer.sound": "تصدیق: سرائے کے جوک باکس پر    Q/E: صفحات    واپس: نکلیں",
   "@museum.footer.sound": {
     "x-openggf": {
       "sourceHash": "c404be7bf0af0196b422cafd002d86b189f69c5f29b0bfd67b3d9896932dff5f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.footer.donate": "تصدیق: عطیہ کریں ({count} دینے کو)    Q/E: صفحات    BACK: نکلیں",
+  "museum.footer.donate": "تصدیق: عطیہ کریں ({count} دینے کو)    Q/E: صفحات    واپس: نکلیں",
   "@museum.footer.donate": {
     "x-openggf": {
       "sourceHash": "1c4d1ca73ddbc44195dba4a896717e132c6239cb2bc5174611e05f6e3b862e20",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "museum.sound.note": "لیمپ پوسٹ سرائے کا جوک باکس وادی کا ساؤنڈ ٹیسٹ ہے: ہر ریکارڈ وہاں اپنی دھن بجاتا ہے، اور ایک لگانے سے بونس دھن کھلتی ہے۔",
+  "museum.sound.note": "لیمپ پوسٹ سرائے کا جوک باکس وادی کا ساؤنڈ ٹیسٹ ہے: ہر ریکارڈ اپنی دھن بجاتا ہے، اور ایک لگانے سے بونس کھلتا ہے۔",
   "@museum.sound.note": {
     "x-openggf": {
       "sourceHash": "e9c80e0065997d9f34c87032f7f37a6d8c50f33aef492785762c009bf5516d11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "museum.info.exhibit_tab": "ہیزل ہر نمونے کی دھول تیزی سے جھاڑتی ہے۔ قریب سے دیکھنے کے لیے DOWN دبائیں۔",
+  "museum.info.exhibit_tab": "ہیزل ہر نمونے کی دھول تیزی سے جھاڑتی ہے۔ قریب سے دیکھنے کے لیے نیچے دبائیں۔",
   "@museum.info.exhibit_tab": {
     "x-openggf": {
       "sourceHash": "85bf90844a6a2eca58455bcfcf1c94641a66dbf290d32161dd8bdb2b072519ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3189,27 +3189,27 @@
       "reviewed": false
     }
   },
-  "ruins.prompt.climb_out": "UP: باہر نکلیں",
+  "ruins.prompt.climb_out": "اوپر: باہر نکلیں",
   "@ruins.prompt.climb_out": {
     "x-openggf": {
       "sourceHash": "0db5b3500263ab74519a40c67e3b6547fb4eb7c82d79c261bc06e3b79d19efa0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ruins.prompt.next_chamber": "DOWN: حجرہ {number}",
+  "ruins.prompt.next_chamber": "نیچے: حجرہ {number}",
   "@ruins.prompt.next_chamber": {
     "x-openggf": {
       "sourceHash": "c2b099d2b15fbd631a468b67b8397603bd34828ec4e8c1f47faef91156dfc5b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ruins.prompt.elevator": "UP: لفٹ",
+  "ruins.prompt.elevator": "اوپر: لفٹ",
   "@ruins.prompt.elevator": {
     "x-openggf": {
       "sourceHash": "003e78774ab6ad0519c4d5ce307d5a97b44b626377d5941a51a6b86b0af15a21",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3453,27 +3453,27 @@
       "reviewed": false
     }
   },
-  "board.hint.take": "JUMP: قبول کریں ({max} میں سے {active} لی گئیں)",
+  "board.hint.take": "چھلانگ: قبول کریں ({max} میں سے {active} لی گئیں)",
   "@board.hint.take": {
     "x-openggf": {
       "sourceHash": "58bd37813ab78649841d5bb379396d9f89657874077bbe9783c81890990f872d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.hint.requests": "DOWN: درخواست چنیں۔  LEFT/RIGHT: صفحات",
+  "board.hint.requests": "نیچے: درخواست چنیں۔  بائیں/دائیں: صفحات",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.hint.calendar": "DOWN: دن چنیں۔  رنگز: میلے۔ چہرے: سالگرہیں",
+  "board.hint.calendar": "نیچے: دن چنیں۔  رنگز: میلے۔ چہرے: سالگرہیں",
   "@board.hint.calendar": {
     "x-openggf": {
       "sourceHash": "9b85913d569f974297f7a181d51ab31d558fdfca9db1b6cd500726f7dd6402e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3613,11 +3613,11 @@
       "reviewed": false
     }
   },
-  "fest.press_jump": "JUMP دبائیں",
+  "fest.press_jump": "چھلانگ دبائیں",
   "@fest.press_jump": {
     "x-openggf": {
       "sourceHash": "daaa250b2cbe163d657aaecaa923b5b5fcfe64271dd08b4f8657465a88788038",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4333,11 +4333,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.hint.empty": "خالی جگہ۔ JUMP: چنیں",
+  "fest.grange.hint.empty": "خالی جگہ۔ چھلانگ: چنیں",
   "@fest.grange.hint.empty": {
     "x-openggf": {
       "sourceHash": "fe1bcbe744d52afc3439fdf14f9aa11fbcbf9e1f13cce93709f8068ac5b5282d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4445,19 +4445,19 @@
       "reviewed": false
     }
   },
-  "fest.slots.hint.spin": "JUMP: گھمائیں    BACK: نکلیں",
+  "fest.slots.hint.spin": "چھلانگ: گھمائیں    واپس: نکلیں",
   "@fest.slots.hint.spin": {
     "x-openggf": {
       "sourceHash": "0158e03c4caa1d6ea8dfb9dca691176aa39bb3164d37182606c90fc04570547e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.slots.hint.stop": "JUMP: ریل {reel} روکیں",
+  "fest.slots.hint.stop": "چھلانگ: ریل {reel} روکیں",
   "@fest.slots.hint.stop": {
     "x-openggf": {
       "sourceHash": "939fc20a81b303094f8b1255853a2add68e9d5ea22c8fb96d25153ce0bee6a18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4501,19 +4501,19 @@
       "reviewed": false
     }
   },
-  "fest.spring.launch": "JUMP: اچھالیں",
+  "fest.spring.launch": "چھلانگ: اچھالیں",
   "@fest.spring.launch": {
     "x-openggf": {
       "sourceHash": "20004e03547b84aa12e464a0351db473d70e4715c83637035fa87a502859f1a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.spring.leave": "BACK: نکلیں",
+  "fest.spring.leave": "واپس: نکلیں",
   "@fest.spring.leave": {
     "x-openggf": {
       "sourceHash": "f9d31a440a36490cbb189d6691fdcf0b91beb5c8f2fb6c10deef461894b4c3a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,11 +4605,11 @@
       "reviewed": false
     }
   },
-  "fest.maze.hint_run": "دوڑنے کے لیے JUMP دبائے رکھیں",
+  "fest.maze.hint_run": "دوڑنے کے لیے چھلانگ دبائے رکھیں",
   "@fest.maze.hint_run": {
     "x-openggf": {
       "sourceHash": "10b61bab423d70333bf2072701bade83b2362d97252f50246ef62f710ba1331a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
