@@ -3353,6 +3353,28 @@ The generated package set covers the direct JDK packages found across
 the 25 JARs in this sample. Future mods may exercise other packages or
 need runtime metadata for indirect calls.
 
+## Saves and rewind in the extracted player (2026-12-22)
+
+With live rewind enabled the November Linux and Windows executables
+exited in Angel Island while looking up the components of
+`Sonic3kAIZEvents.PendingFireSequence`. Windows was run under Wine.
+With rewind disabled, starting slot 1 exposed a second problem. Jackson
+couldn't write `SaveEnvelope`. The exception precedes creation of the
+temporary file. A copy of a Java slot still loaded on Linux and was
+unchanged after the failed write. A new slot was never created. In the
+December Linux candidate at `b3e7fde422`, the same write aborted the
+first Sonic CD load. Ctrl+S in Green Hill also failed on `EditorSavePayload`.
+
+The December rewind generator already includes the intro record. Keeping
+only `SaveEnvelope` would still miss the editor files. Follow the private
+JSON record components on the build JVM and compare that inventory and
+the rewind metadata with the executable in `--audit`. Include sample saves
+from that same JVM. An empty JSON object would pass a check for file
+existence alone. Neither reflection metadata nor mod signature checks can
+prove that a player can resume play. The separate
+[media check](../../../tools/native-image/README.md#live-rewind-in-a-packaged-build)
+uses ordinary controller inputs through an act, including a held rewind.
+
 ## Compact catalogs and the free Mac runner (2026-12-22)
 
 Shrinking resource files helps the download. The compiler still has to

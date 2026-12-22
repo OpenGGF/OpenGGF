@@ -93,7 +93,14 @@ including LWJGL callbacks, retain their normal reachability metadata. Custom JNI
 libraries still need appropriate JNI metadata; blanket exports are not provided.
 
 The explicit `--audit` command also checks the [packed UI catalogs](../../docs/guide/contributing/translations.md#how-translations-ship)
-and formats mod messages with the ICU data embedded in the executable. Run the
+and formats mod messages with the ICU data embedded in the executable.
+It compares the reflection metadata for rewind and JSON records against
+the build JVM, writes and reopens a cartridge slot and CD backup RAM in
+a new temporary directory, and checks editor save formats 1–3 and a
+multiplayer greeting. The JVM and native sample files must match. Normal
+startup never runs these write tests. When a new private record is used
+as a JSON root, add it to `NativeJsonMetadata`. Records inside its
+components, arrays, lists and maps are picked up automatically. Run the
 Maven package phase before standalone image preparation so that
 `target/classes/i18n/catalogs.json` is current. A subsequent Maven compile
 removes that file. You can still compile an already prepared image. Run
@@ -161,6 +168,33 @@ Registration alone misses failures at the first checkpoint or after a seek.
 The native preparation step generates reflection metadata for the engine's
 rewind fields, state snapshots, palette timers and object recreation methods. These internal
 types do not enter the Mod API pin.
+
+### Live rewind in a packaged build
+
+The hosted builders have no game media. After extracting the archive, use
+your own verified media and the repository's input movies. Run each command
+in a clean, disposable working directory with no external mods. Set `ENGINE`
+to the absolute executable path and `REPO` to the checkout. On Linux use
+an isolated display or add `-Dopenggf.headless.gl=surfaceless-egl` before
+`--check-rewind`. Use the same arguments with `OpenGGF.exe` on Windows.
+
+```sh
+"$ENGINE" --check-rewind s1 "$REPO/s1.gen" "$REPO/src/test/resources/traces/s1/ghz1_fullrun/ghz1_fullrun.bk2"
+"$ENGINE" --check-rewind s2 "$REPO/s2.gen"
+"$ENGINE" --check-rewind s3k "$REPO/s3k.gen" "$REPO/src/test/resources/routes/s3k/fbz1-team-cold-released-fbz2-320.bk2"
+"$ENGINE" --check-rewind scd "$REPO/Sonic CD (USA).chd"
+```
+
+Only controller input comes from the movies. The check holds the rewind
+key for 60 ticks, checks player and camera state on every backward and
+replayed frame, and requires the live clock to move. Green Hill, Emerald
+Hill and Flying Battery must enter Act 2. A separately loaded Palmtree
+Panic act has no campaign caller, so the check requires a signpost and
+the results payout. The S3K command also checks the Angel Island intro.
+This is a gameplay check without audio. Test the ordinary menu, a real
+profile restart and earlier save files separately on disposable copies.
+
+### Stageplay playback and previews
 
 After building, set `OPEN_GGF` to the extracted executable and supply paths to
 your own cartridges. From the checkout root, run the JDK 25 probe against that

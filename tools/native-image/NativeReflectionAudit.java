@@ -1,0 +1,100 @@
+package com.openggf.tools.nativeimage;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.lang.reflect.RecordComponent;
+import java.nio.file.Path;
+import java.util.Arrays;
+
+/**
+ * Derive the expected reflection surface on the JVM, before dead code elimination.
+ * An empty getDeclaredFields() in the image can otherwise look like a valid snapshot.
+ */
+public final class NativeReflectionAudit {
+    private NativeReflectionAudit() {}
+
+    /** Preparation only. Inputs are the compiled rewind schema and the destination resource. */
+    public static void main(String[] args) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode contract = mapper.createObjectNode();
+        var rewind = mapper.readTree(Path.of(args[0]).toFile());
+        contract.set("rewind", rewind);
+        for (var entry : rewind) {
+            Class<?> type = resolve(entry);
+            if (entry.path("allDeclaredConstructors").asBoolean()) {
+                ((ObjectNode) entry).put("constructors", type.getDeclaredConstructors().length);
+            }
+            if (type.isRecord() && entry.has("methods")) describeRecord((ObjectNode) entry, type);
+        }
+        var json = contract.putArray("jackson");
+        for (Class<?> type : NativeJsonMetadata.types()) {
+            var entry = json.addObject().put("name", type.getName());
+            if (type.isRecord()) describeRecord(entry, type);
+        }
+        contract.set("samples", NativeSaveCheck.exercise());
+        mapper.writeValue(Path.of(args[1]).toFile(), contract);
+        verify(contract);
+    }
+
+    private static void describeRecord(ObjectNode entry, Class<?> type) {
+        var names = entry.putArray("components");
+        for (var component : type.getRecordComponents()) names.add(component.getName());
+    }
+
+    static void verifyPackaged() throws Exception {
+        try (var input = NativeReflectionAudit.class.getResourceAsStream("/native-reflection.json")) {
+            if (input == null) throw new IllegalStateException("Missing JVM reflection inventory");
+            verify(new ObjectMapper().readTree(input));
+        }
+    }
+
+    private static void verify(JsonNode contract) throws Exception {
+        for (var group : new String[] {"rewind", "jackson"}) {
+            var entries = contract.required(group);
+            if (!entries.isArray() || entries.isEmpty()) throw new IllegalStateException("Empty inventory: " + group);
+            for (var entry : entries) {
+                Class<?> type = resolve(entry);
+                for (var field : entry.path("fields")) type.getDeclaredField(field.required("name").asText());
+                for (var method : entry.path("methods")) {
+                    String name = method.required("name").asText();
+                    if (name.equals("<init>")) type.getDeclaredConstructor();
+                    else type.getDeclaredMethod(name);
+                }
+                for (var method : entry.path("queriedMethods")) {
+                    String name = method.required("name").asText();
+                    if (Arrays.stream(type.getDeclaredMethods()).noneMatch(m -> m.getName().equals(name))) {
+                        throw new NoSuchMethodException(type.getName() + "." + name);
+                    }
+                }
+                if (entry.has("constructors") && entry.get("constructors").asInt() != type.getDeclaredConstructors().length) {
+                    throw new IllegalStateException("Incomplete constructor metadata: " + type.getName());
+                }
+                if (entry.has("components")) checkRecord(type, entry.get("components"));
+            }
+            System.out.println("PASS " + group + " reflection: " + entries.size() + " types");
+        }
+        if (!contract.required("samples").equals(NativeSaveCheck.exercise())) {
+            throw new IllegalStateException("Packaged saves differ from the Java build");
+        }
+        System.out.println("PASS cartridge slot, CD backup RAM, editor formats 1-3 and control greeting");
+    }
+
+    private static Class<?> resolve(JsonNode entry) throws ClassNotFoundException {
+        return Class.forName(entry.required("name").asText(), false, NativeReflectionAudit.class.getClassLoader());
+    }
+
+    private static void checkRecord(Class<?> type, JsonNode expected) throws ReflectiveOperationException {
+        RecordComponent[] components = type.getRecordComponents();
+        if (components == null || components.length != expected.size()) {
+            throw new IllegalStateException("Incomplete record: " + type.getName());
+        }
+        for (int i = 0; i < components.length; i++) {
+            var component = components[i];
+            if (!component.getName().equals(expected.get(i).asText()) || component.getAccessor() == null) {
+                throw new IllegalStateException("Missing component " + expected.get(i) + " of " + type.getName());
+            }
+        }
+        type.getDeclaredConstructor(Arrays.stream(components).map(RecordComponent::getType).toArray(Class<?>[]::new));
+    }
+}

@@ -69,6 +69,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Saving and rewind now work in the Linux and Windows downloads. Starting
+  Sonic CD could close the game on its first save, and cartridge slots
+  and editor changes could fail to reach disk without an on-screen warning.
 - **Older graphics drivers** on Windows and Linux can run OpenGGF with
   OpenGL 3.3 or 4.0 core. macOS and drivers that support 4.1 keep the
   existing shaders, including GLSL 4.10 display presets. Sonic 2 special
