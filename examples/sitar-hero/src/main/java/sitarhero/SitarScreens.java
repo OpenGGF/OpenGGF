@@ -772,7 +772,12 @@ final class SitarScreens {
         double counted = result.cleared() ? Motion.progress(now, tallyStart, SitarScene.TALLY_TICKS) : 1;
         long shownScore = Math.round(session.score() * counted);
         int scoreY = tall ? panelTop + 17 : 74;
-        if (nativeType) {
+        if (nativeType && s.result2 != null) {
+            // Two players: name whose score this panel holds; the side panel carries player 2's.
+            SitarUi.text(c, m().text("settings.value.player", Map.of("player", 1)), 22, scoreY + 5, GOLD);
+            SitarUi.hudLabel(c, m().text("hud.score"), 42, scoreY, GOLD);
+            SitarUi.digits(c, Long.toString(shownScore), 22 + 120, scoreY, 1, CREAM);
+        } else if (nativeType) {
             SitarUi.hudLabel(c, m().text("hud.score"), 22, scoreY, GOLD);
             SitarUi.digits(c, Long.toString(shownScore), 22 + 120, scoreY, 1, CREAM);
         } else {
@@ -830,14 +835,25 @@ final class SitarScreens {
         }
         int x = c.width() - 140;
         SitarUi.panel(c, x, panelTop, 128, panelH);
-        SitarUi.center(c, SitarUi.fit(c, s.performer.label(), 116), x, panelTop + 7, 128, CREAM);
-        int floorY = tall ? Math.min(134, panelBottom - 26) : 146;
-        standOnLine(c, s.actor(s.performer), x + 64, floorY, now, s.role);
-        if (s.result2 != null) {
-            int p2y = tall ? panelBottom - 28 : 160;
-            SitarUi.center(c, SitarUi.fit(c, m().text("results.p2_score", Map.of("score", s.result2.score())), 118), x, p2y, 128, GOLD);
-            String p2Stats = m().text("results.p2_stats", Map.of("percent", (int) Math.round(s.result2.accuracy() * 100), "stars", s.result2.stars()));
-            SitarUi.center(c, SitarUi.fit(c, p2Stats, 118), x, p2y + 13, 128, CYAN);
+        // A local duel pictures its winner under PLAYER N WINS; co-op and draws keep player 1.
+        boolean p2Won = s.mode == Mode.LOCAL_VERSUS && s.session2 != null && s.session2.score() > session.score();
+        Roster pictured = p2Won ? s.performer2 : s.performer;
+        SitarUi.center(c, SitarUi.fit(c, pictured.label(), 116), x, panelTop + 7, 128, CREAM);
+        boolean twoPlayer = s.result2 != null;
+        int floorY = tall ? Math.min(twoPlayer ? 122 : 134, panelBottom - (twoPlayer ? 40 : 26)) : twoPlayer ? 132 : 146;
+        standOnLine(c, p2Won ? s.performanceArtist(s.session2) : s.actor(s.performer), x + 64, floorY, now, s.role);
+        if (twoPlayer) {
+            // Player 2's score and stars, clear of the stage line and inside the panel at any width.
+            int p2y = tall ? panelBottom - 33 : 140;
+            String tagP2 = m().text("settings.value.player", Map.of("player", 2));
+            String score2 = Long.toString(s.result2.score());
+            if (nativeType) {
+                SitarUi.text(c, tagP2, x + 10, p2y + 5, GOLD);
+                SitarUi.digits(c, score2, x + 118, p2y, 1, CREAM);
+            } else {
+                SitarUi.center(c, SitarUi.fit(c, m().text("results.p2_score", Map.of("score", s.result2.score())), 118), x, p2y + 4, 128, GOLD);
+            }
+            for (int i = 0; i < 5; i++) SitarUi.star(c, x + 34 + i * 12, p2y + 20, i < s.result2.stars());
         } else if (s.online != null) {
             String peer = SitarUi.fit(c, m().text("hud.peer_score", Map.of("score", s.online.remoteScore())), 118);
             SitarUi.center(c, peer, x, Math.min(164, panelBottom - SitarUi.lineHeight(c, peer) - 2), 128, GOLD);

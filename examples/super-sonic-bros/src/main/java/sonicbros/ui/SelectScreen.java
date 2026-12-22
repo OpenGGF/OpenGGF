@@ -280,7 +280,10 @@ public final class SelectScreen implements Screen {
         ModMessages m = g.messages();
         g.menuBackground(c, 0);
         String heading = m.text("select.heading");
-        g.bigCentered(c, heading, 2, w / 2, 5, 0xFFFFFFFF, 0xFFFFC040);
+        // Up to 5, and never closer than 3 pixels above the roster cells.
+        int headFoot = g.font.displayBottom(c, heading, 2, 0xFFFFFFFF, 0xFFFFC040);
+        int headY = Math.max(1, Math.min(5, CELL_Y - 3 - headFoot));
+        g.bigCentered(c, heading, 2, w / 2, headY, 0xFFFFFFFF, 0xFFFFC040);
         String rawRule = BrosMessages.rulesSummary(m, g.rules);
         boolean ruleHost = !g.font.coversSmall(rawRule);
         int ruleH = BrosMessages.heightBlock(c, g.font, rawRule, ruleHost);
