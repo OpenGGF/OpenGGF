@@ -107,8 +107,19 @@ jobs:
           python tools/mod-isolation/package_worker.py $engine --osmesa $mesa --launcher $launcher --qualification-report "$env:RUNNER_TEMP\windows-report.json"
           $qa = "$env:RUNNER_TEMP\oggf-game-check"
           $tools = 'tools/mod-isolation'
-          javac --release 25 -proc:none -cp $engine -d $qa "$tools/CheckProfile.java" "$tools/CheckSession.java" "$tools/timing/com/openggf/isolation/probe/FrameTransfer.java"
-          java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckProfile
+          javac --release 25 -proc:none -cp $engine -d $qa "$tools/CheckProfile.java" "$tools/CheckSession.java" "$tools/CheckSoftwareMesa.java" "$tools/timing/com/openggf/isolation/probe/FrameTransfer.java"
+          # Establish that the sealed image can render a known colour before
+          # attributing a game startup failure to its restricted environment.
+          $bin = (Resolve-Path target/isolation/runtime/bin).Path
+          $worker = (Resolve-Path target/isolation/runtime/lib/openggf-worker.jar).Path
+          & "$bin/java.exe" --enable-native-access=ALL-UNNAMED "-Dorg.lwjgl.librarypath=$bin" -cp "$qa;$worker" com.openggf.desktop.CheckSoftwareMesa "$bin\osmesa.dll"
+          try {
+            java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckProfile
+          } catch {
+            # Only the locally generated fixture, never a user package or ROM.
+            java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckProfile --diagnose
+            throw
+          }
           java --enable-native-access=ALL-UNNAMED -cp "$qa;$engine" CheckSession $package 90
       - if: always()
         uses: actions/upload-artifact@v7
@@ -146,18 +157,18 @@ jobs:
         if: failure() && steps.qualify.outcome == 'failure'
         run: |
           /usr/bin/log show --last 4m --style compact --predicate \
-            'eventMessage CONTAINS "deny(" AND eventMessage CONTAINS "java("' \
-            | grep -E 'java\([0-9]+\) deny\(' | tail -50 | cut -c 1-280 || true
+            'eventMessage CONTAINS "deny(" AND eventMessage CONTAINS "openggf-jvm("' \
+            | grep -E 'openggf-jvm\([0-9]+\) deny\(' | tail -50 | cut -c 1-280 || true
           # dyld and libSystem can abort before Java can write to stderr.
           # Extract just the termination reason and symbol names for our bundle.
           python3 - <<'PY'
           import json
           from pathlib import Path
           # Diagnostic reports anonymise home directories on some runners.
-          suffix = "/oggf-mac/OpenGGFWorker.app/Contents/runtime/bin/java"
+          suffix = "/oggf-mac/OpenGGFWorker.app/Contents/runtime/bin/openggf-jvm"
           reports = [root / "Library/Logs/DiagnosticReports" for root in (Path.home(), Path("/"))]
           matched = False
-          for path in sorted((f for d in reports for f in d.glob("java-*.ips")), reverse=True)[:4]:
+          for path in sorted((f for d in reports for f in d.glob("openggf-jvm-*.ips")), reverse=True)[:4]:
               try:
                   _, body = path.read_text().split("\n", 1)
                   report = json.loads(body)

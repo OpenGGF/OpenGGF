@@ -15,7 +15,7 @@
  *      creation, no user files, write access only inside the session
  *      scratch, executable mappings only from the sealed runtime and the OS;
  *   4. verifies that profile functionally from the inside;
- *   5. reports to the launcher, and on its go-ahead execs the bundled java,
+ *   5. reports to the launcher, and on its go-ahead execs the fixed JNI host,
  *      which inherits the profile (Seatbelt profiles survive exec and cannot
  *      be removed by the sandboxed process).
  *
@@ -340,7 +340,7 @@ static int verify_isolation(const char *home, const char *root, const char *scra
     close(fd);
     unlink(p);
     if (access(java, X_OK) != 0) {
-        note("runtime java is not executable inside the sandbox (errno %d)", errno);
+        note("the JVM host is not executable inside the sandbox (errno %d)", errno);
         return 0;
     }
     /* Network: even loopback must be refused by the sandbox (EPERM), not by
@@ -376,9 +376,8 @@ static int verify_isolation(const char *home, const char *root, const char *scra
 /* ---- session ---------------------------------------------------------------- */
 
 static int run_session(const char *runtime, const char *scratch) {
-    char expected[PATH_MAX], root[PATH_MAX], home[PATH_MAX], java[PATH_MAX], jar[PATH_MAX];
-    char a_tmpdir[PATH_MAX + 32], a_home[PATH_MAX + 32], a_dir[PATH_MAX + 32], e_tmpdir[PATH_MAX + 16],
-        e_home[PATH_MAX + 16];
+    char expected[PATH_MAX], root[PATH_MAX], home[PATH_MAX], java[PATH_MAX];
+    char e_tmpdir[PATH_MAX + 16], e_home[PATH_MAX + 16];
     struct stat st;
 
     if (fstat(HELPER_FD_READY, &st) != 0 || fstat(HELPER_FD_GO, &st) != 0) return 3;
@@ -406,7 +405,6 @@ static int run_session(const char *runtime, const char *scratch) {
         return 3;
     }
     snprintf(java, sizeof(java), "%s" WORKER_JAVA_REL, runtime);
-    snprintf(jar, sizeof(jar), "%s" WORKER_JAR_REL, runtime);
     umask(077);
     if (chdir(scratch) != 0) {
         note("cannot enter scratch");
@@ -419,20 +417,9 @@ static int run_session(const char *runtime, const char *scratch) {
         report(HS_NOT_ISOLATED);
         return 3;
     }
-    snprintf(a_tmpdir, sizeof(a_tmpdir), "-Djava.io.tmpdir=%s", scratch);
-    snprintf(a_home, sizeof(a_home), "-Duser.home=%s", scratch);
-    snprintf(a_dir, sizeof(a_dir), "-Duser.dir=%s", scratch);
     snprintf(e_tmpdir, sizeof(e_tmpdir), "TMPDIR=%s/", scratch);
     snprintf(e_home, sizeof(e_home), "HOME=%s", scratch);
-    char *const argv[] = { java,
-                           WORKER_JVM_OPTIONS,
-                           a_tmpdir,
-                           a_home,
-                           a_dir,
-                           "-cp",
-                           jar,
-                           WORKER_MAIN_CLASS,
-                           NULL };
+    char *const argv[] = { java, (char *)runtime, (char *)scratch, NULL };
     char *const envp[] = { "PATH=/usr/bin:/bin", e_tmpdir, e_home, "USER=openggf", "LANG=en_US.UTF-8", "TZ=UTC",
                            NULL };
 

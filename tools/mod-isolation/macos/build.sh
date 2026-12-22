@@ -5,9 +5,9 @@
 #     openggf-isolate                      trusted, unsandboxed supervisor (+ reaper)
 #     isolation-tier.txt                   "tier=<experimental|release>" and the pinned requirement
 #     OpenGGFWorker.app/                   helper bundle, signed WITHOUT entitlements
-#       Contents/MacOS/openggf-worker-helper  applies the Seatbelt profile, then execs java
+#       Contents/MacOS/openggf-worker-helper  applies Seatbelt, then execs the JNI host
 #       Contents/runtime/                     the worker runtime, sealed in the bundle
-#         bin/java                            no entitlements (hardened: cs.allow-jit only)
+#         bin/openggf-jvm                     no entitlements (hardened: cs.allow-jit only)
 #         lib/openggf-worker.jar
 # The launcher is compiled with a code requirement pinning the exact worker
 # bundle build (cdhash) unless --requirement is given, so a modified bundle
@@ -20,7 +20,7 @@
 #                         script created)
 #   --identity ID         codesign identity; default "-" (ad-hoc, CI/dev only)
 #   --hardened            sign with the hardened runtime (needs a real
-#                         Developer ID; gives java com.apple.security.cs.allow-jit)
+#                         Developer ID; gives the JNI host com.apple.security.cs.allow-jit)
 #   --requirement REQ     override the pinned requirement (e.g. a team anchor)
 #   --tier TIER           experimental (default) or release. Release is refused
 #                         unless --hardened, a real --identity and
@@ -49,8 +49,12 @@ while [[ $# -gt 0 ]]; do
 done
 [[ "$(uname -s)" == "Darwin" ]] || { echo "build.sh runs on macOS only" >&2; exit 2; }
 [[ -n "$runtime_source" && -n "$out" ]] || { echo "need --runtime-source and --out" >&2; exit 2; }
-[[ -x "$runtime_source/bin/java" && -f "$runtime_source/lib/openggf-worker.jar" ]] ||
-    { echo "runtime source must contain bin/java and lib/openggf-worker.jar" >&2; exit 2; }
+[[ -x "$runtime_source/bin/java" && -f "$runtime_source/lib/server/libjvm.dylib" &&
+   -f "$runtime_source/lib/openggf-worker.jar" ]] ||
+    { echo "runtime source must contain a linked HotSpot image and the worker JAR" >&2; exit 2; }
+java_home="${JAVA_HOME:-$(/usr/libexec/java_home -v 25)}"
+[[ -f "$java_home/include/jni.h" && -f "$java_home/include/darwin/jni_md.h" ]] ||
+    { echo "Set JAVA_HOME to the JDK 25 used for the worker" >&2; exit 2; }
 if [[ $hardened -eq 1 && "$identity" == "-" ]]; then
     echo "--hardened needs a real signing identity: ad-hoc code cannot pass library validation" >&2
     exit 2
@@ -96,6 +100,10 @@ rm -f "$app/Contents/runtime/.openggf-probe-runtime"
 
 cflags=(-O2 -Wall -Wextra -Werror -mmacosx-version-min=13.0 -fstack-protector-strong -D_FORTIFY_SOURCE=2)
 clang "${cflags[@]}" -o "$app/Contents/MacOS/openggf-worker-helper" "$here/src/worker_helper.c"
+jvm_host="$app/Contents/runtime/bin/openggf-jvm"
+[[ ! -e "$jvm_host" && ! -L "$jvm_host" ]] || { echo "Unexpected pre-existing JVM host" >&2; exit 2; }
+clang "${cflags[@]}" -I"$java_home/include" -I"$java_home/include/darwin" \
+    -o "$jvm_host" "$here/src/headless_jvm.c"
 
 sign_opts=(--force --sign "$identity" --timestamp=none)
 if [[ $hardened -eq 1 ]]; then
@@ -103,12 +111,11 @@ if [[ $hardened -eq 1 ]]; then
 fi
 
 # No App Sandbox entitlements anywhere: the helper applies a Seatbelt profile
-# itself, and the launcher refuses a bundle whose helper or java carries any
-# entitlement other than cs.allow-jit on java (hardened builds only).
+# itself. Only the headless JNI host can carry the JIT entitlement.
 # Sign every Mach-O in the runtime, innermost first.
 while IFS= read -r -d '' f; do
     if file -b "$f" | grep -q "Mach-O"; then
-        if [[ $hardened -eq 1 && "$f" == "$app/Contents/runtime/bin/java" ]]; then
+        if [[ $hardened -eq 1 && "$f" == "$jvm_host" ]]; then
             codesign "${sign_opts[@]}" --entitlements "$here/entitlements/worker-java-hardened.entitlements" "$f"
         else
             codesign "${sign_opts[@]}" "$f"

@@ -11,7 +11,7 @@
 #define WORKER_BUNDLE_NAME "OpenGGFWorker.app"
 #define WORKER_HELPER_REL "/Contents/MacOS/openggf-worker-helper"
 #define WORKER_RUNTIME_REL "/Contents/runtime"
-#define WORKER_JAVA_REL "/bin/java"
+#define WORKER_JAVA_REL "/bin/openggf-jvm"
 #define WORKER_JAR_REL "/lib/openggf-worker.jar"
 #define WORKER_MAIN_CLASS "com.openggf.isolation.IsolatedGameMain"
 

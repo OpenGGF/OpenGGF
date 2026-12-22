@@ -167,3 +167,19 @@ that the `java.base` fixture could not catch. The real image includes
 library intact and bind LWJGL to its own FreeType build by absolute path.
 Overwriting either copy would make one consumer depend on another
 component's version and build options.
+
+At `ffe3960eb2` the Windows job staged both libraries and received the
+game worker's initial handshake. It then failed before the first ready
+message. The job now checks the software renderer by itself and can
+repeat the disposable fixture with limited diagnostic output. The
+player continues to discard worker logs.
+
+On macOS 15 at the same revision, the standard Java launcher aborted
+before the fixture replied. The log recorded denied directory reads but
+did not identify the cause of the abort. Keep the home directory and
+window services inaccessible. Start the bundled VM through the
+[headless JNI entry point](../../../tools/mod-isolation/macos/src/headless_jvm.c)
+after applying the sandbox. The call into HotSpot and the binary fixture
+protocol worked on Linux. Cross-compilation for both Mac architectures
+checks the C code only. macOS enforcement and hardened signing need
+separate evidence.

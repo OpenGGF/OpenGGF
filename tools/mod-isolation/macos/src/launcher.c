@@ -84,7 +84,7 @@ static int is_stream_fd(int fd) {
 
 /* The helper must carry no entitlements at all (in particular not
  * app-sandbox: the helper applies its own Seatbelt profile, and an App
- * Sandbox would add a persistent container). java may carry only
+ * Sandbox would add a persistent container). The JNI host may carry only
  * cs.allow-jit (hardened-runtime release builds need it for the JIT). */
 static int entitlements_ok(SecStaticCodeRef code, int allow_jit) {
     CFDictionaryRef info = NULL;
@@ -136,7 +136,7 @@ static int validate_worker_bundle(const char *bundle, const char *java) {
     }
     st = SecStaticCodeCheckValidity(jcode, kSecCSCheckAllArchitectures | kSecCSStrictValidate, NULL);
     if (st != errSecSuccess) {
-        diag("bundled java signature invalid (OSStatus %d)", (int)st);
+        diag("bundled JVM host signature invalid (OSStatus %d)", (int)st);
         goto out;
     }
     if (!entitlements_ok(code, 0)) {
@@ -144,7 +144,7 @@ static int validate_worker_bundle(const char *bundle, const char *java) {
         goto out;
     }
     if (!entitlements_ok(jcode, 1)) {
-        diag("bundled java may carry only com.apple.security.cs.allow-jit");
+        diag("bundled JVM host may carry only com.apple.security.cs.allow-jit");
         goto out;
     }
     ok = 1;
@@ -602,7 +602,7 @@ int main(int argc, char **argv) {
             diag("worker exec failed");
             goto fail;
         }
-        if (proc_pidpath(pid, path, sizeof(path)) > 0 && strcmp(path, java) != 0) {
+        if (proc_pidpath(pid, path, sizeof(path)) <= 0 || strcmp(path, java) != 0) {
             diag("worker process identity mismatch after exec");
             goto fail;
         }

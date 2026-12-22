@@ -354,6 +354,18 @@ class Probe:
                                stderr=subprocess.PIPE, env=self.env(), timeout=60)
         self.req("contract_stdin_not_pipe", p.returncode == EXIT_CONFIG,
                  f"exit={p.returncode} (a regular file as stdin must be refused)")
+        if self.mode == "macos":
+            # The signed JNI entry point must refuse a direct invocation
+            # before it loads any library. Pass an empty runtime so even a
+            # broken guard cannot run Java. A dlopen attempt would log to
+            # stderr and must not count as a successful refusal.
+            empty = self.work / "empty-runtime"
+            empty.mkdir()
+            host = self.runtime / "bin" / "openggf-jvm"
+            p = subprocess.run([str(host), str(empty), str(self.work)], env={}, input=b"",
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+            self.req("direct_jvm_host_refused", p.returncode == EXIT_SANDBOX and not p.stdout and not p.stderr,
+                     f"exit={p.returncode} stdout_bytes={len(p.stdout)} stderr_bytes={len(p.stderr)}")
 
     # ----------------------------------------------------------------- main session
     def main_session(self):
@@ -763,7 +775,7 @@ def source_digest(mode: str) -> str:
         paths.extend([target / "build.ps1", target / "src/openggf_isolation_launcher.c"])
     else:
         paths.extend([target / "build.sh", target / "src/common.h", target / "src/launcher.c",
-                      target / "src/worker_helper.c", target / "Info-worker.plist",
+                      target / "src/worker_helper.c", target / "src/headless_jvm.c", target / "Info-worker.plist",
                       target / "entitlements/worker-java-hardened.entitlements"])
     inventory = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     return hashlib.sha256(json.dumps(inventory, sort_keys=True).encode()).hexdigest()
@@ -805,7 +817,7 @@ def verify_report(data: dict, mode: str, expected: dict):
                 "dns_resolution_denied", "process_creation_denied", "native_code_from_scratch_denied",
                 "worker_killed_when_launcher_killed", "worker_killed_when_host_dies", "native_memory_limited"}
     if mode == "macos":
-        required.update({"pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
+        required.update({"direct_jvm_host_refused", "pasteboard_unreachable", "windowserver_unreachable", "mach_lookup_denied",
                          "supervisor_signal_denied", "scratch_parent_write_denied",
                          "worker_killed_when_launcher_terminated", "scratch_removed_after_launcher_killed",
                          "worker_killed_when_reaper_killed"})

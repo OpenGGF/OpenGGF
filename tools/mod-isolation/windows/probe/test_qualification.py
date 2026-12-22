@@ -71,7 +71,10 @@ class ReleaseQualificationTest(unittest.TestCase):
         for mode in ("windows", "macos"):
             identity = dict(machine="test", source=qualify.source_digest(mode), developerTeam="EXAMPLE")
             report = self.passing(mode, identity)
-            for name in ("environment_not_inherited", "contract_stdin_not_pipe", "cross_session_scratch_denied"):
+            required = ["environment_not_inherited", "contract_stdin_not_pipe", "cross_session_scratch_denied"]
+            if mode == "macos":
+                required.append("direct_jvm_host_refused")
+            for name in required:
                 with self.subTest(mode=mode, check=name), self.assertRaisesRegex(ValueError, name):
                     trimmed = [r for r in report["results"] if r["check"] != name]
                     qualify.verify_report(dict(report, results=trimmed), mode, identity)
@@ -87,7 +90,7 @@ class ReleaseQualificationTest(unittest.TestCase):
             environment_not_inherited protocol_binary_echo launch_main_class_and_jar heap_capped_512m
             scratch_read_write stdout_protocol_only exit_code_zero inbound_listen_unreachable
             worker_exit_status_passed_through worker_killed_when_launcher_terminated
-            pasteboard_unreachable windowserver_unreachable mach_lookup_denied supervisor_signal_denied
+            direct_jvm_host_refused pasteboard_unreachable windowserver_unreachable mach_lookup_denied supervisor_signal_denied
             scratch_parent_write_denied cross_session_scratch_denied scratch_removed_after_exit
             scratch_removed_after_launcher_killed worker_killed_when_reaper_killed"""
         return dict(mode=mode, identity=identity, results=[

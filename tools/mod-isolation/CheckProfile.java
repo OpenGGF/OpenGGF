@@ -3,9 +3,13 @@ import com.openggf.isolation.SessionClient;
 import com.openggf.isolation.SessionLauncher;
 import com.openggf.isolation.SessionPlan;
 import com.openggf.isolation.SessionProfiles;
+import com.openggf.isolation.SessionTransport;
 import com.openggf.mods.ModApiVersion;
 
 import javax.tools.ToolProvider;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +18,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -102,6 +108,61 @@ public final class CheckProfile {
         }
     }
 
+    /**
+     * Diagnostic run for the generated fixture only. The production player never
+     * forwards worker stderr. Use the same installed supervisor and an empty
+     * profile, and cap both what we retain and what reaches the CI log.
+     */
+    private static void diagnose(SessionPlan fixture, SessionProfiles profiles) throws Exception {
+        Path image = Path.of(DesktopSessionLauncher.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI()).toRealPath();
+        Path install = image.getParent().resolve("isolation");
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        boolean linux = os.startsWith("linux");
+        Path runtime = install.resolve(os.startsWith("mac") ? "OpenGGFWorker.app/Contents/runtime" : "runtime");
+        Path supervisor = install.resolve(os.startsWith("windows") ? "openggf-isolate.exe" : "openggf-isolate");
+        var command = linux
+                ? List.of("/usr/bin/python3", "-I", supervisor.toString(), runtime.toString())
+                : List.of(supervisor.toString(), runtime.toString());
+        var builder = new ProcessBuilder(command).directory(install.toFile());
+        var allow = Set.of("HOME", "USER", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "SYSTEMROOT",
+                "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE", "TMPDIR");
+        builder.environment().keySet().removeIf(key -> !allow.contains(key.toUpperCase(Locale.ROOT)));
+        if (linux) builder.environment().put("PATH", "/usr/bin:/bin");
+        Process process = builder.start();
+        var drain = Thread.ofPlatform().daemon().start(() -> {
+            try (var errors = process.getErrorStream()) {
+                String sample = new String(errors.readNBytes(64 * 1024), StandardCharsets.UTF_8);
+                var lines = sample.lines().filter(line -> !line.isBlank()).toList();
+                lines.stream().skip(Math.max(0, lines.size() - 120)).forEach(line ->
+                        System.err.println("fixture | " + line.substring(0, Math.min(300, line.length()))
+                                .replaceAll("[^ -~]", " ").replace("::", ": ").replace("##", "# ")));
+                errors.transferTo(OutputStream.nullOutputStream());
+            } catch (IOException closed) {
+                System.err.println("Fixture diagnostic stream closed");
+            }
+        });
+        try {
+            visit(() -> new SessionTransport() {
+                @Override public InputStream input() { return process.getInputStream(); }
+                @Override public OutputStream output() { return process.getOutputStream(); }
+                @Override public void close() {
+                    // Let the supervisor finish relaying a failed startup before stopping it.
+                    try {
+                        if (process.waitFor(2, TimeUnit.SECONDS)) return;
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                    process.toHandle().destroyForcibly();
+                }
+            }, fixture, profiles);
+        } finally {
+            if (!process.waitFor(3, TimeUnit.SECONDS)) process.toHandle().destroyForcibly();
+            drain.join(3000);
+            if (!process.isAlive()) System.err.println("Fixture supervisor exit " + process.exitValue());
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var launcher = DesktopSessionLauncher.installed();
         if (launcher == null) throw new IllegalStateException("Missing installed restricted runtime");
@@ -115,6 +176,10 @@ public final class CheckProfile {
             }
             var plan = new SessionPlan(List.of(SessionPlan.Artifact.local(pack(root, marker, "1.0.0"))), List.of(), true);
             var profiles = new SessionProfiles(root);
+            if (Arrays.equals(args, new String[]{"--diagnose"})) {
+                diagnose(plan, profiles);
+                return;
+            }
             Path slot = root.resolve("isolated-profiles").resolve(plan.profile() + ".bin");
             visit(launcher, plan, profiles);
             byte[] first = Files.readAllBytes(slot);

@@ -16,6 +16,7 @@ unrestricted execution.
 | `windows/build-cross.sh` | Linux compile gate (zig/MinGW). It cannot qualify isolation |
 | `macos/src/launcher.c` | macOS trusted supervisor (unsandboxed) and its detached reaper |
 | `macos/src/worker_helper.c` | macOS helper that applies the Seatbelt profile and execs the worker |
+| `macos/src/headless_jvm.c` | Signed, headless entry point for the bundled HotSpot VM |
 | `macos/src/common.h` | Shared macOS constants and exit codes |
 | `macos/build.sh` | Builds, signs and cdhash-pins the worker bundle and launcher |
 | `macos/entitlements/worker-java-hardened.entitlements`, `macos/Info-worker.plist` | Signing inputs (`cs.allow-jit` for hardened builds only; nothing else is entitled) |
@@ -65,7 +66,8 @@ openggf-isolate[.exe] <absolute worker runtime directory>
   `-Xlog:disable -Xlog:all=warning:stderr` and
   `-XX:+DisplayVMOutputToStderr`. Without them, HotSpot prints
   unified-logging warnings and VM output to stdout and corrupts the
-  protocol. All three desktop launchers use these options.
+  protocol. All three desktop launchers use these options. On macOS the
+  signed JNI host passes the equivalent options to `JNI_CreateJavaVM`.
 
 ```
 <runtime>/bin/java -Xms32m -Xmx512m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m
@@ -193,11 +195,22 @@ LPAC), and a local NTFS runtime directory.
   isolation-tier.txt                    tier=experimental|release, pinned requirement
   OpenGGFWorker.app/                    independently signed helper bundle, NO entitlements
     Contents/Info.plist                 CFBundleIdentifier com.openggf.isolation.worker
-    Contents/MacOS/openggf-worker-helper  applies the Seatbelt profile, then execs java
+    Contents/MacOS/openggf-worker-helper  applies Seatbelt, then execs the JNI host
     Contents/runtime/                   worker runtime sealed by the bundle signature
-      bin/java                          no entitlements (hardened builds: cs.allow-jit only)
+      bin/openggf-jvm                   only cs.allow-jit in hardened builds
+      lib/server/libjvm.dylib           bundled HotSpot
       lib/openggf-worker.jar
 ```
+
+Build with the JDK 25 headers from `JAVA_HOME`. The
+[standard macOS launcher](https://github.com/openjdk/jdk25u/blob/master/src/java.base/macosx/native/libjli/java_md_macosx.m)
+starts a platform event loop before it enters Java. The worker has no
+windows. Its [JNI host](macos/src/headless_jvm.c) loads the bundled HotSpot
+library by absolute path and uses the
+[JNI Invocation API](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/invocation.html)
+on a dedicated thread. It calls only `IsolatedGameMain.main` with an empty
+argument array. The helper supplies the runtime and scratch directory.
+The host fixes the class path and VM options before any package arrives.
 
 ### Why not App Sandbox
 
@@ -243,7 +256,7 @@ The profile starts with `(deny default)` and allows only:
 | `dynamic-code-generation` | Anonymous executable memory for HotSpot. Assume worker code can execute arbitrary machine instructions inside the sandbox |
 | `file-write-create`, `-data`, `-unlink`, `-times`, `-mode` | The session scratch only. `file-write-flags`, ACL, xattr, owner and hard-link operations stay denied, so the worker cannot make its files undeletable |
 | `file-write-data` | `/dev/null` |
-| `process-exec` | The runtime's `bin/java` only (the helper's own exec) |
+| `process-exec` | Only the sealed runtime's `bin/openggf-jvm` |
 | `process-info*`, `signal` | `(target self)` only |
 | `sysctl-read` | All names (see limitations) |
 
@@ -282,7 +295,7 @@ helper refuses.
    read end of a life pipe, and reports ready.
 5. It validates the worker bundle with `SecStaticCodeCheckValidity`
    (strict, all architectures, nested code) against the compiled
-   requirement. The helper must carry **no** entitlements, and `java` none
+   requirement. The helper must carry **no** entitlements, and the JNI host none
    or exactly `cs.allow-jit`. A bundle entitled `app-sandbox` is refused.
 6. It `posix_spawn`s the helper with `POSIX_SPAWN_CLOEXEC_DEFAULT` (only
    fds 0 and 1, a stderr relay pipe and two handshake pipes), its own
@@ -310,7 +323,7 @@ helper refuses.
        `/System/Volumes/Data`, and opening `~` fails with `EPERM`;
      - creating a file in the session root fails with `EPERM`, and
        creating one in the scratch succeeds;
-     - `bin/java` is executable;
+     - `bin/openggf-jvm` is executable;
      - a loopback TCP `connect` fails with `EPERM`/`EACCES` (not
        `ECONNREFUSED`);
      - `fork()` fails.
@@ -319,10 +332,10 @@ helper refuses.
 8. On `R`, the launcher checks from outside that `proc_pidpath` is the
    helper and that `sandbox_check(pid)` reports a sandbox that denies
    reading `~`, then sends `G`. If the launcher dies before `G`, the helper
-   sees EOF and exits without running `java`.
-9. The helper execs `java`. The close-on-exec handshake pipe reaching EOF
-   shows the exec succeeded. The launcher then checks again that the
-   process is `bin/java` and still sandboxed the same way.
+   sees EOF and exits without starting the VM.
+9. The helper execs `bin/openggf-jvm`. After the close-on-exec pipe closes,
+   the launcher requires the expected executable path and checks the sandbox
+   again. The JNI host also checks that it is sandboxed before it loads HotSpot.
 10. A kqueue loop supervises the session:
     - Host exit (`EVFILT_PROC` on the parent), `SIGTERM`, `SIGINT` and
       `SIGHUP` kill the worker (exit 137). The host's `Process.destroy`
@@ -420,7 +433,8 @@ Status key:
 | Property | Mechanism | Status |
 | --- | --- | --- |
 | Sandbox applied | Seatbelt profile through `sandbox_init`; the helper must start unsandboxed and verifies the result functionally; the launcher checks `sandbox_check(pid)` before and after exec | **Precedent** (Chromium, Firefox, `sandbox-exec`): `sandbox_init` is deprecated and SBPL is undocumented. A profile compile error, for example an operation name a future macOS drops, fails closed (exit 71). CI `worker_starts` |
-| Profile survives exec into `java` | Seatbelt inheritance | **Precedent**. Checked after exec through `sandbox_check(pid)`, including a denied `file-read-data` on `~`; CI file and network checks run in `java` |
+| Profile survives exec into `openggf-jvm` | Seatbelt inheritance | **Precedent**. The supervisor checks `sandbox_check(pid)` after exec, including a denied `file-read-data` on `~`. CI exercises file and network access from Java |
+| Direct JNI host invocation outside Seatbelt | The host checks for an active sandbox before loading HotSpot | CI requires `direct_jvm_host_refused` with an empty runtime and no stdout or stderr. The supervisor separately verifies the required policy |
 | Cannot preflight the effective policy | — | Doc (Apple DTS, forum 858464: "Not really", no supported way). This is why every property is also tested functionally, from the inside before exec and by the probe |
 | No pasteboard, WindowServer or other GUI service | No `mach-lookup` rule; no `iokit-open` | Helper: positive control (`notification_center` reachable before, not after) plus pasteboard, WindowServer, LaunchServices, Apple events, `tccd` and `cfprefsd` lookups must fail. CI `mach_lookup_denied`, `pasteboard_unreachable`, `windowserver_unreachable` (each compared with the probe's own lookup as control) |
 | No network, including DNS | No `network*` and no `mach-lookup` (mDNSResponder) | Helper loopback `EPERM` check; CI `loopback_tcp_denied`, `loopback_udp_denied`, `inbound_listen_unreachable`, `dns_resolution_denied`, `external_tcp_denied` |
@@ -437,7 +451,7 @@ Status key:
 | Memory cap | 250 ms `phys_footprint` watchdog at 1536 MiB, plus `-Xmx512m` | Polling, not a hard limit, so the worker can overshoot between samples. macOS does not enforce `RLIMIT_AS`/`RLIMIT_DATA`. CI `native_memory_limited` |
 | Runtime and jar untampered | cdhash-pinned bundle signature checked at every launch; the runtime is read-only to the worker | Requirement and checking APIs are public Security framework calls. A post-check swap needs write access to the app bundle, which is outside the threat model |
 | TCC | The worker cannot reach `tccd` and cannot read TCC-protected locations | **Unverified** which process is "responsible" for the worker. The host should still hold no Screen Recording, Accessibility or Input Monitoring grants |
-| Release signing | Developer ID + hardened runtime + `cs.allow-jit` on `java` + notarization | **Unverified.** `build.sh --hardened` exists, but CI signs ad-hoc only. Whether the JVM needs more hardened-runtime entitlements is unknown. The launcher accepts only `cs.allow-jit` |
+| Release signing | Developer ID + hardened runtime + `cs.allow-jit` on the JNI host + notarization | **Unverified.** CI signs ad hoc. The launcher accepts only `cs.allow-jit` on the host |
 
 Known limitations of the profile:
 
@@ -446,18 +460,15 @@ Known limitations of the profile:
   list (`kern.proc`), including other processes' names. It gives no file,
   window or network access. Narrowing it to a name list is the next
   tightening step once CI shows what the JVM reads.
-- **The JVM's start-up needs under `(deny default)` are untested.** The
-  rules above are a first cut. If `java` needs something else (a read path,
-  a `sysctl`), it fails to start: exit 71 or a non-zero worker status, never
-  an unconfined run. Collect denials on the CI runner with
+- **HotSpot startup under `(deny default)` still requires a real Mac.**
+  A missing permission ends the session. Collect denials on the CI runner with
   `log show --last 5m --predicate 'sender == "Sandbox"'`. Add only file
   reads under OS paths. Never add `mach-lookup`, `network*`, `iokit-open`,
   writes outside the scratch, or `process-fork`.
-- **`process-exec` of `bin/java` stays allowed after start**, because the
-  profile must already be in place for the helper's own exec. A worker can
-  re-exec `java` with other options in the same process. It keeps the
-  profile, the rlimits, the footprint watchdog and its pid; it cannot gain
-  access.
+- **`process-exec` of `bin/openggf-jvm` stays allowed after start** because
+  the profile must be in place for the helper's own exec. A worker can
+  re-exec this binary inside the same sandbox. Its resource limits, footprint
+  watchdog and pid persist. Treat the process as capable of native code.
 
 ### Run in this lane (Linux host, 2026-12-21)
 
@@ -503,14 +514,20 @@ process with error 203 until the supervisor supplied Local AppData.
 The Windows workflow also builds the universal JAR and stages a real worker
 after verifying the platform report. It checks the archive and extracted
 x64 library from the [Mesa test build](https://github.com/pal1000/mesa-dist-win/releases/tag/25.0.7)
-against fixed SHA-256 values. Only the restricted worker uses that library.
-The job runs [CheckProfile](CheckProfile.java) and
-[CheckSession](CheckSession.java) without a cartridge. It publishes no
-binaries. A distribution needs a separately maintained renderer.
+against fixed SHA-256 values. [CheckSoftwareMesa](CheckSoftwareMesa.java)
+uses just this renderer and the staged engine for a pixel control outside
+the sandbox. [CheckProfile](CheckProfile.java) and [CheckSession](CheckSession.java)
+then exercise the restricted worker without a cartridge. If the profile
+check fails, `CheckProfile --diagnose` repeats only its generated fixture
+under the same supervisor and prints bounded, filtered diagnostics. The
+original failure still fails the job. The player always discards worker
+stderr. CI publishes no binaries. A distribution needs a separately
+maintained renderer.
 
-The first macOS 15 runs reached the signed helper and Java startup.
-Java then aborted before sending a reply. The experimental build stays
-separate from the signed release qualification.
+At `ffe3960eb2`, the macOS 15 runner reached the signed helper but the
+standard Java launcher aborted before its first reply. The headless entry
+point keeps the same sandbox restrictions. An ad hoc build remains
+experimental even if all fixture checks pass.
 
 ## Qualification probe
 
