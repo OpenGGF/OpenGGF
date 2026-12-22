@@ -375,7 +375,9 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
     for file in sorted((root / "docs/modding").rglob("*")):
         if file.is_file():
             entries["handbook/" + file.relative_to(root / "docs/modding").as_posix()] = file.read_bytes()
-    for file in ("build_project.py",):
+    for file in ("build_project.py", "prepare_catalogue.py", "catalogue-repository/README.md",
+                 "catalogue-repository/.github/workflows/catalogue.yml", "catalogue-repository/withdrawn.txt",
+                 "catalogue-repository/submissions/.gitkeep"):
         entries["tools/" + file] = (root / "tools/modding" / file).read_bytes()
     api_version = policy["currentApi"]
     if policy["currentStatus"] == "published":

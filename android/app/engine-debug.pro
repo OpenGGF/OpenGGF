@@ -1,5 +1,6 @@
-# Convert the engine classfiles in one pass and keep reflection-visible members.
--dontshrink
+# Retain the whole engine, including reflection-visible members. Only the optional
+# verifier library can shrink. Its unrelated LDAP provider would require JNDI.
+-keep class !org.bouncycastle.**,** { *; }
 -dontoptimize
 -dontobfuscate
 -keepattributes *

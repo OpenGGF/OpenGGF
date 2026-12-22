@@ -3,6 +3,17 @@ name: Candidate creator kit
 # Build downloadable unpublished artifacts; publishing remains master-only in release.yml.
 on:
   workflow_dispatch:
+  # A PR cache only helps that PR. Seed the complete kit on the integration
+  # branch when the inputs below change so later PRs can restore it.
+  push:
+    branches: [develop, next]
+    paths:
+      - '**/pom.xml'
+      - '**/.mvn/extensions.xml'
+      - '**/.mvn/wrapper/maven-wrapper.properties'
+      - 'src/main/resources/META-INF/openggf-mod-sdk/templates/*pom.xml.template'
+      - 'tools/modding/build_creator_kit.py'
+      - '.github/workflows/creator-kit.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, closed]
     paths:
@@ -11,7 +22,9 @@ on:
       - 'examples/**'
       - 'docs/modding/**'
       - 'tools/modding/**'
-      - 'pom.xml'
+      - '**/pom.xml'
+      - '**/.mvn/extensions.xml'
+      - '**/.mvn/wrapper/maven-wrapper.properties'
       - '.github/workflows/creator-kit.yml'
 
 concurrency:
@@ -24,7 +37,7 @@ permissions:
 
 jobs:
   creator-kit:
-    if: github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && github.event.action != 'closed')
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ubuntu-latest
     steps:
       - name: Skip if pull request is closed or merged
@@ -69,13 +82,27 @@ jobs:
       - name: Checkout code
         if: steps.pr_state.outputs.skip != 'true'
         uses: actions/checkout@v7
+      # test-compile can fill setup-java's shared key without the packaging
+      # plugins, cross-platform natives or starter dependencies. Keep its
+      # cache as a read-only starting point when the kit key is cold.
+      - name: Cache creator kit Maven dependencies
+        if: steps.pr_state.outputs.skip != 'true'
+        id: kit-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: creator-kit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties', 'src/main/resources/META-INF/openggf-mod-sdk/templates/*pom.xml.template', 'tools/modding/build_creator_kit.py', '.github/workflows/creator-kit.yml') }}
+          restore-keys: |
+            creator-kit-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Java 25
         if: steps.pr_state.outputs.skip != 'true'
         uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
-          cache: maven
+          cache-jdk: true
+          cache: ${{ steps.kit-cache.outputs.cache-hit != 'true' && 'maven' || '' }}
+          cache-read-only: true
       - name: Create Maven temp directory
         if: steps.pr_state.outputs.skip != 'true'
         shell: bash
@@ -135,7 +162,7 @@ jobs:
           # A later ordinary build must not execute stale compiled integration tests.
           mvn -B -q -f examples/hello-scene/pom.xml package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
       - name: Upload candidate creator kit
-        if: steps.pr_state.outputs.skip != 'true'
+        if: github.event_name != 'push' && steps.pr_state.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: OpenGGF-unpublished-creator-kit

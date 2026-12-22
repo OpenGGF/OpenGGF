@@ -22,7 +22,7 @@ public class InstancedPatternRenderer {
     private static final Pattern GL_VERSION_NUMBER = Pattern.compile("(\\d+)\\.(\\d+)");
 
     private static final int MAX_PATTERNS_PER_BATCH = 4096;
-    private static final int FLOATS_PER_INSTANCE = 10; // x,y,w,h,u0,v0,u1,v1,palette,highPriority
+    static final int FLOATS_PER_INSTANCE = 10; // x,y,w,h,u0,v0,u1,v1,palette,highPriority
     // Flushes per frame roughly track render-priority boundaries, so 8 pooled
     // commands cover typical frames; pooled commands hold native FloatBuffers,
     // hence the hard cap rather than an unbounded pool.
@@ -41,6 +41,7 @@ public class InstancedPatternRenderer {
     private final GraphicsManager graphicsManager;
     private final int screenHeight;
     private final float[] instanceData;
+    private SoftwarePatternBatch triangles;
     private final boolean drainGlErrors;
 
     private int instanceCount;
@@ -170,6 +171,9 @@ public class InstancedPatternRenderer {
         cachedScreenHeightLoc = glGetUniformLocation(priorityProgramId, "ScreenHeight");
         cachedWaterEnabledLoc = glGetUniformLocation(priorityProgramId, "WaterEnabled");
 
+        if (isEmbedded() && SoftwarePatternBatch.supports(glGetString(GL_RENDERER))) {
+            triangles = new SoftwarePatternBatch();
+        }
         initBuffers();
         configureVertexArray();
         initialized = true;
@@ -178,6 +182,13 @@ public class InstancedPatternRenderer {
 
     public boolean isSupported() {
         return supported;
+    }
+
+    /** Submit one zero-area quad. The active coverage scope selects the priority program as usual. */
+    void drawEmptyBatch() {
+        var batch = obtainCommand();
+        batch.load(new float[FLOATS_PER_INSTANCE], 1, 0, false, false, false, false, false, 1f);
+        batch.execute(0, 0, 1, 1);
     }
 
     public ShaderProgram getInstancedShaderProgram() {
@@ -235,8 +246,13 @@ public class InstancedPatternRenderer {
     /** Appends an admitted tile once, without repeating admission callbacks. */
     void appendAdmittedPattern(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
             boolean piecePriority, int x, int y) {
+        appendAdmittedPattern(entry, paletteIndex, hFlip, vFlip, piecePriority, x, y, 8, 8);
+    }
+
+    void appendAdmittedPattern(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
+            boolean piecePriority, int x, int y, int width, int height) {
         // Display height resolved once per batch in beginBatch() (FBO-aware)
-        int screenY = batchDisplayHeight - y - 8;
+        int screenY = batchDisplayHeight - y - height;
         float u0 = entry.u0();
         float u1 = entry.u1();
         float v0 = entry.v0();
@@ -261,8 +277,8 @@ public class InstancedPatternRenderer {
         int offset = instanceCount * FLOATS_PER_INSTANCE;
         instanceData[offset] = x;
         instanceData[offset + 1] = screenY;
-        instanceData[offset + 2] = 8f;
-        instanceData[offset + 3] = 8f;
+        instanceData[offset + 2] = width;
+        instanceData[offset + 3] = height;
         instanceData[offset + 4] = u0;
         instanceData[offset + 5] = v0;
         instanceData[offset + 6] = u1;
@@ -424,7 +440,7 @@ public class InstancedPatternRenderer {
         priorityAttribs = null;
         initialized = false;
         supported = false;
-        drainCommandPool();
+        releaseBatchStorage();
     }
 
     /**
@@ -445,11 +461,15 @@ public class InstancedPatternRenderer {
         priorityAttribs = null;
         initialized = false;
         supported = false;
-        drainCommandPool();
+        releaseBatchStorage();
     }
 
-    /** Frees each pooled command's native instance buffer before discarding it. */
-    private void drainCommandPool() {
+    /** Release the native staging buffers even when the context has already gone away. */
+    private void releaseBatchStorage() {
+        if (triangles != null) {
+            triangles.close();
+            triangles = null;
+        }
         InstancedBatchCommand command;
         while ((command = commandPool.pollFirst()) != null) {
             command.release();
@@ -474,7 +494,10 @@ public class InstancedPatternRenderer {
 
         glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
         glBufferData(GL_ARRAY_BUFFER, quadBuffer, GL_STATIC_DRAW);
-        if (!isEmbedded()) {
+        if (triangles != null) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            glBufferData(GL_ARRAY_BUFFER, triangles.capacityBytes(), GL_STREAM_DRAW);
+        } else if (!isEmbedded()) {
             glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
             glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
         }
@@ -491,16 +514,20 @@ public class InstancedPatternRenderer {
 
         glBindVertexArray(vaoId);
 
-        glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
-        configureVertexAttributes(defaultAttribs);
-        configureVertexAttributes(waterAttribs);
-        configureVertexAttributes(priorityAttribs);
+        if (triangles != null) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            triangles.configureAttributes();
+        } else {
+            glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
+            configureVertexAttributes(defaultAttribs);
+            configureVertexAttributes(waterAttribs);
+            configureVertexAttributes(priorityAttribs);
 
-        glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
-        configureInstanceAttributes(defaultAttribs);
-        configureInstanceAttributes(waterAttribs);
-        configureInstanceAttributes(priorityAttribs);
-
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            configureInstanceAttributes(defaultAttribs);
+            configureInstanceAttributes(waterAttribs);
+            configureInstanceAttributes(priorityAttribs);
+        }
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindVertexArray(0);
     }
@@ -853,8 +880,13 @@ public class InstancedPatternRenderer {
                 glUniform2f(cameraOffsetLoc, -cameraX, cameraY);
             }
 
-            uploadInstances(attribs);
-            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+            if (triangles != null) {
+                glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+                triangles.draw(instanceBuffer, instanceCount);
+            } else {
+                uploadInstances(attribs);
+                glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+            }
 
             glBindBuffer(GL_ARRAY_BUFFER, 0);
             glBindVertexArray(0);

@@ -614,6 +614,22 @@ public class PatternAtlas {
         return scenePatternSamples.copyWords(patternId, out);
     }
 
+    /** Single palette index shared by every resident texel, or -1 if we cannot prove it. */
+    int solidColourIndex(int first, int count) {
+        if (count <= 0 || !sampleWords(first, sampleScratch)) return -1;
+        int index = (int) (sampleScratch[0] & 15);
+        long packed = index * 0x1111111111111111L;
+        for (int i = 0; i < count; i++) {
+            Entry entry = getEntry(first + i);
+            // A recorded sample may be headless, superseded through an alias,
+            // awaiting upload, or truncated from an eight-bit source.
+            if (entry == null || dirtyPages == null || dirtyPages[entry.atlasIndex()]
+                    || pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] != entry
+                    || !scenePatternSamples.matches(first + i, packed, packed, packed, packed)) return -1;
+        }
+        return index;
+    }
+
     SpritePresentation.PatternVersion scenePatternSample(int patternId) {
         return scenePatternSamples.get(patternId);
     }

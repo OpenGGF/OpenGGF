@@ -189,9 +189,14 @@ The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. The Mods list labels each installed mod
-with its target game: S1, S2, S3K, S1/S2/S3K for all three, or Standalone. When
-audio is enabled, navigation, confirmation and errors use short host-owned cues
+header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
+to browse bundled examples by category when your build includes them.
+With a configured catalogue you can also
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
+New downloads start switched off.
+**Show in Mods** selects the example so you can enable it and choose **Apply**.
+A badge shows the target game for each mod. Shared mods are marked **ALL**.
+With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's

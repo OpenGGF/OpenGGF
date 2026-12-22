@@ -1925,24 +1925,34 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         int height = dataLoader.getPlaneAHeight();  // 28
         int ox = xOffset(); // logo is centred, so shift the occlusion with it
 
-        // mdX iterates the logo's own 320-wide space; the curve centre stays at
-        // the logo centre. Scissor/draw are shifted into projection space by ox.
-        for (int mdX = 0; mdX < SCREEN_WIDTH; mdX += LOGO_OCCLUSION_COLUMN_WIDTH) {
-            int mdW = Math.min(LOGO_OCCLUSION_COLUMN_WIDTH, SCREEN_WIDTH - mdX);
-            int startY = getLogoOcclusionStartPixel(mdX + (mdW >> 1));
-            if (startY >= SCREEN_HEIGHT) {
-                continue;
-            }
-
+        int projection = viewportWidth();
+        int vpX = gm.getViewportX();
+        int vpWidth = gm.getViewportWidth();
+        float scaleY = (float) gm.getViewportHeight() / SCREEN_HEIGHT;
+        int step = LOGO_OCCLUSION_COLUMN_WIDTH;
+        int limit = Math.min(SCREEN_WIDTH, width * 8);
+        for (int mdX = 0; mdX < limit; mdX += step) {
             int tx = mdX >> 3;
-            if (tx < 0 || tx >= width) {
-                continue;
-            }
+            int startY = getLogoOcclusionStartPixel(mdX + step / 2);
+            int[] clip = scissorXSpan(mdX + ox, step, projection, vpX, vpWidth);
+            if (clip == null || startY >= SCREEN_HEIGHT) continue;
 
-            if (!enableMdScissorRect(gm, mdX + ox, startY, mdW, SCREEN_HEIGHT - startY)) {
-                continue;
+            // Only strips of the same tile column redraw identical commands.
+            // Sharing a scissor across columns can expose pixels on a scaled
+            // Android surface. Join the projected clips so the rounded right
+            // edge stays where it was at fractional viewport scales.
+            int right = clip[0] + clip[1];
+            int tileEnd = (tx + 1) * 8;
+            while (mdX + step < tileEnd) {
+                int nextX = mdX + step;
+                if (getLogoOcclusionStartPixel(nextX + step / 2) != startY) break;
+                int[] next = scissorXSpan(nextX + ox, step, projection, vpX, vpWidth);
+                if (next == null || next[0] > right) break;
+                right = Math.max(right, next[0] + next[1]);
+                mdX = nextX;
             }
-
+            int clipHeight = Math.max(1, (int) Math.ceil((SCREEN_HEIGHT - startY) * scaleY));
+            gm.enableScissor(clip[0], gm.getViewportY(), right - clip[0], clipHeight);
             gm.beginPatternBatch();
             int startTileRow = Math.max(0, startY >> 3);
             renderPlaneAColumn(gm, map, width, height, tx, startTileRow);

@@ -44,6 +44,29 @@ The packager rewrites newer Java calls against the APIs available on Android
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
 the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
 
+## Build with a data pack catalogue
+
+The default app has no catalogue endpoint or internet permission. To enable
+[Discover](../docs/modding/installing-mods.md#discover-a-data-pack) for a
+reviewed feed, set both variables before building. Obtain the public key
+independently from the operator. Use the HTTPS directory for the signed
+assets and the Base64 Ed25519 public key (X.509 SPKI DER).
+
+```sh
+export OPENGGF_CATALOGUE_URL=https://catalogue.example.invalid/
+export OPENGGF_CATALOGUE_KEY=$(openssl base64 -A -in /path/to/trusted-public.der)
+python3 tools/android/build_apk.py --non-debuggable
+```
+
+The equivalent Gradle properties are `openggfCatalogueUrl` and
+`openggfCatalogueKey`. A configured APK adds internet permission and a
+signature verifier for API 29+. It stores data packs in private app storage,
+excluded from backup. Opening Discover checks for listings. Tap a pack for
+details and confirm the install, then enable it in Mods and choose **Apply**.
+Updates keep one eligible previous version. Android ignores loose JARs.
+Downloaded packages cannot add Java classes or native libraries. The
+example build continues to run only the code already compiled into the APK.
+
 ## Build with example mods
 
 To try the example mods on a phone, run these commands from the repository root.
@@ -57,8 +80,10 @@ This non-debuggable APK uses the same `com.openggf.android.dev` ID and debug
 signing key as the other local builds. It can replace a local build signed
 with that key while keeping your games, settings and saves.
 
-Open **Mods** on the game shelf, swipe up or down to browse, tap an example
-to switch it on and choose **Apply**. The app remembers your choices.
+Open **Mods → Discover** on the game shelf. Swipe left and right to change
+category or up and down to browse. Tap an example to read its description, then
+tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
+The app remembers your choices.
 For example, **Act Practice** appears under **Extras**. **Flappy Tails**
 launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
 time for each game. Mods still require their usual games and play settings.

@@ -649,7 +649,7 @@ public final class EngineSettingsScreen {
             case "discord" -> capabilities.discord();
             case "capture" -> capabilities.externalProcesses();
             case "editor" -> capabilities.editors();
-            case "mods" -> capabilities.codeMods();
+            case "mods" -> capabilities.modManager();
             case "multiplayer" -> capabilities.multiplayer();
             default -> true;
         };

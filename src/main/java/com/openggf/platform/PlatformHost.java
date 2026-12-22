@@ -11,6 +11,9 @@ public interface PlatformHost {
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
     HostCapabilities capabilities();
+    /** Optional host-pinned HTTPS source for platforms without desktop key providers. */
+    record CatalogueFeed(String url, java.util.function.BiPredicate<byte[], byte[]> verifies) { }
+    default CatalogueFeed catalogueFeed() { return null; }
     PcmDevice openPcmDevice(boolean isolated);
 
     default NativePointers nativePointers() {

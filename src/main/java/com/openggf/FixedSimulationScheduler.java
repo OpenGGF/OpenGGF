@@ -15,7 +15,7 @@ final class FixedSimulationScheduler {
     private final int renderHz;
     private final int maxTicksPerBatch;
     private final long maxDebtUnits;
-    private final boolean preservePictures;
+    private final boolean fullPictureRate;
     private long tickUnits;
     private long renderUnits;
     private boolean phaseUnavailable;
@@ -26,7 +26,7 @@ final class FixedSimulationScheduler {
     }
 
     FixedSimulationScheduler(int simulationHz, int renderHz, int maxTicksPerBatch,
-                             long maxDebtNanos, boolean preservePictures) {
+                             long maxDebtNanos, boolean fullPictureRate) {
         if (simulationHz != 50 && simulationHz != 60) {
             throw new IllegalArgumentException("simulationHz must be PAL50 or NTSC60");
         }
@@ -44,13 +44,18 @@ final class FixedSimulationScheduler {
         this.renderHz = renderHz;
         this.maxTicksPerBatch = maxTicksPerBatch;
         this.maxDebtUnits = maxDebtNanos * simulationHz;
-        this.preservePictures = preservePictures;
+        this.fullPictureRate = fullPictureRate;
+    }
+
+    Batch advance(long elapsedNanos) {
+        return advance(elapsedNanos, false);
     }
 
     /**
-     * Reserves services and coalesces missed optional presentation deadlines.
-     * At full picture rate, a service always requires its own picture. At lower
-     * caps, zero elapsed time can drain tick debt without a render deadline.
+     * Reserves services and coalesces missed presentation deadlines. At full rate
+     * the caller presents once per batch. A strict batch has one service at most.
+     * Auto may recover several overdue services but never carries whole debt into
+     * another poll. At lower caps, zero elapsed time can still drain tick debt.
      *
      * <p>Elapsed time must include work and swap time since the previous observation.
      * Tick allowances are consumed here, not acknowledged as completed gameplay.
@@ -58,23 +63,23 @@ final class FixedSimulationScheduler {
      * reset this scheduler plus its wall anchor before entering the new boundary.
      * Negative elapsed time is rejected without changing either phase.
      */
-    Batch advance(long elapsedNanos) {
+    Batch advance(long elapsedNanos, boolean recoverOverdue) {
         if (elapsedNanos < 0) {
             throw new IllegalArgumentException("elapsedNanos must be nonnegative; reset after a clock discontinuity");
         }
 
         int ticks;
         long discardedNanos;
-        if (preservesPictures() && elapsedNanos >= ceilingDivide(2 * SECOND - tickUnits, simulationHz)) {
-            // Charge elapsed time beyond the first due service and start a fresh tick period.
-            // Compare in nanoseconds before multiplying, even for arbitrarily long stalls.
-            discardedNanos = elapsedNanos - ceilingDivide(SECOND - tickUnits, simulationHz);
-            ticks = 1;
+        // A long discontinuity (such as a debugger stop) always restarts with one service.
+        int limit = recoverOverdue && elapsedNanos <= maxDebtUnits / simulationHz ? maxTicksPerBatch : 1;
+        if (fullPictureRate && elapsedNanos >= ceilingDivide((limit + 1L) * SECOND - tickUnits, simulationHz)) {
+            // Bound the number of services before multiplying an arbitrarily long elapsed time.
+            discardedNanos = elapsedNanos - ceilingDivide(limit * SECOND - tickUnits, simulationHz);
+            ticks = limit;
             tickUnits = 0;
         } else {
-            // Low caps retain bounded catch-up. At full rate this path has less than
-            // two periods accrued, so ordinary lateness keeps its fractional phase.
-            long admittedNanos = preservesPictures() ? elapsedNanos
+            // Full-rate batches keep their fractional phase. Low caps retain bounded debt.
+            long admittedNanos = fullPictureRate ? elapsedNanos
                     : Math.min(elapsedNanos, (maxDebtUnits - tickUnits) / simulationHz);
             discardedNanos = elapsedNanos - admittedNanos;
             tickUnits += admittedNanos * simulationHz;
@@ -95,7 +100,7 @@ final class FixedSimulationScheduler {
         return new Batch(ticks, render, pendingTicks, remainder, discardedNanos, untilTick, untilRender);
     }
 
-    boolean preservesPictures() { return preservePictures; }
+    boolean fullPictureRate() { return fullPictureRate; }
 
     /**
      * Discards scheduling debt/phases only. The caller excludes paused time and

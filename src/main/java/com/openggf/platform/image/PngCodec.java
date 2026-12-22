@@ -129,6 +129,16 @@ public final class PngCodec {
 
     public static void write(Path path, PixelImage image) throws IOException {
         Objects.requireNonNull(path, "path");
+        byte[] encoded = encode(image);
+        Path parent = path.toAbsolutePath().getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.write(path, encoded);
+    }
+
+    /** Encode only the pixel plane, without retaining any submitted PNG metadata. */
+    public static byte[] encode(PixelImage image) {
         Objects.requireNonNull(image, "image");
         int width = image.getWidth();
         int height = image.getHeight();
@@ -156,11 +166,7 @@ public final class PngCodec {
         writeChunk(out, "IDAT", deflate(rows));
         writeChunk(out, "IEND", new byte[0]);
 
-        Path parent = path.toAbsolutePath().getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        Files.write(path, out.toByteArray());
+        return out.toByteArray();
     }
 
     private record Header(int width, int height, int bitDepth, int colorType, int channels) {

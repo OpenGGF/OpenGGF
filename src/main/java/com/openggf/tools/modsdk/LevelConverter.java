@@ -60,13 +60,11 @@ public final class LevelConverter {
         }
     }
 
+    static Set<String> exportFiles(int formatVersion, boolean background) {
+        return com.openggf.mods.catalogue.CataloguePack.exportFiles(formatVersion, background);
+    }
+
     private static void validateExactInventory(Path source, int formatVersion) throws IOException {
-        Set<String> required = Set.of("level.json", "patterns.bin", "chunks.bin", "blocks.bin",
-                "fg-map.bin", "solid-heights.bin", "solid-widths.bin", "solid-angles.bin",
-                "collision-primary.bin", "collision-secondary.bin");
-        Set<String> versionedRequired = new java.util.HashSet<>(required);
-        if (formatVersion == 1) versionedRequired.add("palettes.bin");
-        Set<String> allowed = new java.util.HashSet<>(versionedRequired); allowed.add("bg-map.bin");
         java.util.HashSet<String> actual = new java.util.HashSet<>();
         try (var paths=Files.walk(source)) {
             for (Path path:paths.filter(p -> !p.equals(source)).toList()) {
@@ -75,7 +73,7 @@ public final class LevelConverter {
                 actual.add(source.relativize(path).toString().replace('\\','/'));
             }
         }
-        if (!actual.containsAll(versionedRequired) || !allowed.containsAll(actual))
+        if (!actual.equals(exportFiles(formatVersion, actual.contains("bg-map.bin"))))
             throw new IOException("Level export inventory does not match the exact JSON/binary contract");
     }
 
