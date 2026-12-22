@@ -31,7 +31,9 @@ class NativeBuildTests(unittest.TestCase):
                     options = compiler_options()
                 self.assertEqual(system == 'Darwin', '-Os' in options)
                 self.assertFalse(any(option.startswith('-O') and option != '-Os' for option in options))
-                self.assertIn('-J-Xmx5g' if system == 'Darwin' else '-J-Xmx8g', options)
+                self.assertEqual(system == 'Darwin', '-J-XX:+UseCompactObjectHeaders' in options)
+                self.assertEqual(['-J-Xmx5632m' if system == 'Darwin' else '-J-Xmx8g'],
+                                 [option for option in options if option.startswith('-J-Xmx')])
                 self.assertIn('-J-XX:+UseG1GC', options)
                 self.assertIn('-J-XX:ActiveProcessorCount=3', options)
                 self.assertIn('--parallelism=2', options)

@@ -102,9 +102,12 @@ def write_engine_jar(classes, engine):
 
 
 def compiler_options():
-    small_runner = platform.system() == 'Darwin'
-    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5g' if small_runner else '8g')
-    return [*(['-Os'] if small_runner else []), '-J-Xmx' + heap,
+    macos = platform.system() == 'Darwin'
+    # The 7 GiB Mac needs room to finish analysis with all mod members
+    # preserved. Compact headers apply only to the JVM running the compiler.
+    mac_options = ['-Os', '-J-XX:+UseCompactObjectHeaders'] if macos else []
+    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5632m' if macos else '8g')
+    return [*mac_options, '-J-Xmx' + heap,
             '-J-XX:-UseParallelGC', '-J-XX:+UseG1GC',
             '-J-XX:ActiveProcessorCount=3', '--parallelism=2']
 
@@ -177,8 +180,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
                    for name in contents.namelist()):
                 computed.add(module.stem)
     modules = image_modules(computed)
-    # macos-15 has 7 GiB: retain its qualified small-runner recipe. The
-    # 16 GiB Linux/Windows runners can afford default -O2 and an 8 GiB heap.
+    # The 16 GiB Linux/Windows runners can afford default -O2 and an 8 GiB heap.
     # Two workers / three active processors bound compiler and G1 overhead;
     # Linux -O2 qualification with these limits peaked at 9.14 GiB RSS.
     arguments = ['--enable-native-access=ALL-UNNAMED', '-march=compatibility',

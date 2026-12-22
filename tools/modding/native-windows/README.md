@@ -104,8 +104,9 @@ python3 -m unittest discover -s tools/modding/native-windows -p 'test_*.py' -v
 
 Native images use LWJGL's official `unsafe` core classifier for JNI/Unsafe callbacks; the normal JVM build keeps its Java 25 FFM backend.
 
-Linux and Windows share the default `-O2`, 8 GiB G1 compiler heap, three active
-processors and two-worker recipe for their 16 GiB standard runners; macOS alone
-uses `-Os` and 5 GiB on `macos-15`. `OPENGGF_NATIVE_IMAGE_HEAP` can override the
-heap limit for larger reference sets in the exclusive queue lane. Platform
-selection and flags live only in `tools/native-image/build.py`.
+Linux and Windows use the default `-O2`, an 8 GiB G1 compiler heap, three active
+processors and two workers on their 16 GiB standard runners. See the
+[shared native build guide](../../native-image/README.md) for the macOS settings.
+`OPENGGF_NATIVE_IMAGE_HEAP` can override the heap limit for larger reference
+sets in the exclusive queue lane. Platform selection and flags live in
+[`build.py`](../../native-image/build.py).

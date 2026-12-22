@@ -26,13 +26,14 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. The macOS leg is tolerated: since 0.7 its code-mod image needs about 5 GiB of live
-compiler heap, more than the free 7 GiB `macos-15` runner keeps resident, so the build pages and
-stalls. Its compile step stops after 45 minutes, and the release then publishes without
-`OpenGGF-macos.zip`. Windows, Linux and both universal JARs remain required. The Java 25 migration does not enable
-preview APIs or optional VM tuning. A manual dispatch on a candidate branch with `validate_roms=false`
-checks hosted-platform packaging without publishing; it does not replace required
-ROM/trace validation.
+distribution. On the free `macos-15` runner, the compiler uses a 5.5 GiB heap
+and compact object headers to keep the full mod contract. Its compile step
+has a 90-minute limit. A failed macOS job still allows publication without
+`OpenGGF-macos.zip`. Check the Mac archive upload before announcing it.
+Windows, Linux and both universal JARs remain required. The compiler settings
+leave the game's launch options unchanged. A manual dispatch on a candidate
+branch with `validate_roms=false` checks hosted packaging without publishing.
+Complete the required ROM and trace checks separately.
 
 The release-policy descriptor selects the destination independently of the
 engine version. Clear any `candidateBranchAliases` and set
@@ -354,6 +355,12 @@ and Linux) and `universal-jar` (both editions) jobs. The separate
 `build-macos` job may fail. Cancellation or a skipped build blocks release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
+
+If GitHub cancels `build-macos` before checkout, check the job annotations.
+When no runner was assigned and GitHub reports a capacity shortage, retry
+just the Mac job on the same commit after checking for partial publication.
+The compiler timeout starts at the build step and cannot fix a queue delay.
+On a `master` push the retry can also run the dependent publish job.
 
 The publisher checks the required archives, including the shared mod licence,
 before creating the tag. When the API is published it also checks that the
