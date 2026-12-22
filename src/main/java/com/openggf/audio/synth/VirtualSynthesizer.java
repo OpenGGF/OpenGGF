@@ -40,13 +40,13 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     /** SN76489 stereo byte with every channel on both sides; the Mega Drive part has no stereo register. */
     private static final int PSG_PANNING_BOTH = 0xFF;
 
-    /*
-     * Presentation-only music/SFX balance. Each channel takes the gain of the
-     * track kind that last wrote to it; none of this is chip state, so
-     * snapshots and rewind neither capture nor restore it.
-     */
-    private final boolean[] fmSfxRole = new boolean[6];
-    private final boolean[] psgSfxRole = new boolean[4];
+    private static final int FM_CHANNELS = 6;
+    private static final int PSG_CHANNELS = 4;
+
+    // The last writer belongs to the note, even if it sustains without a
+    // new write after rewind. Bits 0..5 are FM (including DAC), 6..9 PSG.
+    // The two volume settings belong to the listener and stay live.
+    private int sfxChannels;
     private int musicGain = FmChip.UNITY_GAIN;
     private int sfxGain = FmChip.UNITY_GAIN;
 
@@ -174,6 +174,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
         private final FmChip.MutationBackup ym;
         private final PsgChip.MutationBackup psg = new PsgChip.MutationBackup();
         private double outputSampleRate;
+        private int sfxChannels;
 
         private MutationBackup(VirtualSynthesizer owner) {
             this.owner = owner;
@@ -188,6 +189,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public void captureMutation(MutationBackup backup) {
         if (backup.owner != this) throw new IllegalArgumentException("foreign synth backup");
         backup.outputSampleRate = outputSampleRate;
+        backup.sfxChannels = sfxChannels;
         ym.captureMutation(backup.ym);
         psg.captureMutation(backup.psg);
     }
@@ -197,16 +199,18 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
         outputSampleRate = backup.outputSampleRate;
         ym.restoreMutation(backup.ym);
         psg.restoreMutation(backup.psg);
+        restoreChannelRoles(backup.sfxChannels);
     }
 
     public Snapshot captureSynthSnapshot() {
-        return new Snapshot(outputSampleRate, ym.captureSnapshot(), psg.captureSnapshot());
+        return new Snapshot(outputSampleRate, ym.captureSnapshot(), psg.captureSnapshot(), sfxChannels);
     }
 
     public void restoreSynthSnapshot(Snapshot snapshot) {
         outputSampleRate = snapshot.outputSampleRate();
         ym.restoreSnapshot(snapshot.ym());
         psg.restoreSnapshot(snapshot.psg());
+        restoreChannelRoles(snapshot.sfxChannels());
     }
 
     /**
@@ -223,25 +227,32 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public static final class SfxAdmissionState {
         private final FmChip.SfxAdmissionState ym;
         private final PsgChip.SfxAdmissionState psg;
+        private final int affectedChannels;
+        private final int sfxChannels;
 
         private SfxAdmissionState(
                 FmChip.SfxAdmissionState ym,
-                PsgChip.SfxAdmissionState psg) {
+                PsgChip.SfxAdmissionState psg, int affectedChannels, int sfxChannels) {
             this.ym = ym;
             this.psg = psg;
+            this.affectedChannels = affectedChannels;
+            this.sfxChannels = sfxChannels & affectedChannels;
         }
     }
 
     public SfxAdmissionState captureSfxAdmissionState(
             int affectedFmMask, int affectedPsgMask) {
+        int affectedChannels = (affectedFmMask & ((1 << FM_CHANNELS) - 1))
+                | ((affectedPsgMask & ((1 << PSG_CHANNELS) - 1)) << FM_CHANNELS);
         return new SfxAdmissionState(
                 ym.captureSfxAdmissionState(affectedFmMask),
-                psg.captureSfxAdmissionState(affectedPsgMask));
+                psg.captureSfxAdmissionState(affectedPsgMask), affectedChannels, sfxChannels);
     }
 
     public void restoreSfxAdmissionState(SfxAdmissionState state) {
         ym.restoreSfxAdmissionState(state.ym);
         psg.restoreSfxAdmissionState(state.psg);
+        restoreChannelRoles((sfxChannels & ~state.affectedChannels) | state.sfxChannels);
     }
 
     public void setDacData(DacData data) {
@@ -372,26 +383,47 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public void setMixGains(int musicGain, int sfxGain) {
         this.musicGain = Math.clamp(musicGain, 0, 4 * FmChip.UNITY_GAIN);
         this.sfxGain = Math.clamp(sfxGain, 0, FmChip.UNITY_GAIN);
-        for (int ch = 0; ch < fmSfxRole.length; ch++) {
-            ym.setOutputGain(ch, fmSfxRole[ch] ? this.sfxGain : this.musicGain);
+        applyMixGains();
+    }
+
+    private void restoreChannelRoles(int restored) {
+        if (sfxChannels != restored) {
+            sfxChannels = restored;
+            applyMixGains();
         }
-        for (int ch = 0; ch < psgSfxRole.length; ch++) {
-            psg.setOutputGain(ch, psgSfxRole[ch] ? this.sfxGain : this.musicGain);
+    }
+
+    private void applyMixGains() {
+        for (int ch = 0; ch < FM_CHANNELS; ch++) {
+            ym.setOutputGain(ch, channelGain(ch));
         }
+        for (int ch = 0; ch < PSG_CHANNELS; ch++) {
+            psg.setOutputGain(ch, channelGain(FM_CHANNELS + ch));
+        }
+    }
+
+    private int channelGain(int channel) {
+        return (sfxChannels & (1 << channel)) != 0 ? sfxGain : musicGain;
+    }
+
+    private boolean changeRole(int channel, boolean sfx) {
+        int bit = 1 << channel;
+        int updated = sfx ? sfxChannels | bit : sfxChannels & ~bit;
+        if (updated == sfxChannels) return false;
+        sfxChannels = updated;
+        return true;
     }
 
     /** Records whether a sound-effect track (rather than music) is now driving FM channel {@code ch}. */
     public void markFmChannelRole(int ch, boolean sfx) {
-        if (ch >= 0 && ch < fmSfxRole.length && fmSfxRole[ch] != sfx) {
-            fmSfxRole[ch] = sfx;
+        if (ch >= 0 && ch < FM_CHANNELS && changeRole(ch, sfx)) {
             ym.setOutputGain(ch, sfx ? sfxGain : musicGain);
         }
     }
 
     /** Records whether a sound-effect track (rather than music) is now driving PSG channel {@code ch}. */
     public void markPsgChannelRole(int ch, boolean sfx) {
-        if (ch >= 0 && ch < psgSfxRole.length && psgSfxRole[ch] != sfx) {
-            psgSfxRole[ch] = sfx;
+        if (ch >= 0 && ch < PSG_CHANNELS && changeRole(FM_CHANNELS + ch, sfx)) {
             psg.setOutputGain(ch, sfx ? sfxGain : musicGain);
         }
     }
@@ -428,6 +460,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public record Snapshot(
             double outputSampleRate,
             FmChip.Snapshot ym,
-            PsgChip.Snapshot psg) {
+            PsgChip.Snapshot psg,
+            int sfxChannels) {
     }
 }
