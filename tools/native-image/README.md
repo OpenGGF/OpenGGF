@@ -133,8 +133,10 @@ java -cp "target/native-mods/host-classes:target/classes:$(cat target/native-run
 ```
 
 The probe compares pixels, timeline samples, object inspection and terrain
-answers against the matching JVM build, including after a backwards seek. To also
-exercise the parent launching its child, put the packaged
+answers against the matching JVM build, including after a backwards seek. The
+gameplay check below also runs the editor's floor picker for an actor before it
+joins the cast. This exercises the native parent encoding the player, starting
+its worker and reading the terrain reply. Put the packaged
 [example](../../examples/stageplay-demo/README.md) in a disposable working
 directory as `mods/stageplay-demo.jar`. Run this from there with absolute paths.
 
