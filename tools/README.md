@@ -12,6 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.
 - [Window capture](challenge/capture_host.py), [lifecycle checks](challenge/check_host_lifecycle.py) and [startup checks](challenge/check_window_startup.py) record the Three Openings host, its private audio output and worker recovery. Run them on an isolated display.

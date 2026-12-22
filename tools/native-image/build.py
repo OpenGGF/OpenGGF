@@ -87,6 +87,19 @@ def compile_prepared(graal, output):
     run([graal / ('bin/native-image.cmd' if os.name == 'nt' else 'bin/native-image'), '@' + str(argfile)], output)
 
 
+def write_engine_jar(classes, engine):
+    # The development classpath has both representations after Maven package.
+    # Keep the compiler input consistent with the distributed host jars.
+    with zipfile.ZipFile(engine, 'w', zipfile.ZIP_DEFLATED) as jar:
+        for path in sorted(classes.rglob('*')):
+            if not path.is_file():
+                continue
+            name = path.relative_to(classes).as_posix()
+            if name == 'i18n/catalogs.list' or (name.startswith('i18n/') and name.endswith('.arb')):
+                continue
+            jar.write(path, name)
+
+
 def compiler_options():
     small_runner = platform.system() == 'Darwin'
     heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5g' if small_runner else '8g')
@@ -98,6 +111,9 @@ def compiler_options():
 def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     graal, classes, output = graal.resolve(), classes.resolve(), output.resolve()
     check_toolchain(graal)
+    # Maven compile clears the packed file. Keep the last preparation usable in that case.
+    if not (classes / 'i18n/catalogs.json').is_file():
+        raise ValueError('Missing packed host catalogs. Run Maven package before preparing a native image.')
     work = output / 'native-mods'
     if work.exists(): shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -109,9 +125,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
             if name.startswith('classes/') and name.endswith('.class'):
                 jar.writestr(name.removeprefix('classes/'), module.read(name))
     engine = work / 'engine-input.jar'
-    with zipfile.ZipFile(engine, 'w', zipfile.ZIP_DEFLATED) as jar:
-        for path in sorted(classes.rglob('*')):
-            if path.is_file(): jar.write(path, path.relative_to(classes).as_posix())
+    write_engine_jar(classes, engine)
     host = work / 'host-classes'
     host.mkdir()
     sources = sorted(Path(__file__).parent.glob('*.java'))

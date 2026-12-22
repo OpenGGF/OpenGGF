@@ -1708,6 +1708,9 @@ under the matching area heading; see the
   fills beneath it over five seconds. It lights up as soon as you can leave.
   **Language** and **Next** work throughout the wait, and you can leave the
   first page of a longer notice open for the full five seconds without a crash.
+  Downloads now share repeated translation data across languages and omit
+  unused ICU dictionaries. All languages, fonts and translation review
+  records stay in the package. Mod authors can keep using the same ARB files.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
