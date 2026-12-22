@@ -450,3 +450,71 @@ Technical counters and input offsets keep ungrouped ASCII digits; numeric counts
 select plural grammar independently from their canonical displayed value.
 Build warnings and dates use the selected interface language. File paths and
 creator identities remain exact arguments in the complete readers.
+
+### Release catalog checks (2026-12-22)
+
+The engine and translators keep the source ARBs. At `3a5d6328d0`, the packer
+checks that decoding the compact catalog reproduces every parsed document,
+including missing translations, per-message approvals and stale source hashes.
+Dropping review metadata would have changed which translations the engine can
+use. Storing the common values once preserves those decisions.
+
+Between `021003f01b` and `95c71feda3`, compressed host catalog entries went from
+5,414,266 to 1,150,458 bytes and ICU entries from 14,443,114 to 7,341,668 bytes.
+That saves 11,365,254 bytes per universal JAR before ZIP directory overhead.
+All 13 fonts remain.
+
+The complete Linux JAR with dependencies produced during native preparation
+went from 64,389,438 to 52,727,748 bytes (18.1%). The universal editions also
+include other platforms' libraries and embedded mods. Summing the uncompressed
+resources selected by the two native filters gives a 35,229,316-byte reduction.
+Measure compiler memory separately from the size of those inputs.
+
+Keep the ICU currency and unit data for mods, even if no host string uses it.
+The [first native audit](https://github.com/OpenGGF/OpenGGF/actions/runs/50940144173)
+caught a missing currency name provider. Running without ICU's metadata
+provider also formatted yen with two decimal places. `95c71feda3` registers
+both constructors and checks the formatted euro and yen amounts in the
+packaged application.
+
+To compare formatting, set `baseline` and `candidate` to the absolute paths
+of the two JARs with dependencies. Use the same Java 25 installation and mod
+directories for both runs. A separate JVM per JAR keeps ICU resources and the
+host catalog isolated. From the repository root with Bash, run
+
+```bash
+set -euo pipefail
+probe=target/distribution-text-probe
+mkdir -p "$probe"
+javac --release 25 -proc:none -encoding UTF-8 -cp "$candidate" -d "$probe" \
+  tools/i18n/DistributionTextProbe.java
+catalogs=(examples/*/src/main/resources/i18n racing/time-attack/src/main/resources/i18n \
+  bossrush/boss-rush/src/main/resources/i18n)
+for version in baseline candidate; do
+  java -Xmx1152m -cp "${!version}:$probe" com.openggf.i18n.DistributionTextProbe \
+    "${catalogs[@]}" > "$probe/$version.txt"
+done
+diff -u "$probe/baseline.txt" "$probe/candidate.txt"
+```
+
+The per-catalog digests cover language metadata, message IDs, source hashes,
+locale selection and formatted output. The comparison used 3,993 host IDs,
+20 languages and 25 mod catalogs. All 154,140 host and 492,628 mod results
+matched. Deliberately changing one source message in a separate control
+catalog changed its digest. This comparison covers sample numbers,
+mixed-direction arguments and regional fallbacks. Screen layout and other
+ICU patterns need separate checks.
+
+Adding 51 Stageplay messages exposed an incremental build problem at
+`93c495f02c`. After a previous package, the unindexed directory case in
+`TestBundledUiCatalogs` read 3,993 messages from an old `catalogs.json`
+while the indexed ARBs had 4,044. Maven now removes the generated copy
+when it discovers the editable catalogs and rebuilds it at `prepare-package`.
+To exercise this case, package once, update the ARBs and run the test
+again without cleaning the build directory.
+
+With the same source catalogs as `99d0fc508c`, the standard universal JAR
+shrank from 84,663,695 to 72,948,700 bytes and the 25-mod JAR from 107,059,705
+to 95,344,710 bytes. These are whole files from local Linux builds, including
+ZIP overhead. All 155,970 host and 492,628 mod formatting results matched
+across both editions before and after packing.

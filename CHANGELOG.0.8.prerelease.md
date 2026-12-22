@@ -82,6 +82,10 @@ under the matching area heading; see the
   PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one.
+- Sonic 2's title cards cover the whole picture on wide screens. The level used
+  to show through on both sides.
+- Keep widescreen backgrounds in place after a taller scene. Emerald Hill could
+  lose its clouds and horizon after Sonic 2's two-player demo.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
@@ -1704,6 +1708,9 @@ under the matching area heading; see the
   fills beneath it over five seconds. It lights up as soon as you can leave.
   **Language** and **Next** work throughout the wait, and you can leave the
   first page of a longer notice open for the full five seconds without a crash.
+  Downloads now share repeated translation data across languages and omit
+  unused ICU dictionaries. All languages, fonts and translation review
+  records stay in the package. Mod authors can keep using the same ARB files.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,
@@ -3138,7 +3145,9 @@ under the matching area heading; see the
   scene with `SceneContext.playStageplay(cutscene, skippable)`. The same scene instance gets
   `ModScene.stageplayEnded` once with `COMPLETED`, `SKIPPED` (player 1 Start) or `FAILED`, with
   input reset and the driver music restored; a cutscene needing a ROM the player has not
-  supplied fails at once so the story can continue. Title-first gameplay captures add the playing cutscene and its dialogue
+  supplied fails at once so the story can continue. Native builds run cutscenes and editor
+  previews in a separate OpenGGF process, so players don't need Java installed.
+  Title-first gameplay captures add the playing cutscene and its dialogue
   line, reveal and line-end state to `state.csv`.
 
 - **Mod scenes can read the keyboard layout.** `SceneContext.keyCharacter(key)` gives the
@@ -3547,7 +3556,9 @@ under the matching area heading; see the
   position falls outside the source camera.
 
 - Stageplay previews and exports keep native-scale pans and following shots
-  sharp by drawing the directed camera on whole pixels at 1× zoom.
+  sharp by drawing the directed camera on whole pixels at 1× zoom. Seeking
+  back in a Green Hill shot now puts the clouds where they were on the first
+  pass.
 
 - **Infinite Sonic** interpolates a course while its speed is fractional, so the
   picture no longer judders between short and long steps, including when the

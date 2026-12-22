@@ -186,8 +186,17 @@ public final class StageplayGround {
             for (var q : batch.queries()) {
                 var node = array.addObject().put("id",q.id()).put("x",q.x()).put("top",q.top()).put("bottom",q.bottom());
                 if (!q.cast().isEmpty()) node.put("cast",q.cast());
-                if (q.performer() instanceof Player p) { if (q.cast().isEmpty()) node.set("player",MAPPER.valueToTree(p)); }
-                else { var v = (Visual) q.performer(); node.putObject("object").put("halfWidth",v.halfWidth()).put("height",v.height()).put("footOffset",v.footOffset()).put("path",v.path().index()); }
+                if (q.performer() instanceof Player p) {
+                    // The native editor also sends explicit players before they join the cast.
+                    // Write the wire fields directly, just as for an object footprint.
+                    if (q.cast().isEmpty()) {
+                        node.putObject("player").put("game", p.game()).put("character", p.character()).put("path", p.path());
+                    }
+                } else {
+                    var v = (Visual) q.performer();
+                    node.putObject("object").put("halfWidth", v.halfWidth()).put("height", v.height())
+                            .put("footOffset", v.footOffset()).put("path", v.path().index());
+                }
             }
             return MAPPER.writeValueAsString(root);
         }

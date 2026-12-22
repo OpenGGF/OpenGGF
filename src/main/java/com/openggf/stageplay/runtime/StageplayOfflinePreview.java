@@ -133,23 +133,42 @@ final class StageplayOfflinePreview implements AutoCloseable {
     SceneImage image() { return image; }
     List<StageplayObjectInspection> objectInspection() { return objectInspection; }
     com.openggf.audio.StreamedMusicPort.SfxPcm sound(int frame) { return sample!=null && sample.frame()==frame ? sound : null; }
+
+    /** The preview owns a separate world in both distributions. Only the JVM has a Java launcher and classpath. */
+    static ProcessBuilder previewWorker(boolean nativeImage) throws IOException {
+        var command = new ArrayList<String>();
+        if (nativeImage) {
+            command.add(ProcessHandle.current().info().command()
+                    .orElseThrow(() -> new IOException("Cannot locate the OpenGGF executable for Stageplay preview")));
+        } else {
+            command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+            command.add("--enable-native-access=ALL-UNNAMED");
+        }
+        command.add("-Xmx2g");
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        if (os.contains("linux")) command.add("-Dopenggf.headless.gl=surfaceless-egl");
+        else if (!nativeImage && os.contains("mac")) command.add("-XstartOnFirstThread");
+        if (nativeImage) {
+            command.add("--stageplay-preview");
+        } else {
+            command.add("-cp");
+            command.add(System.getProperty("java.class.path"));
+            command.add("com.openggf.tools.StageplayPreviewTool");
+            command.add("--rom-descriptor");
+        }
+        var builder = new ProcessBuilder(command);
+        builder.environment().remove("DISPLAY");
+        builder.environment().remove("WAYLAND_DISPLAY");
+        return builder;
+    }
+
     private void start(com.openggf.stageplay.StageplayScene value) throws IOException { start(value,Set.of()); }
     private void start(com.openggf.stageplay.StageplayScene value, Set<String> extraGames) throws IOException {
         close();
-        var command=new ArrayList<String>();
-        command.add(Path.of(System.getProperty("java.home"),"bin","java").toString());
-        command.add("--enable-native-access=ALL-UNNAMED"); command.add("-Xmx2g");
-        String os=System.getProperty("os.name","").toLowerCase(Locale.ROOT);
-        if(os.contains("linux")) command.add("-Dopenggf.headless.gl=surfaceless-egl");
-        else if(os.contains("mac")) command.add("-XstartOnFirstThread");
-        command.add("-cp"); command.add(System.getProperty("java.class.path"));
-        command.add("com.openggf.tools.StageplayPreviewTool");
-        command.add("--rom-descriptor");
         var requiredGames = new LinkedHashSet<>(StageplayRomTransport.requiredGames(value.document())); requiredGames.addAll(extraGames);
         String descriptor=StageplayRomTransport.configured(requiredGames, EngineServices.current().roms());
         String assetDescriptor=assets.encode(value);
-        var builder=new ProcessBuilder(command); builder.environment().remove("DISPLAY"); builder.environment().remove("WAYLAND_DISPLAY");
-        process=builder.start();
+        process = previewWorker(System.getProperty("org.graalvm.nativeimage.imagecode") != null).start();
         Process owned=process;
         Thread.ofVirtual().name("stageplay-live-diagnostics").start(()-> {
             try(var reader=new BufferedReader(new InputStreamReader(owned.getErrorStream(),StandardCharsets.UTF_8))) {

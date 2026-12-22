@@ -930,6 +930,32 @@
                 <!-- Embed the bundled mod jars as openggf-bundled/<file> resources. -->
                 <openggf.bundled.embed.directory>${project.build.directory}/bundled</openggf.bundled.embed.directory>
             </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>check-distribution-catalogs</id>
+                                <phase>package</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <!-- Exercise the assembled jar in isolation, without
+                                         editable catalogs or the original ICU dependency. -->
+                                    <executable>${java.home}/bin/java</executable>
+                                    <arguments>
+                                        <argument>-cp</argument>
+                                        <argument>${openggf.artifact.root}/${project.build.finalName}-jar-with-dependencies.jar</argument>
+                                        <argument>com.openggf.i18n.CatalogTool</argument>
+                                        <argument>--check-packaged</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
             <dependencies>
                 <dependency>
                     <groupId>org.lwjgl</groupId>
@@ -1427,6 +1453,9 @@
                         <goals><goal>run</goal></goals>
                         <configuration>
                             <target>
+                                <!-- A previous package can shadow changed ARBs on an unindexed
+                                     classpath. Regenerate the compact copy only at prepare-package. -->
+                                <delete file="${project.build.outputDirectory}/i18n/catalogs.json"/>
                                 <mkdir dir="${project.build.directory}/generated-resources/i18n"/>
                                 <pathconvert property="openggf.i18n.catalogs" pathsep="&#10;" dirsep="/">
                                     <path><fileset dir="${project.basedir}/src/main/resources/i18n"
@@ -1538,6 +1567,23 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <executions>
+                    <!-- Keep the editable ARBs for IDE, test and mod use. Only the
+                         distribution jars and native image select this representation. -->
+                    <execution>
+                        <id>pack-host-catalogs</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>exec</goal></goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>-cp</argument><classpath/>
+                                <argument>com.openggf.i18n.CatalogTool</argument>
+                                <argument>--pack</argument>
+                                <argument>${project.basedir}/src/main/resources/i18n</argument>
+                                <argument>${project.build.outputDirectory}/i18n/catalogs.json</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>prepare-mod-testkit</id>
                         <phase>prepare-package</phase>
@@ -1650,6 +1696,8 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                         <id>default-jar</id>
                         <configuration>
                             <excludes>
+                                <exclude>i18n/**/*.arb</exclude>
+                                <exclude>i18n/catalogs.list</exclude>
                                 <exclude>com/openggf/tools/modsdk/**</exclude>
                                 <exclude>com/openggf/tools/modtestkit/**</exclude>
                                 <exclude>com/openggf/mods/testing/**</exclude>

@@ -12,6 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.
 - [Window capture](challenge/capture_host.py), [lifecycle checks](challenge/check_host_lifecycle.py) and [startup checks](challenge/check_window_startup.py) record the Three Openings host, its private audio output and worker recovery. Run them on an isolated display.
@@ -520,6 +521,7 @@ and [live-world plan](../docs/architecture/plans/2026-10-21-stageplay-live-world
 - `tools/test_reel/test_reel.py`: explicit-commit, per-case JUnit census, opt-in actual-fixture EGL recording and deterministic silent hard-cut assembly, including explicitly labelled non-drawable cards (TAS test reel, 2026-10-26); see [usage and adapter limits](test_reel/README.md). `tools/tas_audit/render_supportability_report.py` reconciles prospective repair groups against the exact executed unsupported scenarios; see [report inputs](tas_audit/README.md).
 
 - [Default native mod build](native-image/README.md): generated API/service retention, pinned Community toolchains and native qualification commands.
+- [Native Stageplay check](native-image/NativePreviewProbe.java) compares packaged and JVM previews of local scenes through a backwards seek and terrain query. See the [release check](native-image/README.md#stageplay-in-the-packaged-game).
 - [Native/JVM gameplay comparison](native-image/GameplayBenchmark.java) and [sequential matrix driver](performance/native_matrix.py): committed level-local BK2 input through the production GameLoop and completed offscreen rendering, process CPU/wall distributions, startup marker, JIT discard passes and trajectory/pixel controls; run only prebuilt artifacts under `run_isolated.py` (2026-10-27 native optimization study).
 - [Native gdb PC sampler](performance/gdb_native_sample.py): runs a prebuilt native-image child under gdb, interrupts through an external timer process, and records each thread’s PC/symbol; use symbol-only sidecars and `run_isolated.py`. PC frequencies are wall-time evidence, not exact method CPU costs (2026-10-27 runtime-loading/retention ablation).
 
