@@ -76,24 +76,7 @@ android {
     }
 }
 
-// Share the desktop artwork with Android under a valid drawable resource name.
-abstract class PrepareLauncherIcon extends DefaultTask {
-    @InputFile abstract RegularFileProperty getIcon()
-    @OutputDirectory abstract DirectoryProperty getResDir()
-
-    @TaskAction void prepare() {
-        def drawable = resDir.file('drawable-nodpi/openggf.png').get().asFile
-        drawable.parentFile.mkdirs()
-        drawable.bytes = icon.get().asFile.bytes
-    }
-}
-
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-    def prepareIcon = tasks.register("prepare${variant.name.capitalize()}LauncherIcon", PrepareLauncherIcon) {
-        icon.set(rootProject.file('../src/main/resources/icon/openggf-256.png'))
-    }
-    variant.sources.res.addGeneratedSourceDirectory(prepareIcon) { it.resDir }
-
     def examples = variant.buildType == 'exampleMods'
     def artifact = examples ? examplesJar : engineJar
     tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {

@@ -1,5 +1,0 @@
-<!-- Fit the badge inside the 66dp safe circle of the 108dp adaptive icon. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:inset="20%">
-    <bitmap android:src="@drawable/openggf" android:filter="true" />
-</inset>
