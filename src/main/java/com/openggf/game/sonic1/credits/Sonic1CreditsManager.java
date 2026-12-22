@@ -285,7 +285,8 @@ public class Sonic1CreditsManager {
             }
             com.openggf.level.ParallaxCheckpointAccess.initialize(GameServices.parallax(), getDemoZone(), getDemoAct(),
                     camera.getX(), camera.getY(), background);
-            GameServices.level().recomputeParallaxAfterRewindRestore();
+            // Publish the first scroll tick for the fade-in at the final demo camera.
+            GameServices.level().recomputeParallaxOnlyForCurrentFrame();
         }
         // Load demo input data from ROM (bulk read for atomicity)
         int addr = Sonic1CreditsDemoData.DEMO_DATA_ADDR[creditsNum];
