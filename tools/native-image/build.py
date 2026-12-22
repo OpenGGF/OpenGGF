@@ -57,9 +57,10 @@ def native_dependencies(dependencies):
     return dependencies
 
 
-def reflection_metadata():
+def reflection_metadata(rewind=()):
     entries = [{'name': 'sun.net.www.protocol.jar.Handler', 'allDeclaredConstructors': True},
                {'name': DNS_CONTEXT_FACTORY, 'allDeclaredConstructors': True}]
+    entries.extend(rewind)
     return json.dumps(entries, separators=(',', ':')) + '\n'
 
 
@@ -155,7 +156,9 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     shutil.copy2(contract / 'members.tsv', output / 'native-mod-members.tsv')
     metadata = work / 'metadata'
     metadata.mkdir()
-    reflect_json = reflection_metadata()
+    rewind = work / 'rewind-reflection.json'
+    run([*launch, 'com.openggf.tools.NativeRewindMetadata', engine, rewind])
+    reflect_json = reflection_metadata(json.loads(rewind.read_text(encoding='utf-8')))
     (metadata / 'reflect-config.json').write_text(reflect_json)
     packages = JDK_PACKAGES | set((contract / 'jdk-preserve-packages.txt').read_text().splitlines())
     retained_paths = [str(contract / 'preserved-engine.jar'),

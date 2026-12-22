@@ -106,6 +106,47 @@ fail-closed reason; it sends only DNS queries. The recipe adds `jdk.naming.dns` 
 python3 -m unittest discover -s tools/native-image -p 'test_*.py' -v
 ```
 
+## Stageplay in the packaged game
+
+The native game starts another copy of its executable for isolated Stageplay
+playback and editor previews. The child runs the usual member audit and sends
+its diagnostics to stderr. The parent expects only JSON replies on stdout.
+Players need no Java installation for this.
+
+Registration alone misses failures at the first checkpoint or after a seek.
+The native preparation step generates reflection metadata for the engine's
+rewind fields, state snapshots, palette timers and object recreation methods. These internal
+types do not enter the Mod API pin.
+
+After building, set `OPEN_GGF` to the extracted executable and supply paths to
+your own cartridges. From the checkout root, run the JDK 25 probe against that
+executable. These Linux examples cover a prop, inspectable objects and an
+Angel Island checkpoint. Keep the worker diagnostics if the check fails.
+
+```bash
+java -cp "target/native-mods/host-classes:target/classes:$(cat target/native-runtime-classpath.txt)" \
+  com.openggf.tools.NativePreviewProbe "$OPEN_GGF" "$S1_ROM" "$S2_ROM" "$S3K_ROM" \
+  examples/stageplay-demo/props/sitar-walk.stageplay \
+  examples/stageplay-demo/day-off/day-off.stageplay \
+  examples/three-islands/src/main/resources/stageplay/beach-reunion.stageplay \
+  2>target/native-preview.log
+```
+
+The probe compares pixels, timeline samples, object inspection and terrain
+answers against the matching JVM build, including after a backwards seek. The
+gameplay check below also runs the editor's floor picker for an actor before it
+joins the cast. This exercises the native parent encoding the player, starting
+its worker and reading the terrain reply. Put the packaged
+[example](../../examples/stageplay-demo/README.md) in a disposable working
+directory as `mods/stageplay-demo.jar`. Run this from there with absolute paths.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY "$OPEN_GGF" -Dopenggf.headless.gl=surfaceless-egl \
+  --check-gameplay stageplay-demo output "$S1_ROM" "$S2_ROM" "$S3K_ROM"
+```
+
+## Native dependencies
+
 Native image analysis uses LWJGL 3.4.1's upstream `unsafe` core classifier.
 Its default Java 25 FFM callback generator fails before GL initialization in the
 pinned native runtime. Other LWJGL modules' transitive ordinary-core jar is removed

@@ -56,6 +56,10 @@ public final class NativeModMemberAudit {
     }
 
     public static void verify(Iterable<String> lines) throws Exception {
+        verify(lines, System.out);
+    }
+
+    public static void verify(Iterable<String> lines, java.io.PrintStream report) throws Exception {
         Map<String, Set<String>> members = new HashMap<>();
         int failures = 0;
         int checked = 0;
@@ -93,6 +97,6 @@ public final class NativeModMemberAudit {
         }
         if (checked == 0) throw new IllegalArgumentException("Empty member contract");
         if (failures != 0) throw new AssertionError("Missing native members: " + failures + "/" + checked);
-        System.out.println("PASS native member audit: " + checked + " entries; " + members.size() + " types");
+        report.println("PASS native member audit: " + checked + " entries; " + members.size() + " types");
     }
 }
