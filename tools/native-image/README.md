@@ -71,6 +71,10 @@ Use `--check-catalogue <directory> <public-key.der>` with the
 signature verification, preview decoding, data-only installation, boot
 scanning and removal in a disposable directory. This also checks that the
 HTTPS protocol is present without making a network request.
+To test a staging host, supply its HTTPS directory in place of the local
+path. This explicitly downloads **every listed package and preview** and
+checks each temporary install. Use a small test catalogue and an independent
+public key.
 
 Code-mod qualification commands on the actual image are `--check-mods [owner-id]`,
 `--check-engine owner-id` (normal boot, or a selected development directory), and

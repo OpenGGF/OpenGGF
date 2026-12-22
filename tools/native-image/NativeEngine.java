@@ -29,7 +29,7 @@ public final class NativeEngine {
         }
         if (args.length == 1 && args[0].equals("--audit")) return;
         if (args.length == 3 && args[0].equals("--check-catalogue")) {
-            checkCatalogue(Path.of(args[1]), Path.of(args[2]));
+            checkCatalogue(args[1], Path.of(args[2]));
             return;
         }
         if (args.length >= 1 && args[0].equals("--benchmark-gameplay")) {
@@ -58,17 +58,20 @@ public final class NativeEngine {
         }
         if (args.length != 0) throw new IllegalArgumentException(
                 "Expected: [--audit | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
-                        + " | --benchmark-gameplay ... | --check-catalogue directory public-key.der"
+                        + " | --benchmark-gameplay ... | --check-catalogue directory-or-https-url public-key.der"
                         + " | --check-master-discovery host [dns://resolver:port]]");
         Engine.main(args);
     }
 
-    /** Rehearse a signed local distribution through the actual packaged reader without touching player state. */
-    private static void checkCatalogue(Path directory, Path publicKey) throws Exception {
-        // Resolve the HTTPS handler without opening a connection.
-        java.net.URI.create("https://catalogue.invalid/").toURL();
-        System.clearProperty(CatalogueClient.URL_PROPERTY);
-        System.setProperty(CatalogueClient.DIRECTORY_PROPERTY, directory.toRealPath().toString());
+    /** Rehearse a signed distribution through the actual packaged reader without touching player state. */
+    private static void checkCatalogue(String source, Path publicKey) throws Exception {
+        if (source.startsWith("https://")) {
+            System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
+            System.setProperty(CatalogueClient.URL_PROPERTY, source);
+        } else {
+            System.clearProperty(CatalogueClient.URL_PROPERTY);
+            System.setProperty(CatalogueClient.DIRECTORY_PROPERTY, Path.of(source).toRealPath().toString());
+        }
         byte[] key = com.openggf.mods.catalogue.CatalogueFiles.read(publicKey, 1024);
         System.setProperty(CatalogueClient.KEY_PROPERTY, java.util.Base64.getEncoder().encodeToString(key));
         Path temp = Files.createTempDirectory("openggf-catalogue-check-").toRealPath();
@@ -87,6 +90,8 @@ public final class NativeEngine {
                     throw new IllegalStateException("Invalid data install for " + pack.id());
                 client.remove(pack);
             }
+            // Resolve the handler in offline checks too. URL creation makes no request.
+            java.net.URI.create("https://catalogue.invalid/").toURL();
             System.out.println("Verified " + shelf.index().releases().size() + " temporary catalogue installs");
         } finally {
             try (var paths = Files.walk(temp)) {

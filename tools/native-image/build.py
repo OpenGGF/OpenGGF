@@ -59,6 +59,9 @@ def native_dependencies(dependencies):
 
 def reflection_metadata():
     entries = [{'name': 'sun.net.www.protocol.jar.Handler', 'allDeclaredConstructors': True},
+               # URL looks this up by name. Preserve the no-argument constructor for
+               # self-contained images even with runtime class loading enabled.
+               {'name': 'sun.net.www.protocol.https.Handler', 'methods': [{'name': '<init>', 'parameterTypes': []}]},
                {'name': DNS_CONTEXT_FACTORY, 'allDeclaredConstructors': True}]
     # These records are consumed by Jackson, outside the creator API preservation closure.
     for name in ('ModCatalogue', 'ModCatalogue$Legacy', 'ModCatalogue$Release', 'ModCatalogue$Kind',
@@ -169,7 +172,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     # 16 GiB Linux/Windows runners can afford default -O2 and an 8 GiB heap.
     # Two workers / three active processors bound compiler and G1 overhead;
     # Linux -O2 qualification with these limits peaked at 9.14 GiB RSS.
-    arguments = ['--enable-native-access=ALL-UNNAMED', '--enable-https', '-march=compatibility',
+    arguments = ['--enable-native-access=ALL-UNNAMED', '-march=compatibility',
         *compiler_options(),
         '--add-modules=' + ','.join(sorted(modules)), '--initialize-at-run-time=org.lwjgl,java.awt,javax.swing,sun.awt,sun.java2d',
         # Preserve Java members, without blanket JNI exports of every member.
