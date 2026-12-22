@@ -49,6 +49,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     /** Title menu rows: shared by mouse hit-testing here and drawing in {@link SitarScreens}. */
     static final int TITLE_X = 12, TITLE_TOP = 58, TITLE_WIDTH = 168, TITLE_ROW = 13;
     int settingsVisible = 8, settingsRowPitch = 16;
+    /** The title menu's rows as last drawn: taller scripts show fewer, taller rows. */
+    int titleTop = TITLE_TOP, titleWidth = TITLE_WIDTH, titlePitch = TITLE_ROW, titleVisible = Integer.MAX_VALUE;
     int resultsMenuTop = 123, resultsMenuPitch = 16;
 
     // Fields are package-private so SitarScreens can read them; only this class writes them.
@@ -747,7 +749,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void titleMenu() {
         int count = titleItems().size();
-        menuMove(count); mouseRows(count, TITLE_X, TITLE_TOP, TITLE_WIDTH, TITLE_ROW, count);
+        menuMove(count); mouseRows(count, TITLE_X, titleTop, titleWidth, titlePitch, Math.min(count, titleVisible));
         if (back()) { leave(false); return; }
         if (!accept()) return;
         if (selected < 5) {

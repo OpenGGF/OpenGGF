@@ -101,7 +101,8 @@ final class CapsuleMenu implements Screen {
             if (i == chamber) {
                 canvas.fill(x + 6, cy - 3, 108, 18, inBundles ? 0x30B66D24 : 0x60B66D24);
             }
-            Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.chamberName(m, c), 92), x + 12, cy,
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.chamberName(m, c), shell.langTag()), 96),
+                    x + 12, cy,
                     done ? Text.GREEN : i == chamber ? Text.YELLOW : Text.WHITE);
             if (done) {
                 Text.shadow(canvas, "*", x + 104, cy, Text.YELLOW);
@@ -117,7 +118,8 @@ final class CapsuleMenu implements Screen {
             if (inBundles && i == bundle) {
                 canvas.fill(bx, by - 2, w - 132, 38, 0x60B66D24);
             }
-            Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.bundleName(m, b), w - 140), bx + 4, by,
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.bundleName(m, b), shell.langTag()), w - 140),
+                    bx + 4, by,
                     done ? Text.GREEN : Text.WHITE);
             int ix = bx + 4;
             if (b.rings() > 0) {
@@ -141,6 +143,10 @@ final class CapsuleMenu implements Screen {
         }
         String reward = shell.t(capsule.complete(c) ? "capsule.reward_restored" : "capsule.reward_pending",
                 Map.of("reward", starpost.core.Msg.chamberReward(m, c)));
-        Text.compactFit(canvas, reward, x + 10, y + h - 14, w - 20, 1, 0xFFFFDB00, 0xFF000000);
+        if (Text.isAscii(reward)) {
+            Text.compactFit(canvas, reward, x + 10, y + h - 14, w - 20, 1, 0xFFFFDB00, 0xFF000000);
+        } else {
+            Text.notes(canvas, reward, x + 10, y + h - 14, w - 20, 0xFFFFDB00, shell.langTag());
+        }
     }
 }

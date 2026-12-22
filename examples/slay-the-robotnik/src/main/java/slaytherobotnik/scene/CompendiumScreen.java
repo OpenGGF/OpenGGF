@@ -127,9 +127,13 @@ final class CompendiumScreen implements Screen {
             total += widths[i] + 3;
         }
         if (total - 3 > avail) {
-            int maxEach = (avail - (TAB_KEYS.length - 1) * 2) / TAB_KEYS.length;
+            // The longest names give way first; the short ones keep their full width.
+            int widest = avail;
+            while (widest > 0 && capped(widths, widest) + (TAB_KEYS.length - 1) * 2 > avail) {
+                widest--;
+            }
             for (int i = 0; i < widths.length; i++) {
-                widths[i] = Math.min(widths[i], maxEach);
+                widths[i] = Math.min(widths[i], widest);
             }
         }
         int x = 12;
@@ -142,7 +146,8 @@ final class CompendiumScreen implements Screen {
         }
         if (tab < CARD_COLORS.length) {
             grid.layout(spots, shell);
-            spots.add("upgrades", 12, shell.height() - 21, 134, 16);
+            spots.add("upgrades", 12, shell.height() - 21,
+                    Math.max(134, shell.font.width(c, upgradesLabel(shell)) + 10), 16);
         } else {
             int rows = 5;
             for (int i = 0; i < iconCount(); i++) {
@@ -156,6 +161,19 @@ final class CompendiumScreen implements Screen {
         if (spots.focused() == null) {
             spots.focus(tab < CARD_COLORS.length ? "card0" : "icon0");
         }
+    }
+
+    /** The widths' sum once none is wider than {@code widest}. */
+    private static int capped(int[] widths, int widest) {
+        int sum = 0;
+        for (int w : widths) {
+            sum += Math.min(w, widest);
+        }
+        return sum;
+    }
+
+    private String upgradesLabel(Shell shell) {
+        return shell.tr("compendium.upgrades", Map.of("state", upgraded ? "on" : "off"));
     }
 
     @Override
@@ -237,7 +255,7 @@ final class CompendiumScreen implements Screen {
                         GRID_TOP + CardRenderer.BIG_H + 5, Colors.TEXT_DIM);
             }
             Hotspots.Spot u = spots.spot("upgrades");
-            Gfx.button(c, f, shell.tr("compendium.upgrades", Map.of("state", upgraded ? "on" : "off")),
+            Gfx.button(c, f, upgradesLabel(shell),
                     u.x(), u.y(), u.w(), u.h(), spots.isFocused("upgrades"), true, shell.ticks);
             String count = shell.tr("compendium.card_count", Map.of("count", cards.size()));
             f.drawShadowed(c, count, u.x() + u.w() + 8, shell.height() - Math.max(16, f.height(c, count) + 4),

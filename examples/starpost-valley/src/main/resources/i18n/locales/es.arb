@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {CONFIRMAR: SIGUIENTE CARTA (QUEDA 1)} other {CONFIRMAR: SIGUIENTE CARTA (QUEDAN #)}}",
+  "mail.next_letter": "{count, plural, one {CONFIRMAR: SIGUIENTE (QUEDA 1)} other {CONFIRMAR: SIGUIENTE (QUEDAN #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3445,11 +3445,11 @@
       "reviewed": false
     }
   },
-  "board.hint.special": "(Bastarán {count}.) Pagado en parte con Robo-Cola.",
+  "board.hint.special": "(Bastarán {count}.) Pago en parte en Robo-Cola.",
   "@board.hint.special": {
     "x-openggf": {
       "sourceHash": "331082e75970230dcbcce1494e192a411ca1838d44e591cbb076dbf91851a9ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8477,11 +8477,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.vault.name": "CÁMARA ACORAZADA",
+  "capsule.chamber.vault.name": "BÓVEDA",
   "@capsule.chamber.vault.name": {
     "x-openggf": {
       "sourceHash": "3471a4d6924cb6ab995a7a90e916c089df8ec8382c4852ed35b357b189f4e6bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

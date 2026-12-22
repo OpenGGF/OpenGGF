@@ -14,6 +14,7 @@ import eggsky.game.Player;
 import eggsky.ui.Font;
 import eggsky.ui.Ui;
 import eggsky.world.StarSystem;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -307,11 +308,15 @@ public final class GalaxyMode implements Mode {
         c.fill((int) selX - r, (int) selY + r - 3, 1, 4, Ui.CYAN);
         c.fill((int) selX + r - 3, (int) selY + r, 4, 1, Ui.CYAN);
         c.fill((int) selX + r, (int) selY + r - 3, 1, 4, Ui.CYAN);
-        // Core direction, at the edge.
+        List<String> foot = Ui.hintRows(f, g.t("galaxy.footer"), g.width - 12);
+        int footPitch = Math.max(10, f.lineHeight(foot));
+        int footY = g.height - foot.size() * footPitch;
+        // Core direction, at the edge, above the footer.
         double toCore = Math.atan2(-here.y, -here.x);
         int ax = (int) (g.width / 2 - 60 + Math.cos(toCore) * 120);
         int ay = (int) (g.height / 2 + Math.sin(toCore) * 90);
-        f.centre(c, g.t("galaxy.core_edge"), ax, ay, 0xFFFFE0C0);
+        String coreEdge = g.t("galaxy.core_edge");
+        f.centre(c, coreEdge, ax, Math.min(ay, footY - f.lineHeight(coreEdge)), 0xFFFFE0C0);
         // Info panel.
         int pw = f.isNative() ? 160 : 132;
         int px = g.width - pw - 6;
@@ -320,43 +325,50 @@ public final class GalaxyMode implements Mode {
         f.draw(c, sysName, px + 6, 11, Ui.WHITE);
         int headH = Math.max(10, f.lineHeight(sysName));
         Ui.rule(c, px + 6, 11 + headH, pw - 12);
-        int ly = 15 + headH;
-        String cls = selected.className(g.messages());
-        int step = Math.max(10, Math.min(12, f.lineHeight(cls)));
-        f.draw(c, cls, px + 6, ly, selected.colour());
-        ly += step;
+        List<String> facts = new ArrayList<>();
+        List<Integer> colours = new ArrayList<>();
+        facts.add(selected.className(g.messages()));
+        colours.add(selected.colour());
         float d = here.distanceTo(selected);
-        f.draw(c, g.t("galaxy.distance_ly", Map.of("dist", Math.round(d))), px + 6, ly, d <= p.warpRange() ? Ui.GREEN : Ui.RED);
-        ly += step;
+        facts.add(g.t("galaxy.distance_ly", Map.of("dist", Math.round(d))));
+        colours.add(d <= p.warpRange() ? Ui.GREEN : Ui.RED);
         if (selected.planetCount > 0) {
-            f.draw(c, g.t("galaxy.planets", Map.of("count", selected.planetCount)), px + 6, ly, Ui.GREY);
-            ly += step;
+            facts.add(g.t("galaxy.planets", Map.of("count", selected.planetCount)));
+            colours.add(Ui.GREY);
         }
-        f.draw(c, selected.wealthName(g.messages()), px + 6, ly, Ui.GREY);
-        ly += step;
-        f.draw(c, selected.conflictName(g.messages()), px + 6, ly, selected.conflict > 1 ? Ui.RED : Ui.GREY);
-        ly += step;
-        f.draw(c, g.t("space.core_distance", Map.of("distance", Ui.num((long) selected.distanceToCore()))), px + 6, ly, 0xFFFFE0C0);
-        ly += step;
-        f.draw(c, g.t(p.visitedSystems.contains(selected.id) ? "galaxy.visited" : "galaxy.unexplored"), px + 6, ly,
-                p.visitedSystems.contains(selected.id) ? Ui.CYAN : Ui.GOLD);
-        ly += step;
+        facts.add(selected.wealthName(g.messages()));
+        colours.add(Ui.GREY);
+        facts.add(selected.conflictName(g.messages()));
+        colours.add(selected.conflict > 1 ? Ui.RED : Ui.GREY);
+        facts.add(g.t("space.core_distance", Map.of("distance", Ui.num((long) selected.distanceToCore()))));
+        colours.add(0xFFFFE0C0);
+        boolean visited = p.visitedSystems.contains(selected.id);
+        facts.add(g.t(visited ? "galaxy.visited" : "galaxy.unexplored"));
+        colours.add(visited ? Ui.CYAN : Ui.GOLD);
         if (selected.id == p.shrineSystem) {
-            f.draw(c, g.t("galaxy.emerald_signal"), px + 6, ly, 0xFF60FF80);
-            ly += step;
+            facts.add(g.t("galaxy.emerald_signal"));
+            colours.add(0xFF60FF80);
         }
         if (!p.canReach(selected.starClass) && selected.starClass <= StarSystem.BLUE) {
-            f.draw(c, g.t("galaxy.needs_drive_short"), px + 6, ly, Ui.RED);
+            facts.add(g.t("galaxy.needs_drive_short"));
+            colours.add(Ui.RED);
         }
         String cells = g.t("galaxy.warp_cells", Map.of("count", p.cargo.count(Catalog.WARP_CELL)));
         String rngText = g.t("galaxy.range", Map.of("range", Math.round(p.warpRange())));
-        int footStep = Math.max(10, f.lineHeight(cells));
-        f.draw(c, cells, px + 6, 162 - footStep * 2, Ui.CYAN);
-        f.draw(c, rngText, px + 6, 162 - footStep, Ui.GREY);
+        int footStep = Math.min(16, Math.max(10, Math.max(f.lineHeight(cells), f.lineHeight(rngText))));
+        f.draw(c, cells, px + 6, f.level(cells, 162 - footStep * 2), Ui.CYAN);
+        f.draw(c, rngText, px + 6, f.level(rngText, 162 - footStep), Ui.GREY);
+        // Rows as far apart as the script asks for, or as the panel allows.
+        int ly = 15 + headH;
+        int step = Math.max(10, Math.min(f.lineHeight(facts), (160 - footStep * 2 - ly) / facts.size()));
+        for (int i = 0; i < facts.size(); i++) {
+            f.draw(c, facts.get(i), px + 6, f.level(facts.get(i), ly + i * step), colours.get(i));
+        }
         // Footer.
         f.draw(c, g.t("galaxy.title"), 6, 6, Ui.GOLD);
-        String foot = g.t("galaxy.footer");
-        f.draw(c, foot, 6, g.height - Math.max(10, f.lineHeight(foot)), Ui.DIM);
+        for (int i = 0; i < foot.size(); i++) {
+            f.draw(c, foot.get(i), 6, footY + i * footPitch, Ui.DIM);
+        }
         if (messageTicks > 0) {
             List<String> mlines = Ui.wrap(f, message, g.width - 36, g.langTag());
             int mlh = Math.max(10, f.lineHeight(mlines));
@@ -365,7 +377,7 @@ public final class GalaxyMode implements Mode {
             int bw = mw + 16;
             int bh = mlines.size() * mlh + 6;
             int bx = Math.max(6, Math.min(g.width - bw - 6, (g.width - bw) / 2 - 40));
-            int by = g.height - 20 - bh;
+            int by = footY - 10 - bh;
             Ui.panel(c, bx, by, bw, bh, 0xE0401018);
             for (int i = 0; i < mlines.size(); i++) {
                 f.centre(c, mlines.get(i), bx + bw / 2, by + 3 + i * mlh, 0xFFFFA0A0);

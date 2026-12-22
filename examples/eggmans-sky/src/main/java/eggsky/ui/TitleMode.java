@@ -247,7 +247,7 @@ public final class TitleMode implements Mode {
         String bodyText = g.t("title.help." + helpPage + ".body");
         List<String> lines = Ui.wrap(f, bodyText, w - 20, g.langTag());
         int titleH = f.bigHeight(heading, 2);
-        int lineH = Math.max(10, f.lineHeight(lines));
+        int lineH = Math.max(10, Math.min(17, f.lineHeight(lines)));
         String footer = g.t("title.help.footer", Map.of("page", helpPage + 1));
         int footH = f.lineHeight(footer);
         int panelH = Math.min(g.height - 16, Math.max(112, titleH + 22 + lines.size() * lineH + footH + 4));
@@ -262,7 +262,7 @@ public final class TitleMode implements Mode {
                 if (ly + lineH - 2 > maxY) {
                     break;
                 }
-                f.draw(c, line, x + 10, ly, 0xFFE0E8FF);
+                f.drawLevel(c, line, x + 10, ly, 0xFFE0E8FF);
                 ly += lineH;
             }
         } finally {

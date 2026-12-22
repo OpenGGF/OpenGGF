@@ -22,13 +22,13 @@
   "menu.how_to_play": "COMMENT JOUER",
   "menu.controls": "{direction} CHOISIR   {confirm} VALIDER",
   "hud.volleys": "SALVES",
-  "hud.caught": "TOUCHÉ !",
+  "hud.caught": "TOUCHÉ !",
   "coach.walk_in": "AVANCE. GUETTE LE SIGNAL",
   "coach.touch_starpost": "TOUCHE LE POTEAU ÉTOILE",
   "coach.wait_lock": "ATTENDS LE VERROUILLAGE...",
-  "coach.locked_move": "VERROUILLÉ ! BOUGE !",
+  "coach.locked_move": "VERROUILLÉ ! BOUGE !",
   "coach.volley_one": "ESQUIVE ! ENCORE UNE SALVE",
-  "coach.volley_two": "DERNIÈRE SALVE ! ÉCARTE-TOI",
+  "coach.volley_two": "DERNIÈRE SALVE ! ÉCARTE-TOI",
   "coach.recovery": "TIENS BON. LA SORTIE S'OUVRE",
   "coach.go_exit": "FONCE ! VERS LA SORTIE >",
   "coach.touch_post_exit": "TOUCHE LE POTEAU PUIS SORS",
@@ -43,7 +43,7 @@
   "result.clear.stats": "{seconds} S   ANNEAUX {rings}",
   "result.failed.tip": "BOUGE DÈS LE VERROUILLAGE",
   "result.failed.with_post": "LE POTEAU GARDE TA POSITION",
-  "result.failed.no_post": "PAS DE POTEAU : DÉPART NEUF",
+  "result.failed.no_post": "PAS DE POTEAU : DÉPART NEUF",
   "result.paused.subtitle": "L'EMBUSCADE T'ATTEND",
   "result.paused.with_post": "RÉESSAYER RAMÈNE AU POTEAU",
   "result.paused.no_post": "RÉESSAYER REPART À ZÉRO",
@@ -175,8 +175,8 @@
   },
   "@hud.caught": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f61ef181b7ddf3931047b63427187bb3a2820cfc2517958a66671ef5a3b8de3b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -203,8 +203,8 @@
   },
   "@coach.locked_move": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "13cd9ba379c1724712900e08e0b5d0db4f89bda4d4224c6245097d20cf9f8543",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -217,8 +217,8 @@
   },
   "@coach.volley_two": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c872b6f874fd482458aadf556c08a2561bf7a4b318ec2d30747c2f75c18c2d98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -322,8 +322,8 @@
   },
   "@result.failed.no_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bf426a6643f969a4d97ccb17f2c1197157d0acdc47fb1833093901471808dca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

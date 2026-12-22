@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "বিকির",
+  "hazard.short.radioactive": "বিকিরণ",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,11 +2901,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "কাঠা",
+  "hud.vital.hull": "কাঠামো",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "জ্বালা",
+  "hud.vital.fuel": "জ্বালানি",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4317,11 +4317,11 @@
       "reviewed": false
     }
   },
-  "station.tab.fix": "মেরা",
+  "station.tab.fix": "মেরামত",
   "@station.tab.fix": {
     "x-openggf": {
       "sourceHash": "540c325ef29b20c061f1214beca8b743acf688c7701ae0d980d767f0ebec2502",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

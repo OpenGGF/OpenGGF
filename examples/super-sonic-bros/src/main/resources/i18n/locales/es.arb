@@ -27,12 +27,12 @@
   "menu.footer": "ARRIBA/ABAJO ELEGIR   Z/A CONFIRMAR   X/B VOLVER",
   "select.heading": "ELIGE TU LUCHADOR",
   "select.ready": "¡LISTOS PARA LUCHAR!  PULSA START",
-  "select.footer": "UNIRSE: ATAQUE EN CUALQUIER MANDO   TAB: AÑADIR CPU",
+  "select.footer": "UNIRSE: ATAQUE EN EL MANDO   TAB: AÑADIR CPU",
   "select.panel.empty": "VACÍO",
   "select.panel.join": "PULSA ATAQUE PARA UNIRTE",
   "select.panel.add_cpu": "ATACA AQUÍ PARA UNA CPU",
   "select.panel.choose": "¡ELIGE!",
-  "select.panel.costume": "< {name} >",
+  "select.panel.costume": "<{name}>",
   "select.panel.cpu_level": "< NV {level} >",
   "stage.heading": "ELIGE UN ESCENARIO",
   "stage.random_subtitle": "QUE DECIDA EL DESTINO",
@@ -82,8 +82,8 @@
   "rules.help.mode.stamina": "PUNTOS DE SALUD EN VEZ DE DAÑO: SI LLEGAS A CERO QUEDAS FUERA",
   "rules.help.monitors": "FRECUENCIA CON LA QUE CAEN MONITORES EN EL ESCENARIO",
   "rules.help.team_battle": "ROJO VS AZUL VS VERDE: CONFIGURA EQUIPOS EN LA PANTALLA DE LUCHADORES",
-  "rules.help.friendly_fire": "SI LOS COMPAÑEROS DE EQUIPO PUEDEN GOLPEARSE ENTRE SÍ",
-  "rules.help.up_to_jump": "PULSAR ARRIBA TAMBIÉN SALTA (LAS CPUS NUNCA LO USAN)",
+  "rules.help.friendly_fire": "SI LOS COMPAÑEROS PUEDEN GOLPEARSE",
+  "rules.help.up_to_jump": "ARRIBA TAMBIÉN SALTA (LAS CPU NO LO USAN)",
   "rules.help.damage_ratio": "MULTIPLICA TODO EL DAÑO",
   "rules.help.stage_hazards": "PARACHOQUES, PLATAFORMAS REBOTANTES Y AGUA CRECIENTE",
   "rules.help.fighter_voices": "VOCES DE EJEMPLO IA: LOS LUCHADORES DICEN UNA FRASE AL GANAR",
@@ -198,7 +198,7 @@
   "moves.stats.no_damage": "-   INICIO {startup}F   DURACIÓN {length}F",
   "moves.stats.throws": "LANZAMIENTOS: {forward}% / {back}% / {up}% / {down}%",
   "records.heading": "RÉCORDS",
-  "records.summary": "COMBATES {matches}   TUS VICTORIAS {wins}   MEJOR KOS {kos}   MEJOR DAÑO {damage}",
+  "records.summary": "COMBATES {matches}  VICT. {wins}  KOS MÁX. {kos}  DAÑO MÁX. {damage}",
   "records.col.fighter": "LUCHADOR",
   "records.col.played": "JUGADOS",
   "records.col.wins": "VICT.",
@@ -511,8 +511,8 @@
   },
   "@select.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "12df15bd5f5f337ddaa55157e87226aecffa0016032574efed5fd02d7890853a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,8 +546,8 @@
   },
   "@select.panel.costume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f6d1a129660b4bf0b8cfc8aa5a7c49ae082773bba8383beaf0fc5c66a982ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -889,15 +889,15 @@
   },
   "@rules.help.friendly_fire": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d8d8e585f383943625ad55b4ee431b64b3b6b1feb012fc0793a9d4867044d7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.help.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1694,8 +1694,8 @@
   },
   "@records.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e339f1deee6f6b7cdf0a3990d9ebdb544e526a354687b313b00fec15f4ed63c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

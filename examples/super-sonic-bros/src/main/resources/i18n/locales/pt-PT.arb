@@ -32,7 +32,7 @@
   "select.panel.join": "PRIME ATAQUE PARA ENTRAR",
   "select.panel.add_cpu": "ATACA AQUI PARA UMA CPU",
   "select.panel.choose": "ESCOLHE!",
-  "select.panel.costume": "< {name} >",
+  "select.panel.costume": "<{name}>",
   "select.panel.cpu_level": "< NV {level} >",
   "stage.heading": "ESCOLHE UM CENÁRIO",
   "stage.random_subtitle": "DEIXA O DESTINO DECIDIR",
@@ -104,7 +104,7 @@
   "item.speed_shoes.help": "DEZ SEGUNDOS DE VELOCIDADE EXTRA",
   "item.eggman.help": "UMA ARMADILHA: EXPLODE!",
   "item.super_emerald.help": "DOZE SEGUNDOS EM FORMA SUPER",
-  "costume.classic": "CLÁSSICO",
+  "costume.classic": "BÁSICO",
   "costume.emerald": "ESMERALDA",
   "costume.shadow": "SOMBRA",
   "costume.golden": "DOURADO",
@@ -198,7 +198,7 @@
   "moves.stats.no_damage": "-   INÍCIO {startup}F   DURAÇÃO {length}F",
   "moves.stats.throws": "ARREMESSOS: {forward}% / {back}% / {up}% / {down}%",
   "records.heading": "RECORDES",
-  "records.summary": "COMBATES {matches}   TUAS VITÓRIAS {wins}   MELHOR KOS {kos}   MELHOR DANO {damage}",
+  "records.summary": "COMBATES {matches}  VIT. {wins}  KOS MÁX. {kos}  DANO MÁX. {damage}",
   "records.col.fighter": "LUTADOR",
   "records.col.played": "JOGOS",
   "records.col.wins": "VIT.",
@@ -546,8 +546,8 @@
   },
   "@select.panel.costume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f6d1a129660b4bf0b8cfc8aa5a7c49ae082773bba8383beaf0fc5c66a982ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1036,8 +1036,8 @@
   },
   "@costume.classic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f364e40d08b1accd825acc7d340d2e53e8c7ff3ca565422b119afe8701482a56",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1694,8 +1694,8 @@
   },
   "@records.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e339f1deee6f6b7cdf0a3990d9ebdb544e526a354687b313b00fec15f4ed63c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

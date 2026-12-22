@@ -343,7 +343,7 @@ public final class FestivalSystem {
             canvas.fill(bx - 24 - cx, floor - 16 - cy, 48, 16, 0xFF924900);
             canvas.fill(bx - 24 - cx, floor - 16 - cy, 48, 2, 0xFFDB9249);
             String label = FairScreen.boothName(shell, i);
-            canvas.text(label, bx - canvas.textWidth(label) / 2 - cx, floor - 12 - cy, Text.WHITE);
+            canvas.text(label, bx - canvas.textWidth(label) / 2 - cx, floor - 12 - cy - Text.lift(canvas, label), Text.WHITE);
             standSprite(canvas, bumper, (renderTicks() / 12 + i) % 4 == 0 ? 1 : 0, bx - cx, top - cy, tint);
         }
     }
@@ -411,7 +411,7 @@ public final class FestivalSystem {
         canvas.fill(bx - cx, by + 13 - cy, bw, 2, 0xFF240000);
         canvas.fill(bx + 2 - cx, by - 2 - cy, 2, 3, 0xFF240000);
         canvas.fill(bx + bw - 4 - cx, by - 2 - cy, 2, 3, 0xFF240000);
-        canvas.text(name, bx + 7 - cx, by + 3 - cy, haunted ? 0xFFFF4949 : Text.YELLOW);
+        canvas.text(name, bx + 7 - cx, by + 3 - cy - Text.lift(canvas, name), haunted ? 0xFFFF4949 : Text.YELLOW);
         if (today.id.equals(FestivalBook.PARADE)) {
             drawSunflowers(canvas, cx, cy, tint);
         }

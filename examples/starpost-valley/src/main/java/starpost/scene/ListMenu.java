@@ -58,15 +58,24 @@ abstract class ListMenu implements Screen {
 
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
-        int w = 316, h = 34 + ROWS * 20 + 18, x = (canvas.width() - w) / 2, y = 22;
-        Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, title(shell), x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.t("ui.rings_count", java.util.Map.of("count", shell.game.rings)), x + w - 10, y + 8, Text.WHITE);
         List<Item> rows = rows(shell);
+        var m = shell.messages();
+        int w = 316;
+        int more = 0;       // a second line for descriptions too long for one
+        for (Item item : rows) {
+            String text = starpost.core.Msg.itemText(m, item);
+            if (Text.noteRows(canvas, text, w - 20, shell.langTag()).size() > 1) {
+                more = Text.notePitch(canvas, text);
+                break;
+            }
+        }
+        int h = 34 + ROWS * 20 + 18 + more, x = (canvas.width() - w) / 2, y = 22 - more;
+        Text.panel(canvas, x, y, w, h);
+        Text.heading(canvas, title(shell), shell.t("ui.rings_count", java.util.Map.of("count", shell.game.rings)),
+                x + 10, y + 8, w - 20, Text.YELLOW, Text.WHITE);
         if (rows.isEmpty()) {
             Text.centred(canvas, shell.t("ui.nothing_here"), y + 60, Text.GREY);
         }
-        var m = shell.messages();
         for (int i = top; i < Math.min(rows.size(), top + ROWS); i++) {
             Item item = rows.get(i);
             int ry = y + 26 + (i - top) * 20;
@@ -74,13 +83,15 @@ abstract class ListMenu implements Screen {
                 canvas.fill(x + 6, ry - 2, w - 12, 19, 0x60B66D24);
             }
             shell.art.icons.draw(canvas, item, x + 10, ry, SceneDraw.plain());
-            Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.itemName(m, item), w - 120), x + 32, ry + 4, i == cursor ? Text.YELLOW : Text.WHITE);
-            Text.right(canvas, right(shell, item), x + w - 10, ry + 4, Text.WHITE);
+            String right = right(shell, item);
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.itemName(m, item), shell.langTag()),
+                    w - 50 - canvas.textWidth(right)), x + 32, ry + 4, i == cursor ? Text.YELLOW : Text.WHITE);
+            Text.right(canvas, right, x + w - 10, ry + 4, Text.WHITE);
         }
         if (!rows.isEmpty()) {
             Item item = rows.get(Math.min(cursor, rows.size() - 1));
-            Text.note(canvas, starpost.core.Msg.itemText(m, item), x + 10, y + h - 30, w - 20, Text.GREY);
+            Text.notes(canvas, starpost.core.Msg.itemText(m, item), x + 10, y + h - 30, w - 20, Text.GREY, shell.langTag());
         }
-        Text.shadow(canvas, Text.fit(canvas, footer(shell), w - 20), x + 10, y + h - 16, Text.BLUE);
+        Text.note(canvas, Text.lettered(footer(shell), shell.langTag()), x + 10, y + h - 16, w - 20, Text.BLUE);
     }
 }

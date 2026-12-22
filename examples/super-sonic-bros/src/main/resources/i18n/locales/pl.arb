@@ -27,12 +27,12 @@
   "menu.footer": "GÓRA/DÓŁ WYBÓR   Z/A POTWIERDŹ   X/B WSTECZ",
   "select.heading": "WYBIERZ WOJOWNIKA",
   "select.ready": "GOTOWI DO WALKI!  NACIŚNIJ START",
-  "select.footer": "DOŁĄCZ: ATAK NA DOWOLNYM KONTROLERZE   TAB: DODAJ CPU",
+  "select.footer": "DOŁĄCZ: ATAK NA KONTROLERZE   TAB: DODAJ CPU",
   "select.panel.empty": "BRAK",
   "select.panel.join": "NACIŚNIJ ATAK, BY DOŁĄCZYĆ",
   "select.panel.add_cpu": "ATAKUJ TU DLA CPU",
   "select.panel.choose": "WYBIERZ!",
-  "select.panel.costume": "< {name} >",
+  "select.panel.costume": "<{name}>",
   "select.panel.cpu_level": "< POZ. {level} >",
   "stage.heading": "WYBIERZ ARENĘ",
   "stage.random_subtitle": "NIECH ZDECYDUJE LOS",
@@ -81,9 +81,9 @@
   "rules.help.mode.time": "WYGRYWA NAJWIĘCEJ KO PO UPŁYWIE CZASU (UPADKI KOSZTUJĄ PUNKT)",
   "rules.help.mode.stamina": "PUNKTY ŻYCIA ZAMIAST OBRAŻEŃ: ZEJDŹ DO ZERA I ODPADASZ",
   "rules.help.monitors": "JAK CZĘSTO MONITORY SPADAJĄ NA ARENĘ",
-  "rules.help.team_battle": "CZERWONI VS NIEBIESCY VS ZIELONI: USTAW DRUŻYNY NA EKRANIE WOJOWNIKÓW",
+  "rules.help.team_battle": "TRZY DRUŻYNY: USTAW NA EKRANIE WOJOWNIKÓW",
   "rules.help.friendly_fire": "CZY SOJUSZNICY MOGĄ SIĘ NAWZAJEM TRAFIAĆ",
-  "rules.help.up_to_jump": "NACIŚNIĘCIE GÓRY TAKŻE SKACZE (CPU NIGDY Z TEGO NIE KORZYSTA)",
+  "rules.help.up_to_jump": "GÓRA TAKŻE SKACZE (CPU TEGO NIE UŻYWA)",
   "rules.help.damage_ratio": "MNOŻY WSZYSTKIE OBRAŻENIA",
   "rules.help.stage_hazards": "ZDERZAKI, SPRĘŻYSTE PLATFORMY I ROSNĄCA WODA",
   "rules.help.fighter_voices": "PRZYKŁADOWE GŁOSY SI: WOJOWNICY MÓWIĄ KWESTIĘ PO WYGRANEJ",
@@ -104,14 +104,14 @@
   "item.speed_shoes.help": "DZIESIĘĆ SEKUND DODATKOWEJ PRĘDKOŚCI",
   "item.eggman.help": "PUŁAPKA: WYBUCHA!",
   "item.super_emerald.help": "DWANAŚCIE SEKUND SUPER FORMY",
-  "costume.classic": "KLASYCZNY",
+  "costume.classic": "KLASYKA",
   "costume.emerald": "SZMARAGD",
   "costume.shadow": "CIEŃ",
   "costume.golden": "ZŁOTY",
   "costume.silver": "SREBRNY",
   "costume.sky": "NIEBO",
   "costume.rose": "RÓŻ",
-  "costume.2p_green": "2G ZIELONY",
+  "costume.2p_green": "ZIEL. 2G",
   "costume.amethyst": "AMETYST",
   "costume.midnight": "PÓŁNOC",
   "costume.verdant": "ZIELONY",
@@ -511,8 +511,8 @@
   },
   "@select.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "12df15bd5f5f337ddaa55157e87226aecffa0016032574efed5fd02d7890853a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,8 +546,8 @@
   },
   "@select.panel.costume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f6d1a129660b4bf0b8cfc8aa5a7c49ae082773bba8383beaf0fc5c66a982ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -882,8 +882,8 @@
   },
   "@rules.help.team_battle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3413c8e4976a829853e9243691a184533e3d58caf4450ed0fbfb9c5c14d5ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -896,8 +896,8 @@
   },
   "@rules.help.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1036,8 +1036,8 @@
   },
   "@costume.classic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f364e40d08b1accd825acc7d340d2e53e8c7ff3ca565422b119afe8701482a56",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1085,8 +1085,8 @@
   },
   "@costume.2p_green": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e14cf968151df0a88a48686a40c9e1897cab9f92bb14579afb1e75282fc13de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

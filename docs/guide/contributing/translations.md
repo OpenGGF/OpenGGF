@@ -59,6 +59,10 @@ In Arabic and Urdu, `<`, `>` and `->` turn round with the text around them. That
 menu path such as `Settings > Files`. An arrow that points at a place on the screen must
 not turn: put U+200E on both sides of it, and write it on the side it points to.
 
+In French, put a no-break space (U+00A0) before `! ? : ; »` and after `«`, so that a line
+never starts with the mark. A text with no accented letter keeps plain spaces: some mods
+draw plain ASCII text in their own pixel font, which lacks U+00A0.
+
 Keep semantic select keys (for example character codes) stable and translate the
 branch text. Use ICU apostrophe quoting for literal braces. The pattern
 `'{videoIn}'` displays `{videoIn}`; an unquoted `{videoIn}` declares a required

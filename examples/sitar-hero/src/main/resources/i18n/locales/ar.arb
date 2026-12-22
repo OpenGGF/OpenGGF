@@ -97,7 +97,7 @@
   "story.backstage": "خلف الكواليس",
   "story.stage_business": "{speaker} / حركة مسرحية",
   "story.footer_status": "جولة Robotnik العالمية / {performer} على {role}",
-  "story.footer_keys": "ENTER / A / نقر: التالي / ESC / B: تخطي / R في الخريطة: إعادة",
+  "story.footer_keys": "ENTER / A / نقر: التالي / ESC / B: تخطي / R بالخريطة: إعادة",
   "loading.soundcheck": "فحص الصوت",
   "loading.next_up": "العرض التالي",
   "loading.tap_calibration": "معايرة الإيقاع",

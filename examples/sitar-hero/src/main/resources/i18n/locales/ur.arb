@@ -67,7 +67,7 @@
   "choose.pads_kick": "4 پیڈ + کک",
   "choose.frets_strum": "{lanes, plural, one {# فریٹ + اسٹرم} other {# فریٹ + اسٹرم}}",
   "choose.part_and_level": "ساز اور درجہ",
-  "choose.keys_career": "ENTER / A: بجائیں / I / X: ساز و درجہ / ESC / B: دنیا کا بورڈ",
+  "choose.keys_career": "ENTER / A: بجائیں / I / X: ساز و درجہ / ESC / B: بورڈ",
   "choose.keys_default": "ENTER / A: انتخاب / TAB: ترتیبات / ESC / B: واپس",
   "career.choose_journey": "اپنا سفر منتخب کریں",
   "career.tour_progress": "{cleared} مرکزی شو / {worlds, plural, one {# دنیا} other {# دنیائیں}}",
@@ -97,7 +97,7 @@
   "story.backstage": "پسِ پردہ",
   "story.stage_business": "{speaker} / اسٹیج حرکت",
   "story.footer_status": "Robotnik کا ورلڈ ٹور / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / کلک: آگے / ESC / B: چھوڑیں / بورڈ پر R: دوبارہ دیکھیں",
+  "story.footer_keys": "ENTER / A / کلک: آگے / ESC / B: چھوڑیں / R: دوبارہ",
   "loading.soundcheck": "ساؤنڈ چیک",
   "loading.next_up": "اگلی پیشکش",
   "loading.tap_calibration": "تال کیلیبریشن",
@@ -1258,8 +1258,8 @@
   },
   "@choose.keys_career": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30644a89deb2f5838e45999be4c04c6a00397ff2a8ff7f312301c0510e6d2c27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

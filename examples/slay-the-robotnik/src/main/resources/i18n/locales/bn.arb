@@ -18,7 +18,7 @@
   "title.compendium": "সংগ্রহশালা",
   "title.records": "রেকর্ড",
   "title.settings": "সেটিংস",
-  "title.play_s3k": "SONIC 3 & KNUCKLES খেলুন",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
   "title.master_title": "মূল শিরোনাম",
   "title.footer": "ভক্ত-নির্মিত - আপনার SONIC 3 & KNUCKLES ROM ব্যবহার করে - V0.1",
   "title.zone.aiz": "অ্যাঞ্জেল আইল্যান্ড জোন",
@@ -97,7 +97,7 @@
   "rest.opt.rest": "বিশ্রাম",
   "rest.opt.rest.detail": "{amount} HP সুস্থ করুন।",
   "rest.opt.smith": "টিউন আপ",
-  "rest.opt.smith.detail": "আপনার ডেকের একটি কার্ড আপগ্রেড করুন।",
+  "rest.opt.smith.detail": "একটি কার্ড আপগ্রেড করুন।",
   "rest.opt.dig": "খুঁড়ুন",
   "rest.opt.dig.detail": "একটি এলোমেলো রেলিক পান।",
   "rest.opt.smith.hammer_blocked": "হাতুড়িটি কাজ করার জন্য বড্ড ভারী।",
@@ -1435,8 +1435,8 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1988,8 +1988,8 @@
   },
   "@rest.opt.smith.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e704835fc0f05f9dccce9c6b35dc8e5194dbbd85d295a67ae95c1db010bd6ed9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

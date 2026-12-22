@@ -157,10 +157,19 @@ public final class Ui {
         int[][] spans = tabSpans(f, labels, x, w);
         for (int i = 0; i < labels.length; i++) {
             if (i == selected) {
-                focus(c, spans[i][0], y, spans[i][1], 11, ticks);
+                focus(c, spans[i][0], y, spans[i][1], tabHeight(f, labels), ticks);
             }
-            f.centre(c, labels[i], spans[i][0] + spans[i][1] / 2, y + 2, i == selected ? WHITE : DIM);
+            f.centre(c, labels[i], spans[i][0] + spans[i][1] / 2, f.level(labels[i], y + 2), i == selected ? WHITE : DIM);
         }
+    }
+
+    /** The height of {@link #tabRow}'s boxes: eleven rows, or more for a taller script. */
+    public static int tabHeight(Font f, String[] labels) {
+        int h = 11;
+        for (String label : labels) {
+            h = Math.max(h, Math.min(17, f.lineHeight(label)));
+        }
+        return h;
     }
 
     public static String clip(Font f, String text, int pixels) {
@@ -187,6 +196,44 @@ public final class Ui {
             return text.substring(0, text.offsetByCodePoints(0, 1));
         }
         return text.substring(0, lastGood).stripTrailing() + suffix;
+    }
+
+    /** Small arrows at the right edge of a list: rows above {@code top}, rows below {@code bottom}. */
+    public static void more(SceneCanvas c, int right, int top, int bottom, boolean above, boolean below) {
+        for (int i = 0; i < 3; i++) {
+            if (above) {
+                c.fill(right - 3 - i, top + i, 1 + 2 * i, 1, CYAN);
+            }
+            if (below) {
+                c.fill(right - 3 - i, bottom - i, 1 + 2 * i, 1, CYAN);
+            }
+        }
+    }
+
+    /** Key hints set apart by two spaces, on as many rows of {@code pixels} as they need. No hint is split. */
+    public static java.util.List<String> hintRows(Font f, String text, int pixels) {
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        String row = "";
+        f.beginBlock(text);
+        for (String hint : text.split(" {2,}")) {
+            String longer = row.isEmpty() ? hint : row + "  " + hint;
+            if (!row.isEmpty() && f.width(longer) > pixels) {
+                rows.add(row);
+                longer = hint;
+            }
+            row = longer;
+        }
+        f.endBlock();
+        rows.add(row);
+        return oneLettering(text, rows);
+    }
+
+    /** Holds every line of {@code text} to the lettering the whole of it needs, as it was measured. */
+    private static java.util.List<String> oneLettering(String text, java.util.List<String> lines) {
+        if (!Font.ownFont(text)) {
+            lines.replaceAll(Font::hosted);
+        }
+        return lines;
     }
 
     /** Word-wraps {@code text} to lines of at most {@code chars} characters. */
@@ -259,7 +306,7 @@ public final class Ui {
             if (!tail.isEmpty()) {
                 out.add(tail);
             }
-            return out;
+            return oneLettering(text, out);
         } finally {
             font.endBlock();
         }

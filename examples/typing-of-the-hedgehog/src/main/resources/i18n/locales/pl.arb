@@ -26,7 +26,7 @@
   "common.wpm": "{wpm} SŁ/M",
   "common.act_game": "AKT {act}  {game}",
   "common.act_game_switch": "AKT {act}  {game}  (ZMIANA GRY)",
-  "common.act_diff_game": "AKT {act}   {difficulty}   {game}",
+  "common.act_diff_game": "AKT {act}  {difficulty}  {game}",
   "common.zone_fallback": "STREFA {zone}",
   "card.demo": "DEMO",
   "card.now_entering": "WEJŚCIE DO",
@@ -511,8 +511,8 @@
   },
   "@common.act_diff_game": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4e5fadf9d218f22e7c7479940d84c2789336d6e494035b516bcd32875d0f8938",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

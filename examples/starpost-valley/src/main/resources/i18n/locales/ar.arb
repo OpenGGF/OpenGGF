@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "شتلة كرز ووصفتها",
+  "museum.milestone.minerals.1": "شتلة كرز+وصفة",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

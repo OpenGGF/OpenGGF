@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Flappy Tails",
-  "mod.description": "Tails vole à travers cinq zones de Sonic 3 & Knuckles avec la physique de vol d'origine de la ROM : piliers découpés dans le sol de chaque acte, cartons de titre, badniks, médailles et records. Tout provient de votre propre ROM.",
+  "mod.description": "Tails vole à travers cinq zones de Sonic 3 & Knuckles avec la physique de vol d'origine de la ROM : piliers découpés dans le sol de chaque acte, cartons de titre, badniks, médailles et records. Tout provient de votre propre ROM.",
   "mode.classic.label": "CLASSIQUE",
   "mode.classic.blurb": "UN CONTACT ET C'EST TERMINÉ",
   "mode.sonic.label": "RÈGLES SONIC",
@@ -23,8 +23,8 @@
   "toast.ring.platinum": "ANNEAU DE PLATINE !",
   "toast.ring.super": "SUPER ANNEAU !",
   "toast.gates": "{count} PORTES",
-  "popup.ouch": "AÏE !",
-  "popup.whisker": "À UN POIL !",
+  "popup.ouch": "AÏE !",
+  "popup.whisker": "À UN POIL !",
   "popup.close": "JUSTE !",
   "banner.super_tails": "SUPER TAILS",
   "save.preserved": "RECORDS EXISTANTS CONSERVÉS",
@@ -42,7 +42,7 @@
   "menu.practice": "ENTRAÎNEMENT   < {zone} >",
   "menu.records": "RECORDS",
   "menu.exit": "QUITTER",
-  "menu.hint.practice": "ENTRAÎNEZ-VOUS DEPUIS TOUTE ZONE ATTEINTE. SANS RECORDS",
+  "menu.hint.practice": "DÉPART DE TOUTE ZONE ATTEINTE. SANS RECORDS",
   "menu.hint.records": "RECORDS, MÉDAILLES ET TOTAUX",
   "menu.hint.exit": "RETOUR À SONIC 3 & KNUCKLES",
   "title.tagline": "LE VOL NATIF DE LA ROM. UN BOUTON. SANS PITIÉ.",
@@ -62,7 +62,7 @@
   "records.best_medal": "RECORD {score}   {medal}",
   "records.furthest": "PLUS LOIN  {zone}",
   "records.totals": "VOLS {flights}   PORTES {gates}   ANNEAUX {rings}",
-  "records.medals_note": "MÉDAILLES : UN ANNEAU TOUTES LES DIX PORTES, SUPER À CINQUANTE",
+  "records.medals_note": "MÉDAILLES : UN ANNEAU TOUTES LES DIX PORTES, SUPER À CINQUANTE",
   "records.back": "B : RETOUR",
   "@mod.name": {
     "x-openggf": {
@@ -73,8 +73,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "125b971979a2a4e338a3ffb22cfd11fd142c37bdd39f980ecba3f7901e320627",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -192,15 +192,15 @@
   },
   "@popup.ouch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9b103b39471911ec9922abb024279ee86d788ea194f89f84375713f0a67961eb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@popup.whisker": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81b68fb013a48b1a4af5dcc68ba4e619cef657e08f1d764ae637a8744a7e35bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -325,8 +325,8 @@
   },
   "@menu.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -465,8 +465,8 @@
   },
   "@records.medals_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28a63a0a45433fab8409e4e046aaec1c43c0f2261e5cb7b3aa0210f3edfc32bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

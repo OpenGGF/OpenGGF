@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Un JRPG narratif entièrement au tour par tour à travers trois îles. Explorez South Island, West Side Island et Angel Island dans des zones et donjons bâtis depuis vos ROM, recrutez Tails et Knuckles, combinez des techniques doubles et triples, rassemblez les Chaos Emeralds et arrêtez le Moteur de Convergence du Dr. Eggman à bord du Death Egg. Utilise les graphismes et musiques de vos ROM Sonic 1, Sonic 2 et Sonic 3 & Knuckles ; Sonic 3 & Knuckles est requis et les chapitres sans ROM sont ignorés.",
+  "mod.description": "Un JRPG narratif entièrement au tour par tour à travers trois îles. Explorez South Island, West Side Island et Angel Island dans des zones et donjons bâtis depuis vos ROM, recrutez Tails et Knuckles, combinez des techniques doubles et triples, rassemblez les Chaos Emeralds et arrêtez le Moteur de Convergence du Dr. Eggman à bord du Death Egg. Utilise les graphismes et musiques de vos ROM Sonic 1, Sonic 2 et Sonic 3 & Knuckles ; Sonic 3 & Knuckles est requis et les chapitres sans ROM sont ignorés.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -37,11 +37,11 @@
       "reviewed": false
     }
   },
-  "notice.rom_missing": "ROM {game} introuvable : {island} sera ignorée.",
+  "notice.rom_missing": "ROM {game} introuvable : {island} sera ignorée.",
   "@notice.rom_missing": {
     "x-openggf": {
       "sourceHash": "766ec054339484b7193a93e87ec44ecbd69fd7c0d5760759284ad34237e2690c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -61,11 +61,11 @@
       "reviewed": false
     }
   },
-  "save.retrying": "Échec de la sauvegarde. Progrès gardé en mémoire ; nouvelle tentative.",
+  "save.retrying": "Échec de la sauvegarde. Progrès gardé en mémoire ; nouvelle tentative.",
   "@save.retrying": {
     "x-openggf": {
       "sourceHash": "55248b69341afead9ebad7f571d12a17335cc2e8ba14d1ab7a63577b5a45546e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -125,19 +125,19 @@
       "reviewed": false
     }
   },
-  "title.confirm_overwrite": "Recommencer ? Votre sauvegarde sera remplacée.",
+  "title.confirm_overwrite": "Recommencer ? Votre sauvegarde sera remplacée.",
   "@title.confirm_overwrite": {
     "x-openggf": {
       "sourceHash": "66edb612faf8fac914c2fcecb65e647bf19ae38c6ef4f68fefdc40f4ce8572ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "title.hint.select": "Enter / A : sélectionner",
+  "title.hint.select": "Enter / A : sélectionner",
   "@title.hint.select": {
     "x-openggf": {
       "sourceHash": "0c66d4d704d0b6189b350692a26cccc2d834c62cfef824e00b71b16bbf207aa2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -741,11 +741,11 @@
       "reviewed": false
     }
   },
-  "skill.thunder_glide.desc": "TAILS + KNUCKLES : un vol plané électrifié à travers tous les ennemis.",
+  "skill.thunder_glide.desc": "TAILS + KNUCKLES : un vol plané électrifié à travers tous les ennemis.",
   "@skill.thunder_glide.desc": {
     "x-openggf": {
       "sourceHash": "555db4c5fa42926433fa6a2db916307af3a93109221dbfed31d04fdd8974ad86",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -757,11 +757,11 @@
       "reviewed": false
     }
   },
-  "skill.trinity_rush.desc": "TOUS LES TROIS : les héros des îles frappent ensemble.",
+  "skill.trinity_rush.desc": "TOUS LES TROIS : les héros des îles frappent ensemble.",
   "@skill.trinity_rush.desc": {
     "x-openggf": {
       "sourceHash": "5c67d9576f9af2033479fafc810d3df8ce7f1716333f25e5d572e805df998eb2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -773,11 +773,11 @@
       "reviewed": false
     }
   },
-  "item.super_ring.desc": "Énergie de dix anneaux : rend 40 PV.",
+  "item.super_ring.desc": "Énergie de dix anneaux : rend 40 PV.",
   "@item.super_ring.desc": {
     "x-openggf": {
       "sourceHash": "d448ad3269b6fcec0cf5a3e2361d2d2ced5ad1ccf0186b4ab45a4301e5e11ae7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -805,11 +805,11 @@
       "reviewed": false
     }
   },
-  "item.blue_sphere.desc": "Une sphère d'étape spéciale : rend 12 PE.",
+  "item.blue_sphere.desc": "Une sphère d'étape spéciale : rend 12 PE.",
   "@item.blue_sphere.desc": {
     "x-openggf": {
       "sourceHash": "97fb2e4697977d6e2f513582ccf6d6b7afebb20629aa8f7f5392b1adad894d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "item.flame_shield.desc": "Bloque un coup ; les attaques du porteur brûlent par le Feu.",
+  "item.flame_shield.desc": "Bloque un coup ; les attaques du porteur brûlent par le Feu.",
   "@item.flame_shield.desc": {
     "x-openggf": {
       "sourceHash": "9127df07b658cd3e23c397df43cbd56a4f3df8ed0aebfcd942b26c1db3e891ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -869,11 +869,11 @@
       "reviewed": false
     }
   },
-  "item.lightning_shield.desc": "Bloque un coup ; les attaques du porteur crépitent de Foudre.",
+  "item.lightning_shield.desc": "Bloque un coup ; les attaques du porteur crépitent de Foudre.",
   "@item.lightning_shield.desc": {
     "x-openggf": {
       "sourceHash": "a3ca48f97919b8eec1194315b1b61160575b1ab7dca677ff2a4237c6d67a23e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1125,11 +1125,11 @@
       "reviewed": false
     }
   },
-  "gear.tide_amulet.desc": "PV max +20 ; récupère 1 PE par tour.",
+  "gear.tide_amulet.desc": "PV max +20 ; récupère 1 PE par tour.",
   "@gear.tide_amulet.desc": {
     "x-openggf": {
       "sourceHash": "073aedfc548500ad9ad35e3deb43655aef1309ab2c81e07cd56910cbba044a60",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1157,11 +1157,11 @@
       "reviewed": false
     }
   },
-  "gear.chaos_ring.desc": "Toutes les stats augmentent ; récupère 2 PE par tour.",
+  "gear.chaos_ring.desc": "Toutes les stats augmentent ; récupère 2 PE par tour.",
   "@gear.chaos_ring.desc": {
     "x-openggf": {
       "sourceHash": "a89292889b6c2c222d37e71d6f0d6f42b8143bbec89699063aa77bba5e7a05f4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1205,11 +1205,11 @@
       "reviewed": false
     }
   },
-  "gear.gold_medallion.desc": "Médaille de héros : toutes les stats augmentent.",
+  "gear.gold_medallion.desc": "Médaille de héros : toutes les stats augmentent.",
   "@gear.gold_medallion.desc": {
     "x-openggf": {
       "sourceHash": "e2a67a0d44f81b5bbfdbf330935ae94631d190e641fb67966a03c0d3f6b5763c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1253,11 +1253,11 @@
       "reviewed": false
     }
   },
-  "gear.hyper_ring.desc": "PE max +12 ; récupère 2 PE par tour.",
+  "gear.hyper_ring.desc": "PE max +12 ; récupère 2 PE par tour.",
   "@gear.hyper_ring.desc": {
     "x-openggf": {
       "sourceHash": "80ee5c23eb25b7545fee9f0d15053e1e971a0a6b095a8dfec0e177ecd7dc3de0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1341,11 +1341,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.yadrin": "{enemy} charge ses épines contre {target} !",
+  "enemy.attack.yadrin": "{enemy} charge ses épines contre {target} !",
   "@enemy.attack.yadrin": {
     "x-openggf": {
       "sourceHash": "e10681c37b5cfc8e77ebdbab58eb56755f86b578dd7d5db23575f615f8cf622f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1357,27 +1357,27 @@
       "reviewed": false
     }
   },
-  "enemy.attack.orbinaut_s1": "{enemy} projette une boule à pointes sur {target} !",
+  "enemy.attack.orbinaut_s1": "{enemy} projette une boule à pointes sur {target} !",
   "@enemy.attack.orbinaut_s1": {
     "x-openggf": {
       "sourceHash": "44486bb592a31d0999c11b928773ffb6442010de082b368d0ca2a504277c95ab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.attack.bomb": "{enemy} projette des éclats sur {target} !",
+  "enemy.attack.bomb": "{enemy} projette des éclats sur {target} !",
   "@enemy.attack.bomb": {
     "x-openggf": {
       "sourceHash": "f95288dd4a612b208efe4fe677e990f6c171a6db16f6c0353d6454f3a3e358ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.bomb": "{enemy} projette des éclats sur tout le groupe !",
+  "enemy.sweep.bomb": "{enemy} projette des éclats sur tout le groupe !",
   "@enemy.sweep.bomb": {
     "x-openggf": {
       "sourceHash": "a463c433d5ae010bfe39bc4ba388ac86f05355919ab359c3e9c0553155426604",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1413,19 +1413,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.spiny": "{enemy} asperge {target} d'épines chimiques !",
+  "enemy.attack.spiny": "{enemy} asperge {target} d'épines chimiques !",
   "@enemy.attack.spiny": {
     "x-openggf": {
       "sourceHash": "2b0e5977e35b23bf71fd692c331e712a265e569128803fa4736698c83d339bf4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.spiny": "{enemy} asperge tout le groupe d'épines chimiques !",
+  "enemy.sweep.spiny": "{enemy} asperge tout le groupe d'épines chimiques !",
   "@enemy.sweep.spiny": {
     "x-openggf": {
       "sourceHash": "2635c639657d52af7d83d0640e403810f798e7a217b7239ca9fe501622496b31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,19 +1445,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.flasher": "{enemy} envoie une décharge sur {target} !",
+  "enemy.attack.flasher": "{enemy} envoie une décharge sur {target} !",
   "@enemy.attack.flasher": {
     "x-openggf": {
       "sourceHash": "f525868359693184127fa108e3c13afed817f63d6a7c054e5d49cb9e82d7d728",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.flasher": "{enemy} envoie une décharge sur tout le groupe !",
+  "enemy.sweep.flasher": "{enemy} envoie une décharge sur tout le groupe !",
   "@enemy.sweep.flasher": {
     "x-openggf": {
       "sourceHash": "5738a8698d4afae683b7f457c754e6574d11c4d15011480fbb1cb91808bf5a67",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1469,19 +1469,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.bloominator": "{enemy} tire des graines épineuses sur {target} !",
+  "enemy.attack.bloominator": "{enemy} tire des graines épineuses sur {target} !",
   "@enemy.attack.bloominator": {
     "x-openggf": {
       "sourceHash": "bc7fb78c8ccab982835fee67b03de50cc356fa84271c81225fdc47af19a43d5c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.bloominator": "{enemy} tire des graines épineuses sur tout le groupe !",
+  "enemy.sweep.bloominator": "{enemy} tire des graines épineuses sur tout le groupe !",
   "@enemy.sweep.bloominator": {
     "x-openggf": {
       "sourceHash": "959b53b0c817653befc8dafa1ca76b3d7583fab2987416cc29ffe97b502dcaef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1565,11 +1565,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.orbinaut": "{enemy} lance une boule à pointes sur {target} !",
+  "enemy.attack.orbinaut": "{enemy} lance une boule à pointes sur {target} !",
   "@enemy.attack.orbinaut": {
     "x-openggf": {
       "sourceHash": "b0265bd8bdd2042082d54cef3f9cc4100bb946deb7163efcf4293cc4d39eb33c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1581,11 +1581,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.flybot": "{enemy} bombarde {target} en piqué !",
+  "enemy.attack.flybot": "{enemy} bombarde {target} en piqué !",
   "@enemy.attack.flybot": {
     "x-openggf": {
       "sourceHash": "0e1590414200242099f10bf81871ee71a7c6c386272ea13d8a026dbe0b527149",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1653,19 +1653,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.coconuts_chief": "{enemy} lance une noix de coco géante sur {target} !",
+  "enemy.attack.coconuts_chief": "{enemy} lance une noix de coco géante sur {target} !",
   "@enemy.attack.coconuts_chief": {
     "x-openggf": {
       "sourceHash": "823f695c217f1459bea1d3fb74fa9fe2d82586fe08f2ced8cbcb0cbe9eb7a72d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.coconuts_chief": "{enemy} lance une noix de coco géante sur tout le groupe !",
+  "enemy.sweep.coconuts_chief": "{enemy} lance une noix de coco géante sur tout le groupe !",
   "@enemy.sweep.coconuts_chief": {
     "x-openggf": {
       "sourceHash": "709b8ddebe4a0bd787b51803556fe6121d7f78b80a544124be084b392acfa3f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1773,19 +1773,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.convergence_engine": "{enemy} écrase {target} !",
+  "enemy.attack.convergence_engine": "{enemy} écrase {target} !",
   "@enemy.attack.convergence_engine": {
     "x-openggf": {
       "sourceHash": "880f583838a2bf8829993371aa2d5024f776c1fcfd783cf97a4a5e00d4b7714b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.convergence_engine": "{enemy} écrase tout le groupe !",
+  "enemy.sweep.convergence_engine": "{enemy} écrase tout le groupe !",
   "@enemy.sweep.convergence_engine": {
     "x-openggf": {
       "sourceHash": "887f6dcce499f6197409371686ceff68060ed61e301c06c9de664f0bd91335f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1845,27 +1845,27 @@
       "reviewed": false
     }
   },
-  "battle.status.burn_tick": "{target} brûle ! {damage} dégâts.",
+  "battle.status.burn_tick": "{target} brûle ! {damage} dégâts.",
   "@battle.status.burn_tick": {
     "x-openggf": {
       "sourceHash": "d7b0f31b2ec3737104c1fa02ca7acba1f99d0bd4dd946d87a6bbf6384d1cb8da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.status.stunned_skip": "{target} est étourdi et ne peut pas bouger !",
+  "battle.status.stunned_skip": "{target} est étourdi et ne peut pas bouger !",
   "@battle.status.stunned_skip": {
     "x-openggf": {
       "sourceHash": "54ae26331c542777b3e5e1ad0884025078e8e7730bde88372cd6333e9f2b1d58",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.status.held_skip": "{target} se débat sous l'emprise de {holder} !",
+  "battle.status.held_skip": "{target} se débat sous l'emprise de {holder} !",
   "@battle.status.held_skip": {
     "x-openggf": {
       "sourceHash": "903475e574853781f8a8c18f04bfbbf2b305238dc81e9c5dc9af9cc4f5a50f65",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1941,11 +1941,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.super": "Les Chaos Emeralds répondent ! Sonic devient Super Sonic !",
+  "battle.hero.super": "Les Chaos Emeralds répondent ! Sonic devient Super Sonic !",
   "@battle.hero.super": {
     "x-openggf": {
       "sourceHash": "2046876bcc1173c9af79346b8f99017b2ee12c9a38b747f3ab39b3743b8b4bac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1957,19 +1957,19 @@
       "reviewed": false
     }
   },
-  "battle.hero.skill_haste": "{who} utilise {skill} ! Le groupe accélère !",
+  "battle.hero.skill_haste": "{who} utilise {skill} ! Le groupe accélère !",
   "@battle.hero.skill_haste": {
     "x-openggf": {
       "sourceHash": "ea27cf6bae73089d67c574bc0aa8ea2db2598d0027574b9bd5a649b9016851c4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hero.taunt": "Knuckles campe sur ses appuis. « Allez, frappez-moi ! »",
+  "battle.hero.taunt": "Knuckles campe sur ses appuis. « Allez, frappez-moi ! »",
   "@battle.hero.taunt": {
     "x-openggf": {
       "sourceHash": "30e3356225b1fceed14c4c4438031e1947b9657deea6a77fa5f8f9735f527537",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1981,11 +1981,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.item_haste": "{hero} utilise {item} ! Le groupe accélère !",
+  "battle.hero.item_haste": "{hero} utilise {item} ! Le groupe accélère !",
   "@battle.hero.item_haste": {
     "x-openggf": {
       "sourceHash": "e53770ba68fc8f50d75a1819892def85db6b6ea34c1eadbd9ad0423968a76df5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2005,11 +2005,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.flee": "Le groupe s'échappe !",
+  "battle.hero.flee": "Le groupe s'échappe !",
   "@battle.hero.flee": {
     "x-openggf": {
       "sourceHash": "a980e05ea5ef7adffceeff4d0c0c529ca3856dbfb691fb0cfaba54c3a3a985f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2021,11 +2021,11 @@
       "reviewed": false
     }
   },
-  "battle.def_down": "La défense de {target} baisse !",
+  "battle.def_down": "La défense de {target} baisse !",
   "@battle.def_down": {
     "x-openggf": {
       "sourceHash": "d189755319df953d8630ef6eee15dfc302f8484665e6b9bea3fbe84be06bf617",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2045,59 +2045,59 @@
       "reviewed": false
     }
   },
-  "battle.scan.with_trait": "{target} : PV {hp}/{maxHp}, faible contre {weakness}. {trait, select, core {Sa faiblesse change à chaque tour.} counter {Les éléments brisent sa garde épineuse.} barrier {Seule une technique combinée fissure sa barrière.} fuse {Explose quand sa mèche s'épuise.} grab {Frappez-le pour libérer un ami capturé.} other {Mettez-vous en garde quand une charge tombe près de vous.}}",
+  "battle.scan.with_trait": "{target} : PV {hp}/{maxHp}, faible contre {weakness}. {trait, select, core {Sa faiblesse change à chaque tour.} counter {Les éléments brisent sa garde épineuse.} barrier {Seule une technique combinée fissure sa barrière.} fuse {Explose quand sa mèche s'épuise.} grab {Frappez-le pour libérer un ami capturé.} other {Mettez-vous en garde quand une charge tombe près de vous.}}",
   "@battle.scan.with_trait": {
     "x-openggf": {
       "sourceHash": "bfbb496131836fd8eb096d13a3009b3875cce4993c1a48e354b2f08693af8e2c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.unleash": "{enemy} libère toute sa puissance !",
+  "battle.enemy.unleash": "{enemy} libère toute sa puissance !",
   "@battle.enemy.unleash": {
     "x-openggf": {
       "sourceHash": "c8ad35d4d971ba503a84861cc87a4d28adef6461e5cfd6fc84c3b8f677ca5f0b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.depth_charge": "{enemy} lâche une grenade sous-marine près de {target} ! Garde !",
+  "battle.enemy.depth_charge": "{enemy} lâche une grenade sous-marine près de {target} ! Garde !",
   "@battle.enemy.depth_charge": {
     "x-openggf": {
       "sourceHash": "234bab6b73c1ae08173d1b8220361a34075ae9a35d1d5be4d3f4ad126dd993ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.seize": "{enemy} attrape {target} ! Frappez fort pour lui faire lâcher prise !",
+  "battle.enemy.seize": "{enemy} attrape {target} ! Frappez fort pour lui faire lâcher prise !",
   "@battle.enemy.seize": {
     "x-openggf": {
       "sourceHash": "3fc028097dd2273c355e35cb70f529dd9a5696c07880036bba84f4e436304fa2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.spikes": "{enemy} se met en boule hérissée ! Les coups simples rebondiront.",
+  "battle.enemy.spikes": "{enemy} se met en boule hérissée ! Les coups simples rebondiront.",
   "@battle.enemy.spikes": {
     "x-openggf": {
       "sourceHash": "f890678012c596bbfdb372f5f82f6457d00509a6e3b2ec9a5ef5ab2b54b63284",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.barrier": "L'orbe érige une barrière ! Seule une technique combinée peut la fendre.",
+  "battle.enemy.barrier": "L'orbe érige une barrière ! Seule une technique combinée peut la fendre.",
   "@battle.enemy.barrier": {
     "x-openggf": {
       "sourceHash": "724d3986cd7a71f037855c1d983de14a0deb2e6355dd5b032dde73bf9365407d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.summon_bomb": "{enemy} allume une mèche et fait rouler une Bombe !",
+  "battle.enemy.summon_bomb": "{enemy} allume une mèche et fait rouler une Bombe !",
   "@battle.enemy.summon_bomb": {
     "x-openggf": {
       "sourceHash": "6e76b07659cf09834f3f0650f828e65164e3363d9f5356de69fcc1e3a7fde913",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2109,11 +2109,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.summon_egg_robo": "Une trappe s'ouvre. Un Egg Robo descend défendre le noyau !",
+  "battle.enemy.summon_egg_robo": "Une trappe s'ouvre. Un Egg Robo descend défendre le noyau !",
   "@battle.enemy.summon_egg_robo": {
     "x-openggf": {
       "sourceHash": "e27e96a2bc42cb61c88c2f6dcdac770bd66671e7877845244b39ff1a2f76b954",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2133,27 +2133,27 @@
       "reviewed": false
     }
   },
-  "battle.enemy.frenzy": "{enemy} entre en frénésie !",
+  "battle.enemy.frenzy": "{enemy} entre en frénésie !",
   "@battle.enemy.frenzy": {
     "x-openggf": {
       "sourceHash": "2357cc604e28e5975d05ffde46fdcd2bb2d36c323095459b4159ac2ec4afdafa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.charge": "{enemy} accumule de l'énergie ! Garde !",
+  "battle.enemy.charge": "{enemy} accumule de l'énergie ! Garde !",
   "@battle.enemy.charge": {
     "x-openggf": {
       "sourceHash": "3accf960114d6a94d3257f326e864a298d6454ddf4df5783d1b848d84e5ac5f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.empower.eggman": "Eggman : Assez ! Vous avez rayé ma peinture pour la dernière fois !",
+  "battle.enemy.empower.eggman": "Eggman : Assez ! Vous avez rayé ma peinture pour la dernière fois !",
   "@battle.enemy.empower.eggman": {
     "x-openggf": {
       "sourceHash": "123d0529697601d249a665e7768ea1c0f5cf4edb99eba6e6a620c6598800ba96",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2165,11 +2165,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.empower.mecha": "Mecha Sonic draine le pouvoir de la Master Emerald et devient doré ! Il va deux fois plus vite !",
+  "battle.enemy.empower.mecha": "Mecha Sonic draine le pouvoir de la Master Emerald et devient doré ! Il va deux fois plus vite !",
   "@battle.enemy.empower.mecha": {
     "x-openggf": {
       "sourceHash": "b3cbb379a933e04c706c0417b412bb7fcd4230b605f877840bea7df1f518b8f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2181,27 +2181,27 @@
       "reviewed": false
     }
   },
-  "battle.enemy.squeeze": "{enemy} écrase {target} !",
+  "battle.enemy.squeeze": "{enemy} écrase {target} !",
   "@battle.enemy.squeeze": {
     "x-openggf": {
       "sourceHash": "803c400f8faf9b55fef579dc0d176a39d578284f98e028af38f711a6d3449726",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.wriggle_free": "{target} se dégage !",
+  "battle.enemy.wriggle_free": "{target} se dégage !",
   "@battle.enemy.wriggle_free": {
     "x-openggf": {
       "sourceHash": "9cc0dc5def4e967a9ed314b1e318a4dd06c6536b073ad971f6be0f09162455a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.break_free": "{target} se libère !",
+  "battle.enemy.break_free": "{target} se libère !",
   "@battle.enemy.break_free": {
     "x-openggf": {
       "sourceHash": "b0bc5839c90ccf392a14dc4a25d55243b613cded01ea46f54e5ea5aab7388db5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2221,11 +2221,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.fuse_boom": "La mèche de {enemy} est consumée ! Il explose !",
+  "battle.enemy.fuse_boom": "La mèche de {enemy} est consumée ! Il explose !",
   "@battle.enemy.fuse_boom": {
     "x-openggf": {
       "sourceHash": "a0fd745141c12f3930ef34fe9fac80badfd2348ffe8a77d1e46f1bd997f57154",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2237,11 +2237,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.knuckles_guard": "Knuckles lève les poings : « C'est tout ce que vous avez ? »",
+  "battle.enemy.knuckles_guard": "Knuckles lève les poings : « C'est tout ce que vous avez ? »",
   "@battle.enemy.knuckles_guard": {
     "x-openggf": {
       "sourceHash": "0844fcaf3988861279a629acf1da2bf81c2bc48a3ac23651ff885dadb8fc6c81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2261,75 +2261,75 @@
       "reviewed": false
     }
   },
-  "battle.hit": "{critical, select, yes {Critique ! {target} subit {damage} dégâts.} other {{target} subit {damage} dégâts.}}",
+  "battle.hit": "{critical, select, yes {Critique ! {target} subit {damage} dégâts.} other {{target} subit {damage} dégâts.}}",
   "@battle.hit": {
     "x-openggf": {
       "sourceHash": "66bb589f206581fbd4fa627c1ffb792d7526d81135d6b9dfdd12f3260bfe38e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace !} other {{target} subit {damage} dégâts. C'est super efficace !}}",
+  "battle.hit.weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace !} other {{target} subit {damage} dégâts. C'est super efficace !}}",
   "@battle.hit.weak": {
     "x-openggf": {
       "sourceHash": "cfe0f5a744cd9ee90ee4e08c8476d421780ccbf9f0a9e2fb2f7e04e9c83eae88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.resist": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. Il résiste à {element}.} other {{target} subit {damage} dégâts. Il résiste à {element}.}}",
+  "battle.hit.resist": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. Il résiste à {element}.} other {{target} subit {damage} dégâts. Il résiste à {element}.}}",
   "@battle.hit.resist": {
     "x-openggf": {
       "sourceHash": "4af12f732b1c4b4ef6dfd036aaeed01f4c947bac795ea8b7fd362a8175a82c7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.guard_break": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La garde épineuse cède !} other {{target} subit {damage} dégâts. La garde épineuse cède !}}",
+  "battle.hit.guard_break": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La garde épineuse cède !} other {{target} subit {damage} dégâts. La garde épineuse cède !}}",
   "@battle.hit.guard_break": {
     "x-openggf": {
       "sourceHash": "7076b5725162d4060a5e07716506884285805f9ce047bb85d64d0ec5d50935c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.guard_break_weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace ! La garde épineuse cède !} other {{target} subit {damage} dégâts. C'est super efficace ! La garde épineuse cède !}}",
+  "battle.hit.guard_break_weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace ! La garde épineuse cède !} other {{target} subit {damage} dégâts. C'est super efficace ! La garde épineuse cède !}}",
   "@battle.hit.guard_break_weak": {
     "x-openggf": {
       "sourceHash": "95200533adb9107f87eeccde12b60dc168f50d695d15dfeb3725326450528acc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.barrier_break": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La barrière vole en éclats !} other {{target} subit {damage} dégâts. La barrière vole en éclats !}}",
+  "battle.hit.barrier_break": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La barrière vole en éclats !} other {{target} subit {damage} dégâts. La barrière vole en éclats !}}",
   "@battle.hit.barrier_break": {
     "x-openggf": {
       "sourceHash": "e78203e5573a61536f449f248c8b9fdd04f3b7946eccdaf4685510f03c1d1489",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.barrier_break_weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace ! La barrière vole en éclats !} other {{target} subit {damage} dégâts. C'est super efficace ! La barrière vole en éclats !}}",
+  "battle.hit.barrier_break_weak": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. C'est super efficace ! La barrière vole en éclats !} other {{target} subit {damage} dégâts. C'est super efficace ! La barrière vole en éclats !}}",
   "@battle.hit.barrier_break_weak": {
     "x-openggf": {
       "sourceHash": "e9b75061f198cd4b7e803fdf3eca669ccfe29ed1c9bb97fa20b2a0be74e46b6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.hit.barrier_block": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La barrière amortit le coup.} other {{target} subit {damage} dégâts. La barrière amortit le coup.}}",
+  "battle.hit.barrier_block": "{critical, select, yes {Critique ! {target} subit {damage} dégâts. La barrière amortit le coup.} other {{target} subit {damage} dégâts. La barrière amortit le coup.}}",
   "@battle.hit.barrier_block": {
     "x-openggf": {
       "sourceHash": "898cbdffc65a60fdfab9983bd061123a4a1a5210013c58d2ce9115815395613a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.recoil": "Les épines blessent {target} ! {damage} dégâts.",
+  "battle.recoil": "Les épines blessent {target} ! {damage} dégâts.",
   "@battle.recoil": {
     "x-openggf": {
       "sourceHash": "cb10ea8386b182ca60904553d7a61d4a9ecc4ab1a5753d395ec3c340f8f14ebe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2341,19 +2341,19 @@
       "reviewed": false
     }
   },
-  "battle.inflict.water": "{target} est trempé et ralenti !",
+  "battle.inflict.water": "{target} est trempé et ralenti !",
   "@battle.inflict.water": {
     "x-openggf": {
       "sourceHash": "53667bb971a7c37a454535da202e3b79b25210d72b91150967a2b58a374ac4bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.inflict.elec": "{target} est étourdi !",
+  "battle.inflict.elec": "{target} est étourdi !",
   "@battle.inflict.elec": {
     "x-openggf": {
       "sourceHash": "68aa26b09cd4c3e3655ac351e3752159095abf053f29b2fc30ce5f7c5b4fbffe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2373,19 +2373,19 @@
       "reviewed": false
     }
   },
-  "battle.ko.rival": "{target} cède !",
+  "battle.ko.rival": "{target} cède !",
   "@battle.ko.rival": {
     "x-openggf": {
       "sourceHash": "e03e45ca4154ead5d9ef7cbb074200614786852ee6df3dadc4b51e0696342303",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.ko.enemy": "{target} est détruit !",
+  "battle.ko.enemy": "{target} est détruit !",
   "@battle.ko.enemy": {
     "x-openggf": {
       "sourceHash": "b2758fe6bd6523abce0155fc7ceef92ad343deaac11ad3bc709bf6e576836b40",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "battle.results.drop": "Trouvé : {item} !",
+  "battle.results.drop": "Trouvé : {item} !",
   "@battle.results.drop": {
     "x-openggf": {
       "sourceHash": "9580e39f187bb2ee1bf0f984a70a9c3e41146488edef960e90dcef228c416333",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3205,11 +3205,11 @@
       "reviewed": false
     }
   },
-  "field.hud.controls": "Flèches : explorer   Shift : courir   M : menu / journal",
+  "field.hud.controls": "Flèches : explorer   Shift : courir   M : menu / journal",
   "@field.hud.controls": {
     "x-openggf": {
       "sourceHash": "d52091f763ed011a2a887d15bdfda0f4c2d9d1bf83b0afc27195518ac73c352e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3253,35 +3253,35 @@
       "reviewed": false
     }
   },
-  "field.found_gear": "Trouvé : {gear} ! {desc} Équipez-le dans le menu.",
+  "field.found_gear": "Trouvé : {gear} ! {desc} Équipez-le dans le menu.",
   "@field.found_gear": {
     "x-openggf": {
       "sourceHash": "fe9f006f057871bf2fc729a8865794bd5e69b1813cfea30b7d4e159f22ab68c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.rescue_gift": "Reçu : {gear} ! {desc}",
+  "field.rescue_gift": "Reçu : {gear} ! {desc}",
   "@field.rescue_gift": {
     "x-openggf": {
       "sourceHash": "ae68503a6a0e3b0c83d76b34de48819e0f44049ed48c7ff094dc52dfb1d0f268",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.rescue_animal": "{animal} rentre chez lui. Animaux sauvés : {count}/10. +50 anneaux.",
+  "field.rescue_animal": "{animal} rentre chez lui. Animaux sauvés : {count}/10. +50 anneaux.",
   "@field.rescue_animal": {
     "x-openggf": {
       "sourceHash": "295a59bdfdcb9d65c574d82b34de35319d0b5af580a9d2a820b7299f555a101c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.found_items": "Trouvé {count} {item} !",
+  "field.found_items": "Trouvé {count} {item} !",
   "@field.found_items": {
     "x-openggf": {
       "sourceHash": "910e9d5644b708819f909d42e959649d9fc07e336893345b29870ae95c09e3b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3301,11 +3301,11 @@
       "reviewed": false
     }
   },
-  "field.rest_save_failed": "Groupe rétabli. Sauvegarde impossible ; progrès gardé en mémoire.",
+  "field.rest_save_failed": "Groupe rétabli. Sauvegarde impossible ; progrès gardé en mémoire.",
   "@field.rest_save_failed": {
     "x-openggf": {
       "sourceHash": "ab68281851e955adef5a14648bd8074cd5eae0371e340d56868c718d1df011d5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,27 +3357,27 @@
       "reviewed": false
     }
   },
-  "field.recovered": "Souffle repris : PV et PE restaurés.",
+  "field.recovered": "Souffle repris : PV et PE restaurés.",
   "@field.recovered": {
     "x-openggf": {
       "sourceHash": "af40a5c0d32fe4d0095df056373b609022660fc9bda2e59163cccbc4769b2177",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.echo_prize": "L'écho laisse derrière lui {gear} ! {desc} +300 anneaux, 1-Up.",
+  "field.echo_prize": "L'écho laisse derrière lui {gear} ! {desc} +300 anneaux, 1-Up.",
   "@field.echo_prize": {
     "x-openggf": {
       "sourceHash": "0414f4d0e29e9291f9b6f3bd923a0a88fef24c380448ccc2d7f5c9c7b65c4591",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.journal.animals": "{tier, select, all {Animaux perdus sauvés : {count} sur 10. Tous sont rentrés chez eux.} under3 {Animaux perdus sauvés : {count} sur 10. Les sœurs Flicky ont promis une récompense à 3.} under6 {Animaux perdus sauvés : {count} sur 10. Les animaux évoquent un autre cadeau à 6.} other {Animaux perdus sauvés : {count} sur 10. Un dernier cadeau attend les 10 réunis.}}",
+  "field.journal.animals": "{tier, select, all {Animaux perdus sauvés : {count} sur 10. Tous sont rentrés chez eux.} under3 {Animaux perdus sauvés : {count} sur 10. Les sœurs Flicky ont promis une récompense à 3.} under6 {Animaux perdus sauvés : {count} sur 10. Les animaux évoquent un autre cadeau à 6.} other {Animaux perdus sauvés : {count} sur 10. Un dernier cadeau attend les 10 réunis.}}",
   "@field.journal.animals": {
     "x-openggf": {
       "sourceHash": "6d6e9c1131dcffad257f2373c926b811d669226358783ca90fc560fe8b03fdeb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3549,11 +3549,11 @@
       "reviewed": false
     }
   },
-  "puzzle.seq.reset": "Les notes s'éteignent. La phrase repart à zéro ; rien n'est perdu.",
+  "puzzle.seq.reset": "Les notes s'éteignent. La phrase repart à zéro ; rien n'est perdu.",
   "@puzzle.seq.reset": {
     "x-openggf": {
       "sourceHash": "88e2e8822612cf616b058c4a97cab2255ce7b2b880ee930a13a942b1ff32b75c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3581,11 +3581,11 @@
       "reviewed": false
     }
   },
-  "puzzle.circuit.step": "Lampes : {a} / {b} / {c}. Les commandes peuvent être actionnées de nouveau.",
+  "puzzle.circuit.step": "Lampes : {a} / {b} / {c}. Les commandes peuvent être actionnées de nouveau.",
   "@puzzle.circuit.step": {
     "x-openggf": {
       "sourceHash": "d7898c01e3c55cb58939aee852386a21acfe61eee72ac0071ed359ff1edd4b48",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3597,11 +3597,11 @@
       "reviewed": false
     }
   },
-  "puzzle.inst.circuit": "{clue} Les trois lampes doivent briller ensemble. {a} inverse un et deux ; {b} deux et trois ; {c} trois seulement. Chaque commande est réversible.",
+  "puzzle.inst.circuit": "{clue} Les trois lampes doivent briller ensemble. {a} inverse un et deux ; {b} deux et trois ; {c} trois seulement. Chaque commande est réversible.",
   "@puzzle.inst.circuit": {
     "x-openggf": {
       "sourceHash": "0330614dfdfd039b89320a2e601d38b7691fb7184ed97de6b0ca056d1d96da31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3613,11 +3613,11 @@
       "reviewed": false
     }
   },
-  "puzzle.inst.restore": "{clue} Chaque mécanisme restauré reste en place ; l'ordre importe peu.",
+  "puzzle.inst.restore": "{clue} Chaque mécanisme restauré reste en place ; l'ordre importe peu.",
   "@puzzle.inst.restore": {
     "x-openggf": {
       "sourceHash": "6800d29627ac811af2f821c1ffd143de9e28c1fce9b0ba7dd309cb19c8afd65a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3701,11 +3701,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.cpz.clue": "La conduite supérieure est inondée. Une plaque indique : « Couper dans le sens du flux : prise d'abord, alimentation ensuite, retour en dernier. »",
+  "puzzle.ext.cpz.clue": "La conduite supérieure est inondée. Une plaque indique : « Couper dans le sens du flux : prise d'abord, alimentation ensuite, retour en dernier. »",
   "@puzzle.ext.cpz.clue": {
     "x-openggf": {
       "sourceHash": "f410d4f871ceb64a5cf75462a75b7ebe7aad1c24c8b315e94f5f6cdceaee32d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3861,11 +3861,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.dez.clue": "Le secteur des archives est isolé. Un schéma montre les quatre relais auxiliaires : A à l'est, B au sud, C à l'ouest et D au nord.",
+  "puzzle.ext.dez.clue": "Le secteur des archives est isolé. Un schéma montre les quatre relais auxiliaires : A à l'est, B au sud, C à l'ouest et D au nord.",
   "@puzzle.ext.dez.clue": {
     "x-openggf": {
       "sourceHash": "f12be5a7002eb81ac8f1228a0d00c5f658e425bcb80a3bb3239ecbcc16a23b98",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3917,11 +3917,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.slz.clue": "Archives de l'observatoire : « D'abord l'étoile lointaine ; ensuite la lune proche. »",
+  "puzzle.int.slz.clue": "Archives de l'observatoire : « D'abord l'étoile lointaine ; ensuite la lune proche. »",
   "@puzzle.int.slz.clue": {
     "x-openggf": {
       "sourceHash": "7fb7b0ee7285d1a5bbab093a6aae1f83fb531397b1a8602f9244ad9a47eba503",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3973,11 +3973,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.ehz.clue": "Notes de Tails : « Depuis l'atelier, le bac du verger est à l'est, la balise de la colline au nord et le vieux quai à l'ouest. » Trois cadrans de visée reposent dans les salles abandonnées.",
+  "puzzle.int.ehz.clue": "Notes de Tails : « Depuis l'atelier, le bac du verger est à l'est, la balise de la colline au nord et le vieux quai à l'ouest. » Trois cadrans de visée reposent dans les salles abandonnées.",
   "@puzzle.int.ehz.clue": {
     "x-openggf": {
       "sourceHash": "c42d7c9ec5960a4a424896fb1bcc9dc5939145f1cf4784cc2d9b78e4f0759a88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4037,11 +4037,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.mcz.clue": "Le vers des mineurs dit : « Tout en bas naît une étincelle ; puis la lanterne la ramène chez soi. »",
+  "puzzle.int.mcz.clue": "Le vers des mineurs dit : « Tout en bas naît une étincelle ; puis la lanterne la ramène chez soi. »",
   "@puzzle.int.mcz.clue": {
     "x-openggf": {
       "sourceHash": "b10756f99e968ca20772805b69f65f636061f60a982714adcceb835a486a3c88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4133,11 +4133,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.lbz.clue": "La liste de vol dit : « Carburant, allumage, largage. » Les vieux terminaux répondent encore.",
+  "puzzle.int.lbz.clue": "La liste de vol dit : « Carburant, allumage, largage. » Les vieux terminaux répondent encore.",
   "@puzzle.int.lbz.clue": {
     "x-openggf": {
       "sourceHash": "bd7146dfd56fdf1b1b01d3b626bf9a2777d1f3f04d6085e6ead786f0055a8931",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4165,11 +4165,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.dez.clue": "La chronologie des archives dit : « La mémoire précède le présent. L'avenir vient avant le silence final. »",
+  "puzzle.int.dez.clue": "La chronologie des archives dit : « La mémoire précède le présent. L'avenir vient avant le silence final. »",
   "@puzzle.int.dez.clue": {
     "x-openggf": {
       "sourceHash": "7a29517767c7fa24af4fb059d6be6865a322aa3814c3c0ad4a1368f180d9e997",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4365,11 +4365,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.used_item": "Utilisé : {item}.",
+  "menu.msg.used_item": "Utilisé : {item}.",
   "@menu.msg.used_item": {
     "x-openggf": {
       "sourceHash": "0d2e3abb4fe6c0f4ec136ba30449d1f3106bf762652b1c350d6054248c2e0b95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4469,11 +4469,11 @@
       "reviewed": false
     }
   },
-  "menu.confirm_quit": "Retourner au titre ? Les progrès non sauvegardés seront perdus.",
+  "menu.confirm_quit": "Retourner au titre ? Les progrès non sauvegardés seront perdus.",
   "@menu.confirm_quit": {
     "x-openggf": {
       "sourceHash": "f2deabf47e191cea0ab2c85c6baba27f1f2151d1dc79bf1d91d7cf51506fc5cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4525,11 +4525,11 @@
       "reviewed": false
     }
   },
-  "shop.msg.bought_item": "Acheté : {item}.",
+  "shop.msg.bought_item": "Acheté : {item}.",
   "@shop.msg.bought_item": {
     "x-openggf": {
       "sourceHash": "f36d9d328336fca8b770aa2512ba07832ee434467ff6e96ece6c55b20bfaaeae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4541,11 +4541,11 @@
       "reviewed": false
     }
   },
-  "shop.msg.bought_gear": "Acheté : {gear}. Équipez-le depuis le menu.",
+  "shop.msg.bought_gear": "Acheté : {gear}. Équipez-le depuis le menu.",
   "@shop.msg.bought_gear": {
     "x-openggf": {
       "sourceHash": "d180c041f4aa2258730a07853f248ac7a8688e2c1697e7197e4d20b6d0b82394",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4565,11 +4565,11 @@
       "reviewed": false
     }
   },
-  "shop.gear_footer": "{desc} Pocky en vend plus sur les îles suivantes. Gauche/Droite : provisions.",
+  "shop.gear_footer": "{desc} Pocky en vend plus sur les îles suivantes. Gauche/Droite : provisions.",
   "@shop.gear_footer": {
     "x-openggf": {
       "sourceHash": "a56f8bba3841a98ff266f5f911b6848e1bb7d8d87a34673652337c31145b2a3b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4733,11 +4733,11 @@
       "reviewed": false
     }
   },
-  "ending.thanks": "Merci d'avoir joué !",
+  "ending.thanks": "Merci d'avoir joué !",
   "@ending.thanks": {
     "x-openggf": {
       "sourceHash": "588bf9e3206b7c7436898b1b73e7a31717b253bc9160c944555fde03c0c58eb1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4757,11 +4757,11 @@
       "reviewed": false
     }
   },
-  "story.prologue.1": "Quelqu'un est blessé ?",
+  "story.prologue.1": "Quelqu'un est blessé ?",
   "@story.prologue.1": {
     "x-openggf": {
       "sourceHash": "560cf8b55d9beea6df14a7a12ddd870db94b1a6194bf5cbdf3fb4c4928d41c1b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4781,19 +4781,19 @@
       "reviewed": false
     }
   },
-  "story.south_arrive.0": "Sonic ! On a essayé de partir, mais une barrière coupe le chemin de Star Light.",
+  "story.south_arrive.0": "Sonic ! On a essayé de partir, mais une barrière coupe le chemin de Star Light.",
   "@story.south_arrive.0": {
     "x-openggf": {
       "sourceHash": "f5375b1aac91835e9ae34e21f11d274c1e12e6fd62359373b873883afa3ca9ec",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.south_arrive.1": "Depuis quand est-elle là ?",
+  "story.south_arrive.1": "Depuis quand est-elle là ?",
   "@story.south_arrive.1": {
     "x-openggf": {
       "sourceHash": "1fd3b2ea9e90aed2a28f26bd64a052fc98266bad54b00d59d90c8ffaad06b37f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4885,11 +4885,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_clear.1": "La plaque de cette machine indique : « Ancre de faille. Installation Star Light. »",
+  "story.ghz_clear.1": "La plaque de cette machine indique : « Ancre de faille. Installation Star Light. »",
   "@story.ghz_clear.1": {
     "x-openggf": {
       "sourceHash": "02313b372494e01dab5a30cefaef6fbb521a44f849c572ae7b2f8949281ec13f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4909,11 +4909,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.1": "Elle est rouverte. Que s'est-il passé ici ?",
+  "story.slz_enter.1": "Elle est rouverte. Que s'est-il passé ici ?",
   "@story.slz_enter.1": {
     "x-openggf": {
       "sourceHash": "bb8bafa139574276bcc97757ffc93152b8049b929c6b875ffd3f2463857f55ca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4925,11 +4925,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.3": "Une émeraude ? Ça explique cette puissance.",
+  "story.slz_enter.3": "Une émeraude ? Ça explique cette puissance.",
   "@story.slz_enter.3": {
     "x-openggf": {
       "sourceHash": "65d40d690bf560c39e9e7e347e489dbcab907051722553bafcc4832fc4935d48",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4981,11 +4981,11 @@
       "reviewed": false
     }
   },
-  "story.syz_enter.1": "Il est encore là ?",
+  "story.syz_enter.1": "Il est encore là ?",
   "@story.syz_enter.1": {
     "x-openggf": {
       "sourceHash": "1375da9d93de969a10e43244d35704cf354586c85408b81633ea40778e8e12b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5013,11 +5013,11 @@
       "reviewed": false
     }
   },
-  "story.syz_boss.1": "Je les mets à ma portée. Pourquoi envahir trois îles quand je peux amener les trois jusqu'à ma base ?",
+  "story.syz_boss.1": "Je les mets à ma portée. Pourquoi envahir trois îles quand je peux amener les trois jusqu'à ma base ?",
   "@story.syz_boss.1": {
     "x-openggf": {
       "sourceHash": "92b47ec043a3870ecbde50a4c2f380bc6e4db2c9ce34b3f78a012650814fbc86",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5173,11 +5173,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_enter.1": "C'est là que tu as fabriqué cet appareil ?",
+  "story.ehz_enter.1": "C'est là que tu as fabriqué cet appareil ?",
   "@story.ehz_enter.1": {
     "x-openggf": {
       "sourceHash": "43f9239e86e288798b6053f34753daf4f80753b97aae7827f6711d33928cc252",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5269,11 +5269,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_enter.3": "Tenez bon là-dessous ! On cherche un moyen de vous aider !",
+  "story.cpz_enter.3": "Tenez bon là-dessous ! On cherche un moyen de vous aider !",
   "@story.cpz_enter.3": {
     "x-openggf": {
       "sourceHash": "94e84fe0ea2d341dca7a82aa275c7cb0c3e2b2929aae32ca658f9a0e8edea1e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5485,11 +5485,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_mid.0": "Éloignez-vous du relais !",
+  "story.aiz_mid.0": "Éloignez-vous du relais !",
   "@story.aiz_mid.0": {
     "x-openggf": {
       "sourceHash": "5f04abd558984818046d986de972b545c5fee67ea22f92d015bf2123901e36d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5669,11 +5669,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_boss.1": "Et tu m'as cru ! Maintenant, éloignez-vous de mes machines !",
+  "story.hcz_boss.1": "Et tu m'as cru ! Maintenant, éloignez-vous de mes machines !",
   "@story.hcz_boss.1": {
     "x-openggf": {
       "sourceHash": "5a5d3fa3b60480bccc1b5bc2bf1e2db3b00262f4d16b81d740d68d0ca885d04c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5701,11 +5701,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_clear.1": "Vous perdez votre temps. Le moteur est déjà à bord du Death Egg !",
+  "story.hcz_clear.1": "Vous perdez votre temps. Le moteur est déjà à bord du Death Egg !",
   "@story.hcz_clear.1": {
     "x-openggf": {
       "sourceHash": "cdd10e1f5705a23203706b39ee443e874c53f80bc9652e74511dfe06a8fb449a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5741,11 +5741,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_enter.2": "On peut monter à bord ?",
+  "story.lbz_enter.2": "On peut monter à bord ?",
   "@story.lbz_enter.2": {
     "x-openggf": {
       "sourceHash": "c1c7e33c850a47dca1604479bd75bf8870d9c6e9faac5b7613ff767c72308d34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5813,11 +5813,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_clear.3": "Tout le monde est prêt ?",
+  "story.lbz_clear.3": "Tout le monde est prêt ?",
   "@story.lbz_clear.3": {
     "x-openggf": {
       "sourceHash": "da912552d1fff2693f65ea3b23da9520eeb0425eff34e5be805e22bc3d6235cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5893,11 +5893,11 @@
       "reviewed": false
     }
   },
-  "story.dez_enter.2": "Vous deux pouvez préparer l'arrêt ?",
+  "story.dez_enter.2": "Vous deux pouvez préparer l'arrêt ?",
   "@story.dez_enter.2": {
     "x-openggf": {
       "sourceHash": "6271df21a1eb28391cc9213f7fd036a9958fcdf28e6dab14df5c708d18abf2f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5925,11 +5925,11 @@
       "reviewed": false
     }
   },
-  "story.dez_boss.0": "Reculez ! Débranchez ce moteur et vous ferez chuter tout le vaisseau !",
+  "story.dez_boss.0": "Reculez ! Débranchez ce moteur et vous ferez chuter tout le vaisseau !",
   "@story.dez_boss.0": {
     "x-openggf": {
       "sourceHash": "d3ce5db3850819d1e7d0589b0e5be2cc62db24f50a97ee89c8eb4248dd906dde",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5957,11 +5957,11 @@
       "reviewed": false
     }
   },
-  "story.dez_boss.4": "Je peux encore achever mon œuvre !",
+  "story.dez_boss.4": "Je peux encore achever mon œuvre !",
   "@story.dez_boss.4": {
     "x-openggf": {
       "sourceHash": "f993b61a6713b06116380e570e06249a5b60572598a64ba392770e43d78789cb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6013,19 +6013,19 @@
       "reviewed": false
     }
   },
-  "story.ending.0": "La capsule s'est posée près de la plage. Tout le monde va bien ?",
+  "story.ending.0": "La capsule s'est posée près de la plage. Tout le monde va bien ?",
   "@story.ending.0": {
     "x-openggf": {
       "sourceHash": "04ea86ba9c3d98833ab54d29bc9016dac061c9e1d51c3892c11a63c68945826a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.ending.1": "Ça va. Et Knuckles ?",
+  "story.ending.1": "Ça va. Et Knuckles ?",
   "@story.ending.1": {
     "x-openggf": {
       "sourceHash": "72f4baf3a2004ce11d8c30f33164f08af852cf978f449586bbc02b81de32f9a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6061,11 +6061,11 @@
       "reviewed": false
     }
   },
-  "story.ending.6": "FIN. Merci d'avoir joué !",
+  "story.ending.6": "FIN. Merci d'avoir joué !",
   "@story.ending.6": {
     "x-openggf": {
       "sourceHash": "1872998b17f72159117dbd85bd21799a22d557a6ae3496d3ef5c1a4bd432632e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6109,19 +6109,19 @@
       "reviewed": false
     }
   },
-  "story.ghz_memory.0": "Sonic ! Ma sœur va bien ?",
+  "story.ghz_memory.0": "Sonic ! Ma sœur va bien ?",
   "@story.ghz_memory.0": {
     "x-openggf": {
       "sourceHash": "cf1d8c1f19aa050121aeb6ba32abd9bd9ec2274a0d3a13b12e9376d3eb71325e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.ghz_memory.1": "Elle t'attend dehors. Tu es blessée ?",
+  "story.ghz_memory.1": "Elle t'attend dehors. Tu es blessée ?",
   "@story.ghz_memory.1": {
     "x-openggf": {
       "sourceHash": "eb67842ed3049927ea171523c6d5e1b09a1d926f49f5fc4c7246a6d772a68ba3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6157,11 +6157,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_dungeon_enter.0": "Allô ? Tu m'entends ?",
+  "story.ghz_dungeon_enter.0": "Allô ? Tu m'entends ?",
   "@story.ghz_dungeon_enter.0": {
     "x-openggf": {
       "sourceHash": "493a5e913787f50bbe640f8eec4f0d7e1ae3f17f139b7f09c9dbb631ad173111",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6173,11 +6173,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_rescue.0": "J'étais tellement inquiète. Tu vas bien ?",
+  "story.ghz_rescue.0": "J'étais tellement inquiète. Tu vas bien ?",
   "@story.ghz_rescue.0": {
     "x-openggf": {
       "sourceHash": "b827623309c59eed672a37bde24696b50aa2e4ec1bd4630baaa1697fe67ef9c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6205,11 +6205,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_signal.0": "Le levier s'emboîte dans la prise rouge. Il y est écrit « Alimentation bouclier ».",
+  "story.ghz_signal.0": "Le levier s'emboîte dans la prise rouge. Il y est écrit « Alimentation bouclier ».",
   "@story.ghz_signal.0": {
     "x-openggf": {
       "sourceHash": "9f597df09180c62b48187c4cb61cf6af8818e82d4217f200657f5fb7296cee33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6309,11 +6309,11 @@
       "reviewed": false
     }
   },
-  "story.slz_signal.2": "Je t'entends ! Où sur West Side ?",
+  "story.slz_signal.2": "Je t'entends ! Où sur West Side ?",
   "@story.slz_signal.2": {
     "x-openggf": {
       "sourceHash": "8c189504c5555e723afb62959679be324f05becde2ae3187af064cd2e2bce96b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6381,11 +6381,11 @@
       "reviewed": false
     }
   },
-  "story.syz_memory.1": "Il y a aussi un ordre à part pour la Master Emerald : « Collecte autorisée par le gardien de l'île. »",
+  "story.syz_memory.1": "Il y a aussi un ordre à part pour la Master Emerald : « Collecte autorisée par le gardien de l'île. »",
   "@story.syz_memory.1": {
     "x-openggf": {
       "sourceHash": "22ecdc75c470761cffe43b9ec807675d387188db7350dc3216d394578d8e61da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "story.syz_signal.1": "Ici Tails, sur West Side Island. J'ai sécurisé l'arrivée de l'anneau. Il y a quelqu'un ?",
+  "story.syz_signal.1": "Ici Tails, sur West Side Island. J'ai sécurisé l'arrivée de l'anneau. Il y a quelqu'un ?",
   "@story.syz_signal.1": {
     "x-openggf": {
       "sourceHash": "cad09d4d2edc0887898be22c92af468301b0cb3f7311dcee7eb5175975c869e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6493,11 +6493,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_memory.1": "Ça peut nous aider ?",
+  "story.ehz_memory.1": "Ça peut nous aider ?",
   "@story.ehz_memory.1": {
     "x-openggf": {
       "sourceHash": "384fbb77212470e3df7a8d717a42a17041be113374e6a49926879944ad493c5e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6525,11 +6525,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_signal.2": "Oui, et l'atelier a toujours du courant. Le contrôleur de la colline n'a pas sa propre émeraude ; il est alimenté par l'usine.",
+  "story.ehz_signal.2": "Oui, et l'atelier a toujours du courant. Le contrôleur de la colline n'a pas sa propre émeraude ; il est alimenté par l'usine.",
   "@story.ehz_signal.2": {
     "x-openggf": {
       "sourceHash": "a9522d026a967ad21441488ee81a55f557b6deaebca858969aaf0fc650b54888",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6597,11 +6597,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_memory.1": "On peut le rétablir ?",
+  "story.cpz_memory.1": "On peut le rétablir ?",
   "@story.cpz_memory.1": {
     "x-openggf": {
       "sourceHash": "10a2790b6e7958d34a65a1502930c8548c1057f0f66bf25c787f55c2b28ffc03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6613,11 +6613,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_signal.0": "Courant renvoyé aux pompes. Tu les entends démarrer ?",
+  "story.cpz_signal.0": "Courant renvoyé aux pompes. Tu les entends démarrer ?",
   "@story.cpz_signal.0": {
     "x-openggf": {
       "sourceHash": "37c5e81e39ce6a7389186acca8192b92e70d337cb9abc57f09b6821d69fa05e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6701,11 +6701,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_memory.0": "Le registre de la mine mentionne une livraison au Death Egg : « Master Emerald reçue d'Angel Island. »",
+  "story.mcz_memory.0": "Le registre de la mine mentionne une livraison au Death Egg : « Master Emerald reçue d'Angel Island. »",
   "@story.mcz_memory.0": {
     "x-openggf": {
       "sourceHash": "957e8efb58de60016ee8e88dd1d34e0886d3b2f7e8ecc6e4abf681e3bb45aa06",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6741,11 +6741,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_signal.1": "Est-ce que ça éteint le robot aussi ?",
+  "story.mcz_signal.1": "Est-ce que ça éteint le robot aussi ?",
   "@story.mcz_signal.1": {
     "x-openggf": {
       "sourceHash": "038e4468571da4721da40a87fe8d48447c200073d33abd6793c845d8bb4660c9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6909,11 +6909,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_friend.1": "Désolé d'avoir été si long. Tout le monde est sorti des salles basses ?",
+  "story.hcz_friend.1": "Désolé d'avoir été si long. Tout le monde est sorti des salles basses ?",
   "@story.hcz_friend.1": {
     "x-openggf": {
       "sourceHash": "8c6f46a621a25485a054beb65ae21593de4e71bc1f6db543b68006801d042d51",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7021,11 +7021,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_friend.1": "Y a-t-il un autre accès au quai ?",
+  "story.lbz_friend.1": "Y a-t-il un autre accès au quai ?",
   "@story.lbz_friend.1": {
     "x-openggf": {
       "sourceHash": "0c79082eb406afb0102179ed07211f1465d1f3e164d3f905ebbbc1c7344dacb1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7221,11 +7221,11 @@
       "reviewed": false
     }
   },
-  "story.dez_camp.1": "Assez de place pour l'émeraude ?",
+  "story.dez_camp.1": "Assez de place pour l'émeraude ?",
   "@story.dez_camp.1": {
     "x-openggf": {
       "sourceHash": "0f288fccffb56b8491d5dc05656d213c44db0c6c35b9e604cae9722a8cf10d5d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7261,11 +7261,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_dungeon_enter.1": "Quelque chose à ne pas toucher ?",
+  "story.ehz_dungeon_enter.1": "Quelque chose à ne pas toucher ?",
   "@story.ehz_dungeon_enter.1": {
     "x-openggf": {
       "sourceHash": "d4a282989d5aeb077652f2ae076b51bdb1140d1e2526b448c774a08f00a0e34d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7389,11 +7389,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_garden_verse.1": "Un vieil horaire indique : « Outils posés au coucher. Reprise au lever. Repas quand le soleil est au zénith. »",
+  "story.ghz_garden_verse.1": "Un vieil horaire indique : « Outils posés au coucher. Reprise au lever. Repas quand le soleil est au zénith. »",
   "@story.ghz_garden_verse.1": {
     "x-openggf": {
       "sourceHash": "d802e61a9fb7cb95307cd67f4c8dc0f3588e51cfb2e8cb5484fc5426140035e0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,11 +7413,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_garden_song.1": "Au dos, un mot dit : « Matériel de rechange. Merci de le remettre après usage. »",
+  "story.ghz_garden_song.1": "Au dos, un mot dit : « Matériel de rechange. Merci de le remettre après usage. »",
   "@story.ghz_garden_song.1": {
     "x-openggf": {
       "sourceHash": "4f62c46b4baf28b8a3dbecd81e7070f725637468cc51669a7c1c2f56d020f54e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7437,11 +7437,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_note.1": "« La roue ouest tourne encore. Toujours inondé. Je dois vérifier l'autre arrivée avant de traverser. »",
+  "story.ghz_orchard_note.1": "« La roue ouest tourne encore. Toujours inondé. Je dois vérifier l'autre arrivée avant de traverser. »",
   "@story.ghz_orchard_note.1": {
     "x-openggf": {
       "sourceHash": "3315fb7b4bc6655d93491e7c43d958a81bae636d426bef8f162729cc7223f37a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7453,11 +7453,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_letter.1": "« On a dégagé le sentier près du vieil arbre. J'ai laissé des vivres ici pour t'éviter de tout porter chaque matin. »",
+  "story.ghz_orchard_letter.1": "« On a dégagé le sentier près du vieil arbre. J'ai laissé des vivres ici pour t'éviter de tout porter chaque matin. »",
   "@story.ghz_orchard_letter.1": {
     "x-openggf": {
       "sourceHash": "ed7453937865d609d0d392499ef0b75a10fef56fbb734462d3b70404fa2d6224",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7541,11 +7541,11 @@
       "reviewed": false
     }
   },
-  "story.slz_friend_after.0": "Tu es entré dans le caveau ? Merci. Je craignais qu'on ait perdu tous les dossiers.",
+  "story.slz_friend_after.0": "Tu es entré dans le caveau ? Merci. Je craignais qu'on ait perdu tous les dossiers.",
   "@story.slz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "f190de03b4e1b555aabbd6ea0b3f8bdfb2d33cc437b8d08f9baee7faa9a2f097",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7621,11 +7621,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_friend_after.0": "Vous êtes entrés dans le sanctuaire ? Merci. Knuckles voudra savoir qu'il est intact.",
+  "story.aiz_friend_after.0": "Vous êtes entrés dans le sanctuaire ? Merci. Knuckles voudra savoir qu'il est intact.",
   "@story.aiz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "ee6f1cc7b523b52522fa9e842b3de0f5fce992ff24be188c28aca9df30cfd65e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7693,11 +7693,11 @@
       "reviewed": false
     }
   },
-  "story.gear_tutorial.2": "Les charmes élémentaires protègent aussi de l'état associé : brûlure, trempette ou étourdissement.",
+  "story.gear_tutorial.2": "Les charmes élémentaires protègent aussi de l'état associé : brûlure, trempette ou étourdissement.",
   "@story.gear_tutorial.2": {
     "x-openggf": {
       "sourceHash": "9c419301936a9e968798fa32096671cbcc28be62677fa71759147815b6ce72bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7853,11 +7853,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_animal.1": "Comment est-il même arrivé ici-bas ?",
+  "story.mcz_animal.1": "Comment est-il même arrivé ici-bas ?",
   "@story.mcz_animal.1": {
     "x-openggf": {
       "sourceHash": "18f76700c3dda03332de286675e6b0a1aece9fd4095ddd78aafcb5978050a84e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8013,11 +8013,11 @@
       "reviewed": false
     }
   },
-  "story.animals_3.1": "« Trois amis sont rentrés ! Ils ont déterré ceci pour toi. Ça nous porte toujours chance. »",
+  "story.animals_3.1": "« Trois amis sont rentrés ! Ils ont déterré ceci pour toi. Ça nous porte toujours chance. »",
   "@story.animals_3.1": {
     "x-openggf": {
       "sourceHash": "39fcdc36e161f6966263b05eb97c787926b261a147379e756109aa683c8c6d25",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8029,19 +8029,19 @@
       "reviewed": false
     }
   },
-  "story.animals_6.1": "« Nous sommes six à la maison ! Tout le monde voulait t'offrir quelque chose. Garde-le près de toi. »",
+  "story.animals_6.1": "« Nous sommes six à la maison ! Tout le monde voulait t'offrir quelque chose. Garde-le près de toi. »",
   "@story.animals_6.1": {
     "x-openggf": {
       "sourceHash": "34a6a8bed17da11f93cfa92041fa6f7e6c756e85f61b361c0e964b07088304f3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.animals_10.0": "Tous les animaux sauvés arrivent ensemble : cochons, phoques, écureuils, lapins, tortues et une nuée de Flickies.",
+  "story.animals_10.0": "Tous les animaux sauvés arrivent ensemble : cochons, phoques, écureuils, lapins, tortues et une nuée de Flickies.",
   "@story.animals_10.0": {
     "x-openggf": {
       "sourceHash": "0a2eb7df9b83ed4d6602e5d137ad391f44336073a86b240e3095e7861665eb34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8053,11 +8053,11 @@
       "reviewed": false
     }
   },
-  "story.animals_10.2": "« Tout le monde est là. Jusqu'au dernier. Merci à vous tous. »",
+  "story.animals_10.2": "« Tout le monde est là. Jusqu'au dernier. Merci à vous tous. »",
   "@story.animals_10.2": {
     "x-openggf": {
       "sourceHash": "e634fbe5ae0fcdc22e33cba5bd9bea4361af5112adbac3354cfae03a01398968",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8077,19 +8077,19 @@
       "reviewed": false
     }
   },
-  "story.syz_echo.0": "L'Anneau de Saut bourdonne. Deux formes vacillent en sortant : le Giga Motobug et le Roi Bombe, baignés de lumière violette.",
+  "story.syz_echo.0": "L'Anneau de Saut bourdonne. Deux formes vacillent en sortant : le Giga Motobug et le Roi Bombe, baignés de lumière violette.",
   "@story.syz_echo.0": {
     "x-openggf": {
       "sourceHash": "8262bee90cc0242f3eb3e25edaab27e63609b9e2fe7689d4a2d6c22a3963ba84",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_echo.1": "Je vous ai déjà battus tous les deux, non ?",
+  "story.syz_echo.1": "Je vous ai déjà battus tous les deux, non ?",
   "@story.syz_echo.1": {
     "x-openggf": {
       "sourceHash": "b6cb2e33290ed9b0f6b60d42aef17afe4db147586d96cb57705062df5ed05948",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8117,11 +8117,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.1": "Ce sont des échos de faille ! L'anneau rejoue des machines du passé récent des îles.",
+  "story.mcz_echo.1": "Ce sont des échos de faille ! L'anneau rejoue des machines du passé récent des îles.",
   "@story.mcz_echo.1": {
     "x-openggf": {
       "sourceHash": "b5c377af8eea0c62590e450b49fe1ce14225d48f48dcfbc64809d20cf7db9e4a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8141,11 +8141,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.4": "Où serait le plaisir, alors ?",
+  "story.mcz_echo.4": "Où serait le plaisir, alors ?",
   "@story.mcz_echo.4": {
     "x-openggf": {
       "sourceHash": "88e74666930f4fa87b020ddaec21528fb219b0d098d1042dd67fef4989125016",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8157,11 +8157,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.1": "Les deux en même temps ?",
+  "story.lbz_echo.1": "Les deux en même temps ?",
   "@story.lbz_echo.1": {
     "x-openggf": {
       "sourceHash": "a175bef79f3bf01b66de9e0784ede83efcbd2a94550621a71673083de326a81b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8189,19 +8189,19 @@
       "reviewed": false
     }
   },
-  "story.dez_echo.1": "Il copie ses propres souvenirs ! C'est l'écho le plus puissant jusqu'ici.",
+  "story.dez_echo.1": "Il copie ses propres souvenirs ! C'est l'écho le plus puissant jusqu'ici.",
   "@story.dez_echo.1": {
     "x-openggf": {
       "sourceHash": "549c93c41e2e4ae123d42091db3d14317c86bbbcebcaf00574376ea2ac12c3f8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.dez_echo.2": "Deux comme moi ? Je suis flatté. Allons-y.",
+  "story.dez_echo.2": "Deux comme moi ? Je suis flatté. Allons-y.",
   "@story.dez_echo.2": {
     "x-openggf": {
       "sourceHash": "38bf18b8f0d0ef62280bf13623e10271bc011ca1d03b846931ec7236fb780044",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

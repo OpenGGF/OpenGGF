@@ -7,7 +7,7 @@
   ],
   "mod.name": "Entraînement d'acte",
   "mod.title_entry": "Entraînement d'acte",
-  "mod.description": "Entraînez-vous sur un acte d'origine face à votre tentative précédente. Ajoute Entraînement d'acte au titre principal ; chaque essai joue l'acte tel quel, affiche un chrono et affronte le fantôme de votre dernier essai.",
+  "mod.description": "Entraînez-vous sur un acte d'origine face à votre tentative précédente. Ajoute Entraînement d'acte au titre principal ; chaque essai joue l'acte tel quel, affiche un chrono et affronte le fantôme de votre dernier essai.",
   "scene.title": "ENTRAÎNEMENT D'ACTE",
   "empty.heading": "Aucun jeu à pratiquer pour l'instant",
   "empty.body": "Ajoutez vos jeux depuis l'écran titre, puis revenez ici.",
@@ -23,8 +23,8 @@
   "hint.back": "Retour",
   "ghost.last": "DERNIER",
   "hud.timer_best": "{time}  RECORD {best}",
-  "save.preserved": "Ancien record conservé ; cette visite uniquement",
-  "save.retrying": "Record non enregistré ; nouvelle tentative",
+  "save.preserved": "Ancien record conservé ; cette visite uniquement",
+  "save.retrying": "Record non enregistré ; nouvelle tentative",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -153,15 +153,15 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cdc5faab38a1555156ba06b1fe65614ea5d066350a109abdd5deeba222f362a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.retrying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec57242f6eb3ecdbb33701e59f42394da2b64dbd5151d390d9ef2fa53acac357",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

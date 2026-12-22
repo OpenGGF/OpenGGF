@@ -23,6 +23,9 @@ final class ShopView implements RunScreen.RoomView {
     private final Hotspots spots = new Hotspots();
     private String lineKey;
     private int lineIndex;
+    /** When the shopkeeper last spoke, and how long a line in the host's larger letters stays up. */
+    private long saidAt;
+    private static final int TALL_LINE_FRAMES = 270;
 
     ShopView(ShopRoom room) {
         this.room = room;
@@ -31,6 +34,7 @@ final class ShopView implements RunScreen.RoomView {
     private void say(Shell shell, String[] pool) {
         lineIndex = (lineIndex + 1 + (int) (shell.ticks % 3)) % pool.length;
         lineKey = pool[lineIndex];
+        saidAt = shell.ticks;
     }
 
     /**
@@ -145,22 +149,9 @@ final class ShopView implements RunScreen.RoomView {
             String keeper = shell.tr("shop.keeper");
             TitleWords.label(shell, c, keeper, 51 - TitleWords.labelWidth(shell, c, keeper) / 2, 136,
                     slaytherobotnik.ui.Lettering.Tone.RED, Colors.TEXT_BAD);
-            f.drawCentered(c, shell.tr("shop.off_duty"), 51, 148, Colors.TEXT_DIM);
+            f.drawCentered(c, shell.tr("shop.off_duty"), 51, 136 + Math.max(12, f.height(c, keeper) - 3), Colors.TEXT_DIM);
         }
-        if (lineKey != null) {
-            String speech = shell.tr(lineKey);
-            boolean own = f.ownFont(speech);
-            int bubbleH = own ? 32 : 44;
-            int bubbleY = 198 - bubbleH;
-            Gfx.panel(c, 4, bubbleY, 94, bubbleH, own ? 0xF0FFFFFF : 0xF0101830, own ? Colors.BLACK : Colors.PANEL_EDGE);
-            c.clip(6, bubbleY + 2, 90, bubbleH - 4);
-            int ly = bubbleY + 4;
-            for (String l : f.wrap(c, speech, 86, !own)) {
-                f.draw(c, l, 8, ly, own ? 0xFF101010 : Colors.TEXT, 1, !own);
-                ly += f.lineHeight(c, l, !own);
-            }
-            c.unclip();
-        }
+        drawSpeech(shell, c);
         TitleWords.label(shell, c, shell.tr("shop.cards"), 104, 37, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
         TitleWords.label(shell, c, shell.tr("shop.items"), 212, 122, slaytherobotnik.ui.Lettering.Tone.YELLOW, Colors.GOLD);
         shell.keepClear(104, 36, 60, 10, 10);
@@ -221,6 +212,35 @@ final class ShopView implements RunScreen.RoomView {
                         Math.min(focusSpot.x(), w - 176), focusSpot.y() + 40);
             }
         }
+    }
+
+    /**
+     * What the shopkeeper says, at the foot of his column. In the small font it fits under a focused
+     * card. The host's letters need far more room, so there the whole line shows over the column for
+     * a while and then clears it, leaving the card's text to read.
+     */
+    private void drawSpeech(Shell shell, SceneCanvas c) {
+        if (lineKey == null) {
+            return;
+        }
+        SmallFont f = shell.font;
+        String speech = shell.tr(lineKey);
+        boolean own = f.ownFont(speech);
+        if (!own && shell.ticks - saidAt >= TALL_LINE_FRAMES) {
+            return;
+        }
+        List<String> lines = f.wrap(c, speech, own ? 86 : 88, !own);
+        int bubbleH = own ? 32 : Math.min(160, f.linesHeight(c, lines, true) + 8);
+        int bubbleY = 198 - bubbleH;
+        Gfx.panel(c, 4, bubbleY, 94, bubbleH, own ? 0xF0FFFFFF : 0xF0101830, own ? Colors.BLACK : Colors.PANEL_EDGE);
+        c.clip(6, bubbleY + 2, 90, bubbleH - 4);
+        int ly = bubbleY + 4;
+        for (String l : lines) {
+            int lx = own ? 8 : SmallFont.containsRtl(l) ? 95 - f.width(c, l, 1, true) : 7;
+            f.draw(c, l, lx, ly, own ? 0xFF101010 : Colors.TEXT, 1, !own);
+            ly += f.lineHeight(c, l, !own);
+        }
+        c.unclip();
     }
 
     /** The Egg Robo as ChildObjDat_919D0 builds it: gun arm and legs behind the hovering body. */

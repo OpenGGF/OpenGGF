@@ -29,11 +29,11 @@
   "defense.3.name": "TURBO SPIKER",
   "defense.4.name": "ORBINAUT",
   "defense.5.name": "EGG ROBO",
-  "defense.0.short": "CANHÃO",
+  "defense.0.short": "BLASTER",
   "defense.1.short": "MORTEIRO",
-  "defense.2.short": "ANTIAÉR.",
+  "defense.2.short": "AÉREO",
   "defense.3.short": "SPIKER",
-  "defense.4.short": "ÓRBITA",
+  "defense.4.short": "ORBES",
   "defense.5.short": "EGG ROBO",
   "defense.0.desc": "TIRO DIRETO BARATO. SOLO + AR.",
   "defense.1.desc": "DANO EM ÁREA NO SOLO. DISPERSA GRUPOS.",
@@ -137,7 +137,7 @@
   "result.lost.quote": "OS FLICKIES TOMARAM OS MEIOS DE PRODUÇÃO.",
   "result.score_wave": "PONTOS {score}   ONDA {wave}/{total}",
   "result.repelled_door": "REPELIDOS {kills}   PORTA {hp}/200",
-  "result.controls": "A / CLIQUE: REPETIR    B / BOTÃO DIR.: TÍTULO",
+  "result.controls": "A / CLIQUE: REPETIR   B / DIREITO: TÍTULO",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -308,8 +308,8 @@
   },
   "@defense.0.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b128ae99ba6fb4466708929bf1fa056bf1cd1bfa221ead00747d582da53f50ae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -322,8 +322,8 @@
   },
   "@defense.2.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7217d944756962f1b9e398f8c58b40760bce981add66f0078f4bb82c2fb1dd89",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -336,8 +336,8 @@
   },
   "@defense.4.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53b2b07f05a0111ce08ff39b5cf57df6a06bd47b9ce2a934005c733d29864ab0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

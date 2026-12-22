@@ -3461,11 +3461,11 @@
       "reviewed": false
     }
   },
-  "board.hint.requests": "ВНИЗ: ВЫБРАТЬ ПОРУЧЕНИЕ.  ВЛЕВО/ВПРАВО: СТРАНИЦЫ",
+  "board.hint.requests": "ВНИЗ: ВЫБРАТЬ.  ВЛЕВО/ВПРАВО: СТРАНИЦЫ",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

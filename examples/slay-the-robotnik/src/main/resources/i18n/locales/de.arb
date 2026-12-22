@@ -117,7 +117,7 @@
   "shop.remove_card": "KARTE ENTFERNEN: {price}",
   "shop.greeting.0": "Psst! Hier drüben! Sag's bloß nicht Robotnik, klar?!",
   "shop.greeting.1": "Ringe für Ausrüstung, Ausrüstung für Ringe. Fairer Deal!",
-  "shop.greeting.2": "Robotnik zahlt keine Überstunden. Du schon!",
+  "shop.greeting.2": "Robotnik zahlt keinen Cent extra. Du schon!",
   "shop.thanks.0": "War mir ein Vergnügen!",
   "shop.thanks.1": "Sag's bloß nicht Robotnik, klar?!",
   "shop.thanks.2": "Ka-tsching! Ringe, Ringe, Ringe!",
@@ -2128,8 +2128,8 @@
   },
   "@shop.greeting.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9934483140089fbb3edc4c83b59f8cb515fc8d42cdb26c1f9e136c608781105f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

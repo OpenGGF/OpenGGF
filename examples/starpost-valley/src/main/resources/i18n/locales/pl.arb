@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots": "MIEJSCA W MONITORACH: {count}",
+  "workshop.monitor_slots": "MONITORY, MIEJSC: {count}",
   "@workshop.monitor_slots": {
     "x-openggf": {
       "sourceHash": "cb0517ce42211c4ef34dac9c05d747b5eb69b4760be9ee1055ba9382f60731b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3349,11 +3349,11 @@
       "reviewed": false
     }
   },
-  "board.special_headline": "{count} {item}. BEZ PYTAŃ.",
+  "board.special_headline": "{count} {item}. CICHO!",
   "@board.special_headline": {
     "x-openggf": {
       "sourceHash": "ff1efd8fffe7895cdd2cd7f0f8757b3a61526bb2ab648d307841f491cd35015c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

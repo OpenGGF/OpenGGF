@@ -43,7 +43,7 @@
   "craft.missing": "ينقص موارد أو محطة",
   "craft.hint": "الأسهم / العجلة: الوصفات   + = جاهز للصناعة",
   "inventory.title": "حقيبة المستكشف",
-  "inventory.slot": "الخانة {slot}  Q / R / Pad C: تغيير الخانة",
+  "inventory.slot": "الخانة {slot}  Q / R / Pad C: تغيير",
   "inventory.use_food": "H: استخدام الطعام المحدد أو حجر القلب",
   "inventory.assign": "Enter / A: تعيين للشريط السريع",
   "journal.title": "مذكرات Starfall",
@@ -455,8 +455,8 @@
   },
   "@inventory.slot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6ccde88ed29cb658ff4a7fba71f68fb360d2a45996c6920b692fed092bec27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

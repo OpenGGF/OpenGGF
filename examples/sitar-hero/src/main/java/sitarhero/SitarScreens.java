@@ -114,8 +114,9 @@ final class SitarScreens {
         int maxMenuH = 132;
         int visible = Math.max(4, Math.min(items.size(), maxMenuH / row));
         int first = visible == items.size() ? 0 : s.listFirst(items.size(), visible);
-        int cardW = itemH > 10 ? Math.min(base.width() - 120, width + 36) : width;
+        int cardW = titleCardWidth(base, items, itemH, width);
         int cardBottom = top + visible * row + 4;
+        titleRows(top, cardW, row, visible);
         base.fill(x - 6, 4, cardW + 18, cardBottom - 4, 0xC80A1A3C);
         SitarUi.frame(base, x - 6, 4, cardW + 18, cardBottom - 4, 0xFF365E95);
         double drop = s.titleVisits == 0 ? Motion.easeOut(Motion.progress(now, 0, 24)) : 1;
@@ -124,9 +125,9 @@ final class SitarScreens {
         String sub = m().text("title.subtitle");
         String countText = m().text("title.song_count", Map.of("count", s.songs.size()));
         int subW = SitarUi.width(c, sub);
-        SitarUi.text(c, SitarUi.fit(c, sub, cardW / 2), x + 2, 38, CYAN);
-        int countX = x + Math.min(cardW / 2, subW) + 8;
-        SitarUi.text(c, SitarUi.fit(c, countText, Math.max(30, x + cardW - countX)), countX, 38, DIM);
+        if (subW + 12 + SitarUi.width(c, countText) > cardW) countText = m().text("title.song_count_short", Map.of("count", s.songs.size()));
+        SitarUi.text(c, SitarUi.fit(c, sub, cardW), x + 2, 38, CYAN);
+        if (subW + 12 + SitarUi.width(c, countText) <= cardW) SitarUi.text(c, countText, x + subW + 10, 38, DIM);
         c.fill(x, top - 4, cardW, 1, 0xFF365E95);
         int barOff = visible == items.size()
                 ? glide(now) * row / 16
@@ -147,7 +148,7 @@ final class SitarScreens {
         int maxMenuH = 132;
         int visible = Math.max(4, Math.min(items.size(), maxMenuH / row));
         int first = visible == items.size() ? 0 : s.listFirst(items.size(), visible);
-        int cardW = itemH > 10 ? Math.min(base.width() - 120, width + 36) : width;
+        int cardW = titleCardWidth(base, items, itemH, width);
         double drop = s.titleVisits == 0 ? Motion.easeOut(Motion.progress(now, 0, 24)) : 1;
         int bandY = Motion.lerp(-48, 0, drop);
         int logoWidth = SitarUi.logoWidth(base, 3);
@@ -159,6 +160,7 @@ final class SitarScreens {
         if (SitarUi.width(base, count) > cardW + 6) count = m().text("title.song_count_short", Map.of("count", s.songs.size()));
         int countH = SitarUi.lineHeight(c, count);
         int listTop = Math.max(top, 46 + countH + 2);
+        titleRows(listTop, cardW, row, visible);
         c.fill(x - 6, listTop - countH - 3, cardW + 18, visible * row + countH + 6, 0xC0000024);
         SitarUi.text(c, SitarUi.fit(c, count, cardW + 8), x, listTop - countH - 1, DIM);
         int barOff = visible == items.size()
@@ -170,6 +172,17 @@ final class SitarScreens {
             SitarUi.choiceLabel(c, items.get(i), x - 6, listTop + slot * row, cardW + 18, row - 1, s.selected == i);
         }
         footer(s, base, s.titleHint(s.selected), m().text("title.keys_native"));
+    }
+
+    /** The title card's width: wider when a row's label would not fit. */
+    private static int titleCardWidth(SceneCanvas c, List<String> items, int itemH, int width) {
+        int widest = 0;
+        for (String item : items) widest = Math.max(widest, SitarUi.labelWidth(c, item));
+        return Math.min(c.width() - 120, Math.max(itemH > 10 ? width + 36 : width, widest + 28));
+    }
+    /** Tells the scene where the title's rows are, for the mouse. */
+    private void titleRows(int top, int width, int pitch, int visible) {
+        s.titleTop = top; s.titleWidth = width; s.titlePitch = pitch; s.titleVisible = visible;
     }
 
     private int glide(long now) {
@@ -240,24 +253,29 @@ final class SitarScreens {
         Role previewRole = screen == Screen.ROLES ? Role.values()[s.selected] : s.role;
         int previewX = c.width() - 140;
         SitarUi.panel(c, previewX, 55, 128, 136);
-        SitarUi.center(c, SitarUi.fit(c, s.modeLabel(), 116), previewX, 63, 128, CYAN);
-        SitarUi.center(c, SitarUi.fit(c, preview.label(), 116), previewX, 78, 128, CREAM);
+        String modeName = SitarUi.fit(c, s.modeLabel(), 122);
+        SitarUi.center(c, modeName, previewX, 63, 128, CYAN);
+        SitarUi.center(c, SitarUi.fit(c, preview.label(), 116), previewX, 63 + Math.max(15, SitarUi.lineHeight(c, modeName)), 128, CREAM);
         int drop = screen == Screen.CHARACTERS || screen == Screen.ROLES
                 ? (int) Math.round(-6 * (1 - Motion.easeOut(s.cursor.settled(now, 8)))) : 0;
         standOnLine(c, s.actor(preview), previewX + 64, 142, now, previewRole, drop);
-        SitarUi.center(c, SitarUi.fit(c, handling(previewRole), 118), previewX, 160, 128, GOLD);
+        SitarUi.center(c, SitarUi.fit(c, handling(previewRole), 124), previewX, 160, 128, GOLD);
+        String notice = s.noticeText();
+        String status = notice.isEmpty()
+                ? s.performer.label() + " / " + s.shortRole() + " / " + SitarMessages.difficultyLabel(m(), s.difficulty)
+                : notice;
+        String keys = m().text(screen == Screen.SONGS && s.mode == Mode.CAREER ? "choose.keys_career" : "choose.keys_default");
         if (screen == Screen.SONGS && s.mode == Mode.CAREER) {
             SitarUi.frame(c, previewX + 8, 171, 112, 18, CYAN);
             String btn = SitarUi.fit(c, m().text("choose.part_and_level"), 106);
             SitarUi.center(c, btn, previewX, 171 + Math.max(1, (18 - SitarUi.lineHeight(c, btn)) / 2), 128, CREAM);
         } else {
-            SitarUi.center(c, SitarUi.fit(c, SitarMessages.difficultyLabel(m(), s.difficulty), 118), previewX, 176, 128, DIM);
+            // The status line names the level too, so a tall footer may take this row.
+            String level = SitarUi.fit(c, SitarMessages.difficultyLabel(m(), s.difficulty), 118);
+            if (176 + SitarUi.lineHeight(c, level) / 2 <= 224 - SitarUi.footerHeight(base, status, keys, lang()))
+                SitarUi.center(c, level, previewX, 176, 128, DIM);
         }
-        String notice = s.noticeText();
-        String status = notice.isEmpty()
-                ? s.performer.label() + " / " + s.shortRole() + " / " + SitarMessages.difficultyLabel(m(), s.difficulty)
-                : notice;
-        footer(s, base, status, m().text(screen == Screen.SONGS && s.mode == Mode.CAREER ? "choose.keys_career" : "choose.keys_default"));
+        footer(s, base, status, keys);
     }
 
     /**

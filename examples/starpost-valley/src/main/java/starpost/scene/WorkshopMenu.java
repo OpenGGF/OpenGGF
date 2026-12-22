@@ -190,13 +190,15 @@ final class WorkshopMenu implements Screen {
         List<Offer> offers = offers(shell);
         int w = 352, h = 34 + ROWS * ROW_H + 24, x = (canvas.width() - w) / 2, y = 14;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, shell.t("workshop.title"), x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.t("ui.rings_count", Map.of("count", game.rings)), x + w - 10, y + 8, Text.WHITE);
+        Text.heading(canvas, shell.t("workshop.title"), shell.t("ui.rings_count", Map.of("count", game.rings)),
+                x + 10, y + 8, w - 20, Text.YELLOW, Text.WHITE);
         int visibleEnd = Math.min(offers.size(), top + ROWS);
         List<String> costs = new ArrayList<>();
+        // The engine's lettering is wider than the compact font: the price in rings then stands beside the name.
+        boolean english = shell.langTag().startsWith("en");
         for (int i = top; i < visibleEnd; i++) {
             Offer offer = offers.get(i);
-            StringBuilder cost = new StringBuilder(offer.rings() > 0 ? shell.t("ui.rings_count", Map.of("count", offer.rings())) : "");
+            StringBuilder cost = new StringBuilder(offer.rings() > 0 && english ? price(shell, offer) : "");
             for (Map.Entry<String, Integer> e : offer.inputs().entrySet()) {
                 boolean have = game.inventory.total(e.getKey()) >= e.getValue();
                 String part = shell.t(have ? "workshop.cost_item" : "workshop.cost_item_missing",
@@ -205,7 +207,7 @@ final class WorkshopMenu implements Screen {
             }
             costs.add(cost.toString());
         }
-        boolean costsAscii = Text.allAscii(costs);
+        boolean costsAscii = english && Text.allAscii(costs);
         for (int i = top; i < visibleEnd; i++) {
             Offer offer = offers.get(i);
             int ry = y + 26 + (i - top) * ROW_H;
@@ -214,19 +216,29 @@ final class WorkshopMenu implements Screen {
             }
             shell.art.icons.draw(canvas, game.item(offer.icon()), x + 10, ry + 2, SceneDraw.plain());
             boolean can = affordable(game, offer);
-            Text.shadow(canvas, Text.fit(canvas, offer.name(), w - 44), x + 32, ry + 1,
+            String price = english || offer.rings() <= 0 ? "" : Text.hosted(price(shell, offer));
+            int priceWidth = price.isEmpty() ? 0 : canvas.textWidth(price) + 8;
+            int nameY = Text.tall(canvas, offer.name()) ? ry - 1 : ry + 1;
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(offer.name(), shell.langTag()), w - 44 - priceWidth), x + 32, nameY,
                     can ? (i == cursor ? Text.YELLOW : Text.WHITE) : Text.GREY);
             String costLine = costs.get(i - top);
             if (costsAscii) {
                 CompactFont.shadowed(canvas, CompactFont.fit(costLine, w - 44, 1), x + 32, ry + 13, 1,
                         can ? 0xFF92DBFF : 0xFFFF6D6D, 0xFF000000);
             } else {
-                Text.shadow(canvas, Text.fit(canvas, costLine, w - 44), x + 32, ry + 12, can ? Text.BLUE : Text.RED);
+                int costColour = can ? Text.BLUE : Text.RED;
+                Text.right(canvas, price, x + w - 12, nameY, costColour);
+                Text.shadow(canvas, Text.fit(canvas, Text.hosted(costLine), w - 44), x + 32, ry + 12, costColour);
             }
         }
         if (!offers.isEmpty()) {
-            Text.note(canvas, offers.get(Math.min(cursor, offers.size() - 1)).text(), x + 10, y + h - 16, w - 20, Text.GREY);
+            Text.notes(canvas, offers.get(Math.min(cursor, offers.size() - 1)).text(), x + 10, y + h - 16, w - 20, Text.GREY,
+                    shell.langTag());
         }
+    }
+
+    private static String price(Shell shell, Offer offer) {
+        return shell.t("ui.rings_count", Map.of("count", offer.rings()));
     }
 
 }

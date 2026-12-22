@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "FERRO-VELHO",
+  "capsule.chamber.scrapyard.name": "SUCATA",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

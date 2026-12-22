@@ -29,12 +29,12 @@
   "defense.3.name": "ТУРБО-ШИП",
   "defense.4.name": "ОРБИНАВТ",
   "defense.5.name": "ЭГГ-РОБО",
-  "defense.0.short": "БЛАСТЕР",
-  "defense.1.short": "МИНОМЁТ",
+  "defense.0.short": "ПУШКА",
+  "defense.1.short": "МИНОМ",
   "defense.2.short": "ПВО",
   "defense.3.short": "ШИПЫ",
-  "defense.4.short": "ОРБИТЫ",
-  "defense.5.short": "ЭГГ-РОБО",
+  "defense.4.short": "ШАРЫ",
+  "defense.5.short": "РОБО",
   "defense.0.desc": "ДЕШЁВЫЙ ПРЯМОЙ ОГОНЬ. ЗЕМЛЯ + ВОЗДУХ.",
   "defense.1.desc": "УРОН ПО ПЛОЩАДИ НА ЗЕМЛЕ. РАЗБИВАЕТ ТОЛПЫ.",
   "defense.2.desc": "БЫСТРАЯ ПВО. ИГНОРИРУЕТ ЗЕМЛЮ.",
@@ -78,14 +78,14 @@
   "tip.sell": "ПРОДАТЬ: ВОЗВРАТ 75% ВЛОЖЕНИЙ. ${refund}",
   "tip.repair": "РЕМОНТ МЕЖДУ ВОЛНАМИ: $25 ВОССТАНОВЯТ 40 ОЗ ДВЕРИ.",
   "tip.bomb": "БОМБА: УРОН + ОТБРАСЫВАНИЕ. ПЕРЕЗАРЯДКА 20 СЕКУНД.",
-  "action.send_wave": "ПУСТИТЬ ВОЛНУ",
+  "action.send_wave": "СТАРТ",
   "action.left": "ОСТ. {count}",
-  "action.help": "[H] ПОМОЩЬ",
+  "action.help": "[H] ИНФО",
   "action.max_lv3": "МАКС УР3",
   "action.upgrade": "[U] УЛ ${cost}",
   "action.sell": "[X] ПРД",
   "action.repair": "[R] РЕМ $25",
-  "action.bomb_ready": "[F] БОМБА ГОТОВА",
+  "action.bomb_ready": "[F] БОМБА ОК",
   "action.bomb_cooldown": "[F] БОМБА {seconds}С",
   "msg.pick_empty_site": "ВЫБЕРИТЕ ПУСТОЕ МЕСТО. A / ENTER ОТКРЫВАЕТ МАГАЗИН.",
   "msg.built.0": "ПОСТРОЕН СНЕЙЛ-БЛАСТЕР",
@@ -308,15 +308,15 @@
   },
   "@defense.0.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b128ae99ba6fb4466708929bf1fa056bf1cd1bfa221ead00747d582da53f50ae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@defense.1.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7496f9eadfde7db2a81d8c011192b52a14439f365ff983b2807dfd3da57eb890",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -336,15 +336,15 @@
   },
   "@defense.4.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53b2b07f05a0111ce08ff39b5cf57df6a06bd47b9ce2a934005c733d29864ab0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@defense.5.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b841da0c679c721fb701be67ce9e27cc11d967f09fdb9e629d293b4315f66b76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -651,8 +651,8 @@
   },
   "@action.send_wave": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "df6fc7b4fddfa844fd9ee422d7d205a96dd9f0533332e7c266d7d877c5166535",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -665,8 +665,8 @@
   },
   "@action.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "739446cd00fae63457fef9cab359a0b4d89f2abe01208d012c20f9bae23e0729",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -700,8 +700,8 @@
   },
   "@action.bomb_ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36c420c8b24f2b71b938d657a52ab23adaed9e3f07418526337e2e19e7b07a2c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

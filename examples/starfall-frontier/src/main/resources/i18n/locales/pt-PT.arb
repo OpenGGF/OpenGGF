@@ -43,7 +43,7 @@
   "craft.missing": "Faltam recursos ou estação",
   "craft.hint": "Setas / Roda: Receitas   + = Pronto a fabricar",
   "inventory.title": "Mochila de explorador",
-  "inventory.slot": "Espaço {slot}  Q / R / Pad C: Espaço",
+  "inventory.slot": "Esp. {slot}  Q/R/Pad C: Mudar",
   "inventory.use_food": "H: Usar comida ou pedra-coração",
   "inventory.assign": "Enter / A: Atribuir à barra",
   "journal.title": "Diário de Starfall",
@@ -455,8 +455,8 @@
   },
   "@inventory.slot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6ccde88ed29cb658ff4a7fba71f68fb360d2a45996c6920b692fed092bec27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

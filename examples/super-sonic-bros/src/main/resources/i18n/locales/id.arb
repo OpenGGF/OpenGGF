@@ -83,7 +83,7 @@
   "rules.help.monitors": "SEBERAPA SERING MONITOR JATUH KE ARENA",
   "rules.help.team_battle": "MERAH VS BIRU VS HIJAU: ATUR TIM DI LAYAR PILIH PETARUNG",
   "rules.help.friendly_fire": "APAKAH REKAN SATU TIM BISA SALING MEMUKUL",
-  "rules.help.up_to_jump": "MENEKAN ATAS JUGA MELOMPAT (CPU TAK PERNAH MEMAKAINYA)",
+  "rules.help.up_to_jump": "TOMBOL ATAS JUGA MELOMPAT (CPU TIDAK MEMAKAINYA)",
   "rules.help.damage_ratio": "MENGALIKAN SEMUA KERUSAKAN",
   "rules.help.stage_hazards": "BUMPER, PLATFORM MEMANTUL DAN AIR PASANG",
   "rules.help.fighter_voices": "SUARA CONTOH AI: PETARUNG MENGUCAPKAN KALIMAT KEMENANGAN",
@@ -896,8 +896,8 @@
   },
   "@rules.help.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -32,9 +32,9 @@
   "defense.0.short": "ব্লাস্টার",
   "defense.1.short": "মর্টার",
   "defense.2.short": "আকাশ",
-  "defense.3.short": "স্পাইকার",
+  "defense.3.short": "কাঁটা",
   "defense.4.short": "অরবিট",
-  "defense.5.short": "এগ রোবো",
+  "defense.5.short": "রোবো",
   "defense.0.desc": "সস্তা সরাসরি গুলি। স্থল + আকাশ।",
   "defense.1.desc": "স্থল এলাকা বিস্ফোরণ। ভিড় ভেঙে দেয়।",
   "defense.2.desc": "দ্রুত বিমান-বিধ্বংসী। স্থল এড়িয়ে চলে।",
@@ -329,8 +329,8 @@
   },
   "@defense.3.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4669b10af5125502346ad7d5c0f2ee6e4bf4d3b19ed3c28d446341c3159208be",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -343,8 +343,8 @@
   },
   "@defense.5.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b841da0c679c721fb701be67ce9e27cc11d967f09fdb9e629d293b4315f66b76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

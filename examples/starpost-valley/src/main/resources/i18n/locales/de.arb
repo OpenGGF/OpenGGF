@@ -693,11 +693,11 @@
       "reviewed": false
     }
   },
-  "shop.dandel.footer": "BESTÄTIGEN: EINS KAUFEN   ZURÜCK: VERLASSEN",
+  "shop.dandel.footer": "BESTÄTIGEN: KAUFEN   ZURÜCK: GEHEN",
   "@shop.dandel.footer": {
     "x-openggf": {
       "sourceHash": "9c74ce176431815061b35224279b1fc6096581d2b3fd62667a1fdd4f4a0ef3d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3461,11 +3461,11 @@
       "reviewed": false
     }
   },
-  "board.hint.requests": "UNTEN: AUFTRAG WÄHLEN.  LINKS/RECHTS: SEITEN",
+  "board.hint.requests": "UNTEN: WÄHLEN.  LINKS/RECHTS: SEITEN",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8309,11 +8309,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.pantry.name": "VORRATSKAMMER",
+  "capsule.chamber.pantry.name": "VORRAT",
   "@capsule.chamber.pantry.name": {
     "x-openggf": {
       "sourceHash": "50b59341d352c7db29c543d620a8aaf58f7d5e8d4d573d64121a351869f37a16",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "SCHROTTPLATZ",
+  "capsule.chamber.scrapyard.name": "SCHROTT",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8445,11 +8445,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.bulletin.name": "SCHWARZES BRETT",
+  "capsule.chamber.bulletin.name": "AUSHANG",
   "@capsule.chamber.bulletin.name": {
     "x-openggf": {
       "sourceHash": "f7a4e1bf6bba94c04a4cad2c3ae9d72ba45a94b502e3fa51ecf9a80519197cc0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14949,11 +14949,11 @@
       "reviewed": false
     }
   },
-  "museum.tab.minerals": "MINERALIEN",
+  "museum.tab.minerals": "MINERALE",
   "@museum.tab.minerals": {
     "x-openggf": {
       "sourceHash": "140b6e2202dbfd1bb09ead66d3df560c87525468b37c490aa32b6a5cf03cdb9a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

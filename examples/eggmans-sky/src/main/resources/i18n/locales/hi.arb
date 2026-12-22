@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "विकि",
+  "hazard.short.radioactive": "विकिरण",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

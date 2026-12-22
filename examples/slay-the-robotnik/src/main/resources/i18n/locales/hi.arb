@@ -18,7 +18,7 @@
   "title.compendium": "संग्रह",
   "title.records": "रिकॉर्ड",
   "title.settings": "सेटिंग्स",
-  "title.play_s3k": "SONIC 3 & KNUCKLES खेलें",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
   "title.master_title": "मुख्य शीर्षक",
   "title.footer": "प्रशंसक-निर्मित - आपके SONIC 3 & KNUCKLES ROM का उपयोग करता है - V0.1",
   "title.zone.aiz": "एंजेल आइलैंड ज़ोन",
@@ -1435,8 +1435,8 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

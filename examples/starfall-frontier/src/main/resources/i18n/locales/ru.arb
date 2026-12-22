@@ -40,12 +40,12 @@
   "craft.station": "Станция: {station}",
   "craft.cost": "{item}  {have} / {need}",
   "craft.action": "Enter / A: Создать {count}",
-  "craft.missing": "Нужны ресурсы или станция",
+  "craft.missing": "Нет ресурсов / станции",
   "craft.hint": "Стрелки / Колесо: Рецепты   + = Можно создать",
   "inventory.title": "Рюкзак исследователя",
-  "inventory.slot": "Слот {slot}  Q / R / Pad C: Слот",
-  "inventory.use_food": "H: Съесть еду или камень сердца",
-  "inventory.assign": "Enter / A: Назначить на панель",
+  "inventory.slot": "Слот {slot}  Q/R/Pad C: Слот",
+  "inventory.use_food": "H: Еда или камень сердца",
+  "inventory.assign": "Enter / A: На панель",
   "journal.title": "Журнал Starfall",
   "journal.victory": "Angel Island вновь сияет",
   "journal.stats": "Стражи {sentinels} / 3   Построено {built}   Враги {foes}",
@@ -102,7 +102,7 @@
   "item.gel": "Кольцо силы",
   "item.berry": "Дикая ягода",
   "item.torch": "Фонарь",
-  "item.platform": "Деревянная платформа",
+  "item.platform": "Дерев. платформа",
   "item.wall": "Деревянная стена",
   "item.bench": "Верстак",
   "item.furnace": "Печь",
@@ -434,8 +434,8 @@
   },
   "@craft.missing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de9975a0fb85d9ad1d93906e6de2ff4877f10e042fca1ca3064918bce128586f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -455,22 +455,22 @@
   },
   "@inventory.slot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6ccde88ed29cb658ff4a7fba71f68fb360d2a45996c6920b692fed092bec27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@inventory.use_food": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae9b313f56d2fa94376c4f9899368642053958ad5af47b24b6916dcc97ce2c81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@inventory.assign": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ddd67bfe1eb8c56aa7c33930d14075e65a01295f5920ff7a7c70fa9ceee8f9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -868,8 +868,8 @@
   },
   "@item.platform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c3574b2d127cec79e9bb07cfdd96eaf1e919aaf7680d0348086e09a9f62b210a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

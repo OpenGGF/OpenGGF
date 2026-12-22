@@ -70,6 +70,11 @@ public final class Font {
         return !blockCanvas && ownFont(text);
     }
 
+    /** Text for the canvas: a line this font could draw is held to the script lettering of its block. */
+    static String hosted(String text) {
+        return ownFont(text) ? text + "\u2060" : text;
+    }
+
     /** True when every character can be drawn by the ROM or built-in 5x7 bitmap font. */
     public static boolean ownFont(String text) {
         if (text == null || text.isEmpty()) {
@@ -146,7 +151,7 @@ public final class Font {
             return 0;
         }
         if (!useOwn(text)) {
-            return canvas != null ? canvas.textWidth(text) : text.length() * NATIVE_ADVANCE;
+            return canvas != null ? canvas.textWidth(hosted(text)) : text.length() * NATIVE_ADVANCE;
         }
         return menu != null ? text.length() * NATIVE_ADVANCE - 1 : text.length() * ADVANCE - 1;
     }
@@ -159,7 +164,7 @@ public final class Font {
     /** Glyph height for {@code text} (without extra inter-line spacing). */
     public int textHeight(String text) {
         if (!useOwn(text)) {
-            return canvas != null ? Math.max(height(), canvas.textHeight(text)) : 12;
+            return canvas != null ? Math.max(height(), canvas.textHeight(hosted(text))) : 12;
         }
         return height();
     }
@@ -167,7 +172,7 @@ public final class Font {
     /** Line pitch (height + spacing) for {@code text}, honouring script height for non-ASCII scripts. */
     public int lineHeight(String text) {
         if (!useOwn(text)) {
-            return canvas != null ? Math.max(height() + 2, canvas.textHeight(text) + 2) : 14;
+            return canvas != null ? Math.max(height() + 2, canvas.textHeight(hosted(text)) + 2) : 14;
         }
         return height() + 2;
     }
@@ -179,6 +184,45 @@ public final class Font {
             h = Math.max(h, lineHeight(line));
         }
         return h;
+    }
+
+    /**
+     * The y at which {@code text} stands level with this font's own letters drawn at {@code y}: a taller
+     * script carries empty rows above its letters.
+     */
+    public int level(String text, int y) {
+        return useOwn(text) || canvas == null ? y : y - Math.max(0, (canvas.textHeight(hosted(text)) - 10) / 2);
+    }
+
+    /** The pitch of a list whose names look like {@code sample}, drawn {@link #level} so tall scripts pack closer. */
+    public int rowHeight(String sample) {
+        return Math.max(11, Math.min(18, lineHeight(sample)));
+    }
+
+    /** The pitch of running text drawn {@link #level}: tall scripts close up as far as their marks allow. */
+    public int pitch(String text) {
+        return Math.max(9, Math.min(17, lineHeight(text)));
+    }
+
+    /** {@link #draw} with the letters {@link #level} with this font's own at {@code y}. */
+    public void drawLevel(SceneCanvas c, String text, int x, int y, int colour) {
+        draw(c, text, x, level(text, y), colour);
+    }
+
+    /** {@link #right} with the letters {@link #level} with this font's own at {@code y}. */
+    public void rightLevel(SceneCanvas c, String text, int rx, int y, int colour) {
+        right(c, text, rx, level(text, y), colour);
+    }
+
+    /** Draws lines of running text in one lettering, {@link #pitch} apart; returns the y below them. */
+    public int drawLines(SceneCanvas c, java.util.List<String> lines, int x, int y, int colour) {
+        beginBlock(lines);
+        for (String line : lines) {
+            drawLevel(c, line, x, y, colour);
+            y += pitch(line);
+        }
+        endBlock();
+        return y;
     }
 
     /** How many characters fit in {@code pixels}. */
@@ -218,8 +262,8 @@ public final class Font {
             int iy = Math.round(y);
             int a = colour >>> 24;
             int shadow = (a << 24) | 0x060A18;
-            c.text(text, ix + 1, iy + 1, shadow);
-            c.text(text, ix, iy, colour);
+            c.text(hosted(text), ix + 1, iy + 1, shadow);
+            c.text(hosted(text), ix, iy, colour);
             return;
         }
         SceneDraw style = SceneDraw.plain().withScale(scale).withTint(colour);

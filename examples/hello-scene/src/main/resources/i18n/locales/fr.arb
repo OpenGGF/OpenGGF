@@ -9,8 +9,8 @@
   "mod.description": "La plus petite scène de mod utile. Sonic court et saute devant le décor d'Angel Island en ramassant des anneaux, dessiné et joué à partir de votre ROM de Sonic 3 & Knuckles. Un point de départ pour votre propre mod de scène.",
   "hud.rings": "ANNEAUX {count}",
   "hud.best": "RECORD {score}",
-  "help.controls": "FLÈCHES OU CLIC : COURIR   A : SAUTER",
-  "help.exit": "START : ÉCRAN TITRE D'ORIGINE",
+  "help.controls": "FLÈCHES OU CLIC : COURIR   A : SAUTER",
+  "help.exit": "START : ÉCRAN TITRE D'ORIGINE",
   "save.preserved": "RECORD EXISTANT CONSERVÉ",
   "save.retrying": "RECORD NON ENREGISTRÉ – NOUVEL ESSAI",
   "@mod.name": {
@@ -43,15 +43,15 @@
   },
   "@help.controls": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.exit": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "fde736131144a10a4b909e6097cdcaa6e49c5fc2ea4c36bd6aee41d7f4c13c22",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

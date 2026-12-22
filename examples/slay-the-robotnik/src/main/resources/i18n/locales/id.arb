@@ -137,7 +137,7 @@
   "combat.banner.enemy_turn": "GILIRAN MUSUH",
   "combat.banner.victory": "KEMENANGAN",
   "combat.banner.defeated": "KALAH",
-  "combat.end_turn": "AKHIRI GILIRAN",
+  "combat.end_turn": "SELESAI",
   "combat.choose_target_hint": "PILIH TARGET  (B UNTUK BATAL)",
   "combat.potion.use": "PAKAI",
   "combat.potion.discard": "BUANG",
@@ -2268,8 +2268,8 @@
   },
   "@combat.end_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f6d33bc92165f530605689ca6327cc4eb6326ef4cf76c43b34a800fdee52058",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -15,6 +15,7 @@ import com.openggf.mods.scene.SceneSpriteSet;
 import com.openggf.mods.scene.art.PaletteAssembly;
 import com.openggf.mods.scene.art.SceneArtCache;
 import com.openggf.mods.scene.art.StockSceneArt;
+import com.openggf.mods.ui.TextLayout;
 import java.util.Map;
 
 /**
@@ -652,29 +653,32 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         int width = ctx.width();
         drawWorld(canvas, demo, width, text);
         canvas.fill(0, 0, width, canvas.height(), 0x30000020);
-        drawLogo(canvas, width, screenTick, text);
-        if (eggman != null) drawEggman(canvas, width);
-        if (screenTick < 30) return;
-        float fade = Math.min(1f, (screenTick - 30) / 20f);
-        int top = MENU_TOP;
-        int centre = menuCentre(width);
         String[] labels = new String[ITEMS];
         int maxW = 0;
-        int rowStep = 14;
+        int textH = 10;
         for (int i = 0; i < ITEMS; i++) {
             labels[i] = menuLabel(i, text);
             maxW = Math.max(maxW, Hud.width(canvas, labels[i], 1));
-            rowStep = Math.max(rowStep, Math.min(18, Hud.lineHeight(canvas, labels[i], 1) + 2));
+            textH = Math.max(textH, Hud.lineHeight(canvas, labels[i], 1));
         }
+        int edge = Hud.lineEdge(textH);
+        int rowStep = Math.max(14, Math.min(16, textH + 1));
+        int panelH = ITEMS * rowStep + 10;
+        int panelTop = Math.min(MENU_TOP - 6, 188 - panelH);
+        menuTop = panelTop + 6;
+        menuStep = rowStep;
+        drawLogo(canvas, width, screenTick, text, panelTop);
+        if (eggman != null) drawEggman(canvas, width);
+        if (screenTick < 30) return;
+        float fade = Math.min(1f, (screenTick - 30) / 20f);
+        int centre = menuCentre(width);
         int panelW = Math.min(width - 16, Math.max(220, maxW + 52));
         int panelLeft = Math.max(8, Math.min(width - 8 - panelW, centre - panelW / 2));
         int panelCentre = panelLeft + panelW / 2;
-        int panelH = ITEMS * rowStep + 10;
-        int panelTop = Math.min(top - 6, 196 - panelH - 12);
         Hud.panel(canvas, panelLeft, panelTop, panelW, panelH, 0.8f * fade);
         for (int i = 0; i < ITEMS; i++) {
             String label = labels[i];
-            int y = panelTop + 6 + i * rowStep;
+            int y = menuTop + i * rowStep - edge;
             boolean on = i == cursor;
             int color = on ? ((ticks / 8) % 2 == 0 ? Hud.GOLD : 0xFFF4A0) : Hud.WHITE;
             int argb = Math.round(fade * 255) << 24 | color;
@@ -688,13 +692,13 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         String hint = t(text, cursor == ITEM_PLAY ? mode.blurbId
                 : cursor == ITEM_PRACTICE ? "menu.hint.practice"
                 : cursor == ITEM_RECORDS ? "menu.hint.records" : "menu.hint.exit");
-        int hintY = Math.min(196, panelTop + panelH + 4);
+        int hintY = Math.min(196, panelTop + panelH + 4 - 2 * edge);
         Hud.outlined(canvas, hint, Math.max(4, (width - Hud.width(canvas, hint, 1)) / 2), hintY, 1,
                 Math.round(fade * 255) << 24 | Hud.GREY);
         String bests = t(text, "title.bests", Map.of(
                 "classic", records.best(Mode.CLASSIC),
                 "sonic", records.best(Mode.SONIC)));
-        int bestsY = Math.min(212, canvas.height() - Hud.lineHeight(canvas, bests, 1) - 1);
+        int bestsY = Math.min(212, canvas.height() - Hud.lineHeight(canvas, bests, 1) - 1 + edge);
         Hud.outlined(canvas, bests, Math.max(4, (width - Hud.width(canvas, bests, 1)) / 2), bestsY, 1,
                 Math.round(fade * 255) << 24 | Hud.WHITE);
     }
@@ -711,16 +715,17 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     /** The menu sits right of Tails' flight line and left-of-centre text would hide him. */
     private static final int MENU_TOP = 124;
+    /** The menu's rows as last drawn, for the mouse: taller scripts move them. */
+    private int menuTop = MENU_TOP, menuStep = 14;
 
     private static int menuCentre(int width) {
         return width / 2 + 34;
     }
 
     private int menuItemAt(int mx, int my, int width) {
-        int top = MENU_TOP;
         int centre = menuCentre(width);
         if (mx < centre - 110 || mx > centre + 110) return -1;
-        int item = Math.floorDiv(my - top + 3, 14);
+        int item = Math.floorDiv(my - menuTop + 3, menuStep);
         return item >= 0 && item < ITEMS ? item : -1;
     }
 
@@ -729,7 +734,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
      * left, the name (spelled from the cards' letters) and the card's "ZONE" slide in from the
      * right at the card's 16 pixels a frame.
      */
-    private void drawLogo(SceneCanvas canvas, int width, long t, ModMessages text) {
+    private void drawLogo(SceneCanvas canvas, int width, long t, ModMessages text, int menuPanelTop) {
         float bob = (float) Math.sin(ticks / 30.0) * 2;
         String title = "FLAPPY TAILS";
         float scale = 2f;
@@ -754,7 +759,9 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         if (t > 24) {
             float alpha = Math.min(1f, (t - 24) / 20f);
             String tag = t(text, "title.tagline");
-            Hud.outlined(canvas, tag, Math.max(8, width - 18 - Hud.width(canvas, tag, 1)), 98, 1,
+            int tagH = Hud.lineHeight(canvas, tag, 1);
+            int tagY = Math.min(98, menuPanelTop - tagH + Hud.lineEdge(tagH));
+            Hud.outlined(canvas, tag, Math.max(8, width - 18 - Hud.width(canvas, tag, 1)), tagY, 1,
                     Math.round(alpha * 255) << 24 | Hud.GOLD);
         }
     }
@@ -799,34 +806,38 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         String hitLine = t(text, "results.hit." + (run.crashCause().isEmpty() ? "ground" : run.crashCause()));
         int rightW = Math.max(Hud.width(canvas, ringsLine, 1),
                 Math.max(Hud.width(canvas, fellLine, 1), Hud.width(canvas, hitLine, 1)));
-        int panelW = Math.min(width - 12, Math.max(240, 108 + rightW));
+        int tier = shownScore >= run.score() && t >= tallyEnd() + 10 ? resultMedal : 0;
+        String medalLabel = run.practice ? t(text, "hud.practice") : t(text, Hud.medalNameId(tier));
+        // The figures stand clear of the widest medal name under the medal.
+        int medalW = Hud.width(canvas, run.practice ? medalLabel : t(text, Hud.medalNameId(0)), 1);
+        medalW = Math.max(medalW, Hud.width(canvas, medalLabel, 1));
+        int column = Math.max(96, 8 + Math.max(4 + medalW, 44 + medalW / 2));
+        int panelW = Math.min(width - 12, Math.max(240, column + 12 + rightW));
         int px = (width - panelW) / 2;
         int py = 62 + Math.round(rise);
         int lineStep = Math.max(12, Math.min(16, Hud.lineHeight(canvas, fellLine, 1)));
         int panelH = Math.max(114, 70 + lineStep * 3 + 6);
         Hud.panel(canvas, px, py, panelW, panelH, 0.9f);
-        Hud.outlined(canvas, t(text, "results.score"), px + 96, py + 10, 1, 0xFF000000 | Hud.GOLD);
+        Hud.outlined(canvas, t(text, "results.score"), px + column, py + 10, 1, 0xFF000000 | Hud.GOLD);
         hud.score(canvas, shownScore, px + panelW - 56, py + 6, 2);
-        Hud.outlined(canvas, t(text, "results.best"), px + 96, py + 44, 1, 0xFF000000 | Hud.GOLD);
+        Hud.outlined(canvas, t(text, "results.best"), px + column, py + 44, 1, 0xFF000000 | Hud.GOLD);
         String best = run.practice ? "-" : Integer.toString(records.best(run.mode));
         Hud.outlined(canvas, best, px + panelW - 56 - Hud.width(canvas, best, 2) / 2, py + 40, 2, 0xFFFFFFFF);
-        Hud.outlined(canvas, ringsLine, px + 96, py + 68, 1, 0xFFFFFFFF);
-        Hud.outlined(canvas, fellLine, px + 96, py + 68 + lineStep, 1, 0xFFC0C8E0);
-        Hud.outlined(canvas, hitLine, px + 96, py + 68 + lineStep * 2, 1, 0xFFC0C8E0);
+        Hud.outlined(canvas, ringsLine, px + column, py + 68, 1, 0xFFFFFFFF);
+        Hud.outlined(canvas, fellLine, px + column, py + 68 + lineStep, 1, 0xFFC0C8E0);
+        Hud.outlined(canvas, hitLine, px + column, py + 68 + lineStep * 2, 1, 0xFFC0C8E0);
         // The medal, stamped once the tally is done.
         Hud.outlined(canvas, t(text, "results.medal"), px + 14, py + 10, 1, 0xFF000000 | Hud.GOLD);
         boolean stamped = shownScore >= run.score() && t >= tallyEnd() + 10;
-        int tier = stamped ? resultMedal : 0;
         float stamp = stamped ? Math.max(1f, 2.2f - (t - tallyEnd() - 10) * 0.12f) : 1f;
         hud.medal(canvas, tier, px + 44, py + 52, ticks, stamp);
-        String medalLabel = run.practice ? t(text, "hud.practice") : t(text, Hud.medalNameId(tier));
         Hud.outlined(canvas, medalLabel, Math.max(px + 4, px + 44 - Hud.width(canvas, medalLabel, 1) / 2),
                 py + 86, 1, 0xFF000000 | Hud.medalColor(tier, ticks));
         if (newBest && stamped && (ticks / 10) % 2 == 0) {
             Hud.centred(canvas, t(text, "results.new_best"), Math.min(188, py + panelH + 6), 2, Hud.GOLD);
         }
         if (t > 60) {
-            Hud.centred(canvas, t(text, "results.controls"), 208, 1, Hud.WHITE);
+            Hud.footer(canvas, t(text, "results.controls"));
         }
     }
 
@@ -848,9 +859,16 @@ public final class FlappyScene implements ModScene, DebuggableScene {
             hud.medal(canvas, tier, px + 24, row + 12, ticks, 0.5f);
             String modeLabel = t(text, m.labelId);
             String bestLine = t(text, "records.best_medal", Map.of("score", best, "medal", t(text, Hud.medalNameId(tier))));
+            int labelH = Hud.lineHeight(canvas, modeLabel, 1), bestH = Hud.lineHeight(canvas, bestLine, 1);
             Hud.outlined(canvas, modeLabel, px + 44, row, 1, 0xFF000000 | Hud.GOLD);
-            Hud.outlined(canvas, bestLine, px + 44, row + Math.max(12, Hud.lineHeight(canvas, modeLabel, 1)), 1, 0xFFFFFFFF);
-            row += Math.max(32, Hud.lineHeight(canvas, modeLabel, 1) + Hud.lineHeight(canvas, bestLine, 1) + 8);
+            if (Math.max(labelH, bestH) > 18) {
+                // The tallest scripts keep a mode on one row, so the notes below stay on the panel.
+                Hud.outlined(canvas, bestLine, px + panelW - 14 - Hud.width(canvas, bestLine, 1), row, 1, 0xFFFFFFFF);
+                row += Math.max(24, Math.max(labelH, bestH) + 2);
+            } else {
+                Hud.outlined(canvas, bestLine, px + 44, row + Math.max(12, labelH), 1, 0xFFFFFFFF);
+                row += Math.max(32, labelH + bestH + 8);
+            }
         }
         Zone furthest = tourDefinition.zones().get(records.furthestZone());
         String furthestLine = t(text, "records.furthest", Map.of("zone", furthest.name() + (furthest.act() == 1 ? " 2" : "")));
@@ -858,11 +876,16 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                 "flights", records.flights(), "gates", records.gates(), "rings", records.rings()));
         String medalsNote = t(text, "records.medals_note");
         Hud.outlined(canvas, furthestLine, px + 14, row + 2, 1, 0xFFFFFFFF);
-        row += Math.max(14, Hud.lineHeight(canvas, furthestLine, 1) + 2);
+        int furthestH = Hud.lineHeight(canvas, furthestLine, 1), totalsH = Hud.lineHeight(canvas, totalsLine, 1);
+        row += Math.max(14, furthestH + 2 - 2 * Hud.lineEdge(furthestH));
         Hud.outlined(canvas, totalsLine, px + 14, row, 1, 0xFFFFFFFF);
-        row += Math.max(16, Hud.lineHeight(canvas, totalsLine, 1) + 4);
-        Hud.outlined(canvas, medalsNote, px + 14, row, 1, 0xFFA8B0C8);
-        Hud.centred(canvas, t(text, "records.back"), 208, 1, Hud.WHITE);
+        row += Math.max(16, totalsH + 4 - 2 * Hud.lineEdge(totalsH));
+        for (String line : TextLayout.wrap(medalsNote, panelW - 28, words -> Hud.width(canvas, words, 1))) {
+            Hud.outlined(canvas, line, px + 14, row, 1, 0xFFA8B0C8);
+            int lineH = Hud.lineHeight(canvas, line, 1);
+            row += lineH - 2 * Hud.lineEdge(lineH);
+        }
+        Hud.footer(canvas, t(text, "records.back"));
     }
 
     // =====================================================================================

@@ -18,7 +18,7 @@
   "title.compendium": "КОМПЕНДИУМ",
   "title.records": "РЕКОРДЫ",
   "title.settings": "НАСТРОЙКИ",
-  "title.play_s3k": "ИГРАТЬ В SONIC 3 & KNUCKLES",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
   "title.master_title": "ГЛАВНЫЙ ЭКРАН",
   "title.footer": "ФАНАТСКИЙ МОД - ИСПОЛЬЗУЕТ ВАШ ROM SONIC 3 & KNUCKLES - V0.1",
   "title.zone.aiz": "ЗОНА ANGEL ISLAND",
@@ -44,7 +44,7 @@
   "compendium.tab.sonic": "СОНИК",
   "compendium.tab.tails": "ТЕЙЛЗ",
   "compendium.tab.knuckles": "НАКЛЗ",
-  "compendium.tab.colorless": "БЕСЦВЕТН.",
+  "compendium.tab.colorless": "ОБЩИЕ",
   "compendium.tab.relics": "РЕЛИКВИИ",
   "compendium.tab.monitors": "МОНИТОРЫ",
   "compendium.upgrades": "УЛУЧШЕНИЯ: {state, select, on {ВКЛ} other {ВЫКЛ}}",
@@ -109,7 +109,7 @@
   "treasure.size.Large": "БОЛЬШАЯ КАПСУЛА ЭГГМАНА",
   "treasure.press_button": "НАЖМИТЕ КНОПКУ!",
   "shop.keeper": "ЭГГ РОБО",
-  "shop.off_duty": "(НЕ НА СЛУЖБЕ)",
+  "shop.off_duty": "(ВЫХОДНОЙ)",
   "shop.cards": "КАРТЫ",
   "shop.items": "ТОВАРЫ",
   "shop.sale": "СКИДКА",
@@ -117,7 +117,7 @@
   "shop.remove_card": "УДАЛИТЬ КАРТУ: {price}",
   "shop.greeting.0": "Псс! Сюда! Только Роботнику ни слова, понял?!",
   "shop.greeting.1": "Кольца за снарягу, снаряга за кольца. Всё честно!",
-  "shop.greeting.2": "Роботник сверхурочные не платит. Заплатишь ты!",
+  "shop.greeting.2": "Роботник премий не даёт. А ты — дашь!",
   "shop.thanks.0": "Приятно иметь дело!",
   "shop.thanks.1": "Только Роботнику ни слова, понял?!",
   "shop.thanks.2": "Дзынь! Кольца, кольца, кольца!",
@@ -137,7 +137,7 @@
   "combat.banner.enemy_turn": "ХОД ВРАГА",
   "combat.banner.victory": "ПОБЕДА",
   "combat.banner.defeated": "ПОРАЖЕНИЕ",
-  "combat.end_turn": "КОНЕЦ ХОДА",
+  "combat.end_turn": "ГОТОВО",
   "combat.choose_target_hint": "ВЫБЕРИТЕ ЦЕЛЬ  (B — ОТМЕНА)",
   "combat.potion.use": "ПРИМЕНИТЬ",
   "combat.potion.discard": "ВЫБРОСИТЬ",
@@ -1435,8 +1435,8 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1617,8 +1617,8 @@
   },
   "@compendium.tab.colorless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74de36a143be6cc77531d480354b6648990341d20781d194df37c2eb8f9825b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2072,8 +2072,8 @@
   },
   "@shop.off_duty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e107123bece48770490f8e71ef274b65ced67ab9e765ca3afcf5b425510181dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2128,8 +2128,8 @@
   },
   "@shop.greeting.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9934483140089fbb3edc4c83b59f8cb515fc8d42cdb26c1f9e136c608781105f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2268,8 +2268,8 @@
   },
   "@combat.end_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f6d33bc92165f530605689ca6327cc4eb6326ef4cf76c43b34a800fdee52058",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

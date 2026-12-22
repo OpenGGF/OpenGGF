@@ -42,7 +42,7 @@
   "title.hint.help": "Tasti, pennate, bongo, Star Power e indicatore Rock",
   "title.hint.settings": "Rimappa comandi, calibra il ritmo, riduci i lampi",
   "title.hint.stock_sonic": "Esci da Sitar Hero e torna al titolo del gioco",
-  "title.keys": "FRECCE / MOUSE: SCEGLI   INVIO / A: CONFERMA   ESC / B: ESCI",
+  "title.keys": "FRECCE: SCEGLI   INVIO / A: OK   ESC / B: ESCI",
   "title.keys_native": "INVIO  A: CONFERMA      ESC  B: ESCI",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodia",
@@ -129,7 +129,7 @@
   "hud.keys_practice": "PRATICA / RECORD DISATTIVATI / ESC: PAUSA",
   "hud.keys_two_drums": "G1: ASDF + SPACE / G2: JKL; + P / ESC: PAUSA",
   "hud.keys_two_frets": "G1: ASDFG / G2: JKL;' / ESC: PAUSA",
-  "hud.keys_solo": "ESC / START: PAUSA / STAR POWER RADDOPPIA I PUNTI",
+  "hud.keys_solo": "ESC / START: PAUSA / STAR POWER: PUNTI X2",
   "hud.go": "VIA!",
   "highway.hit": "PRESO!",
   "highway.miss": "MANCATO",
@@ -1083,8 +1083,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1692,8 +1692,8 @@
   },
   "@hud.keys_solo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a5896b3086682c7dc7e0b53945cfad65916be594662f1a2ed9704acbf9a3f74",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

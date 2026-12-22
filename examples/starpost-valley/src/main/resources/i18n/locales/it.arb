@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {CONFERMA: PROSSIMA LETTERA (1 RIMASTA)} other {CONFERMA: PROSSIMA LETTERA (# RIMASTE)}}",
+  "mail.next_letter": "{count, plural, one {CONFERMA: PROSSIMA (RESTA 1)} other {CONFERMA: PROSSIMA (RESTANO #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "SFASCIACARROZZE",
+  "capsule.chamber.scrapyard.name": "ROTTAMAIO",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

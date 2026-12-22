@@ -42,7 +42,7 @@
   "title.hint.help": "Progi, kostkowanie, bongosy, Star Power i wskaźnik Rock",
   "title.hint.settings": "Zmiana klawiszy, kalibracja rytmu, ograniczenie błysków",
   "title.hint.stock_sonic": "Opuść Sitar Hero i wróć do ekranu tytułowego gry",
-  "title.keys": "STRZAŁKI / MYSZ: WYBIERZ   ENTER / A: ZATWIERDŹ   ESC / B: WYJDŹ",
+  "title.keys": "STRZAŁKI: WYBÓR   ENTER / A: OK   ESC / B: WYJDŹ",
   "title.keys_native": "ENTER  A: WYBIERZ      ESC  B: WYJDŹ",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodia",
@@ -1083,8 +1083,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

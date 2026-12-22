@@ -1315,11 +1315,13 @@ public final class SpaceMode implements Mode {
         String lblHull = g.t("hud.vital.hull");
         String lblPulse = g.t("hud.vital.pulse");
         int bx = Math.min(82, 12 + Math.max(f.width(lblShld), Math.max(f.width(lblHull), f.width(lblPulse))));
-        f.draw(c, lblShld, 8, top + 6, 0xFF80E8FF);
+        // The tallest scripts reach below a third row of this strip, so all their rows sit a little higher.
+        int lift = f.lineHeight(lblPulse) > 20 ? 2 : 0;
+        f.drawLevel(c, lblShld, 8, top + 6 - lift, 0xFF80E8FF);
         Ui.bar(c, bx, top + 7, Math.max(36, 136 - bx), 5, p.shipShield / p.maxShipShield(), 0xFF40E8FF, false);
-        f.draw(c, lblHull, 8, top + 16, 0xFFFF9070);
+        f.drawLevel(c, lblHull, 8, top + 16 - lift, 0xFFFF9070);
         Ui.bar(c, bx, top + 17, Math.max(36, 136 - bx), 5, p.hull / p.maxHull(), 0xFFFF6040, p.hull < p.maxHull() * 0.25f && (g.ticks / 8) % 2 == 0);
-        f.draw(c, lblPulse, 8, top + 26, 0xFFC0A0FF);
+        f.drawLevel(c, lblPulse, 8, top + 26 - lift, 0xFFC0A0FF);
         Ui.bar(c, bx, top + 27, Math.max(36, 136 - bx), 5, p.pulse / 100f, pulsing ? 0xFFFFFFFF : 0xFFA080FF, false);
         // Eggman on the comm screen.
         int sx = w / 2 - 22;
@@ -1341,14 +1343,18 @@ public final class SpaceMode implements Mode {
         drawRadar(g, c, 142, top + 4);
         // Speed, rings and the star system.
         String spd = pulsing ? g.t("space.speed_pulse") : g.t("space.speed_units", Map.of("speed", (int) (speed * 12)));
-        f.draw(c, spd, w / 2 + 30, top + 6, pulsing ? 0xFFFFFFFF : 0xFF90F0A0);
+        String shards = g.t("space.shards_short", Map.of("shards", Ui.num(p.shards)));
+        String name = system.displayName(g.messages());
+        String star = system.className(g.messages());
+        String core = g.t("space.core_distance", Map.of("distance", Ui.num((long) system.distanceToCore())));
+        f.drawLevel(c, spd, w / 2 + 30, top + 6 - lift, pulsing ? 0xFFFFFFFF : 0xFF90F0A0);
         f.draw(c, Ui.num(p.rings), w / 2 + 30, top + 16, Ui.GOLD);
-        f.draw(c, g.t("space.shards_short", Map.of("shards", Ui.num(p.shards))), w / 2 + 30, top + 26, 0xFF80FFE0);
-        f.right(c, system.displayName(g.messages()), w - 8, top + 6, 0xFFFFFFFF);
-        f.right(c, system.className(g.messages()), w - 8, top + 16, system.colour());
-        f.right(c, g.t("space.core_distance", Map.of("distance", Ui.num((long) system.distanceToCore()))), w - 8, top + 26, 0xFFC0C8E0);
+        f.drawLevel(c, shards, w / 2 + 30, top + 26 - lift, 0xFF80FFE0);
+        f.rightLevel(c, name, w - 8, top + 6 - lift, 0xFFFFFFFF);
+        f.rightLevel(c, star, w - 8, top + 16 - lift, system.colour());
+        f.rightLevel(c, core, w - 8, top + 26 - lift, 0xFFC0C8E0);
         if (g.player.tutorial <= 6 && arrivalTicks <= 0 && g.ticks % 600 < 300) {
-            List<String> clines = Ui.wrap(f, g.t("space.controls"), w - 12, g.langTag());
+            List<String> clines = Ui.hintRows(f, g.t("space.controls"), w - 12);
             int clh = f.lineHeight(clines);
             int baseY = top - 4 - clines.size() * clh;
             for (int i = 0; i < clines.size(); i++) {

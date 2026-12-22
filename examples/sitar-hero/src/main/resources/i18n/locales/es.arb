@@ -42,7 +42,7 @@
   "title.hint.help": "Trastes, rasgueo, bongós, Star Power y medidor de rock",
   "title.hint.settings": "Reasignar controles, calibrar sincronía y reducir destellos",
   "title.hint.stock_sonic": "Salir de Sitar Hero hacia la pantalla de título del juego",
-  "title.keys": "FLECHAS / RATÓN: ELEGIR   ENTER / A: ACEPTAR   ESC / B: SALIR",
+  "title.keys": "FLECHAS: ELEGIR   ENTER / A: OK   ESC / B: SALIR",
   "title.keys_native": "ENTER  A: ELEGIR      ESC  B: SALIR",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodía",
@@ -1083,8 +1083,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

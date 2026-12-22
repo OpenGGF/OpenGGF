@@ -629,11 +629,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "CALR",
+  "hazard.short.hot": "CALOR",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -645,11 +645,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "TOXN",
+  "hazard.short.toxic": "TÓXICO",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,19 +2901,19 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "CASC",
+  "hud.vital.hull": "CASCO",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "ESCD",
+  "hud.vital.shld": "ESCUDO",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "COMB",
+  "hud.vital.fuel": "COMB.",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4181,11 +4181,11 @@
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Requiere mejora de motor",
+  "galaxy.needs_drive_short": "Mejora el motor",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,27 +4605,27 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Llenar combustible",
+  "station.service.fill_launch": "Llenar depósito",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.shield_life": "Escudo y soporte",
+  "station.service.shield_life": "Escudo y vida",
   "@station.service.shield_life": {
     "x-openggf": {
       "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.sell_valuables": "Vender objetos valiosos",
+  "station.service.sell_valuables": "Vender lo valioso",
   "@station.service.sell_valuables": {
     "x-openggf": {
       "sourceHash": "65c9c61469b72fae8e10bf7b8b71a79931d7371aee6c5a002954b0038568f4bb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -40,11 +40,11 @@
   "craft.station": "Stanowisko: {station}",
   "craft.cost": "{item}  {have} / {need}",
   "craft.action": "Enter / A: Wytwórz {count}",
-  "craft.missing": "Brak surowców lub stanowiska",
+  "craft.missing": "Brak surowców/stanowiska",
   "craft.hint": "Strzałki / Rolka: Przepisy   + = Gotowe",
   "inventory.title": "Plecak odkrywcy",
   "inventory.slot": "Slot {slot}  Q / R / Pad C: Slot",
-  "inventory.use_food": "H: Użyj jedzenia lub kamienia serca",
+  "inventory.use_food": "H: Jedzenie lub kamień serca",
   "inventory.assign": "Enter / A: Przypisz do paska",
   "journal.title": "Dziennik Starfall",
   "journal.victory": "Angel Island znów lśni",
@@ -434,8 +434,8 @@
   },
   "@craft.missing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de9975a0fb85d9ad1d93906e6de2ff4877f10e042fca1ca3064918bce128586f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -462,8 +462,8 @@
   },
   "@inventory.use_food": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae9b313f56d2fa94376c4f9899368642053958ad5af47b24b6916dcc97ce2c81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

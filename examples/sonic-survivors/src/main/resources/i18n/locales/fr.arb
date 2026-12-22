@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.description": "Un roguelike de survie basé sur le rebond pour Sonic 2. Survivez à des hordes croissantes de badniks avec points de vie dans des arènes closes tirées de chaque acte, enchaînez les rebonds pour les combos et la Fièvre, montez de niveau avec des armes et bonus, faites évoluer vos armes au maximum via les coffres, affrontez événements de zone, gardiens et boss jusqu'au Death Egg. Déposez vos anneaux en banque pour des bonus permanents, débloquez des jalons, activez les Règles d'Eggman pour plus de gains et jouez en 5 minutes, 10 minutes ou illimité.",
-  "title.start_zone": "Départ : {zone}",
+  "title.start_zone": "Départ : {zone}",
   "title.bank_emeralds": "Banque {bank}   Émeraudes {emeralds}/7",
   "title.bank_emeralds_levels": "Banque {bank}   Émeraudes {emeralds}/7   +{levels} niveaux",
   "hud.lv": "Niv.{level}",
@@ -126,8 +126,8 @@
   "shop.8.effect": "Prix bonus",
   "shop.9.name": "Longueur d'avance",
   "shop.9.effect": "Niveau offert",
-  "emerald.all_seven": "Les sept : +25 % de dégâts",
-  "emerald.line": "Émeraude {name} : {effect}",
+  "emerald.all_seven": "Les sept : +25 % de dégâts",
+  "emerald.line": "Émeraude {name} : {effect}",
   "emerald.0.name": "verte",
   "emerald.0.effect": "Un niveau offert au départ",
   "emerald.1.name": "jaune",
@@ -184,8 +184,8 @@
   "results.level": "Niveau",
   "results.zones_cleared": "Zones terminées",
   "results.time": "Temps",
-  "clear.emerald_reward": "Émeraude : {effect}",
-  "clear.unlocked": "Débloqué : {items}",
+  "clear.emerald_reward": "Émeraude : {effect}",
+  "clear.unlocked": "Débloqué : {items}",
   "clear.next_zone": "Zone suivante",
   "clear.retire": "Se retirer et déposer les anneaux",
   "act.flavour.0": "Normal",
@@ -297,8 +297,8 @@
   },
   "@title.start_zone": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b4c88c7727cf38a23b21f47eacf0f9dff896102868b6d95b6433a0c2b2ef695",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1137,15 +1137,15 @@
   },
   "@emerald.all_seven": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e5cadcc62bc84b91459c0fb3b2221f5f455c2ee9951f059b9ec1f0511080fd02",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@emerald.line": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e32041c89fc5650f099f857ac88424436cf2c943e1e979da1e93b1084a7524d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1543,15 +1543,15 @@
   },
   "@clear.emerald_reward": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d74beb4954a0d5e0b3f3abb5445653ef1bdc8971eb480c6bc81eac52c869259",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@clear.unlocked": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5a73f4b3ceb2f86a3c07af280931ab189a94a63b385ed03f3ea6a46226da1d1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

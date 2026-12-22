@@ -453,7 +453,7 @@
       "reviewed": false
     }
   },
-  "inspection.cleared": "{field} : réussi",
+  "inspection.cleared": "{field} : réussi",
   "@inspection.cleared": {
     "x-openggf": {
       "sourceHash": "5d9118c1ff857c6858837c807f14f8e7ac875811b903c2ae76629f2460fc4991",

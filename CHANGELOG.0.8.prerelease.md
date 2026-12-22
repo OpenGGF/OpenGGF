@@ -1705,20 +1705,23 @@ under the matching area heading; see the
   When the startup notice spans several pages, you can now leave the
   first page open for the full five seconds without the game crashing as the
   next-page prompt appears.
-  A second pass then corrected about 7,700 translations in OpenGGF and its mods.
-  Every Urdu, European Portuguese and Arabic message was read again, and
-  recurring mistakes were fixed across the other languages, such as wrong game
-  terms and counts that said "1" for 0, 21 or 31. 49 more sensitive messages went to
-  the same three models. The mod details page now says in your language why a
-  mod is not running. Buttons in the Mod Manager and the hub's top tabs make room
-  for longer words instead of cutting them. The legal notice no longer leaves a
-  single word on its second page. In Settings, shorter labels fit up to
-  eight rows on screen where long ones left five, and four instead of two in
-  Arabic, Urdu and Bengali. The hub's help lines no longer run into its buttons in
-  Arabic, Urdu, Hindi, Bengali and Thai: they take turns on one line. Replacing an existing Stageplay scene with Save As
-  asks for confirmation again instead of failing. The translation checks now
-  catch counts that hide their number, wrong message arguments and mods without
-  any language files.
+  A second pass then corrected about 7,800 translations in OpenGGF and its mods, plus the
+  spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
+  Arabic message was read again, and recurring mistakes were fixed across the other
+  languages, such as wrong game terms and counts that said "1" for 0, 21 or 31. 49 more
+  sensitive messages went to the same three models. The mod details page now says in your
+  language why a mod is not running. Buttons in the Mod Manager and the hub's top tabs
+  make room for longer words instead of cutting them. The legal notice no longer leaves a
+  single word on its second page. In Settings, shorter labels fit up to eight rows on
+  screen where long ones left five, and four instead of two in Arabic, Urdu and Bengali.
+  The hub's help lines no longer run into its buttons in Arabic, Urdu, Hindi, Bengali and
+  Thai: they take turns on one line. In Sitar Hero, Flappy Tails, Robotnik Tower Defence,
+  Eggman's Sky, Starpost Valley and Slay the Robotnik, panels, buttons and lists make room
+  for longer words and taller scripts where text overlapped or was cut off. Super Sonic
+  Bros. and Starfall Frontier have shorter wording where a line did not fit. Replacing an
+  existing Stageplay scene with Save As asks for confirmation again instead of failing.
+  The translation checks now catch counts that hide their number, wrong message arguments
+  and mods without any language files.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,

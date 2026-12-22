@@ -29,8 +29,8 @@
   "defense.3.name": "TURBO KOLCE",
   "defense.4.name": "ORBINAUT",
   "defense.5.name": "EGG ROBO",
-  "defense.0.short": "DZIAŁKO",
-  "defense.1.short": "MOŹDZ.",
+  "defense.0.short": "SNALE",
+  "defense.1.short": "MOŹDZ",
   "defense.2.short": "P-LOT",
   "defense.3.short": "KOLCE",
   "defense.4.short": "ORBITY",
@@ -78,7 +78,7 @@
   "tip.sell": "SPRZEDAJ: ZWROT 75% CAŁEJ INWESTYCJI. ${refund}",
   "tip.repair": "NAPRAWA MIĘDZY FALAMI: $25 PRZYWRACA 40 PŻ BRAMY.",
   "tip.bomb": "BOMBA: OBRAŻENIA + ODRZUT. 20 SEKUND ODNOWIENIA.",
-  "action.send_wave": "WYŚLIJ FALĘ",
+  "action.send_wave": "PUŚĆ FALĘ",
   "action.left": "ZOSTAŁO {count}",
   "action.help": "[H] POMOC",
   "action.max_lv3": "MAKS POZ3",
@@ -308,15 +308,15 @@
   },
   "@defense.0.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b128ae99ba6fb4466708929bf1fa056bf1cd1bfa221ead00747d582da53f50ae",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@defense.1.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7496f9eadfde7db2a81d8c011192b52a14439f365ff983b2807dfd3da57eb890",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -651,8 +651,8 @@
   },
   "@action.send_wave": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "df6fc7b4fddfa844fd9ee422d7d205a96dd9f0533332e7c266d7d877c5166535",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
