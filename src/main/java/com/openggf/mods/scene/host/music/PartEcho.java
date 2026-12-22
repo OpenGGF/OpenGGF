@@ -24,7 +24,9 @@ final class PartEcho {
     private volatile int requestedDelay;
     private volatile double requestedFeedback, requestedSend;
     private int write, delay;
-    private double send, feedback, ring;
+    /** Consecutive frames whose writes into both lines were inaudible. */
+    private int quietFrames;
+    private double send, feedback;
     private double lowLeft, lowRight, bassLeft, bassRight;
     /** The last processed frame's wet output, read by the caller after {@link #process}. */
     double wetLeft, wetRight;
@@ -56,11 +58,12 @@ final class PartEcho {
     void process(double inLeft, double inRight) {
         int wanted = requestedDelay;
         if (wanted != delay) {
-            // Moving the read tap under ringing repeats would click; adopt it once they have faded.
-            if (delay == 0 || ring < QUIET && send == 0) {
+            // Moving the read tap under ringing repeats would click or drop an unread repeat.
+            // The lines are silent only once a whole delay's worth of writes has been inaudible.
+            if (delay == 0 || send == 0 && quietFrames >= delay) {
                 java.util.Arrays.fill(left, 0); java.util.Arrays.fill(right, 0);
                 lowLeft = lowRight = bassLeft = bassRight = 0;
-                delay = wanted; write = 0;
+                delay = wanted; write = 0; quietFrames = 0;
             }
         }
         if (delay == 0) { wetLeft = wetRight = 0; return; }
@@ -80,7 +83,8 @@ final class PartEcho {
         // Each repeat keeps a little of the other side, so no repeat sits hard in one ear.
         wetLeft = outLeft + outRight * .3;
         wetRight = outRight + outLeft * .3;
-        ring = Math.max(Math.max(Math.abs(intoLeft), Math.abs(intoRight)), ring * .9995);
+        quietFrames = Math.abs(intoLeft) < QUIET && Math.abs(intoRight) < QUIET
+                ? Math.min(quietFrames + 1, left.length) : 0;
     }
 
     private double band(double value, boolean leftLine) {
