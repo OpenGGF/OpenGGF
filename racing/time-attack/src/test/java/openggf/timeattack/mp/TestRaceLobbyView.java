@@ -1,14 +1,21 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.net.client.ClientRaceSession;
 import com.openggf.net.client.RaceClient;
 import com.openggf.net.protocol.ControlMessage;
+import openggf.timeattack.CompetitionHudState;
+import openggf.timeattack.ui.CatalogMessages;
+import openggf.timeattack.ui.CompetitionSamples;
 import openggf.timeattack.ui.FakeViewInput;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.RecordingSceneCanvas;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +48,10 @@ class TestRaceLobbyView {
     }
 
     private RaceLobbyView view(ClientRaceSession session, boolean host, String shareCode) {
+        return view(session, host, shareCode, null);
+    }
+
+    private RaceLobbyView view(ClientRaceSession session, boolean host, String shareCode, ModMessages messages) {
         RaceTransport transport = new RaceTransport() {
             @Override public List<RaceClient.InboundEvent> drainInbound() { return List.of(); }
             @Override public void sendControl(ControlMessage message) { sent.add(message); }
@@ -50,7 +61,7 @@ class TestRaceLobbyView {
             @Override public void close() { }
         };
         return new RaceLobbyView(new MultiplayerRaceCoordinator(transport, session), host, ROUND, shareCode,
-                leaves::incrementAndGet, cues::add);
+                leaves::incrementAndGet, cues::add, null, messages);
     }
 
     private RaceLobbyView viewWithProfile(ClientRaceSession session, openggf.timeattack.TimeAttackSettings settings) {
@@ -412,6 +423,45 @@ class TestRaceLobbyView {
         assertTrue(page.contains("| 1 "), page);
         assertTrue(page.contains("2 CHEMICAL PLANT 1 3"), page);
         assertTrue(page.contains("| 3 "), "all three options, not just two: " + page);
+    }
+
+    /**
+     * A full page of players leaves the card under it the least room, and less still in a script with
+     * tall lines. It lists every track of a vote, whose number keys work whether shown or not, all
+     * three of the podium and the newest message on both its lines.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"en", "de", "ar", "ur", "hi", "bn", "th"})
+    void theCardUnderACrowdedRosterShowsAllItsRows(String language) throws IOException {
+        ModMessages messages = CatalogMessages.in(language);
+        try {
+            ClientRaceSession session = joinedSession();
+            List<ControlMessage.PlayerInfo> players = new ArrayList<>();
+            for (int i = 0; i < 9; i++) players.add(new ControlMessage.PlayerInfo(i, "abcde" + i, "Racer " + i, "sonic"));
+            session.onControl(new ControlMessage.RoomState(players));
+            String newest = "سأكون جاهزا بعد لحظة، ما زلت أختار الشخصية المناسبة لهذه الحلبة";
+            session.onControl(new ControlMessage.ChatBroadcast(1, "Racer 1", newest));
+            RaceLobbyView lobby = view(session, true, null, messages);
+            for (int width : new int[] {320, 400}) {
+                RaceLobbyScreen.Chat shown = (RaceLobbyScreen.Chat) lowerCard(lobby, width).getLast();
+                assertEquals(newest, shown.text());
+                assertTrue(shown.split() > 0, "the message takes two lines at " + width);
+            }
+            lobby.setCompetitionSource(() -> CompetitionSamples.results(CompetitionSamples.placements(
+                    CompetitionHudState.VerifyState.UNVERIFIED).stream().filter(row -> row.rank() < 2).toList(), true));
+            for (int width : new int[] {320, 400}) assertEquals(3, lowerCard(lobby, width).size(), "podium at " + width);
+            session.onControl(new ControlMessage.TrackVoteOffer(List.of("s2:0:0", "s2:1:0", "s2:2:0"), 60_000));
+            for (int width : new int[] {320, 400}) assertEquals(3, lowerCard(lobby, width).size(), "vote at " + width);
+        } finally {
+            CatalogMessages.restore();
+        }
+    }
+
+    /** The rows of the card under the players, which page when there are more of them than fit. */
+    private static List<RaceLobbyScreen.Row> lowerCard(RaceLobbyView lobby, int width) {
+        List<RaceLobbyScreen.Card> cards = lobby.screen(width, 224).cards();
+        assertTrue(cards.getFirst().titleRight().startsWith("< 1/"), "the first page of several is full");
+        return cards.get(1).rows();
     }
 
     @Test

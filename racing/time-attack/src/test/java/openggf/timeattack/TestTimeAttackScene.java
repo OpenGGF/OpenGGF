@@ -344,7 +344,7 @@ class TestTimeAttackScene {
     @ParameterizedTest
     @MethodSource("openggf.timeattack.TestTranslatedPages#languages")
     void everyModeKeepsItsTextApartInEveryLanguage(String language) throws Exception {
-        messages = TestTranslatedPages.messages(language);
+        messages = openggf.timeattack.ui.CatalogMessages.in(language);
         try {
             openFresh(List.of("s2"));
             assertTextApart(language, "name prompt");
@@ -358,7 +358,7 @@ class TestTimeAttackScene {
                 }
             }
         } finally {
-            com.openggf.i18n.UiMessages.selectLanguage("en");
+            openggf.timeattack.ui.CatalogMessages.restore();
         }
     }
 

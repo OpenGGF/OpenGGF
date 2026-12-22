@@ -18,8 +18,9 @@ import java.util.Set;
 /**
  * Draws text with the game's own fonts and remembers what put ink on each pixel, so a test can tell
  * when a translation leaves the screen, runs into other text or slips under a panel. Every
- * {@link #text} call is one text; the bitmap fonts draw rows of pixels, so all their letters count
- * as one more.
+ * {@link #text} call is one text. The bitmap fonts draw rows of pixels, letter by letter, so there
+ * a new text starts where the letters go back to the left, up or down a line, across a gap or to
+ * another colour.
  */
 public final class InkCanvas implements SceneCanvas {
     private static final int HEIGHT = 224;
@@ -27,6 +28,11 @@ public final class InkCanvas implements SceneCanvas {
     private static final int TOUCH = 5;
     /** The widest row of pixels in a bitmap letter; a wider one is the edge of a box. */
     private static final int LETTER = 10;
+    /** Rows the letters of one bitmap line keep to, and the widest gap between two of its words. */
+    private static final int LINE = 13;
+    private static final int WORDS = 24;
+    /** Letters darker than this, of all three colours together, are a shadow or stand on a light key. */
+    private static final int DARK = 250;
 
     private static final class Text {
         final String text;
@@ -40,7 +46,14 @@ public final class InkCanvas implements SceneCanvas {
     private final int width;
     private final Text[] owner;
     private final List<Text> texts = new ArrayList<>();
+    /** The bitmap line being drawn: its rows so far, the left edge of its last letter, its last row of pixels and its colour. */
     private Text letters;
+    private int top;
+    private int bottom;
+    private int letterX;
+    private int lastX;
+    private int lastY;
+    private int colour;
     private final Set<Integer> boxes = new HashSet<>();
     /** Left, top, right and bottom of where drawing shows; the whole screen without a clip. */
     private int[] clip;
@@ -60,15 +73,14 @@ public final class InkCanvas implements SceneCanvas {
         Arrays.fill(owner, null);
         texts.clear();
         boxes.clear();
-        letters = new Text("letters in a bitmap font");
-        texts.add(letters);
+        letters = null;
     }
 
     @Override
     public void fill(int x, int y, int w, int h, int argb) {
         if (argb >>> 24 < 0xA0) return;
         if (h == 1) {
-            if (w <= LETTER) ink(letters, x, y, w);
+            if (w <= LETTER) letter(x, y, w, argb);
             return;
         }
         if (x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT) boxes.add(argb);
@@ -95,6 +107,27 @@ public final class InkCanvas implements SceneCanvas {
         }, text, x, y, 0xFFFFFFFF);
     }
 
+    private void letter(int x, int y, int w, int argb) {
+        if ((argb >> 16 & 0xFF) + (argb >> 8 & 0xFF) + (argb & 0xFF) < DARK) return;
+        boolean nextLetter = letters == null || y < lastY || y == lastY && x < lastX;
+        if (letters == null || argb != colour || Math.max(bottom, y) - Math.min(top, y) >= LINE
+                || x < letterX - LETTER || nextLetter && x < letterX || x > lastX + WORDS) {
+            letters = new Text("bitmap text from " + x + "," + y);
+            texts.add(letters);
+            top = y;
+            bottom = y;
+            letterX = x;
+            colour = argb;
+        } else if (nextLetter) {
+            letterX = x;
+        }
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+        lastX = x;
+        lastY = y;
+        ink(letters, x, y, w);
+    }
+
     private void ink(Text text, int x, int y, int w) {
         for (int px = x; px < x + w; px++) {
             if (px < clip[0] || px >= clip[2] || y < clip[1] || y >= clip[3]) {
@@ -112,7 +145,7 @@ public final class InkCanvas implements SceneCanvas {
         List<String> faults = new ArrayList<>();
         for (Text text : texts) {
             if (text.outside > 0) faults.add("\"" + text.text + "\" is cut off at the edge");
-            if (text != letters && text.covered > TOUCH) faults.add("\"" + text.text + "\" is partly covered");
+            if (text.covered > TOUCH) faults.add("\"" + text.text + "\" is partly covered");
             text.shared.forEach((under, pixels) -> {
                 if (pixels > TOUCH) faults.add("\"" + text.text + "\" runs into \"" + under.text + "\"");
             });

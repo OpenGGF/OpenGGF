@@ -83,8 +83,8 @@ public final class RaceLobbyView {
     private LongSupplier officialClock;
     /** When this client first saw a player ready between rounds, for the auto-start estimate. */
     private long officialReadySince = -1;
-    /** Players on one page of the roster card, from the last drawn screen height. */
-    private int playersPerPage = RaceLobbyScreen.playersPerPage(224, true);
+    /** Players on one page of the roster card, as last drawn; drawing also keeps the page within the roster. */
+    private int playersPerPage = 1;
 
     /**
      * @param shareCode legacy invite argument; sharing uses {@link #setInviteAction(Runnable)}
@@ -557,8 +557,8 @@ public final class RaceLobbyView {
                     race.isReady(player.slot()), player.slot() == race.localSlot(),
                     badge, character, isHostBadge));
         }
-        boolean secondaryCard = true;
-        playersPerPage = RaceLobbyScreen.playersPerPage(height, secondaryCard, messages);
+        RaceLobbyScreen.Secondary secondary = secondary();
+        playersPerPage = RaceLobbyScreen.playersPerPage(width, height, secondary, messages);
         playerPage = Math.min(playerPage, Math.max(0, (players.size() - 1) / playersPerPage));
 
         List<RaceLobbyScreen.Note> status = new ArrayList<>();
@@ -627,7 +627,7 @@ public final class RaceLobbyView {
         RaceLobbyScreen.Model model = new RaceLobbyScreen.Model(
                 room == null ? t("lobby.connecting", "Connecting...") : room.name(), nextTrack(room), phaseLabel(),
                 phaseColour(), room != null && room.verified(), rows, room == null ? 0 : room.maxPlayers(),
-                playerPage, focus == Focus.PLAYERS, secondary(),
+                playerPage, focus == Focus.PLAYERS, secondary,
                 t("lobby.card.ready_rule", Map.of("rule", ruleCaps), "READY " + ruleCaps),
                 readyCount + "/" + players.size(), status, actions, hints, timesLabel(room, round),
                 massStarting(round) && round.massStartPhase() == CompetitionHudState.MassStartPhase.LOADING

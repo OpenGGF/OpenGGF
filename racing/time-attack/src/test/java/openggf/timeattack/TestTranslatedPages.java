@@ -2,9 +2,9 @@ package openggf.timeattack;
 
 import com.openggf.i18n.UiLanguage;
 import com.openggf.i18n.UiMessages;
-import com.openggf.io.ModInputLimits;
-import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.ModMessages;
+import com.openggf.mods.ui.CompactFont;
+import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.run.TrackKind;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneKeys;
@@ -28,22 +28,20 @@ import openggf.timeattack.mp.RaceTransport;
 import openggf.timeattack.mp.RoomAccessView;
 import openggf.timeattack.mp.RoomDirectory;
 import openggf.timeattack.mp.ServerBrowserView;
+import openggf.timeattack.ui.CatalogMessages;
 import openggf.timeattack.ui.CompetitionSamples;
 import openggf.timeattack.ui.FakeViewInput;
 import openggf.timeattack.ui.InkCanvas;
 import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.ViewInput;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -57,9 +55,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Arabic or Thai, fails here.
  */
 class TestTranslatedPages {
-    private static final Path CATALOG = Path.of("racing/time-attack/src/main/resources/i18n");
-    private static Map<String, String> documents;
-
     private final FakeViewInput input = new FakeViewInput();
     private final List<String> faults = new ArrayList<>();
 
@@ -67,24 +62,9 @@ class TestTranslatedPages {
         return UiMessages.languages().stream().map(UiLanguage::tag);
     }
 
-    /** Time Attack's messages in {@code language}, which becomes the interface language: restore English after. */
-    static ModMessages messages(String language) throws IOException {
-        if (documents == null) {
-            Map<String, String> read = new TreeMap<>();
-            try (Stream<Path> files = Files.walk(CATALOG)) {
-                for (Path file : files.filter(path -> path.toString().endsWith(".arb")).toList()) {
-                    read.put(CATALOG.relativize(file).toString().replace('\\', '/'), Files.readString(file));
-                }
-            }
-            documents = read;
-        }
-        UiMessages.selectLanguage(language);
-        return ModMessageCatalog.fromDocuments("time-attack", documents, ModInputLimits.production());
-    }
-
     @AfterEach
     void restoreEnglish() {
-        UiMessages.selectLanguage("en");
+        CatalogMessages.restore();
     }
 
     private void check(String page, Consumer<SceneCanvas> draw) {
@@ -110,10 +90,26 @@ class TestTranslatedPages {
         assertEquals("", String.join("\n", faults));
     }
 
+    @Test
+    void theCanvasSeesBitmapLinesThatMeetOrLieUnderABox() {
+        InkCanvas canvas = new InkCanvas(320);
+        NameFont.draw(canvas, "Комната готова", 10, 20, MenuPage.TEXT);
+        NameFont.draw(canvas, "Комната готова", 10, 33, MenuPage.TEXT);
+        CompactFont.draw(canvas, "READY", 120, 23, 1, MenuPage.TEXT);
+        CompactFont.shadowed(canvas, "0:19", 160, 23, 1, MenuPage.GOLD, MenuPage.INK);
+        assertEquals(List.of(), canvas.faults(), "two lines, a label beside them and a shadow stay apart");
+        NameFont.draw(canvas, "Комната готова", 10, 36, MenuPage.TEXT);
+        assertEquals(1, canvas.faults().size(), "the last line runs into the one before: " + canvas.faults());
+        canvas.clear(0);
+        CompactFont.draw(canvas, "READY", 10, 20, 1, MenuPage.TEXT);
+        canvas.fill(0, 24, 80, 10, MenuPage.BUTTON);
+        assertEquals(1, canvas.faults().size(), "the label lies half under the box: " + canvas.faults());
+    }
+
     @ParameterizedTest
     @MethodSource("languages")
     void menuPagesKeepTheirTextApart(String language) throws IOException {
-        ModMessages messages = messages(language);
+        ModMessages messages = CatalogMessages.in(language);
         TimeAttackSettings settings = new TimeAttackSettings();
         settings.setDisplayName("Kit");
         SettingsView pages = new SettingsView(settings, () -> { }, cue -> { }, "s3k", "sonic", null, messages);
@@ -129,7 +125,7 @@ class TestTranslatedPages {
     @ParameterizedTest
     @MethodSource("languages")
     void roomPagesKeepTheirTextApart(String language) throws IOException {
-        ModMessages messages = messages(language);
+        ModMessages messages = CatalogMessages.in(language);
         List<ControlMessage.RoomSummary> rooms = List.of(
                 new ControlMessage.RoomSummary("a", "Arena night", "s3k", 2, 0, "OPEN", 12, 64, "RELAY", false,
                         "FULL_CHAT", "ARENA", "COMPETITION"),
@@ -174,7 +170,7 @@ class TestTranslatedPages {
     @ParameterizedTest
     @MethodSource("languages")
     void lobbyPagesKeepTheirTextApart(String language) throws IOException {
-        ModMessages messages = messages(language);
+        ModMessages messages = CatalogMessages.in(language);
         ClientRaceSession room = session("ACT", "TIME_ATTACK");
         RaceLobbyView hosting = new RaceLobbyView(new MultiplayerRaceCoordinator(transport(), room), true,
                 round("ACT", "TIME_ATTACK"), "CODE", () -> { }, chat -> { }, null, messages);
@@ -186,6 +182,9 @@ class TestTranslatedPages {
         }
         input.tapKey(hosting::update, SceneKeys.F1);
         check("lobby details", hosting::draw);
+        input.tapEnter(hosting::update);
+        room.onControl(new ControlMessage.TrackVoteOffer(List.of("s3k:0:0", "s3k:1:0", "s3k:2:0"), 60_000));
+        check("vote", hosting::draw);
 
         RaceLobbyView racing = new RaceLobbyView(new MultiplayerRaceCoordinator(transport(),
                 session("ARENA", "COMPETITION")), false, round("ARENA", "COMPETITION"), null, () -> { }, chat -> { },
@@ -207,7 +206,7 @@ class TestTranslatedPages {
     @ParameterizedTest
     @MethodSource("languages")
     void theRaceDisplayKeepsItsTextApart(String language) throws IOException {
-        ModMessages messages = messages(language);
+        ModMessages messages = CatalogMessages.in(language);
         for (MassStartPhase phase : List.of(MassStartPhase.LOADING, MassStartPhase.HELD)) {
             display("start " + phase, "COUNTDOWN", CompetitionSamples.start(TrackKind.ARENA, phase), false, messages);
         }
@@ -249,12 +248,16 @@ class TestTranslatedPages {
         session.applyJoin(new ControlMessage.JoinAccepted("t", 0, new ControlMessage.RoomDescriptor("Arena night",
                 "s3k", 2, 0, "OPEN", null, 64, false, RoomAccessPolicy.PUBLIC, "FULL_CHAT", track, mode),
                 new ControlMessage.RoundSnapshot("LOBBY", null, 0, 0, List.of())));
-        session.onControl(new ControlMessage.RoomState(List.of(
+        // More players than one page of the roster holds, so the card under it has the least room.
+        List<ControlMessage.PlayerInfo> players = new ArrayList<>(List.of(
                 new ControlMessage.PlayerInfo(0, "abcdef", "Kit", "sonic"),
                 new ControlMessage.PlayerInfo(1, "bbcdef", "Tails", "tails"),
-                new ControlMessage.PlayerInfo(2, "cbcdef", "Knuckles Fan", "knuckles", true))));
+                new ControlMessage.PlayerInfo(2, "cbcdef", "Knuckles Fan", "knuckles", true)));
+        for (int i = 3; i < 9; i++) players.add(new ControlMessage.PlayerInfo(i, "dbcde" + i, "Racer " + i, "sonic"));
+        session.onControl(new ControlMessage.RoomState(players));
         session.onControl(new ControlMessage.PlayerReady(1, true));
         session.onControl(new ControlMessage.ChatBroadcast(1, "Tails", "Hi all!"));
+        session.onControl(new ControlMessage.ChatBroadcast(2, "Knuckles Fan", "سأكون جاهزا بعد لحظة، ما زلت أختار الشخصية"));
         return session;
     }
 

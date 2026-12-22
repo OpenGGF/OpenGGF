@@ -242,18 +242,34 @@ public final class RaceLobbyScreen {
         }
     }
 
-    /** Players per page at this height: as many as fit beside a secondary card of at least four rows. */
-    public static int playersPerPage(int height, boolean secondary) {
-        return playersPerPage(height, secondary, null);
+    /** Players per page on a screen this size: as many as leave the card under them, if any, room for its rows. */
+    public static int playersPerPage(int width, int height, Secondary secondary, ModMessages messages) {
+        boolean tall = tall(messages);
+        int cardWidth = leftWidth(width);
+        int room = columnBottom(height, tall) - columnTop(tall)
+                - frameHeight(playersTitle(messages), "< 99/99 >", cardWidth);
+        if (secondary != null) room -= GAP
+                + frameHeight(secondary.title(), secondary.titleRight(), cardWidth) + secondaryRoom(secondary, tall);
+        return Math.max(1, room / PLAYER_HEIGHT);
     }
 
-    /** As {@link #playersPerPage(int, boolean)}, in the language of {@code messages}. */
-    public static int playersPerPage(int height, boolean secondary, ModMessages messages) {
-        boolean tall = tall(messages);
-        int titleHeight = tall ? TALL_TITLE_HEIGHT : TITLE_HEIGHT;
-        int column = columnBottom(height, tall) - columnTop(tall);
-        int room = secondary ? column - (titleHeight + 4 + 2 * NameFont.LINE_HEIGHT + GAP) : column;
-        return Math.max(1, (room - titleHeight - 4) / PLAYER_HEIGHT);
+    /**
+     * Rows of pixels the card under the players can count on: a vote or results show every row. The
+     * chat always gets two lines, which its newest message may take, so that a long message does not
+     * change how many players a page holds.
+     */
+    private static int secondaryRoom(Secondary secondary, boolean tall) {
+        int chat = 2 * (tall ? LocalizedText.SHAPED_LINE : NameFont.LINE_HEIGHT);
+        return secondary.newestFirstOffset() < 0 ? Math.max(chat, height(secondary.rows())) : chat;
+    }
+
+    private static String playersTitle(ModMessages messages) {
+        return messages == null ? "PLAYERS" : messages.text("lobby.card.players");
+    }
+
+    /** Width of the cards in the left column. */
+    private static int leftWidth(int width) {
+        return (width - 2 * MARGIN - GAP) * 54 / 100;
     }
 
     /** Whether the page's own words are in a script taller than its fonts. */
@@ -311,20 +327,20 @@ public final class RaceLobbyScreen {
         int bottom = columnBottom(height, tall);
         Card header = new Card(MARGIN, MARGIN, inner, top - GAP - MARGIN, "", "", false, headerRows);
 
-        int leftWidth = (inner - GAP) * 54 / 100;
+        int leftWidth = leftWidth(width);
         int rightX = MARGIN + leftWidth + GAP;
         int rightWidth = width - MARGIN - rightX;
         List<Card> cards = new ArrayList<>();
 
         boolean secondary = model.secondary() != null;
-        int perPage = playersPerPage(height, secondary, messages);
+        int perPage = playersPerPage(width, height, model.secondary(), messages);
         int pages = Math.max(1, (model.players().size() + perPage - 1) / perPage);
         int page = Math.clamp(model.playerPage(), 0, pages - 1);
         List<Row> shown = new ArrayList<>(model.players().subList(Math.min(model.players().size(), page * perPage),
                 Math.min(model.players().size(), (page + 1) * perPage)));
         String count = model.players().size() + (model.maxPlayers() > 0 ? "/" + model.maxPlayers() : "");
         String pageLabel = pages > 1 ? "< " + (page + 1) + "/" + pages + " >" : count;
-        String playersTitle = messages == null ? "PLAYERS" : messages.text("lobby.card.players");
+        String playersTitle = playersTitle(messages);
         int playersHeight = frameHeight(playersTitle, pageLabel, leftWidth) + Math.max(1, shown.size()) * PLAYER_HEIGHT;
         cards.add(new Card(MARGIN, top, leftWidth, playersHeight, playersTitle, pageLabel,
                 model.playersFocused(), shown));
