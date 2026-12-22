@@ -8,7 +8,7 @@ matching area heading; see the
 ## Gameplay and presentation
 
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
-  The Android launcher uses the same OpenGGF icon as the desktop app.
+  The Android launcher shows the current OpenGGF logo.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
   avoiding up to six OpenGL ES calls per batch.
   The Sonic 2 title draws the curved edge of the logo in 60 passes at native
