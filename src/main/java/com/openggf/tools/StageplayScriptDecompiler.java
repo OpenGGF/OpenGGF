@@ -29,10 +29,15 @@ public final class StageplayScriptDecompiler {
      * preserved; source formatting, comments and the former shot labels are not canonical data.
      */
     public static byte[] decompile(StageplayDocument document) throws IOException {
-        Objects.requireNonNull(document, "document");
-        byte[] bytes = encode(build(document));
-        StageplayDocument compiled = StageplayScriptCompiler.compile(bytes);
-        if (!document.equals(compiled)) {
+        return decompile(com.openggf.stageplay.StageplayScene.of(document));
+    }
+
+    /** Decompiles a scene with its picture props and holds. */
+    public static byte[] decompile(com.openggf.stageplay.StageplayScene scene) throws IOException {
+        Objects.requireNonNull(scene, "scene");
+        byte[] bytes = encode(build(scene));
+        var compiled = StageplayScriptCompiler.compileScene(bytes);
+        if (!scene.equals(compiled)) {
             throw new IOException(
                     "Decompiled screenplay did not preserve the complete Stageplay document");
         }
@@ -44,7 +49,9 @@ public final class StageplayScriptDecompiler {
         return bytes;
     }
 
-    private static ObjectNode build(StageplayDocument document) {
+    private static ObjectNode build(com.openggf.stageplay.StageplayScene scene) {
+        StageplayDocument document = scene.document();
+        var staging = scene.staging();
         ObjectNode canonical = JSON.valueToTree(document);
         ObjectNode script = JSON.createObjectNode();
         script.put("version", StageplayScriptCompiler.VERSION);
@@ -88,6 +95,10 @@ public final class StageplayScriptDecompiler {
         script.set("dialogueSkins", skins);
         script.set("voices", canonical.get("voices"));
         if (!canonical.withArray("inputTracks").isEmpty()) script.set("inputTracks", canonical.get("inputTracks"));
+        if (!staging.props().isEmpty()) {
+            ArrayNode props = script.putArray("props");
+            for (var prop : staging.props()) props.add(com.openggf.stageplay.StageplayStagingJson.propHeader(prop));
+        }
         ObjectNode order = script.putObject("order");
         for (String field :
                 java.util.List.of("puppets", "captions", "audio", "cameraEffects", "dialogue")) {
@@ -160,6 +171,18 @@ public final class StageplayScriptDecompiler {
             for (String field : java.util.List.of("captions", "cameraEffects", "dialogue")) {
                 shot.set(field, localize(canonical.withArray(field), first, end, "startFrame"));
             }
+            ObjectNode propTracks = JSON.createObjectNode();
+            for (var prop : staging.props()) {
+                ArrayNode keys = JSON.createArrayNode();
+                for (var key : prop.keys()) if (key.frame() >= first && key.frame() < end)
+                    keys.add(com.openggf.stageplay.StageplayStagingJson.key(key, key.frame() - first));
+                if (!keys.isEmpty()) propTracks.set(prop.id(), keys);
+            }
+            if (!propTracks.isEmpty()) shot.set("props", propTracks);
+            ArrayNode holds = JSON.createArrayNode();
+            for (var hold : staging.holds()) if (hold.frame() >= first && hold.frame() < end)
+                holds.add(com.openggf.stageplay.StageplayStagingJson.hold(hold, hold.frame() - first));
+            if (!holds.isEmpty()) shot.set("holds", holds);
             first = end;
         }
         return script;

@@ -204,6 +204,10 @@ character has in its own game, so Sonic 1 Sonic reports no insta-shield and Soni
 leaving objects, ring pickups and losses, hurt and recovery, ability changes
 and wait outcomes (including `WAIT_TIMED_OUT`).
 
+Props are listed among the objects as `Stageplay:<id>:PROP` at the position
+where they were drawn, so simulate shows where a held prop went
+([props and holds](stageplay-reference.md#props-and-holds)).
+
 Read actual results before rendering. A picture of a platform, a counter or a
 successful compile does not show that a character landed, rode or collected
 anything. Shot boundaries place the cast afresh, which is not movement.

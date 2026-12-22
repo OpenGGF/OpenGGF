@@ -39,11 +39,13 @@ public final class EditorCampaignResources {
                 ModAssetRoot.requireNormalizedEntry(scene);
                 if (!scene.endsWith(".stageplay")) throw new IOException("Authored scene must end in .stageplay: " + scene);
                 byte[] documentBytes = loader.loadSingle(LoadOp.modAssetBase(assets, scene));
-                var document = StageplayStore.decode(documentBytes);
+                var decoded = StageplayStore.decodeScene(documentBytes);
+                var document = decoded.document();
                 String prefix = scene.contains("/") ? scene.substring(0, scene.lastIndexOf('/') + 1) : "";
                 var paths = new LinkedHashSet<String>();
                 paths.add(scene);
                 for (String image : StageplayAssets.imagePaths(document)) paths.add(resolve(prefix, image));
+                for (String picture : decoded.staging().picturePaths()) paths.add(resolve(prefix, picture));
                 for (var cue : document.audio()) if (cue.kind() == StageplayDocument.AudioKind.VOICE)
                     paths.add(resolve(prefix, cue.asset()));
                 if (!document.set().levelProject().isEmpty()) paths.add(resolve(prefix, document.set().levelProject()));
