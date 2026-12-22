@@ -297,6 +297,12 @@ final class StageplayObjectCast implements AutoCloseable {
         role.root = null; role.synthetic = false;
     }
 
+    /** A directed object held by an absent holder is drawn hidden, so observations leave it out. */
+    boolean hiddenWithHolder(ObjectInstance object) {
+        for (var role : roles) if (role.root == object) return role.hiddenWithHolder;
+        return false;
+    }
+
     LiveObject observation(ObjectInstance object) {
         for (var role : roles) if (role.root == object) {
             if (role.mode != ObjectMode.FREE) return observation(role);
@@ -310,7 +316,7 @@ final class StageplayObjectCast implements AutoCloseable {
 
     List<LiveObject> visualObservations() {
         var observed = new ArrayList<LiveObject>(roles.stream()
-                .filter(role -> role.synthetic && role.root != null && role.visible && !role.removed)
+                .filter(role -> role.synthetic && role.root != null && role.visible && !role.removed && !role.hiddenWithHolder)
                 .map(StageplayObjectCast::observation).toList());
         // Props are reported like directed roles, so simulate and inspection show where they were placed.
         for (var prop : props) if (prop.root != null && prop.shown) observed.add(new LiveObject(-1, 0, 0,
@@ -441,6 +447,8 @@ final class StageplayObjectCast implements AutoCloseable {
         // Authored visibility/removal latch, distinct from the session policy's
         // sole native placement-admission state. Re-entry in the timeline clears it.
         boolean visible, instantiated, synthetic, removed, stopped; ObjectMode mode;
+        // Held while its holder is absent: drawn hidden and not reported. Recomputed every staged frame.
+        boolean hiddenWithHolder;
         Role(ObjectActor actor, ObjectKey anchor, VisualTemplate template, int start) {
             this.actor = actor; this.anchor = anchor; this.template = template;
             while (keyIndex < actor.keys().size() && actor.keys().get(keyIndex).frame() < start) keyIndex++;
@@ -493,12 +501,14 @@ final class StageplayObjectCast implements AutoCloseable {
             // Holds are in frame order; only one newly reached since the last frame changes the state.
             if (hold.frame() <= state.holdFrame) continue;
             state.holdFrame = hold.frame();
-            // A drop keeps the last carried position; nothing earlier in this shot means nothing to keep.
-            state.dropped = hold.holder().isEmpty() && state.held;
-            state.held = false;
+            // A drop keeps the last carried position; nothing carried earlier in this shot means nothing
+            // to keep. A hand-over keeps it too, so a drop after the new holder disappears stays put.
+            if (hold.holder().isEmpty()) { state.dropped = state.held; state.held = false; }
+            else state.dropped = false;
         }
         for (var prop : props) placeProp(prop, frame, players);
         for (var role : roles) {
+            role.hiddenWithHolder = false;
             var hold = staging.holdAt(role.actor.id(), frame);
             if (hold == null || role.root == null || role.removed || !role.visible || role.mode == ObjectMode.FREE) continue;
             var state = carried.get(role.actor.id());
@@ -510,8 +520,18 @@ final class StageplayObjectCast implements AutoCloseable {
                 continue;
             }
             var pose = holderPose(hold.holder(), players);
-            if (pose == null) continue;
             var key = role.actor.keys().get(role.keyIndex);
+            if (pose == null) {
+                // The holder is absent (not yet present, hidden or removed): the item goes with it.
+                if (state.held) { role.x = state.x; role.y = state.y; }
+                if (role.template == null) continue;
+                role.hiddenWithHolder = true;
+                var hidden = visual(role, key, frame);
+                direction.setDirection(role.root, new Direction(role.x, role.y,
+                        nativeFacing(state.held ? state.facing : key.facing()), false, hidden.animation(), hidden.pose(),
+                        hidden.parts(), hidden.animationFrame()));
+                continue;
+            }
             var placed = carry(hold, pose, key.facing());
             role.x = placed.x(); role.y = placed.y();
             state.held = true; state.x = placed.x(); state.y = placed.y(); state.facing = placed.facing();
@@ -544,7 +564,12 @@ final class StageplayObjectCast implements AutoCloseable {
                 if (state.dropped && !keyedSince(keys, hold.frame(), frame)) { x = state.x; y = state.y; facing = state.facing; }
             } else {
                 var pose = holderPose(hold.holder(), players);
-                if (pose != null) {
+                if (pose == null) {
+                    // The holder is absent (not yet present, hidden or removed): the item goes with it.
+                    visible = false;
+                    if (state.held) { x = state.x; y = state.y; facing = state.facing; }
+                    if (role.variant != null) variant = role.variant;
+                } else {
                     var placed = carry(hold, pose, key.facing());
                     x = placed.x(); y = placed.y(); facing = placed.facing();
                     visible = visible && pose.visible();
@@ -596,6 +621,7 @@ final class StageplayObjectCast implements AutoCloseable {
         return false;
     }
 
+    /** Null when the holder is absent: not yet present, hidden by its key, or removed by the world. */
     private HolderPose holderPose(String id, java.util.function.Function<String, HolderPose> players) {
         var player = players.apply(id);
         if (player != null) return player;

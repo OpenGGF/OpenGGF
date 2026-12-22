@@ -157,7 +157,6 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         var paths = new LinkedHashSet<String>();
         for (var cue : document.audio()) if (cue.kind() == StageplayDocument.AudioKind.VOICE) paths.add(cue.asset());
         paths.addAll(StageplayAssets.imagePaths(document));
-        paths.addAll(scene.staging().picturePaths());
         if (paths.size() > StageplayAssets.MAX_ASSETS) throw new IOException("Stageplay assets exceed registration count budget");
         for (String path : paths) {
             byte[] encoded = projectBytes.get(path);
@@ -169,6 +168,26 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
                 throw new IOException("Stageplay assets exceed registration byte budget");
             assets.put(path, encoded);
         }
+        // Prop pictures load and decode in the same transaction (size, frames, the 15-colour line); a
+        // failure names the prop, because a creator's scene can carry several pictures.
+        for (var prop : scene.staging().props()) {
+            String path = prop.picture();
+            byte[] encoded = assets.get(path);
+            try {
+                if (encoded == null) {
+                    if (assets.size() >= StageplayAssets.MAX_ASSETS)
+                        throw new IOException("Stageplay assets exceed registration count budget");
+                    encoded = loader.loadSingle(LoadOp.modAssetBase(root, prefix + path));
+                    bytes += encoded.length;
+                    if (encoded.length > StageplayAssets.MAX_ENCODED_BYTES || bytes > StageplayAssets.MAX_TOTAL_BYTES)
+                        throw new IOException("Stageplay assets exceed registration byte budget");
+                    assets.put(path, encoded);
+                }
+                com.openggf.stageplay.runtime.StageplayPropArt.decode(prop, encoded);
+            } catch (IOException failure) {
+                throw new IOException("Stageplay prop '" + prop.id() + "' picture " + path + ": " + failure.getMessage(), failure);
+            }
+        }
         // The isolated native worker decodes the same transaction-loaded authored
         // terrain bytes. It must never reopen mod paths against a process cwd.
         assets.putAll(projectBytes);
@@ -179,9 +198,6 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
             presentation.setAssetReader(path -> preparedAsset(prepared, path));
             presentation.prepareDialogue(document);
         } catch (UncheckedIOException failure) { throw failure.getCause(); }
-        // Prop pictures are checked in the same transaction: size, frames and the 15-colour line.
-        for (var prop : scene.staging().props())
-            com.openggf.stageplay.runtime.StageplayPropArt.decode(prop, preparedAsset(prepared, prop.picture()));
         return new Prepared(document, prepared, preparedSets, scene.staging());
     }
 

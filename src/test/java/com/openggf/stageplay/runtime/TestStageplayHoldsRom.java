@@ -141,4 +141,109 @@ class TestStageplayHoldsRom {
             assertEquals(dropped, world.propPlacement("box"));
         }
     }
+
+    /**
+     * An item goes with its holder: hidden while the holder is hidden or not yet present, and still
+     * hidden after the holder is removed, until a drop lands it where it was last carried.
+     */
+    @Test void itemsHideWithAnAbsentObjectHolderAndADropKeepsTheLastCarriedSpot() throws Exception {
+        var original = StageplayStore.read(Path.of("examples/three-islands/src/main/resources/stageplay/death-egg-escape.stageplay"));
+        var emerald = original.objectActors().stream().filter(a -> a.objectId() == 0xB0).findFirst().orElseThrow();
+        var changes = original.sceneChanges().stream().map(SceneChange::frame).toList();
+        var keys = new ArrayList<ObjectKey>();
+        for (var key : emerald.keys()) if (key.frame() <= 144 || changes.contains(key.frame())) keys.add(key);
+        var last = keys.stream().filter(k -> k.frame() <= 144).reduce((a, b) -> b).orElseThrow();
+        // Hidden from 150, back at 160, removed by the world at 170.
+        keys.add(keys.indexOf(last) + 1, new ObjectKey(150, last.x(), last.y(), last.animation(), last.pose(), last.facing(),
+                false, Interpolation.HOLD, ObjectMode.POSE));
+        keys.add(keys.indexOf(last) + 2, new ObjectKey(160, last.x(), last.y(), last.animation(), last.pose(), last.facing(),
+                true, Interpolation.HOLD, ObjectMode.POSE));
+        var holder = new ObjectActor(emerald.id(), emerald.name(), emerald.gameId(), emerald.zone(), emerald.act(),
+                emerald.objectId(), emerald.subtype(), emerald.layoutIndex(), keys, emerald.commands(), emerald.sourceKind());
+        // A second posed emerald is the object-role item.
+        var itemKeys = new ArrayList<ObjectKey>();
+        for (var key : keys) if (key.frame() == 0 || changes.contains(key.frame())) itemKeys.add(key);
+        var item = new ObjectActor("carried", "Carried", emerald.gameId(), emerald.zone(), emerald.act(),
+                emerald.objectId(), emerald.subtype(), -1, itemKeys, List.of(), emerald.sourceKind());
+        var actors = new ArrayList<ObjectActor>();
+        for (var actor : original.objectActors()) actors.add(actor == emerald ? holder : actor);
+        actors.add(item);
+        var commands = new ArrayList<>(original.worldCommands());
+        commands.add(new WorldCommand("gone", 170, WorldCommandKind.REMOVE_OBJECT, emerald.id(),
+                new ObjectTarget(-1, 0, 0, 0, 0)));
+        commands.sort(java.util.Comparator.comparingInt(WorldCommand::frame));
+        var document = original.withObjectActors(actors).withWorldCommands(commands);
+        Files.createDirectories(directory.resolve("props"));
+        int[] pixels = new int[8 * 8];
+        java.util.Arrays.fill(pixels, 0xFFE8A447);
+        PngCodec.write(directory.resolve("props/gem.png"), new PixelImage(8, 8, pixels));
+        var gem = new StageplayStaging.Prop("gem", "Gem", "props/gem.png", 8, 8, 4, 4, 8, 3, false,
+                List.of(new StageplayStaging.PropKey(0, 1700, 1900, Facing.RIGHT, true, -1, Interpolation.HOLD)));
+        var scene = new StageplayScene(document, new StageplayStaging(List.of(gem), List.of(
+                new Hold("gemTake", 120, "gem", emerald.id(), 0, -20, HoldLayer.FRONT),
+                new Hold("itemTake", 120, "carried", emerald.id(), 0, 20, HoldLayer.BEHIND),
+                Hold.drop("gemDrop", 180, "gem"),
+                Hold.drop("itemDrop", 180, "carried"))));
+        try (var library = library(); var world = world(library)) {
+            world.setAssetReader(path -> Files.readAllBytes(directory.resolve(path)));
+            java.util.function.IntFunction<StageplayTimeline.Frame> at = f -> StageplayTimeline.sample(document, f);
+            var carried = world.resolve(scene, at.apply(148));
+            var holderAt = carried.world().objects().stream().filter(o -> emerald.id().equals(o.actorId())).findFirst().orElseThrow();
+            var held = world.propPlacement("gem");
+            assertTrue(held.visible());
+            assertEquals(holderAt.x(), held.x(), 1); assertEquals(holderAt.y() - 20, held.y(), 1);
+            var itemAt = carried.world().objects().stream().filter(o -> "carried".equals(o.actorId())).findFirst().orElseThrow();
+            assertEquals(holderAt.y() + 20, itemAt.y(), 1);
+
+            for (int frame : new int[] {155, 175}) {
+                var absent = world.resolve(scene, at.apply(frame));
+                var hidden = world.propPlacement("gem");
+                assertFalse(hidden.visible(), "the prop hides with its holder, frame " + frame);
+                assertEquals(held.x(), hidden.x(), 1, "and stays at the last carried spot, frame " + frame);
+                assertTrue(absent.world().objects().stream().noneMatch(o -> "carried".equals(o.actorId())),
+                        "the held object hides too, frame " + frame);
+            }
+            var shown = world.resolve(scene, at.apply(165));
+            assertTrue(world.propPlacement("gem").visible(), "back with its holder");
+            assertTrue(shown.world().objects().stream().anyMatch(o -> "carried".equals(o.actorId())));
+
+            var dropped = world.resolve(scene, at.apply(190));
+            var landed = world.propPlacement("gem");
+            assertTrue(landed.visible(), "a drop after the holder is removed shows the item");
+            assertEquals(held.x(), landed.x(), 1); assertEquals(held.y(), landed.y(), 1);
+            var itemLanded = dropped.world().objects().stream().filter(o -> "carried".equals(o.actorId())).findFirst().orElseThrow();
+            assertEquals(itemAt.y(), itemLanded.y(), 1);
+
+            // Seek back across the disappearance and forward again.
+            world.resolve(scene, at.apply(148));
+            assertTrue(world.propPlacement("gem").visible());
+            assertEquals(dropped, world.resolve(scene, at.apply(190)));
+            assertEquals(landed, world.propPlacement("gem"));
+        }
+    }
+
+    @Test void aPropHidesWithAHiddenPlayerHolder() throws Exception {
+        Files.createDirectories(directory.resolve("props"));
+        int[] pixels = new int[8 * 8];
+        java.util.Arrays.fill(pixels, 0xFFE8A447);
+        PngCodec.write(directory.resolve("props/box.png"), new PixelImage(8, 8, pixels));
+        var hero = new Actor("hero", "Hero", "s3k", "sonic", List.of(
+                new ActorKey(0, 200, 900, 0, -1, Facing.RIGHT, true, 1, Interpolation.HOLD),
+                new ActorKey(10, 200, 900, 0, -1, Facing.RIGHT, false, 1, Interpolation.HOLD),
+                new ActorKey(20, 200, 900, 0, -1, Facing.RIGHT, true, 1, Interpolation.HOLD)));
+        var document = StageplayDocument.empty("s3k", 0, 0, 100, 800, 320, 224)
+                .withSet(new SetSource("s3k", 0, 0, "", "")).withDurationFrames(40).withActors(List.of(hero));
+        var box = new StageplayStaging.Prop("box", "Box", "props/box.png", 8, 8, 4, 4, 8, 3, false,
+                List.of(new StageplayStaging.PropKey(0, 150, 900, Facing.RIGHT, true, -1, Interpolation.HOLD)));
+        var scene = new StageplayScene(document, new StageplayStaging(List.of(box),
+                List.of(new Hold("take", 5, "box", "hero", 7, 0, HoldLayer.FRONT))));
+        try (var library = library(); var world = world(library)) {
+            world.setAssetReader(path -> Files.readAllBytes(directory.resolve(path)));
+            world.resolve(scene, StageplayTimeline.sample(document, 15));
+            assertFalse(world.propPlacement("box").visible());
+            world.resolve(scene, StageplayTimeline.sample(document, 25));
+            var back = world.propPlacement("box");
+            assertTrue(back.visible()); assertEquals(207, back.x(), 0);
+        }
+    }
 }

@@ -180,4 +180,46 @@ class TestStageplayStaging {
         assertEquals(1, controller.staging().prop("sitar").keys().size());
         assertEquals(1, controller.staging().holds().size());
     }
+
+    /** A mod registers a scene by asset path; its prop pictures load, decode and travel in the same transaction. */
+    @Test
+    void modRegistrationLoadsPropPicturesAndNamesThePropWhenOneFails() throws Exception {
+        var mod = directory.resolve("mod");
+        java.nio.file.Files.createDirectories(mod.resolve("scenes/props"));
+        var scene = staged();
+        StageplayStore.write(mod.resolve("scenes/walk.stageplay"), scene);
+        java.util.function.Function<int[], Void> picture = argb -> {
+            try { com.openggf.io.PngCodec.write(mod.resolve("scenes/props/sitar.png"), new com.openggf.io.PixelImage(48, 32, argb)); }
+            catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            return null;
+        };
+        int[] valid = new int[48 * 32];
+        for (int i = 0; i < valid.length; i++) valid[i] = i % 48 < 24 ? 0xFFE0A040 : 0;
+        picture.apply(valid);
+
+        var prepared = prepare(mod);
+        assertEquals(scene.staging(), prepared.staging());
+        assertArrayEquals(java.nio.file.Files.readAllBytes(mod.resolve("scenes/props/sitar.png")),
+                prepared.assets().get("props/sitar.png"), "the picture is in the transaction's assets, by its scene path");
+        assertEquals(scene, prepared.scene());
+
+        int[] crowded = new int[48 * 32];
+        for (int i = 0; i < crowded.length; i++) crowded[i] = 0xFF000000 | (i % 16) * 0x101010 + 0x0F;
+        picture.apply(crowded);
+        var tooMany = assertThrows(IOException.class, () -> prepare(mod));
+        assertTrue(tooMany.getMessage().contains("prop 'sitar'"), tooMany.getMessage());
+
+        java.nio.file.Files.delete(mod.resolve("scenes/props/sitar.png"));
+        var missing = assertThrows(IOException.class, () -> prepare(mod));
+        assertTrue(missing.getMessage().contains("prop 'sitar'") && missing.getMessage().contains("props/sitar.png"),
+                missing.getMessage());
+    }
+
+    private StageplayPlayback.Prepared prepare(Path mod) throws IOException {
+        try (var root = com.openggf.io.ModAssetRoot.directory(directory, mod, com.openggf.io.ModInputLimits.production(),
+                com.openggf.io.DirectoryAccess.TEST)) {
+            var context = com.openggf.mods.code.ModContextTestAccess.openContext("props", "s3k", root);
+            return StageplayPlayback.prepare(context, "scenes/walk.stageplay", "");
+        }
+    }
 }

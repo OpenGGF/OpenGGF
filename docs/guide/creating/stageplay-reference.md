@@ -403,6 +403,11 @@ and an object role is never Live while held: give it a Held or Posed key at or
 before the hold. Each new shot starts a fresh level, so a dropped item returns
 to its keys there.
 
+A held item goes with its holder. While the holder is hidden or not there yet,
+the item is hidden too. If the world removes the holder (a remove or clear
+command), the item stays hidden at the spot it was last carried until a later
+hold hands it to someone else, or a drop leaves it there in view.
+
 Two props can share one picture: hold a neck BEHIND and a body FRONT on the same
 holder to put a hand between them.
 

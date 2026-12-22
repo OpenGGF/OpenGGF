@@ -876,6 +876,7 @@ public final class StageplayLiveWorld implements AutoCloseable {
                     sprite.getAnimationId(), sprite.getMappingFrame(), p.targetStatus));
         }
         var nativeObjects = owned.getLevelManager().getObjectManager().getActiveObjects().stream().filter(o -> o.getSpawn() != null)
+                .filter(o -> objectCast == null || !objectCast.hiddenWithHolder(o))
                 .map(o -> objectCast == null ? new LiveObject(o.getSpawn().layoutIndex(), o.getSpawn().objectId(), o.getSpawn().subtype(), o.getX(), o.getY(), o.getClass().getSimpleName())
                         : objectCast.observation(o)).toList();
         var allObjects = new ArrayList<>(nativeObjects);

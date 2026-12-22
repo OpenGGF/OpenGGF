@@ -3049,7 +3049,8 @@ under the matching area heading; see the
   foreground passing in front. A hold makes a player or object carry a prop or an object role
   from a given frame: the item follows the holder's position and facing, including a Live
   player's own physics, and sits one display list in front of or behind them. A later hold hands
-  the item to someone else, and an empty holder drops it where it is. The Master Emerald in Three
+  the item to someone else, and an empty holder drops it where it is. An item hides with a
+  holder that is hidden, not there yet, or removed by the world. The Master Emerald in Three
   Islands' Death Egg escape is hand-keyed every two frames to follow Knuckles; one hold lands it
   within a pixel of each of its 300-odd keys.
   - Screenplays, scenes, the terminal tools, both editors' save, undo and preview, film export,
@@ -3059,8 +3060,8 @@ under the matching area heading; see the
   - A prop or hold mistake in a screenplay names the shot, its frame and the item. `compile` and
     `validate` check each prop picture beside the scene.
   - The public `StageplayDocument` and the Mod API are unchanged. A mod plays props when it
-    registers the scene by its asset path; playing only a document read from a props scene logs
-    a warning.
+    registers the scene by its asset path, and a missing or unusable picture fails registration
+    naming the prop. Playing only a document read from a props scene logs a warning.
   - See the [reference](docs/guide/creating/stageplay-reference.md#props-and-holds) and the
     sitar demo in `examples/stageplay-demo/props/`.
 
