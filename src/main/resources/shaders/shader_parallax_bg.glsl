@@ -46,6 +46,7 @@ uniform float ViewportOffsetX;
 uniform float ViewportOffsetY;
 uniform vec3 BackdropColor;
 uniform float FillTransparentWithBackdrop;
+// 0, ordinary RGBA. 1, present metadata as opaque colour. 2, retain it for sprites.
 uniform int PriorityMetadata;
 uniform int PriorityMaskOutput;
 
@@ -145,7 +146,7 @@ void main()
         fboY -= round(texelFetch(ColumnRemapY, ivec2(column, 0), 0).r * 32767.0);
         if (fboY < 0.0 || fboY >= BGTextureHeight) {
             if (PriorityMaskOutput != 0) discard;
-            FragColor = vec4(BackdropColor, 1.0);
+            FragColor = vec4(BackdropColor, PriorityMetadata == 2 ? 0.25 : 1.0);
             return;
         }
     }
@@ -176,11 +177,11 @@ void main()
     // Alpha test
     if (color.a < 0.1) {
         if (FillTransparentWithBackdrop > 0.5) {
-            FragColor = vec4(BackdropColor, 1.0);
+            FragColor = vec4(BackdropColor, PriorityMetadata == 2 ? 0.25 : 1.0);
             return;
         }
         discard;
     }
 
-    FragColor = vec4(color.rgb, PriorityMetadata != 0 ? 1.0 : color.a);
+    FragColor = vec4(color.rgb, PriorityMetadata == 1 ? 1.0 : color.a);
 }

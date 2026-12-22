@@ -24,7 +24,7 @@ uniform float WorldOffsetX;          // World X at left edge
 uniform float WorldOffsetY;          // World Y at top edge
 uniform int ClipHorizontal;         // Finite world-layout foreground; no opposite-edge samples
 uniform int WrapY;                   // 1 to wrap vertically, 0 to clamp
-uniform int PriorityPass;            // -1 = all, 0 = low, 1 = high
+uniform int PriorityPass;            // -2 = all with priority in alpha, -1 = all, 0 = low, 1 = high
 uniform int MaskOutput;              // 1 = output white mask, 0 = output actual color
 uniform int UseUnderwaterPalette;
 uniform float WaterlineScreenY;
@@ -303,7 +303,7 @@ void main()
     }
 
     if (PriorityPass == -2) {
-        // Internal combined background pass: keep tile priority and palette in
+        // Combined background or logical terrain pass: keep tile priority and palette in
         // unused alpha so color and sprite-mask replay share one sampled image.
         // Zero pixels were discarded above and remain fully transparent.
         FragColor = vec4(color.rgb, priority == 0 ? 0.25 : 0.5 + float(paletteIndex) / 8.0);

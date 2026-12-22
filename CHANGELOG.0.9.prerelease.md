@@ -17,6 +17,11 @@ matching area heading; see the
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
+  On large Android displays, ordinary levels draw terrain at game resolution
+  and reuse matching tiles to hide sprites. Scaling that picture takes less
+  work while the title card slides over it. Sprites and touch controls keep
+  their original placement and resolution. The widescreen camera copies
+  the scroll buffer once per picture when it reaches a boundary.
   Angel Island also avoids allocating a background framebuffer as wide as the level.
   Levels with an input overlay now use the same checks for the window framebuffer
   as other levels. This reduces graphics state queries in Sonic 3 & Knuckles.

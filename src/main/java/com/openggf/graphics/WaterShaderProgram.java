@@ -35,6 +35,7 @@ public class WaterShaderProgram extends ShaderProgram {
 
     @Override
     public void cacheUniformLocations() {
+        if (uniformsCached) return;
         // Cache base uniforms (Palette, IndexedColorTexture, PaletteLine)
         super.cacheUniformLocations();
 

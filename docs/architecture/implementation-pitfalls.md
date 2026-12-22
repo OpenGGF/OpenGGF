@@ -2038,6 +2038,22 @@ coordinate-coded textures. All declared sampler uniforms need compatible
 texture-unit bindings even when their shader branch is disabled.
 
 
+Android terrain (2026-12-21). A slow buffer upload can be the first place
+the renderer waits for earlier draws. Vary the viewport and time completed
+passes separately before changing the upload. Keep those waits out of frame
+rate measurements. On SwiftShader the two foreground draws took four times
+as long when both viewport dimensions doubled.
+
+Both plane shaders count rows from the top. At a fractional scale a pixel
+centre can land exactly on a row boundary. A nearest framebuffer blit picked
+the other row in [the Android comparison](validation/performance/2026-12-21-android-terrain.md).
+Check full-window pixels, the separate priority mask and the admission path.
+An input overlay or title card may flush the level before the final scene
+pass, and the Android host can enter with blending enabled. A high-priority
+background replay must still sit between the low and high foreground draws.
+Only combine priorities when nothing has to draw between them.
+
+
 Exact-SST act transitions (MHZ/HCZ,2026-09-23): checking the rebuilt manager
 before the first player update misses delayed double registration. An offset
 step marked the already-carried Insta-Shield unregistered, so the next player
@@ -3044,6 +3060,17 @@ flags, time stones) stays with the campaign owners (`CdTimeTravel`,
 pairs in both orders and requires each stage to equal itself alone, row for
 row; `CdFixtureReplay.replaySequence` is the harness. Before these resets,
 46 of 182 ordered pairs of 14 stages differed (lane SESSION, 2026-11-13).
+
+### Read a frozen scroll raster once per picture
+
+`ScrollProjection.horizontal()` returns a private copy of the whole array.
+Reading it inside the row loop in `LevelScrollPresentation` copied about
+200 KiB per picture when the widescreen camera held at a level edge.
+Read it once and combine the foreground and background words in that
+copy. Keep the projection immutable for other views. When profiling,
+record the actual logical width and viewport. A preset name alone missed
+the difference between fresh and saved Android settings in the
+[Angel Island measurements](validation/performance/2026-12-21-android-terrain.md).
 
 ### A new GL context must forget the old context's object names
 
