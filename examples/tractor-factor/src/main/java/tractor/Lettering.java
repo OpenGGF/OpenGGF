@@ -9,7 +9,6 @@ import com.openggf.mods.ui.TextLayout;
 import java.lang.Character.UnicodeScript;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * A string in the first face that has its letters: one of the menu's two pixel faces, or the
@@ -20,9 +19,6 @@ record Lettering(Face face, String text, int width, int above, int height) {
     enum Face { SIGN, NAME, ENGINE }
 
     private static final String SIGN_LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-_/+=><!?%[]()*,'&;@$#";
-    private static final Set<UnicodeScript> NAME_SCRIPTS = Set.of(UnicodeScript.COMMON, UnicodeScript.LATIN,
-            UnicodeScript.CYRILLIC, UnicodeScript.GREEK, UnicodeScript.HAN, UnicodeScript.HIRAGANA,
-            UnicodeScript.KATAKANA, UnicodeScript.HANGUL);
 
     /** Heavy capitals, for the gauge, the badges and the rubber stamp. */
     static Lettering sign(SceneCanvas c, String text) {
@@ -42,8 +38,16 @@ record Lettering(Face face, String text, int width, int above, int height) {
     }
 
     private static boolean named(String text) {
-        return text.codePoints().allMatch(c -> NameFont.covers(c) && NAME_SCRIPTS.contains(UnicodeScript.of(c))
+        return text.codePoints().allMatch(c -> NameFont.covers(c) && separate(UnicodeScript.of(c))
                 && Character.getType(c) != Character.FORMAT);
+    }
+
+    /** Whether a script's letters stand side by side, left to right. */
+    private static boolean separate(UnicodeScript script) {
+        return switch (script) {
+            case COMMON, LATIN, CYRILLIC, GREEK, HAN, HIRAGANA, KATAKANA, HANGUL -> true;
+            default -> false;
+        };
     }
 
     private static Lettering set(SceneCanvas c, Face face, String text) {

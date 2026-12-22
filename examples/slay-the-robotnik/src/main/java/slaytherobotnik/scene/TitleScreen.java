@@ -27,6 +27,8 @@ final class TitleScreen implements Screen {
     private final TitleShow show = new TitleShow();
     private boolean hasSave;
     private long opened = -1;
+    /** Height of the small print at the bottom, as last drawn. */
+    private int footH = SmallFont.HEIGHT;
 
     @Override
     public void enter(Shell shell) {
@@ -59,7 +61,7 @@ final class TitleScreen implements Screen {
         int rowH = tall ? 16 : 13;
         int step = tall ? 17 : 14;
         int totalH = items.size() * step;
-        int y = Math.min(82 - (items.size() - 6) * 7, shell.height() - 18 - totalH);
+        int y = Math.min(82 - (items.size() - 6) * 7, shell.height() - Math.max(18, footH + 4) - totalH);
         for (String[] item : items) {
             spots.add(item[0], x, y, w, rowH);
             y += step;
@@ -101,7 +103,10 @@ final class TitleScreen implements Screen {
         int h = shell.height();
         long t = shell.ticks;
         long age = opened < 0 ? Long.MAX_VALUE / 2 : t - opened;
-        show.draw(shell, c, age);
+        List<String> foot = smallPrint(shell, c);
+        footH = shell.font.linesHeight(c, foot.subList(0, foot.size() - 1))
+                + shell.font.height(c, foot.getLast()) + 2;
+        show.draw(shell, c, age, footH);
         // Shade the column so the menu reads over the level, then fade it out towards the chase
         // in 6-pixel bands that start where the solid shade ends.
         int fadeX = COLUMN_X + COLUMN_W - 40;
@@ -131,9 +136,21 @@ final class TitleScreen implements Screen {
             Gfx.button(c, shell.font, shell.tr(items.get(i)[1]), s.x() + slide, s.y(), s.w(), s.h(),
                     spots.isFocused(s.id()), true, t);
         }
-        String foot = shell.tr("title.footer");
-        int fh = shell.font.height(c, foot);
-        shell.font.drawShadowed(c, foot, (w - shell.font.width(c, foot)) / 2, h - fh - 2, Colors.TEXT_DIM);
+        int fy = h - footH;
+        for (String line : foot) {
+            shell.font.drawShadowed(c, line, (w - shell.font.width(c, line)) / 2, fy, Colors.TEXT_DIM);
+            fy += shell.font.lineHeight(c, line);
+        }
+    }
+
+    /** The small print at the bottom: one line, or two split at its first dash when it is wider than the screen. */
+    private static List<String> smallPrint(Shell shell, SceneCanvas c) {
+        String text = shell.tr("title.footer");
+        int dash = text.indexOf(" - ");
+        if (dash < 0 || shell.font.width(c, text) <= shell.width() - 8) {
+            return List.of(text);
+        }
+        return List.of(text.substring(0, dash), text.substring(dash + 3));
     }
 
     /** The logo centred on {@code cx}: "SLAY THE" over a big two-tone "ROBOTNIK" at {@code scale}. */
