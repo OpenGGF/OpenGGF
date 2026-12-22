@@ -502,6 +502,8 @@ public final class MatchView {
         if (f.state == Fighter.State.RESPAWN) drawRespawnPad(c, f);
         boolean onFeet = f.grounded() || f.state == Fighter.State.LEDGE;
         int pose = f.pose(match.frame);
+        fighters.motionX = f.vx;
+        fighters.motionY = f.vy;
         // Speed trail for hard launches.
         if (f.state == Fighter.State.HITSTUN && f.tumble && Math.hypot(f.lx, f.ly) > 4 && !f.shaking()) {
             for (int i = 1; i <= 3; i++) {
@@ -516,6 +518,8 @@ public final class MatchView {
         fighters.superForm = f.superTimer > 0;
         fighters.draw(c, f.def.id, pose, x, feet, center, onFeet, f.facing, zoom, f.costume, flash, alpha, ticks);
         fighters.superForm = false;
+        fighters.motionX = 0;
+        fighters.motionY = 0;
         drawMoveProps(c, f, false);
         drawAuras(c, f, x, center);
     }

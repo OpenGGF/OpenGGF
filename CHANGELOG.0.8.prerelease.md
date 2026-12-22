@@ -3620,6 +3620,10 @@ under the matching area heading; see the
   wag, Knuckles' shadow-boxing, Robotnik's laugh, Mecha Sonic's power-up stance, Rhinobot's charge
   dust and an Egg Robo laser shot. Taking the pick back cancels it. Tails' victory animation now
   uses his own act-clear pose instead of Sonic's frame numbers, which drew the wrong sprites.
+  Tails falls in his ball, as Sonic and Knuckles do, and his aerials end in it. Before, he fell
+  in a frame the game only shows upside down, with standing tails swishing at his feet. In the ball
+  his tails trail his motion like the game's directional tails; balancing, dizzy and propeller
+  frames no longer get a second set of tails drawn behind them.
   The voices are AI-generated example voices, and each set can be switched off on the Rules
   page. **Fighter voices** (off by default) turns the fighters' win lines on; **Announcer voice**
   (on by default) silences every announcer line when off, while screen text, the countdown and
