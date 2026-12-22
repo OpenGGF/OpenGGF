@@ -459,8 +459,10 @@ public class BackgroundRenderer {
     }
 
     TilePriorityFBO terrainWithPriority(int width, int height) {
-        return terrainTarget != null && terrainTarget.isInitialized()
-                && terrainTarget.getWidth() == width && terrainTarget.getHeight() == height ? terrainTarget : null;
+        if (terrainTarget == null || !terrainTarget.isInitialized()) return null;
+        // The first draw after a double-height visit still finds its 448-row target.
+        terrainTarget.resize(width, height);
+        return terrainTarget.isInitialized() ? terrainTarget : null;
     }
 
     void unpackTerrainPriority(int texture) {

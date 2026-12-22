@@ -273,6 +273,18 @@ class TestLevelPriorityPass {
                 assertArrayEquals(expectedMask, RgbaTextureTestReadback.read(
                         graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height));
 
+                if (driver.isEmbedded()) {
+                    // Sonic 2's two-player demo leaves a double-height target behind.
+                    // The next level must go back to the single terrain pass.
+                    var background = graphics.getBackgroundRenderer();
+                    background.uploadHScroll(new int[448]);
+                    com.openggf.level.render.BackgroundRendererWidth.apply(background, width);
+                    background.uploadHScroll(new int[224]);
+                    clearInvocations(calls);
+                    assertArrayEquals(expected, terrainPixels(level, viewport, true));
+                    verify(calls).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+                }
+
                 // Android enters the stock terrain commands with alpha blending enabled.
                 // Recheck the fast path here so falling back on every phone cannot pass.
                 glEnable(GL_BLEND);
