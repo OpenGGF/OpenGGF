@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 import unittest
 from zipfile import ZipFile
-from build import check_toolchain, compile_prepared, native_dependencies, compiler_options, write_engine_jar, VERSION
+from build import build, check_toolchain, compile_prepared, native_dependencies, compiler_options, write_engine_jar, VERSION
 from build import image_modules, reflection_metadata, verify_master_discovery, DNS_PROVIDER_MODULE, DNS_CONTEXT_FACTORY
 import json
 from unittest.mock import patch
@@ -18,8 +18,6 @@ class NativeBuildTests(unittest.TestCase):
             for name in kept | {'i18n/catalogs.list', 'i18n/source/ui.arb', 'i18n/locales/ja.arb'}:
                 (classes / name).parent.mkdir(parents=True, exist_ok=True)
                 (classes / name).write_bytes(b'test')
-            with self.assertRaisesRegex(ValueError, 'packed host catalogs'):
-                write_engine_jar(classes, engine)
             (classes / 'i18n/catalogs.json').write_bytes(b'{"packed":true}')
             write_engine_jar(classes, engine)
             with ZipFile(engine) as jar:
@@ -47,13 +45,20 @@ class NativeBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             graal, output = root / 'jdk', root / 'target'
-            graal.mkdir()
+            (graal / 'jmods').mkdir(parents=True)
+            with ZipFile(graal / 'jmods/org.graalvm.nativeimage.jmod', 'w') as module:
+                module.writestr('classes/Stub.class', b'test')
             (graal / 'release').write_text(f'IMPLEMENTOR="GraalVM Community"\nGRAALVM_VERSION="{VERSION.split("+")[0]}"\n')
             with self.assertRaisesRegex(ValueError, 'Prepare the native build'):
                 compile_prepared(graal, output)
             argfile = output / 'native-mods/native-image.args'
             argfile.parent.mkdir(parents=True)
             argfile.write_text('"prepared arguments"\n')
+            # An intervening Maven compile clears the packed catalog. A failed
+            # attempt to prepare again must leave the last recipe usable.
+            with self.assertRaisesRegex(ValueError, 'packed host catalogs'):
+                build(graal, root / 'classes', '', output, compile_image=False)
+            self.assertEqual('"prepared arguments"\n', argfile.read_text())
             with patch('build.run') as launch:
                 compile_prepared(graal, output)
                 executable = 'native-image.cmd' if os.name == 'nt' else 'native-image'

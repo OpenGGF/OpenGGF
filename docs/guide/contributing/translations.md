@@ -153,8 +153,9 @@ names, fallback chains, message arguments and per-translation review records
 survive the round trip. Development runs still read the ARB files directly.
 Mods keep their own ARB files and never need to generate this resource.
 
-The universal JAR and native executable include ICU data for number and unit
-formatting, currency, plural rules, script detection and language matching.
+The JARs built by `run.sh` and `run.cmd` use the same ICU data as the universal
+JAR and native executable. They include number and unit formatting, currency,
+plural rules, script detection and language matching.
 The release filters omit ICU's break dictionaries, collation, transliteration
 and language, region and time-zone display names. The engine uses the JDK's
 text boundaries. All bundled fonts and language options remain available offline.

@@ -90,8 +90,6 @@ def compile_prepared(graal, output):
 def write_engine_jar(classes, engine):
     # The development classpath has both representations after Maven package.
     # Keep the compiler input consistent with the distributed host jars.
-    if not (classes / 'i18n/catalogs.json').is_file():
-        raise ValueError('Missing packed host catalogs. Run Maven package before preparing a native image.')
     with zipfile.ZipFile(engine, 'w', zipfile.ZIP_DEFLATED) as jar:
         for path in sorted(classes.rglob('*')):
             if not path.is_file():
@@ -113,6 +111,9 @@ def compiler_options():
 def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     graal, classes, output = graal.resolve(), classes.resolve(), output.resolve()
     check_toolchain(graal)
+    # Maven compile clears the packed file. Keep the last preparation usable in that case.
+    if not (classes / 'i18n/catalogs.json').is_file():
+        raise ValueError('Missing packed host catalogs. Run Maven package before preparing a native image.')
     work = output / 'native-mods'
     if work.exists(): shutil.rmtree(work)
     work.mkdir(parents=True)
