@@ -1,5 +1,8 @@
 package com.openggf.graphics.text;
 
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.text.FontShaper;
 import com.openggf.platform.text.Graphemes;
 
 import org.junit.jupiter.api.Test;
@@ -11,10 +14,14 @@ import java.awt.font.GlyphVector;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** ROM-free and GL-free checks of the shared host text owner. */
 class TestHostText {
@@ -288,5 +295,40 @@ class TestHostText {
 
     private static String fonts(ShapedLine line) {
         return line.glyphs().stream().map(PlacedGlyph::fontName).distinct().collect(Collectors.joining(","));
+    }
+
+    /** Android has no HarfBuzz or FreeType natives; its host shapes the same bundled fonts. */
+    @Test
+    void hostShaperDrawsJoinedAndReorderedScripts() {
+        FontShaper shaper = (bytes, pixels) -> new FontShaper.Font() {
+            @Override public int ascent() { return pixels; }
+            @Override public int descent() { return 3; }
+            @Override public boolean covers(int codePoint) { return codePoint != 'x'; }
+            @Override public FontShaper.Run shape(String text, int start, int end, boolean rtl, Locale language) {
+                int[] clusters = IntStream.range(start, end).map(i -> rtl ? end - 1 - (i - start) : i).toArray();
+                return new FontShaper.Run(IntStream.of(clusters).map(text::charAt).toArray(), clusters,
+                        IntStream.of(clusters).map(i -> 5 * 64).toArray());
+            }
+            @Override public FontShaper.Coverage coverage(int glyph) {
+                return new FontShaper.Coverage(1, 1, 2, -glyph, new byte[] {-1});
+            }
+        };
+        PlatformHost host = mock(PlatformHost.class);
+        when(host.fontShaper()).thenReturn(shaper);
+        PlatformRuntime.install(host);
+        try {
+            HostText text = new HostText(FontRegistry.bundled());
+            Map.of("ar", "العربية", "bn", "বাংলা", "hi", "हिन्दी", "th", "ไทย", "ur", "اردو").forEach((tag, name) -> {
+                // The language picker draws every name in the current language, not its own.
+                ShapedLine line = text.shape(name, TextFace.COMPACT, EN);
+                assertTrue(line.complete(), () -> tag + " " + line.missing());
+                assertEquals(name.length() * 5, line.width(), tag);
+                int first = line.rightToLeft() ? name.length() - 1 : 0;
+                assertEquals(first, line.glyphs().getFirst().cluster(), tag + " runs from the left edge");
+                assertEquals(-name.charAt(first), line.glyphs().getFirst().bitmap().top(), tag);
+            });
+        } finally {
+            PlatformRuntime.clear();
+        }
     }
 }

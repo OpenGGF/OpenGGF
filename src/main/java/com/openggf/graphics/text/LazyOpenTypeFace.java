@@ -1,12 +1,16 @@
 package com.openggf.graphics.text;
 
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.text.FontShaper;
+
 import java.lang.Character.UnicodeScript;
 import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Keeps native font classes off the bitmap text path. */
+/** Uses the host's shaper when it has one, and keeps native font classes off the bitmap text path. */
 final class LazyOpenTypeFace extends ShapingFace {
     private final String resource;
     private final int pixels;
@@ -25,7 +29,10 @@ final class LazyOpenTypeFace extends ShapingFace {
         if (!attempted) {
             attempted = true;
             try {
-                delegate = NativeFaceFactory.create(name, resource, pixels, scripts);
+                PlatformHost host = PlatformRuntime.host();
+                FontShaper shaper = host == null ? null : host.fontShaper();
+                delegate = shaper != null ? new HostShapedFace(name, shaper, resource, pixels, scripts)
+                        : NativeFaceFactory.create(name, resource, pixels, scripts);
             } catch (LinkageError unavailable) {
                 Logger.getLogger(LazyOpenTypeFace.class.getName())
                         .log(Level.WARNING, "OpenType font support is unavailable", unavailable);

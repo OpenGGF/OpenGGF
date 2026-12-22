@@ -15,6 +15,8 @@ matching area heading; see the
   size, down from 160. It combines strips inside each tile column to preserve
   the outline on scaled displays.
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
+  Android's own text shaper draws Arabic, Bengali, Hindi, Thai and Urdu with
+  the bundled fonts. These languages previously showed empty boxes.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution
