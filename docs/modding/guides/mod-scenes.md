@@ -354,6 +354,24 @@ instrument presets, cooldowns, source selection and co-op mixing; none of those
 rhythm-game decisions belong to the engine. Legacy hosts may decline cues while
 still supporting the original part-muting contract.
 
+`player.setPartEcho(delaySamples, feedback, send)` gives the selected part a
+big-venue echo: a stereo feedback delay whose repeats alternate sides and grow
+darker and quieter, while the backing stays dry. The delay is 1 sample to one
+second, feedback 0–0.75 and send 0–1. Choose the delay from your song's tempo.
+The host swells the send in over about a third of a second and releases it in
+under a tenth, so neither edge clicks. Send 0 stops feeding the echo and lets
+the repeats already ringing fade out. The echo hears the audible part: a whammied
+note repeats with its bend, and a muted part feeds nothing. A new delay applies
+once the echo is silent. Pause freezes the repeats, stop discards them, and the
+song clock, cues and `finished()` are unaffected. Hosts without the method
+ignore the call, so a mod keeps working there without the echo.
+
+```java
+// Star Power: dotted-eighth repeats at full send; release lets them ring out.
+int delay = (int) Math.min(prepared.sampleRate(), chart.samplesPerBeat() * 3 / 4);
+player.setPartEcho(delay, 0.5, starActive ? 1.0 : 0.0);
+```
+
 **One source is audible at a time.** While a `SceneMusicPlayer` exists (playing,
 paused or waiting in its lead-in), its PCM replaces the base game's sound driver
 output. Music and sound effects started with `ctx.audio()` keep running in the

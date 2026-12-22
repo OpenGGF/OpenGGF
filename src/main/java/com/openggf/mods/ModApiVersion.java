@@ -18,7 +18,8 @@ public final class ModApiVersion {
     /**
      * Hosted acts expose player motion, object control, powered forms and optional body and signpost art.
      * RunHandle.boostPlayer requests a rolling attack. RunHost.onSpikeBreak reports spike impacts.
-     * SceneAudio can mix generated cues.
+     * SceneAudio can mix generated cues. SceneMusicPlayer.setPartEcho adds an optional bounded echo on the
+     * selected part (the single post-freeze exception approved on 22 December).
      * Level-context NativeLettering draws the host's ROM menu, title-card and HUD fonts on overlay canvases.
      * NativeLettering.load(SceneRomArt, Face) gives mod scenes those faces; Sonic 3 & Knuckles supplies all four.
      * Stageplay dialogue skins may choose an engine-owned DialogueFont (scene font, S2 or S3K menu lettering).

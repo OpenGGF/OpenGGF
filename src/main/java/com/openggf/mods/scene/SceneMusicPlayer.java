@@ -19,6 +19,22 @@ public interface SceneMusicPlayer {
      */
     default boolean cuePart(long sourceSample, int durationSamples, double startRate, double endRate,
                             double gain, double pan) { return false; }
+    /**
+     * Give the selected part a big-venue echo: a bounded stereo feedback delay whose repeats
+     * alternate sides and grow darker and quieter as they fade. Backing, cues and the song
+     * clock stay unchanged. The echo hears the audible part, so a whammied note repeats as it
+     * was played and a muted part feeds nothing while repeats already ringing decay.
+     * delaySamples is 1..sampleRate, feedback 0..0.75 and send 0..1, all finite. The host
+     * swells the send in over about a third of a second and releases it in under a tenth,
+     * so neither edge clicks; send 0 stops feeding the echo and lets earlier repeats ring
+     * out. A changed delay applies once the echo is silent (send released to 0 and earlier
+     * repeats faded); until then the echo keeps its old spacing. Pause freezes the repeats
+     * and stop discards them. The finite song tail fades them with everything else, and
+     * they never delay {@link #finished()}. Unsupported hosts ignore the call without
+     * validating arguments.
+     * @throws IllegalArgumentException if a supporting host receives malformed arguments
+     */
+    default void setPartEcho(int delaySamples, double feedback, double send) { }
     long samplePosition();
     /** Maps an input timestamp from System.nanoTime's domain onto the audible clock. */
     long samplePositionAt(long monotonicNanos);

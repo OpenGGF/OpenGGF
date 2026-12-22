@@ -1277,6 +1277,18 @@ retains unpublished candidate `0.7.0` and its existing schema/publication state.
 See the [creator recipe](../modding/guides/mod-scenes.md) and
 [fumble implementation plan](plans/2026-10-08-sitar-hero-fumble-feedback.md).
 
+### Part echo (post-freeze exception)
+
+Sitar Hero's Star Power adds the default `setPartEcho(int,double,double)` method,
+the one post-freeze exception approved on 22 December 2026. The production host
+runs a bounded ping-pong feedback delay over the selected part's audible residual
+(after part muting and whammy), with band-limited repeats, a smoothed send, a
+one-second line allocated once per player on first use and nothing allocated per
+audio callback. The backing, cues and song clock are untouched; the finite tail
+fades the repeats. Unsupported hosts ignore the call. The candidate pin gains
+exactly one additive entry, with no removals. A mod built against it needs an
+engine with the method: on an older engine the call fails with `NoSuchMethodError`.
+
 ## Scene music from any supplied ROM candidate
 
 Starpost Valley adds the default `SceneAudio.playMusic(String,int)`. The running game's
