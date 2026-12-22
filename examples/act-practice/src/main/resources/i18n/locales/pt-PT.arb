@@ -13,8 +13,8 @@
   "empty.body": "Adiciona os teus jogos no ecrã de título e volta depois.",
   "intro.body": "Joga o primeiro ato de um jogo tal como foi lançado. As fases especiais e a rebobinagem mantêm-se ativas, e a tua tentativa anterior corre ao teu lado.",
   "intro.retry": "Durante o ato, a tecla R no teclado reinicia-o.",
-  "card.best": "Primeiro ato, melhor {time}",
-  "card.no_best": "Primeiro ato, ainda sem melhor tempo",
+  "card.best": "Ato 1, recorde {time}",
+  "card.no_best": "Ato 1, ainda sem recorde",
   "result.complete": "Ato concluído em {time}",
   "result.complete_best": "Ato concluído em {time}, novo recorde",
   "result.load_failed": "Não foi possível carregar esse ato",
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -13,8 +13,8 @@
   "empty.body": "Aggiungi i tuoi giochi dalla schermata del titolo, poi torna qui.",
   "intro.body": "Gioca il primo atto di un gioco nella sua versione originale. Livelli speciali e riavvolgimento restano attivi e il tuo tentativo precedente corre accanto a te.",
   "intro.retry": "Durante l'atto, premi R sulla tastiera per riprovare.",
-  "card.best": "Primo atto, record {time}",
-  "card.no_best": "Primo atto, nessun record ancora",
+  "card.best": "Atto 1, record {time}",
+  "card.no_best": "Atto 1, nessun record",
   "result.complete": "Atto completato in {time}",
   "result.complete_best": "Atto completato in {time}, nuovo record",
   "result.load_failed": "Impossibile caricare quell'atto",
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

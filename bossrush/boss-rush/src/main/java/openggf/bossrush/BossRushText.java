@@ -73,10 +73,11 @@ final class BossRushText {
     private static boolean needsShapingOrTallPitch(int cp) {
         // Arabic, Syriac, Thaana, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
         // Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Tibetan, Myanmar, Hebrew,
-        // Arabic Presentation Forms, combining marks.
+        // Arabic Presentation Forms, combining marks, and the invisible direction marks around
+        // a name inside an Arabic or Urdu message, which the bitmap face draws as labelled boxes.
         int type = Character.getType(cp);
         if (type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK) {
+                || type == Character.ENCLOSING_MARK || type == Character.FORMAT) {
             return true;
         }
         return (cp >= 0x0590 && cp <= 0x06FF)

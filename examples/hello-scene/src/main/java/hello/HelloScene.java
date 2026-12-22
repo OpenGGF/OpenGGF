@@ -196,9 +196,13 @@ public final class HelloScene implements ModScene {
         String bestText = text.text("hud.best", Map.of("score", best));
         canvas.text(text.text("hud.rings", Map.of("count", rings)), 8, 8, 0xFFFFDA24);
         canvas.text(bestText, width - 8 - canvas.textWidth(bestText), 8, 0xFFFFFFFF);
-        if (!saveNotice.isEmpty()) centred(canvas, text.text(saveNotice), width, ctx.height() - 44);
-        centred(canvas, text.text("help.controls"), width, ctx.height() - 30);
-        centred(canvas, text.text("help.exit"), width, ctx.height() - 16);
+        // Some scripts are taller than Latin, so measure a line instead of assuming its height.
+        String exit = text.text("help.exit");
+        int line = Math.max(14, canvas.textHeight(exit));
+        int y = ctx.height() - 2 - line;
+        centred(canvas, exit, width, y);
+        centred(canvas, text.text("help.controls"), width, y - line);
+        if (!saveNotice.isEmpty()) centred(canvas, text.text(saveNotice), width, y - 2 * line);
     }
 
     private static void centred(SceneCanvas canvas, String text, int width, int y) {

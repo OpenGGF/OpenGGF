@@ -9,7 +9,7 @@
   "mod.description": "A mais pequena cena de mod útil. O Sonic corre e salta sobre o cenário de Angel Island a apanhar anéis, com gráficos e som da tua ROM de Sonic 3 & Knuckles. Um ponto de partida para o teu próprio mod de cena.",
   "hud.rings": "ANÉIS {count}",
   "hud.best": "RECORDE {score}",
-  "help.controls": "SETAS OU CLIQUE: CORRER   A: SALTAR",
+  "help.controls": "SETAS/CLIQUE: CORRER  A: SALTAR",
   "help.exit": "START: ECRÃ DE TÍTULO ORIGINAL",
   "save.preserved": "RECORDE ANTERIOR MANTIDO",
   "save.retrying": "RECORDE NÃO GUARDADO - A TENTAR NOVAMENTE",
@@ -43,8 +43,8 @@
   },
   "@help.controls": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

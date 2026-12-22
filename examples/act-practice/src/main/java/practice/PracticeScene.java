@@ -231,8 +231,10 @@ public final class PracticeScene implements ModScene {
                 CompactFont.draw(canvas, upper, x + 4, y + 2, 1, TEXT);
                 x += 4 + CompactFont.width(upper, 1) + 10;
             } else {
-                int dy = Math.max(0, (12 - canvas.textHeight(label)) / 2);
-                canvas.text(label, x + 4, y + dy, TEXT);
+                int h = canvas.textHeight(label);
+                int top = h <= 12 ? y + (12 - h) / 2
+                        : Math.max(FOOTER_Y + 1, FOOTER_Y + (canvas.height() - FOOTER_Y - h) / 2);
+                canvas.text(label, x + 4, top, TEXT);
                 x += 4 + canvas.textWidth(label) + 10;
             }
         }

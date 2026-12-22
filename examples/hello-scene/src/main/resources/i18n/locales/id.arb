@@ -9,7 +9,7 @@
   "mod.description": "Adegan mod terkecil yang tetap berguna. Sonic berlari dan melompat di atas latar Angel Island sambil mengumpulkan cincin, digambar dan dimainkan dari ROM Sonic 3 & Knuckles milikmu. Titik awal untuk mod adeganmu sendiri.",
   "hud.rings": "CINCIN {count}",
   "hud.best": "REKOR {score}",
-  "help.controls": "PANAH ATAU KLIK: LARI   A: LOMPAT",
+  "help.controls": "PANAH/KLIK: LARI   A: LOMPAT",
   "help.exit": "START: LAYAR JUDUL ASLI",
   "save.preserved": "REKOR LAMA DIPERTAHANKAN",
   "save.retrying": "REKOR TIDAK TERSIMPAN - MENCOBA LAGI",
@@ -43,8 +43,8 @@
   },
   "@help.controls": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
