@@ -176,6 +176,23 @@ public final class PerformerArt {
     /** True for the S3K Eggmobile, which floats above the stage rather than standing on it. */
     public boolean hovers() { return performer.equals("robotnik") && game.equals("s3k"); }
 
+    /** Rows from the hovering ship's lowest pixel to a portrait's stage line: one clear row between. */
+    static final int PORTRAIT_HOVER = 2;
+
+    /**
+     * A preview portrait standing on a 96-wide stage line at row {@code lineY}, under a caption that
+     * {@code caption} draws. Standing performers draw the caption first. The hovering ship sinks to
+     * {@link #PORTRAIT_HOVER} rows above the line, as low as it goes, and its caption is drawn after
+     * the art ({@code caption.accept(true)}) so it stays readable where the dome still reaches it.
+     */
+    public void portrait(SceneCanvas c, int x, int lineY, int lineColor, long now, Role role, int lift,
+                         java.util.function.Consumer<Boolean> caption) {
+        if (!hovers()) caption.accept(false);
+        c.fill(x - 48, lineY, 96, 3, lineColor);
+        draw(c, x, lineY - footOffset() + (hovers() ? -PORTRAIT_HOVER : 0) + lift, now, role, false);
+        if (hovers()) caption.accept(true);
+    }
+
     private static int lowestRow(SceneImage image) {
         for (int y = image.height() - 1; y >= 0; y--)
             for (int x = 0; x < image.width(); x++) if ((image.pixel(x, y) >>> 24) != 0) return y;

@@ -284,10 +284,12 @@ final class SitarScreens {
         SitarUi.panel(c, previewX, 55, 128, 136);
         String modeName = SitarUi.fit(c, s.modeLabel(), 122);
         SitarUi.center(c, modeName, previewX, 63, 128, CYAN);
-        SitarUi.center(c, SitarUi.fit(c, preview.label(), 116), previewX, 63 + Math.max(15, SitarUi.lineHeight(c, modeName)), 128, CREAM);
+        String previewName = SitarUi.fit(c, preview.label(), 116);
+        int previewNameY = 63 + Math.max(15, SitarUi.lineHeight(c, modeName));
         int drop = screen == Screen.CHARACTERS || screen == Screen.ROLES
                 ? (int) Math.round(-6 * (1 - Motion.easeOut(s.cursor.settled(now, 8)))) : 0;
-        standOnLine(c, s.actor(preview), previewX + 64, 142, now, previewRole, drop);
+        s.actor(preview).portrait(c, previewX + 64, 142, GOLD, now, previewRole, drop,
+                over -> caption(c, previewName, previewX, previewNameY, 128, CREAM, over));
         SitarUi.center(c, SitarUi.fit(c, handling(previewRole), 124), previewX, 160, 128, GOLD);
         String notice = s.noticeText();
         String status = notice.isEmpty()
@@ -343,6 +345,11 @@ final class SitarScreens {
     private void standOnLine(SceneCanvas c, PerformerArt art, int x, int lineY, long now, Role role, int lift) {
         c.fill(x - 48, lineY, 96, 3, GOLD);
         art.draw(c, x, lineY - art.footOffset() + (art.hovers() ? -6 : 0) + lift, now, role, false);
+    }
+    /** A portrait's centred caption; {@code over} the art it is drawn after, with the overlay rim. */
+    private static void caption(SceneCanvas c, String text, int x, int y, int area, int color, boolean over) {
+        if (over) SitarUi.overlay(c, text, x + (area - SitarUi.width(c, text)) / 2, y, color);
+        else SitarUi.center(c, text, x, y, area, color);
     }
 
     // ---------------------------------------------------------------- career
@@ -1035,10 +1042,18 @@ final class SitarScreens {
         String name = pictured.label();
         // "Mecha Sonic (S3K)" drops the game where only the name has room.
         if (SitarUi.leastWidth(c, name, false) > side - 12) name = name.replaceFirst(" \\(.*", "");
-        SitarUi.center(c, SitarUi.fit(c, name, side - 12), x, panelTop + 7, side, CREAM);
         boolean twoPlayer = s.result2 != null;
+        PerformerArt portrait = p2Won ? s.performanceArtist(s.session2) : s.actor(s.performer);
+        String fittedName = SitarUi.fit(c, name, side - 12);
         int floorY = tall ? Math.min(twoPlayer ? 122 : 134, panelBottom - (twoPlayer ? 40 : 26)) : twoPlayer ? 132 : 146;
-        standOnLine(c, p2Won ? s.performanceArtist(s.session2) : s.actor(s.performer), x + side / 2, floorY, now, s.role);
+        // Two players' results stand the portrait higher, close under its name.
+        int nameX = x, nameY = panelTop + 7, nameArea = side;
+        if (twoPlayer) portrait.portrait(c, x + side / 2, floorY, GOLD, now, s.role, 0,
+                over -> caption(c, fittedName, nameX, nameY, nameArea, CREAM, over));
+        else {
+            SitarUi.center(c, fittedName, x, panelTop + 7, side, CREAM);
+            standOnLine(c, portrait, x + side / 2, floorY, now, s.role);
+        }
         if (twoPlayer) {
             // Player 2's score and stars, clear of the stage line and inside the panel at any width.
             int p2y = tall ? panelBottom - 33 : 140;

@@ -14,8 +14,8 @@ public final class PerformerChecks {
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
         drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
         synthKeysReadAsAnOctave(); shipSynthIsMountedAndStandingSynthHasLegs(); robotnikSitsInsideTheDome();
-        hoveringHarpStaysInsideItsArea();
-        System.out.println("13 external performer checks passed");
+        hoveringHarpStaysInsideItsArea(); hoveringPortraitSinksUnderItsCaption();
+        System.out.println("14 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
@@ -361,6 +361,49 @@ public final class PerformerChecks {
         var standing = new PerformerArt(blockRom(), "sonic");
         eq(edge - 30, standing.fitLeftOf(edge - 30, edge, Role.HARP));
     }
+
+    /**
+     * In a portrait panel the hovering ship sinks until one clear row is left above its stage line,
+     * and its caption is drawn after the art, rimmed; a standing performer's caption comes first.
+     */
+    private static void hoveringPortraitSinksUnderItsCaption() {
+        int[] hull = new int[54 * 60]; Arrays.fill(hull, 0xFF202020);
+        var frames = new SceneSpriteSet() {
+            public int frameCount() { return 8; }
+            public SceneSprite frame(int frame) { return new SceneSprite(new SceneImage(54, 60, hull), 26, 40); }
+            public int[] animationFrames(int id) { return new int[] {0}; }
+            public int animationDelay(int id) { return 8; }
+        };
+        var rom = (SceneRomArt) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "gameId" -> "s3k";
+                    case "sprites" -> frames;
+                    case "palette" -> new int[(int) values[1]];
+                    default -> null;
+                });
+        List<String> ops = new ArrayList<>();
+        int[] bottom = {Integer.MIN_VALUE};
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (method.getName().equals("fill")) ops.add("fill");
+                    if (method.getName().equals("draw") && values[0] instanceof SceneSprite sprite) {
+                        if (!ops.contains("art")) bottom[0] = Math.round((Float) values[2]) - sprite.originY() + sprite.height() - 1;
+                        ops.add("art");
+                    }
+                    return null;
+                });
+        int lineY = 140;
+        var robotnik = new PerformerArt(rom, "robotnik");
+        robotnik.portrait(canvas, 100, lineY, 0xFFFFD000, 60, Role.HARP, 0, over -> ops.add(over ? "caption-over" : "caption"));
+        eq(lineY - PerformerArt.PORTRAIT_HOVER, bottom[0]); eq(2, PerformerArt.PORTRAIT_HOVER); // lowest row; row lineY - 1 stays clear
+        yes(ops.getLast().equals("caption-over") && !ops.contains("caption"), "the hovering ship's caption is drawn after the art");
+        yes(ops.indexOf("art") < ops.indexOf("caption-over"), "art before caption");
+        ops.clear(); bottom[0] = Integer.MIN_VALUE;
+        new PerformerArt(blockRom(), "sonic").portrait(canvas, 100, lineY, 0xFFFFD000, 60, Role.HARP, 0, over -> ops.add(over ? "caption-over" : "caption"));
+        eq("caption", ops.getFirst()); yes(!ops.contains("caption-over"), "a standing performer's caption stays first and plain");
+    }
+
+    private static void eq(String expected, String actual) { yes(expected.equals(actual), expected + " != " + actual); }
 
     private static int pixel(SceneSprite sprite, int x, int y) {
         int px = x + sprite.originX(), py = y + sprite.originY();
