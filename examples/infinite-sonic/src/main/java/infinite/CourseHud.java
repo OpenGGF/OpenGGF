@@ -237,18 +237,20 @@ public final class CourseHud {
         int width = Math.max(168, measure(services, heading, 2) + 16);
         // On a narrow screen it starts below the ring and life counts.
         int left = services.camera().getWidth() - width - 8, y = countsEnd < left ? 56 : 72;
-        int headerH = fitsFont(heading) ? 22 : 26;
-        int height = headerH + 4 + Leaderboard.SIZE * 12;
-        canvas(services).fill(left, y, width, height, colour(0.04f, 0.06f, 0.2f, 0.7f * alpha));
-        glyphs(services, heading, left + 8, y + 6, 2, 1f, 0.82f, 0.19f, alpha);
+        int headerH = fitsFont(heading) ? 22 : 26, places = Leaderboard.SIZE, noticeTop = 0;
         String noticeId = services.gameService(Leaderboard.class).persistenceNotice();
+        java.util.List<String> notice = java.util.List.of();
         if (noticeId != null) {
-            String notice = noticeId.startsWith("save.") ? msg(messages, noticeId, noticeId) : noticeId;
-            var rows = TextLayout.wrap(notice, services.camera().getWidth() - 16, row -> measure(services, row, 1));
-            int foot = services.camera().getHeight() - (fitsFont(notice) ? 12 : 20);
-            for (int i = 0; i < rows.size(); i++) text(services, rows.get(i), 8, foot - (rows.size() - 1 - i) * 11, true, 1);
+            String words = noticeId.startsWith("save.") ? msg(messages, noticeId, noticeId) : noticeId;
+            notice = TextLayout.wrap(words, services.camera().getWidth() - 16, row -> measure(services, row, 1));
+            noticeTop = services.camera().getHeight() - (fitsFont(words) ? 12 : 20) - (notice.size() - 1) * 11;
+            // The board leaves out the last places where they would stand on the notice.
+            places = Math.min(places, (noticeTop - 1 - y - headerH) / 12);
         }
-        for (int i = 0; i < Leaderboard.SIZE; i++) {
+        canvas(services).fill(left, y, width, headerH + 4 + places * 12, colour(0.04f, 0.06f, 0.2f, 0.7f * alpha));
+        glyphs(services, heading, left + 8, y + 6, 2, 1f, 0.82f, 0.19f, alpha);
+        for (int i = 0; i < notice.size(); i++) text(services, notice.get(i), 8, noticeTop + i * 11, true, 1);
+        for (int i = 0; i < places; i++) {
             String line = boardLine(i + 1, i < top.size() ? top.get(i) : null);
             glyphs(services, line, left + 8, y + headerH + i * 12, 2, 1f, 1f, 1f, alpha);
         }

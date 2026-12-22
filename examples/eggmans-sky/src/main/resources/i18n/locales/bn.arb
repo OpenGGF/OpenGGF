@@ -3621,11 +3621,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.save_quit": "সংরক্ষণ করে শিরোনামে ফিরুন",
+  "menu.sys.save_quit": "সংরক্ষণ করে টাইটেলে ফিরুন",
   "@menu.sys.save_quit": {
     "x-openggf": {
       "sourceHash": "29307b02880dfabaf2df2f63a42505c754b669e1138d4f8a7a90c70bf89aade9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

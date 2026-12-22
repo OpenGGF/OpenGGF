@@ -687,13 +687,13 @@ public final class SitarUi {
 
     /** Whether a {@link #callout}'s words fit the screen in heading letters; longer ones take the menu's. */
     private static boolean calloutHeading(SceneCanvas c, String number, String words) {
-        return calloutNumber(c, number) + headingWidth(c, words, 1) + 28 <= c.width() - 16;
+        return calloutNumber(c, number) + headingWidth(c, words, 1) + 24 <= c.width() - 16;
     }
 
     /** Pixels wide the band of an open {@link #callout} is. */
     public static int calloutWidth(SceneCanvas c, String number, String words) {
-        int rest = calloutNumber(c, number) + 28, room = c.width() - 16 - rest;
-        return rest + (calloutHeading(c, number, words) ? headingWidth(c, words, 1) : width(c, fit(c, words, room)));
+        int rest = calloutNumber(c, number) + 28, most = c.width() - 16;
+        return calloutHeading(c, number, words) ? Math.min(most, rest + headingWidth(c, words, 1)) : rest + width(c, fit(c, words, most - rest));
     }
 
     public static void callout(SceneCanvas c, String number, String words, int centreX, int y, double open, boolean warning) {

@@ -31,7 +31,7 @@
   "save.preserved_visit": "मौजूदा रिकॉर्ड सुरक्षित / केवल इस सत्र के लिए",
   "save.retrying": "रिकॉर्ड सेव नहीं हुए - पुनः प्रयास",
   "pause.heading": "रुका हुआ",
-  "pause.controls": "START: जारी रखें    B: शीर्षक पर लौटें",
+  "pause.controls": "START: जारी रखें    B: टाइटल पर लौटें",
   "hud.flight": "उड़ान",
   "hud.best": "सर्वश्रेष्ठ {score}",
   "hud.lap": "चक्कर {lap}",
@@ -248,8 +248,8 @@
   },
   "@pause.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b94308756caf37c8b51fa2e6a169058d14868318f1ec50cc99537202d8092e58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

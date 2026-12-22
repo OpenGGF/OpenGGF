@@ -259,7 +259,7 @@
   "calibration.keep_tapping": "ٹیپ جاری رکھیں",
   "calibration.status": "{key} / PAD A: ڈرم کے ساتھ ٹیپ کریں",
   "calibration.keys": "ENTER: 8 ٹیپس کے بعد محفوظ    ESC / B: منسوخ",
-  "notice.save_preserved": "پرانا/خراب سیو محفوظ ہے؛ پیش رفت عارضی ہے",
+  "notice.save_preserved": "ناقابلِ استعمال سیو محفوظ؛ پیش رفت عارضی ہے",
   "notice.save_failed": "پیش رفت میموری میں ہے؛ فائل محفوظ نہ ہو سکی",
   "notice.host_chooses_song": "اگلی دھن ہوسٹ منتخب کرتا ہے",
   "notice.tour_progress_follows": "ٹور پیش رفت تمام سازوں پر برقرار رہتی ہے",

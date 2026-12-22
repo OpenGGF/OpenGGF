@@ -259,7 +259,7 @@
   "calibration.keep_tapping": "TERUS KETUK",
   "calibration.status": "{key} / PAD A: KETUK BERSAMA DRUM",
   "calibration.keys": "ENTER: SIMPAN SETELAH 8 KETUKAN    ESC / B: BATAL",
-  "notice.save_preserved": "Simpanan lama/rusak dipertahankan; sesi ini saja",
+  "notice.save_preserved": "Simpanan tak didukung/rusak dipertahankan; sesi ini saja",
   "notice.save_failed": "Progres tetap di memori; gagal menyimpan ke penyimpanan",
   "notice.host_chooses_song": "Host yang memilih lagu berikutnya",
   "notice.tour_progress_follows": "Progres tur berlaku untuk semua instrumen",
@@ -2603,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

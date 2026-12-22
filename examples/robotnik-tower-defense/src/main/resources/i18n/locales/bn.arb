@@ -130,7 +130,7 @@
   "pause.heading": "অভিযান বিরতি",
   "pause.resume": "চালিয়ে যান",
   "pause.restart": "আবার শুরু করুন",
-  "pause.title": "শিরোনামে ফিরুন",
+  "pause.title": "টাইটেলে ফিরুন",
   "result.won.heading": "ঘাঁটি সুরক্ষিত!",
   "result.lost.heading": "দরজা ভেঙে গেছে!",
   "result.won.quote": "আমি অত্যন্ত কঠোর ভাষায় একটি মেমো পাঠাব।",
@@ -1015,8 +1015,8 @@
   },
   "@pause.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

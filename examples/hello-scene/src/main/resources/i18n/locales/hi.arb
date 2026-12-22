@@ -10,7 +10,7 @@
   "hud.rings": "रिंग {count}",
   "hud.best": "सर्वश्रेष्ठ {score}",
   "help.controls": "तीर कुंजियाँ या क्लिक: दौड़ें   A: कूदें",
-  "help.exit": "START: मूल शीर्षक स्क्रीन",
+  "help.exit": "START: मूल टाइटल स्क्रीन",
   "save.preserved": "पिछला सर्वश्रेष्ठ सुरक्षित रखा गया",
   "save.retrying": "सर्वश्रेष्ठ सहेजा नहीं गया - फिर से कोशिश जारी",
   "@mod.name": {
@@ -50,8 +50,8 @@
   },
   "@help.exit": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "fde736131144a10a4b909e6097cdcaa6e49c5fc2ea4c36bd6aee41d7f4c13c22",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

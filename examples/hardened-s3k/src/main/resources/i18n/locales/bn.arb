@@ -48,7 +48,7 @@
   "result.paused.with_post": "পুনরায় চেষ্টা স্টারপোস্টে ফেরাবে",
   "result.paused.no_post": "পুনরায় চেষ্টা শুরু থেকে হবে",
   "result.option.resume": "চালিয়ে যান",
-  "result.option.return_title": "শিরোনামে ফিরুন",
+  "result.option.return_title": "টাইটেলে ফিরুন",
   "result.option.retry_post": "স্টারপোস্ট থেকে আবার চেষ্টা",
   "result.option.start_fresh": "নতুন করে শুরু",
   "result.abort.checkpoint": "নির্ধারিত চেকপয়েন্টটি পাওয়া যাচ্ছে না",
@@ -359,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

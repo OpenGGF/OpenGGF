@@ -9637,11 +9637,11 @@
       "reviewed": false
     }
   },
-  "mutator.mutator_configuration_screen.back_to_title_1ptrg4s": "शीर्षक स्क्रीन पर वापस",
+  "mutator.mutator_configuration_screen.back_to_title_1ptrg4s": "टाइटल स्क्रीन पर वापस",
   "@mutator.mutator_configuration_screen.back_to_title_1ptrg4s": {
     "x-openggf": {
       "sourceHash": "c2691901c7b5c65dc8fa7b6ae521120604ffaad7c3e08bf691977b8f7191d096",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13439,11 +13439,11 @@
       "reviewed": false
     }
   },
-  "import.help": "आयात स्क्रीन पर कहीं भी एक फ़ाइल या फ़ोल्डर छोड़ें, या फ़ाइलें ब्राउज़ करें चुनें। पथ फ़ील्ड सामान्य टाइपिंग, कंट्रोलर कीबोर्ड और पथ ब्राउज़ करने के लिए ऊपर कुंजी का समर्थन करता है।\n\nसंपादन योग्य प्रोजेक्ट: .ogfproject, या नेटिव प्रोजेक्ट फ़ोल्डर या ZIP\nलेवल: लेवल फ़ोल्डर, level.json, या एक लेवल वाला ZIP\nमॉड और म्यूटेटर: मॉड JAR, या एक JAR वाला ZIP\n\nपुष्टि करने से पहले नाम, प्रकार और क्रिया जाँच लें। प्रोजेक्ट और लेवल एडिटर में खुलते हैं। मॉड बंद स्थिति में इंस्टॉल होते हैं; शीर्षक स्क्रीन पर मॉड खोलकर उन्हें जाँचें, चालू करें, ज़रूरत हो तो कोड पर भरोसा करें और लागू करें। जाँच के दौरान निर्माता का कोड नहीं चलता। रद्द करने पर वर्तमान प्रोजेक्ट और मॉड विकल्प बने रहते हैं।",
+  "import.help": "आयात स्क्रीन पर कहीं भी एक फ़ाइल या फ़ोल्डर छोड़ें, या फ़ाइलें ब्राउज़ करें चुनें। पथ फ़ील्ड सामान्य टाइपिंग, कंट्रोलर कीबोर्ड और पथ ब्राउज़ करने के लिए ऊपर कुंजी का समर्थन करता है।\n\nसंपादन योग्य प्रोजेक्ट: .ogfproject, या नेटिव प्रोजेक्ट फ़ोल्डर या ZIP\nलेवल: लेवल फ़ोल्डर, level.json, या एक लेवल वाला ZIP\nमॉड और म्यूटेटर: मॉड JAR, या एक JAR वाला ZIP\n\nपुष्टि करने से पहले नाम, प्रकार और क्रिया जाँच लें। प्रोजेक्ट और लेवल एडिटर में खुलते हैं। मॉड बंद स्थिति में इंस्टॉल होते हैं; टाइटल स्क्रीन पर मॉड खोलकर उन्हें जाँचें, चालू करें, ज़रूरत हो तो कोड पर भरोसा करें और लागू करें। जाँच के दौरान निर्माता का कोड नहीं चलता। रद्द करने पर वर्तमान प्रोजेक्ट और मॉड विकल्प बने रहते हैं।",
   "@import.help": {
     "x-openggf": {
       "sourceHash": "987e22b436075a648546eac7537c6087ea74464ac67f3b101a8f0f6739519374",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13511,11 +13511,11 @@
       "reviewed": false
     }
   },
-  "import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": "शीर्षक स्क्रीन से मॉड और म्यूटेटर इंस्टॉल करें; यह संपादक सत्र खुला रहता है",
+  "import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": "टाइटल स्क्रीन से मॉड और म्यूटेटर इंस्टॉल करें; यह संपादक सत्र खुला रहता है",
   "@import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": {
     "x-openggf": {
       "sourceHash": "4cf805e6624ad363a45cefb1cbc8e7d44fc70b5b2e66d38bcf1960865979c446",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14103,11 +14103,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.ui.apply_reloads_mods_at_title": "लागू करने पर शीर्षक स्क्रीन पर मॉड फिर लोड होते हैं",
+  "menu.mods.ui.apply_reloads_mods_at_title": "लागू करने पर टाइटल स्क्रीन पर मॉड फिर लोड होते हैं",
   "@menu.mods.ui.apply_reloads_mods_at_title": {
     "x-openggf": {
       "sourceHash": "a6d6d2fba4d50a1313d6d7413a204e577dd04930dd9cd04826793e5d699ac422",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14223,11 +14223,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.ui.no_notices_apply_reloads_mods_at_title": "कोई सूचना नहीं। लागू करने पर शीर्षक स्क्रीन पर मॉड फिर लोड होते हैं।",
+  "menu.mods.ui.no_notices_apply_reloads_mods_at_title": "कोई सूचना नहीं। लागू करने पर टाइटल स्क्रीन पर मॉड फिर लोड होते हैं।",
   "@menu.mods.ui.no_notices_apply_reloads_mods_at_title": {
     "x-openggf": {
       "sourceHash": "e7e85a07631a696af4072e2080a3e1f3caf16335b6716e60bc71f1f84688faeb",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15623,19 +15623,19 @@
       "reviewed": false
     }
   },
-  "settings.key.title_screen_on_startup.label": "मूल शीर्षक स्क्रीन दिखाएँ",
+  "settings.key.title_screen_on_startup.label": "मूल टाइटल स्क्रीन दिखाएँ",
   "@settings.key.title_screen_on_startup.label": {
     "x-openggf": {
       "sourceHash": "c0bb3d967d4b6ca896a128ba59c561f683c05a600f38d22e4c6842b96d8713f3",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "settings.key.title_screen_on_startup.help": "स्टार्टअप पर शीर्षक स्क्रीन दिखाएँ",
+  "settings.key.title_screen_on_startup.help": "स्टार्टअप पर टाइटल स्क्रीन दिखाएँ",
   "@settings.key.title_screen_on_startup.help": {
     "x-openggf": {
       "sourceHash": "cc96a501eb6750b94fc92541172212a2465e017de40a9d25150a3a4b19088971",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -23151,7 +23151,7 @@
       "reviewed": false
     }
   },
-  "import.details.guide": "आयात स्क्रीन पर कहीं भी एक फ़ाइल या फ़ोल्डर छोड़ें, या नीचे से पथ चुनें। पथ फ़ील्ड सामान्य टाइपिंग, कंट्रोलर कीबोर्ड और पथ ब्राउज़ करने के लिए ऊपर कुंजी का समर्थन करता है।\n\nसंपादन योग्य प्रोजेक्ट: .ogfproject, या नेटिव प्रोजेक्ट फ़ोल्डर या ZIP\nलेवल: लेवल फ़ोल्डर, level.json, या एक लेवल वाला ZIP\nमॉड और म्यूटेटर: मॉड JAR, या एक JAR वाला ZIP\n\nपुष्टि करने से पहले नाम, प्रकार और क्रिया जाँच लें। प्रोजेक्ट और लेवल एडिटर में खुलते हैं। मॉड अक्षम अवस्था में इंस्टॉल होते हैं; शीर्षक स्क्रीन पर मॉड खोलकर उन्हें जाँचें, सक्षम करें, ज़रूरत हो तो कोड पर भरोसा करें और लागू करें। जाँच के दौरान निर्माता का कोड नहीं चलता। रद्द करने पर वर्तमान स्क्रीन अपरिवर्तित रहती है।",
+  "import.details.guide": "आयात स्क्रीन पर कहीं भी एक फ़ाइल या फ़ोल्डर छोड़ें, या नीचे से पथ चुनें। पथ फ़ील्ड सामान्य टाइपिंग, कंट्रोलर कीबोर्ड और पथ ब्राउज़ करने के लिए ऊपर कुंजी का समर्थन करता है।\n\nसंपादन योग्य प्रोजेक्ट: .ogfproject, या नेटिव प्रोजेक्ट फ़ोल्डर या ZIP\nलेवल: लेवल फ़ोल्डर, level.json, या एक लेवल वाला ZIP\nमॉड और म्यूटेटर: मॉड JAR, या एक JAR वाला ZIP\n\nपुष्टि करने से पहले नाम, प्रकार और क्रिया जाँच लें। प्रोजेक्ट और लेवल एडिटर में खुलते हैं। मॉड अक्षम अवस्था में इंस्टॉल होते हैं; टाइटल स्क्रीन पर मॉड खोलकर उन्हें जाँचें, सक्षम करें, ज़रूरत हो तो कोड पर भरोसा करें और लागू करें। जाँच के दौरान निर्माता का कोड नहीं चलता। रद्द करने पर वर्तमान स्क्रीन अपरिवर्तित रहती है।",
   "@import.details.guide": {
     "x-openggf": {
       "sourceHash": "de0b1aba48266657df16e1414bff98e380eefb4c956826da5e75c9afd2857d27",
@@ -24391,11 +24391,11 @@
       "reviewed": false
     }
   },
-  "editor.menu.exit.save_and_exit": "सहेजें और शीर्षक पर जाएँ",
+  "editor.menu.exit.save_and_exit": "सहेजें और टाइटल पर जाएँ",
   "@editor.menu.exit.save_and_exit": {
     "x-openggf": {
       "sourceHash": "ec120f1d9928a20c433ba76416915789fb8dfdd947ef2fd83939ed50d0ddfe1d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -24415,11 +24415,11 @@
       "reviewed": false
     }
   },
-  "editor.menu.main.exit": "शीर्षक पर जाएँ",
+  "editor.menu.main.exit": "टाइटल पर जाएँ",
   "@editor.menu.main.exit": {
     "x-openggf": {
       "sourceHash": "b7b35814c36e41f87afa21ba2a8deffb9ef97335eb8790be126eb88ab3a6593f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -25479,11 +25479,11 @@
       "reviewed": false
     }
   },
-  "editor.route_tape.host_competition": "S2 प्रतियोगिता (शीर्षक > 2P मेनू)",
+  "editor.route_tape.host_competition": "S2 प्रतियोगिता (टाइटल > 2P मेनू)",
   "@editor.route_tape.host_competition": {
     "x-openggf": {
       "sourceHash": "7115ff041ecfc2f6e6d791de542c1fddf0ad1a05b10ae40acb478c5d1a65ac7c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -27063,11 +27063,11 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.stage8.back_to_title": "शीर्षक पर वापस",
+  "menu.soniccd.stage8.back_to_title": "टाइटल पर वापस",
   "@menu.soniccd.stage8.back_to_title": {
     "x-openggf": {
       "sourceHash": "095157b82a392ed0a2d4c3e0e0a0fdcb23bf1d511665e3ad0da1a0e466407fa5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -27095,11 +27095,11 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.visual_mode.back_to_title": "शीर्षक पर वापस",
+  "menu.soniccd.visual_mode.back_to_title": "टाइटल पर वापस",
   "@menu.soniccd.visual_mode.back_to_title": {
     "x-openggf": {
       "sourceHash": "9c4264e7740db619d2d039fc81dd63ab9ad95ca7ec76d8a442b3956e24ad75db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -29175,11 +29175,11 @@
       "reviewed": false
     }
   },
-  "menu.presence.menu": "{menu, select, master_title {मुख्य मेनू} title_screen {शीर्षक स्क्रीन} level_select {स्तर चयन} data_select {सेव चयन} blue_spheres {ब्लू स्फीयर्स} mod_scene {मॉड खेल रहे हैं} legal_disclaimer {कानूनी सूचना} editor {लेवल एडिटर} credits {क्रेडिट्स} try_again {Try Again} ending {अंत} other {मेनू में}}",
+  "menu.presence.menu": "{menu, select, master_title {मुख्य मेनू} title_screen {टाइटल स्क्रीन} level_select {स्तर चयन} data_select {सेव चयन} blue_spheres {ब्लू स्फीयर्स} mod_scene {मॉड खेल रहे हैं} legal_disclaimer {कानूनी सूचना} editor {लेवल एडिटर} credits {क्रेडिट्स} try_again {Try Again} ending {अंत} other {मेनू में}}",
   "@menu.presence.menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a7a02383acc253b12780b84e9d9b2bdb73e7614536176a4ff3a9655d247c83f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

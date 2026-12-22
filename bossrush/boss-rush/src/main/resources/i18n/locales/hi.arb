@@ -10,7 +10,7 @@
   "mod.title_entry": "बॉस रश",
   "common.fights_count": "{count, plural, one {# मुकाबला} other {# मुकाबले}}",
   "menu.title": "बॉस रश",
-  "menu.no_games": "बॉस रश खेलने के लिए शीर्षक स्क्रीन से Sonic 1, Sonic 2 या Sonic 3 & Knuckles जोड़ें।",
+  "menu.no_games": "बॉस रश खेलने के लिए टाइटल स्क्रीन से Sonic 1, Sonic 2 या Sonic 3 & Knuckles जोड़ें।",
   "menu.row.games": "गेम",
   "menu.row.starting_rings": "शुरुआती रिंग",
   "menu.row.lives": "जीवन",
@@ -120,8 +120,8 @@
   },
   "@menu.no_games": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c18b715a308df76d2b8d1eb3ff6dd026508ac5cfff051de211d74bfc67a19ad6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

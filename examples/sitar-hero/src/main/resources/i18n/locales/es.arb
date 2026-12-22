@@ -259,7 +259,7 @@
   "calibration.keep_tapping": "SIGUE MARCANDO EL PULSO",
   "calibration.status": "{key} / TU PAD A: MARCA CON LA BATERÍA",
   "calibration.keys": "ENTER: GUARDAR TRAS 8 TOQUES    ESC / B: CANCELAR",
-  "notice.save_preserved": "Guardado antiguo o dañado conservado; solo para esta sesión",
+  "notice.save_preserved": "Guardado incompatible o dañado conservado; solo esta sesión",
   "notice.save_failed": "El progreso sigue en memoria; no se pudo guardar",
   "notice.host_chooses_song": "El anfitrión elige el siguiente tema",
   "notice.tour_progress_follows": "El progreso de gira se mantiene en todos los instrumentos",
@@ -2603,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

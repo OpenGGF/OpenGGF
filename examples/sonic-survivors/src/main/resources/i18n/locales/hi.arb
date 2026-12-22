@@ -101,7 +101,7 @@
   "camp.rules_active": "{count} चालू  +{bonus}%",
   "camp.records": "रिकॉर्ड",
   "camp.upgrades_unlocked": "अपग्रेड {count}/{total}",
-  "camp.back_title": "शीर्षक पर लौटें",
+  "camp.back_title": "टाइटल पर लौटें",
   "camp.emeralds": "कैओस एमरल्ड {count}/{total}",
   "camp.stats": "दौर {runs}  जीत {wins}  सर्वश्रेष्ठ कॉम्बो {combo}",
   "camp.footer": "ऊपर/नीचे: चुनें   Start: पुष्टि",
@@ -971,8 +971,8 @@
   },
   "@camp.back_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "82c55f27ce48cfc46e2cccb90db48d7dd82f630a950e9fdab515373515c2fd83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

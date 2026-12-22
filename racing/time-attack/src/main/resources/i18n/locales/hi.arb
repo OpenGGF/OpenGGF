@@ -107,7 +107,7 @@
   "menu.subtitle.browse": "मास्टर सर्वर पर रूम खोजें",
   "menu.connecting": "कनेक्ट हो रहा है",
   "menu.empty.heading": "अभी रेस के लिए कोई गेम नहीं",
-  "menu.empty.body": "शीर्षक स्क्रीन से अपने गेम जोड़ें और वापस आएँ।",
+  "menu.empty.body": "टाइटल स्क्रीन से अपने गेम जोड़ें और वापस आएँ।",
   "menu.empty.details": "कोई गेम ROM उपलब्ध नहीं है।",
   "menu.row.game": "गेम",
   "menu.row.zone": "ज़ोन",
@@ -1346,8 +1346,8 @@
   },
   "@menu.empty.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d98cff109ea8003c17a49a782dc30bf11900d28b806668319182ae73c7cfa3e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

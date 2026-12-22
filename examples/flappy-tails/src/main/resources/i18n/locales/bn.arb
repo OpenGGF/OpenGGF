@@ -31,7 +31,7 @@
   "save.preserved_visit": "আগের রেকর্ড সংরক্ষিত / শুধু এই সেশনের জন্য",
   "save.retrying": "রেকর্ড সেভ হয়নি - আবার চেষ্টা চলছে",
   "pause.heading": "বিরতি",
-  "pause.controls": "START: চালিয়ে যান    B: শিরোনামে ফিরুন",
+  "pause.controls": "START: চালিয়ে যান    B: টাইটেলে ফিরুন",
   "hud.flight": "উড্ডয়ন",
   "hud.best": "সেরা {score}",
   "hud.lap": "ল্যাপ {lap}",
@@ -248,8 +248,8 @@
   },
   "@pause.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b94308756caf37c8b51fa2e6a169058d14868318f1ec50cc99537202d8092e58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

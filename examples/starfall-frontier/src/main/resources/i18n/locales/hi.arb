@@ -61,7 +61,7 @@
   "pause.map": "विश्व मानचित्र",
   "pause.recall": "कैंप लौटें",
   "pause.guide": "फील्ड गाइड",
-  "pause.save_title": "सेव करें और शीर्षक पर जाएं",
+  "pause.save_title": "सेव करें और टाइटल पर जाएं",
   "help.title": "फील्ड गाइड",
   "help.line.0": "तीर / A,D: दौड़ें   Space / W / Pad A दबाए रखें: ऊंची छलांग",
   "help.line.1": "माउस: निशाना   बायां / F / Pad C दबाए रखें: चयनित वस्तु उपयोग करें",
@@ -581,8 +581,8 @@
   },
   "@pause.save_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "028d70506a5e136bde29519e5a4550fdb42c9f0a292ae62783569178143795e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

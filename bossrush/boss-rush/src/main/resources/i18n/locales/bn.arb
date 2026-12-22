@@ -10,7 +10,7 @@
   "mod.title_entry": "বস রাশ",
   "common.fights_count": "{count, plural, one {#টি লড়াই} other {#টি লড়াই}}",
   "menu.title": "বস রাশ",
-  "menu.no_games": "বস রাশ খেলতে শিরোনাম স্ক্রিন থেকে Sonic 1, Sonic 2 বা Sonic 3 & Knuckles যোগ করুন।",
+  "menu.no_games": "বস রাশ খেলতে টাইটেল স্ক্রিন থেকে Sonic 1, Sonic 2 বা Sonic 3 & Knuckles যোগ করুন।",
   "menu.row.games": "গেম",
   "menu.row.starting_rings": "শুরুর রিং",
   "menu.row.lives": "জীবন",
@@ -120,8 +120,8 @@
   },
   "@menu.no_games": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c18b715a308df76d2b8d1eb3ff6dd026508ac5cfff051de211d74bfc67a19ad6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

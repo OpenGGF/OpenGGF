@@ -48,7 +48,7 @@
   "result.paused.with_post": "पुनः प्रयास स्टारपोस्ट पर ले जाएगा",
   "result.paused.no_post": "पुनः प्रयास शुरू से होगा",
   "result.option.resume": "जारी रखें",
-  "result.option.return_title": "शीर्षक पर लौटें",
+  "result.option.return_title": "टाइटल पर लौटें",
   "result.option.retry_post": "स्टारपोस्ट से फिर खेलें",
   "result.option.start_fresh": "नई शुरुआत करें",
   "result.abort.checkpoint": "निर्धारित चेकपॉइंट उपलब्ध नहीं है",
@@ -359,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

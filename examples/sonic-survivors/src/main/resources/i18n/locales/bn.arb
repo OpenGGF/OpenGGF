@@ -101,7 +101,7 @@
   "camp.rules_active": "{count} চালু  +{bonus}%",
   "camp.records": "রেকর্ড",
   "camp.upgrades_unlocked": "আপগ্রেড {count}/{total}",
-  "camp.back_title": "শিরোনামে ফিরুন",
+  "camp.back_title": "টাইটেলে ফিরুন",
   "camp.emeralds": "ক্যাওস এমেরাল্ড {count}/{total}",
   "camp.stats": "রাউন্ড {runs}  জয় {wins}  সেরা কম্বো {combo}",
   "camp.footer": "উপর/নিচ: বাছুন   Start: নির্বাচন",
@@ -971,8 +971,8 @@
   },
   "@camp.back_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "82c55f27ce48cfc46e2cccb90db48d7dd82f630a950e9fdab515373515c2fd83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

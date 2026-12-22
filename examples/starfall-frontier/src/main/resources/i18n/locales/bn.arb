@@ -61,7 +61,7 @@
   "pause.map": "বিশ্ব মানচিত্র",
   "pause.recall": "শিবিরে ফিরুন",
   "pause.guide": "মাঠ নির্দেশিকা",
-  "pause.save_title": "সেভ করে শিরোনামে ফিরুন",
+  "pause.save_title": "সেভ করে টাইটেলে ফিরুন",
   "help.title": "মাঠ নির্দেশিকা",
   "help.line.0": "তীর / A,D: দৌড়   Space / W / Pad A ধরে রাখুন: উঁচু লাফ",
   "help.line.1": "মাউস: লক্ষ্য   বাম / F / Pad C ধরে রাখুন: নির্বাচিত বস্তু ব্যবহার",
@@ -581,8 +581,8 @@
   },
   "@pause.save_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "028d70506a5e136bde29519e5a4550fdb42c9f0a292ae62783569178143795e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -41,7 +41,7 @@
   "title.hint.records": "गीत, वाद्य और स्तर के अनुसार सर्वश्रेष्ठ स्कोर व सितारे",
   "title.hint.help": "फ्रेट, स्ट्रम, बोंगो, स्टार पावर और रॉक मीटर की जानकारी",
   "title.hint.settings": "नियंत्रण बदलें, टाइमिंग मिलाएँ, चमक कम करें",
-  "title.hint.stock_sonic": "Sitar Hero छोड़कर गेम के मूल शीर्षक पर लौटें",
+  "title.hint.stock_sonic": "Sitar Hero छोड़कर गेम की टाइटल स्क्रीन पर लौटें",
   "title.keys": "तीर / माउस: चुनें   ENTER / A: ठीक   ESC / B: बाहर",
   "title.keys_native": "ENTER  A: चुनें      ESC  B: बाहर",
   "role.sitar.name": "सितार",
@@ -259,7 +259,7 @@
   "calibration.keep_tapping": "टैप करते रहें",
   "calibration.status": "{key} / PAD A: ड्रम के साथ टैप करें",
   "calibration.keys": "ENTER: 8 टैप के बाद सहेजें    ESC / B: रद्द",
-  "notice.save_preserved": "पुराना/क्षतिग्रस्त सेव सुरक्षित रखा गया; केवल इस सत्र में",
+  "notice.save_preserved": "असमर्थित/क्षतिग्रस्त सेव सुरक्षित है; केवल इस सत्र में",
   "notice.save_failed": "प्रगति मेमोरी में है; स्टोरेज में सहेजा नहीं जा सका",
   "notice.host_chooses_song": "अगला गीत होस्ट चुनता है",
   "notice.tour_progress_follows": "टूर प्रगति सभी वाद्यों के साथ चलती है",
@@ -1077,8 +1077,8 @@
   },
   "@title.hint.stock_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29b19d8e1c72a30f135ef9425f634ce14bcb033ea6dc8443124de08aad58e663",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2603,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

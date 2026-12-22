@@ -130,7 +130,7 @@
   "pause.heading": "अभियान रुका हुआ",
   "pause.resume": "जारी रखें",
   "pause.restart": "घेराबंदी फिर शुरू करें",
-  "pause.title": "शीर्षक पर लौटें",
+  "pause.title": "टाइटल पर लौटें",
   "result.won.heading": "अड्डा सुरक्षित!",
   "result.lost.heading": "द्वार टूट गया!",
   "result.won.quote": "मैं अत्यंत कड़े शब्दों में एक ज्ञापन जारी करूँगा।",
@@ -1015,8 +1015,8 @@
   },
   "@pause.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -13511,7 +13511,7 @@
       "reviewed": false
     }
   },
-  "import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": "শিরোনাম স্ক্রিন থেকে মড ও মিউটেটর ইনস্টল করুন; এই এডিটর সেশন খোলা থাকে",
+  "import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": "টাইটেল স্ক্রিন থেকে মড ও মিউটেটর ইনস্টল করুন; এই এডিটর সেশন খোলা থাকে",
   "@import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open": {
     "x-openggf": {
       "sourceHash": "4cf805e6624ad363a45cefb1cbc8e7d44fc70b5b2e66d38bcf1960865979c446",
@@ -15183,11 +15183,11 @@
       "reviewed": false
     }
   },
-  "settings.key.audio_hub_music_enabled.help": "হাবে নির্বাচিত গেমের শিরোনাম থিম মৃদু স্বরে বাজান।",
+  "settings.key.audio_hub_music_enabled.help": "হাবে নির্বাচিত গেমের টাইটেল থিম মৃদু স্বরে বাজান।",
   "@settings.key.audio_hub_music_enabled.help": {
     "x-openggf": {
       "sourceHash": "d40d21330d65c64adb53d44135aed30472d3c4961a805436bcce1727b4be974b",
-      "origin": "claude-haiku-5-5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15623,7 +15623,7 @@
       "reviewed": false
     }
   },
-  "settings.key.title_screen_on_startup.label": "মূল শিরোনাম স্ক্রিন দেখান",
+  "settings.key.title_screen_on_startup.label": "মূল টাইটেল স্ক্রিন দেখান",
   "@settings.key.title_screen_on_startup.label": {
     "x-openggf": {
       "sourceHash": "c0bb3d967d4b6ca896a128ba59c561f683c05a600f38d22e4c6842b96d8713f3",
@@ -15631,7 +15631,7 @@
       "reviewed": false
     }
   },
-  "settings.key.title_screen_on_startup.help": "শুরুতে শিরোনাম স্ক্রিন দেখান",
+  "settings.key.title_screen_on_startup.help": "শুরুতে টাইটেল স্ক্রিন দেখান",
   "@settings.key.title_screen_on_startup.help": {
     "x-openggf": {
       "sourceHash": "cc96a501eb6750b94fc92541172212a2465e017de40a9d25150a3a4b19088971",
@@ -29175,11 +29175,11 @@
       "reviewed": false
     }
   },
-  "menu.presence.menu": "{menu, select, master_title {মূল মেনু} title_screen {শিরোনাম স্ক্রিন} level_select {লেভেল নির্বাচন} data_select {সেভ নির্বাচন} blue_spheres {ব্লু স্ফিয়ার্স} mod_scene {মড খেলছেন} legal_disclaimer {আইনি বিজ্ঞপ্তি} editor {লেভেল এডিটর} credits {ক্রেডিট} try_again {Try Again} ending {সমাপ্তি} other {মেনুতে}}",
+  "menu.presence.menu": "{menu, select, master_title {মূল মেনু} title_screen {টাইটেল স্ক্রিন} level_select {লেভেল নির্বাচন} data_select {সেভ নির্বাচন} blue_spheres {ব্লু স্ফিয়ার্স} mod_scene {মড খেলছেন} legal_disclaimer {আইনি বিজ্ঞপ্তি} editor {লেভেল এডিটর} credits {ক্রেডিট} try_again {Try Again} ending {সমাপ্তি} other {মেনুতে}}",
   "@menu.presence.menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a7a02383acc253b12780b84e9d9b2bdb73e7614536176a4ff3a9655d247c83f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

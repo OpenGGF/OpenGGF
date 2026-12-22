@@ -173,7 +173,7 @@
       "reviewed": false
     }
   },
-  "shed.empty": "শেড খালি। চাষ শুরু করতে শিরোনাম স্ক্রিনে একটি সমর্থিত গেম যোগ করুন।",
+  "shed.empty": "শেড খালি। চাষ শুরু করতে টাইটেল স্ক্রিনে একটি সমর্থিত গেম যোগ করুন।",
   "@shed.empty": {
     "x-openggf": {
       "sourceHash": "f046202c03d3e73667aadad4312abc56f58bb7d37ff02a90f0c52b504ec32a1d",
@@ -213,7 +213,7 @@
       "reviewed": false
     }
   },
-  "shed.media": "শিরোনাম স্ক্রিনে এই গেমের মিডিয়া দেখে নিন।",
+  "shed.media": "টাইটেল স্ক্রিনে এই গেমের মিডিয়া দেখে নিন।",
   "@shed.media": {
     "x-openggf": {
       "sourceHash": "6a1e99c1d7bc4c2d520db3837aa55b3949e4b792c05429713f20083d674ecc08",
@@ -533,7 +533,7 @@
       "reviewed": false
     }
   },
-  "report.check": "শিরোনাম স্ক্রিনে গেমটি দেখে নিন।",
+  "report.check": "টাইটেল স্ক্রিনে গেমটি দেখে নিন।",
   "@report.check": {
     "x-openggf": {
       "sourceHash": "d20beb6a4edd504b4ded8bc054014f612fd4bc5f2862672ebed0526ef29f352a",

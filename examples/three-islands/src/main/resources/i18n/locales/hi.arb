@@ -4253,11 +4253,11 @@
       "reviewed": false
     }
   },
-  "menu.root.quit": "शीर्षक पर लौटें",
+  "menu.root.quit": "टाइटल पर लौटें",
   "@menu.root.quit": {
     "x-openggf": {
       "sourceHash": "7736b8dd2350c444a9057798de9b7f855af56d70a7454631845c45d3997a4ca7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4469,11 +4469,11 @@
       "reviewed": false
     }
   },
-  "menu.confirm_quit": "शीर्षक स्क्रीन पर लौटें? बिना सेव की प्रगति खो जाएगी।",
+  "menu.confirm_quit": "टाइटल स्क्रीन पर लौटें? बिना सेव की प्रगति खो जाएगी।",
   "@menu.confirm_quit": {
     "x-openggf": {
       "sourceHash": "f2deabf47e191cea0ab2c85c6baba27f1f2151d1dc79bf1d91d7cf51506fc5cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4629,11 +4629,11 @@
       "reviewed": false
     }
   },
-  "gameover.title": "शीर्षक पर लौटें",
+  "gameover.title": "टाइटल पर लौटें",
   "@gameover.title": {
     "x-openggf": {
       "sourceHash": "acb36f00694b5f70bbc309d16015ba2f19ebc072dd6fb2ebb92b3a47a92f6a91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
