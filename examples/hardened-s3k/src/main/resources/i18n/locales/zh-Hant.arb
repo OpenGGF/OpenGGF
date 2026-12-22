@@ -5,17 +5,17 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "二號路標伏擊戰",
+  "mod.name": "二號星標柱伏擊戰",
   "mod.description": "在 Mushroom Hill 真實的第二個存檔點旁展開的短小預警遭遇戰。原生單人 Sonic、320px、關閉供體、無存檔。JVM 原型，並非完整困難戰役。",
-  "title.heading": "二號路標伏擊戰",
+  "title.heading": "二號星標柱伏擊戰",
   "title.zone": "MUSHROOM HILL ZONE  第一幕",
   "title.retry_hint": "遊玩中按 {start}：重試選單",
   "lesson.heading": "觀察。等待。閃避。",
-  "lesson.step1": "1 觸碰星標存檔點",
+  "lesson.step1": "1 觸碰星標柱",
   "lesson.step2": "2 準星會向你收攏",
   "lesson.step3": "3 閃爍鎖定瞬間：快動！",
   "lesson.step4": "4 躲過 2 輪齊射後撤離",
-  "lesson.tip": "路標旁的金環能救你一命",
+  "lesson.tip": "星標柱旁的金環能救你一命",
   "lesson.controls": "{confirm} 開始   {back} 返回",
   "menu.subtitle": "單人 SONIC  /  無存檔",
   "menu.begin": "開始伏擊戰",
@@ -24,17 +24,17 @@
   "hud.volleys": "齊射",
   "hud.caught": "中招了！",
   "coach.walk_in": "走進去，留意前搖",
-  "coach.touch_starpost": "觸碰星標存檔點",
+  "coach.touch_starpost": "觸碰星標柱",
   "coach.wait_lock": "等待鎖定...",
   "coach.locked_move": "已鎖定！快閃開！",
   "coach.volley_one": "快躲！還有一輪齊射",
   "coach.volley_two": "最後一輪！保持距離",
   "coach.recovery": "穩住，出口即將開啟",
   "coach.go_exit": "衝啊！前往出口 >",
-  "coach.touch_post_exit": "先碰路標，再撤離",
+  "coach.touch_post_exit": "先碰星標柱，再離開",
   "marker.exit": "出口",
   "marker.wait": "等待",
-  "entry.line1": "觸碰路標，留意前搖。",
+  "entry.line1": "觸碰星標柱，留意前搖。",
   "entry.line2": "躲過 2 輪齊射後撤離。",
   "result.clear.title": "伏擊突破",
   "result.unavailable.title": "無法使用",
@@ -42,22 +42,24 @@
   "result.clear.subtitle": "兩輪齊射全部躲過",
   "result.clear.stats": "{seconds} 秒   金環 {rings}",
   "result.failed.tip": "鎖定瞬間立刻移動",
-  "result.failed.with_post": "星標已保存你的位置",
-  "result.failed.no_post": "尚未碰路標：重新開始",
+  "result.failed.with_post": "星標柱已記住你的位置",
+  "result.failed.no_post": "尚未碰星標柱：重新開始",
   "result.paused.subtitle": "伏擊正等著你",
-  "result.paused.with_post": "重試將回到星標處",
+  "result.paused.with_post": "重試將回到星標柱",
   "result.paused.no_post": "重試將從頭開始",
   "result.option.resume": "繼續",
   "result.option.return_title": "返回標題",
-  "result.option.retry_post": "從星標處重試",
+  "result.option.retry_post": "從星標柱重試",
   "result.option.start_fresh": "從頭開始",
   "result.abort.checkpoint": "指定的檢查點無法使用",
   "result.abort.unavailable": "遭遇戰無法使用",
   "result.abort.closed": "遭遇戰已關閉",
+  "result.abort.spores": "孢子過多；請重試遭遇戰",
+  "result.abort.start": "伏擊戰未能安全開始；請重試",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4110723da255b1137047be3c1fdb2173451a1573c4c8ca661d797c16d45f2fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -70,8 +72,8 @@
   },
   "@title.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97027551078e917715468bad94afb95a613ef8970283b0663e8265159e23c1b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -98,8 +100,8 @@
   },
   "@lesson.step1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7583418f38a331041fd31d932f91dc40ddaece95c2051240c556fb758c13d88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -126,8 +128,8 @@
   },
   "@lesson.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b00092f962e49508bacbd211058ac7655fa4f8ed3d52ea350c7f507b171486a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -189,8 +191,8 @@
   },
   "@coach.touch_starpost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b0521229a1a5ffad65225dd065d17a07ec4f1bd1d8cb7ccd0f7c7e2345235fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -238,8 +240,8 @@
   },
   "@coach.touch_post_exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b41e6aed5ec52289c273391ca7ccdf5495bde5d254e5283bf474e8e6907a45c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -259,8 +261,8 @@
   },
   "@entry.line1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42438efb16613b556047bed8be4f6f6d46901452ecac8da5c12a7629cbe4b216",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -315,15 +317,15 @@
   },
   "@result.failed.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "677dee542d8400ef65b94b3f30a5b10faddd1789701c1ddad590e5bee30484ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@result.failed.no_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bf426a6643f969a4d97ccb17f2c1197157d0acdc47fb1833093901471808dca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -336,8 +338,8 @@
   },
   "@result.paused.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "238cb43ac67142c3c11acaa7e7d400899fecc7a0da032d52c65cf8eba69b377d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -364,8 +366,8 @@
   },
   "@result.option.retry_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb8897d1aab0d1a54db106d5fefd361b9aff483e61733af0489cad9349001f79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -394,6 +396,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

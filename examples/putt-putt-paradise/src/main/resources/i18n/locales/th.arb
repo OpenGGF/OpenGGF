@@ -53,7 +53,7 @@
   "hud.strokes_unit": "{count, plural, other {สโตรก}}",
   "hud.penalty_short": "+{count}ปรับ",
   "hud.penalty_done": "+{count}ปรับ จบ",
-  "hud.penalty_dnf": "+{count}ปรับ แพ้",
+  "hud.penalty_dnf": "+{count} ยอมแพ้",
   "hud.score_label": "P{player} {total}",
   "hud.score_label.pen": "P{player} {total} (+{penalties}ปรับ)",
   "hud.score_label.done": "P{player} {total} จบหลุม",
@@ -151,7 +151,7 @@
   "results.message.room_ended": "ห้องจบลงแล้ว – กด START เพื่อกลับเมนู",
   "online.lan.header": "โฮสต์ LAN – พอร์ต {port}",
   "online.lan.invite": "รหัสเชิญ {code}",
-  "online.lan.join_hint": "เข้าร่วม: IP#รหัสเชิญ + พอร์ตเดียวกัน",
+  "online.lan.join_hint": "เข้าร่วม: IP โฮสต์#รหัสเชิญ + พอร์ตเดียวกัน",
   "online.lan.warning": "แชร์เป็นการส่วนตัว – LAN ไม่เข้ารหัส",
   "online.paused": "พักเกม – กด START เพื่อเล่นต่อ",
   "online.status.waiting_for_peer": "รอผู้เล่นอีกฝ่าย",
@@ -515,8 +515,8 @@
   },
   "@hud.penalty_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0e925c36156eee01e16f7d38207c8288d48e395d269760f8f751e03f4cbee5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1188,7 +1188,7 @@
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1201,8 +1201,8 @@
   },
   "@online.lan.join_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f694a3467b4247773bcaa25d91a032aa1ea33a72a0db624d3f96f0afcbbf7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1335,7 +1335,7 @@
   "@online.status.host_closed": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
       "reviewed": false
     }
   },

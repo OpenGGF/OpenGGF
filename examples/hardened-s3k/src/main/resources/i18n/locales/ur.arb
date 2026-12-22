@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "پوسٹ ٹو گھات",
-  "mod.description": "Mushroom Hill کے اصل دوسرے چیک پوائنٹ کے پاس واضح اشاروں والا مختصر مقابلہ۔ اصل اکیلا Sonic، 320px، ڈونر بند، کوئی محفوظ فائل نہیں۔ JVM نمونہ؛ مکمل مہم نہیں۔",
+  "mod.description": "Mushroom Hill کے اصل دوسرے چیک پوائنٹ کے پاس واضح اشاروں والا مختصر مقابلہ۔ اصل اکیلا Sonic، 320px، ماخذ گیم بند، کوئی محفوظ فائل نہیں۔ JVM نمونہ؛ مکمل مہم نہیں۔",
   "title.heading": "پوسٹ ٹو گھات",
   "title.zone": "MUSHROOM HILL ZONE  ایکٹ 1",
   "title.retry_hint": "کھیل میں {start}: دوبارہ کوشش مینو",
@@ -15,12 +15,12 @@
   "lesson.step2": "2 نشانہ آپ پر تنگ ہوتا ہے",
   "lesson.step3": "3 چمک کر لاک ہو تو: ہٹ جائیں!",
   "lesson.step4": "4 دو بوچھاڑوں سے بچیں پھر نکلیں",
-  "lesson.tip": "پوسٹ کے پاس انگوٹھی آپ کو بچاتی ہے",
+  "lesson.tip": "پوسٹ کے پاس والا رِنگ آپ کو بچاتا ہے",
   "lesson.controls": "{confirm} شروع   {back} واپس",
-  "menu.subtitle": "اکیلا Sonic  /  محفوظ نہیں",
+  "menu.subtitle": "اکیلا Sonic  /  محفوظ نہیں ہوتا",
   "menu.begin": "گھات شروع کریں",
   "menu.how_to_play": "کھیلنے کا طریقہ",
-  "menu.controls": "{direction} چنیں   {confirm} منتخب",
+  "menu.controls": "{direction} چنیں   {confirm} منتخب کریں",
   "hud.volleys": "بوچھاڑیں",
   "hud.caught": "پکڑے گئے!",
   "coach.walk_in": "آگے بڑھیں، اشارہ دیکھیں",
@@ -29,10 +29,10 @@
   "coach.locked_move": "لاک! فوراً ہٹیں!",
   "coach.volley_one": "بچیں! ایک بوچھاڑ باقی ہے",
   "coach.volley_two": "آخری بوچھاڑ! دور رہیں",
-  "coach.recovery": "رکیے، راستہ کھل رہا ہے",
-  "coach.go_exit": "چلیں! باہر نکلیں >",
+  "coach.recovery": "رکیں، راستہ کھل رہا ہے",
+  "coach.go_exit": "‎>‎ چلیں! باہر نکلیں",
   "coach.touch_post_exit": "پوسٹ چھوئیں پھر نکلیں",
-  "marker.exit": "اخراج",
+  "marker.exit": "باہر",
   "marker.wait": "انتظار",
   "entry.line1": "پوسٹ چھوئیں۔ اشارہ دیکھیں۔",
   "entry.line2": "2 بوچھاڑوں سے بچیں، پھر نکلیں۔",
@@ -40,20 +40,22 @@
   "result.unavailable.title": "دستیاب نہیں",
   "result.paused.title": "وقفہ",
   "result.clear.subtitle": "دونوں بوچھاڑوں سے بچ نکلے",
-  "result.clear.stats": "{seconds} سیکنڈ   انگوٹھیاں {rings}",
+  "result.clear.stats": "{seconds} سیکنڈ   رِنگز {rings}",
   "result.failed.tip": "لاک ہوتے ہی جگہ بدلیں",
   "result.failed.with_post": "اسٹار پوسٹ آپ کی جگہ محفوظ رکھتا ہے",
   "result.failed.no_post": "ابھی پوسٹ نہیں: نئی شروعات",
-  "result.paused.subtitle": "گھات آپ کا منتظر ہے",
+  "result.paused.subtitle": "گھات آپ کی منتظر ہے",
   "result.paused.with_post": "دوبارہ کوشش اسٹار پوسٹ پر لوٹائے گی",
   "result.paused.no_post": "دوبارہ کوشش شروع سے ہوگی",
   "result.option.resume": "جاری رکھیں",
-  "result.option.return_title": "عنوان پر واپس",
+  "result.option.return_title": "ٹائٹل پر واپس",
   "result.option.retry_post": "اسٹار پوسٹ سے دوبارہ",
   "result.option.start_fresh": "شروع سے کھیلیں",
   "result.abort.checkpoint": "متعین چیک پوائنٹ دستیاب نہیں ہے",
   "result.abort.unavailable": "مقابلہ دستیاب نہیں",
   "result.abort.closed": "مقابلہ بند کر دیا گیا",
+  "result.abort.spores": "بہت زیادہ اسپورز؛ مقابلہ دوبارہ شروع کریں",
+  "result.abort.start": "گھات محفوظ طریقے سے شروع نہ ہو سکی؛ دوبارہ کوشش کریں",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -63,8 +65,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "149f96c8819e888cdfc2a3814dea30cb63b48b3c8c00b701834a800eff0816b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -126,8 +128,8 @@
   },
   "@lesson.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b00092f962e49508bacbd211058ac7655fa4f8ed3d52ea350c7f507b171486a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -140,8 +142,8 @@
   },
   "@menu.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dad86aab6beb42a5f43a713b6ba9d2772d80923bdf51842638c5329c97aa267e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -161,8 +163,8 @@
   },
   "@menu.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "117a025ba1f8c9d9c3015fda4b75d46e7aea25461559978300a8778fe107231e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -224,15 +226,15 @@
   },
   "@coach.recovery": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c9aa2df7690d62ec12657610859596214a8e9933c791e50e1a3756d7c6dc7a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@coach.go_exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9690024efa40f96b91d434ffed565a33919b9d96b2dac50cae863dd2e3d7f791",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -245,8 +247,8 @@
   },
   "@marker.exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4c44fdbd0edaf3c296a1f8017c60120d08ffd8e84b468bbf21b2ab341575f61",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -301,8 +303,8 @@
   },
   "@result.clear.stats": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9de2eec3f9974a884b43c5a3fa9596e2cc9b906c24f63d0f94d37fa06c1ec1ff",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -329,8 +331,8 @@
   },
   "@result.paused.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1677ff28832e7d1405d9c700b82d5aa3d44b6678f1cbb51ba4a858405761c64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -357,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -394,6 +396,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

@@ -142,8 +142,8 @@ final class BarnMenu implements Screen {
         String bName = shell.t(home == Animals.COOP ? (big ? "barn.building.big_coop" : "barn.building.coop")
                 : (big ? "barn.building.big_pen" : "barn.building.pen"));
         String title = bName + "  " + barn.count(home) + "/" + barn.capacity(home);
-        Text.shadow(canvas, title, x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.t("ui.rings_count", Map.of("count", shell.game.rings)), x + w - 10, y + 8, Text.WHITE);
+        Text.heading(canvas, title, shell.t("ui.rings_count", Map.of("count", shell.game.rings)), x + 10, y + 8, w - 20,
+                Text.YELLOW, Text.WHITE);
         for (int i = top; i < Math.min(rows.size(), top + ROWS); i++) {
             Row row = rows.get(i);
             int ry = y + 26 + (i - top) * ROW_H;
@@ -160,7 +160,7 @@ final class BarnMenu implements Screen {
                 shell.art.icons.draw(canvas, shell.game.item(row.icon()), x + 10, ry + 2, SceneDraw.plain());
             }
             int colour = row.action() == null ? Text.WHITE : i == cursor ? Text.YELLOW : Text.WHITE;
-            Text.shadow(canvas, row.label(), x + 34, ry + 6, colour);
+            Text.shadow(canvas, Text.lettered(row.label(), shell.langTag()), x + 34, ry + 6, colour);
             if (row.who() != null) {
                 drawHearts(canvas, row.who(), x + w - 12, ry + 7);
             } else {
@@ -168,7 +168,8 @@ final class BarnMenu implements Screen {
             }
         }
         if (!rows.isEmpty()) {
-            Text.note(canvas, rows.get(Math.min(cursor, rows.size() - 1)).note(), x + 10, y + h - 22, w - 20, Text.GREY);
+            Text.notes(canvas, rows.get(Math.min(cursor, rows.size() - 1)).note(), x + 10, y + h - 20, w - 20, Text.GREY,
+                    shell.langTag());
         }
     }
 

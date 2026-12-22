@@ -104,7 +104,7 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             boolean alive=hostActive.stream().anyMatch(a->a.activationId()==sidegameActivation);
             if(!alive || cancelSidegame || !schedule.settings().enabled() || nativeArt==null) {
                 if(alive && cancelSidegame) {
-                    notice="Failed: Cancelled. No reward this time.";noticeEffect=launched(sidegameActivation);
+                    notice="Failed: "+ChaosSidegame.CANCELLED;noticeEffect=launched(sidegameActivation);
                     noticeUntil=schedule.clock()+300;mutators.playSfx(refusal());
                 }
                 cancelGame(mutators);
@@ -125,10 +125,10 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
                     noticeEffect=launched(sidegameActivation);noticeUntil=schedule.clock()+300;
                     if(sidegame.won()) {
                         var result=mutators.complete(sidegameActivation,true);
-                        notice=result.accepted()?"Complete: Three returns! Five rings are on their way.":"Failed: Pong reward "+result.reason();
+                        notice=result.accepted()?"Complete: "+ChaosSidegame.PONG_WON:"Failed: Pong reward "+result.reason();
                         if(!result.accepted())mutators.cancel(sidegameActivation);
                     } else {
-                        notice=sidegame.resultText();
+                        notice=sidegame.result();
                         mutators.cancel(sidegameActivation);
                     }
                     sidegame=null;sidegameActivation=0;
@@ -301,31 +301,29 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
             rightColour=countdown<=warning()?ChaosUi.mix(ChaosUi.WHITE,ChaosUi.GOLD,ChaosUi.pulse(clock,20)):ChaosUi.WHITE;
         }
         boolean headerCanvas=!ChaosUi.compactSafe(titleText) || !ChaosUi.compactSafe(rightText);
-        int headerH=headerCanvas?Math.max(10,Math.max(ChaosUi.height(titleText,1),ChaosUi.height(rightText,1))):7;
-        // Up to three rows keep a gap under each lease bar; four or five pack the rows so the panel ends by row 66,
-        // above the player the camera holds at screen y 96, as the activation card does.
+        // Up to three rows keep a gap under each lease bar; more pack the rows so the panel ends by row 66, above the
+        // player the camera holds at screen y 96, as the activation card does. Five rows fit there, but four in Chinese,
+        // Japanese and Korean and three of tall letters: the heading then counts the oldest effects, which are left out.
+        boolean tall=ChaosUi.tall(messages),square=ChaosUi.square(titleText);
+        int more=active.size()-(tall?3:square?4:5);
+        if(more>0) {titleText+=" +"+more;active=active.subList(more,active.size());}
         boolean compact=active.size()>3;
-        int row=compact?9:13;
-        for(var value:active) {
-            String effectName=catalogue.effect(value.effect()).name(messages);
-            if(!ChaosUi.compactSafe(effectName))row=Math.max(row,Math.min(18,ChaosUi.height(effectName,1))+(compact?1:3));
-        }
-        int first=Math.max(compact?14:16,headerH+6);
+        int row=tall?14:!compact?13:square?11:9,first=tall?19:compact?14:16;
         int width=panelWidth(canvas),left=canvas.width()-width-4,top=6;
-        int panelH=active.isEmpty()?Math.max(first-(compact?-1:1),headerH+6):first+active.size()*row-(compact?-1:1);
-        ChaosUi.panel(canvas,left,top,width,panelH,0xD80C1A33,ChaosUi.EDGE);
-        int headerY=headerCanvas?top+Math.max(2,(first-headerH)/2):top+4;
+        ChaosUi.panel(canvas,left,top,width,first+active.size()*row+(tall?0:compact?1:-1),0xD80C1A33,ChaosUi.EDGE);
+        int headerY=top+(tall?5:4);
         ChaosUi.textLine(canvas,titleText,left+5,headerY,1,ChaosUi.GOLD,headerCanvas);
-        int rightW=headerCanvas?canvas.textWidth(rightText):ChaosUi.width(canvas,rightText,1);
+        int rightW=headerCanvas?ChaosUi.lineWidth(canvas,rightText):ChaosUi.width(canvas,rightText,1);
         ChaosUi.textLine(canvas,rightText,left+width-5-rightW,headerY,1,rightColour,headerCanvas);
         int y=top+first;
         for(var value:active) {
             var effect=catalogue.effect(value.effect());
             String remaining=value.expires()==0?"...":ChaosUi.seconds(Math.max(0,value.expires()-clock));
+            // Drawn first: tall letters and tails reach down to it.
+            if(value.expires()>0)ChaosUi.bar(canvas,left+5,y+(compact && !square?7:9),width-10,compact?1:2,value.expires()-clock,value.expires()-value.started(),
+                    0x60000000,ChaosUi.severity(effect.severity()));
             ChaosUi.text(canvas,ChaosUi.fit(canvas,effect.name(messages),width-36,1),left+5,y,1,ChaosUi.WHITE);
             ChaosUi.right(canvas,remaining,left+width-5,y,1,ChaosUi.TEXT);
-            if(value.expires()>0)ChaosUi.bar(canvas,left+5,y+(row-4),width-10,2,value.expires()-clock,value.expires()-value.started(),
-                    0x60000000,ChaosUi.severity(effect.severity()));
             y+=row;
         }
     }
@@ -351,27 +349,27 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         int right=width-4,room=right-((width-320)/2+116),inner=room-20;
         String rawName=effect.name(messages);
         String name=ChaosUi.compactSafe(rawName)?ChaosUi.safe(rawName).toUpperCase(Locale.ROOT):rawName;
-        int scale=ChaosUi.compactSafe(name) && ChaosUi.width(canvas,name,2)<=inner?2:1;
+        int scale=!ChaosUi.tall(name) && ChaosUi.width(canvas,name,2)<=inner?2:1;
         name=ChaosUi.fit(canvas,name,inner,scale);
         String kicker=switch(effect.severity()) {
             case ORDINARY -> t("hud.banner.kicker.ordinary","CHAOS!");
             case DISRUPTIVE -> t("hud.banner.kicker.disruptive","UH-OH...");
             case MAJOR -> t("hud.banner.kicker.major","HOLD ON TIGHT!");
         };
-        boolean kickerCanvas=!ChaosUi.compactSafe(kicker);
-        int top=6;
-        int nameY=top+(kickerCanvas?16:14);
-        int titleH=ChaosUi.compactSafe(name)?7*scale:Math.min(14,ChaosUi.height(name,1));
         String bodyText=tagline(effect.description(messages));
+        // Three lines of tall letters only fit under the name when the kicker makes room for it.
+        boolean square=ChaosUi.square(kicker),tall=ChaosUi.tall(messages),kicked=!tall || ChaosUi.wrap(canvas,bodyText,inner,3,ChaosUi.lang(messages)).size()<3;
+        int top=6;
+        int kickerY=top+(tall?5:square?3:4),nameY=!kicked?kickerY:top+(tall?19:square?15:14);
         boolean bodyCanvas=!ChaosUi.compactSafe(bodyText);
-        int bodyTop=nameY+titleH+(bodyCanvas?2:4);
-        int lineH=bodyCanvas?Math.min(15,ChaosUi.height(bodyText,1)):7;
-        int bodyPitch=bodyCanvas?Math.min(13,Math.max(10,lineH-2)):9;
+        int bodyTop=nameY+(tall?14:7*scale+(square?5:4));
+        int lineH=tall?11:7;
+        int bodyPitch=tall?14:square?11:bodyCanvas?10:9;
         int availBody=Math.max(lineH,62-(bodyTop-top)-3);
         int maxLines=Math.min(3,Math.max(1,1+(availBody-lineH)/bodyPitch));
         var lines=ChaosUi.wrap(canvas,bodyText,inner,maxLines,ChaosUi.lang(messages));
         int text=ChaosUi.width(canvas,name,scale);
-        for(String line:lines)text=Math.max(text,bodyCanvas?canvas.textWidth(line):ChaosUi.width(canvas,line,1));
+        for(String line:lines)text=Math.max(text,bodyCanvas?ChaosUi.lineWidth(canvas,line):ChaosUi.width(canvas,line,1));
         // Never narrower than the panel it covers; bottom edge stays at or above row 68 (clear of player row 69).
         int cardWidth=Math.min(room,Math.max(panelWidth(canvas),text+20));
         int height=Math.min(62,(bodyTop-top)+(lines.isEmpty()?0:(lines.size()-1)*bodyPitch+lineH)+3);
@@ -380,9 +378,9 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         int severity=ChaosUi.severity(effect.severity());
         ChaosUi.panel(canvas,left,top,cardWidth,height,ChaosUi.fade(ChaosUi.alpha(ChaosUi.NAVY_DEEP,255),amount),ChaosUi.fade(ChaosUi.GOLD,amount));
         canvas.fill(left+3,top+3,3,height-6,ChaosUi.fade(severity,amount));
-        ChaosUi.text(canvas,kicker,left+12,top+(kickerCanvas?2:4),1,ChaosUi.fade(severity,amount));
+        if(kicked)ChaosUi.text(canvas,kicker,left+12,kickerY,1,ChaosUi.fade(severity,amount));
         ChaosUi.right(canvas,effect.instant()?t("hud.banner.now","NOW"):ChaosUi.seconds(effect.duration(schedule.settings().durationQuarters())),
-                right-8,top+4,1,ChaosUi.fade(ChaosUi.TEXT,amount));
+                right-8,kickerY,1,ChaosUi.fade(ChaosUi.TEXT,amount));
         ChaosUi.text(canvas,name,left+12,nameY,scale,ChaosUi.fade(ChaosUi.GOLD,amount));
         for(int i=0;i<lines.size();i++) {
             int ly=bodyTop+i*bodyPitch;
@@ -397,10 +395,12 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         if(clock<noticeUntil && !notice.isBlank()) {
             boolean complete=notice.startsWith("Complete:"),failed=notice.startsWith("Failed:");
             String body=complete || failed?notice.substring(notice.indexOf(':')+1).trim():notice;
+            boolean quit=body.equals(ChaosSidegame.CANCELLED);
+            body=ChaosSidegame.resultText(messages,body);
             if(!body.isEmpty())body=Character.toUpperCase(body.charAt(0))+body.substring(1);
             String effectName=noticeEffect.isEmpty()?t("hud.panel.title","CHAOS"):catalogue.effect(noticeEffect).name(messages);
             String header=complete?t("hud.receipt.done",Map.of("effect",effectName),effectName+" - DONE!")
-                    :failed && body.startsWith("Cancelled")?t("hud.receipt.quit",Map.of("effect",effectName),effectName+" - QUIT")
+                    :quit?t("hud.receipt.quit",Map.of("effect",effectName),effectName+" - QUIT")
                     :failed?t("hud.receipt.failed",Map.of("effect",effectName),effectName+" - NO LUCK")
                     :effectName;
             double amount=Math.min(Math.min(1,shown/8.0),Math.min(1,(noticeUntil-clock)/30.0));
@@ -436,13 +436,13 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
         }
         if(!chat.isEmpty()) {
             // Keep the complete left column outside the central 96 pixels used by the player.
-            int left=6,top=118,width=Math.min(120,canvas.width()/2-48-left);
+            int left=6,top=118,width=Math.min(120,canvas.width()/2-48-left),pitch=ChaosUi.tall(messages)?14:10;
             int split=chat.indexOf(": ");
             String user=split<0?t("hud.chat.viewer","VIEWER:"):chat.substring(0,split+1),line=split<0?chat:chat.substring(split+2);
-            ChaosUi.panel(canvas,left,top,width,36,0xD0140A28,0xFF9146FF);
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,t("hud.chat.title","SIMULATED CHAT"),width-12,1),left+6,top+4,1,ChaosUi.DIM);
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,user,width-12,1),left+6,top+14,1,ChaosUi.CYAN);
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,line,width-12,1),left+6,top+24,1,ChaosUi.WHITE);
+            ChaosUi.panel(canvas,left,top,width,6+3*pitch,0xD0140A28,0xFF9146FF);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,t("hud.chat.title","SIMULATED CHAT"),width-10,1),left+6,top+pitch/2-1,1,ChaosUi.DIM);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,user,width-10,1),left+6,top+pitch/2-1+pitch,1,ChaosUi.CYAN);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,line,width-10,1),left+6,top+pitch/2-1+2*pitch,1,ChaosUi.WHITE);
         }
     }
     private static int card(PixelCanvas canvas,int top,String header,String body,int accent,int text,double amount,int progress,int goal,String lang) {
@@ -454,33 +454,28 @@ public final class ChaosController implements GameplayObserver,RewindSnapshottab
                 ? wrapCanvasLines(canvas,body,maxInner,2)
                 : ChaosUi.wrap(canvas,body,maxInner,2,lang);
         if(bodyLines.isEmpty())bodyLines=List.of("");
-        int headerW=useCanvas?canvas.textWidth(drawnHeader):ChaosUi.width(canvas,drawnHeader,1);
+        int headerW=useCanvas?ChaosUi.lineWidth(canvas,drawnHeader):ChaosUi.width(canvas,drawnHeader,1);
         int bodyW=0;
-        for(String bl:bodyLines)bodyW=Math.max(bodyW,useCanvas?canvas.textWidth(bl):ChaosUi.width(canvas,bl,1));
+        for(String bl:bodyLines)bodyW=Math.max(bodyW,useCanvas?ChaosUi.lineWidth(canvas,bl):ChaosUi.width(canvas,bl,1));
         int width=Math.min(canvas.width()-16,Math.max(headerW,bodyW)+20);
-        int headerH=useCanvas?Math.max(10,ChaosUi.height(drawnHeader,1)):7;
-        int bodyLineH=useCanvas?Math.max(10,ChaosUi.height(bodyLines.getFirst(),1)):7;
-        int bodyPitch=useCanvas?bodyLineH+2:9;
-        int gap=useCanvas?2:3;
-        int padTop=4,padBottom=goal>1?7:4;
-        int bodyBlockH=(bodyLines.size()-1)*bodyPitch+bodyLineH;
-        int height=Math.max(goal>1?28:24,padTop+headerH+gap+bodyBlockH+padBottom);
+        boolean tall=ChaosUi.tall(header) || ChaosUi.tall(body);
+        int padTop=tall?7:useCanvas?6:4,padBottom=padTop+(goal>1?3:0);
+        int bodyTop=padTop+(tall?ChaosUi.TALL_LINE:useCanvas?12:10),bodyPitch=tall?ChaosUi.TALL_LINE:useCanvas?11:9;
+        int height=Math.max(goal>1?28:24,bodyTop+(bodyLines.size()-1)*bodyPitch+7+padBottom);
         int left=(canvas.width()-width)/2;
         int cardTop=top-height+4;
         ChaosUi.panel(canvas,left,cardTop,width,height,ChaosUi.fade(0xE00C1A33,amount),accent);
-        int headerY=cardTop+padTop;
-        int bodyY=headerY+headerH+gap;
-        ChaosUi.textLine(canvas,drawnHeader,left+8,headerY,1,accent,useCanvas);
+        ChaosUi.textLine(canvas,drawnHeader,left+8,cardTop+padTop,1,accent,useCanvas);
         for(int i=0;i<bodyLines.size();i++) {
-            ChaosUi.textLine(canvas,bodyLines.get(i),left+8,bodyY+i*bodyPitch,1,text,useCanvas);
+            ChaosUi.textLine(canvas,bodyLines.get(i),left+8,cardTop+bodyTop+i*bodyPitch,1,text,useCanvas);
         }
         if(goal>1)ChaosUi.bar(canvas,left+8,cardTop+height-5,width-16,2,progress,goal,0x60000000,accent);
         return height;
     }
     private static List<String> wrapCanvasLines(PixelCanvas canvas,String text,int maxWidth,int maxLines) {
         if(text==null || text.isEmpty())return List.of();
-        if(canvas.textWidth(text)<=maxWidth)return List.of(text);
-        var wrapped=new ArrayList<>(TextLayout.wrap(text,Math.max(16,maxWidth),canvas::textWidth));
+        if(ChaosUi.lineWidth(canvas,text)<=maxWidth)return List.of(text);
+        var wrapped=new ArrayList<>(TextLayout.wrap(text,Math.max(16,maxWidth),line->ChaosUi.lineWidth(canvas,line)));
         if(wrapped.size()>maxLines) {
             var kept=new ArrayList<>(wrapped.subList(0,maxLines));
             kept.set(maxLines-1,ChaosUi.fitLine(canvas,kept.get(maxLines-1)+" "+wrapped.get(maxLines),maxWidth,1,true));

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Uji Waktu",
-  "mod.description": "Balap di babak pilihan melawan hantu terbaikmu dengan ulang cepat, waktu parsial, dan hantu impor, atau balapan bersama pemain lain lewat LAN atau server utama. Bawaan OpenGGF; buka lewat Tambahan > Uji Waktu.",
+  "mod.description": "Balap di babak pilihan melawan hantu terbaik Anda dengan ulang cepat, waktu parsial, dan hantu impor, atau balapan bersama pemain lain lewat LAN atau server utama. Bawaan OpenGGF; buka lewat Tambahan > Uji Waktu.",
   "mod.title_entry": "Uji Waktu",
   "common.on": "Nyala",
   "common.off": "Mati",
@@ -66,7 +66,7 @@
   "ready_rule.by_size": "Sesuai jumlah",
   "ready_rule.caps.required": "WAJIB",
   "ready_rule.caps.auto": "OTOMATIS",
-  "ready_rule.caps.by_size": "SESUAI JUMLAH",
+  "ready_rule.caps.by_size": "SESUAI JML.",
   "routing.relay": "Relai",
   "routing.direct": "Langsung",
   "routing.caps.relay": "RELAI",
@@ -99,10 +99,10 @@
   "look.custom_colour": "Warna khusus",
   "look.custom_palette": "Palet khusus",
   "menu.title": "UJI WAKTU",
-  "menu.subtitle.empty": "Balap rute melawan catatan terbaikmu",
-  "menu.subtitle.solo": "Balap rute melawan hantu terbaikmu",
+  "menu.subtitle.empty": "Balap rute melawan catatan terbaik Anda",
+  "menu.subtitle.solo": "Balap rute melawan hantu terbaik Anda",
   "menu.subtitle.host_lan_master": "Server utama dapat menampilkan ruang publik",
-  "menu.subtitle.host_lan": "Buka ruang untuk pemain di jaringanmu",
+  "menu.subtitle.host_lan": "Buka ruang untuk pemain di jaringan Anda",
   "menu.subtitle.join_lan": "Gabung ruang dengan undangan LAN tuan rumah",
   "menu.subtitle.browse": "Cari ruang di server utama",
   "menu.connecting": "Menghubungkan",
@@ -160,12 +160,12 @@
   "menu.status.run_complete": "Balapan selesai",
   "menu.status.route_load_failed": "Rute gagal dimuat",
   "menu.status.round_load_failed": "Ronde gagal dimuat",
-  "menu.prompt.choose_name.title": "PILIH NAMAMU",
+  "menu.prompt.choose_name.title": "PILIH NAMA ANDA",
   "menu.prompt.choose_name.body": "Pembalap lain melihatnya. Semua aksara didukung.",
   "menu.prompt.lan_invite.title": "UNDANGAN LAN",
   "menu.prompt.lan_invite.body": "Ketik undangan dari tuan rumah dengan HOST_IP diganti. Tetap tersembunyi.",
   "menu.prompt.join_code.title": "GABUNG DENGAN KODE",
-  "menu.prompt.join_code.body": "Enam karakter. Memakai server utama pilihanmu.",
+  "menu.prompt.join_code.body": "Enam karakter. Memakai server utama pilihan Anda.",
   "menu.prompt.room_password.title": "KATA SANDI RUANG",
   "menu.prompt.room_password.body": "Ruang ini privat. ID tuan rumah {hostId}",
   "menu.prompt.room_password.host_unavailable": "tidak tersedia",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Tombol ulang",
   "settings.row.room_chat": "Obrolan ruang",
   "settings.value.name_not_set": "Belum diatur (awalan identitas)",
-  "settings.value.tls_insecure": "Percaya semua (uji lokal)",
+  "settings.value.tls_insecure": "Percayai semua sertifikat (uji lokal)",
   "settings.value.tls_verify": "Verifikasi sertifikat",
   "settings.value.master_default_none": "Bawaan build (tidak ada)",
   "settings.value.master_default": "Bawaan build ({address})",
@@ -236,7 +236,7 @@
   "profile.details.rom_shown": "Ditampilkan di palet",
   "profile.details.rom_not_readable": "Tidak terbaca di halaman ini; entri yang tidak diubah memakai warna asli game",
   "profile.details.legend_note": "Di palet, titik menandai warna ROM; bilah emas menandai warna badan.",
-  "profile.details.save_note": "Simpan menjaga perubahan; Buang perubahan atau Kembali membatalkannya.",
+  "profile.details.save_note": "\"Simpan\" menyimpan perubahan; \"Buang perubahan\" atau \"Kembali\" membatalkannya.",
   "pools.title": "DAFTAR PILIH",
   "pools.subtitle": "Setiap voting menawarkan 3 babak dari daftar ruang",
   "pools.title_new": "DAFTAR BARU",
@@ -251,7 +251,7 @@
   "pools.hint.rename": "Ganti nama",
   "pools.editor.name.title": "NAMA DAFTAR",
   "pools.editor.name.prompt": "Ditampilkan saat memilih daftar untuk ruang",
-  "pools.list.note": "Daftar baru menyalin daftar bawaan. Baris Daftar pilih di menu menentukan daftar yang dipakai ruangmu.",
+  "pools.list.note": "Daftar baru menyalin daftar bawaan. Baris \"Daftar pilih\" di menu menentukan daftar yang dipakai ruang Anda.",
   "pools.count.acts": "{count} dari {max} babak",
   "pools.count.tracks": "{count} dari {max} lintasan",
   "pools.choose_min": "Pilih minimal {min}",
@@ -274,7 +274,7 @@
   "pools.details.in_pool_only": "Dalam daftar (hanya {characters})",
   "pools.details.not_in_pool_only": "Di luar daftar (hanya {characters})",
   "browser.title": "RUANG",
-  "browser.subtitle": "Ruang yang terdaftar di server utamamu",
+  "browser.subtitle": "Ruang yang terdaftar di server utama Anda",
   "browser.loading": "Memuat ruang...",
   "browser.loading_heading": "Memuat ruang",
   "browser.empty_heading": "Belum ada ruang",
@@ -305,11 +305,11 @@
   "browser.details.results": "Hasil",
   "browser.details.checks": "Pemeriksaan",
   "browser.details.address": "Alamat",
-  "browser.details.direct_ip_note": "Kamu dapat melihat alamat IP tuan rumah saat bergabung.",
+  "browser.details.direct_ip_note": "Anda dapat melihat alamat IP tuan rumah saat bergabung.",
   "access.title": "BUAT RUANG",
   "access.route.lan_only.summary": "Hanya LAN. Tidak tampil di server utama.",
   "access.route.lan_only.public": "Bagikan undangan LAN agar orang bisa bergabung",
-  "access.route.direct.summary": "Tamu dapat melihat alamat IP-mu.",
+  "access.route.direct.summary": "Tamu dapat melihat alamat IP Anda.",
   "access.route.direct.public": "Server utama dapat mendaftarkan ruang ini",
   "access.route.relay.summary": "Server meneruskan lalu lintas ruang.",
   "access.route.relay.public": "Tampil di peramban ruang",
@@ -334,7 +334,7 @@
   "access.password.err_long": "Kata sandi terlalu panjang",
   "access.row.members_invite": "Anggota dapat mengundang",
   "access.members_invite.on": "Semua di ruang dapat membagikan kodenya",
-  "access.members_invite.off": "Hanya kamu yang dapat membagikan kode ruang",
+  "access.members_invite.off": "Hanya Anda yang dapat membagikan kode ruang",
   "access.button.create": "BUAT RUANG",
   "access.button.back": "KEMBALI",
   "access.hint.set_password": "Atur sandi",
@@ -343,15 +343,15 @@
   "access.details.who_public": "Publik. {detail}",
   "access.details.who_private": "Privat. {detail}",
   "access.details.members_on": "Nyala. Semua di ruang dapat membagikan kodenya",
-  "access.details.members_off": "Mati. Hanya kamu yang dapat membagikan kode ruang",
+  "access.details.members_off": "Mati. Hanya Anda yang dapat membagikan kode ruang",
   "invite.title.lan": "UNDANGAN LAN",
   "invite.title.room": "UNDANGAN RUANG",
   "invite.role.host": "Tuan rumah",
   "invite.role.member": "Anggota",
   "invite.subtitle.allowed": "Teman bergabung ke ruang ini dengan kode di bawah",
   "invite.subtitle.disabled": "Undangan dimatikan untuk anggota",
-  "invite.manual.help": "Ganti HOST_IP dengan alamat LAN-mu lalu bagikan seluruh undangan.",
-  "invite.hidden_until_show": "Tersembunyi hingga kamu memilih Tampilkan",
+  "invite.manual.help": "Ganti HOST_IP dengan alamat LAN Anda lalu bagikan seluruh undangan.",
+  "invite.hidden_until_show": "Tersembunyi hingga Anda memilih \"Tampilkan\"",
   "invite.host_only": "Hanya tuan rumah yang dapat mengundang",
   "invite.action.copy_lan": "Salin undangan LAN",
   "invite.action.copy_code": "Salin kode",
@@ -359,8 +359,8 @@
   "invite.action.new_code_confirm": "Kode baru: tekan lagi untuk mengganti",
   "invite.action.change_password": "Ubah kata sandi ruang",
   "invite.new_password.title": "KATA SANDI RUANG BARU",
-  "invite.eye.show": "TAMPIL",
-  "invite.eye.hide": "SEMBUNYI",
+  "invite.eye.show": "TAMPILKAN",
+  "invite.eye.hide": "SEMBUNYIKAN",
   "invite.eye.wait": "TUNGGU",
   "invite.hint.show": "Tampilkan",
   "invite.hint.hide": "Sembunyikan",
@@ -381,31 +381,31 @@
   "invite.status.updated": "Undangan diperbarui",
   "invite.expiry.fetching": "Mengambil...",
   "invite.expiry.not_fetched": "Belum diambil",
-  "invite.expiry.expired": "Kedaluwarsa; TAMPIL mengambil kode baru",
+  "invite.expiry.expired": "Kedaluwarsa; TAMPILKAN mengambil kode baru",
   "invite.expiry.time": "Kedaluwarsa {time}",
   "invite.expiry.time_and_hides": "Kedaluwarsa {time}  Sembunyi {seconds}dtk",
   "invite.details.host_only": "Hanya tuan rumah yang dapat mengundang.",
   "invite.details.code_label": "Kode",
-  "invite.details.hidden_value": "Tersembunyi di sini; pilih Tampilkan di halaman undangan untuk melihatnya",
+  "invite.details.hidden_value": "Tersembunyi di sini; pilih \"Tampilkan\" di halaman undangan untuk melihatnya",
   "invite.details.expiry_label": "Masa berlaku",
   "invite.details.rotate_note": "Kode baru mengganti kode ruang: pilih dua kali dan kode lama akan berhenti berfungsi.",
   "lobby.connecting": "Menghubungkan...",
   "lobby.chat_editor.title": "OBROLAN RUANG",
   "lobby.notice.profile_wait": "Perubahan profil menunggu hingga di lobi",
   "lobby.notice.waiting_ready": "Menunggu semua pemain siap",
-  "lobby.notice.profile_next_join": "Tersimpan; ruang akan melihatnya saat kamu gabung berikutnya",
+  "lobby.notice.profile_next_join": "Tersimpan; ruang akan melihatnya saat Anda bergabung berikutnya",
   "lobby.official.after_results": "Ronde berikutnya setelah hasil",
   "lobby.official.after_vote": "Ronde berikutnya setelah voting",
   "lobby.official.ready_up": "Siap untuk mulai",
   "lobby.official.starting_now": "Mulai sekarang",
   "lobby.official.starts_in": "Mulai dalam {seconds} dtk",
   "lobby.status.room_chat": "Obrolan ruang: {mode}",
-  "lobby.status.late_join": "Kamu gabung setelah mulai: ikut balapan ronde berikutnya",
+  "lobby.status.late_join": "Anda bergabung setelah mulai: ikut balapan ronde berikutnya",
   "lobby.ready.everyone": "Semua siap",
   "lobby.ready.optional": "Status siap opsional",
   "lobby.ready.waiting_players": "Menunggu pemain",
-  "lobby.ready.waiting_you": "Menunggumu",
-  "lobby.ready.waiting_you_and_others": "Menunggu: kamu + {count}",
+  "lobby.ready.waiting_you": "Menunggu Anda",
+  "lobby.ready.waiting_you_and_others": "Menunggu: Anda + {count}",
   "lobby.ready.waiting_one": "Menunggu {player}",
   "lobby.ready.waiting_many": "Menunggu {count} pemain",
   "lobby.action.ready_up": "Siap",
@@ -556,13 +556,13 @@
   "hud.mp.progress_unknown": "PROGRES --/{total}",
   "hud.mp.progress_seen": "DEPAN {ahead} / {seen} TERLIHAT",
   "hud.mp.progress_est": "ESTIMASI {rank}/{total}",
-  "hud.mp.result_you": "KAMU {rank}/{total}",
+  "hud.mp.result_you": "ANDA {rank}/{total}",
   "hud.mp.result_no_ranked_time": "TANPA WAKTU PERINGKAT",
   "hud.mp.result_finished": "FINIS",
-  "hud.mp.podium_you_none": "KAMU: tanpa waktu",
-  "hud.mp.podium_you_rank": "KAMU: #{rank}",
-  "hud.mp.podium_you_rank_time": "KAMU: #{rank} {time}",
-  "arena_card.starts_in": "BALAP MULAI DALAM",
+  "hud.mp.podium_you_none": "ANDA: tanpa waktu",
+  "hud.mp.podium_you_rank": "ANDA: #{rank}",
+  "hud.mp.podium_you_rank_time": "ANDA: #{rank} {time}",
+  "arena_card.starts_in": "BALAPAN DIMULAI DALAM",
   "arena_card.racers_chip": "{count, plural, other {# PEMBALAP}}",
   "arena_card.racers_section": "Pembalap",
   "arena_card.hint_menu": "Menu",
@@ -639,8 +639,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1059,8 +1059,8 @@
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1290,15 +1290,15 @@
   },
   "@menu.subtitle.empty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e0c78e252bc668c1b7d7fbe63fffd4ad766019648d9fd49e854bb1464f999400",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.subtitle.solo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32b3f256a9f047026f7a84c8d3569209b514236ef93248559267d9a3f1a7b679",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1311,8 +1311,8 @@
   },
   "@menu.subtitle.host_lan": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "103e29cd4e68137a91442a34ee6b4848f8ecd7a7a738a0f536a075678195376f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1717,8 +1717,8 @@
   },
   "@menu.prompt.choose_name.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d0d0c3bad326dcb583a0f031c9ce222c924e47875e331fc205187de7cda70880",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1752,8 +1752,8 @@
   },
   "@menu.prompt.join_code.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8d145e558c2db2631ad0f9a307abed6385b2f4708bef4738acea8a46ab9400cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2249,8 +2249,8 @@
   },
   "@profile.details.save_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17071910c8b2a3b5dfeace1ef8f307408e960cad7d2472014880e7340bc35df5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2354,8 +2354,8 @@
   },
   "@pools.list.note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd5c56602acc39c3ad7c66c5e09e17685f72a9676deb1abb06881d6fce6cf253",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2515,8 +2515,8 @@
   },
   "@browser.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4c70395bb9c68a2376ecb8df12be0715e695f347e3523f74b49d258543ab041",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2732,8 +2732,8 @@
   },
   "@browser.details.direct_ip_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "55a0f0f5536d5cdeaf0af85c59f7428e183d2ad9293dc3471debca6f9c20dda9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2760,8 +2760,8 @@
   },
   "@access.route.direct.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "206e39560ebb9c8530ecec044480d2ccfd2f086d00a7e37a6cbdcc0fd8173faa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2935,8 +2935,8 @@
   },
   "@access.members_invite.off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "95265ad279d7ba82f9b768b56ec0648cc0946c92ec320be58a5ddcdcd790a3dc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2998,8 +2998,8 @@
   },
   "@access.details.members_off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "792f8282c14897028e3e5f78286f8bf88e4f4d30602b3b1dc08f82d2fa70af98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3047,15 +3047,15 @@
   },
   "@invite.manual.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e21c29b8c60ee13978edeb07041aff60f306bf0ca73bdd3a5136dcbcdb2a11a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.hidden_until_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62832728a80d87705a3a90a003e27df888de30c7b7cad879b46d732d53d0974d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3110,15 +3110,15 @@
   },
   "@invite.eye.show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "365787d2089dd2144f9f10c83595355f5b563a7035516e5108d0c18d2f1f6191",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.eye.hide": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcc40b7211b7954128ca84886c033e25263d52965c5c6bdfc9378eede80f2087",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3264,8 +3264,8 @@
   },
   "@invite.expiry.expired": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0aa1b36cb07ab319c4ad2af9646d0fcca0ad79436973e1996496a63d8e684fd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3299,8 +3299,8 @@
   },
   "@invite.details.hidden_value": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f605cebd23a083f34c38d870f1b4a42639d76a08c8c3603daa3f868506b2bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3348,8 +3348,8 @@
   },
   "@lobby.notice.profile_next_join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8485a65350e67a7cb5502b40b5eab6988709ab852b6e5e70c11c0d5ad0330108",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3397,8 +3397,8 @@
   },
   "@lobby.status.late_join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "666ce864a9efb6489b6e7df990416e6f5c40f7c85a0792415b2b278a9ccb5e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3425,15 +3425,15 @@
   },
   "@lobby.ready.waiting_you": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8d72dcf374d9bc959c163f3e34f9cd332d89715cc78e244ee993679ac2491f1d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.ready.waiting_you_and_others": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "63dca8296638cf665fc2d496d490fca4833cae3d444acf06d026789d6874249f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4489,8 +4489,8 @@
   },
   "@hud.mp.result_you": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2cc6fb3fa343e46678b3da5509e36bfa71f7e8ff44343e8a0e8b9314e0c6663e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4510,29 +4510,29 @@
   },
   "@hud.mp.podium_you_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "44920a43ba4e17ff3d7c973caa2bb6763cfc36ce86fdd8e54854f368268029c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.mp.podium_you_rank": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "012bfcb0307a5a26ade61c753b770d05c92380835d079bea1cb77a8d210ff6c6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.mp.podium_you_rank_time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "da59e0b144058c274e0b6d7b08a3d552bb6627699c467a249fd818f117444c2f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@arena_card.starts_in": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5711505086e47a41b2ee6410f1b60a8af8ba47e4bdfe9c1962af5e6a6aa3f005",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

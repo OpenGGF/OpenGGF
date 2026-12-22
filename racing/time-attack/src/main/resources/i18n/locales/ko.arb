@@ -181,7 +181,7 @@
   "settings.row.retry_key": "재시도 키",
   "settings.row.room_chat": "방 채팅",
   "settings.value.name_not_set": "미설정 (ID 접두사)",
-  "settings.value.tls_insecure": "모두 신뢰 (로컬 테스트)",
+  "settings.value.tls_insecure": "모든 인증서 신뢰 (로컬 테스트)",
   "settings.value.tls_verify": "인증서 확인",
   "settings.value.master_default_none": "빌드 기본값 (없음)",
   "settings.value.master_default": "빌드 기본값 ({address})",
@@ -597,7 +597,7 @@
   "session.notice.lobby_stopped": "로비 스테이지가 중지되었습니다",
   "session.notice.lobby_start_failed": "로비 스테이지를 시작할 수 없음: {reason}",
   "session.notice.round_not_here": "여기에서 이 라운드를 시작할 수 없습니다",
-  "session.notice.character_cannot_race": "{character}는 이 액트에서 경주할 수 없습니다",
+  "session.notice.character_cannot_race": "{character}은(는) 이 액트에서 경주할 수 없습니다",
   "session.notice.round_start_failed": "라운드를 시작할 수 없음: {reason}",
   "session.notice.invalid_launch": "잘못된 방 실행",
   "session.notice.invalid_master": "잘못된 마스터 서버 주소",
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4776,8 +4776,8 @@
   },
   "@session.notice.character_cannot_race": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bf6869e541701fe42cdedb10727b9ddde2079732b6b43542ca1f883e2f3ff45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

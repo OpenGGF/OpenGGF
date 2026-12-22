@@ -53,7 +53,9 @@
   "result.option.start_fresh": "ZACZNIJ OD NOWA",
   "result.abort.checkpoint": "Wyznaczony punkt kontrolny jest niedostępny",
   "result.abort.unavailable": "Starcie niedostępne",
-  "result.abort.closed": "Starcie zamknięte",
+  "result.abort.closed": "Starcie przerwane",
+  "result.abort.spores": "Za dużo zarodników; powtórz starcie",
+  "result.abort.start": "Zasadzka nie mogła bezpiecznie ruszyć; spróbuj ponownie",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -392,8 +394,22 @@
   },
   "@result.abort.closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

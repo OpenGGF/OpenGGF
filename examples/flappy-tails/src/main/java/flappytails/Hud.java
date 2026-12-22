@@ -67,6 +67,11 @@ final class Hud {
         return fitsCompact(text) ? 7 * scale + 3 : Math.max(10, canvas.textHeight(text));
     }
 
+    /** Empty pixels above and below the letters in a line this tall: taller scripts may share them. */
+    static int lineEdge(int lineHeight) {
+        return Math.max(0, (lineHeight - 10) / 4);
+    }
+
     /** Text with a one-pixel dark outline, fading with its colour's alpha. */
     static void outlined(SceneCanvas canvas, String text, int x, int y, int scale, int argb) {
         int alpha = argb >>> 24;
@@ -80,6 +85,12 @@ final class Hud {
 
     static void centred(SceneCanvas canvas, String text, int y, int scale, int rgb) {
         outlined(canvas, text, Math.max(4, (canvas.width() - width(canvas, text, scale)) / 2), y, scale, 0xFF000000 | rgb);
+    }
+
+    /** The key hints along the bottom of a page. */
+    static void footer(SceneCanvas canvas, String text) {
+        int height = lineHeight(canvas, text, 1);
+        centred(canvas, text, Math.min(208, canvas.height() - height + lineEdge(height)), 1, WHITE);
     }
 
     /** A translucent navy panel with a light rim, the frame for menus and results. */

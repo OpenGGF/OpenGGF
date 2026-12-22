@@ -12,6 +12,8 @@ import towerdefense.core.*;
 public final class BattleView {
     // Slay the Robotnik's Sonic 3 palette and compact font establish the visual vocabulary.
     public static final int WHITE = 0xFFEEEEEE, GOLD = 0xFFFFDA24, MUTED = 0xFF928CA0;
+    /** The widest row of a wave tip centred at x 180 that ends before Robotnik's craft. */
+    private static final int WAVE_TIP_ROOM = 340;
     private final Catalog.Prepared definitions;
     private final PixelFont font;
     private final RomArt art;
@@ -39,23 +41,56 @@ public final class BattleView {
     public int actionBarY(boolean compact) { return compact ? 215 : 205; }
     public int actionBarH(boolean compact) { return compact ? 9 : 17; }
     public int actionSlotX(boolean compact, int slot) {
+        if (!compact) return slotX[slot];
         return switch (slot) {
             case 0 -> 3;
-            case 1 -> compact ? 54 : 60;
-            case 2 -> compact ? 133 : 143;
-            case 3 -> compact ? 188 : 204;
-            default -> compact ? 270 : 291;
+            case 1 -> 54;
+            case 2 -> 133;
+            case 3 -> 188;
+            default -> 270;
         };
     }
     public int actionSlotW(boolean compact, int slot) {
+        if (!compact) return slotW[slot];
         return switch (slot) {
-            case 0 -> compact ? 44 : 54;
-            case 1 -> compact ? 74 : 80;
-            case 2 -> compact ? 50 : 58;
-            case 3 -> compact ? 77 : 84;
-            default -> compact ? 127 : 106;
+            case 0 -> 44;
+            case 1 -> 74;
+            case 2 -> 50;
+            case 3 -> 77;
+            default -> 127;
         };
     }
+
+    /** The action bar's slots outside the compact layout, sized by the labels last drawn. */
+    private final int[] slotX = {3, 60, 143, 204, 291}, slotW = {54, 80, 58, 84, 106};
+    /** Whether the labels need the gap after their key bracket: "[H]HELP" for "[H] HELP". */
+    private boolean tightLabels;
+
+    /** Shares the bar's width out by what each button's longest label needs. */
+    private void layoutActions(SceneCanvas c, ModMessages m) {
+        int[] need = {
+                labelWidth(c, t(m, "action.help")),
+                Math.max(labelWidth(c, t(m, "action.upgrade", Map.of("cost", 100))), labelWidth(c, t(m, "action.max_lv3"))),
+                labelWidth(c, t(m, "action.sell")),
+                labelWidth(c, t(m, "action.repair")),
+                Math.max(labelWidth(c, t(m, "action.bomb_ready")), labelWidth(c, t(m, "action.bomb_cooldown", Map.of("seconds", 20))))};
+        int total = 0, room = 394 - 4 * 3;
+        for (int width : need) total += width;
+        if (total > room && !tightLabels) {
+            tightLabels = true;
+            layoutActions(c, m);
+            return;
+        }
+        int x = 3;
+        for (int i = 0; i < need.length; i++) {
+            slotX[i] = x;
+            slotW[i] = total > room ? need[i] * room / total : need[i] + (room - total) / need.length;
+            x += slotW[i] + 3;
+        }
+    }
+
+    private String actionLabel(String label) { return tightLabels ? label.replace("] ", "]") : label; }
+    private int labelWidth(SceneCanvas c, String label) { return font.width(c, actionLabel(label), 1); }
 
     public void background(SceneCanvas c, int ticks) {
         c.clear(0x172634);
@@ -92,7 +127,11 @@ public final class BattleView {
         String waveTip = t(m, "wave." + previewWave + ".tip");
         int nameH = font.lineHeight(c, waveName, 1);
         font.centered(c, waveName, 180, 27, GOLD, 1);
-        font.centered(c, waveTip, 180, 27 + Math.max(10, nameH), WHITE, 1);
+        int tipY = 27 + Math.max(10, nameH);
+        for (String row : tipRows(c, waveTip, lang(m))) {
+            font.centered(c, row, 180, tipY, WHITE, 1);
+            tipY += font.pitch(c, row);
+        }
         // Purpose-built gantries and door are original scene geometry, over ROM scenery.
         c.fill(0, 157, 349, 4, 0xFF576879);
         c.fill(0, 161, 349, 2, 0xFF162430);
@@ -145,6 +184,8 @@ public final class BattleView {
                         "sell", b.sellValue(site)))
                 : t(m, "defense." + kind + ".desc");
         boolean compact = compactBottomBar(m);
+        tightLabels = false;
+        if (!compact) layoutActions(c, m);
         int panelY = shopPanelY(compact), cardY = shopCardY(compact), cardH = shopCardH(compact);
         int actY = actionBarY(compact), actH = actionBarH(compact);
         boolean pointer = mouse.lastInputWasMouse();
@@ -167,6 +208,24 @@ public final class BattleView {
         shop(c, b, site, kind, focus, action, mouse, m, compact);
     }
 
+    private String tip = "";
+    private List<String> tipRows = List.of();
+
+    /** The rows of a wave's tip: one where it fits, else as many as it needs, about equally wide. */
+    private List<String> tipRows(SceneCanvas c, String text, String languageTag) {
+        if (!text.equals(tip)) {
+            int width = WAVE_TIP_ROOM;
+            List<String> rows = font.wrap(c, text, width, 1, languageTag), narrower = rows;
+            while (rows.size() > 1 && narrower.size() == rows.size()) {
+                rows = narrower;
+                narrower = font.wrap(c, text, width -= 8, 1, languageTag);
+            }
+            tip = text;
+            tipRows = rows;
+        }
+        return tipRows;
+    }
+
     private void door(SceneCanvas c, Battlefield b, int ticks, ModMessages m) {
         c.fill(349, 65, 49, 111, 0xFF223544);
         frame(c, 348, 65, 50, 111, 0xFF86A5B5);
@@ -178,7 +237,9 @@ public final class BattleView {
         }
         art.capsule(c, 373, 95);
         font.centered(c, t(m, "door.hq"), 373, 110, GOLD, 1);
-        font.centered(c, t(m, "hud.door"), 373, 150, WHITE, 1);
+        String label = t(m, "hud.door");
+        int height = font.lineHeight(c, label, 1), edge = PixelFont.edge(height);
+        font.centered(c, label, 373, edge == 0 ? 150 : 158 - height + edge, WHITE, 1);     // clear of the strip below
         bar(c, 357, 168, 34, 3, b.doorHp(), 200, 0xFF8BF1AC);
         art.robotnik(c, 373, 57 + (float) Math.sin(ticks * 0.045) * 2, b.doorHp() < 70, 0.6f);
     }
@@ -260,9 +321,15 @@ public final class BattleView {
                 ? "[E] " + (b.wave() + 1) + "/" + Catalog.WAVES
                 : t(m, "action.left", Map.of("count", b.remainingSpawns() + b.birds().size()));
         c.clip(313, cardY, 83, cardH - 1);
-        font.centered(c, sendLabel, 354, font.ownFont(sendLabel) ? cardY + 4 : cardY - 2,
-                b.phase().equals(Battlefield.PREP) ? GOLD : MUTED, 1);
-        font.centered(c, waveSub, 354, font.ownFont(waveSub) ? cardY + cardH - 8 : cardY + cardH - 13, WHITE, 1);
+        int subH = font.lineHeight(c, waveSub, 1);
+        if (subH > 14) {
+            // Two lines of a tall script do not fit: a wave under way shows how many are left.
+            font.centered(c, waveSub, 354, cardY + (cardH - subH) / 2, WHITE, 1);
+        } else {
+            font.centered(c, sendLabel, 354, font.ownFont(sendLabel) ? cardY + 4 : cardY - 2,
+                    b.phase().equals(Battlefield.PREP) ? GOLD : MUTED, 1);
+            font.centered(c, waveSub, 354, font.ownFont(waveSub) ? cardY + cardH - 8 : cardY + cardH - 13, WHITE, 1);
+        }
         c.unclip();
         Tower selected = b.tower(site);
         int upgrade = b.upgradeCost(site);
@@ -288,6 +355,7 @@ public final class BattleView {
 
     private void action(SceneCanvas c, String label, int x, int width, int top, int height,
             boolean active, boolean enabled) {
+        label = actionLabel(label);
         boolean own = font.ownFont(label);
         c.fill(x, top, width, height, active ? 0xFF243C90 : 0xFF102048);
         c.clip(x, top, width, height);
@@ -296,6 +364,10 @@ public final class BattleView {
         font.centered(c, label, x + width / 2, ty, enabled ? active ? GOLD : WHITE : MUTED, 1);
         c.unclip();
     }
+
+    /** Width of the title's three buttons, which are centred and follow their widest label. */
+    private int titleMenuW = 176;
+    public int titleMenuWidth() { return titleMenuW; }
 
     public void title(SceneCanvas c, Records records, int cursor, int ticks, ModMessages m) {
         background(c, ticks);
@@ -312,15 +384,20 @@ public final class BattleView {
         }
         String tagline = t(m, "title.tagline");
         font.centered(c, tagline, 200, font.ownFont(tagline) ? 118 : 112, WHITE, 1);
-        button(c, t(m, "title.start"), 112, 139, 176, 18, cursor == 0, GOLD);
-        button(c, t(m, "title.help"), 112, 162, 176, 14, cursor == 1, WHITE);
-        button(c, t(m, "title.play_s3k"), 112, 181, 176, 14, cursor == 2, WHITE);
+        String start = t(m, "title.start"), help = t(m, "title.help"), play = t(m, "title.play_s3k");
+        titleMenuW = Math.max(176, 10 + Math.max(font.width(c, start, 1), Math.max(font.width(c, help, 1), font.width(c, play, 1))));
+        int menuX = 200 - titleMenuW / 2;
+        button(c, start, menuX, 139, titleMenuW, 18, cursor == 0, GOLD);
+        button(c, help, menuX, 162, titleMenuW, 14, cursor == 1, WHITE);
+        button(c, play, menuX, 181, titleMenuW, 14, cursor == 2, WHITE);
         String stats = t(m, "title.stats", Map.of(
                 "score", records.bestScore(), "wave", records.bestWave(), "wins", records.wins()));
         String controls = t(m, "title.controls");
-        int statsY = font.ownFont(stats) ? 206 : 198;
+        int statsEdge = PixelFont.edge(font.lineHeight(c, stats, 1)), controlsH = font.lineHeight(c, controls, 1);
+        int statsY = font.ownFont(stats) ? 206 : 198 - 2 * statsEdge;
         font.centered(c, stats, 200, statsY, GOLD, 1);
-        int ctrlY = font.ownFont(controls) ? 216 : Math.min(212, statsY + font.lineHeight(c, stats, 1));
+        int ctrlY = font.ownFont(controls) ? 216
+                : Math.min(225 - controlsH + PixelFont.edge(controlsH), statsY + font.pitch(c, stats));
         font.centered(c, controls, 200, ctrlY, MUTED, 1);
     }
 
@@ -330,9 +407,10 @@ public final class BattleView {
         panel(c, 16, 10, 368, 206);
         String languageTag = lang(m);
         List<List<String>> rulePages = paginateRuleLines(c, m, languageTag);
-        int totalPages = rulePages.size() + 1;
+        List<List<HelpEntry>> machinePages = paginateMachines(c, m, languageTag);
+        int totalPages = rulePages.size() + machinePages.size();
         int current = Math.floorMod(page, totalPages);
-        boolean machinesPage = current == rulePages.size();
+        boolean machinesPage = current >= rulePages.size();
         String heading = t(m, machinesPage ? "help.machines.heading" : "help.rules.heading");
         font.centered(c, heading, 200, font.ownFont(heading) ? 20 : 16, GOLD, 2);
         if (!machinesPage) {
@@ -342,26 +420,79 @@ public final class BattleView {
                 y += Math.max(11, font.lineHeight(c, line, 1) + 1);
             }
         } else {
-            int y = 40;
-            for (int i = 0; i < 6; i++) {
-                String nameCost = t(m, "help.machine_header", Map.of(
-                        "name", t(m, "defense." + i + ".name"), "cost", definitions.defense(i).cost()));
-                String desc = t(m, "defense." + i + ".desc");
-                art.defense(c, i, ticks, 40, y + 12, 16, WHITE);
-                font.text(c, nameCost, 58, y, definitions.defense(i).color());
-                int step1 = Math.max(8, Math.min(12, font.lineHeight(c, nameCost, 1)));
-                font.text(c, desc, 58, y + step1, WHITE);
-                y += Math.max(21, step1 + Math.min(13, font.lineHeight(c, desc, 1)));
-                if (y > 168) break;
+            List<HelpEntry> entries = machinePages.get(current - rulePages.size());
+            int notes = 0;
+            for (HelpEntry entry : entries) if (entry.machine() < 0) notes += entry.height();
+            int y = HELP_TOP;
+            boolean noted = false;
+            for (HelpEntry entry : entries) {
+                if (entry.machine() >= 0) {
+                    art.defense(c, entry.machine(), ticks, 40, y + 12, 16, WHITE);
+                    int row = y - PixelFont.edge(font.lineHeight(c, entry.name(), 1));
+                    font.text(c, entry.name(), 58, row, entry.color());
+                    row += font.pitch(c, entry.name());
+                    for (String line : entry.lines()) {
+                        font.text(c, line, 58, row, WHITE);
+                        row += font.pitch(c, line);
+                    }
+                } else {
+                    // The notes stand at the foot of the machines.
+                    if (!noted) y = Math.max(y, HELP_TOP + HELP_ROOM - notes);
+                    noted = true;
+                    int row = y - PixelFont.edge(font.lineHeight(c, entry.lines().getFirst(), 1));
+                    for (String line : entry.lines()) {
+                        font.centered(c, line, 200, row, entry.color(), 1);
+                        row += font.pitch(c, line);
+                    }
+                }
+                y += entry.height();
             }
-            String org = t(m, "help.enemy.organisers");
-            String sab = t(m, "help.enemy.saboteurs");
-            font.centered(c, org, 200, 174, 0xFFFF9C9C, 1);
-            font.centered(c, sab, 200, Math.min(189, 174 + Math.max(9, font.lineHeight(c, org, 1))), 0xFFAEEC90, 1);
         }
         String footer = t(m, "help.footer", Map.of("page", current + 1, "total", totalPages));
         font.centered(c, footer, 200, font.ownFont(footer) ? 203 : 199, GOLD, 1);
         return totalPages;
+    }
+
+    private static final int HELP_TOP = 40, HELP_ROOM = 154;
+
+    /** One machine with its description, or ({@code machine} -1) a note on a special bird. */
+    private record HelpEntry(int machine, String name, List<String> lines, int color, int height) { }
+
+    private List<List<HelpEntry>> paginateMachines(SceneCanvas c, ModMessages m, String languageTag) {
+        List<String> names = new ArrayList<>(), texts = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            names.add(t(m, "help.machine_header", Map.of(
+                    "name", t(m, "defense." + i + ".name"), "cost", definitions.defense(i).cost())));
+            texts.add(t(m, "defense." + i + ".desc"));
+        }
+        texts.add(t(m, "help.enemy.organisers"));
+        texts.add(t(m, "help.enemy.saboteurs"));
+        boolean own = true;
+        for (String text : names) own &= font.ownFont(text);
+        for (String text : texts) own &= font.ownFont(text);
+        List<HelpEntry> entries = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+            boolean machine = i < names.size();
+            String text = own ? texts.get(i) : font.host(texts.get(i));
+            String name = !machine ? "" : own ? names.get(i) : font.host(names.get(i));
+            List<String> lines = font.wrap(c, text, machine ? 318 : 344, 1, languageTag);
+            int height = machine ? font.pitch(c, name) + 2 : 1;
+            for (String line : lines) height += font.pitch(c, line);
+            entries.add(new HelpEntry(machine ? i : -1, name, lines,
+                    machine ? definitions.defense(i).color() : i == 6 ? 0xFFFF9C9C : 0xFFAEEC90,
+                    machine ? Math.max(21, height) : height));
+        }
+        List<List<HelpEntry>> pages = new ArrayList<>();
+        int used = 0;
+        for (HelpEntry entry : entries) {
+            if (pages.isEmpty() || used + entry.height() > HELP_ROOM) {
+                pages.add(new ArrayList<>());
+                used = 0;
+            }
+            pages.getLast().add(entry);
+            used += entry.height();
+        }
+        return pages;
     }
 
     private List<List<String>> paginateRuleLines(SceneCanvas c, ModMessages m, String languageTag) {
@@ -408,7 +539,12 @@ public final class BattleView {
         font.centered(c, heading, 200, font.ownFont(heading) ? 41 : 36, won ? GOLD : 0xFFFF9980, 3);
         art.robotnik(c, 200, 95 + (float) Math.sin(ticks * 0.045) * 3, !won, 1.0f);
         String quote = t(m, won ? "result.won.quote" : "result.lost.quote");
-        font.centered(c, quote, 200, font.ownFont(quote) ? 124 : 120, WHITE, 1);
+        List<String> quoteLines = font.wrap(c, quote, 332, 1, lang(m));
+        int quoteY = (font.ownFont(quote) ? 124 : 120) - (quoteLines.size() - 1) * 9;
+        for (String line : quoteLines) {
+            font.centered(c, line, 200, quoteY, WHITE, 1);
+            quoteY += font.pitch(c, line);
+        }
         String scoreLine = t(m, "result.score_wave", Map.of("score", b.score(), "wave", b.wave(), "total", Catalog.WAVES));
         font.centered(c, scoreLine, 200, font.ownFont(scoreLine) ? 142 : 138, GOLD, 2);
         String killsLine = t(m, "result.repelled_door", Map.of("kills", b.kills(), "hp", b.doorHp()));

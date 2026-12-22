@@ -42,7 +42,7 @@
   "title.hint.help": "Fret, petikan, bongo, Star Power, dan meteran Rock",
   "title.hint.settings": "Ubah kontrol, kalibrasi ketukan, kurangi kilatan",
   "title.hint.stock_sonic": "Keluar dari Sitar Hero ke layar judul game asli",
-  "title.keys": "PANAH / MOUSE: PILIH   ENTER / A: OK   ESC / B: KELUAR",
+  "title.keys": "PANAH: PILIH   ENTER / A: OK   ESC / B: KELUAR",
   "title.keys_native": "ENTER  A: PILIH      ESC  B: KELUAR",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodi",
@@ -94,10 +94,11 @@
   "world.s2-encore": "Encore West Side Island",
   "world.s3k-finale": "Pertarungan Akhir / Doomsday",
   "world.s3k-encore": "Encore Angel Island",
+  "world.encore": "Encore",
   "story.backstage": "BELAKANG PANGGUNG",
   "story.stage_business": "{speaker} / AKSI PANGGUNG",
   "story.footer_status": "Tur dunia Robotnik / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / KLIK: LANJUT / ESC / B: LEWATI / R: ULANG",
+  "story.footer_keys": "ENTER / A / KLIK: LANJUT / ESC / B: LEWATI / R DI PETA: ULANG",
   "loading.soundcheck": "CEK SUARA",
   "loading.next_up": "BERIKUTNYA",
   "loading.tap_calibration": "Kalibrasi ketukan",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "Pilih lagu",
   "results.item.continue_tour": "Lanjut tur",
   "results.item.choose_performer": "Pilih musisi",
-  "results.item.title": "Judul",
+  "results.item.title": "Layar judul",
   "results.p2_score": "SKOR P2 {score}",
   "results.p2_stats": "{percent}% / {stars, plural, other {# BINTANG}}",
   "results.try_again": "COBA LAGI!",
@@ -198,7 +199,7 @@
   "online.item.host_duel": "Buat host duel skor",
   "online.item.join": "Gabung ke host",
   "online.item.address": "Alamat / {address}",
-  "online.item.title": "Judul",
+  "online.item.title": "Layar judul",
   "online.status_default": "ALAMAT IP:PORT / LAN ATAU PORT TCP TERBUKA",
   "online.keys_editing": "KETIK / BACKSPACE / ; UNTUK TITIK DUA / ENTER: SIMPAN",
   "online.keys_default": "ENTER / A: PILIH / ESC / B: JUDUL",
@@ -258,7 +259,7 @@
   "calibration.keep_tapping": "TERUS KETUK",
   "calibration.status": "{key} / PAD A: KETUK BERSAMA DRUM",
   "calibration.keys": "ENTER: SIMPAN SETELAH 8 KETUKAN    ESC / B: BATAL",
-  "notice.save_preserved": "Simpanan lama/rusak dipertahankan; sesi ini saja",
+  "notice.save_preserved": "Simpanan tak didukung/rusak dipertahankan; sesi ini saja",
   "notice.save_failed": "Progres tetap di memori; gagal menyimpan ke penyimpanan",
   "notice.host_chooses_song": "Host yang memilih lagu berikutnya",
   "notice.tour_progress_follows": "Progres tur berlaku untuk semua instrumen",
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

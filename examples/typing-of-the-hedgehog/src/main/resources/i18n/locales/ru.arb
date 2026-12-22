@@ -349,7 +349,7 @@
   "hud.banner.trap": "ЭТО ЛОВУШКА!",
   "hud.banner.boss_defeated": "БОСС ПОВЕРЖЕН!",
   "boss.fz.hit_pillar": "БЕЙ ПО КОЛОННЕ РОБОТНИКА",
-  "hud.tally.title": "СОНИК ПРОБИЛСЯ ПЕЧАТЬЮ",
+  "hud.tally.title": "СОНИК ДОПЕЧАТАЛ ДО ФИНИША",
   "hud.tally.speed_bonus": "БОНУС СКОРОСТИ",
   "hud.tally.accuracy_bonus": "БОНУС ТОЧНОСТИ",
   "hud.tally.ring_bonus": "БОНУС КОЛЕЦ",
@@ -2772,8 +2772,8 @@
   },
   "@hud.tally.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "830f3270941920cbe167de2c06fbf0f0a16b9cf0a28d1e91010265158756bb58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -30,7 +30,7 @@
   "defense.4.name": "ORBINAUT",
   "defense.5.name": "EGG ROBO",
   "defense.0.short": "BLASTER",
-  "defense.1.short": "MÖRSER",
+  "defense.1.short": "WERFER",
   "defense.2.short": "FLAK",
   "defense.3.short": "STACHEL",
   "defense.4.short": "ORBITS",
@@ -315,8 +315,8 @@
   },
   "@defense.1.short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7496f9eadfde7db2a81d8c011192b52a14439f365ff983b2807dfd3da57eb890",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Un JRPG narrativo completamente por turnos a través de tres islas. Explora South Island, West Side Island y Angel Island en campos y mazmorras construidos desde tus ROM, recluta a Tails y Knuckles, combina técnicas dobles y triples, reúne las Chaos Emeralds y detén el Motor de Convergencia del Dr. Eggman a bordo del Death Egg. Usa arte y música de tus ROM de Sonic 1, Sonic 2 y Sonic 3 & Knuckles; requiere Sonic 3 & Knuckles, y los capítulos sin ROM se omiten.",
+  "mod.description": "Un JRPG narrativo completamente por turnos a través de tres islas. Explora South Island, West Side Island y Angel Island en campos y mazmorras construidos desde tus ROM, recluta a Tails y Knuckles, combina técnicas dobles y triples, reúne las Chaos Emeralds y detén el Motor de Convergencia del Dr. Eggman a bordo del Death Egg. Usa gráficos y música de tus ROM de Sonic 1, Sonic 2 y Sonic 3 & Knuckles; requiere Sonic 3 & Knuckles, y los capítulos sin ROM se omiten.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "battle.results.drop": "¡Encontraste {item}!",
+  "battle.results.drop": "¡Has encontrado {item}!",
   "@battle.results.drop": {
     "x-openggf": {
       "sourceHash": "9580e39f187bb2ee1bf0f984a70a9c3e41146488edef960e90dcef228c416333",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3253,19 +3253,19 @@
       "reviewed": false
     }
   },
-  "field.found_gear": "¡Encontraste {gear}! {desc} Equípalo desde el menú.",
+  "field.found_gear": "¡Has encontrado {gear}! {desc} Equípalo desde el menú.",
   "@field.found_gear": {
     "x-openggf": {
       "sourceHash": "fe9f006f057871bf2fc729a8865794bd5e69b1813cfea30b7d4e159f22ab68c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.rescue_gift": "¡Recibiste {gear}! {desc}",
+  "field.rescue_gift": "¡Has recibido {gear}! {desc}",
   "@field.rescue_gift": {
     "x-openggf": {
       "sourceHash": "ae68503a6a0e3b0c83d76b34de48819e0f44049ed48c7ff094dc52dfb1d0f268",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3277,11 +3277,11 @@
       "reviewed": false
     }
   },
-  "field.found_items": "¡Encontraste {count} {item}!",
+  "field.found_items": "¡Has encontrado {count} {item}!",
   "@field.found_items": {
     "x-openggf": {
       "sourceHash": "910e9d5644b708819f909d42e959649d9fc07e336893345b29870ae95c09e3b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3309,11 +3309,11 @@
       "reviewed": false
     }
   },
-  "field.friend_gift": "Recibiste {count} {item}.",
+  "field.friend_gift": "Has recibido {count} {item}.",
   "@field.friend_gift": {
     "x-openggf": {
       "sourceHash": "c893c1460248a77119b080efe6e116b3aa586d559e46ecff5dd28b7664ee8d41",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4365,11 +4365,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.used_item": "Usaste {item}.",
+  "menu.msg.used_item": "Has usado {item}.",
   "@menu.msg.used_item": {
     "x-openggf": {
       "sourceHash": "0d2e3abb4fe6c0f4ec136ba30449d1f3106bf762652b1c350d6054248c2e0b95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4525,11 +4525,11 @@
       "reviewed": false
     }
   },
-  "shop.msg.bought_item": "Compraste {item}.",
+  "shop.msg.bought_item": "Has comprado {item}.",
   "@shop.msg.bought_item": {
     "x-openggf": {
       "sourceHash": "f36d9d328336fca8b770aa2512ba07832ee434467ff6e96ece6c55b20bfaaeae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4541,11 +4541,11 @@
       "reviewed": false
     }
   },
-  "shop.msg.bought_gear": "Compraste {gear}. Equípalo desde el menú.",
+  "shop.msg.bought_gear": "Has comprado {gear}. Equípalo desde el menú.",
   "@shop.msg.bought_gear": {
     "x-openggf": {
       "sourceHash": "d180c041f4aa2258730a07853f248ac7a8688e2c1697e7197e4d20b6d0b82394",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5085,11 +5085,11 @@
       "reviewed": false
     }
   },
-  "story.west_arrive.0": "¡Escuchaste mi transmisión!",
+  "story.west_arrive.0": "¡Has oído mi transmisión!",
   "@story.west_arrive.0": {
     "x-openggf": {
       "sourceHash": "c04a9e61ce3056755b76c6f49dfcfdbf2f069a85b13eedf6589031fda3ae5ee1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7541,11 +7541,11 @@
       "reviewed": false
     }
   },
-  "story.slz_friend_after.0": "¿Conseguiste entrar en la cripta? Gracias. Temía que hubiéramos perdido todos los registros.",
+  "story.slz_friend_after.0": "¿Has conseguido entrar en la cripta? Gracias. Temía que hubiéramos perdido todos los registros.",
   "@story.slz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "f190de03b4e1b555aabbd6ea0b3f8bdfb2d33cc437b8d08f9baee7faa9a2f097",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7981,11 +7981,11 @@
       "reviewed": false
     }
   },
-  "story.dez_animal.1": "Quieto. Listo, ya saliste.",
+  "story.dez_animal.1": "Quieto. Listo, ya has salido.",
   "@story.dez_animal.1": {
     "x-openggf": {
       "sourceHash": "14d6c275540464d996b94b8acd67c68baf9cb12ed15e0d2a92f153f945c89135",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "Жизнеобеспечение расходуется везде; жаркие, ледяные, ядовитые и радиоактивные миры истощают защиту. Пещеры укрывают. Жадная добыча или вред животным повышают уровень розыска: Flickies, Tails, Sonic, Knuckles... а затем Super Sonic. Сбивайте их кольца лазером или прячьтесь под землёй, пока они не отстанут. Мониторы, Egg Capsules и Starpost помогут вам.",
+  "title.help.1.body": "Жизнеобеспечение расходуется везде; жаркие, ледяные, ядовитые и радиоактивные миры истощают защиту. Пещеры укрывают. Жадная добыча или вред животным повышают уровень розыска: Flickies, Тейлз, Соник, Наклз... а затем Супер Соник. Сбивайте их кольца лазером или прячьтесь под землёй, пока они не отстанут. Мониторы, Egg Capsules и Starpost помогут вам.",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -637,27 +637,27 @@
       "reviewed": false
     }
   },
-  "hazard.short.cold": "ХОЛД",
+  "hazard.short.cold": "ХОЛОД",
   "@hazard.short.cold": {
     "x-openggf": {
       "sourceHash": "ad5d2c5d5404551a314b4c5d4018cca122c43b5ab70712f8363733477d698496",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "ТОКС",
+  "hazard.short.toxic": "ТОКСИНЫ",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "РАД",
+  "hazard.short.radioactive": "РАДИАЦИЯ",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,11 +2901,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "КОРП",
+  "hud.vital.hull": "КОРПУС",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2917,35 +2917,35 @@
       "reviewed": false
     }
   },
-  "hud.vital.life": "ЖИЗН",
+  "hud.vital.life": "ЖИЗНЬ",
   "@hud.vital.life": {
     "x-openggf": {
       "sourceHash": "a0f9d3399a74c56b4572dc0a05469b760fb86ca7baf2ed59f37afb7264f0dce0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.jets": "ДВИГ",
+  "hud.vital.jets": "СОПЛА",
   "@hud.vital.jets": {
     "x-openggf": {
       "sourceHash": "fbc3378a0b88384f7f5bd89a190780a21de9c558a1b459badeb3965aa4499ea5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "ТОПЛ",
+  "hud.vital.fuel": "ТОПЛИВО",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.pulse": "ИМПЛ",
+  "hud.vital.pulse": "ИМПУЛЬС",
   "@hud.vital.pulse": {
     "x-openggf": {
       "sourceHash": "072772dcb430959c1812728ac4132cda0b7934907dadaff17d6e08da21f86d79",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3405,11 +3405,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.title": "Технологии - A/Enter: закрепить следующее улучшение",
+  "menu.tech.title": "Технологии - A/Enter: закрепить улучшение",
   "@menu.tech.title": {
     "x-openggf": {
       "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4181,11 +4181,11 @@
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Нужен лучший двигатель",
+  "galaxy.needs_drive_short": "Слабый двигатель",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4197,11 +4197,11 @@
       "reviewed": false
     }
   },
-  "galaxy.range": "Дальность {range} св. л.",
+  "galaxy.range": "Радиус {range} св. л.",
   "@galaxy.range": {
     "x-openggf": {
       "sourceHash": "004918a63fc3c591396a9f89a88c32382bc6e2485282d2057ed63ff4421433d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4573,11 +4573,11 @@
       "reviewed": false
     }
   },
-  "station.jobs.none": "Нет активного задания",
+  "station.jobs.none": "Нет задания",
   "@station.jobs.none": {
     "x-openggf": {
       "sourceHash": "52394a7c52a06d02036fc30b5b72745f4c8ae6b7bdce09e468f2767882b24dd0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4597,27 +4597,27 @@
       "reviewed": false
     }
   },
-  "station.service.repair_hull": "Починить корпус",
+  "station.service.repair_hull": "Ремонт корпуса",
   "@station.service.repair_hull": {
     "x-openggf": {
       "sourceHash": "12a9fbec5e426d00126cf298be18775de34bd17c118442ac9bbd09775551d861",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Заправить взлёт",
+  "station.service.fill_launch": "Заправить бак",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.shield_life": "Щит и жизнь",
+  "station.service.shield_life": "Щит, жизнь",
   "@station.service.shield_life": {
     "x-openggf": {
       "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

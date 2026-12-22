@@ -5,16 +5,16 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "Treino de Ato",
-  "mod.title_entry": "Treino de Ato",
-  "mod.description": "Pratique um ato original contra a sua tentativa anterior. Adiciona Treino de Ato ao título principal; cada corrida joga o ato original, exibe cronômetro e disputa contra o fantasma da última tentativa.",
-  "scene.title": "TREINO DE ATO",
+  "mod.name": "Treino de Atos",
+  "mod.title_entry": "Treino de Atos",
+  "mod.description": "Pratique um ato original contra a sua tentativa anterior. Adiciona Treino de Atos ao título principal; cada corrida joga o ato original, exibe cronômetro e disputa contra o fantasma da última tentativa.",
+  "scene.title": "TREINO DE ATOS",
   "empty.heading": "Ainda não há jogos para treinar",
   "empty.body": "Adicione seus jogos na tela de título e volte depois.",
-  "intro.body": "Jogue o primeiro ato de um jogo como foi lançado. Estágios especiais e retrocesso continuam ativos, e sua tentativa anterior corre ao seu lado.",
+  "intro.body": "Jogue o primeiro ato de um jogo como foi lançado. Estágios especiais e rebobinagem continuam ativos, e sua tentativa anterior corre ao seu lado.",
   "intro.retry": "Durante o ato, a tecla R no teclado reinicia a tentativa.",
-  "card.best": "Primeiro ato, melhor {time}",
-  "card.no_best": "Primeiro ato, ainda sem melhor tempo",
+  "card.best": "Ato 1, recorde {time}",
+  "card.no_best": "Ato 1, ainda sem recorde",
   "result.complete": "Ato concluído em {time}",
   "result.complete_best": "Ato concluído em {time}, novo recorde",
   "result.load_failed": "Não foi possível carregar esse ato",
@@ -27,29 +27,29 @@
   "save.retrying": "Melhor tempo não salvo; tentando novamente",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d531e1ce2e76d5bae11b490570db4d7d636d6aae05ed6ac6abc836055f685e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.title_entry": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "469b259862b55f83f03fb5b1cdada714de1e2c8400a6da2b411da4ed066bcc9b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@scene.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a398a649a6f72152e71778157e7e6fd5830f3205365da6981f395c66040321b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -69,8 +69,8 @@
   },
   "@intro.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

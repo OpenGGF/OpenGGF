@@ -196,6 +196,10 @@ final class LetterScreen implements Screen {
         // otherwise SceneCanvas.text across the entire sheet.
         boolean useCompact = Text.isAscii(fromLine) && Text.isAscii(view.text())
                 && Text.isAscii(encLine) && Text.isAscii(footer);
+        if (!useCompact) {
+            fromLine = Text.hosted(fromLine);
+            encLine = Text.hosted(encLine);
+        }
         if (useCompact) {
             CompactFont.draw(canvas, fromLine, x + 12, y + 10, 2, 0xFF6D2400);
         } else {
@@ -258,6 +262,7 @@ final class LetterScreen implements Screen {
         if (useCompact) {
             CompactFont.draw(canvas, footer, x + w - 12 - CompactFont.width(footer, 1), y + h - 12, 1, 0xFF926D49);
         } else {
+            footer = Text.hosted(footer);
             canvas.text(footer, x + w - 12 - canvas.textWidth(footer), y + h - Math.max(14, canvas.textHeight(footer) + 2), 0xFF926D49);
         }
     }

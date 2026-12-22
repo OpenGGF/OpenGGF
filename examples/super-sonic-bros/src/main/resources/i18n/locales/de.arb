@@ -81,9 +81,9 @@
   "rules.help.mode.time": "DIE MEISTEN K.O.S BEI ZEITABLAUF GEWINNEN (STÜRZE KOSTEN EINEN PUNKT)",
   "rules.help.mode.stamina": "KRAFTPUNKTE STATT SCHADEN: BEI NULL BIST DU RAUS",
   "rules.help.monitors": "WIE OFT MONITORE AUF DIE STAGE FALLEN",
-  "rules.help.team_battle": "ROT GEGEN BLAU GEGEN GRÜN: TEAMS BEI DER KÄMPFERWAHL FESTLEGEN",
+  "rules.help.team_battle": "ROT, BLAU, GRÜN: TEAMS BEI DER KÄMPFERWAHL",
   "rules.help.friendly_fire": "OB TEAMMITGLIEDER SICH GEGENSEITIG TREFFEN KÖNNEN",
-  "rules.help.up_to_jump": "NACH OBEN DRÜCKEN SPRINGT AUCH (CPUS NUTZEN ES NIE)",
+  "rules.help.up_to_jump": "HOCH DRÜCKEN SPRINGT AUCH (NICHT BEI CPUS)",
   "rules.help.damage_ratio": "MULTIPLIZIERT JEGLICHEN SCHADEN",
   "rules.help.stage_hazards": "BUMPER, FEDERNDE PLATTFORMEN UND STEIGENDES WASSER",
   "rules.help.fighter_voices": "KI-BEISPIELSTIMMEN: KÄMPFER SAGEN EINEN SIEGESSPRUCH",
@@ -198,7 +198,7 @@
   "moves.stats.no_damage": "-   START {startup}F   DAUER {length}F",
   "moves.stats.throws": "WÜRFE: {forward}% / {back}% / {up}% / {down}%",
   "records.heading": "REKORDE",
-  "records.summary": "MATCHES {matches}   DEINE SIEGE {wins}   BESTE K.O.S {kos}   BESTER SCHADEN {damage}",
+  "records.summary": "MATCHES {matches}  SIEGE {wins}  MAX. K.O.S {kos}  MAX. SCHADEN {damage}",
   "records.col.fighter": "KÄMPFER",
   "records.col.played": "GESPIELT",
   "records.col.wins": "SIEGE",
@@ -299,7 +299,7 @@
   "move.robotnik.dair": "BOMBENABWURF",
   "move.robotnik.bomb": "EGG-BOMBE",
   "move.robotnik.missile": "EGG-RAKETE",
-  "move.robotnik.thrusters": "ÜBERDRUCKDÜSEN",
+  "move.robotnik.thrusters": "OVERDRIVE-DÜSEN",
   "move.robotnik.mine": "STACHELMINE",
   "move.robotnik.grab": "KLAUENGRIFF",
   "move.mecha.jab": "KLAUENJAB",
@@ -882,8 +882,8 @@
   },
   "@rules.help.team_battle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3413c8e4976a829853e9243691a184533e3d58caf4450ed0fbfb9c5c14d5ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -896,8 +896,8 @@
   },
   "@rules.help.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1694,8 +1694,8 @@
   },
   "@records.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e339f1deee6f6b7cdf0a3990d9ebdb544e526a354687b313b00fec15f4ed63c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2401,8 +2401,8 @@
   },
   "@move.robotnik.thrusters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4ba0200fd6edc676e4fccd6ddf8c5f8afebc9581108ed9c22bac61de603257b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

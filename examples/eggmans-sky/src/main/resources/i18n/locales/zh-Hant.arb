@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "生命維持隨時消耗；酷熱、嚴寒、劇毒與輻射星球會消耗環境防護。洞穴可提供庇護。過度採礦或傷害動物會提升通緝等級：Flickies、Tails、Sonic、Knuckles……乃至 Super Sonic。用雷射擊落他們的金環，或躲入地下直到他們放棄。顯示器、Egg Capsule 與 Starpost 都能幫到你。",
+  "title.help.1.body": "生命維持隨時消耗；酷熱、嚴寒、劇毒與輻射星球會消耗環境防護。洞穴可提供庇護。過度採礦或傷害動物會提升通緝等級：Flickies、Tails、Sonic、Knuckles……乃至 Super Sonic。用雷射擊落他們的金環，或躲入地下直到他們放棄。道具箱、Egg Capsule 與 Starpost 都能幫到你。",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2565,11 +2565,11 @@
       "reviewed": false
     }
   },
-  "surface.monitor.eggman": "Eggman 顯示器！獲得混沌碎片！",
+  "surface.monitor.eggman": "Eggman 道具箱！獲得混沌碎片！",
   "@surface.monitor.eggman": {
     "x-openggf": {
       "sourceHash": "e5f845dbba11f448f48529b4c0724497777cf34138db26f01d9fe7053027c6b3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

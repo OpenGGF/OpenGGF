@@ -132,7 +132,7 @@ public final class SurfaceHud {
         // Controls reminder for a little while after landing.
         if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && (g.ticks / 240) % 3 != 2) {
             String controls = g.t("hud.surface_controls");
-            List<String> clines = Ui.wrap(f, controls, g.width - 16, g.langTag());
+            List<String> clines = Ui.hintRows(f, controls, g.width - 16);
             int clh = Math.max(10, f.lineHeight(clines));
             int maxW = 0;
             for (String cl : clines) {

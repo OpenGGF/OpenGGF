@@ -132,7 +132,7 @@
   "menu.value.cutoff_after_winner": "{seconds} с после победителя",
   "menu.value.invite_entered": "Введено",
   "menu.value.invite_not_entered": "Не введено",
-  "menu.value.invite_entered_details": "Введено (скрыто; выберите Приглашение, чтобы изменить)",
+  "menu.value.invite_entered_details": "Введено (скрыто; выберите «Приглашение», чтобы изменить)",
   "menu.action.start_run": "НАЧАТЬ ЗАБЕГ",
   "menu.action.create_lan": "СОЗДАТЬ LAN-КОМНАТУ",
   "menu.action.join_lan": "ВОЙТИ В LAN-КОМНАТУ",
@@ -144,7 +144,7 @@
   "menu.hint.create": "Создать",
   "menu.hint.join": "Войти",
   "menu.hint.browse": "Список",
-  "menu.hint.title": "Титул",
+  "menu.hint.title": "В меню",
   "menu.hint.lobby_menu": "Меню лобби",
   "menu.ghost.summary_saved": "Лучший призрак сохранён   Импортировано призраков: {count}",
   "menu.ghost.summary_none": "Лучшего призрака пока нет   Импортировано призраков: {count}",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Клавиша рестарта",
   "settings.row.room_chat": "Чат комнаты",
   "settings.value.name_not_set": "Не задано (префикс ID)",
-  "settings.value.tls_insecure": "Доверять любому (локальный тест)",
+  "settings.value.tls_insecure": "Доверять любому сертификату (локальный тест)",
   "settings.value.tls_verify": "Проверять сертификат",
   "settings.value.master_default_none": "По умолчанию (нет)",
   "settings.value.master_default": "По умолчанию ({address})",
@@ -267,7 +267,7 @@
   "pools.details.section_pools": "Наборы",
   "pools.details.acts_hosting": "{count, plural, one {# акт, активен} few {# акта, активен} many {# актов, активен} other {# акта, активен}}",
   "pools.details.field_tracks": "Трассы",
-  "pools.details.chosen_summary": "Выбрано {selected} из {total}; набору нужно минимум {min} и максимум {max}",
+  "pools.details.chosen_summary": "Выбрано {selected} из {total}; в наборе должно быть не менее {min} и не более {max}",
   "pools.details.arenas_note": "В комнатах арены проходят только в режиме Соревнования с числом кругов комнаты (от 1 до 9, по умолчанию {defaultLaps}).",
   "pools.details.in_pool": "В наборе",
   "pools.details.not_in_pool": "Не в наборе",
@@ -351,7 +351,7 @@
   "invite.subtitle.allowed": "Друзья войдут в комнату по коду ниже",
   "invite.subtitle.disabled": "Приглашения отключены для участников",
   "invite.manual.help": "Замените HOST_IP на свой LAN-адрес и отправьте всё приглашение.",
-  "invite.hidden_until_show": "Скрыто, пока вы не выберете Показать",
+  "invite.hidden_until_show": "Скрыто, пока вы не выберете «Показать»",
   "invite.host_only": "Приглашать может только хост",
   "invite.action.copy_lan": "Копировать LAN-приглашение",
   "invite.action.copy_code": "Копировать код",
@@ -386,7 +386,7 @@
   "invite.expiry.time_and_hides": "Истекает {time}  Скроется {seconds}с",
   "invite.details.host_only": "Приглашать может только хост.",
   "invite.details.code_label": "Код",
-  "invite.details.hidden_value": "Скрыто на этой странице; выберите Показать на странице приглашения",
+  "invite.details.hidden_value": "Скрыто на этой странице; чтобы увидеть, выберите «Показать» на странице приглашения",
   "invite.details.expiry_label": "Срок",
   "invite.details.rotate_note": "Новый код заменяет код комнаты: выберите его дважды, и старый код перестанет работать.",
   "lobby.connecting": "Подключение...",
@@ -1521,8 +1521,8 @@
   },
   "@menu.value.invite_entered_details": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "808d593fcbde6e9f38042c01fde3e80cadd2dc950e6ba6cf9c3691aae53f5bde",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2466,8 +2466,8 @@
   },
   "@pools.details.chosen_summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9cbd37921bd494927314615c9f00c4200db997457d358db5253cbe8e9fd9de1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3054,8 +3054,8 @@
   },
   "@invite.hidden_until_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62832728a80d87705a3a90a003e27df888de30c7b7cad879b46d732d53d0974d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3299,8 +3299,8 @@
   },
   "@invite.details.hidden_value": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f605cebd23a083f34c38d870f1b4a42639d76a08c8c3603daa3f868506b2bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

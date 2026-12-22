@@ -4756,6 +4756,46 @@
       }
     }
   },
+  "menu.mods.reason.off": "Switched off",
+  "@menu.mods.reason.off": {
+    "description": "Mod details, after \"Status:\": the player has not switched this mod on."
+  },
+  "menu.mods.reason.needs_trust": "Contains code: switch it on, then confirm {action}",
+  "@menu.mods.reason.needs_trust": {
+    "description": "Mod details, after \"Status:\": this mod contains program code, so the player must switch it on and then confirm. {action} is the label of the button \"Trust and enable\" in the same language.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_missing": "Needs {id}, which is not installed",
+  "@menu.mods.reason.dependency_missing": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_off": "Needs {id}, which is switched off",
+  "@menu.mods.reason.dependency_off": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_blocked": "Needs {id}, which is not loaded",
+  "@menu.mods.reason.dependency_blocked": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs, which has a problem of its own.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "mutator.menu.enabled": "Enabled",
   "@mutator.menu.enabled": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."

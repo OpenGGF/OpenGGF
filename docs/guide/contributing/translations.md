@@ -32,7 +32,8 @@ catalogs automatically: no Java enum, language registry or per-language native
 allowlist needs editing. Empty, missing or stale messages fall back to current
 English. Do not copy English to inflate coverage; identical entries are reported
 separately. Proper names, code tokens, file extensions and shortcut keys can
-legitimately retain their spelling.
+legitimately retain their spelling. Such an entry still belongs to its language: it
+uses that language's digits and text direction, and wins over a parent catalog.
 
 Regional catalogs may declare existing same-language, same-script catalogs in
 `@@parents`. English is the final fallback. Explicit scripts never silently cross
@@ -49,6 +50,19 @@ types. Translate complete sentences, including plural/select branches:
 
 Plural categories belong to the target language; Arabic can use zero/one/two/few/
 many/other, while Japanese generally uses other. Every plural/select needs other.
+A branch can serve several numbers: `one` covers 0 and 1 in French, Brazilian
+Portuguese, Hindi and Bengali, and 1, 21, 31 and so on in Russian. Print the number
+there with `#`. Writing "1" or "one" shows the wrong number, and the runtime check
+rejects a branch that hides it. Use an exact `=1` branch for wording that fits only one.
+
+In Arabic and Urdu, `<`, `>` and `->` turn round with the text around them. That suits a
+menu path such as `Settings > Files`. An arrow that points at a place on the screen must
+not turn: put U+200E on both sides of it, and write it on the side it points to.
+
+In French, put a no-break space (U+00A0) before `! ? : ; »` and after `«`, so that a line
+never starts with the mark. A text with no accented letter keeps plain spaces: some mods
+draw plain ASCII text in their own pixel font, which lacks U+00A0.
+
 Keep semantic select keys (for example character codes) stable and translate the
 branch text. Use ICU apostrophe quoting for literal braces. The pattern
 `'{videoIn}'` displays `{videoIn}`; an unquoted `{videoIn}` declares a required
@@ -124,14 +138,18 @@ python3 tools/i18n/catalogs.py review sr-Latn --reviewer "Your name" --ids menu.
 ```
 
 Stamping clears old approval. Review records the named reviewer and exact source
-and translation hashes; it must represent a review you actually performed. Editing
-reviewed text invalidates approval. Machine origin is preserved. Critical legal
-wording uses canonical English until the exact translation has been reviewed.
-Current machine drafts remain usable with visible quality status in the picker.
-Translate critical warnings as drafts too, leaving `reviewed: false`: the runtime
-keeps current English until exact human review. Copying English into a warning
-does not complete its translation. The canonical `legal.body` is retained in
-English pending human legal review.
+and translation hashes; it must represent a review that really took place. Name a
+person, or a model panel together with the maintainer who accepted its result.
+Never record a model's review as a person's. Editing reviewed text invalidates
+approval. Machine origin is preserved.
+
+Critical wording (`"critical": true`: the legal notice and four mod trust messages)
+shows canonical English until the exact translation has been reviewed. Translate it
+as a draft too, leaving `reviewed: false`. Copying English does not complete its
+translation. The shipped critical translations were approved in December 2026 by a
+panel of three models whose result the project owner accepted. No native speaker has
+checked them yet, and corrections are welcome. Other machine drafts are shown at
+once, with their quality status in the picker.
 
 If a caller joins your translated prefix onto an English sentence or parses a
 translated word as data, report the caller. Keep numbers and source identity in
@@ -220,7 +238,8 @@ python3 tools/i18n/catalogs.py --root $R check --runtime
 
 Without `--root`, `check` and `warn-gaps` cover the host catalog and every
 `examples/*` mod and every mod `pom.xml` bundles (`openggf.bundled.mods`, such as
-`racing/time-attack`), at `<project>/src/main/resources/i18n`. This is how CI checks them. A regional
+`racing/time-attack`), at `<project>/src/main/resources/i18n`. This is how CI checks them.
+`warn-gaps` also reports a mod that has English messages and no language files at all. A regional
 locale such as `es-419` can hold only its differences and name `"@@parents": ["es"]`.
 When the engine loads a mod it validates the catalog with the runtime ICU parser.
 Problems show as Mod Manager warnings (`MOD_CATALOG_INVALID`,
@@ -239,12 +258,14 @@ script; check each language on screen.
 The initial set combines the reported 2026 top ten total-speaker languages with
 SEGA's Sonic language coverage, regional Spanish/Portuguese, and both Chinese
 scripts. Initial translations are Haiku 5.5 drafts; later machine drafts record
-their model in `origin` (`claude-haiku-5-5`, `claude-opus-5-5`,
+their model in `origin` (`claude-haiku-5-5`, `claude-opus-5-5`, `claude-opus-5-6`,
 `openai-codex-gpt-6` or `gemini-4-neon`). Opus 5.5 and GPT-6.1 Sol each reviewed the initial catalog
 inventory. In December 2026 a three-model panel (Fable 5.2, GPT-6.3 Astra and Gemini 4 Neon)
 rechecked the critical messages: the legal notice and the mod trust page. Opus 5.5 merged
-their corrections, so those entries record `claude-opus-5-5`. All of these corrections
-remain machine drafts pending native review.
+their corrections, so those entries record `claude-opus-5-5`. Opus 5.6 then read every Urdu,
+European Portuguese and Arabic message, corrected recurring wrong terms in the other languages,
+and put 49 more sensitive messages to the same panel; those corrections record
+`claude-opus-5-6`. All of this is machine work awaiting a native speaker.
 See the [architecture and evidence](../../architecture/designs/2026-10-29-internationalisation.md).
 
 Fonts are ordered in `src/main/resources/fonts/host-fonts.json`. A language using an
@@ -280,4 +301,5 @@ advertised complete reader or scrolling route; keep paths and diagnostic values
 exact in that reader. Reserve room using the active script's line pitch and ink
 bounds, including footer hints and buttons. Fitting warnings identify the locale,
 original text, available pixels and required pixels; repeated frames are deduplicated.
-Machine review still leaves `reviewed: false`; only exact human review changes it.
+In Settings, the longest row sets the height of every row on its page, so one long
+label halves the number of settings on screen.

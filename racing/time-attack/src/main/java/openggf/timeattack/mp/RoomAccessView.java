@@ -2,7 +2,6 @@ package openggf.timeattack.mp;
 
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
-import com.openggf.mods.ui.NameFont;
 import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
 import openggf.timeattack.ui.MenuPage;
@@ -289,12 +288,20 @@ public final class RoomAccessView {
         int width = canvas.width();
         String subtitle = route.summary(messages);
         MenuPage.page(canvas, t("access.title", "CREATE ROOM"), null, subtitle);
-        int y = MenuPage.bodyTop(canvas, subtitle) - 2;
-        option(canvas, Focus.ACCESS, t("access.row.who_can_join", "Who can join"), y, accessText(), MenuPage.DIM);
-        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1,
+        String accessLabel = t("access.row.who_can_join", "Who can join");
+        String createLabel = t("access.button.create", "CREATE ROOM");
+        int lineH = LocalizedText.bodyHeight(accessLabel);
+        // Taller scripts leave less between the options, the buttons and the notice under them.
+        int optionH = 2 * lineH + (lineH > MenuPage.ROW_H ? 2 : 4);
+        int capitals = LocalizedText.rowInset(lineH, MenuPage.ROW_H);
+        int buttonH = MenuPage.buttonHeight(createLabel);
+        int y = MenuPage.bodyTop(subtitle) - 2;
+        int gap = Math.clamp((MenuPage.FOOTER_Y - 1 - y - 3 * optionH - buttonH - 2 * lineH) / 2, 1, 6);
+        option(canvas, Focus.ACCESS, accessLabel, y, accessText(), MenuPage.DIM);
+        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + capitals + 1,
                 t("access.switch.public", "PUBLIC"), t("access.switch.private", "PRIVATE"), privateRoom,
                 focus == Focus.ACCESS);
-        y += OPTION_H;
+        y += optionH;
         String passwordLabel = t("access.row.password", "Password");
         if (privateRoom) {
             String problem = passwordProblem();
@@ -304,8 +311,8 @@ public final class RoomAccessView {
             boolean set = !password.text().isEmpty();
             int right = width - MenuPage.MARGIN - 6;
             if (set) {
-                for (int i = 0; i < 8; i++) canvas.fill(right - 8 * 7 + i * 7, y + 5, 3, 3, MenuPage.TEXT);
-                MenuPage.lock(canvas, right - 8 * 7 - 12, y + 2, MenuPage.CYAN);
+                for (int i = 0; i < 8; i++) canvas.fill(right - 8 * 7 + i * 7, y + capitals + 5, 3, 3, MenuPage.TEXT);
+                MenuPage.lock(canvas, right - 8 * 7 - 12, y + capitals + 2, MenuPage.CYAN);
             } else {
                 String notSet = t("access.password.not_set", "Not set");
                 LocalizedText.drawBody(canvas, notSet, right - LocalizedText.bodyWidth(canvas, notSet), y, MenuPage.DIM);
@@ -314,24 +321,24 @@ public final class RoomAccessView {
             LocalizedText.drawBody(canvas, passwordLabel, MenuPage.MARGIN + 6, y, MenuPage.FAINT);
             String notNeeded = LocalizedText.fitBody(canvas,
                     t("access.password.not_needed", "Not needed for a public room"), width - 34, lang());
-            LocalizedText.drawBody(canvas, notNeeded, MenuPage.MARGIN + 6, y + NameFont.LINE_HEIGHT, MenuPage.FAINT);
+            LocalizedText.drawBody(canvas, notNeeded, MenuPage.MARGIN + 6, y + lineH, MenuPage.FAINT);
         }
-        y += OPTION_H;
+        y += optionH;
         option(canvas, Focus.INVITES, t("access.row.members_invite", "Members can invite"), y, membersCanInvite
                 ? t("access.members_invite.on", "Everyone in the room can share its code")
                 : t("access.members_invite.off", "Only you can share the room's code"), MenuPage.DIM);
-        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + 1,
+        MenuPage.segments(canvas, width - MenuPage.MARGIN - 6, y + capitals + 1,
                 t("common.on_caps", "ON"), t("common.off_caps", "OFF"), !membersCanInvite,
                 focus == Focus.INVITES);
-        y += OPTION_H + 6;
+        y += optionH + gap;
         int half = (width - 2 * MenuPage.MARGIN - 6) / 2;
-        MenuPage.button(canvas, MenuPage.MARGIN, y, half, t("access.button.create", "CREATE ROOM"),
+        MenuPage.button(canvas, MenuPage.MARGIN, y, half, createLabel,
                 focus == Focus.CREATE, true);
         MenuPage.button(canvas, MenuPage.MARGIN + half + 6, y, half, t("access.button.back", "BACK"),
                 focus == Focus.BACK, false);
         String noticeText = notice.resolve(messages);
         MenuPage.notice(canvas, noticeText.isEmpty() ? MenuPage.Tone.INFO : MenuPage.Tone.WARNING,
-                noticeText.isEmpty() ? sharingText() : noticeText, MenuPage.MARGIN + 6, y + MenuPage.BUTTON_H + 6, width - 28,
+                noticeText.isEmpty() ? sharingText() : noticeText, MenuPage.MARGIN + 6, y + buttonH + gap, width - 28,
                 lang());
         List<MenuPage.Hint> hints = new ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
@@ -357,16 +364,16 @@ public final class RoomAccessView {
                 + (route == Route.RELAY ? spotCheck(messages) : sharing(messages));
     }
 
-    private static final int OPTION_H = 2 * NameFont.LINE_HEIGHT + 4;
-
     /** A two-line setting: its label, and under it what the current choice means. */
     private void option(SceneCanvas canvas, Focus item, String label, int y, String detail, int detailColour) {
         boolean focused = focus == item;
-        if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y - 1, canvas.width() - 2 * MenuPage.MARGIN, OPTION_H - 2);
+        int lineH = LocalizedText.bodyHeight(label);
+        if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y - 1, canvas.width() - 2 * MenuPage.MARGIN, 2 * lineH + 2);
         LocalizedText.drawBody(canvas, label, MenuPage.MARGIN + 6, y, focused ? MenuPage.TEXT : MenuPage.MUTED);
         String fitted = LocalizedText.fitBody(canvas, detail, canvas.width() - 2 * MenuPage.MARGIN - 12, lang());
-        LocalizedText.drawBody(canvas, fitted, MenuPage.MARGIN + 6, y + NameFont.LINE_HEIGHT, detailColour);
+        LocalizedText.drawBody(canvas, fitted, MenuPage.MARGIN + 6, y + lineH, detailColour);
     }
+
     /** The page's complete text: each choice and what it means; the password never appears. */
     private FullTextReader.Text detailsText() {
         String problem = privateRoom ? passwordProblem() : null;

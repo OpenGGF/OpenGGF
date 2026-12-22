@@ -50,7 +50,7 @@
   "mode.competition": "Competição",
   "mode.time_attack_caps": "CONTRARRELÓGIO",
   "mode.competition_caps": "COMPETIÇÃO",
-  "mode.only": "Somente {mode}",
+  "mode.only": "Apenas {mode}",
   "monitor.normal": "Normais",
   "monitor.randomised": "Aleatórios",
   "monitor.competition_items": "Itens de competição",
@@ -127,7 +127,7 @@
   "menu.row.settings": "Definições",
   "menu.value.no_tracks": "Sem pistas",
   "menu.value.any_character": "Qualquer personagem",
-  "menu.value.only_character": "Somente {character}",
+  "menu.value.only_character": "Apenas {character}",
   "menu.value.pool_not_raceable": "Grupo inválido",
   "menu.value.cutoff_after_winner": "{seconds} s após o vencedor",
   "menu.value.invite_entered": "Introduzido",
@@ -158,7 +158,7 @@
   "menu.status.enter_lan_invite": "Introduz primeiro o convite LAN do anfitrião",
   "menu.status.rom_unavailable": "A ROM de {game} não está disponível para corrida",
   "menu.status.run_complete": "Corrida concluída",
-  "menu.status.route_load_failed": "Não foi possível carregar a rota",
+  "menu.status.route_load_failed": "Não foi possível carregar o percurso",
   "menu.status.round_load_failed": "Não foi possível carregar a ronda",
   "menu.prompt.choose_name.title": "ESCOLHE O TEU NOME",
   "menu.prompt.choose_name.body": "Os outros corredores veem-no. Qualquer escrita funciona.",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Tecla de reinício",
   "settings.row.room_chat": "Chat da sala",
   "settings.value.name_not_set": "Não definido (prefixo de identidade)",
-  "settings.value.tls_insecure": "Confiar em qualquer um (teste local)",
+  "settings.value.tls_insecure": "Confiar em qualquer certificado (teste local)",
   "settings.value.tls_verify": "Verificar certificado",
   "settings.value.master_default_none": "Predefinido da compilação (nenhum)",
   "settings.value.master_default": "Predefinido da compilação ({address})",
@@ -190,7 +190,7 @@
   "settings.editor.display_name.prompt": "Mostrado aos outros corredores, em qualquer escrita",
   "settings.editor.host_port.title": "PORTA DO ANFITRIÃO (1-65535)",
   "settings.editor.master.title": "SERVIDOR MESTRE",
-  "settings.editor.master.prompt": "Nome do host ou URL wss://. Vazio: predefinido",
+  "settings.editor.master.prompt": "Nome do anfitrião ou URL wss://. Vazio: predefinido",
   "settings.retry_key.title": "TECLA DE REINÍCIO",
   "settings.retry_key.subtitle": "Prime a tecla que reinicia o ato",
   "settings.retry_key.current": "Tecla atual",
@@ -267,14 +267,14 @@
   "pools.details.section_pools": "Grupos",
   "pools.details.acts_hosting": "{count, plural, one {# ato, em uso} other {# atos, em uso}}",
   "pools.details.field_tracks": "Pistas",
-  "pools.details.chosen_summary": "{selected} de {total} escolhidos; um grupo precisa de ao menos {min} e comporta no máximo {max}",
-  "pools.details.arenas_note": "Em salas, arenas só correm no modo Competição com o total de voltas da sala (1 a 9, {defaultLaps} por padrão).",
+  "pools.details.chosen_summary": "{selected} de {total} escolhidos; um grupo precisa de pelo menos {min} e comporta no máximo {max}",
+  "pools.details.arenas_note": "Nas salas, as arenas só correm no modo Competição, com o total de voltas da sala (1 a 9; {defaultLaps}, a menos que o anfitrião o altere).",
   "pools.details.in_pool": "No grupo",
   "pools.details.not_in_pool": "Fora do grupo",
-  "pools.details.in_pool_only": "No grupo (somente {characters})",
-  "pools.details.not_in_pool_only": "Fora do grupo (somente {characters})",
+  "pools.details.in_pool_only": "No grupo (apenas {characters})",
+  "pools.details.not_in_pool_only": "Fora do grupo (apenas {characters})",
   "browser.title": "SALAS",
-  "browser.subtitle": "Salas listadas no seu servidor mestre",
+  "browser.subtitle": "Salas listadas no teu servidor mestre",
   "browser.loading": "A carregar salas...",
   "browser.loading_heading": "A carregar salas",
   "browser.empty_heading": "Nenhuma sala ainda",
@@ -300,7 +300,7 @@
   "browser.details.host": "Anfitrião",
   "browser.details.official_host": "Nenhum: sala oficial operada pelo servidor. As rondas começam sozinhas.",
   "browser.details.players": "Jogadores",
-  "browser.details.routing": "Roteamento",
+  "browser.details.routing": "Encaminhamento",
   "browser.details.chat": "Chat",
   "browser.details.results": "Resultados",
   "browser.details.checks": "Verificações",
@@ -315,13 +315,13 @@
   "access.route.relay.public": "Listada no navegador de salas",
   "access.private.lan_only": "Os convidados precisam de palavra-passe",
   "access.private.master": "Oculta no navegador de salas. Palavra-passe obrigatória.",
-  "access.sharing": "Membros da sala veem nomes e tempos.",
+  "access.sharing": "Os membros da sala veem nomes e tempos.",
   "access.spot_check": "O servidor pode solicitar entradas gravadas.",
-  "access.shared_times_caps": "TEMPOS COMPARTILHADOS",
-  "access.times_shared.verified": "Tempos compartilhados na sala · Verificados",
-  "access.times_shared.unverified": "Tempos compartilhados na sala · Não verificados",
-  "access.times_shared.verified_full": "Tempos compartilhados na sala · Verificados. Membros veem nomes e tempos.",
-  "access.times_shared.unverified_full": "Tempos compartilhados na sala · Não verificados. Membros veem nomes e tempos.",
+  "access.shared_times_caps": "TEMPOS PARTILHADOS",
+  "access.times_shared.verified": "Tempos partilhados na sala · Verificados",
+  "access.times_shared.unverified": "Tempos partilhados na sala · Não verificados",
+  "access.times_shared.verified_full": "Tempos partilhados na sala · Verificados. Os membros veem nomes e tempos.",
+  "access.times_shared.unverified_full": "Tempos partilhados na sala · Não verificados. Os membros veem nomes e tempos.",
   "access.row.who_can_join": "Quem pode entrar",
   "access.switch.public": "PÚBLICA",
   "access.switch.private": "PRIVADA",
@@ -332,7 +332,7 @@
   "access.password.err_empty": "Define uma palavra-passe para a sala privada",
   "access.password.err_short": "A palavra-passe precisa de pelo menos {min} caracteres",
   "access.password.err_long": "A palavra-passe é demasiado longa",
-  "access.row.members_invite": "Membros podem convidar",
+  "access.row.members_invite": "Os membros podem convidar",
   "access.members_invite.on": "Todos na sala podem partilhar o código",
   "access.members_invite.off": "Só tu podes partilhar o código da sala",
   "access.button.create": "CRIAR SALA",
@@ -348,11 +348,11 @@
   "invite.title.room": "CONVITE DA SALA",
   "invite.role.host": "Anfitrião",
   "invite.role.member": "Membro",
-  "invite.subtitle.allowed": "Amigos entram nesta sala com o código abaixo",
+  "invite.subtitle.allowed": "Os amigos entram nesta sala com o código abaixo",
   "invite.subtitle.disabled": "Convites desativados para membros",
   "invite.manual.help": "Substitui HOST_IP pelo teu endereço LAN e partilha o convite completo.",
   "invite.hidden_until_show": "Oculto até escolheres Mostrar",
-  "invite.host_only": "Somente o anfitrião pode convidar",
+  "invite.host_only": "Só o anfitrião pode convidar",
   "invite.action.copy_lan": "Copiar convite LAN",
   "invite.action.copy_code": "Copiar código",
   "invite.action.new_code": "Novo código",
@@ -361,7 +361,7 @@
   "invite.new_password.title": "NOVA PALAVRA-PASSE DA SALA",
   "invite.eye.show": "MOSTRAR",
   "invite.eye.hide": "OCULTAR",
-  "invite.eye.wait": "AGUARDE",
+  "invite.eye.wait": "AGUARDA",
   "invite.hint.show": "Mostrar",
   "invite.hint.hide": "Ocultar",
   "invite.hint.copy": "Copiar",
@@ -382,32 +382,32 @@
   "invite.expiry.fetching": "A obter...",
   "invite.expiry.not_fetched": "Ainda não obtido",
   "invite.expiry.expired": "Expirado; MOSTRAR gera um novo",
-  "invite.expiry.time": "Expira {time}",
-  "invite.expiry.time_and_hides": "Expira {time}  Oculta em {seconds}s",
-  "invite.details.host_only": "Somente o anfitrião pode convidar.",
+  "invite.expiry.time": "Expira em {time}",
+  "invite.expiry.time_and_hides": "Expira em {time}  Oculta em {seconds}s",
+  "invite.details.host_only": "Só o anfitrião pode convidar.",
   "invite.details.code_label": "Código",
   "invite.details.hidden_value": "Oculto nesta página; escolhe Mostrar na página de convite para o veres",
   "invite.details.expiry_label": "Validade",
   "invite.details.rotate_note": "Novo código substitui o código da sala: escolhe duas vezes e o atual deixará de funcionar.",
   "lobby.connecting": "A ligar...",
   "lobby.chat_editor.title": "CHAT DA SALA",
-  "lobby.notice.profile_wait": "Alterações de perfil aguardam a sala",
-  "lobby.notice.waiting_ready": "Aguardando todos os jogadores ficarem prontos",
-  "lobby.notice.profile_next_join": "Guardado; a sala verá da próxima vez que entrares",
+  "lobby.notice.profile_wait": "Só podes alterar o perfil na sala",
+  "lobby.notice.waiting_ready": "A aguardar que todos os jogadores fiquem prontos",
+  "lobby.notice.profile_next_join": "Guardado; a sala vê-o da próxima vez que entrares",
   "lobby.official.after_results": "Próxima ronda após os resultados",
   "lobby.official.after_vote": "Próxima ronda após a votação",
-  "lobby.official.ready_up": "Marca-te pronto para começar",
+  "lobby.official.ready_up": "Marca-te como pronto para começar",
   "lobby.official.starting_now": "A começar agora",
   "lobby.official.starts_in": "Começa em {seconds} s",
   "lobby.status.room_chat": "Chat da sala: {mode}",
-  "lobby.status.late_join": "Entraste após a partida: correrás na próxima ronda",
+  "lobby.status.late_join": "Entraste depois do início: corres na próxima ronda",
   "lobby.ready.everyone": "Todos estão prontos",
   "lobby.ready.optional": "Pronto é opcional",
-  "lobby.ready.waiting_players": "Aguardando jogadores",
+  "lobby.ready.waiting_players": "A aguardar jogadores",
   "lobby.ready.waiting_you": "À tua espera",
   "lobby.ready.waiting_you_and_others": "À espera: tu + {count}",
-  "lobby.ready.waiting_one": "Aguardando {player}",
-  "lobby.ready.waiting_many": "Aguardando {count} jogadores",
+  "lobby.ready.waiting_one": "À espera de {player}",
+  "lobby.ready.waiting_many": "À espera de {count} jogadores",
   "lobby.action.ready_up": "Estou pronto",
   "lobby.action.cancel_ready": "Cancelar pronto",
   "lobby.action.start_round": "Iniciar ronda",
@@ -482,11 +482,11 @@
   "results.hint.notes": "Notas",
   "results.hint.table": "Tabela",
   "results.note.swap_moved": "* Uma troca de teletransporte moveu esta corrida",
-  "results.note.swap_footnote": "* A troca inverteu a posição deste corredor com um rival, então o tempo não é apenas dele",
+  "results.note.swap_footnote": "* A troca substituiu a posição deste corredor pela de um rival, por isso o tempo não é só dele",
   "race_menu.title": "CORRIDA",
   "race_menu.title_leave": "SAIR DA CORRIDA?",
   "race_menu.counts_as_dnf": "CONTA COMO DNF",
-  "race_menu.keep_racing": "Continuar correndo",
+  "race_menu.keep_racing": "Continuar a correr",
   "race_menu.forfeit_leave": "Desistir e sair",
   "race_menu.restart": "Reiniciar corrida",
   "race_menu.leave": "Sair da corrida",
@@ -497,8 +497,8 @@
   "quick_chat.help_send": "1-8 ENVIAR",
   "quick_chat.help_send_close": "1-8 ENVIAR  {key} FECHAR",
   "quick_chat.aim_prompt": "Aponta com o manípulo direito",
-  "quick_chat.radial_hint": "ANALÓG. D. MIRAR  GATILHO D. ENVIAR  R3 FECHAR",
-  "quick_chat.radial_hint_lobby": "ANALÓG. D. MIRAR  GATILHO D. ENVIAR  {key} / R3 FECHAR",
+  "quick_chat.radial_hint": "MANÍP. D. MIRAR  GATILHO D. ENVIAR  R3 FECHAR",
+  "quick_chat.radial_hint_lobby": "MANÍP. D. MIRAR  GATILHO D. ENVIAR  {key} / R3 FECHAR",
   "quick_chat.race_hint": "{key} CHAT RÁPIDO",
   "quick_chat.race_hint_pad": "{key} / CLIQUE RS CHAT RÁPIDO",
   "quick_chat.fallback_zone": "a zona",
@@ -511,8 +511,8 @@
   "quick_chat.phrase.good_luck": "Boa sorte!",
   "quick_chat.phrase.well_played": "Bem jogado!",
   "quick_chat.caption.brutal": "BRUTAL!",
-  "quick_chat.caption.too_slow": "LENTO\nDEMAIS!",
-  "quick_chat.caption.know_the_way": "SABE O\nCAMINHO?",
+  "quick_chat.caption.too_slow": "DEMASIADO\nLENTO!",
+  "quick_chat.caption.know_the_way": "SABES O\nCAMINHO?",
   "quick_chat.caption.this_is_the_way": "ESTE É O\nCAMINHO",
   "quick_chat.caption.thats_no_good": "NADA\nBOM!",
   "quick_chat.caption.this_is_zone": "ISTO É\nZONA!",
@@ -533,8 +533,8 @@
   "hud.mp.connection_lost": "LIGAÇÃO PERDIDA",
   "hud.mp.round_over": "FIM DA RONDA  {result}",
   "hud.mp.round_over_only": "FIM DA RONDA",
-  "hud.mp.vote_header": "VOTE 1-3  {clock}",
-  "hud.mp.next_track_vote": "PRÓXIMA PISTA - VOTE 1-3 ({seconds}s)",
+  "hud.mp.vote_header": "VOTA 1-3  {clock}",
+  "hud.mp.next_track_vote": "PRÓXIMA PISTA - VOTA 1-3 ({seconds}s)",
   "hud.mp.vote_option_line": "{number} {track}   {votes, plural, one {# voto} other {# votos}}",
   "hud.mp.next_result": "PRÓXIMA: {track}",
   "hud.mp.result_room_clock": "{result}  SALA {clock}",
@@ -545,7 +545,7 @@
   "hud.mp.next_track": "PRÓXIMA {track}",
   "hud.mp.get_ready": "PREPARA-TE",
   "hud.mp.next_round": "PRÓXIMA RONDA",
-  "hud.mp.joined_after_start": "ENTROU APÓS A PARTIDA",
+  "hud.mp.joined_after_start": "ENTRASTE APÓS O INÍCIO",
   "hud.mp.loading": "A CARREGAR",
   "hud.mp.start_clock": "INÍCIO {clock}",
   "hud.mp.final_pos": "FINAL {position}",
@@ -558,7 +558,7 @@
   "hud.mp.progress_est": "ESTIMADO {rank}/{total}",
   "hud.mp.result_you": "TU {rank}/{total}",
   "hud.mp.result_no_ranked_time": "SEM TEMPO CLASSIFICADO",
-  "hud.mp.result_finished": "FINALIZOU",
+  "hud.mp.result_finished": "TERMINASTE",
   "hud.mp.podium_you_none": "TU: sem tempo",
   "hud.mp.podium_you_rank": "TU: #{rank}",
   "hud.mp.podium_you_rank_time": "TU: #{rank} {time}",
@@ -588,7 +588,7 @@
   "session.notice.invalid_invite_code": "Introduz um código de convite válido de seis caracteres",
   "session.notice.master_off": "O servidor mestre está desligado nas Definições (apenas LAN)",
   "session.notice.master_missing": "Escolhe um servidor mestre nas Definições para explorar salas",
-  "session.notice.cannot_host": "Não foi possível hospedar: {reason}",
+  "session.notice.cannot_host": "Não foi possível criar a sala LAN: {reason}",
   "session.notice.cannot_create": "Não foi possível criar a sala: {reason}",
   "session.notice.settings_pending": "Definições ativas – gravação pendente",
   "session.notice.settings_saved": "Definições guardadas",
@@ -612,7 +612,7 @@
   "pool_check.solo_only": "{track} só pode ser corrida no modo solo",
   "pool_check.not_eligible_mode": "{track} não é permitida em {mode}",
   "pool_check.empty": "O grupo de votação está vazio",
-  "pool_check.too_many": "O grupo de votação tem {count} atos; salas comportam no máximo {max}",
+  "pool_check.too_many": "O grupo de votação tem {count} atos; as salas comportam no máximo {max}",
   "pool_check.too_few": "O grupo de votação precisa de pelo menos {min} atos",
   "pool_check.malformed_key": "Chave de pista inválida \"{key}\" (esperado game:zone:act)",
   "pool_check.wrong_game": "A pista {key} não é um ato de {game}",
@@ -947,8 +947,8 @@
   },
   "@mode.only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad8a27037f77524ad85af53e08351c7ee0e0e6e38f95863f582d7b6757327cd0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1486,8 +1486,8 @@
   },
   "@menu.value.only_character": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "865d81f4749f4f5dd1e3b4321409487ab460fda0a6640b2b9e87f9cb22461088",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1703,8 +1703,8 @@
   },
   "@menu.status.route_load_failed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c56925741daf317d6a3c6aa33ab7482b2709ff642b4a8449058277db70b58527",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1927,8 +1927,8 @@
   },
   "@settings.editor.master.prompt": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4fc8c1bd8707303369290a06336c52aa6fae8fb7e092891c040ae802136b820",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2466,15 +2466,15 @@
   },
   "@pools.details.chosen_summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9cbd37921bd494927314615c9f00c4200db997457d358db5253cbe8e9fd9de1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.details.arenas_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "45454ef72f0ea213c4a7789b01bd3176a92f4acc7dffb57c64d8b35bbdcc9d05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2494,15 +2494,15 @@
   },
   "@pools.details.in_pool_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3189ec6d8871ad19ef314368b65000c6eea7260ee3314ff53b6c329d954e1741",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.details.not_in_pool_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d8494191d426a7d1b25fa32877343fbe01ca780ddd8df8ee65e600cd4e3aacd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2515,8 +2515,8 @@
   },
   "@browser.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4c70395bb9c68a2376ecb8df12be0715e695f347e3523f74b49d258543ab041",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2697,8 +2697,8 @@
   },
   "@browser.details.routing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "769e0975c6f2d63c506045543ce4464a254abb1f9567517d89de3b4e24991997",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2802,8 +2802,8 @@
   },
   "@access.sharing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7474aa2f9dd789428d58d4035a98bda3ee7f223b89a8ad8afddb1376e5c3bb20",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2816,36 +2816,36 @@
   },
   "@access.shared_times_caps": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3d6814cb20d78fda0ec325a4909872a262fa05a6d7e1a1335523fe627fbe58b1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@access.times_shared.verified": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac4dc76eacc1d5c1546d99f08b0b77c5902ed24a81c5580c4a71595211bf5f6d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@access.times_shared.unverified": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "210927531604dc5226db43968b4536861cd8321c21ca18f6eb7f2d0ae5400681",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@access.times_shared.verified_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "71c65d904a800f1ed9ce06b75b9868656b4bd50246f40ef5d96a495fd78ad369",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@access.times_shared.unverified_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ac1d4376e5f3b525c07154767bbe649a4c397da1b64e0fa48354924f8d33058",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2921,8 +2921,8 @@
   },
   "@access.row.members_invite": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4d115814296cdd7bbe9ed10340976421b88102e2215c48970db43458c45508c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3033,8 +3033,8 @@
   },
   "@invite.subtitle.allowed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14c96af7163893d2b3f46249bf3a9ddcb1423bc7c72caabfc70f31e19bbf6e7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3061,8 +3061,8 @@
   },
   "@invite.host_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4110a58dfc9cb049f3f85d7bee87cc1c139cf2a1ed0e6eb64cff42a1c798015e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3124,8 +3124,8 @@
   },
   "@invite.eye.wait": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b286e5bcb9c9b5299128ebf029349b313c2547e7b6372711f2d751586c7599f8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3271,22 +3271,22 @@
   },
   "@invite.expiry.time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "12d337c069c59d6323df40b8983b1b04f193a76bf680af899175c74da5b35a40",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.expiry.time_and_hides": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d4ae5194ff003c876d13ae4c12d799c53fb3a9a4ddce46d04966cff1a47d4d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.details.host_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf5a7cee9f2d938f59768c5a37da625c21b590db73797c4f26913483cfe29ffd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3334,22 +3334,22 @@
   },
   "@lobby.notice.profile_wait": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b60301a3ddd392638be3985b72bfae7fe7692382ebf986eb29813a54a8cab1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.notice.waiting_ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36f777982ff63b03a7c204cf015be4a4c5188572cc0ce783f1e97512e9eae64d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.notice.profile_next_join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8485a65350e67a7cb5502b40b5eab6988709ab852b6e5e70c11c0d5ad0330108",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3369,8 +3369,8 @@
   },
   "@lobby.official.ready_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efb093756091f114d324c52c4c62ca6049e6b817edc6384aec16cfe7da1214d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3397,8 +3397,8 @@
   },
   "@lobby.status.late_join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "666ce864a9efb6489b6e7df990416e6f5c40f7c85a0792415b2b278a9ccb5e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3418,8 +3418,8 @@
   },
   "@lobby.ready.waiting_players": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "713745f12ae76b8615b13efd72d2e76ef503c77c12640cc5de23fdabe343506c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3439,15 +3439,15 @@
   },
   "@lobby.ready.waiting_one": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6706f9c9b6464db6ef78cdde6411b07bdd4495d27e99aa2cc3d12501fbb5d1e6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lobby.ready.waiting_many": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d29987c8841371530a327180118a308e6257f886df56969b8e370d6e98e79138",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3971,8 +3971,8 @@
   },
   "@results.note.swap_footnote": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8faf230152c4907256aafffaca24dcf2d90fabccfb4800e22eb84efb4a51ffcb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3999,8 +3999,8 @@
   },
   "@race_menu.keep_racing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7c5e80c119e10a12ec126e2e4ca4e02fd42404ef9f4de5a389977157c7353f03",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4076,15 +4076,15 @@
   },
   "@quick_chat.radial_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1891ee8c5fe0ce2dd5b94b5c75f7f3cddf8df51b7c7a2fa56ac6a16d974e74ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.radial_hint_lobby": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "02dde0170f4bb5f9963581e828aaa34fd30be16f30b956515e85122f12d86165",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4174,15 +4174,15 @@
   },
   "@quick_chat.caption.too_slow": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1378f819ba5800a033aadb85b7f124884ca3061b88dc178728f267a47c75bf11",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.caption.know_the_way": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7f73d61fe1d628eb432e99c0f1d3e842df4b6dbc566c393f6ca4698493edb080",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4328,15 +4328,15 @@
   },
   "@hud.mp.vote_header": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eabc249eb7372c2eab4c54851ce81b3c91c71b2c47e8903c02548b1c0f113850",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.mp.next_track_vote": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2d0f77b189a7e032590f3637b104443384360e1b53aa2b83141f9fc41b88bf50",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4412,8 +4412,8 @@
   },
   "@hud.mp.joined_after_start": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74398466f624593bb3846626210654db018559f9708a6f205d4c736f30fe4b8a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4503,8 +4503,8 @@
   },
   "@hud.mp.result_finished": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42f13da0d4625c375f82878eeedc310e9f8cf2b9a266332ffd5b9628448dab93",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4713,8 +4713,8 @@
   },
   "@session.notice.cannot_host": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc417c6d1473e0fa5f74fd031b8eb2d37a6562a34e321b71341726e0c45bb706",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4881,8 +4881,8 @@
   },
   "@pool_check.too_many": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "92979e061da1a55b47247e103447956d2f4b704029d79ad2d0ff4a99259ee63a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

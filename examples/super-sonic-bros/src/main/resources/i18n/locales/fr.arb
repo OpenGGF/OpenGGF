@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Super Sonic Bros.",
-  "mod.description": "Un jeu de combat sur plateformes de un à quatre joueurs. Sonic, Tails, Knuckles, Robotnik, Mecha Sonic, Egg Robo et Rhinobot s’affrontent sur dix îles tirées des zones de Sonic 3 & Knuckles. Les dégâts montent depuis 0 % : plus vous en cumulez, plus vous volez loin. Modes vies, temps et endurance, adversaires CPU sur neuf niveaux, équipes et moniteurs.",
+  "mod.description": "Un jeu de combat sur plateformes de un à quatre joueurs. Sonic, Tails, Knuckles, Robotnik, Mecha Sonic, Egg Robo et Rhinobot s’affrontent sur dix îles tirées des zones de Sonic 3 & Knuckles. Les dégâts montent depuis 0 % : plus vous en cumulez, plus vous volez loin. Modes vies, temps et endurance, adversaires CPU sur neuf niveaux, équipes et moniteurs.",
   "common.on": "OUI",
   "common.off": "NON",
   "common.yes": "OUI",
@@ -25,14 +25,14 @@
   "menu.how_to_play": "COMMENT JOUER",
   "menu.exit": "QUITTER",
   "menu.footer": "HAUT/BAS CHOISIR   Z/A VALIDER   X/B RETOUR",
-  "select.heading": "CHOISISSEZ VOTRE COMBATTANT",
-  "select.ready": "PRÊT AU COMBAT !  APPUYEZ SUR START",
+  "select.heading": "CHOIX DU COMBATTANT",
+  "select.ready": "PRÊT AU COMBAT !  APPUYEZ SUR START",
   "select.footer": "REJOINDRE : ATTAQUE SUR UNE MANETTE   TAB : AJOUTER CPU",
   "select.panel.empty": "VIDE",
   "select.panel.join": "APPUYEZ SUR ATTAQUE POUR REJOINDRE",
   "select.panel.add_cpu": "ATTAQUEZ ICI POUR UN CPU",
   "select.panel.choose": "CHOISISSEZ !",
-  "select.panel.costume": "< {name} >",
+  "select.panel.costume": "<{name}>",
   "select.panel.cpu_level": "< NV {level} >",
   "stage.heading": "CHOISISSEZ UN STAGE",
   "stage.random_subtitle": "LAISSEZ LE DESTIN CHOISIR",
@@ -79,14 +79,14 @@
   "rules.summary.teams_no_items": "{base}  ÉQUIPES  SANS OBJETS",
   "rules.help.mode.stock": "LE DERNIER COMBATTANT AVEC DES VIES GAGNE",
   "rules.help.mode.time": "LE PLUS DE K.O. À LA FIN DU TEMPS GAGNE (LES CHUTES COÛTENT UN POINT)",
-  "rules.help.mode.stamina": "DES POINTS DE VIE AU LIEU DES DÉGÂTS : À ZÉRO, VOUS ÊTES ÉLIMINÉ",
-  "rules.help.monitors": "FRÉQUENCE D’APPARITION DES MONITEURS SUR LE STAGE",
-  "rules.help.team_battle": "ROUGE VS BLEU VS VERT : RÉGLEZ LES ÉQUIPES SUR L’ÉCRAN DES COMBATTANTS",
+  "rules.help.mode.stamina": "DES POINTS DE VIE AU LIEU DES DÉGÂTS : À ZÉRO, VOUS ÊTES ÉLIMINÉ",
+  "rules.help.monitors": "FRÉQUENCE DES MONITEURS SUR LE STAGE",
+  "rules.help.team_battle": "TROIS ÉQUIPES, À CHOISIR AVEC LE COMBATTANT",
   "rules.help.friendly_fire": "SI LES COÉQUIPIERS PEUVENT SE TOUCHER ENTRE EUX",
   "rules.help.up_to_jump": "APPUYER SUR HAUT FAIT AUSSI SAUTER (LES CPU NE L’UTILISENT JAMAIS)",
   "rules.help.damage_ratio": "MULTIPLIE TOUS LES DÉGÂTS",
   "rules.help.stage_hazards": "BUMPERS, PLATEFORMES REBONDISSANTES ET EAU MONTANTE",
-  "rules.help.fighter_voices": "VOIX EXEMPLES IA : LES COMBATTANTS DISENT UNE RÉPLIQUE DE VICTOIRE",
+  "rules.help.fighter_voices": "VOIX EXEMPLES IA : LES COMBATTANTS DISENT UNE RÉPLIQUE DE VICTOIRE",
   "rules.help.announcer_voice": "VOIX EXEMPLE IA : LE COMMENTATEUR ANNONCE CHAQUE MATCH",
   "item.super_ring.name": "SUPER ANNEAU",
   "item.fire_shield.name": "BOUCLIER FLAMME",
@@ -102,7 +102,7 @@
   "item.lightning_shield.help": "BLOQUE UN COUP, UN SAUT EN PLUS",
   "item.invincibility.help": "HUIT SECONDES INTOUCHABLE",
   "item.speed_shoes.help": "DIX SECONDES DE VITESSE BONUS",
-  "item.eggman.help": "UN PIÈGE : IL EXPLOSE !",
+  "item.eggman.help": "UN PIÈGE : IL EXPLOSE !",
   "item.super_emerald.help": "DOUZE SECONDES EN FORME SUPER",
   "costume.classic": "CLASSIQUE",
   "costume.emerald": "ÉMERAUDE",
@@ -123,7 +123,7 @@
   "device.gamepad": "MANETTE {number}",
   "device.gamepad_generic": "MANETTE",
   "classic.heading": "CLASSIQUE",
-  "classic.subtitle": "SIX ROUNDS À TRAVERS LES ÎLES. JUSQU’OÙ IREZ-VOUS ?",
+  "classic.subtitle": "SIX ROUNDS À TRAVERS LES ÎLES. JUSQU’OÙ IREZ-VOUS ?",
   "classic.diff.easy": "FACILE",
   "classic.diff.normal": "NORMAL",
   "classic.diff.hard": "DIFFICILE",
@@ -137,7 +137,7 @@
   "classic.round_banner": "ROUND {round}  {title}",
   "classic.round_title.versus": "VERSUS",
   "classic.round_title.tag_team": "DUO",
-  "classic.round_title.handicap": "HANDICAP : DEUX À LA FOIS",
+  "classic.round_title.handicap": "HANDICAP : DEUX À LA FOIS",
   "classic.round_title.steel_rival": "RIVAL D’ACIER",
   "classic.round_title.final": "ROUND FINAL : LE DEATH EGG",
   "classic.vs": "VS",
@@ -146,7 +146,7 @@
   "classic.score_continues": "SCORE {score}   CONTINUS {continues}",
   "classic.continue_heading": "CONTINUER ?",
   "classic.continue_cost": "CONTINUER COÛTE {points} POINTS",
-  "classic.congratulations": "FÉLICITATIONS !",
+  "classic.congratulations": "FÉLICITATIONS !",
   "classic.clear_summary": "{fighter} A TERMINÉ CLASSIQUE EN {difficulty}",
   "classic.clear_score_continues": "SCORE {score}   ({continues, plural, one {# CONTINU} other {# CONTINUS}})",
   "classic.clear_score_no_continues": "SCORE {score}   SANS CONTINU !",
@@ -163,9 +163,9 @@
   "hud.go": "PARTEZ !",
   "hud.game": "FINI !",
   "results.no_contest": "MATCH NUL",
-  "results.draw": "ÉGALITÉ !",
+  "results.draw": "ÉGALITÉ !",
   "results.fighter_wins": "{fighter} GAGNE !",
-  "results.team_wins": "{team, select, red {L’ÉQUIPE ROUGE GAGNE !} blue {L’ÉQUIPE BLEUE GAGNE !} green {L’ÉQUIPE VERTE GAGNE !} other {L’ÉQUIPE GAGNE !}}",
+  "results.team_wins": "{team, select, red {L’ÉQUIPE ROUGE GAGNE !} blue {L’ÉQUIPE BLEUE GAGNE !} green {L’ÉQUIPE VERTE GAGNE !} other {L’ÉQUIPE GAGNE !}}",
   "results.col.ko": "K.O.",
   "results.col.fall": "CHUTE",
   "results.col.sd": "A.D.",
@@ -186,7 +186,7 @@
   "moves.input.dsmash": "TOUCHE BAS + ATTAQUE",
   "moves.input.nair": "AIR : ATTAQUE",
   "moves.input.fair": "AIR : AVANT + ATTAQUE",
-  "moves.input.bair": "AIR : ARRIÈRE + ATTAQUE",
+  "moves.input.bair": "AIR : ARRIÈRE + ATTAQUE",
   "moves.input.uair": "AIR : HAUT + ATTAQUE",
   "moves.input.dair": "AIR : BAS + ATTAQUE",
   "moves.input.nspec": "SPÉCIAL",
@@ -198,7 +198,7 @@
   "moves.stats.no_damage": "-   DÉBUT {startup}F   DURÉE {length}F",
   "moves.stats.throws": "PROJECTIONS : {forward}% / {back}% / {up}% / {down}%",
   "records.heading": "RECORDS",
-  "records.summary": "MATCHS {matches}   VOS VICTOIRES {wins}   MEILLEURS K.O. {kos}   MEILLEURS DÉGÂTS {damage}",
+  "records.summary": "MATCHS {matches}  VICT. {wins}  K.O. MAX {kos}  DÉGÂTS MAX {damage}",
   "records.col.fighter": "COMBATTANT",
   "records.col.played": "JOUÉS",
   "records.col.wins": "VICT.",
@@ -207,31 +207,31 @@
   "howto.heading": "COMMENT JOUER {page}/{total}",
   "howto.footer": "GAUCHE/DROITE PAGE   ATTAQUE RETOUR",
   "howto.goal.heading": "LE BUT",
-  "howto.goal.body": "CHACUN PART À 0 %. CHAQUE COUP AJOUTE DES DÉGÂTS : PLUS LE TAUX MONTE, PLUS VOUS VOLEZ LOIN. ÉJECTEZ VOS RIVAUX HORS DE L’ÉCRAN POUR MARQUER UN K.O.",
+  "howto.goal.body": "CHACUN PART À 0 %. CHAQUE COUP AJOUTE DES DÉGÂTS : PLUS LE TAUX MONTE, PLUS VOUS VOLEZ LOIN. ÉJECTEZ VOS RIVAUX HORS DE L’ÉCRAN POUR MARQUER UN K.O.",
   "howto.modes.heading": "MODES",
   "howto.modes.stock": "VIES : LE DERNIER AVEC DES VIES GAGNE.",
-  "howto.modes.time": "TEMPS : LE PLUS DE K.O. GAGNE. CHAQUE CHUTE COÛTE UN POINT.",
-  "howto.modes.stamina": "ENDURANCE : DES POINTS DE VIE AU LIEU DES DÉGÂTS.",
+  "howto.modes.time": "TEMPS : LE PLUS DE K.O. GAGNE. CHAQUE CHUTE COÛTE UN POINT.",
+  "howto.modes.stamina": "ENDURANCE : DES POINTS DE VIE AU LIEU DES DÉGÂTS.",
   "howto.recovery.heading": "SAUVETAGE",
   "howto.recovery.body": "SAUTEZ ENCORE EN L’AIR, PUIS HAUT + SPÉCIAL POUR REVENIR. ATTRAPEZ LE BORD PUIS GRIMPEZ, SAUTEZ, ROULEZ OU ATTAQUEZ.",
   "howto.keyboard.heading": "CLAVIER",
-  "howto.keyboard.arrows": "FLÈCHES : BOUGER | Z : ATTAQUE | X : SPÉCIAL | C/SPACE : SAUT | V : BOUCLIER | ENTER : PAUSE",
-  "howto.keyboard.wasd": "WASD : BOUGER | F : ATTAQUE | G : SPÉCIAL | H : SAUT | R : BOUCLIER | Q : PAUSE",
+  "howto.keyboard.arrows": "FLÈCHES : BOUGER | Z : ATTAQUE | X : SPÉCIAL | C/SPACE : SAUT | V : BOUCLIER | ENTER : PAUSE",
+  "howto.keyboard.wasd": "WASD : BOUGER | F : ATTAQUE | G : SPÉCIAL | H : SAUT | R : BOUCLIER | Q : PAUSE",
   "howto.gamepads.heading": "MANETTES",
-  "howto.gamepads.body": "X/CARRÉ : ATTAQUE | B/CERCLE : SPÉCIAL | A/CROIX : SAUT | GÂCHETTES : BOUCLIER | START : PAUSE",
+  "howto.gamepads.body": "X/CARRÉ : ATTAQUE | B/CERCLE : SPÉCIAL | A/CROIX : SAUT | GÂCHETTES : BOUCLIER | START : PAUSE",
   "howto.technique.heading": "TECHNIQUE",
   "howto.technique.body": "DIRECTION + ATTAQUE POUR UN SMASH (MAINTENEZ POUR CHARGER). BOUCLIER + ATTAQUE SAISIT. BOUCLIER + DIRECTION ROULE OU ESQUIVE.",
   "howto.monitors.heading": "MONITEURS",
-  "howto.monitors.body": "BRISEZ UN MONITEUR POUR SON CONTENU : SUPER ANNEAU SOIGNE, LES BOUCLIERS BLOQUENT UN COUP, LES CHAUSSURES ACCÉLÈRENT, L’ÉTOILE REND INVINCIBLE, LE « S » PASSE EN SUPER, ET EGGMAN EXPLOSE. ATTENTION !",
+  "howto.monitors.body": "BRISEZ UN MONITEUR POUR SON CONTENU : SUPER ANNEAU SOIGNE, LES BOUCLIERS BLOQUENT UN COUP, LES CHAUSSURES ACCÉLÈRENT, L’ÉTOILE REND INVINCIBLE, LE « S » PASSE EN SUPER, ET EGGMAN EXPLOSE. ATTENTION !",
   "howto.defence.heading": "DÉFENSE",
-  "howto.defence.body": "LES BOUCLIERS RÉTRÉCISSENT SOUS LES COUPS ; BRISÉ, VOUS ÊTES ÉTOURDI. APPUYEZ SUR BOUCLIER EN TOUCHANT LE SOL POUR VOUS RÉTABLIR ET INCLINEZ LOIN DU DANGER.",
+  "howto.defence.body": "LES BOUCLIERS RÉTRÉCISSENT SOUS LES COUPS ; BRISÉ, VOUS ÊTES ÉTOURDI. APPUYEZ SUR BOUCLIER EN TOUCHANT LE SOL POUR VOUS RÉTABLIR ET INCLINEZ LOIN DU DANGER.",
   "fighter.sonic.blurb": "RAPIDE, LÉGER ET FUYANT. FONCEZ EN SPIN DASH, SUIVEZ AU HOMING ATTACK, L’INSTA-BOUCLIER RENVOIE LES TIRS.",
   "fighter.tails.blurb": "POIDS PLUME VOLANT : TROIS SAUTS, LONG RETOUR EN VOL ET BOMBES ANNEAUX LEURRES.",
   "fighter.knuckles.blurb": "COGNEUR LOURD. PLANE POUR REVENIR ET CHARGE CHALEUR MAXIMALE SOUS LES COUPS.",
   "fighter.robotnik.blurb": "LE PLUS LOURD. FLOTTE DANS L’EGG MOBILE AVEC BOMBES, MISSILES ET BOULE DE DÉMOLITION.",
-  "fighter.mecha.blurb": "LE RIVAL D’ACIER DE SONIC : PLUS LOURD, PLUS FORT, AVEC LASER ET CHAMP RÉFLECTEUR.",
-  "fighter.eggrobo.blurb": "SOLDAT ROBOT DE ROBOTNIK : BLASTER À DISTANCE, POING FUSÉE ET SURCHARGE BLINDÉE.",
-  "fighter.rhinobot.blurb": "LE BADNIK CHARGEUR D’ANGEL ISLAND : LE PLUS RAPIDE AU SOL, TOUT EN CORNE.",
+  "fighter.mecha.blurb": "LE RIVAL D’ACIER DE SONIC : PLUS LOURD, PLUS FORT, AVEC LASER ET CHAMP RÉFLECTEUR.",
+  "fighter.eggrobo.blurb": "SOLDAT ROBOT DE ROBOTNIK : BLASTER À DISTANCE, POING FUSÉE ET SURCHARGE BLINDÉE.",
+  "fighter.rhinobot.blurb": "LE BADNIK CHARGEUR D’ANGEL ISLAND : LE PLUS RAPIDE AU SOL, TOUT EN CORNE.",
   "move.common.grab": "SAISIE",
   "move.sonic.jab": "JAB RAPIDE",
   "move.sonic.ftilt": "COUP DE PIED LATÉRAL",
@@ -364,8 +364,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcb741d7a81a33f7299c0137db45462f188c5dc9742a40d3ae2058e200eda291",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -497,15 +497,15 @@
   },
   "@select.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5dde87fbf55dad5e0bf82722f995f362c68a181525eaf0d960f27819968a9a07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@select.ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ddb6fa38cf2de2faed7f91b774bdf6835637afc07397febca09c3180abbafe30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,8 +546,8 @@
   },
   "@select.panel.costume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f6d1a129660b4bf0b8cfc8aa5a7c49ae082773bba8383beaf0fc5c66a982ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -868,22 +868,22 @@
   },
   "@rules.help.mode.stamina": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "02d3e963445a1331202ca08cb29f92467ceb4464e5d30db3c3c4896de4cf5860",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.help.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4be3b64039627ad4aacd15a46b6a411e74aa1e0bcdacb9be3a87d0977bdf487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.help.team_battle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3413c8e4976a829853e9243691a184533e3d58caf4450ed0fbfb9c5c14d5ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -910,8 +910,8 @@
   },
   "@rules.help.fighter_voices": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b74fd476eb8d2f380a316be16e254b77a363efeb44259c6d93eb03f87a3a7dc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1022,8 +1022,8 @@
   },
   "@item.eggman.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e17a448391e356f767a968a628994ff38001b53fc564396fbee54f760c1bfc2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1169,8 +1169,8 @@
   },
   "@classic.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1d0a7614b795e0749d9435afa3b4156bb3b705f3e68cd43a41d197bf307eb09a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1267,8 +1267,8 @@
   },
   "@classic.round_title.handicap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b1b8b316e34e8dfd0a763cc6a38591edf66fe3202d39cc981e12819542b48f1a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1330,8 +1330,8 @@
   },
   "@classic.congratulations": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2cf22333b0f5a97a174b38e8e9f1c7c8bae52a397c62e1f6d8bb7b74038c555b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1449,8 +1449,8 @@
   },
   "@results.draw": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fcd8273c7d67e49675b37e63cd88e53f29807087eb51e7d1b946fe1a5e09691c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1463,8 +1463,8 @@
   },
   "@results.team_wins": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3c1bb9aec6e2e23fedc31b9a4a152958ebe49f95d6928715ee163960802c8a35",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1610,8 +1610,8 @@
   },
   "@moves.input.bair": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59721cb96faec44a15d266184c7d1b9700a26f71a3a5d7efa1312ba019cab446",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1694,8 +1694,8 @@
   },
   "@records.summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e339f1deee6f6b7cdf0a3990d9ebdb544e526a354687b313b00fec15f4ed63c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1757,8 +1757,8 @@
   },
   "@howto.goal.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec8a9d4bcf3928b31a6c11f5c7debb12a35b6ea0e4d00f61f7a0aa9985bafddd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1778,15 +1778,15 @@
   },
   "@howto.modes.time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7afe4cd5df20111db720f5c96f5c73900e2e7b60f8c7a605163bedf92c959655",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@howto.modes.stamina": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ed003e4708f81375da40668c4943bd04fec3ae3e9635b1d42f3bdff8c9555a61",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1813,15 +1813,15 @@
   },
   "@howto.keyboard.arrows": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e586332d5ca9a33b99d1dfc0f062b09f66a578a0c388e10043c279950176778a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@howto.keyboard.wasd": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16421a7062b375f5a3f79d09e13d28f34092e113daf074a1290bd433b18514fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1834,8 +1834,8 @@
   },
   "@howto.gamepads.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3437d9909f9bbcfc594da7d1f1fdfdaeab1d1ee6f7b755fc17c388a800e6faaf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1862,8 +1862,8 @@
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1876,8 +1876,8 @@
   },
   "@howto.defence.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d043a2ded44c574cccf49577f70a921406f300a1331dcf9b356a896f8cd910e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1911,22 +1911,22 @@
   },
   "@fighter.mecha.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ddcd8a55a05867df83f73b9276086ea441c78b481c5ad505ebf5449f49bd96e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@fighter.eggrobo.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "41ad0043ce1d4890bedcb86f4e22ae08de809812a3f64a55400422b5fa2ed164",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@fighter.rhinobot.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "faf0a8f70e19c3e5ffc73a79e51839d6120a5c71a05d97914d2d10c6fdd9872c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -21,7 +21,7 @@
   "toast.ring.silver": "¡ANILLO DE PLATA!",
   "toast.ring.gold": "¡ANILLO DE ORO!",
   "toast.ring.platinum": "¡ANILLO DE PLATINO!",
-  "toast.ring.super": "¡SÚPER ANILLO!",
+  "toast.ring.super": "¡SUPERANILLO!",
   "toast.gates": "{count} PUERTAS",
   "popup.ouch": "¡AY!",
   "popup.whisker": "¡POR UN PELO!",
@@ -42,7 +42,7 @@
   "menu.practice": "PRÁCTICA   < {zone} >",
   "menu.records": "RÉCORDS",
   "menu.exit": "SALIR",
-  "menu.hint.practice": "PRACTICA DESDE CUALQUIER ZONA ALCANZADA. SIN RÉCORDS",
+  "menu.hint.practice": "PRACTICA EN ZONAS YA ALCANZADAS. SIN RÉCORDS",
   "menu.hint.records": "RÉCORDS, MEDALLAS Y TOTALES",
   "menu.hint.exit": "VOLVER A SONIC 3 & KNUCKLES",
   "title.tagline": "EL VUELO ORIGINAL DE LA ROM. UN BOTÓN. SIN PIEDAD.",
@@ -178,8 +178,8 @@
   },
   "@toast.ring.super": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01b06d7eb21abb2eac9e7d3f4fe7e48b7255a21e5bd2958d5c86787f4a6e45b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -325,8 +325,8 @@
   },
   "@menu.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

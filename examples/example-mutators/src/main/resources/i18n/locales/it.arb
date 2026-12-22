@@ -12,7 +12,7 @@
   "lab.start_zone": "Avvia {zone}",
   "lab.location.named": "{game} / {zone} {act}",
   "lab.location.zone": "{game} / Zona {zone} {act}",
-  "lab.unavailable.no_bonus_stages": "{game} non ha fasi bonus. Questa opzione vale per Sonic 3 & Knuckles.",
+  "lab.unavailable.no_bonus_stages": "{game} non ha livelli bonus. Questa opzione vale per Sonic 3 & Knuckles.",
   "lab.unavailable.beta_flight": "Volo beta è per Knuckles in Sonic 3 & Knuckles.",
   "lab.unavailable.unknown_monitor": "Tipo di monitor nativo sconosciuto.",
   "lab.unavailable.monitor_not_present": "Questo tipo di monitor non è presente in {game}.",
@@ -87,7 +87,7 @@
   "mutator.no-powerups.broken_shell.label": "Gusci rotti",
   "mutator.no-powerups.broken_shell.help": "Rimuove questo tipo di monitor al prossimo caricamento completo. I tipi non supportati non sono disponibili.",
   "mutator.no-checkpoints.title": "Niente checkpoint",
-  "mutator.no-checkpoints.description": "La morte riporta all'inizio dell'atto. Pali e rientri da fasi speciali continuano a funzionare.",
+  "mutator.no-checkpoints.description": "La morte riporta all'inizio dell'atto. Pali e rientri dagli stage speciali continuano a funzionare.",
   "mutator.no-rings.title": "Niente ring",
   "mutator.no-rings.description": "Rimuove ring del livello e premi al caricamento completo. Gli enigmi mantengono i propri ring.",
   "mutator.game-speed.title": "Velocità di gioco",
@@ -96,10 +96,10 @@
   "mutator.game-speed.percent.help": "Dal 25 al 400 percento. Al rallentatore i salti attendono un passo nativo.",
   "mutator.game-speed.audio.label": "Audio segue velocità",
   "mutator.game-speed.audio.help": "Cambia velocità e tonalità di musica ed effetti. Spento mantiene il ritmo normale.",
-  "mutator.no-special-stages.title": "Niente fasi speciali",
-  "mutator.no-special-stages.description": "Impedisce nuovi ingressi in fasi speciali o santuario. Un ingresso già avviato si conclude.",
-  "mutator.no-bonus-stages.title": "Niente fasi bonus",
-  "mutator.no-bonus-stages.description": "Impedisce nuovi ingressi in fasi bonus di Sonic 3 & Knuckles. Checkpoint e speciali restano separati.",
+  "mutator.no-special-stages.title": "Niente stage speciali",
+  "mutator.no-special-stages.description": "Impedisce nuovi ingressi negli stage speciali o nel santuario. Un ingresso già avviato si conclude.",
+  "mutator.no-bonus-stages.title": "Niente livelli bonus",
+  "mutator.no-bonus-stages.description": "Impedisce nuovi ingressi nei livelli bonus di Sonic 3 & Knuckles. Checkpoint e stage speciali restano separati.",
   "mutator.violent-explosions.title": "Esplosioni violente",
   "mutator.violent-explosions.description": "Sconfiggere i badnik fa rimbalzare più in alto. Esplosioni, boss e altri pericoli restano nativi.",
   "mutator.violent-explosions.percent.label": "Rimbalzo nemici",
@@ -205,8 +205,8 @@
   },
   "@lab.unavailable.no_bonus_stages": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16c358ecd9ddc13c0fbe32b3c4bda577308c3ec8e41a0b2cda81e3d8a38ce99a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -730,8 +730,8 @@
   },
   "@mutator.no-checkpoints.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73ecbf24a9c8975aeb58caf9e50ca4e9a84ee3a9b97b64b6f9ed6755a612c227",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -793,29 +793,29 @@
   },
   "@mutator.no-special-stages.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79af6bf6978fe84ac81dff9bd8e693c1fa01a17c64f82cad3c61a3940418ade7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-special-stages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4f55b24c66c22f5b6681d1f87e38e8c97c3309fef848f01a0a46f6ff677a8a23",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-bonus-stages.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8fed69182e5c237c3a951314537f6b0b4077c8311bed0300b3fa587a1144af9e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-bonus-stages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bd5d083e0fab1d61e7025fdfbed91ee193110d27b9ed58aeea0ba51af89b8ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

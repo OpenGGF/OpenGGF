@@ -138,8 +138,17 @@
   "sidegame.score.snake": "金环 {score}",
   "sidegame.score.stack": "消行 {score}",
   "sidegame.score.rhythm": "节拍 {score}",
-  "sidegame.score.defence": "拦截 {score}  弹簧 {springs}",
+  "sidegame.score.defence": "拦截 {score}",
   "sidegame.quit_hint": "START 或 ESC：退出（无惩罚）",
+  "sidegame.result.cancelled": "已取消。这次没有奖励。",
+  "sidegame.result.no_score": "这次没有得分。回到混沌中去！",
+  "sidegame.result.pong_won": "三次回击！五个金环即将到手。",
+  "sidegame.result.pong": "{score, plural, other {回击 # 次}}，拿不到金环。",
+  "sidegame.result.snake": "{score, plural, other {吃到 # 个金环}}。",
+  "sidegame.result.stack": "{score, plural, other {消除 # 行}}。",
+  "sidegame.result.rhythm": "{score, plural, other {踩中 # 个节拍}}。",
+  "sidegame.result.defence": "{score, plural, other {拦截 # 个坏蛋机器人}}。",
+  "sidegame.result.breather": "{result}混沌喘息 {seconds} 秒。",
   "effect.bobble-head.name": "大头模式",
   "effect.bobble-head.description": "大头模式！索尼克或全队的脑袋放大到150-200%。纯视觉效果。",
   "effect.pulse-head.name": "脉动脑袋",
@@ -188,10 +197,10 @@
   "effect.gravity-hiccup.description": "重力短暂上下反转，随后弹回正常。",
   "effect.gravity-roulette.name": "重力轮盘",
   "effect.gravity-roulette.description": "短时间内连续多次重力反转。上、下、上…谁知道呢？",
-  "effect.checkpoint-roulette.name": "星标轮盘",
-  "effect.checkpoint-roulette.description": "传送到本幕随机一个星标。可能往前…也可能往后。",
-  "effect.last-starpost.name": "回到星标",
-  "effect.last-starpost.description": "传回上一个触碰过的星标。金环与时间保持不变。",
+  "effect.checkpoint-roulette.name": "星标柱轮盘",
+  "effect.checkpoint-roulette.description": "传送到本幕随机一个星标柱。可能往前…也可能往后。",
+  "effect.last-starpost.name": "回到星标柱",
+  "effect.last-starpost.description": "传回上一个触碰过的星标柱。金环与时间保持不变。",
   "effect.blink-step.name": "瞬移一步",
   "effect.blink-step.description": "索尼克向左或向右瞬移一小步到安全地面上。",
   "effect.buddy-swap.name": "互换位置",
@@ -484,8 +493,8 @@
   "mutator.relocation.description": "混沌模组拥有的参数化效果族；效果池选择独立于持久启用开关。",
   "mutator.relocation.kind.label": "样式",
   "mutator.relocation.kind.help": "经校验的语义模式",
-  "mutator.relocation.kind.choice.random-checkpoint": "随机星标",
-  "mutator.relocation.kind.choice.last-checkpoint": "上一个星标",
+  "mutator.relocation.kind.choice.random-checkpoint": "随机星标柱",
+  "mutator.relocation.kind.choice.last-checkpoint": "上一个星标柱",
   "mutator.relocation.kind.choice.blink": "瞬移步",
   "mutator.relocation.kind.choice.team-swap": "搭档互换",
   "mutator.relocation.kind.choice.delayed-return": "橡皮筋",
@@ -1565,8 +1574,8 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
       "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
       "reviewed": false
     }
   },
@@ -1574,6 +1583,69 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1915,29 +1987,29 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "405f8d613278cc8e81d34e751c439e57dbb111830f90623b6ec7cbd5af759a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +4059,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

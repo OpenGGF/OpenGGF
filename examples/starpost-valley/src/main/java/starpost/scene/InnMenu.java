@@ -199,8 +199,8 @@ final class InnMenu implements Screen {
         var m = shell.messages();
         int w = 332, h = 34 + ROWS * 20 + 26, x = (canvas.width() - w) / 2, y = 16;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, shell.t("inn.title"), x + 10, y + 8, Text.YELLOW);
-        Text.right(canvas, shell.t(jukebox ? "inn.tab.jukebox" : "inn.tab.counter"), x + w - 10, y + 8, Text.WHITE);
+        Text.heading(canvas, shell.t("inn.title"), shell.t(jukebox ? "inn.tab.jukebox" : "inn.tab.counter"),
+                x + 10, y + 8, w - 20, Text.YELLOW, Text.WHITE);
         if (!jukebox) {
             List<Item> food = food(shell);
             for (int i = 0; i < food.size(); i++) {
@@ -210,13 +210,14 @@ final class InnMenu implements Screen {
                     canvas.fill(x + 6, ry - 2, w - 12, 19, 0x60B66D24);
                 }
                 shell.art.icons.draw(canvas, item, x + 10, ry, SceneDraw.plain());
-                Text.shadow(canvas, Text.fit(canvas, starpost.core.Msg.itemName(m, item), w - 90), x + 32, ry + 4,
+                Text.shadow(canvas, Text.fit(canvas, Text.lettered(starpost.core.Msg.itemName(m, item), shell.langTag()), w - 90), x + 32, ry + 4,
                         i == cursor ? Text.YELLOW : Text.WHITE);
                 Text.right(canvas, item.price() * 2 + "", x + w - 10, ry + 4, Text.WHITE);
             }
             Item sel = food.get(Math.min(cursor, food.size() - 1));
-            Text.note(canvas, shell.t("inn.food_desc", java.util.Map.of(
-                    "amount", sel.momentum(), "desc", starpost.core.Msg.itemText(m, sel))), x + 10, y + h - 18, w - 20, Text.GREY);
+            Text.notes(canvas, shell.t("inn.food_desc", java.util.Map.of(
+                    "amount", sel.momentum(), "desc", starpost.core.Msg.itemText(m, sel))), x + 10, y + h - 18, w - 20,
+                    Text.GREY, shell.langTag());
             return;
         }
         List<Track> tracks = tracks(shell);
@@ -245,7 +246,7 @@ final class InnMenu implements Screen {
                 CompactFont.shadowed(canvas, track.game().toUpperCase(), x + w - 40, ry + 6, 1, 0xFF92DBFF, 0xFF000000);
             }
         }
-        Text.note(canvas, shell.t("inn.tracks_footer", java.util.Map.of("open", open, "total", tracks.size())),
-                x + 10, y + h - 18, w - 20, Text.GREY);
+        Text.notes(canvas, shell.t("inn.tracks_footer", java.util.Map.of("open", open, "total", tracks.size())),
+                x + 10, y + h - 18, w - 20, Text.GREY, shell.langTag());
     }
 }

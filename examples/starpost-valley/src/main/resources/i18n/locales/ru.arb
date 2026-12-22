@@ -221,11 +221,11 @@
       "reviewed": false
     }
   },
-  "ui.rings_count": "{count, plural, one {1 КОЛЬЦО} few {# КОЛЬЦА} many {# КОЛЕЦ} other {# КОЛЕЦ}}",
+  "ui.rings_count": "{count, plural, one {# КОЛЬЦО} few {# КОЛЬЦА} many {# КОЛЕЦ} other {# КОЛЕЦ}}",
   "@ui.rings_count": {
     "x-openggf": {
       "sourceHash": "49b7fef820eb4d66402455a7a3b5444bf349de9aebfd687af1260a3f56562c18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -509,27 +509,27 @@
       "reviewed": false
     }
   },
-  "inv.valley_animals": "{count, plural, one {В ДОЛИНЕ: 1 ЗВЕРЁК} few {В ДОЛИНЕ: # ЗВЕРЬКА} many {В ДОЛИНЕ: # ЗВЕРЬКОВ} other {В ДОЛИНЕ: # ЗВЕРЬКОВ}}",
+  "inv.valley_animals": "{count, plural, one {В ДОЛИНЕ: # ЗВЕРЁК} few {В ДОЛИНЕ: # ЗВЕРЬКА} many {В ДОЛИНЕ: # ЗВЕРЬКОВ} other {В ДОЛИНЕ: # ЗВЕРЬКОВ}}",
   "@inv.valley_animals": {
     "x-openggf": {
       "sourceHash": "f5ab430077169a171b319060b95266cc20d49710a4905053b228465d84a0c9d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash": "{count, plural, one {{name}: РЫВОК ПАШЕТ 1 РЯД} few {{name}: РЫВОК ПАШЕТ # РЯДА} many {{name}: РЫВОК ПАШЕТ # РЯДОВ} other {{name}: РЫВОК ПАШЕТ # РЯДОВ}}",
+  "inv.sneakers_dash": "{count, plural, one {{name}: РЫВОК ПАШЕТ # РЯД} few {{name}: РЫВОК ПАШЕТ # РЯДА} many {{name}: РЫВОК ПАШЕТ # РЯДОВ} other {{name}: РЫВОК ПАШЕТ # РЯДОВ}}",
   "@inv.sneakers_dash": {
     "x-openggf": {
       "sourceHash": "33f73b274ed02b7aa7a78aa36aa139e5b33b671611ae969141a6092413ebd922",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash_water": "{count, plural, one {{name}: РЫВОК ПАШЕТ 1 РЯД И БЕЖИТ ПО ВОДЕ} few {{name}: РЫВОК ПАШЕТ # РЯДА И БЕЖИТ ПО ВОДЕ} many {{name}: РЫВОК ПАШЕТ # РЯДОВ И БЕЖИТ ПО ВОДЕ} other {{name}: РЫВОК ПАШЕТ # РЯДОВ И БЕЖИТ ПО ВОДЕ}}",
+  "inv.sneakers_dash_water": "{count, plural, one {{name}: РЫВОК ПАШЕТ # РЯД И БЕЖИТ ПО ВОДЕ} few {{name}: РЫВОК ПАШЕТ # РЯДА И БЕЖИТ ПО ВОДЕ} many {{name}: РЫВОК ПАШЕТ # РЯДОВ И БЕЖИТ ПО ВОДЕ} other {{name}: РЫВОК ПАШЕТ # РЯДОВ И БЕЖИТ ПО ВОДЕ}}",
   "@inv.sneakers_dash_water": {
     "x-openggf": {
       "sourceHash": "57562fb99f01b58f43e00a2f78397399b2442896a9e37aabccff38dfcb878398",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -733,11 +733,11 @@
       "reviewed": false
     }
   },
-  "ship.footer": "{rings, plural, one {В СТОЛБЕ: 1 КОЛЬЦО} few {В СТОЛБЕ: # КОЛЬЦА} many {В СТОЛБЕ: # КОЛЕЦ} other {В СТОЛБЕ: # КОЛЕЦ}}",
+  "ship.footer": "{rings, plural, one {В СТОЛБЕ: # КОЛЬЦО} few {В СТОЛБЕ: # КОЛЬЦА} many {В СТОЛБЕ: # КОЛЕЦ} other {В СТОЛБЕ: # КОЛЕЦ}}",
   "@ship.footer": {
     "x-openggf": {
       "sourceHash": "38c4939708bd6b7c200acae3d830df622f0002bf15fbcc37e9c3d274ba0caacb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -885,11 +885,11 @@
       "reviewed": false
     }
   },
-  "workshop.geode_inside": "{count, plural, one {ВНУТРИ: {item}} few {ВНУТРИ: # {item}} many {ВНУТРИ: # {item}} other {ВНУТРИ: # {item}}}",
+  "workshop.geode_inside": "{count, plural, =1 {ВНУТРИ: {item}} one {ВНУТРИ: # {item}} few {ВНУТРИ: # {item}} many {ВНУТРИ: # {item}} other {ВНУТРИ: # {item}}}",
   "@workshop.geode_inside": {
     "x-openggf": {
       "sourceHash": "18fa12c9c0dac0387db7d1491fb24c640320cd648306a4ecdb1c5a1161395e94",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1149,11 +1149,11 @@
       "reviewed": false
     }
   },
-  "inn.tracks_footer": "{open} ИЗ {total} ТРЕКОВ. КАЖДАЯ ПЛАСТИНКА ИГРАЕТ СВОЮ ПЕСНЮ; ВСТАВЬТЕ ОДНУ РАДИ БОНУСА.",
+  "inn.tracks_footer": "{open} ИЗ {total} ТРЕКОВ. ВСТАВЬ ПЛАСТИНКУ: УСЛЫШИШЬ ЕЁ ПЕСНЮ И ПОЛУЧИШЬ БОНУС.",
   "@inn.tracks_footer": {
     "x-openggf": {
       "sourceHash": "9365697f9772a32b697af724a2bc4ed3dea6a0a9ff72565478c580f8bb424111",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1189,11 +1189,11 @@
       "reviewed": false
     }
   },
-  "inn.track.special_stage": "ОСОБЫЙ ЭТАП",
+  "inn.track.special_stage": "СПЕЦИАЛЬНЫЙ ЭТАП",
   "@inn.track.special_stage": {
     "x-openggf": {
       "sourceHash": "fae8e3258ba12a989984c1c34c974002e6baa172f91aa33a6cdf0ad136337cf5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1301,11 +1301,11 @@
       "reviewed": false
     }
   },
-  "dayend.dropped_rings": "{rings, plural, one {ПОТЕРЯНО 1 КОЛЬЦО. ПОЛОВИНА РАЗГОНА} few {ПОТЕРЯНО # КОЛЬЦА. ПОЛОВИНА РАЗГОНА} many {ПОТЕРЯНО # КОЛЕЦ. ПОЛОВИНА РАЗГОНА} other {ПОТЕРЯНО # КОЛЕЦ. ПОЛОВИНА РАЗГОНА}}",
+  "dayend.dropped_rings": "{rings, plural, one {ПОТЕРЯНО # КОЛЬЦО. ПОЛОВИНА РАЗГОНА} few {ПОТЕРЯНО # КОЛЬЦА. ПОЛОВИНА РАЗГОНА} many {ПОТЕРЯНО # КОЛЕЦ. ПОЛОВИНА РАЗГОНА} other {ПОТЕРЯНО # КОЛЕЦ. ПОЛОВИНА РАЗГОНА}}",
   "@dayend.dropped_rings": {
     "x-openggf": {
       "sourceHash": "be0a083943433800e01593725ebd357db8de81982e7be0bdd4188043b257cf6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ 1)} few {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)} many {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)} other {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)}}",
+  "mail.next_letter": "{count, plural, one {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)} few {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)} many {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)} other {ПОДТВЕРДИТЬ: СЛЕД. ПИСЬМО (ОСТАЛОСЬ #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2125,11 +2125,11 @@
       "reviewed": false
     }
   },
-  "barn.hopper.coop_note": "ВОЛОКНО КОРМИТ 1 ПТИЦУ В ДЕНЬ; ПОДСОЛНУХ — ТРЁХ. В СУХИЕ ДНИ ОНИ ПАСУТСЯ.",
+  "barn.hopper.coop_note": "ВОЛОКНО КОРМИТ 1 ПТИЦУ В ДЕНЬ, ПОДСОЛНУХ — 3. В СУХИЕ ДНИ ПАСУТСЯ.",
   "@barn.hopper.coop_note": {
     "x-openggf": {
       "sourceHash": "ee1fd589831af9778cfeac7fb1575ac9815d2d2ea44c58fa6388bf597f2da844",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2197,35 +2197,35 @@
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_petted": "{days, plural, one {{species}, 1 ДЕНЬ. НАКОРМЛЕН. ПОГЛАЖЕН.} few {{species}, # ДНЯ. НАКОРМЛЕН. ПОГЛАЖЕН.} many {{species}, # ДНЕЙ. НАКОРМЛЕН. ПОГЛАЖЕН.} other {{species}, # ДНЕЙ. НАКОРМЛЕН. ПОГЛАЖЕН.}}",
+  "barn.animal_note.fed_petted": "{days, plural, one {{species}, # ДЕНЬ. НАКОРМЛЕН. ПОГЛАЖЕН.} few {{species}, # ДНЯ. НАКОРМЛЕН. ПОГЛАЖЕН.} many {{species}, # ДНЕЙ. НАКОРМЛЕН. ПОГЛАЖЕН.} other {{species}, # ДНЕЙ. НАКОРМЛЕН. ПОГЛАЖЕН.}}",
   "@barn.animal_note.fed_petted": {
     "x-openggf": {
       "sourceHash": "fabca873e1e8a258b42ea6b4cb46b304baeb28c1e02973ccc33650b2aaa179a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_wants": "{days, plural, one {{species}, 1 ДЕНЬ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} few {{species}, # ДНЯ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} many {{species}, # ДНЕЙ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} other {{species}, # ДНЕЙ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.}}",
+  "barn.animal_note.fed_wants": "{days, plural, one {{species}, # ДЕНЬ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} few {{species}, # ДНЯ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} many {{species}, # ДНЕЙ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.} other {{species}, # ДНЕЙ. НАКОРМЛЕН. ХОЧЕТ ЛАСКИ.}}",
   "@barn.animal_note.fed_wants": {
     "x-openggf": {
       "sourceHash": "6d1722fc92f482c692e949780041c7e5e740ad32335c46c0671a78d2fa7bc1f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, 1 ДЕНЬ. ГОЛОДЕН! ПОГЛАЖЕН.} few {{species}, # ДНЯ. ГОЛОДЕН! ПОГЛАЖЕН.} many {{species}, # ДНЕЙ. ГОЛОДЕН! ПОГЛАЖЕН.} other {{species}, # ДНЕЙ. ГОЛОДЕН! ПОГЛАЖЕН.}}",
+  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, # ДЕНЬ. ГОЛОДЕН! ПОГЛАЖЕН.} few {{species}, # ДНЯ. ГОЛОДЕН! ПОГЛАЖЕН.} many {{species}, # ДНЕЙ. ГОЛОДЕН! ПОГЛАЖЕН.} other {{species}, # ДНЕЙ. ГОЛОДЕН! ПОГЛАЖЕН.}}",
   "@barn.animal_note.hungry_petted": {
     "x-openggf": {
       "sourceHash": "bc7092ed50d7203d5340eb90396b287b4cc051098e67f7cfd0387ee065a64641",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, 1 ДЕНЬ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} few {{species}, # ДНЯ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} many {{species}, # ДНЕЙ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} other {{species}, # ДНЕЙ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.}}",
+  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, # ДЕНЬ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} few {{species}, # ДНЯ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} many {{species}, # ДНЕЙ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.} other {{species}, # ДНЕЙ. ГОЛОДЕН! ХОЧЕТ ЛАСКИ.}}",
   "@barn.animal_note.hungry_wants": {
     "x-openggf": {
       "sourceHash": "ce187acd28fbc1b900e529d781848b15e42811bd4c880b7d26f9653e1233efe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2317,11 +2317,11 @@
       "reviewed": false
     }
   },
-  "artisan.got": "{count, plural, one {ПОЛУЧЕНО: {item}!} few {ПОЛУЧЕНО: # {item}!} many {ПОЛУЧЕНО: # {item}!} other {ПОЛУЧЕНО: # {item}!}}",
+  "artisan.got": "{count, plural, =1 {ПОЛУЧЕНО: {item}!} one {ПОЛУЧЕНО: # {item}!} few {ПОЛУЧЕНО: # {item}!} many {ПОЛУЧЕНО: # {item}!} other {ПОЛУЧЕНО: # {item}!}}",
   "@artisan.got": {
     "x-openggf": {
       "sourceHash": "06a5a5a9bf14f681f34d7dd213951d801b1defc847d50698ef40d6ce850fc648",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2429,11 +2429,11 @@
       "reviewed": false
     }
   },
-  "fish.contest_over": "{points, plural, one {ТУРНИР ОКОНЧЕН: 1 ОЧКО} few {ТУРНИР ОКОНЧЕН: # ОЧКА} many {ТУРНИР ОКОНЧЕН: # ОЧКОВ} other {ТУРНИР ОКОНЧЕН: # ОЧКОВ}}",
+  "fish.contest_over": "{points, plural, one {ТУРНИР ОКОНЧЕН: # ОЧКО} few {ТУРНИР ОКОНЧЕН: # ОЧКА} many {ТУРНИР ОКОНЧЕН: # ОЧКОВ} other {ТУРНИР ОКОНЧЕН: # ОЧКОВ}}",
   "@fish.contest_over": {
     "x-openggf": {
       "sourceHash": "229d1acbd28efd662eb55935c76a2bea14161d3b4582db52ded0e3c6fef43654",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2621,11 +2621,11 @@
       "reviewed": false
     }
   },
-  "orchard.days_to_grow": "{days, plural, one {{tree}: РОСТ ЕЩЁ 1 ДЕНЬ} few {{tree}: РОСТ ЕЩЁ # ДНЯ} many {{tree}: РОСТ ЕЩЁ # ДНЕЙ} other {{tree}: РОСТ ЕЩЁ # ДНЕЙ}}",
+  "orchard.days_to_grow": "{days, plural, one {{tree}: РОСТ ЕЩЁ # ДЕНЬ} few {{tree}: РОСТ ЕЩЁ # ДНЯ} many {{tree}: РОСТ ЕЩЁ # ДНЕЙ} other {{tree}: РОСТ ЕЩЁ # ДНЕЙ}}",
   "@orchard.days_to_grow": {
     "x-openggf": {
       "sourceHash": "637870113f0daf4d0dc508088a7f60e011e54dd36b96b6cbb75505d848a5686e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "museum.sound.note": "АВТОМАТ В ТАВЕРНЕ «ФОНАРНЫЙ СТОЛБ» — ЗВУКОВОЙ ТЕСТ ДОЛИНЫ: КАЖДАЯ ПЛАСТИНКА ИГРАЕТ ТАМ СВОЮ МЕЛОДИЮ, А ВСТАВКА ОДНОЙ ОТКРЫВАЕТ БОНУСНЫЙ ТРЕК.",
+  "museum.sound.note": "АВТОМАТ В ТАВЕРНЕ — ЗВУКОВОЙ ТЕСТ ДОЛИНЫ: КАЖДАЯ ПЛАСТИНКА ИГРАЕТ СВОЮ МЕЛОДИЮ, А ВСТАВКА ОДНОЙ ДАЁТ БОНУСНЫЙ ТРЕК.",
   "@museum.sound.note": {
     "x-openggf": {
       "sourceHash": "e9c80e0065997d9f34c87032f7f37a6d8c50f33aef492785762c009bf5516d11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,11 +2853,11 @@
       "reviewed": false
     }
   },
-  "museum.dug_up": "{count, plural, one {ВЫКОПАНО: {item}} few {ВЫКОПАНО: # {item}} many {ВЫКОПАНО: # {item}} other {ВЫКОПАНО: # {item}}}",
+  "museum.dug_up": "{count, plural, =1 {ВЫКОПАНО: {item}} one {ВЫКОПАНО: # {item}} few {ВЫКОПАНО: # {item}} many {ВЫКОПАНО: # {item}} other {ВЫКОПАНО: # {item}}}",
   "@museum.dug_up": {
     "x-openggf": {
       "sourceHash": "8959e4e866b8cab44461623c2325b5828c7f194bd229e134b0e93f3e6d72e1d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3333,11 +3333,11 @@
       "reviewed": false
     }
   },
-  "board.req.pop": "{count, plural, one {РАЗБЕЙ 1 БАДНИКА} few {РАЗБЕЙ # БАДНИКОВ} many {РАЗБЕЙ # БАДНИКОВ} other {РАЗБЕЙ # БАДНИКОВ}}",
+  "board.req.pop": "{count, plural, one {РАЗБЕЙ # БАДНИКА} few {РАЗБЕЙ # БАДНИКОВ} many {РАЗБЕЙ # БАДНИКОВ} other {РАЗБЕЙ # БАДНИКОВ}}",
   "@board.req.pop": {
     "x-openggf": {
       "sourceHash": "6860f3767b686b7505f476811d045e9428f0b29c0676b166b30dcce73b45b4a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,19 +3357,19 @@
       "reviewed": false
     }
   },
-  "board.req.sub": "{days, plural, one {ДЛЯ {name}, ОСТАЛСЯ 1 ДЕНЬ} few {ДЛЯ {name}, ОСТАЛОСЬ # ДНЯ} many {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ} other {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ}}",
+  "board.req.sub": "{days, plural, one {ДЛЯ {name}, ОСТАЛСЯ # ДЕНЬ} few {ДЛЯ {name}, ОСТАЛОСЬ # ДНЯ} many {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ} other {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ}}",
   "@board.req.sub": {
     "x-openggf": {
       "sourceHash": "4cf3ed109b7dfaa3a6c00d8b492702a394b1884c05e1898bc83cf0db1e9a1fe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.req.sub_active": "{days, plural, one {ДЛЯ {name}, ОСТАЛСЯ 1 ДЕНЬ — {progress}} few {ДЛЯ {name}, ОСТАЛОСЬ # ДНЯ — {progress}} many {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ — {progress}} other {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ — {progress}}}",
+  "board.req.sub_active": "{days, plural, one {ДЛЯ {name}, ОСТАЛСЯ # ДЕНЬ — {progress}} few {ДЛЯ {name}, ОСТАЛОСЬ # ДНЯ — {progress}} many {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ — {progress}} other {ДЛЯ {name}, ОСТАЛОСЬ # ДНЕЙ — {progress}}}",
   "@board.req.sub_active": {
     "x-openggf": {
       "sourceHash": "2ad9f1a13f506b1cfd94474a25c8398af9805b86de284f0f9e30a4c9e1fa1a3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3461,11 +3461,11 @@
       "reviewed": false
     }
   },
-  "board.hint.requests": "ВНИЗ: ВЫБРАТЬ ПОРУЧЕНИЕ.  ВЛЕВО/ВПРАВО: СТРАНИЦЫ",
+  "board.hint.requests": "ВНИЗ: ВЫБРАТЬ.  ВЛЕВО/ВПРАВО: СТРАНИЦЫ",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "fest.points_count": "{count, plural, one {1 ОЧКО} few {# ОЧКА} many {# ОЧКОВ} other {# ОЧКОВ}}",
+  "fest.points_count": "{count, plural, one {# ОЧКО} few {# ОЧКА} many {# ОЧКОВ} other {# ОЧКОВ}}",
   "@fest.points_count": {
     "x-openggf": {
       "sourceHash": "6b56f23b310008603fd46511233c737d53665e252d4bfca9adbc0b183ee78a8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3789,11 +3789,11 @@
       "reviewed": false
     }
   },
-  "fest.best.flocks": "{count, plural, one {1 СТАЯ ПОМАХАЛА В ОТВЕТ} few {# СТАИ ПОМАХАЛИ В ОТВЕТ} many {# СТАЙ ПОМАХАЛИ В ОТВЕТ} other {# СТАЙ ПОМАХАЛИ В ОТВЕТ}}",
+  "fest.best.flocks": "{count, plural, one {# СТАЯ ПОМАХАЛА В ОТВЕТ} few {# СТАИ ПОМАХАЛИ В ОТВЕТ} many {# СТАЙ ПОМАХАЛИ В ОТВЕТ} other {# СТАЙ ПОМАХАЛИ В ОТВЕТ}}",
   "@fest.best.flocks": {
     "x-openggf": {
       "sourceHash": "6bfe08d9be1236dfe0e15ada966d5634a515ffb36843be3370505745bf5f3351",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4325,11 +4325,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.kinds": "{count, plural, one {1 ВИД} few {# ВИДА} many {# ВИДОВ} other {# ВИДОВ}}",
+  "fest.grange.kinds": "{count, plural, one {# ВИД} few {# ВИДА} many {# ВИДОВ} other {# ВИДОВ}}",
   "@fest.grange.kinds": {
     "x-openggf": {
       "sourceHash": "9ef5b69ebc8c72a3518363a3646da404c6c04421720f8f7944bd97b23c206454",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5925,11 +5925,11 @@
       "reviewed": false
     }
   },
-  "item.scrap_geode.name": "МЕТАЛЛОЛОМНАЯ ЖЕОДА",
+  "item.scrap_geode.name": "ЖЕОДА С МЕТАЛЛОЛОМОМ",
   "@item.scrap_geode.name": {
     "x-openggf": {
       "sourceHash": "f89cdb9dfa437eff403fbb987adb908da42abd2f93eb6ba9a200635a28586695",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "РАСТЁТ 21 ДЕНЬ. ПЛОДОНОСИТ ДАЖЕ ЗИМОЙ — ТЕМ БОЛЬШЕ, ЧЕМ БОЛЬШЕ ЗВЕРЬКОВ НА СВОБОДЕ.",
+  "item.chaos_cherry_sapling.text": "РАСТЁТ 21 ДЕНЬ. ПЛОДОНОСИТ И ЗИМОЙ. СПАСЁННЫЕ ЗВЕРЬКИ ПОВЫШАЮТ УРОЖАЙ.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7269,11 +7269,11 @@
       "reviewed": false
     }
   },
-  "item.record_special_stage.name": "ПЛАСТИНКА: ОСОБЫЙ ЭТАП",
+  "item.record_special_stage.name": "ПЛАСТИНКА: СПЕЦИАЛЬНЫЙ ЭТАП",
   "@item.record_special_stage.name": {
     "x-openggf": {
       "sourceHash": "9cf153b7f905c0181b407b0492e385239acbbe7e2c8e9b6cdee6521b2ac69db1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "САЖЕНЕЦ ВИШНИ И ЕГО РЕЦЕПТ",
+  "museum.milestone.minerals.1": "ВИШНЯ И ЕЁ РЕЦЕПТ",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

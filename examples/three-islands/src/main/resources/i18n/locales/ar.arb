@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "لعبة تقمص أدوار يابانية قصصية تعتمد بالكامل على تبادل الأدوار عبر ثلاث جزر. استكشف South Island وWest Side Island وAngel Island في ساحات وسراديب مبنية من ملفات ROM، وضم Tails وKnuckles، وادمج التقنيات الثنائية والثلاثية، واجمع Chaos Emeralds وأوقف محرك التقارب الخاص بـ Dr. Eggman على متن Death Egg. تستخدم الرسوم والموسيقى من ملفات ROM الخاصة بك لألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles؛ تتطلب Sonic 3 & Knuckles، وتُتخطى فصول ملفات ROM المفقودة.",
+  "mod.description": "لعبة تقمص أدوار يابانية قصصية تعتمد بالكامل على تبادل الأدوار عبر ثلاث جزر. استكشف South Island وWest Side Island وAngel Island في ساحات وسراديب مبنية من ملفات ROM، وضم Tails وKnuckles، وادمج التقنيات الثنائية والثلاثية، واجمع زمردات الفوضى وأوقف محرك التقارب الخاص بـ Dr. Eggman على متن Death Egg. تستخدم الرسوم والموسيقى من ملفات ROM الخاصة بك لألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles؛ تتطلب Sonic 3 & Knuckles، وتُتخطى فصول ملفات ROM المفقودة.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -461,11 +461,11 @@
       "reviewed": false
     }
   },
-  "skill.spin_dash.name": "اندفاعة الدوران",
+  "skill.spin_dash.name": "اندفاع دوراني",
   "@skill.spin_dash.name": {
     "x-openggf": {
       "sourceHash": "45451b2f4267a5aaac6f2fbc0a08f0c909a00dbe7c883339784694134587be99",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -765,11 +765,11 @@
       "reviewed": false
     }
   },
-  "item.super_ring.name": "حلقة فائقة",
+  "item.super_ring.name": "حلقة خارقة",
   "@item.super_ring.name": {
     "x-openggf": {
       "sourceHash": "f193fae7676d128773632ab01bb674cbd4e3134a56751545de94b91bc0e0adf7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -989,11 +989,11 @@
       "reviewed": false
     }
   },
-  "gear.spiked_bracers.name": "واقيات مشوكة",
+  "gear.spiked_bracers.name": "واقيات شائكة",
   "@gear.spiked_bracers.name": {
     "x-openggf": {
       "sourceHash": "c4d1aa6f6fb42ed7e4125a8c4449e9fe5a97ab117337ebc6e9e522490eac0e8f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1261,11 +1261,11 @@
       "reviewed": false
     }
   },
-  "gear.master_shard.name": "شظية السيد",
+  "gear.master_shard.name": "الشظية الرئيسية",
   "@gear.master_shard.name": {
     "x-openggf": {
       "sourceHash": "8c6a8dd9e46efe325a92d3252a9b94d5e02721d920b50b2f9fd23a154d6468b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1837,11 +1837,11 @@
       "reviewed": false
     }
   },
-  "battle.core.shift": "{element, select, fire {يتحول النواة إلى وهج أحمر. (معرض للنار)} water {يتحول النواة إلى وهج أزرق. (معرض للماء)} other {يتحول النواة إلى وهج أصفر. (معرض للبرق)}}",
+  "battle.core.shift": "{element, select, fire {تتحول النواة إلى وهج أحمر. (معرضة للنار)} water {تتحول النواة إلى وهج أزرق. (معرضة للماء)} other {تتحول النواة إلى وهج أصفر. (معرضة للبرق)}}",
   "@battle.core.shift": {
     "x-openggf": {
       "sourceHash": "a0d644e936e9c5e1e8823ed109679b28f11e9b219abce7ca4ff885e640e7676d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1941,11 +1941,11 @@
       "reviewed": false
     }
   },
-  "battle.hero.super": "تستجيب Chaos Emeralds! يتحول Sonic إلى Super Sonic!",
+  "battle.hero.super": "تستجيب زمردات الفوضى! يتحول Sonic إلى Super Sonic!",
   "@battle.hero.super": {
     "x-openggf": {
       "sourceHash": "2046876bcc1173c9af79346b8f99017b2ee12c9a38b747f3ab39b3743b8b4bac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2165,11 +2165,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.empower.mecha": "يمتص Mecha Sonic طاقة Master Emerald ويتحول للون الذهبي! إنه يتحرك بضعف السرعة!",
+  "battle.enemy.empower.mecha": "يمتص Mecha Sonic طاقة الزمردة الرئيسية ويتحول إلى اللون الذهبي! إنه يتحرك بضعف السرعة!",
   "@battle.enemy.empower.mecha": {
     "x-openggf": {
       "sourceHash": "b3cbb379a933e04c706c0417b412bb7fcd4230b605f877840bea7df1f518b8f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2549,11 +2549,11 @@
       "reviewed": false
     }
   },
-  "battle.popup.charge": "شحن!",
+  "battle.popup.charge": "قذيفة!",
   "@battle.popup.charge": {
     "x-openggf": {
       "sourceHash": "c432298e7819800382081994a3819368b55704c0af3521729186afeda17ef400",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2725,11 +2725,11 @@
       "reviewed": false
     }
   },
-  "battle.target.foe.spiked": "{info}  (مشوك)",
+  "battle.target.foe.spiked": "{info}  (شائك)",
   "@battle.target.foe.spiked": {
     "x-openggf": {
       "sourceHash": "b30b0f441db6146436233cdc0e4bc8cea0c1c10676dc9c7a27f1af4e06e3a3b9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2805,11 +2805,11 @@
       "reviewed": false
     }
   },
-  "spot.refuge_starpost": "Starpost الملجأ",
+  "spot.refuge_starpost": "عمود نجمة الملجأ",
   "@spot.refuge_starpost": {
     "x-openggf": {
       "sourceHash": "7230f857ece0406f124cf8dafbc0ac71aadc29c5941bae10ddfa3e7aa6f110af",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2917,19 +2917,19 @@
       "reviewed": false
     }
   },
-  "spot.shrine_starpost": "Starpost الضريح",
+  "spot.shrine_starpost": "عمود نجمة الضريح",
   "@spot.shrine_starpost": {
     "x-openggf": {
       "sourceHash": "f4c45eaac593624cae1e480e4dfe656f99b926c7868de99e7cca0241fce07a36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.skywalk_starpost": "Starpost الممر العلوي",
+  "spot.skywalk_starpost": "عمود نجمة الممر العلوي",
   "@spot.skywalk_starpost": {
     "x-openggf": {
       "sourceHash": "8e4dda2e4592ff2eb61564ae4bfd1c9266fffaecc59922ce6db961bd5dd69262",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3045,11 +3045,11 @@
       "reviewed": false
     }
   },
-  "spot.orchard_note": "دفتر مبلل بالماء",
+  "spot.orchard_note": "دفتر عليه بقع ماء",
   "@spot.orchard_note": {
     "x-openggf": {
       "sourceHash": "8b16779276a5efe31ad6cbb2cc87bd965dfa22fc20e33257a1815c9ca920208a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3093,19 +3093,19 @@
       "reviewed": false
     }
   },
-  "field.exit_dungeon": "< خروج",
+  "field.exit_dungeon": "خروج ‎<‎",
   "@field.exit_dungeon": {
     "x-openggf": {
       "sourceHash": "d7ac8bd4089844a60a4ad9f99382353d29684a40992382627426f71ceafc1182",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.to_zone": "إلى {zone} ->",
+  "field.to_zone": "‎->‎ إلى {zone}",
   "@field.to_zone": {
     "x-openggf": {
       "sourceHash": "f2a4f1db8780f4a90d853d502a49220669207fa86ef68a04c4fac29911a2ed03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3317,11 +3317,11 @@
       "reviewed": false
     }
   },
-  "field.journal_updated": "تحدّثت اليوميات. استعاد الفريق عافيته.",
+  "field.journal_updated": "تم تحديث اليوميات. استعاد الفريق عافيته.",
   "@field.journal_updated": {
     "x-openggf": {
       "sourceHash": "68794e01a73893b0d9c6df12166156b10a4cf20074a478626f84c67965c53339",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3541,11 +3541,11 @@
       "reviewed": false
     }
   },
-  "puzzle.seq.restart_one": "يثبت اللحن الأول. بدأت العبارة الجديدة.",
+  "puzzle.seq.restart_one": "تثبت النغمة الأولى. بدأت العبارة الجديدة.",
   "@puzzle.seq.restart_one": {
     "x-openggf": {
       "sourceHash": "a03fae8e177a45027bcd3699ff048bb25c44590520c8aec68191c08e17c9d334",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3733,11 +3733,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.clue": "انهار جسر المنجم. ارفع الرافعات الداعمة الثلاث في الأنفاق الجانبية.",
+  "puzzle.ext.mcz.clue": "انهار جسر المنجم. أدر الرافعات الداعمة الثلاث في الأنفاق الجانبية.",
   "@puzzle.ext.mcz.clue": {
     "x-openggf": {
       "sourceHash": "09bc391cb72430894dec39c7484c7bf1919ebbb75b2b49884725cd2ae6eb557f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3797,35 +3797,35 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.clue": "القناة المائية مغمورة. يجب أن تتساوى قراءة مقاييس السحب الثلاثة قبل تصريف الماء.",
+  "puzzle.ext.hcz.clue": "القناة المائية مغمورة. يجب أن تتساوى قراءة مقاييس المآخذ الثلاثة قبل تصريف الماء.",
   "@puzzle.ext.hcz.clue": {
     "x-openggf": {
       "sourceHash": "513541511eb123d8fb38065c6c42c5a7729594d503adb8b0863c06dffccacb8c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.0": "سحب الشمال",
+  "puzzle.ext.hcz.label.0": "المأخذ الشمالي",
   "@puzzle.ext.hcz.label.0": {
     "x-openggf": {
       "sourceHash": "d2dcc89ec5076055cd949de047ea7183913e868f0e06b20f10098974116e2930",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.1": "سحب الجنوب",
+  "puzzle.ext.hcz.label.1": "المأخذ الجنوبي",
   "@puzzle.ext.hcz.label.1": {
     "x-openggf": {
       "sourceHash": "39fe25d67da89458531149515a8e3cbfe88b110b03a165ea41d4fb6b9a3382e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.2": "سحب الراجع",
+  "puzzle.ext.hcz.label.2": "مأخذ الراجع",
   "@puzzle.ext.hcz.label.2": {
     "x-openggf": {
       "sourceHash": "fadb92f5a30006016d52b53ea6c5889d58aa1dc57955db816c7c9d4919c18845",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4245,11 +4245,11 @@
       "reviewed": false
     }
   },
-  "menu.root.save_starposts": "حفظ (عند Starpost)",
+  "menu.root.save_starposts": "حفظ (عمود النجمة)",
   "@menu.root.save_starposts": {
     "x-openggf": {
       "sourceHash": "0c8f9ee5911fd539f003ab174e40eaf05107950a2d4548bbbeebf18e022d7006",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4301,11 +4301,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.save_at_starpost": "تفاعل مع Starpost للراحة والحفظ.",
+  "menu.msg.save_at_starpost": "تفاعل مع عمود النجمة للراحة والحفظ.",
   "@menu.msg.save_at_starpost": {
     "x-openggf": {
       "sourceHash": "59ad822a5e18d668b89f981173017c4bc809a5ea851cbb40dd1aaaa49cd248d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4365,11 +4365,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.used_item": "استُخدمت {item}.",
+  "menu.msg.used_item": "تم استخدام {item}.",
   "@menu.msg.used_item": {
     "x-openggf": {
       "sourceHash": "0d2e3abb4fe6c0f4ec136ba30449d1f3106bf762652b1c350d6054248c2e0b95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4381,11 +4381,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.rings": "{count, plural, zero {# حلقات} one {حلقة واحدة (#)} two {حلقتان (#)} few {# حلقات} many {# حلقة} other {# حلقة}}",
+  "menu.stat.rings": "{count, plural, zero {# حلقات} one {حلقة واحدة} two {حلقتان} few {# حلقات} many {# حلقة} other {# حلقة}}",
   "@menu.stat.rings": {
     "x-openggf": {
       "sourceHash": "d48a515da7503d1f6393df89ce422ed8ea4baa9eb0256b951ceb67013b0ad849",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4877,11 +4877,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_clear.0": "هذا يكفي. انطفأ الحاجز.",
+  "story.ghz_clear.0": "لقد نجح الأمر. انطفأ الحاجز.",
   "@story.ghz_clear.0": {
     "x-openggf": {
       "sourceHash": "9e2d03d02d2aa6fa0aed57c2692b48bacb156b0a37dbf4d186b67f1e7f4f11af",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4917,11 +4917,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.2": "استولت روبوتات Eggman على معدات المرصد. وضعوا عدسة على المرحل وChaos Emerald داخل تلك القنبلة.",
+  "story.slz_enter.2": "استولت روبوتات Eggman على معدات المرصد. وضعوا عدسة على المرحل وإحدى زمردات الفوضى داخل تلك القنبلة.",
   "@story.slz_enter.2": {
     "x-openggf": {
       "sourceHash": "a63992c4035dcca7573947791e86f14e3de9eebcbd135f4a17f500e0670b0ee6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5205,11 +5205,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_boss.1": "احذر من جوز الهند. سأشتت انتباهه.",
+  "story.ehz_boss.1": "احذر من جوز الهند. سألفت انتباهه.",
   "@story.ehz_boss.1": {
     "x-openggf": {
       "sourceHash": "c5b1bb4f5025111e746f752893ac9442fda4cb65af401fd790674bc9c43b70a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5405,11 +5405,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_clear.3": "إذاً إلى هناك وجهتنا التالية.",
+  "story.mcz_clear.3": "إذاً تلك هي وجهتنا التالية.",
   "@story.mcz_clear.3": {
     "x-openggf": {
       "sourceHash": "b77a1e13081ecc709d7186094e5c1365ee23e8f660ca77f89730975935fc38ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5485,11 +5485,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_mid.0": "ابتعدوا عن المرحل!",
+  "story.aiz_mid.0": "ابتعدا عن المرحل!",
   "@story.aiz_mid.0": {
     "x-openggf": {
       "sourceHash": "5f04abd558984818046d986de972b545c5fee67ea22f92d015bf2123901e36d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5525,11 +5525,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_boss.2": "قال الدكتور إنها ستحفظ توازن الجزيرة حتى يعيد Master Emerald.",
+  "story.aiz_boss.2": "قال الدكتور إنها ستحفظ توازن الجزيرة حتى يعيد الزمردة الرئيسية.",
   "@story.aiz_boss.2": {
     "x-openggf": {
       "sourceHash": "d0840b7d632a513df8ec0129a8c9484938fe1b6a39ae9f4c2d4d8ba77ef113dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5573,11 +5573,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.1": "تفضل. سجّلت محطة إمداده وصول Master Emerald على متن Death Egg، ثم أمر بسحب طاقة أكبر منها.",
+  "story.aiz_clear.1": "تفضل. سجّلت محطة إمداده وصول الزمردة الرئيسية على متن Death Egg، ثم أمر بسحب طاقة أكبر منها.",
   "@story.aiz_clear.1": {
     "x-openggf": {
       "sourceHash": "512fc9c46af1028f339ab138b7f8d40aea10aacffbc5500885896dff51091416",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5597,11 +5597,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.4": "كان عليّ أن أتحقق. هذا الكابل لا يعود إلى المذبح حتى.",
+  "story.aiz_clear.4": "كان عليّ أن أتحقق. هذا الكابل لا يصل حتى إلى المذبح.",
   "@story.aiz_clear.4": {
     "x-openggf": {
       "sourceHash": "5f163d74476b9551b97d5b916d26f3b7fec3bbaed7d714e803e2fc768e5d7416",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5613,19 +5613,19 @@
       "reviewed": false
     }
   },
-  "story.aiz_clear.6": "نعم. وخذوا Chaos Emerald هذه منها. لن نحتاج إلى حاجزه بعد الآن.",
+  "story.aiz_clear.6": "نعم. ويمكنني إخراج زمردة الفوضى هذه منها. لن نحتاج إلى حاجزه بعد الآن.",
   "@story.aiz_clear.6": {
     "x-openggf": {
       "sourceHash": "6ec900934e68f7e3daf4d254be9d958a4a2bbd88045a67d86b234ee75623b246",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.aiz_clear.7": "سآتي معكما. يجب أن أستعيد Master Emerald.",
+  "story.aiz_clear.7": "سآتي معكما. يجب أن أستعيد الزمردة الرئيسية.",
   "@story.aiz_clear.7": {
     "x-openggf": {
       "sourceHash": "000081d8b261ad47ba2ca93a2043cf0c0bac79dcd29d803def3a1133f16b8969",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5661,11 +5661,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_boss.0": "قلت إنك تصلح Master Emerald.",
+  "story.hcz_boss.0": "قلت إنك تصلح الزمردة الرئيسية.",
   "@story.hcz_boss.0": {
     "x-openggf": {
       "sourceHash": "166ba9b37295da77a04369370b102c989d2790e5090e81e297d9a0fc1397ef1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5885,11 +5885,11 @@
       "reviewed": false
     }
   },
-  "story.dez_enter.1": "وسنحتاج لخفض الحمل قبل أن أنزع Master Emerald.",
+  "story.dez_enter.1": "وسنحتاج لخفض الحمل قبل أن أنزع الزمردة الرئيسية.",
   "@story.dez_enter.1": {
     "x-openggf": {
       "sourceHash": "1f02df628c5cfa2364246583ad9eafbb3d7f7e1930ce9170949bfa2f8c0539a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5973,11 +5973,11 @@
       "reviewed": false
     }
   },
-  "story.dez_clear.0": "توقفت النواة. سأخرج Master Emerald الآن.",
+  "story.dez_clear.0": "توقفت النواة. سأخرج الزمردة الرئيسية الآن.",
   "@story.dez_clear.0": {
     "x-openggf": {
       "sourceHash": "710593fda1a10868e61b992a55f0ec60303f032ad9cf99d5be30f387f0cfc621",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6029,11 +6029,11 @@
       "reviewed": false
     }
   },
-  "story.ending.2": "بخير. وMaster Emerald بأمان. سأحتاج مساعدة لإعادتها إلى المذبح.",
+  "story.ending.2": "بخير. والزمردة الرئيسية بأمان. سأحتاج مساعدة لإعادتها إلى المذبح.",
   "@story.ending.2": {
     "x-openggf": {
       "sourceHash": "621d1db13a513b33a9f4b99028cb83e08f5a19823ac1e1eceb32425175fea3b2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6101,11 +6101,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_friend.4": "إن وجدت أياً منها مختبئاً فأخبره أن يأتي إلى هنا. سنعتني بها. أحدها عالق في جزيرة البستان بعد المعبر المغمور.",
+  "story.ghz_friend.4": "إن وجدت أياً منها مختبئاً فأخبره أن يأتي إلى هنا. سنعتني بها. أحدها عالق في جزيرة البستان، خلف المعبر المغمور.",
   "@story.ghz_friend.4": {
     "x-openggf": {
       "sourceHash": "2f1a0428cbd3bac949ce5f4d964860c19228aa8b967b7ecb4fa41c9d97390146",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6141,11 +6141,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_memory.4": "أحضره روبوت من الآلة بالخارج. كان هناك مقبس أحمر يناسبه.",
+  "story.ghz_memory.4": "أحضره روبوت من الآلة بالخارج. هناك مقبس أحمر كان مثبتاً فيه.",
   "@story.ghz_memory.4": {
     "x-openggf": {
       "sourceHash": "fe41cd39367c52848fc95358e7ca38b8f703ceb2e8dded24936cbd3f1ecf4b9a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6293,11 +6293,11 @@
       "reviewed": false
     }
   },
-  "story.slz_signal.0": "تم ضبط التحرير. الآن ستدور العدسة.",
+  "story.slz_signal.0": "تم تحرير القفل. الآن ستدور العدسة.",
   "@story.slz_signal.0": {
     "x-openggf": {
       "sourceHash": "4bf148032ce99924bd66d177590e9fe68857ab44d08e8ee15f9c812b9b48d46b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6381,11 +6381,11 @@
       "reviewed": false
     }
   },
-  "story.syz_memory.1": "وهناك أمر منفصل لـ Master Emerald أيضاً: «الاستلام مصرّح به من حارس الجزيرة.»",
+  "story.syz_memory.1": "وهناك أمر منفصل للزمردة الرئيسية أيضاً: «الاستلام مصرّح به من حارس الجزيرة.»",
   "@story.syz_memory.1": {
     "x-openggf": {
       "sourceHash": "22ecdc75c470761cffe43b9ec807675d387188db7350dc3216d394578d8e61da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6701,11 +6701,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_memory.0": "يتضمن دفتر المنجم تسليماً إلى Death Egg: «استلام Master Emerald من Angel Island.»",
+  "story.mcz_memory.0": "يتضمن دفتر المنجم تسليماً إلى Death Egg: «استلام الزمردة الرئيسية من Angel Island.»",
   "@story.mcz_memory.0": {
     "x-openggf": {
       "sourceHash": "957e8efb58de60016ee8e88dd1d34e0886d3b2f7e8ecc6e4abf681e3bb45aa06",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6725,11 +6725,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_memory.3": "ويذكر الدفتر أيضاً تردد خدمة المرحل. يمكنني استخدامه للوصول إلى تحكم الدرع.",
+  "story.mcz_memory.3": "ويذكر الدفتر أيضاً تردد خدمة المرحل. يمكنني استخدامه للوصول إلى أجهزة تحكم الدرع.",
   "@story.mcz_memory.3": {
     "x-openggf": {
       "sourceHash": "d702e14d47953d9b92e8cf83722c1eb65ac30a1f318a01a16da4b965efc8f1d5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6821,11 +6821,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_memory.1": "هل فيها شيء عن Master Emerald؟",
+  "story.aiz_memory.1": "هل فيها شيء عن الزمردة الرئيسية؟",
   "@story.aiz_memory.1": {
     "x-openggf": {
       "sourceHash": "6785c8f585d3efb1cb23b552940301ac9ddd793a5041767a87856ad60441997e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6853,11 +6853,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_signal.0": "قُبل رمز الدخول. انطفأ مجال الحماية حول السفينة وتحكم المرساة.",
+  "story.aiz_signal.0": "قُبل رمز الدخول. انطفأ مجال الحماية حول السفينة وأجهزة تحكم المرساة.",
   "@story.aiz_signal.0": {
     "x-openggf": {
       "sourceHash": "6ab5fd50815ebaf31c30c68e12f5660c85f141eebab093c1e228a5e421bfc23a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6925,11 +6925,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_memory.0": "تُظهر هذه الجدارية السحب وغرف التخزين والمفيضات. كلها داخل الجزيرة.",
+  "story.hcz_memory.0": "تُظهر هذه الجدارية مأخذ الماء وغرف التخزين والمفيضات. كلها داخل الجزيرة.",
   "@story.hcz_memory.0": {
     "x-openggf": {
       "sourceHash": "19653f485c4cb5ac60e199325a9c38887ca5d4c6ad4bc5c7a53e7bed532887cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7053,11 +7053,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_memory.2": "ليس بينما يسحب كل هذه الطاقة من Master Emerald. أستطيع فصله ما إن ينخفض الحمل.",
+  "story.lbz_memory.2": "ليس بينما يسحب كل هذه الطاقة من الزمردة الرئيسية. أستطيع فصلها ما إن ينخفض الحمل.",
   "@story.lbz_memory.2": {
     "x-openggf": {
       "sourceHash": "8dd8c89e4ce259ce820968f9575fdc7c1bdb376e60a48170cbdf748296b147fb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7149,11 +7149,11 @@
       "reviewed": false
     }
   },
-  "story.dez_friend.2": "أعرف تحكم الرصيف. سأجهّز بقية العمال للمغادرة.",
+  "story.dez_friend.2": "أعرف أجهزة تحكم الرصيف. سأجهّز بقية العمال للمغادرة.",
   "@story.dez_friend.2": {
     "x-openggf": {
       "sourceHash": "9bdde8d2c08fa0164af83141bc1a2130054b1b550d9b08f3a948175442dbc478",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7189,11 +7189,11 @@
       "reviewed": false
     }
   },
-  "story.dez_signal.1": "حين تتوقف، سينخفض الحمل بما يكفي لأتمكن من إخراج Master Emerald.",
+  "story.dez_signal.1": "حين تتوقف، سينخفض الحمل بما يكفي لأتمكن من إخراج الزمردة الرئيسية.",
   "@story.dez_signal.1": {
     "x-openggf": {
       "sourceHash": "fe94288b016abb03f74d41ee4277e06c625dafeb5e1bb12e9261c50c1e4f0e00",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7213,11 +7213,11 @@
       "reviewed": false
     }
   },
-  "story.dez_camp.0": "فحصت تحكم الكبسولات. ستعمل على بطارياتها الخاصة إن انقطعت الطاقة الرئيسية.",
+  "story.dez_camp.0": "فحصت أجهزة تحكم الكبسولات. ستعمل على بطارياتها الخاصة إن انقطعت الطاقة الرئيسية.",
   "@story.dez_camp.0": {
     "x-openggf": {
       "sourceHash": "6a60247bab1538cdda01cb285c264c4085af8b77c6eda264707df9c49ecaf106",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7461,11 +7461,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_letter.2": "صمد الإغلاق. ينبغي أن تكون صالحة بعد.",
+  "story.ghz_orchard_letter.2": "صمد الإغلاق. يفترض أنها ما زالت صالحة.",
   "@story.ghz_orchard_letter.2": {
     "x-openggf": {
       "sourceHash": "7513df7aed0324714e7ab9905cc8e9acb6a858df3dfe00821632031af0e056e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7501,19 +7501,19 @@
       "reviewed": false
     }
   },
-  "story.angel_purpose.0": "علينا إيجاد Master Emerald وإيقاف المحرك، وفهم ما يبقي هذه الجزيرة في السماء أيضاً.",
+  "story.angel_purpose.0": "علينا إيجاد الزمردة الرئيسية وإيقاف المحرك، وفهم ما يبقي هذه الجزيرة في السماء أيضاً.",
   "@story.angel_purpose.0": {
     "x-openggf": {
       "sourceHash": "b72a01548805750489fba5e81d20285d5768fb83073f79efcc4266249511abdb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.death_egg_purpose.0": "تجهيز عودة آمنة للجزر، وإيقاف النواة، ثم استعادة Master Emerald. كبسولات النجاة هي طريق خروجنا.",
+  "story.death_egg_purpose.0": "تجهيز عودة آمنة للجزر، وإيقاف النواة، ثم استعادة الزمردة الرئيسية. كبسولات النجاة هي طريق خروجنا.",
   "@story.death_egg_purpose.0": {
     "x-openggf": {
       "sourceHash": "96a6f01c28ff0c6a3b66c2e64927505f224fdb1eb37fc9307d91dc92062abc6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7525,19 +7525,19 @@
       "reviewed": false
     }
   },
-  "story.ghz_friend_after.0": "سنبقى معاً من الآن فصاعداً. لا ترغب أينا في العودة إلى هناك.",
+  "story.ghz_friend_after.0": "سنبقى معاً من الآن فصاعداً. لا ترغب أيٌّ منا في العودة إلى هناك.",
   "@story.ghz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "e79ee9dcb9754dbb8dc5c4de7af11fb4a21ccd30d26db3381af4e2129654875e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.slz_relay_sealed.0": "العدسة مقفلة في مكانها. لا أريد كسرها إن كان هناك تحرير.",
+  "story.slz_relay_sealed.0": "العدسة مقفلة في مكانها. لا أريد كسرها إن كانت هناك آلية لتحريرها.",
   "@story.slz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "2c2418418f4add956fdaec51fa39655f01de5a5fd9e31171d88005970bb5130a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7589,11 +7589,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_friend_after.0": "شكراً لفحص تحكم المضخات. سأبقى قرب الأنبوب كي يسمعني أصدقائي.",
+  "story.cpz_friend_after.0": "شكراً لفحص أجهزة تحكم المضخات. سأبقى قرب الأنبوب كي يسمعني أصدقائي.",
   "@story.cpz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "38e24d9cc7fbac3a598b4076943c8f6b46fc48c79f11f34920afc802d6917bb2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8029,11 +8029,11 @@
       "reviewed": false
     }
   },
-  "story.animals_6.1": "«ستة منا في البيت الآن! أراد الجميع تقديم شيء لك. أرجوك احتفظ به قريباً.»",
+  "story.animals_6.1": "«ستة منا في البيت الآن! أراد الجميع تقديم شيء لك. أرجوك أبقه قريباً منك.»",
   "@story.animals_6.1": {
     "x-openggf": {
       "sourceHash": "34a6a8bed17da11f93cfa92041fa6f7e6c756e85f61b361c0e964b07088304f3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8053,11 +8053,11 @@
       "reviewed": false
     }
   },
-  "story.animals_10.2": "«هذا هو الجميع. كل واحد منهم. شكراً لكم جميعاً.»",
+  "story.animals_10.2": "«لقد عاد الجميع، كل واحد منهم. شكراً لكم جميعاً.»",
   "@story.animals_10.2": {
     "x-openggf": {
       "sourceHash": "e634fbe5ae0fcdc22e33cba5bd9bea4361af5112adbac3354cfae03a01398968",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8117,11 +8117,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.1": "هذه أصداء صدع! الحلقة تعيد تشغيل آلات من ماضي الجزر القريب.",
+  "story.mcz_echo.1": "هذه أصداء صدع! الحلقة تعيد إظهار آلات من ماضي الجزر القريب.",
   "@story.mcz_echo.1": {
     "x-openggf": {
       "sourceHash": "b5c377af8eea0c62590e450b49fe1ce14225d48f48dcfbc64809d20cf7db9e4a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8149,11 +8149,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.0": "تشتعل حلقة الخدمة. تتعلق مركبة اللهب والمركبة اللولبية معاً في الهواء، مصنوعتين من ضوء بنفسجي.",
+  "story.lbz_echo.0": "تتوهج حلقة الخدمة فجأة. تتعلق مركبة اللهب والمركبة اللولبية معاً في الهواء، مصنوعتين من ضوء بنفسجي.",
   "@story.lbz_echo.0": {
     "x-openggf": {
       "sourceHash": "3ef923b99aa324f21a186c3b239ba01c70e991945fc11bd5bd1faeeeca99fbb8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

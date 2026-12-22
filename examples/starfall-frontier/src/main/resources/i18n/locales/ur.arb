@@ -5,20 +5,20 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "Terraria سے متاثر کان کنی اور تعمیر کا ایڈونچر۔ چھوٹی، درمیانی یا بڑی دنیا میں S3K سے متاثر گیارہ بائیومز اور ان کے دشمن دریافت کریں، سامان بنائیں، قدیم محافظوں کو جگائیں اور Starfall مینار کو بحال کریں۔ خطہ، سونک، بیڈنکس اور موسیقی آپ کے S3K ROM سے اصل ہیں۔",
+  "mod.description": "Terraria سے متاثر کان کنی اور تعمیر کا ایڈونچر۔ چھوٹی، درمیانی یا بڑی دنیا میں S3K سے متاثر گیارہ بائیومز اور ان کے دشمن دریافت کریں، سامان بنائیں، قدیم محافظوں کو جگائیں اور Starfall مینار کو بحال کریں۔ زمین، سونک، بیڈنکس اور بائیومز کی موسیقی براہِ راست آپ کی S3K ROM سے لی جاتی ہے۔",
   "ui.close": "B / BACKSPACE: بند کریں",
   "ui.page": "صفحہ {page} / {total}",
   "title.subtitle": "S3K کھوج اور کاریگری",
   "title.continue": "اپنی دنیا جاری رکھیں",
   "title.begin": "مہم شروع کریں",
   "title.new_frontier": "نیا سرحدی علاقہ",
-  "title.field_guide": "میدانی رہنما",
+  "title.field_guide": "رہنما کتابچہ",
   "title.return": "OpenGGF پر واپس",
   "title.tagline": "کھودیں / بنائیں / تعمیر کریں / دریافت کریں",
   "title.controls": "تیر + Enter یا کلک سے منتخب کریں",
   "status.recovered_backup": "بیک اپ سیو بحال ہو گیا۔",
-  "status.save_unreadable": "سیو ناقابلِ خواندگی ہے۔ اصل فائلیں محفوظ ہیں۔",
-  "status.save_failed": "محفوظ ناکام ہوا۔ وقفہ مینو سے دوبارہ کوشش کریں۔",
+  "status.save_unreadable": "سیو پڑھا نہیں جا سکا۔ اصل فائلیں محفوظ ہیں۔",
+  "status.save_failed": "محفوظ کرنا ناکام۔ وقفہ مینو سے دوبارہ کوشش کریں۔",
   "status.world_saved": "دنیا محفوظ ہو گئی",
   "hud.vitality": "صحت",
   "hud.biome_subregion": "{biome} / {subregion}",
@@ -31,13 +31,13 @@
   "hud.starlight_restored": "ستاروں کی روشنی بحال",
   "hud.keep_exploring": "کھوج اور تعمیر جاری رکھیں",
   "hud.hints": "[TAB] بیگ  [C] کاریگری  [J] مشن  [M] نقشہ",
-  "boss.sentinel.0": "ایگ مین / جنگل محافظ",
-  "boss.sentinel.1": "ایگ مین / کھنڈرات محافظ",
-  "boss.sentinel.2": "ایگ مین / مرکز محافظ",
+  "boss.sentinel.0": "ایگ مین / جنگل کا محافظ",
+  "boss.sentinel.1": "ایگ مین / کھنڈرات کا محافظ",
+  "boss.sentinel.2": "ایگ مین / مرکز کا محافظ",
   "popup.loot": "+{count} {item}",
   "popup.healed": "شفا ہوئی",
   "craft.title": "ورکشاپ",
-  "craft.station": "اڈا: {station}",
+  "craft.station": "ورک اسٹیشن: {station}",
   "craft.cost": "{item}  {have} / {need}",
   "craft.action": "Enter / A: {count} بنائیں",
   "craft.missing": "وسائل یا ورک اسٹیشن درکار ہے",
@@ -47,7 +47,7 @@
   "inventory.use_food": "H: خوراک یا ہارٹ اسٹون استعمال کریں",
   "inventory.assign": "Enter / A: ہاٹ بار میں لگائیں",
   "journal.title": "Starfall روزنامچہ",
-  "journal.victory": "Angel Island پھر چمک اٹھا",
+  "journal.victory": "اینجل آئی لینڈ پھر چمک اٹھا",
   "journal.stats": "محافظ {sentinels} / 3   تعمیر {built}   دشمن {foes}",
   "map.title": "سرحد کا اطلس",
   "map.close": "M / B: بند کریں",
@@ -60,11 +60,11 @@
   "pause.journal": "مشن روزنامچہ",
   "pause.map": "دنیا کا نقشہ",
   "pause.recall": "کیمپ واپسی",
-  "pause.guide": "میدانی رہنما",
-  "pause.save_title": "محفوظ کر کے عنوان پر جائیں",
-  "help.title": "میدانی رہنما",
+  "pause.guide": "رہنما کتابچہ",
+  "pause.save_title": "محفوظ کر کے ٹائٹل پر جائیں",
+  "help.title": "رہنما کتابچہ",
   "help.line.0": "تیر / A,D: دوڑیں   Space / W / Pad A دبائے رکھیں: اونچی چھلانگ",
-  "help.line.1": "ماؤس: نشانہ   بائیں / F / Pad C دبائے رکھیں: منتخب شے استعمال کریں",
+  "help.line.1": "ماؤس: نشانہ   بایاں کلک / F / Pad C دبائے رکھیں: منتخب شے استعمال کریں",
   "help.line.2": "دائیں کلک: تعمیر   E / Pad اوپر: خزانہ یا مزار کھولیں",
   "help.line.3": "1-8 / وہیل / Q,R: ہاٹ بار   TAB: بیگ   C: کاریگری",
   "help.line.4": "J: مشن   M: نقشہ   H: شفا   START / P: وقفہ",
@@ -73,11 +73,11 @@
   "help.line.7": "بیگ H: ہارٹ اسٹون (+20 زیادہ سے زیادہ صحت) یا خوراک استعمال کریں",
   "help.line.8": "ورک اسٹیشن لگائیں اور کاریگری کے لیے قریب کھڑے ہوں",
   "help.line.9": "محفوظ پناہ گاہ کے لیے چھت، 8 دیواریں اور لالٹین بنائیں",
-  "help.line.10": "مہریں زیرِ زمین مزاروں کے محافظ جگاتی ہیں۔",
+  "help.line.10": "مہریں مزاروں کے محافظوں کو جگاتی ہیں۔ مزار زیرِ زمین تلاش کریں۔",
   "help.line.11": "واپسی کے لیے وقفہ کریں۔ شکست پر دنیا اور سامان محفوظ رہتا ہے۔",
-  "help.autosave": "ہر 30 سیکنڈ میں خودکار محفوظ۔ نکلنے سے پہلے وقفہ سے محفوظ کریں۔",
+  "help.autosave": "ہر 30 سیکنڈ میں خودکار محفوظ۔ نکلنے سے پہلے وقفہ مینو سے محفوظ کریں۔",
   "new.title": "نیا سرحدی علاقہ",
-  "new.replace_warning": "یہ آپ کی موجودہ دنیا کو بدل دے گا۔",
+  "new.replace_warning": "نئی دنیا آپ کی موجودہ دنیا کی جگہ لے لے گی۔",
   "new.choose_size": "دنیا کا حجم منتخب کریں",
   "new.tiles": "{width} x {height} ٹائلز",
   "new.scale_note": "بائیومز دنیا کی لمبائی کے مطابق پھیلتے ہیں",
@@ -99,7 +99,7 @@
   "item.copper": "تانبے کی کچ دھات",
   "item.iron": "لوہے کی کچ دھات",
   "item.crystal": "کیوس کرچی",
-  "item.gel": "پاور رنگ",
+  "item.gel": "پاور رِنگ",
   "item.berry": "جنگلی بیر",
   "item.torch": "لالٹین",
   "item.platform": "لکڑی کا پلیٹ فارم",
@@ -117,18 +117,18 @@
   "item.staff": "کیوس عصا",
   "item.armor": "لوہے کی زرہ",
   "item.potion": "شفا کا شربت",
-  "item.acorn": "بلوط",
+  "item.acorn": "بلوط کا بیج",
   "item.heart": "ہارٹ اسٹون",
-  "item.sigil": "محافظ مہر",
-  "item.relic": "زمرد کا ٹکڑا",
-  "item.beacon": "ستارہ نور مرکز",
-  "recipe.bench": "آپ کا پہلا کاریگری اڈا",
+  "item.sigil": "محافظ کی مہر",
+  "item.relic": "ایمرلڈ کا ٹکڑا",
+  "item.beacon": "اسٹار لائٹ کور",
+  "recipe.bench": "آپ کا پہلا ورک اسٹیشن",
   "recipe.torch": "غاروں کو روشن رکھے اور دشمنوں کو دور کرے",
   "recipe.platform": "اوپر کودیں؛ نیچے دبا کر اتریں",
   "recipe.wall": "پسِ منظر دیواریں پناہ گاہ بناتی ہیں",
   "recipe.furnace": "کچ دھات کو مفید سلاخوں میں پگھلاتی ہے",
-  "recipe.copper_bar": "تین تانبے کی کچ دھات پگھلاتی ہے",
-  "recipe.iron_bar": "تین لوہے کی کچ دھات پگھلاتی ہے",
+  "recipe.copper_bar": "تانبے کی کچ دھات کے تین ٹکڑے پگھلائیں",
+  "recipe.iron_bar": "لوہے کی کچ دھات کے تین ٹکڑے پگھلائیں",
   "recipe.copper_pick": "لوہا کھودے اور پتھر تیزی سے توڑے",
   "recipe.anvil": "ہتھیار اور زرہ تیار کرتی ہے",
   "recipe.iron_pick": "چمکدار کیوس کرچیاں نکالتی ہے",
@@ -151,9 +151,9 @@
   "quest.4.name": "گہرائی کی جانب",
   "quest.4.text": "لوہا کھودیں۔ نہائی اور لوہے کی کدال بنائیں۔",
   "quest.5.name": "ایگ مین کے محافظ",
-  "quest.5.text": "مہریں بنائیں۔ تینوں مزار محافظوں کو شکست دیں۔",
-  "quest.6.name": "Angel Island بحال کریں",
-  "quest.6.text": "ستارہ نور مرکز بنائیں۔ کیمپ مینار روشن کریں۔",
+  "quest.5.text": "مہریں بنائیں۔ مزاروں کے تینوں محافظوں کو شکست دیں۔",
+  "quest.6.name": "اینجل آئی لینڈ بحال کریں",
+  "quest.6.text": "اسٹار لائٹ کور بنائیں۔ کیمپ کا مینار بحال کریں۔",
   "notice.welcome": "سرحد میں خوش آمدید۔ شروعات کے لیے درخت کاٹیں۔",
   "notice.welcome_back": "واپسی پر خوش آمدید۔ آپ کی دنیا منتظر ہے۔",
   "notice.not_collected": "آپ نے یہ شے ابھی جمع نہیں کی۔",
@@ -170,18 +170,18 @@
   "notice.tree_planted": "نیا درخت جڑ پکڑ رہا ہے۔",
   "notice.berries": "جنگلی بیر جمع ہوئے۔ H سے شفا ملتی ہے۔",
   "notice.cache": "مہم جو کا خزانہ: کچ دھات، بلور، شربت اور ہارٹ اسٹون!",
-  "notice.sentinel_done": "اس محافظ کا زمرد ٹکڑا آپ کے پاس موجود ہے۔",
+  "notice.sentinel_done": "اس محافظ کا ایمرلڈ کا ٹکڑا پہلے ہی آپ کے پاس ہے۔",
   "notice.sentinel_awake": "ایک محافظ پہلے سے جاگ چکا ہے۔",
-  "notice.need_sigil": "پہلے نہائی پر محافظ مہر بنائیں۔",
+  "notice.need_sigil": "پہلے نہائی پر محافظ کی مہر بنائیں۔",
   "notice.sentinel_awaken.0": "جنگل کا محافظ جاگ اٹھا!",
   "notice.sentinel_awaken.1": "کھنڈرات کا محافظ جاگ اٹھا!",
   "notice.sentinel_awaken.2": "مرکز کا محافظ جاگ اٹھا!",
   "notice.beacon_restored": "مینار چمک اٹھا۔ سرحد اب آپ کی ہے۔",
-  "notice.beacon_needed": "مینار کو ستارہ نور مرکز چاہیے۔ تین محافظ تلاش کریں۔",
+  "notice.beacon_needed": "مینار کو اسٹار لائٹ کور چاہیے۔ مزاروں کے تین محافظ تلاش کریں۔",
   "notice.heartstone": "ہارٹ اسٹون: زیادہ سے زیادہ صحت +20۔",
   "notice.need_arrows": "ورک بینچ پر تیر بنائیں۔",
   "notice.recharging": "کیوس توانائی ریچارج ہو رہی ہے۔",
-  "notice.sentinel_defeated": "محافظ شکست کھا گیا! زمرد کا ٹکڑا اور ہارٹ اسٹون ملے۔",
+  "notice.sentinel_defeated": "محافظ شکست کھا گیا! ایمرلڈ کا ٹکڑا اور ہارٹ اسٹون ملے۔",
   "notice.rescued": "کیمپ میں بچا لیے گئے۔ بیگ اور دنیا محفوظ ہیں۔",
   "notice.recall_blocked": "پہلے محافظ کو شکست دیں یا دور ہٹیں۔",
   "notice.recalled": "کیمپ کے مینار پر واپسی ہوئی۔",
@@ -189,8 +189,8 @@
   "notice.starlight_restored": "ستاروں کی روشنی بحال ہو گئی۔ کھوج اور تعمیر جاری رکھیں!",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1014eb7bf4ecb40009f0334070cd57f709fca4fdd9760ee8901a0a97bb115bb8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -238,8 +238,8 @@
   },
   "@title.field_guide": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f211958c1edc19d2ccb937977cfe9a7b86906b3a28450bd0b5a1b255947f9261",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -273,15 +273,15 @@
   },
   "@status.save_unreadable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99b126b333e7e6cea9c622fa4526d1b55f01ce0900957639b81dbf81c490c3e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@status.save_failed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c8619b86cf65d87af12d9151e24737685e89466df968a8db775741fd08cb9a2c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -371,22 +371,22 @@
   },
   "@boss.sentinel.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53a1098b9d88e4b4bf0c95979ce9246471cc91c9653e7aa38ab351e806632ddc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@boss.sentinel.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23f496311a2f139e806e505996a75e8fa0e16d0b339b8cd094f6515c9dca4a95",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@boss.sentinel.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2fad7fa068c006d4b85a6e4e82174f480645659235a34bcf64d4f27c718e23b8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -413,8 +413,8 @@
   },
   "@craft.station": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a73e0edd1de0998851093db702484aa2c0d86eff9bc958e7728bbbc2d3cf495",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -483,8 +483,8 @@
   },
   "@journal.victory": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fe07af9b3aa14e3c99a8b745d6e7c6aad1a9376f89b814f82ac137cdc51fea06",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -574,22 +574,22 @@
   },
   "@pause.guide": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e79e2994aaf77f8db58f8d59dee822870fc7ce3fee8e22579764aa79ebf4fa2a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pause.save_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "028d70506a5e136bde29519e5a4550fdb42c9f0a292ae62783569178143795e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e483480ba03da6306f7e995ec0ce6b5f208fd64a6f8ccdbd82d95bfb5723950e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -602,8 +602,8 @@
   },
   "@help.line.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fcb9232b2f984ab8ec6a19edd01564ec41135da1573b82a73abe12e94bd24e75",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -665,8 +665,8 @@
   },
   "@help.line.10": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9067792f7afe00ce5e63f4b7a0c790922c282bfba06c629d7a529d3cf7c4d46",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -679,8 +679,8 @@
   },
   "@help.autosave": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c1b8b1662c4ab47555efcc3701b3eca4691b31487996338411fe56246f8fe8bd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -693,8 +693,8 @@
   },
   "@new.replace_warning": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3fa3867929b94945737b664a29ab7d8a4b7e88dbf37a0f3dc42ac32de2262fb3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -847,8 +847,8 @@
   },
   "@item.gel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73600e7fe14c6b8bd062e0e7a6d983a442d6da1fd7faa938a9dbff56f2dcc45b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -973,8 +973,8 @@
   },
   "@item.acorn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61f586bbf3e8d6a06d7adc0c8b34fd62446dd54089a6f0ee8143882ad3f783fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -987,29 +987,29 @@
   },
   "@item.sigil": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c67293a0c36ccc617416f4c93734f256cf821b1d27a97410b84d0be8f32ba325",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46ebacc8725de44f4e72514d86bd910f7d327b34cfe02214b9a91d8cf298062f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.beacon": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51eda57602a0519457c75899b234c667879b25b1e71f97e79096b9bb4edf8192",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@recipe.bench": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "585d3f9e698a7573df308fe61528e87c9cb153def262c0d479288a5ed9f2b21c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1043,15 +1043,15 @@
   },
   "@recipe.copper_bar": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f727029919f13f4240a57a32e8cd7575f31a4a2d587bf65515b72cdd0a37bfba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@recipe.iron_bar": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4a9bd886313b1903f625dcfe687e933196f37719b22b26d624a326311ec4e7cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1211,22 +1211,22 @@
   },
   "@quest.5.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9fa265aa11b71704669d8ae81d50a466d95b05abbb41de164ecb2110cd0aaaa4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quest.6.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e513ee7a55a9c370437ff393c589b75d54f7b7ebfb034c7487b59ed88b763525",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quest.6.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "819b4848ffd534bf2f045f6f25b7794076a911265669a335eb2bd512ab740261",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1344,8 +1344,8 @@
   },
   "@notice.sentinel_done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2faccd46268aec18114eb4095684344c9682a92fd7d93ab06b55c86e63509541",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1358,8 +1358,8 @@
   },
   "@notice.need_sigil": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4660039f91c33f5ac87b5c78256cdd89cecf80d98f2bbc29d897501370ad5b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1393,8 +1393,8 @@
   },
   "@notice.beacon_needed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f3d03a4a0837726ab1f6c8af217ce95809e33fc08cec8d825ffc1b8572e7a0f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1421,8 +1421,8 @@
   },
   "@notice.sentinel_defeated": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e26daf20ced373e60dc1704229023483abf0795aa9e9f6a985b61d45b2e2626",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

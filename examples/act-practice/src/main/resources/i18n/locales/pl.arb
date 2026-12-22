@@ -13,8 +13,8 @@
   "empty.body": "Dodaj swoje gry z ekranu tytułowego, a potem wróć tutaj.",
   "intro.body": "Zagraj pierwszy akt gry w oryginalnej postaci. Etapy specjalne i przewijanie pozostają włączone, a obok ciebie biegnie duch poprzedniej próby.",
   "intro.retry": "Podczas aktu klawisz R na klawiaturze rozpoczyna go od nowa.",
-  "card.best": "Pierwszy akt, rekord {time}",
-  "card.no_best": "Pierwszy akt, brak rekordu",
+  "card.best": "Akt 1, rekord {time}",
+  "card.no_best": "Akt 1, brak rekordu",
   "result.complete": "Akt ukończony w {time}",
   "result.complete_best": "Akt ukończony w {time}, nowy rekord",
   "result.load_failed": "Nie udało się wczytać tego aktu",
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

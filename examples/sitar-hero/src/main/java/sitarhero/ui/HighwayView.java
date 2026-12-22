@@ -193,6 +193,10 @@ public final class HighwayView {
             if (!settings.reducedFlashes()) c.fill(x + 8, bottom - 3, width - 16, 2, good ? SitarUi.CYAN : 0xFFFF5969);
         }
     }
+    /** The first column of a highway centred on {@code mid}, at row {@code y}: what a HUD beside it must stay clear of. */
+    public static int left(int mid, int y, int top, int height, int width) {
+        return mid - highwayWidth(y, top, height, width) / 2 - 1;
+    }
     private static int highwayWidth(int y, int top, int height, int width) {
         return width / 3 + (y - top) * (width - width / 3) / height;
     }

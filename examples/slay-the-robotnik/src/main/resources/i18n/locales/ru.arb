@@ -18,7 +18,7 @@
   "title.compendium": "КОМПЕНДИУМ",
   "title.records": "РЕКОРДЫ",
   "title.settings": "НАСТРОЙКИ",
-  "title.play_s3k": "ИГРАТЬ В SONIC 3 & KNUCKLES",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
   "title.master_title": "ГЛАВНЫЙ ЭКРАН",
   "title.footer": "ФАНАТСКИЙ МОД - ИСПОЛЬЗУЕТ ВАШ ROM SONIC 3 & KNUCKLES - V0.1",
   "title.zone.aiz": "ЗОНА ANGEL ISLAND",
@@ -44,7 +44,7 @@
   "compendium.tab.sonic": "СОНИК",
   "compendium.tab.tails": "ТЕЙЛЗ",
   "compendium.tab.knuckles": "НАКЛЗ",
-  "compendium.tab.colorless": "БЕСЦВЕТН.",
+  "compendium.tab.colorless": "ОБЩИЕ",
   "compendium.tab.relics": "РЕЛИКВИИ",
   "compendium.tab.monitors": "МОНИТОРЫ",
   "compendium.upgrades": "УЛУЧШЕНИЯ: {state, select, on {ВКЛ} other {ВЫКЛ}}",
@@ -109,7 +109,7 @@
   "treasure.size.Large": "БОЛЬШАЯ КАПСУЛА ЭГГМАНА",
   "treasure.press_button": "НАЖМИТЕ КНОПКУ!",
   "shop.keeper": "ЭГГ РОБО",
-  "shop.off_duty": "(НЕ НА СЛУЖБЕ)",
+  "shop.off_duty": "(ВЫХОДНОЙ)",
   "shop.cards": "КАРТЫ",
   "shop.items": "ТОВАРЫ",
   "shop.sale": "СКИДКА",
@@ -117,7 +117,7 @@
   "shop.remove_card": "УДАЛИТЬ КАРТУ: {price}",
   "shop.greeting.0": "Псс! Сюда! Только Роботнику ни слова, понял?!",
   "shop.greeting.1": "Кольца за снарягу, снаряга за кольца. Всё честно!",
-  "shop.greeting.2": "Роботник сверхурочные не платит. Заплатишь ты!",
+  "shop.greeting.2": "Роботник премий не даёт. А ты — дашь!",
   "shop.thanks.0": "Приятно иметь дело!",
   "shop.thanks.1": "Только Роботнику ни слова, понял?!",
   "shop.thanks.2": "Дзынь! Кольца, кольца, кольца!",
@@ -137,7 +137,7 @@
   "combat.banner.enemy_turn": "ХОД ВРАГА",
   "combat.banner.victory": "ПОБЕДА",
   "combat.banner.defeated": "ПОРАЖЕНИЕ",
-  "combat.end_turn": "КОНЕЦ ХОДА",
+  "combat.end_turn": "КОНЕЦ",
   "combat.choose_target_hint": "ВЫБЕРИТЕ ЦЕЛЬ  (B — ОТМЕНА)",
   "combat.potion.use": "ПРИМЕНИТЬ",
   "combat.potion.discard": "ВЫБРОСИТЬ",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "Верстак",
   "power.tails.workbench.desc": "В начале хода возьмите {amount, plural, one {# карту} few {# карты} many {# карт} other {# карт}} и сбросьте {amount, plural, one {# карту} few {# карты} many {# карт} other {# карт}}.",
   "power.tails.lock_on.name": "Захват цели",
-  "power.tails.lock_on.desc": "{turns, plural, one {В следующем ходу ваши Атаки наносят двойной урон.} few {Следующие # хода ваши Атаки наносят двойной урон.} many {Следующие # ходов ваши Атаки наносят двойной урон.} other {Следующие # ходов ваши Атаки наносят двойной урон.}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {В следующем ходу ваши Атаки наносят двойной урон.} one {Следующий # ход ваши Атаки наносят двойной урон.} few {Следующие # хода ваши Атаки наносят двойной урон.} many {Следующие # ходов ваши Атаки наносят двойной урон.} other {Следующие # ходов ваши Атаки наносят двойной урон.}}",
   "power.tails.double_damage.name": "Двойной урон",
   "power.tails.double_damage.desc": "В этом ходу ваши Атаки наносят двойной урон.",
   "power.tails.recycler.name": "Утилизатор",
@@ -1129,7 +1129,7 @@
   "event.event.ring_shrine.title": "Святилище колец",
   "event.event.workbench.title": "Заброшенный верстак",
   "event.event.waterfall.title": "Очищающий водопад",
-  "event.event.special_stage.title": "Портал спецуровня",
+  "event.event.special_stage.title": "Портал спецэтапа",
   "event.event.mirror_monitor.title": "Зеркальный монитор",
   "event.event.clogged_pipe.title": "Засорившаяся труба",
   "event.event.flicky_campfire.title": "Костёр Флики",
@@ -1435,8 +1435,8 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1617,8 +1617,8 @@
   },
   "@compendium.tab.colorless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74de36a143be6cc77531d480354b6648990341d20781d194df37c2eb8f9825b0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2072,8 +2072,8 @@
   },
   "@shop.off_duty": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e107123bece48770490f8e71ef274b65ced67ab9e765ca3afcf5b425510181dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2128,8 +2128,8 @@
   },
   "@shop.greeting.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9934483140089fbb3edc4c83b59f8cb515fc8d42cdb26c1f9e136c608781105f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2268,8 +2268,8 @@
   },
   "@combat.end_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f6d33bc92165f530605689ca6327cc4eb6326ef4cf76c43b34a800fdee52058",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9212,8 +9212,8 @@
   },
   "@event.event.special_stage.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f14df9cf0cd395aebcee29fdefae6e0477f2e646e11cfb426039e4c4ce843c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -116,9 +116,9 @@ final class RobomartMenu implements Screen {
         canvas.fill(x, y, w, h, 0xE0202430);
         canvas.fill(x, y, w, 3, 0xFFDB0000);
         canvas.fill(x, y + h - 3, w, 3, 0xFFDB0000);
-        Text.shadow(canvas, shell.t("robomart.title"), x + 10, y + 8, Text.RED);
         Text.compactFit(canvas, shell.t("robomart.tagline"), x + 10, y + 21, w - 20, 1, 0xFFDBDBDB, 0xFF000000);
-        Text.right(canvas, shell.t("ui.rings_count", java.util.Map.of("count", game.rings)), x + w - 10, y + 8, Text.WHITE);
+        Text.heading(canvas, shell.t("robomart.title"), shell.t("ui.rings_count", java.util.Map.of("count", game.rings)),
+                x + 10, y + 8, w - 20, Text.RED, Text.WHITE);
         if (shell.art.eggRobo != null && shell.art.eggRobo.frameCount() > 0) {
             var robo = shell.art.eggRobo.frame(0);
             canvas.draw(robo, x + w - 30, y + h - 8 - (robo.height() - robo.originY()), SceneDraw.plain().withFlipX(true));
@@ -131,10 +131,12 @@ final class RobomartMenu implements Screen {
             }
             shell.art.icons.draw(canvas, game.item(offer.icon()), x + 10, ry, SceneDraw.plain());
             boolean can = game.rings >= offer.rings();
-            Text.shadow(canvas, Text.fit(canvas, offer.name(), w - 150), x + 32, ry + 4,
+            Text.shadow(canvas, Text.fit(canvas, Text.lettered(offer.name(), shell.langTag()),
+                    w - 100 - canvas.textWidth(Integer.toString(offer.rings()))), x + 32, ry + 4,
                     can ? (i == cursor ? Text.YELLOW : Text.WHITE) : Text.GREY);
             Text.right(canvas, Integer.toString(offer.rings()), x + w - 60, ry + 4, can ? Text.WHITE : Text.RED);
         }
-        Text.note(canvas, offers.get(Math.min(cursor, offers.size() - 1)).text(), x + 10, y + h - 18, w - 50, Text.GREY);
+        Text.notes(canvas, offers.get(Math.min(cursor, offers.size() - 1)).text(), x + 10, y + h - 20, w - 50, Text.GREY,
+                shell.langTag());
     }
 }

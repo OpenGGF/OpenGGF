@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Лаборатория мутаторов",
-  "mod.description": "Оригинальный каталог Лаборатории мутаторов для Sonic 1, Sonic 2 и Sonic 3 & Knuckles с настройками жизненного цикла опций, нативными графикой/звуком ROM, паузой, перезапуском и перемоткой.",
+  "mod.description": "Оригинальный каталог Лаборатории мутаторов для Sonic 1, Sonic 2 и Sonic 3 & Knuckles с настройками жизненного цикла опций, оригинальными графикой/звуком ROM, паузой, перезапуском и перемоткой.",
   "lab.patch.display_name": "Лаборатория мутаторов / {game}",
   "lab.screen.title": "ЛАБОРАТОРИЯ МУТАТОРОВ",
   "lab.start_zone": "Начать {zone}",
@@ -14,24 +14,24 @@
   "lab.location.zone": "{game} / Зона {zone} {act}",
   "lab.unavailable.no_bonus_stages": "В {game} нет бонусных этапов. Этот параметр относится к Sonic 3 & Knuckles.",
   "lab.unavailable.beta_flight": "Бета-полёт предназначен для Наклза в Sonic 3 & Knuckles.",
-  "lab.unavailable.unknown_monitor": "Неизвестный нативный тип монитора.",
+  "lab.unavailable.unknown_monitor": "Неизвестный тип оригинального монитора.",
   "lab.unavailable.monitor_not_present": "Такого типа монитора нет в {game}.",
   "mutator.gravity.title": "Гравитация",
-  "mutator.gravity.description": "Масштабирует ускорение падения Соника на суше. Прыжки, вода, урон и скрипты остаются нативными.",
+  "mutator.gravity.description": "Масштабирует ускорение падения Соника на суше. Прыжки, вода, урон и скрипты остаются оригинальными.",
   "mutator.gravity.percent.label": "Ускорение падения",
-  "mutator.gravity.percent.help": "От 25 до 200% от нативного падения (золотая метка: 100). Импульс прыжка остаётся нативным.",
+  "mutator.gravity.percent.help": "От 25 до 200% от оригинального ускорения падения (золотая метка: 100). Импульс прыжка остаётся оригинальным.",
   "mutator.ringfall.title": "Разброс колец",
   "mutator.ringfall.description": "Выберите, сколько подбираемых колец выпадает при уроне. Весь запас колец по-прежнему теряется.",
   "mutator.ringfall.percent.label": "Выпадающие кольца",
-  "mutator.ringfall.percent.help": "Процент от нативного разброса (макс. 32) или от всех колец с опцией Высыпать весь запас.",
+  "mutator.ringfall.percent.help": "Процент от оригинального разброса (макс. 32) или от всех колец с опцией Высыпать весь запас.",
   "mutator.ringfall.full.label": "Высыпать весь запас",
-  "mutator.ringfall.full.help": "Снимает нативный лимит в 32 кольца: каждое кольцо может разлететься и быть подобрано снова.",
+  "mutator.ringfall.full.help": "Снимает оригинальный лимит в 32 кольца: каждое кольцо может разлететься и быть подобрано снова.",
   "mutator.ringfall.capped.label": "Жёсткий предел",
   "mutator.ringfall.capped.help": "Ограничивает число подбираемых колец, даже если процент дал бы больше.",
   "mutator.ringfall.cap.label": "Максимум выпадения",
   "mutator.ringfall.cap.help": "Действует только при включённом жёстком пределе для каждой новой потери колец.",
   "mutator.big-head.title": "Большая голова",
-  "mutator.big-head.description": "Увеличивает выбранные головы; тело и хитбокс остаются нативными. Комбинируйте цели свободно.",
+  "mutator.big-head.description": "Увеличивает выбранные головы; тело и хитбокс остаются оригинальными. Комбинируйте цели свободно.",
   "mutator.big-head.percent.label": "Размер головы",
   "mutator.big-head.percent.help": "От 100 до 200% от шеи. При Масштабе от колец это размер при 100 кольцах.",
   "mutator.big-head.rings.label": "Масштаб от колец",
@@ -41,13 +41,13 @@
   "mutator.big-head.sidekicks.label": "Напарники",
   "mutator.big-head.sidekicks.help": "Действует на спутников команды независимо от игрока.",
   "mutator.big-head.badniks.label": "Бадники",
-  "mutator.big-head.badniks.help": "Действует на головы роботов; снаряды и коллизия остаются нативными.",
+  "mutator.big-head.badniks.help": "Действует на головы роботов; снаряды и коллизия не меняются.",
   "mutator.big-head.bosses.label": "Боссы",
-  "mutator.big-head.bosses.help": "Действует на головы боссов; техника, оружие и коллизия остаются нативными.",
+  "mutator.big-head.bosses.help": "Действует на головы боссов; техника, оружие и коллизия не меняются.",
   "mutator.stealth.title": "Невидимость",
   "mutator.stealth.description": "Скрывает спрайт игрока; сопутствующие эффекты настраиваются отдельно. Удары, HUD и звук остаются.",
   "mutator.stealth.target.label": "Цель",
-  "mutator.stealth.target.help": "Скрывает лидера или всех поддерживаемых нативных участников команды.",
+  "mutator.stealth.target.help": "Скрывает лидера или всех поддерживаемых оригинальных участников команды.",
   "mutator.stealth.target.choice.leader": "Лидер",
   "mutator.stealth.target.choice.all_team": "Вся команда",
   "mutator.stealth.effects.label": "Скрыть сопутствующие эффекты",
@@ -91,9 +91,9 @@
   "mutator.no-rings.title": "Без колец",
   "mutator.no-rings.description": "Убирает кольца уровня и награды при полной загрузке. Головоломки сохраняют свои кольца.",
   "mutator.game-speed.title": "Скорость игры",
-  "mutator.game-speed.description": "От четверти до четырёхкратной скорости. Физика работает целыми нативными шагами.",
+  "mutator.game-speed.description": "От четверти до четырёхкратной скорости. Физика работает целыми оригинальными шагами.",
   "mutator.game-speed.percent.label": "Скорость игры",
-  "mutator.game-speed.percent.help": "От 25 до 400%. При замедлении прыжок ждёт ближайшего нативного шага.",
+  "mutator.game-speed.percent.help": "От 25 до 400%. При замедлении прыжок ждёт ближайшего оригинального шага.",
   "mutator.game-speed.audio.label": "Звук со скоростью",
   "mutator.game-speed.audio.help": "Меняет скорость и тон музыки и звуков. Выключено сохраняет обычный темп звука.",
   "mutator.no-special-stages.title": "Без спецэтапов",
@@ -101,11 +101,11 @@
   "mutator.no-bonus-stages.title": "Без бонусных этапов",
   "mutator.no-bonus-stages.description": "Запрещает новые бонусные этапы в Sonic 3 & Knuckles. Чекпоинты и спецэтапы не затрагиваются.",
   "mutator.violent-explosions.title": "Мощные взрывы",
-  "mutator.violent-explosions.description": "Победа над бадниками подбрасывает выше. Взрывы, боссы и прочие опасности остаются нативными.",
+  "mutator.violent-explosions.description": "Победа над бадниками подбрасывает выше. Взрывы, боссы и прочие опасности остаются оригинальными.",
   "mutator.violent-explosions.percent.label": "Отскок от врагов",
-  "mutator.violent-explosions.percent.help": "От 150 до 300% от нативного вертикального отскока. Горизонтальная скорость остаётся нативной.",
+  "mutator.violent-explosions.percent.help": "От 150 до 300% от оригинального вертикального отскока. Горизонтальная скорость остаётся оригинальной.",
   "mutator.violent-explosions.cap.label": "Предел вертикальной скорости",
-  "mutator.violent-explosions.cap.help": "Ограничивает усиленный вертикальный отскок в пикселях за нативный тик.",
+  "mutator.violent-explosions.cap.help": "Ограничивает усиленный вертикальный отскок в пикселях за оригинальный тик.",
   "mutator.homing-attack.title": "Самонаводящаяся атака",
   "mutator.homing-attack.description": "Нажмите прыжок в воздухе для атаки на ближайшего босса, бадника или блок. Без цели: рывок вперёд.",
   "mutator.homing-attack.mode.label": "Режим",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -219,8 +219,8 @@
   },
   "@lab.unavailable.unknown_monitor": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -240,8 +240,8 @@
   },
   "@mutator.gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "270910d17ccb6cd05e77a968e0d3ed2d663f76f17410758c8b2a5cd9eaf7aee7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -254,8 +254,8 @@
   },
   "@mutator.gravity.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b10cd58cc56a330829c9fc12f6ac5e72c71b477ff5056043c39bf37e379b74b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -282,8 +282,8 @@
   },
   "@mutator.ringfall.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d3e1455b8724c4405b8939eddf9249e8b99cf5d811f51e716278023cfa4e8cfb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -296,8 +296,8 @@
   },
   "@mutator.ringfall.full.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fddffe8c4eea401b3d7b37dc60a626710d80dec687aa4171c0c120403c07d4b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -338,8 +338,8 @@
   },
   "@mutator.big-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7da03f7ccf84f007784c66316b8c5d4149cf088388e69a4b27365fcba0f9dfa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -408,8 +408,8 @@
   },
   "@mutator.big-head.badniks.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "958a522b48548b251978e92de8a7c83fd075c8b23f7e63f6d0c4a8e969c24fc8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -422,8 +422,8 @@
   },
   "@mutator.big-head.bosses.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "68d44c0649520998c3b8b7ebbce0938799d4df0353d137b9943be5452c0e50cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -450,8 +450,8 @@
   },
   "@mutator.stealth.target.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efa45b6f6acec08c6d397820f77c38af6eee583255a0f4aa72a3cbea63ccc869",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -758,8 +758,8 @@
   },
   "@mutator.game-speed.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ea8f44c743f7f8494654603017fd4435f1b09e12c2ddc112d01e1b85d313b3d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -772,8 +772,8 @@
   },
   "@mutator.game-speed.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "192a19c8c74b64841c6843045bfdb01ff89745fb64d0a7f6326356617ff3b049",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -828,8 +828,8 @@
   },
   "@mutator.violent-explosions.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "60a6519ab3d8186d985c922cddde4f31199f87b077f181616f6162dcf1954421",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -842,8 +842,8 @@
   },
   "@mutator.violent-explosions.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "847dc0bbaaafde596f82d97d69274ca841f756e9bdad22bcb50bf0fdc50be0a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -856,8 +856,8 @@
   },
   "@mutator.violent-explosions.cap.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e4ef00bb44d526a0d046237a877d65454471d54b8fa916cb2dd43a4cabb0f4f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

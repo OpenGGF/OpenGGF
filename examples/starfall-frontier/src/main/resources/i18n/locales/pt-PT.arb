@@ -43,7 +43,7 @@
   "craft.missing": "Faltam recursos ou estação",
   "craft.hint": "Setas / Roda: Receitas   + = Pronto a fabricar",
   "inventory.title": "Mochila de explorador",
-  "inventory.slot": "Espaço {slot}  Q / R / Pad C: Espaço",
+  "inventory.slot": "Espaço {slot}: Q/R/Pad C",
   "inventory.use_food": "H: Usar comida ou pedra-coração",
   "inventory.assign": "Enter / A: Atribuir à barra",
   "journal.title": "Diário de Starfall",
@@ -98,7 +98,7 @@
   "item.stone": "Pedra",
   "item.copper": "Minério de cobre",
   "item.iron": "Minério de ferro",
-  "item.crystal": "Fragmento Chaos",
+  "item.crystal": "Fragmento do Caos",
   "item.gel": "Anel de poder",
   "item.berry": "Baga silvestre",
   "item.torch": "Lanterna",
@@ -114,7 +114,7 @@
   "item.iron_sword": "Espada longa de ferro",
   "item.bow": "Arco de guarda",
   "item.arrow": "Flecha",
-  "item.staff": "Cajado Chaos",
+  "item.staff": "Cajado do Caos",
   "item.armor": "Couraça de ferro",
   "item.potion": "Poção curativa",
   "item.acorn": "Bolota",
@@ -131,13 +131,13 @@
   "recipe.iron_bar": "Funde três minérios de ferro",
   "recipe.copper_pick": "Minera ferro e parte pedra mais depressa",
   "recipe.anvil": "Forja equipamento e armaduras",
-  "recipe.iron_pick": "Extrai fragmentos Chaos brilhantes",
-  "recipe.iron_sword": "Golpe amplo com forte recuo",
+  "recipe.iron_pick": "Extrai Fragmentos do Caos brilhantes",
+  "recipe.iron_sword": "Golpe amplo com forte empurrão",
   "recipe.bow": "Ataques à distância consomem flechas",
   "recipe.arrow": "Munições para o arco de guarda",
   "recipe.armor": "Reduz o dano de cada golpe recebido",
   "recipe.potion": "Restaura 50 de vida; H para beber",
-  "recipe.staff": "Energia Chaos regenerativa",
+  "recipe.staff": "Energia do Caos regenerativa",
   "recipe.sigil": "Oferece num santuário subterrâneo",
   "recipe.beacon": "Leva ao farol no acampamento base",
   "quest.0.name": "Um ponto de partida",
@@ -166,7 +166,7 @@
   "notice.need_pick": "Usa uma picareta para minerar o terreno.",
   "notice.need_axe": "Usa o machado para derrubar árvores.",
   "notice.need_copper_pick": "O ferro exige uma picareta de cobre.",
-  "notice.need_iron_pick": "Os fragmentos Chaos exigem uma picareta de ferro.",
+  "notice.need_iron_pick": "Os Fragmentos do Caos exigem uma picareta de ferro.",
   "notice.tree_planted": "Uma nova árvore ganha raízes.",
   "notice.berries": "Bagas silvestres recolhidas. H cura.",
   "notice.cache": "Arca de explorador: minério, cristais, poções e pedra-coração!",
@@ -180,7 +180,7 @@
   "notice.beacon_needed": "O farol precisa de um núcleo estelar. Procura três sentinelas.",
   "notice.heartstone": "Pedra-coração: vida máxima +20.",
   "notice.need_arrows": "Fabrica flechas na bancada.",
-  "notice.recharging": "A energia Chaos está a recarregar.",
+  "notice.recharging": "A energia do Caos está a recarregar.",
   "notice.sentinel_defeated": "Sentinela derrotado! Fragmento de Esmeralda e pedra-coração obtidos.",
   "notice.rescued": "Resgatado no acampamento. A tua mochila e mundo estão seguros.",
   "notice.recall_blocked": "Derrota o sentinela ou foge primeiro.",
@@ -455,8 +455,8 @@
   },
   "@inventory.slot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6ccde88ed29cb658ff4a7fba71f68fb360d2a45996c6920b692fed092bec27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -840,8 +840,8 @@
   },
   "@item.crystal": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b2eb85373621a70bbbaaeec9b8ac511e1135b613c8374ff0fc0a3077bc32c4d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -952,8 +952,8 @@
   },
   "@item.staff": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62e9e3f33af9875af755be66276b61ba8a5c5bd3291f4a8e79a951985103d5c6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1071,15 +1071,15 @@
   },
   "@recipe.iron_pick": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4880adc1674a3221946dc6a06b455a2e34e9cb45c5efb6ab7ac9f16616f229d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@recipe.iron_sword": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e2df1bf48c5187412f7e941bfffb9caab2c2ef81d7a86441213a9a0dea55598b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1113,8 +1113,8 @@
   },
   "@recipe.staff": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e08cf61ae8f5c739558bf444cb13e0b1cab2f909f22a986f9d15dc60e77395b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1316,8 +1316,8 @@
   },
   "@notice.need_iron_pick": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "99fd243cb275ca0707f59be73ebc100f99f0d1c48d5b97ff2d4c070e31ff9499",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1414,8 +1414,8 @@
   },
   "@notice.recharging": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "96e774de969ed171b8f765bed58d71161add36c9eda03e5701565885024fda42",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -629,11 +629,11 @@
       "reviewed": false
     }
   },
-  "options.hint.stamina": "Só comida e sono restauram energia.",
+  "options.hint.stamina": "Só a comida e o sono restauram a energia.",
   "@options.hint.stamina": {
     "x-openggf": {
       "sourceHash": "70b4935835f09ba04e02e4b4c5e5e7d3d8fbe6b2cd82779a91203d57fb7b683f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots": "LUGARES DE MONITOR {count}",
+  "workshop.monitor_slots": "ESPAÇOS DE MONITOR {count}",
   "@workshop.monitor_slots": {
     "x-openggf": {
       "sourceHash": "cb0517ce42211c4ef34dac9c05d747b5eb69b4760be9ee1055ba9382f60731b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -877,11 +877,11 @@
       "reviewed": false
     }
   },
-  "workshop.crack.desc": "O Tails parte-a ao meio. O que estará lá dentro?",
+  "workshop.crack.desc": "O Tails parte-o ao meio. O que estará lá dentro?",
   "@workshop.crack.desc": {
     "x-openggf": {
       "sourceHash": "59f03e46a3515579849d808a292fce737612b92e04c79c5159f2e93f30785ca5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1069,11 +1069,11 @@
       "reviewed": false
     }
   },
-  "robomart.form.farm_open": "ROBO-DESMATAMENTO",
+  "robomart.form.farm_open": "ROBO-LIMPEZA DE TERRENO",
   "@robomart.form.farm_open": {
     "x-openggf": {
       "sourceHash": "358a9c8ee72f6fbad17cd090b9d9ebc6a4c94af2a9ec8f23a7c858f1457cbe20",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1453,11 +1453,11 @@
       "reviewed": false
     }
   },
-  "credits.line.2": "CADA AZULEJO, SPRITE E NOTA",
+  "credits.line.2": "CADA TILE, SPRITE E NOTA",
   "@credits.line.2": {
     "x-openggf": {
       "sourceHash": "f1525738b76d456a1f73b897e3606c27a0378528df04d0d13938fd409d4c23c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1549,11 +1549,11 @@
       "reviewed": false
     }
   },
-  "people.now_partner": "{name} É AGORA O TEU PARCEIRO!",
+  "people.now_partner": "TU E {name} SÃO AGORA PARCEIROS!",
   "@people.now_partner": {
     "x-openggf": {
       "sourceHash": "70be57e39eb572c6ba5abf09f29d9948d225543e6ef6f5dd06ec11942e2c004f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1709,11 +1709,11 @@
       "reviewed": false
     }
   },
-  "social.partner": "PARCEIRO",
+  "social.partner": "PARCERIA",
   "@social.partner": {
     "x-openggf": {
       "sourceHash": "707f4b9e2504da0423b3ec8bb3e3acda690931b82d85d05edc5896951611ac52",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1901,19 +1901,19 @@
       "reviewed": false
     }
   },
-  "farm.too_slow_water": "LENTO DEMAIS! CONTINUA A CORRER SOBRE A ÁGUA",
+  "farm.too_slow_water": "DEMASIADO LENTO! CONTINUA A CORRER SOBRE A ÁGUA",
   "@farm.too_slow_water": {
     "x-openggf": {
       "sourceHash": "1b5d0715c2bae472b21b3e5305c557b3aa12dd5637c567b20aab794b618dd557",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "farm.splash_bank": "CHAPA! DE VOLTA À MARGEM",
+  "farm.splash_bank": "SPLASH! DE VOLTA À MARGEM",
   "@farm.splash_bank": {
     "x-openggf": {
       "sourceHash": "937a0ab8a8cc374672f6f7b4a41d5d94edd4544b990b89ebeefd72087dbd4353",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2149,11 +2149,11 @@
       "reviewed": false
     }
   },
-  "barn.moved_in": "{name} ({species}) MUDOU-SE!",
+  "barn.moved_in": "{name} ({species}) MUDOU-SE PARA CÁ!",
   "@barn.moved_in": {
     "x-openggf": {
       "sourceHash": "87a582eb18fc54b00dbe7981c87b46768e337f3af495d0c7a79d6a5c71eb23c6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2181,11 +2181,11 @@
       "reviewed": false
     }
   },
-  "barn.desc.picky": "Escava trufas da erva em dias secos.",
+  "barn.desc.picky": "Desenterra trufas no pasto em dias secos.",
   "@barn.desc.picky": {
     "x-openggf": {
       "sourceHash": "e3fd702405148b6e91894f9bf4180081c2926b7b01710f8411f02ff4ce2eb4b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2453,11 +2453,11 @@
       "reviewed": false
     }
   },
-  "fish.land.junk": "Uma lata de Robo-Cola. Alguém deitou lixo fora.",
+  "fish.land.junk": "Uma lata de Robo-Cola. Alguém atirou lixo para a água.",
   "@fish.land.junk": {
     "x-openggf": {
       "sourceHash": "9b77a654c830176ebd00d93fe73d0c6b4939a48bd60a45609a1189eb4407ab9d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,11 +2637,11 @@
       "reviewed": false
     }
   },
-  "orchard.roots_deep": "As suas raízes estão fundas demais para a mover",
+  "orchard.roots_deep": "As raízes estão demasiado fundas para a mover",
   "@orchard.roots_deep": {
     "x-openggf": {
       "sourceHash": "a0502c6f974caabf0f687cd9627195ddf71eaad6a5a9e2f96304b372770b8a1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "museum.complete": "{exhibit} COMPLETA!",
+  "museum.complete": "{exhibit}: COMPLETO!",
   "@museum.complete": {
     "x-openggf": {
       "sourceHash": "2965298de7cfd56537150d7ae8459124b794a2fdb9e5a7ba0e2daf8ff9e4fd86",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2917,11 +2917,11 @@
       "reviewed": false
     }
   },
-  "museum.hint.the_ground": "o chão",
+  "museum.hint.the_ground": "terreno aberto",
   "@museum.hint.the_ground": {
     "x-openggf": {
       "sourceHash": "0cd76cee537f8c3dfc7d15b2552fcbe7f8d6b2cea252e7cd3bc8f48e51198026",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3005,11 +3005,11 @@
       "reviewed": false
     }
   },
-  "museum.hint.geode": "Nas rochas das ruínas. Não deixes o Tails parti-la.",
+  "museum.hint.geode": "Nas rochas das ruínas. Não deixes o Tails parti-lo.",
   "@museum.hint.geode": {
     "x-openggf": {
       "sourceHash": "1f254b9fe69bbf184c16656ef15c2ae9f57fabdeb40ffee6c045e6090a0f746e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3141,11 +3141,11 @@
       "reviewed": false
     }
   },
-  "ruins.landmark.35": "A SALA DOS TAPETES",
+  "ruins.landmark.35": "OS TAPETES ROLANTES",
   "@ruins.landmark.35": {
     "x-openggf": {
       "sourceHash": "3472555e9824601354ab17bca07898ff172d65ac88934e07efe70520084c4af2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3549,11 +3549,11 @@
       "reviewed": false
     }
   },
-  "board.records.footer_special": "ANO {year}.  PEDIDOS FEITOS: {done}.  ORDENS DO ROBOTNIK: {special}",
+  "board.records.footer_special": "ANO {year}.  PEDIDOS FEITOS: {done}.  ENCOMENDAS DO ROBOTNIK: {special}",
   "@board.records.footer_special": {
     "x-openggf": {
       "sourceHash": "3b92a1ea41a08188b1a5b2b66a8763434fddaec67af25f1d384af5ff814a6ff0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3821,11 +3821,11 @@
       "reviewed": false
     }
   },
-  "fest.hunt.score_line": "TEUS {yours} – CAMPEÃO {champion}",
+  "fest.hunt.score_line": "TU {yours} – CAMPEÃO {champion}",
   "@fest.hunt.score_line": {
     "x-openggf": {
       "sourceHash": "6808fff96ef2e5af51519d1c0a71888296ef6ac19b700f82b96d9ca210f513ec",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4213,19 +4213,19 @@
       "reviewed": false
     }
   },
-  "fest.fair.res.score": "Teus {score} pontos, Robotnik {robotnik}",
+  "fest.fair.res.score": "Tu: {score} pontos, Robotnik: {robotnik}",
   "@fest.fair.res.score": {
     "x-openggf": {
       "sourceHash": "7d46c7b48a2357091a9540af86442d49c8e4e1bba5da35908a581090d58ddd29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.fair.trophy": "Um para-choques para a estante de troféus",
+  "fest.fair.trophy": "Um bumper para a estante de troféus",
   "@fest.fair.trophy": {
     "x-openggf": {
       "sourceHash": "bae1676b3e88397d9b139c6ead84a4c44646d0f2d555113e40a5eb3705fe0675",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4357,11 +4357,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.rule": "Variedade e valor vencem. O juiz tem queda pela RoboMart.",
+  "fest.grange.rule": "A variedade e o valor vencem. O juiz tem um fraquinho pela RoboMart.",
   "@fest.grange.rule": {
     "x-openggf": {
       "sourceHash": "f2c28ce307879ccb84690e9540e83994c54031b143f835aa1016773722e8a01e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4541,11 +4541,11 @@
       "reviewed": false
     }
   },
-  "fest.maze.time_up": "Tempo esgotado! As luzes estão a acender. A coisa lá no fundo terá de esperar por ti.",
+  "fest.maze.time_up": "Tempo esgotado! As luzes estão a acender-se. A coisa lá no fundo terá de esperar por ti.",
   "@fest.maze.time_up": {
     "x-openggf": {
       "sourceHash": "c5bc9844e33dba276537f09d6c5e8df21bb2bb6af40e93208ecfa8a2493f1082",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4637,11 +4637,11 @@
       "reviewed": false
     }
   },
-  "fest.icecap.score_line": "TEUS {yours} – FROST {frost}",
+  "fest.icecap.score_line": "TU {yours} – FROST {frost}",
   "@fest.icecap.score_line": {
     "x-openggf": {
       "sourceHash": "81739e852be3e20c590455a4e8a82b3941300313ed800f8e6cb0c993eceac21e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4853,11 +4853,11 @@
       "reviewed": false
     }
   },
-  "item.lightning_shield.name": "Escudo Relâmpago",
+  "item.lightning_shield.name": "Escudo Elétrico",
   "@item.lightning_shield.name": {
     "x-openggf": {
       "sourceHash": "c8ef6080b3c48a14f3855638d36e450dab3acd97813dd53337539f457e10c04a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5005,11 +5005,11 @@
       "reviewed": false
     }
   },
-  "item.checker_cauliflower.text": "Um quadrado 3×3 cheio pode crescer gigante.",
+  "item.checker_cauliflower.text": "Um quadrado 3×3 cheio pode tornar-se gigante.",
   "@item.checker_cauliflower.text": {
     "x-openggf": {
       "sourceHash": "998b614af0929946f55a21ce47a43744f81b8ed8eed6f6e63b930e6d4dc2f281",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5101,11 +5101,11 @@
       "reviewed": false
     }
   },
-  "item.emerald_melon.text": "Um quadrado 3×3 cheio pode crescer gigante.",
+  "item.emerald_melon.text": "Um quadrado 3×3 cheio pode tornar-se gigante.",
   "@item.emerald_melon.text": {
     "x-openggf": {
       "sourceHash": "19148b8692add153d419588ff72f66498249896b44bbc8d69c6502565c814ebc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5485,11 +5485,11 @@
       "reviewed": false
     }
   },
-  "item.super_sunflower.text": "Dourado como um superanel. Volta a dar todas as semanas.",
+  "item.super_sunflower.text": "Dourado como um Super Anel. Volta a dar todas as semanas.",
   "@item.super_sunflower.text": {
     "x-openggf": {
       "sourceHash": "734eb374079754c4ef1775b9136df76150f4c60e1a09780abefe964c948cb8e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5789,11 +5789,11 @@
       "reviewed": false
     }
   },
-  "item.item_monitor.text": "Parte para abrir. Guarda 24 pilhas.",
+  "item.item_monitor.text": "Abre-o com um murro. Guarda 24 pilhas.",
   "@item.item_monitor.text": {
     "x-openggf": {
       "sourceHash": "a462e7865e2ecf42be53a646d3ff91406e73ecdf1140b1f8983b75fc0c9ac295",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5853,11 +5853,11 @@
       "reviewed": false
     }
   },
-  "item.tide_sapphire.text": "Guarda um fôlego: salva-te de afogares.",
+  "item.tide_sapphire.text": "Guarda um fôlego: salva-te do afogamento.",
   "@item.tide_sapphire.text": {
     "x-openggf": {
       "sourceHash": "2da220e389c9904d559e4387f904d15c4eb12ef9b4e67d0b895034dbb1e13817",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5869,11 +5869,11 @@
       "reviewed": false
     }
   },
-  "item.spark_topaz.text": "Leva um contigo: badniks largam sempre sucata.",
+  "item.spark_topaz.text": "Leva um contigo: os badniks destruídos largam sempre sucata.",
   "@item.spark_topaz.text": {
     "x-openggf": {
       "sourceHash": "bbba0ff3e5cbe8593e9bcf90ef56ddfda9fd01070f00309c62f223986fba8798",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6157,11 +6157,11 @@
       "reviewed": false
     }
   },
-  "item.snow_smelt.text": "Peixe de inverno do charco. Frio ao toque.",
+  "item.snow_smelt.text": "O peixe de inverno do charco. Frio ao toque.",
   "@item.snow_smelt.text": {
     "x-openggf": {
       "sourceHash": "8e26a42d18a18285240f4ce207dfc042bc562da2d2e66ec587f331e98e05cd56",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Cresce em 28 dias, depois 10 anéis por dia da primavera ao outono. Abana e apanha.",
+  "item.ring_fruit_sapling.text": "Cresce em 28 dias. 10 anéis por dia da primavera ao outono. Abana e apanha.",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Cresce em 21 dias. Frutifica até no inverno, mais quantos mais animais livres.",
+  "item.chaos_cherry_sapling.text": "Cresce em 21 dias. Dá fruto até no inverno; mais animais livres, mais fruto.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6589,11 +6589,11 @@
       "reviewed": false
     }
   },
-  "item.hill_truffle.text": "Um Picky escava-as da erva aberta em dias secos.",
+  "item.hill_truffle.text": "Um Picky desenterra-as no pasto em dias secos.",
   "@item.hill_truffle.text": {
     "x-openggf": {
       "sourceHash": "a4ddfa6d4f2574d9ef73cdb77f72090a24574a35b82eb1e5e05e90235e22ca78",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7261,11 +7261,11 @@
       "reviewed": false
     }
   },
-  "item.flicky_roost.text": "Os flickies colhem plantas maduras até 6 talhões para cada lado.",
+  "item.flicky_roost.text": "Os flickies colhem plantas maduras na sua fila, até 6 talhões para cada lado.",
   "@item.flicky_roost.text": {
     "x-openggf": {
       "sourceHash": "8fbf603f8105e64978347cf503201c3541709d778e95a80a7a0c75056a2d8049",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7605,19 +7605,19 @@
       "reviewed": false
     }
   },
-  "item.signpost_plate.name": "Placa de poste",
+  "item.signpost_plate.name": "Painel de placa",
   "@item.signpost_plate.name": {
     "x-openggf": {
       "sourceHash": "72d9026fbd7a03fa025b6af2bcbb73af5c6a7da82f525da45e23704c9b3f4197",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.signpost_plate.text": "A placa giratória de um poste de fim de ato.",
+  "item.signpost_plate.text": "O painel giratório de uma placa de fim de ato.",
   "@item.signpost_plate.text": {
     "x-openggf": {
       "sourceHash": "7df9852718707ff370dd149e4b24f6e7e2eedf2e83735df68666d8b1c439a439",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7877,11 +7877,11 @@
       "reviewed": false
     }
   },
-  "prof.ringgrower.desc": "As colheitas vendem por mais 10%.",
+  "prof.ringgrower.desc": "As colheitas vendem-se por mais 10%.",
   "@prof.ringgrower.desc": {
     "x-openggf": {
       "sourceHash": "cd588c6b453e8ba929645732ec83cfe1d4d9db37aaa152a49de69f5d5f1cc59e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7893,11 +7893,11 @@
       "reviewed": false
     }
   },
-  "prof.rancher.desc": "Produtos animais vendem por mais 20%.",
+  "prof.rancher.desc": "Os produtos animais vendem-se por mais 20%.",
   "@prof.rancher.desc": {
     "x-openggf": {
       "sourceHash": "77ef919b5cec20d476bd7000e21fcda573573ff29f986eb453276eb281f22977",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7933,11 +7933,11 @@
       "reviewed": false
     }
   },
-  "skill.1": "RECOLETA",
+  "skill.1": "RECOLEÇÃO",
   "@skill.1": {
     "x-openggf": {
       "sourceHash": "1aa9f1cbd080ad11727a30cf6eaa49b321784e462b669c0b49f5cece98c9c1bf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7989,11 +7989,11 @@
       "reviewed": false
     }
   },
-  "prof.botanist.desc": "Colheita silvestre vende por mais 50%.",
+  "prof.botanist.desc": "A colheita silvestre vende-se por mais 50%.",
   "@prof.botanist.desc": {
     "x-openggf": {
       "sourceHash": "f0c3ec2ac2b80895d76834d0239f43e240d64ced035ddd3af7139bb4dc11456a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8037,11 +8037,11 @@
       "reviewed": false
     }
   },
-  "prof.angler.desc": "Os peixes vendem por mais 25%.",
+  "prof.angler.desc": "Os peixes vendem-se por mais 25%.",
   "@prof.angler.desc": {
     "x-openggf": {
       "sourceHash": "cc52b8ffc9cfad2a5646bd13fcf3be9e3486b9b3128ec7c34ae3ef02eb3d096a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8141,11 +8141,11 @@
       "reviewed": false
     }
   },
-  "prof.shard_hunter.name": "CAÇA-LASCAS",
+  "prof.shard_hunter.name": "CAÇA-FRAGMENTOS",
   "@prof.shard_hunter.name": {
     "x-openggf": {
       "sourceHash": "bd0a33b6faa2112a328da21bac4f5aa15dd2fa6d78065b875111828251f86ed3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8165,11 +8165,11 @@
       "reviewed": false
     }
   },
-  "prof.jeweller.desc": "As gemas vendem por mais 30%.",
+  "prof.jeweller.desc": "As gemas vendem-se por mais 30%.",
   "@prof.jeweller.desc": {
     "x-openggf": {
       "sourceHash": "49105dcd362f06ace76de252b7c6ca78f41d01e4a00ca8f8acd126e87c8fc64b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8229,11 +8229,11 @@
       "reviewed": false
     }
   },
-  "prof.ring_keeper.desc": "Perdes metade dos anéis ao ser atingido.",
+  "prof.ring_keeper.desc": "Quando te atingem, perdes só metade dos anéis habituais.",
   "@prof.ring_keeper.desc": {
     "x-openggf": {
       "sourceHash": "cc6457f669a23175bf68e63a400d2bbf943d202d9740c7eb78c6fcb60a3ba912",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "FERRO-VELHO",
+  "capsule.chamber.scrapyard.name": "SUCATA",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8589,11 +8589,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.line.6": "A Clementine diz que como depressa demais. Eu digo que cozinha devagar. Ficamos ambos contentes.",
+  "people.sonic.line.6": "A Clementine diz que como demasiado depressa. Eu digo que ela cozinha demasiado devagar. Ficamos ambos contentes.",
   "@people.sonic.line.6": {
     "x-openggf": {
       "sourceHash": "41e80cc4124be32b7611376c6f1e9b7a9e0cd27cf5e322e0d418369985aff7e6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8677,19 +8677,19 @@
       "reviewed": false
     }
   },
-  "people.sonic.line.17": "Tails, montaste uma quinta inteira. Eu aborrecia-me na primeira semente. És espetacular, pá.",
+  "people.sonic.line.17": "Tails, construíste uma quinta inteira. Eu fartava-me logo à primeira semente. És incrível, amigo.",
   "@people.sonic.line.17": {
     "x-openggf": {
       "sourceHash": "f5e47d86ceb47a1cbff5fd8dcf4486c46f813b9d0a9384a717397135c54cf82a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.sonic.line.18": "Lembras-te quando não me acompanhavas? Agora eu é que não acompanho a tua lista.",
+  "people.sonic.line.18": "Lembras-te de quando não me acompanhavas? Agora eu é que não acompanho a tua lista.",
   "@people.sonic.line.18": {
     "x-openggf": {
       "sourceHash": "40030d38ecef1344f16e40da145e5145b592e000d63959341fa9785e863739cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8941,11 +8941,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.9": "Quente demais para soldar. Faço matemática em vez disso; a matemática não aquece.",
+  "people.tails.line.9": "Está demasiado quente para soldar. Faço matemática em vez disso; a matemática não aquece.",
   "@people.tails.line.9": {
     "x-openggf": {
       "sourceHash": "5f49a60aac1a9f351c4f7b126963210bfb1621cb397e0cc4824da873c81afc3a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8965,11 +8965,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.12": "O Robotnik pediu uma chave inglesa emprestada. Disse não. Agora falta-me outra chave.",
+  "people.tails.line.12": "O Robotnik pediu uma chave inglesa emprestada. Disse que não. Agora falta-me outra chave.",
   "@people.tails.line.12": {
     "x-openggf": {
       "sourceHash": "31f51e59cdb9ecafaf45c4abbbb986379e1c3288c3af2ba7e63a6fa624cdf81d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9005,11 +9005,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.17": "Sonic, se precisares de uma mão na quinta tenho duas. Mais duas caudas: quatro coisas.",
+  "people.tails.line.17": "Sonic, se precisares de uma mão na quinta, tenho duas. Mais duas caudas. São quatro coisas.",
   "@people.tails.line.17": {
     "x-openggf": {
       "sourceHash": "dbfbfdd74914730cb23476b05a0c5c11c7c3f9d748d0e0a8623baa86700d5e5e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9085,19 +9085,19 @@
       "reviewed": false
     }
   },
-  "people.tails.line.27": "O tradutor aguenta-se! A Dandel diz que parece ansiosa demais. É muito fiel.",
+  "people.tails.line.27": "O tradutor aguenta-se! A Dandel diz que a faz parecer demasiado ansiosa. É muito fiel.",
   "@people.tails.line.27": {
     "x-openggf": {
       "sourceHash": "8a8a86b40ba744ff92f5adbe204213dbc7a1349ff8e10efe097b78b5434cc167",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.tails.line.28": "Curiosidade: o Moto anda a dizer bom dia este tempo todo. Em binário. Muito alto.",
+  "people.tails.line.28": "Curiosidade: o Moto andou a dizer bom dia este tempo todo. Em binário. Muito alto.",
   "@people.tails.line.28": {
     "x-openggf": {
       "sourceHash": "fa2dda3c1270487c4f6f4fd123f44fbed813fe939704b13698d9bcac68a8c942",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9117,11 +9117,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.31": "Amanhã é a Caça aos Anéis! Fiz um detetor de anéis. Mais de metais: achou uma colher.",
+  "people.tails.line.31": "Amanhã é a Caça aos Anéis! Fiz um detetor de anéis. É mais um detetor de metais: achou uma colher.",
   "@people.tails.line.31": {
     "x-openggf": {
       "sourceHash": "d64cc9642a00ca7e470adab22aaf6e9a792a1e0a515b95a74cfcb45610463ee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9285,11 +9285,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.1": "Sonic. Tinha de ser tu. Se queres o fragmento de esmeralda, passas por cima de mim.",
+  "people.knuckles.line.1": "Sonic. Tinha de ser tu. Se queres o fragmento de esmeralda, terás de passar por cima de mim.",
   "@people.knuckles.line.1": {
     "x-openggf": {
       "sourceHash": "d8ee753bd091c3c7ea15d03e758b8ee5b601d792f2254460fa9c30015ead54dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9461,11 +9461,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.23": "Os animais acham que meto medo. Ótimo. Agora podem dizê-lo na cara.",
+  "people.knuckles.line.23": "Os animais acham que meto medo. Ótimo. Agora podem dizer-mo na cara.",
   "@people.knuckles.line.23": {
     "x-openggf": {
       "sourceHash": "8abdca559566222753e3e62c1763d6aebd3171ba96893b13b30bd9a71f0ff664",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9517,19 +9517,19 @@
       "reviewed": false
     }
   },
-  "people.knuckles.gift.dislike.0": "Achas que como isso? Tenho padrões.",
+  "people.knuckles.gift.dislike.0": "Achas que como isso? Tenho os meus critérios.",
   "@people.knuckles.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "d9cfd5c3a9e6b3c08b7bca682b01b23a884d0b22e23e9056c2ff29e54d142463",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.knuckles.gift.hate.0": "Tem a cara do Robotnik nisto. Porque me dás a cara do Robotnik?",
+  "people.knuckles.gift.hate.0": "Isto tem a cara do Robotnik. Porque me dás a cara do Robotnik?",
   "@people.knuckles.gift.hate.0": {
     "x-openggf": {
       "sourceHash": "9de7f338bca929181c69900858970b234a67215731fd77ce7ed698d23d0c1c64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9597,11 +9597,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.2": "RoboMart. Robo vem de Robotnik. Mart de... maestria marcial. Eu também.",
+  "people.robotnik.line.2": "RoboMart. Robo vem de Robotnik. Mart de... maestria marcial. Que também sou eu.",
   "@people.robotnik.line.2": {
     "x-openggf": {
       "sourceHash": "79118d37b9d632811f442d822e588b06a86e88230df6e5f04d6b67143f454b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9613,11 +9613,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.4": "Os meus badniks nunca reclamavam, dormiam nem pediam folga. Até um pedir. O Rusty.",
+  "people.robotnik.line.4": "Os meus badniks nunca reclamavam, nunca dormiam e nunca pediam folga. Até um pedir. O Rusty.",
   "@people.robotnik.line.4": {
     "x-openggf": {
       "sourceHash": "5088ef2d474d3c7ab0c8d68997fcd56eedaaee3ab19c8ad559467e9a3e358c45",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9869,11 +9869,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.thanks.0": "Ao lavrador. A tua prenda foi adequada. Pus na caravana junto aos lasers. – Dr. I. R.",
+  "people.robotnik.thanks.0": "Ao lavrador. A tua prenda foi adequada. Pu-la na caravana, junto aos lasers. – Dr. I. R.",
   "@people.robotnik.thanks.0": {
     "x-openggf": {
       "sourceHash": "ddc66e3c2c22bba06343f43f266d98c55d92535671995c6852185263082d4ea0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9949,11 +9949,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.7": "Primavera. Os sensores detetam pólen. Espirrei. Desconhecia que podia espirrar.",
+  "people.rusty.line.7": "Primavera. Os sensores detetam pólen. Espirrei. Não sabia que conseguia espirrar.",
   "@people.rusty.line.7": {
     "x-openggf": {
       "sourceHash": "9bb5c2f79f12f792367ce72e31d90a16e9dc12eaa247c905acc7613824afec62",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10013,11 +10013,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.15": "A estalagem cheira a sopa na chuva. Não tenho olfato. Dizem que é agradável.",
+  "people.rusty.line.15": "A estalagem cheira a sopa quando chove. Não tenho olfato. Dizem que é agradável.",
   "@people.rusty.line.15": {
     "x-openggf": {
       "sourceHash": "2b5f4d08bf988dd2cbf53a196f5d0997b56abb393e979afc24e56982548fdfd5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10037,11 +10037,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.18": "Tenho uma questão. O que deseja? Não hoje, em geral. Procuro entender como querer funciona.",
+  "people.rusty.line.18": "Tenho uma questão. O que deseja? Não hoje, em geral. Procuro entender como funciona o querer.",
   "@people.rusty.line.18": {
     "x-openggf": {
       "sourceHash": "9246fce3f7caf53131d1535cfb1f50aba374646e531661a599f58de0523bff5b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10069,11 +10069,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.22": "Vossa Excelência, Sonic, destruiu 2 847 dos meus irmãos. Concluí que foi certo. Passe o sal, faz favor.",
+  "people.rusty.line.22": "O Sonic destruiu 2 847 dos meus irmãos. Concluí que foi correto. Passe o sal, por favor.",
   "@people.rusty.line.22": {
     "x-openggf": {
       "sourceHash": "e39bdfa92ac88ef392cd7436f14d3423266a95f01f011b3bf4a2b97d14d166cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10101,11 +10101,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.gift.love.0": "Oh. Oh. Os sensores fazem algo. Acho que é assim que o deleite se sente.",
+  "people.rusty.gift.love.0": "Oh. Oh. Os sensores fazem algo. Acho que o deleite é isto.",
   "@people.rusty.gift.love.0": {
     "x-openggf": {
       "sourceHash": "6dd181f0f60c473703373e974c588ff07343445f41e78b79f047676150178650",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10165,11 +10165,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.thanks.0": "Caro amigo. Obrigado pela prenda. Olhei 600 vezes. Continua boa. – Rusty",
+  "people.rusty.thanks.0": "Caro amigo. Obrigado pela prenda. Olhei para ela 600 vezes. Continua boa. – Rusty",
   "@people.rusty.thanks.0": {
     "x-openggf": {
       "sourceHash": "72a8302ca87200b3674bb2e1a3c3b78d2ac40e0cf074d33fb952130b7aab73b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10237,11 +10237,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.6": "O Barnaby contou do chapéu outra vez. O chapéu cresce de cada vez.",
+  "people.pip.line.6": "O Barnaby contou-me outra vez a história do chapéu. O chapéu cresce de cada vez.",
   "@people.pip.line.6": {
     "x-openggf": {
       "sourceHash": "00ccc44ecfe4f8b39832856160f69b5d19d8c09a0aaf94ad429b00d87f9aa474",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10301,11 +10301,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.14": "Chuva! Penas molhadas! Estou abrigada sob a tua placa. Ótima placa.",
+  "people.pip.line.14": "Chuva! Penas molhadas! Estou abrigada sob a tua placa. É uma placa muito boa.",
   "@people.pip.line.14": {
     "x-openggf": {
       "sourceHash": "7f1ab3bc34d5c18ffaa89c75a8bbe3dccc84c3aa703761ce5fd55431bde26c5d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10317,11 +10317,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.16": "O Knuckles fuzilou-me com o olhar hoje. Encarei de volta. Ganhou ele. Ganha sempre.",
+  "people.pip.line.16": "O Knuckles fuzilou-me com o olhar hoje. Fiz-lhe o mesmo. Ganhou ele. Ganha sempre.",
   "@people.pip.line.16": {
     "x-openggf": {
       "sourceHash": "bbdac6edb23e6b42be1a440c6bb5a80ce3091792242c3ac9ecdfc13bc2537ba7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10365,19 +10365,19 @@
       "reviewed": false
     }
   },
-  "people.pip.line.22": "Faço anos hoje! Faço um! Ou dois. Os flickies não contam muito alto.",
+  "people.pip.line.22": "Faço anos hoje! Faço um! Ou dois. Os flickies não sabem contar até muito.",
   "@people.pip.line.22": {
     "x-openggf": {
       "sourceHash": "dccfadee244471aa910d96f5b14159956e2bce763f028c74bb2ed6784252b438",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.pip.line.23": "Relio a carta da mãe vezes sem conta. Obrigada por a achares. Não choro, é chuva.",
+  "people.pip.line.23": "Releio a carta da mãe vezes sem conta. Obrigada por a achares. Não choro, é chuva.",
   "@people.pip.line.23": {
     "x-openggf": {
       "sourceHash": "4eed4de18f228d394ddd7bc35350834459dcfe42190c299e2e27c2ba157e6c09",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10405,11 +10405,11 @@
       "reviewed": false
     }
   },
-  "people.pip.gift.dislike.0": "Pesado e bicudo demais. Não consigo levantar. Hei de visitá-lo.",
+  "people.pip.gift.dislike.0": "É muito pesado e muito bicudo. Não consigo levantá-lo. Hei de visitá-lo.",
   "@people.pip.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "64dd47f6d39f205b91d63e97baaed1dedc98c158a91b7941ec994e4a4d172f41",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10485,11 +10485,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.2": "Conto as sementes todas as manhãs. E noites. E às vezes ao almoço. Por via das dúvidas.",
+  "people.dandel.line.2": "Conto as sementes todas as manhãs. E todas as noites. E às vezes ao almoço. Por via das dúvidas.",
   "@people.dandel.line.2": {
     "x-openggf": {
       "sourceHash": "b63325cec2ad2b26817246fd42cac1c6409836cf49e0f425b2e51e4927520fa7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10525,11 +10525,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.7": "A primavera é a estação mais mexida. Mexida é bom. Mexida assusta. É bom.",
+  "people.dandel.line.7": "A primavera é a estação com mais movimento. Movimento é bom. Movimento assusta. Movimento é bom.",
   "@people.dandel.line.7": {
     "x-openggf": {
       "sourceHash": "2129d274ca6c30d957952bf83418eea90b41a8f9d5f83ee6cc824b499331534e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10581,19 +10581,19 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.14": "Quarta é a minha folga. Passo-a preocupada com a banca. Descansa bastante.",
+  "people.dandel.line.14": "Quarta é a minha folga. Passo-a preocupada com a banca. É repousante.",
   "@people.dandel.line.14": {
     "x-openggf": {
       "sourceHash": "942cbac6c0e4b197f2387d00895021c9dc4bc155977b45bf0fd392822340c2c8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.dandel.line.15": "Compras sementes todas as semanas. Melhor cliente. Único cliente. Obrigada.",
+  "people.dandel.line.15": "Compras sementes todas as semanas. És o meu melhor cliente. És o meu único cliente. Obrigada.",
   "@people.dandel.line.15": {
     "x-openggf": {
       "sourceHash": "3c2c31e557eb3bd336ab051534a3724b6cbb887967a8b980989df668f5b63dc7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10605,11 +10605,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.17": "A tabuleta da cooperativa fica tão bonita. Toda a manhã vejo se ainda lá está. Está.",
+  "people.dandel.line.17": "A tabuleta da cooperativa fica tão bonita. Todas as manhãs vejo se ainda lá está. Está.",
   "@people.dandel.line.17": {
     "x-openggf": {
       "sourceHash": "5e0156a999c0f7c8bead781b0e44d759d707860fb83bd2039d5cb9c73d6eccf2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10653,11 +10653,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.23": "Compraste sementes e foste antes do obrigada. Portanto: obrigada.",
+  "people.dandel.line.23": "Compraste sementes e foste-te embora antes de eu acabar de dizer obrigada. Portanto: obrigada.",
   "@people.dandel.line.23": {
     "x-openggf": {
       "sourceHash": "eda5f2f8fa43f4b27af87a0270a31a78486538a192767b60a6e3ac6c16a8bb7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10733,11 +10733,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.thanks.0": "Caro {farmer}. Obrigada pela linda prenda. Pus na banca, não à venda. – Dandel",
+  "people.dandel.thanks.0": "Caro {farmer}. Obrigada pela linda prenda. Está na minha banca. Não está à venda. – Dandel",
   "@people.dandel.thanks.0": {
     "x-openggf": {
       "sourceHash": "4845c15be11fad6efff57a6fd9737023954376652026cb3303a6616f090bf9f0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10765,11 +10765,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.0": "És o novo. Magro demais. Senta-te, come e depois falamos.",
+  "people.clementine.line.0": "És o novo. Estás demasiado magro. Senta-te, come e depois falamos.",
   "@people.clementine.line.0": {
     "x-openggf": {
       "sourceHash": "71d2c1464a77776a6b84672621cc46c31db126b8e95d952598b942ebf3c292ec",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10781,11 +10781,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.2": "Cozinha é apenas uma quinta cortada aos bocadinhos. Estamos no mesmo ofício.",
+  "people.clementine.line.2": "Uma cozinha é só uma quinta cortada aos bocadinhos. Estamos no mesmo ofício.",
   "@people.clementine.line.2": {
     "x-openggf": {
       "sourceHash": "b5069e58762cc5d40710747902b6ee19254bdabf001a7c47a750ab8d35d6f7ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10829,19 +10829,19 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.8": "As primeiras batatas da primavera são o meu mimo. O segundo são as segundas batatas.",
+  "people.clementine.line.8": "As primeiras batatas da primavera são a coisa de que mais gosto no mundo. A seguir vêm as segundas batatas.",
   "@people.clementine.line.8": {
     "x-openggf": {
       "sourceHash": "9844c937ba66ea09c828f046d763060cfc6afc63f2db74d9e44d20684e453578",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.clementine.line.9": "Calor demais cá dentro. Cozinho no alpendre e o Rusty abana-me com um tabuleiro.",
+  "people.clementine.line.9": "Demasiado calor cá dentro. Cozinho no alpendre e o Rusty abana-me com um tabuleiro.",
   "@people.clementine.line.9": {
     "x-openggf": {
       "sourceHash": "70b1e11e322b245129c2e661312d2ca68d360049592802b7f07006dbb378e443",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10853,19 +10853,19 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.11": "Outono é época de sopa. Todas são; o outono é sopa extra.",
+  "people.clementine.line.11": "O outono é época de sopa. Todas as estações são época de sopa. O outono é época de sopa extra.",
   "@people.clementine.line.11": {
     "x-openggf": {
       "sourceHash": "20aa20fc615e8c3b966cb161f053598c6d07e2eebb5dc9e09710e14c45d2a20c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.clementine.line.12": "Faço a comida da Feira. O Robotnik é juiz. No dele ponho malagueta extra.",
+  "people.clementine.line.12": "Faço a comida da Feira. O Robotnik é o juiz. No prato dele ponho malagueta extra.",
   "@people.clementine.line.12": {
     "x-openggf": {
       "sourceHash": "b300adb91bf0295196e6b84638d3c4e3f791425afaf7a2ea96b0210776f28ab8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10877,11 +10877,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.14": "Agasalha-te bem. E come algo. Os dois. Juntos se puderes.",
+  "people.clementine.line.14": "Agasalha-te bem. E come algo. As duas coisas. Ao mesmo tempo, se puderes.",
   "@people.clementine.line.14": {
     "x-openggf": {
       "sourceHash": "86582795f0b9f923551f28d41b074671c0e4a006fc029c5d186952be46b2921a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10917,11 +10917,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.19": "Já és da família. A família repete. E triplica. E leva saquinho para casa.",
+  "people.clementine.line.19": "Já és da família. A família repete. E volta a repetir. E leva um saquinho para casa.",
   "@people.clementine.line.19": {
     "x-openggf": {
       "sourceHash": "a0ab8a27be75ce9913777d779ded4954a4dcc26b181c9c220eab7b7c0c6dccbe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10941,11 +10941,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.22": "Amanhã é a feira. A cozer desde terça. Já não sinto as asas.",
+  "people.clementine.line.22": "Amanhã é a feira. Ando a fazer bolos desde terça. Já não sinto as asas.",
   "@people.clementine.line.22": {
     "x-openggf": {
       "sourceHash": "4dfbe7336db98a12724c6dd3c2b78f7996f84713916da39eeba19f8a42c0f6e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10973,11 +10973,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.gift.like.0": "Ótimo. Vai para a panela amanhã.",
+  "people.clementine.gift.like.0": "Que maravilha. Vai para a panela de amanhã.",
   "@people.clementine.gift.like.0": {
     "x-openggf": {
       "sourceHash": "f94a15dd3b6c9f471408bfdeeac8951c112ba9f52ac18d7330e5841e4ec13381",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11101,11 +11101,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.6": "O Knuckles entra nas ruínas todos os dias dizendo não ter medo. Mente. Ninguém é tão valente.",
+  "people.pud.line.6": "O Knuckles entra nas ruínas todos os dias. Diz que não tem medo. Mente. Ninguém é tão valente.",
   "@people.pud.line.6": {
     "x-openggf": {
       "sourceHash": "20f0ab49056753840c5a0d56c1f61e3014b3a139939eec9056aca5604b213b43",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11149,19 +11149,19 @@
       "reviewed": false
     }
   },
-  "people.pud.line.12": "Quando chove as ruínas pingam. Plic ploc. Parece passos. Não é; fui ver.",
+  "people.pud.line.12": "Quando chove as ruínas pingam. Plic ploc. Parecem passos. Não são. Fui ver.",
   "@people.pud.line.12": {
     "x-openggf": {
       "sourceHash": "9530a615646cae887823eea9e5ff4ada03d16a1225d253f6d4be7c24827ee378",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.pud.line.13": "És corajoso. Entras logo. Quero ser corajoso assim. Talvez mais devagar.",
+  "people.pud.line.13": "És corajoso. Vais contra as coisas a correr. Quero ser corajoso assim. Talvez mais devagar.",
   "@people.pud.line.13": {
     "x-openggf": {
       "sourceHash": "ba3dac418403aca87c6176a2920ce6b367e64e1b6ba42602a7ecfe8e243e0173",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11261,11 +11261,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.26": "Amanhã à noite o céu enche-se de flickies. Única noite em que não temo o escuro.",
+  "people.pud.line.26": "Amanhã à noite o céu enche-se de flickies. É a única noite em que não temo o escuro.",
   "@people.pud.line.26": {
     "x-openggf": {
       "sourceHash": "c464d5cc587e073046beea3b2f3f444a44f4671c61187e15b6e7b7ebfdbb1d7c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11381,19 +11381,19 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.3": "O segredo da pesca é paciência. O outro segredo é cana maior. Prefiro o outro.",
+  "people.barnaby.line.3": "O segredo da pesca é a paciência. O outro segredo é uma cana maior. Prefiro o outro.",
   "@people.barnaby.line.3": {
     "x-openggf": {
       "sourceHash": "cea026aaef0153af26a079da687cddc13d928ce06c714a80a73c15b083e76cc4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.barnaby.line.4": "Uma foca num cais é como uma mola numa colina: o seu lugar.",
+  "people.barnaby.line.4": "Uma foca num cais é como uma mola numa colina. Está onde deve estar.",
   "@people.barnaby.line.4": {
     "x-openggf": {
       "sourceHash": "43b2b4a72f8161f3a4b6a59cdd07a1e0cb1897da4a518a273e59d036a187c665",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11573,11 +11573,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.27": "Nunca disse a ninguém. Não preciso do chapéu; só quero ver esse Chopper pescado uma vez.",
+  "people.barnaby.line.27": "Nunca disse isto a ninguém. Não preciso do chapéu; só quero ver esse Chopper pescado uma vez.",
   "@people.barnaby.line.27": {
     "x-openggf": {
       "sourceHash": "5fb805a99284d74d15d53645590c9e56e7cdf0aad052212c5d5015cee7b63353",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11589,11 +11589,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.29": "Amanhã é Festival Ice Cap. Concurso de pesca. Ganho todos os anos; mais ninguém entra.",
+  "people.barnaby.line.29": "Amanhã é o Festival Ice Cap. Há concurso de pesca. Ganho todos os anos. Mais ninguém entra.",
   "@people.barnaby.line.29": {
     "x-openggf": {
       "sourceHash": "638ff8f7ef53cbf29dff7b5da1d89b5782909e6586c97079bee66cde62c860f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11613,19 +11613,19 @@
       "reviewed": false
     }
   },
-  "people.barnaby.gift.neutral.0": "Simpatia tua. Não se come nem pesca, mas é simpatia.",
+  "people.barnaby.gift.neutral.0": "Simpatia tua. Não se come nem serve para pescar, mas é simpatia.",
   "@people.barnaby.gift.neutral.0": {
     "x-openggf": {
       "sourceHash": "d20eb60f74ceea8864521242bb82d7c8532d8a9a0e914ae3c41efb4599327109",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.barnaby.gift.dislike.0": "Picante demais para uma velha foca. Os bigodes até enrolam.",
+  "people.barnaby.gift.dislike.0": "Demasiado picante para uma velha foca. Os bigodes até enrolam.",
   "@people.barnaby.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "ccd6f67ccca11047a6628f906d56ff807708848dbc3bf07556618396c038ee2a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11637,11 +11637,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.bday_gift.0": "Para os meus anos? Ora veja-se. Conto esta história em vez da do chapéu uma semana.",
+  "people.barnaby.bday_gift.0": "Para os meus anos? Ora veja-se. Durante uma semana conto esta história em vez da do chapéu.",
   "@people.barnaby.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "69c9f6fa72d045d006005c0fbd225a962ea8b3fe5f0cac040fc489eee30b15b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11693,11 +11693,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.1": "Os salpicos da cascata refrescam a cabana. Único sítio fresco de Green Hill.",
+  "people.frost.line.1": "Os salpicos da cascata refrescam a cabana. É o único sítio fresco de Green Hill.",
   "@people.frost.line.1": {
     "x-openggf": {
       "sourceHash": "fbb99fefc9ae923a90c5bcfd3f4c50b3270a16f222ea89b750dc5303f47ef1d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11733,11 +11733,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.6": "Flores são flocos de neve baralhados com as cores.",
+  "people.frost.line.6": "As flores são só flocos de neve que se baralharam com as cores.",
   "@people.frost.line.6": {
     "x-openggf": {
       "sourceHash": "61e2d21d15e01d8b375249941744c68cc410782e4ad2709345002f2c9c4adfb5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11773,11 +11773,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.11": "Batatas da neve crescem sob a neve. Melhor comida: frias e estaladiças.",
+  "people.frost.line.11": "As batatas da neve crescem sob a neve. São a melhor comida. Frias e estaladiças.",
   "@people.frost.line.11": {
     "x-openggf": {
       "sourceHash": "c14bbe6b96af5b6bb7dab51536eb490f7dfb72ee7971afdffea9e40e4bcf0e1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11789,11 +11789,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.13": "Chuva. Neve que não se esforçou bastante.",
+  "people.frost.line.13": "Chuva. É só neve que não se esforçou o suficiente.",
   "@people.frost.line.13": {
     "x-openggf": {
       "sourceHash": "fcae0ad652e010d355d743d3ab035bf754ba48c99c5b6900e7d68077324e35f4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11813,19 +11813,19 @@
       "reviewed": false
     }
   },
-  "people.frost.line.16": "Ainda tenho saudades de casa. Mas vale: pode-se sentir falta de um sítio e amar outro.",
+  "people.frost.line.16": "Ainda tenho saudades de casa. Mas não faz mal: pode-se ter saudades de um sítio e amar outro.",
   "@people.frost.line.16": {
     "x-openggf": {
       "sourceHash": "e3bf26f869654d7f3af8d5f485af30a35be79b854bb067dd757ad6b869ed66a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.17": "Enfim entendes-me! Repito «quente demais» todos os dias desde a primavera.",
+  "people.frost.line.17": "Finalmente entendes-me! Repito «demasiado calor» todos os dias desde a primavera.",
   "@people.frost.line.17": {
     "x-openggf": {
       "sourceHash": "905b3980eb89bfbc992caa96f32bd8627d3aed673aea1659175262984e75b5c3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11837,27 +11837,27 @@
       "reviewed": false
     }
   },
-  "people.frost.line.19": "Aniversário de inverno. O melhor tipo. Tudo frio e perfeito.",
+  "people.frost.line.19": "Aniversário de inverno. O melhor tipo. Está tudo frio e perfeito.",
   "@people.frost.line.19": {
     "x-openggf": {
       "sourceHash": "dd2582de5422c54f0b4b1599de898536ca79748be1a0ea7ef75a47456bb9d1e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.20": "Dei ao Rusty uma bola de neve do ano passado. Disse ser a prenda mais fria. Eu sei.",
+  "people.frost.line.20": "Dei ao Rusty uma bola de neve que guardei do inverno passado. Disse que era a prenda mais fria de sempre. Eu sei.",
   "@people.frost.line.20": {
     "x-openggf": {
       "sourceHash": "627bdf7f35730c6461c79b748bfef6376677badce18bac8ba950298e93f3cb7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.21": "Corres tão depressa que fazes vento. Passas a correr na cabana no verão? Muitas vezes?",
+  "people.frost.line.21": "Corres tão depressa que fazes vento. Passas a correr pela minha cabana no verão? Muitas vezes?",
   "@people.frost.line.21": {
     "x-openggf": {
       "sourceHash": "8e21233866411261be1574b4cace50cd4c7d3b7dcbdfd14c00d08e7ee2f3a5d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11949,11 +11949,11 @@
       "reviewed": false
     }
   },
-  "people.frost.again.1": "Deixas entrar o calor.",
+  "people.frost.again.1": "Estás a deixar entrar o calor.",
   "@people.frost.again.1": {
     "x-openggf": {
       "sourceHash": "773a5038a0dbe1a342d36d23c0104cacbc25f0a5e35728628d550c14defdf0b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11989,11 +11989,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.1": "Corri até ao looping e voltei! Levou a manhã inteira! Recorde! Meu!",
+  "people.hazel.line.1": "Corri até ao looping e voltei! Levou a manhã inteira! É um recorde! Para mim!",
   "@people.hazel.line.1": {
     "x-openggf": {
       "sourceHash": "13ce0062351a231ac0c118b34eb14781e348eadd1d8519ec63825df2b5775769",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12013,11 +12013,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.4": "A minha cauda é fofa demais e atrasa-me. Tento correr sem ela, mas ela segue-me.",
+  "people.hazel.line.4": "A minha cauda é muito fofa e atrasa-me. Tento correr sem ela, mas ela segue-me.",
   "@people.hazel.line.4": {
     "x-openggf": {
       "sourceHash": "e227e594eacf5fe3652a6bdb30d15ff2ecd1463d1e1490be8d97b3d7fed2d078",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12045,11 +12045,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.8": "Verão! Dias compridos para correr mais tempo! Ainda não depressa, mas mais tempo.",
+  "people.hazel.line.8": "Verão! Dias compridos para correr mais tempo! Ainda não sou rápida, mas corro mais tempo.",
   "@people.hazel.line.8": {
     "x-openggf": {
       "sourceHash": "33ee1e17aa78abc194e350509f3fcffd900e473b6f88bcecb145cc7fa77dcc87",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12069,27 +12069,27 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.11": "Inverno! Frio demais para correr. Corro na mesma para aquecer.",
+  "people.hazel.line.11": "Inverno! Está demasiado frio para correr. Corro na mesma, para aquecer.",
   "@people.hazel.line.11": {
     "x-openggf": {
       "sourceHash": "c2e90e7b68b5af4368cff4231adebb110384005d5be896cde80b0276419c28d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.12": "Chuva! O Tails disse para não correr dentro. Corro bem devagarinho cá dentro.",
+  "people.hazel.line.12": "Chuva! O Tails disse para não correr cá dentro. Corro muito devagarinho cá dentro.",
   "@people.hazel.line.12": {
     "x-openggf": {
       "sourceHash": "f2748bdcf6670ac33112b5ba1a8fbafeb047ab9aa15d4c139130e4c57ab0d28d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.13": "És tão rápido! Como fazes a bola? Ensinas-me? Ainda não? Depois? Depois!",
+  "people.hazel.line.13": "És tão rápido! Como é que giras assim? Ensinas-me? Ainda não? Depois? Depois!",
   "@people.hazel.line.13": {
     "x-openggf": {
       "sourceHash": "13f230418d41cc7555dcc03f885295df805c30a41d81ca76096ee3a7eb31da66",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12133,11 +12133,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.19": "A tampa voltou à prateleira! Limpo-a a dobrar e aponto onde enterro coisas.",
+  "people.hazel.line.19": "A tampa voltou à prateleira! Limpo-lhe o pó duas vezes mais depressa. E aponto onde enterro as coisas.",
   "@people.hazel.line.19": {
     "x-openggf": {
       "sourceHash": "522e6ba6c1946ed957f4090fef540e07001a5d3563f87bac5c6212fbab62931e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12189,11 +12189,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.26": "O museu tem molde de anéis: pões ouro e sai anel. Pus água e saiu poça.",
+  "people.hazel.line.26": "O museu tem um molde de anéis. Deita-se ouro e sai um anel. Deitei água. Saiu uma poça.",
   "@people.hazel.line.26": {
     "x-openggf": {
       "sourceHash": "ac985f505a6afe433acf30011c3c4ad54996c1665fb31d02c4af55e456982064",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12221,11 +12221,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.gift.dislike.0": "É legume. Legume lento. Nota-se.",
+  "people.hazel.gift.dislike.0": "É um legume. É um legume lento. Nota-se.",
   "@people.hazel.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "2b007ce42f1ba55f37758488acb27ff3f986a228ea3883eca3aa5b850e140a9c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12285,11 +12285,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.0": "...Um novo passo. Rápido. Leve. Correu longe para aqui parar.",
+  "people.elder_totem.line.0": "...Um novo passo. Rápido. Leve. Correu muito para vir parar aqui.",
   "@people.elder_totem.line.0": {
     "x-openggf": {
       "sourceHash": "4cf331f2f3ae568995911f62f518741cd03dde0174883e5edf269cb5c2f6be95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12301,43 +12301,43 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.2": "O que cresce mais lento do que árvore e mais rápido do que um ouriço nota? Um lar.",
+  "people.elder_totem.line.2": "O que cresce mais devagar do que uma árvore e mais depressa do que um ouriço consegue notar? Um lar.",
   "@people.elder_totem.line.2": {
     "x-openggf": {
       "sourceHash": "627e70c0a328917febdb308b2146701cc47538c4de7c7ac9c3299b0d6cb0b8b6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.line.3": "A colina lembra cada passo. Os teus são rápidos. Semeia devagar.",
+  "people.elder_totem.line.3": "A colina recorda cada passo. Os teus são rápidos. Semeia devagar.",
   "@people.elder_totem.line.3": {
     "x-openggf": {
       "sourceHash": "2a533d65d09b74df271488b940900ed9dd953674bb313ea74b8f94df14fd34e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.line.4": "Antes dos badniks o vale cantava. Depois calou. Agora trauteia. É um começo.",
+  "people.elder_totem.line.4": "Antes dos badniks o vale cantava. Depois calou-se. Agora trauteia. É um começo.",
   "@people.elder_totem.line.4": {
     "x-openggf": {
       "sourceHash": "69b250f41b49535b3eead67dbc87539dc2ba24bb3db318b2de62237b4be9c238",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.line.5": "Fui talhado por mãos nunca vistas. Tu talhas este vale. Vês as tuas mãos?",
+  "people.elder_totem.line.5": "Fui talhado por mãos que nunca vi. Tu talhas este vale. Vês as tuas mãos?",
   "@people.elder_totem.line.5": {
     "x-openggf": {
       "sourceHash": "f442114eaf9e2b567de09604117314bc9e8ef1eff5b01b474b177dfab2fcb41c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.line.6": "Um anel é um círculo. Um círculo é estrada que volta a casa. Estás numa.",
+  "people.elder_totem.line.6": "Um anel é um círculo. Um círculo é uma estrada que volta a casa. Estás numa.",
   "@people.elder_totem.line.6": {
     "x-openggf": {
       "sourceHash": "9311a63bc852bc5a0a36dc98c3127b782d340665554e1bc1174a8b1bcf7ca6d5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12357,11 +12357,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.9": "Girassóis olham o sol. Eu olho o vale. Ambos esperamos algo erguer-se.",
+  "people.elder_totem.line.9": "Os girassóis olham o sol. Eu olho o vale. Ambos esperamos que algo se erga.",
   "@people.elder_totem.line.9": {
     "x-openggf": {
       "sourceHash": "46316c8409f7274d0847d2a60d424290c615e2efdc4a14edbddea62126635af7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12373,11 +12373,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.11": "Flickies cruzam o lago no fim do verão. Não sabem porquê. Eu sei. Não direi.",
+  "people.elder_totem.line.11": "Os flickies sobrevoam o lago no fim do verão. Não sabem porquê. Eu sei. Não direi.",
   "@people.elder_totem.line.11": {
     "x-openggf": {
       "sourceHash": "1899050e0bd34476e2bc3fe3949e9c14e883e4eb5418d58c3e1e2bec6e41edca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12429,11 +12429,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.18": "Vi muitos heróis passarem esta colina. És o primeiro a parar e plantar.",
+  "people.elder_totem.line.18": "Vi muitos heróis passar por esta colina. És o primeiro a parar e plantar algo.",
   "@people.elder_totem.line.18": {
     "x-openggf": {
       "sourceHash": "e4ea49517d77559b9e73b4fb4510584ac8369a300b059a4681fbc3ab9b6db1aa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12453,11 +12453,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.21": "Os pequenos falam agora. Sempre falaram. Só começaste a ouvir.",
+  "people.elder_totem.line.21": "Os pequenos falam agora. Sempre falaram. Tu é que só agora começaste a ouvir.",
   "@people.elder_totem.line.21": {
     "x-openggf": {
       "sourceHash": "77394fcba9b205331d9a93b7feb6482f3b10f19a45660c8614f1e2ff35089cc9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12469,27 +12469,27 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.23": "Aniversário de um poste de madeira. O musgo a norte diz hoje. Nunca erra.",
+  "people.elder_totem.line.23": "Aniversário de um poste de madeira. O musgo a norte diz que é hoje. O musgo nunca erra.",
   "@people.elder_totem.line.23": {
     "x-openggf": {
       "sourceHash": "e5d7ce4da7c93b8516766cb8acd7514e1c76ed3b6e4c0792c5586d6a995cc7eb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.gift.love.0": "Oferenda do próprio solo do vale. As velhas faces lembram esse sabor. Obrigado.",
+  "people.elder_totem.gift.love.0": "Uma oferenda do próprio solo do vale. As velhas faces recordam este sabor. Obrigado.",
   "@people.elder_totem.gift.love.0": {
     "x-openggf": {
       "sourceHash": "3352f2d8f03043e920a9fb3d232cbff799c2c17cd99e5d359adcb2236243e91c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.gift.like.0": "O vale agradece por mim. Sou a sua boca; ele, o meu estômago.",
+  "people.elder_totem.gift.like.0": "O vale agradece-te através de mim. Sou a sua boca; ele, o meu estômago.",
   "@people.elder_totem.gift.like.0": {
     "x-openggf": {
       "sourceHash": "8b01761fdf5cc883e58efed9b9828ff765f1bd46fb35714839fe5c298c4a4d81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12509,11 +12509,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.gift.hate.0": "O rosto dele num legume. A montanha é troçada. Leva-o colina abaixo.",
+  "people.elder_totem.gift.hate.0": "O rosto dele num legume. Troçam da montanha. Leva-o colina abaixo.",
   "@people.elder_totem.gift.hate.0": {
     "x-openggf": {
       "sourceHash": "2396d511ea0604be1d12eeee4600e928480026bb76bb28b055c6abf753629314",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12541,11 +12541,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.thanks.0": "A colina lembra a tua oferenda. Eu também. – O Totem Ancião (escrito pela Pip de passagem)",
+  "people.elder_totem.thanks.0": "A colina recorda a tua oferenda. Eu também. – O Totem Ancião (escrito pela Pip de passagem)",
   "@people.elder_totem.thanks.0": {
     "x-openggf": {
       "sourceHash": "2b0372c74f4e3dbdca4caf90028968df25555316331f5ef1349745a14ee838c1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12605,11 +12605,11 @@
       "reviewed": false
     }
   },
-  "people.moto.line.5": "Bip bup. (O Moto vigiava o campo. De uma borboleta.)",
+  "people.moto.line.5": "Bip bup. (O Moto protegia o campo. De uma borboleta.)",
   "@people.moto.line.5": {
     "x-openggf": {
       "sourceHash": "d5e4625b07ef55ab0baf21bfa9ce5de29b85ba6d6acf87b3bd3c78be127741c7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12621,11 +12621,11 @@
       "reviewed": false
     }
   },
-  "people.moto.line.7": "Bwuip bwuip. (O Moto seguiu um flicky a manhã toda. Nem reparou.)",
+  "people.moto.line.7": "Bwuip bwuip. (O Moto seguiu um flicky a manhã toda. O flicky nem reparou.)",
   "@people.moto.line.7": {
     "x-openggf": {
       "sourceHash": "c5fefcd662825512b039751c2206f55ddf5f9c99536ff6b2d86f9c79fe494b0e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12661,19 +12661,19 @@
       "reviewed": false
     }
   },
-  "people.moto.line.12": "Bwiiiip. (O Moto gosta de ti. É tudo. Todo o bip.)",
+  "people.moto.line.12": "Bwiiiip. (O Moto gosta de ti. É tudo. É o bip todo.)",
   "@people.moto.line.12": {
     "x-openggf": {
       "sourceHash": "5176f46bedd5308ad7e9117c84c53d2fb4463723244151a22c3f5d7657fddba2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.moto.line.13": "Bip bip bip bip. (O Moto viu um Buzz Bomber. Não impressionado.)",
+  "people.moto.line.13": "Bip bip bip bip. (O Moto viu um Buzz Bomber. Não ficou impressionado.)",
   "@people.moto.line.13": {
     "x-openggf": {
       "sourceHash": "31269f67d24effdbad16015bf3c4b2ae8fb924d3fa1362c268dd2808e1a5ce3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12701,11 +12701,11 @@
       "reviewed": false
     }
   },
-  "people.moto.line.17": "Bip! (O Moto quer fazer corrida. A sua máxima é a passo.)",
+  "people.moto.line.17": "Bip! (O Moto quer fazer uma corrida. A velocidade máxima dele é a passo.)",
   "@people.moto.line.17": {
     "x-openggf": {
       "sourceHash": "9816547fe7777bf8f19937ceec17c28c040f0558785cfd11553d7d5698be603b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12749,11 +12749,11 @@
       "reviewed": false
     }
   },
-  "people.moto.bday_gift.0": "Bip bip bip! (Dia em que o Moto te conheceu. Lembra-se.)",
+  "people.moto.bday_gift.0": "Bip bip bip! (É o dia em que o Moto te conheceu. O Moto lembra-se.)",
   "@people.moto.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "ab18edf5f9ccfc93032d98d8f77fc5f04c857d404af7fac33bef0b69c500aaef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12781,27 +12781,27 @@
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.1": "Nem eu. A Pip piou dez minutos para mim. Acenei. Acho que aceitei algo.",
+  "event.sonic_2t.step.1": "Nem eu. A Pip piou-me durante dez minutos. Acenei. Acho que concordei com alguma coisa.",
   "@event.sonic_2t.step.1": {
     "x-openggf": {
       "sourceHash": "32c14dd7769b7b4fbad81cbc597d6193d4bf26281da45862456e6f617c2adc47",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.2": "Mas tu podias montar um aparelho falante! Toma, trouxe orelhas de Buzz Bomber.",
+  "event.sonic_2t.step.2": "Mas tu podias montar um aparelho falante! Toma, trouxe-te umas orelhas de Buzz Bomber.",
   "@event.sonic_2t.step.2": {
     "x-openggf": {
       "sourceHash": "5002d05276cadb70754473ebb48e4e6992e617f675e1e8683e039f425f283ba6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.3": "O Tails mexe uma hora. O Sonic dá quarenta voltas ao campo.",
+  "event.sonic_2t.step.3": "O Tails passa uma hora a mexer em peças. O Sonic dá quarenta voltas ao campo.",
   "@event.sonic_2t.step.3": {
     "x-openggf": {
       "sourceHash": "e30b25a7bfe5b19ca11194151f3d75ddea5fc08f2ecfc38b657629c3ebec6e53",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12829,11 +12829,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2.step.0": "Knux! A plantar há tanto que crias raízes. Corrida pelo looping!",
+  "event.sonic_2.step.0": "Knux! Andas a plantar há tanto tempo que já crias raízes. Vamos fazer uma corrida à volta do looping!",
   "@event.sonic_2.step.0": {
     "x-openggf": {
       "sourceHash": "5d8026661b3b169d9bf7e846ba6f2b21c7045f7cf6e8d8a2b74f84bc60a72afc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12909,27 +12909,27 @@
       "reviewed": false
     }
   },
-  "event.sonic_4.step.2": "Deve ser por estares cá, pá. Não faças disso tema.",
+  "event.sonic_4.step.2": "Deve ser por estares cá, pá. Não faças disso um drama.",
   "@event.sonic_4.step.2": {
     "x-openggf": {
       "sourceHash": "423ca591e5d9cdc9c2230660e8becf0c76194e0b7ecdb00840859811bc1290ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_4.step.3": "Alguém tem de te vigiar. Não faças disso tema, Knux.",
+  "event.sonic_4.step.3": "Alguém tem de ficar de olho em ti. Não faças disso um drama, Knux.",
   "@event.sonic_4.step.3": {
     "x-openggf": {
       "sourceHash": "c2342e92b225b8499b51044dd72e242ca6550979ba5f5c7021928866af246d54",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.sonic_4.step.4": "...Estás a fazer tema. Pronto, tenho de voar. Boa noite!",
+  "event.sonic_4.step.4": "...Estás a fazer um drama. Pronto, tenho de ir a correr. Boa noite!",
   "@event.sonic_4.step.4": {
     "x-openggf": {
       "sourceHash": "25eb910bd426207628b3e95a8a037a631fbd113cd54ee27e8d6af61054b74916",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12965,19 +12965,19 @@
       "reviewed": false
     }
   },
-  "event.tails_2.step.4": "O tradutor de pios! Prende na orelha ou nos espinhos. Experimenta!",
+  "event.tails_2.step.4": "O tradutor de pios! Prende-se na orelha. Ou nos espinhos. Experimenta!",
   "@event.tails_2.step.4": {
     "x-openggf": {
       "sourceHash": "ed7424e158a3f950bdd2a6eeb1e13721fdc5870b44c9db1823cc5d9b4a71e858",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_2.step.5": "...Olá? Ouvem-me? Pelas minhas penas! {farmer} ouve-nos! Pessoal!",
+  "event.tails_2.step.5": "...Olá? Ouves-me? Pelas minhas penas! {farmer} ouve-nos! Pessoal!",
   "@event.tails_2.step.5": {
     "x-openggf": {
       "sourceHash": "911f2c8af07d1a2ffdd5f0e5b2e83d387580e3a6a0b35bb68daebe1e43182bd0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13005,11 +13005,11 @@
       "reviewed": false
     }
   },
-  "event.tails_2.step.9": "Ah! Reprogramei o Moto também. Não bipa zangado: bipa contente.",
+  "event.tails_2.step.9": "Ah! Aproveitei e reprogramei o Moto. Já não bipa zangado. Agora bipa contente.",
   "@event.tails_2.step.9": {
     "x-openggf": {
       "sourceHash": "108959597e69d1daebd99cf4f955ca10fe81ab050c33ed226d49d3f34e01859d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13029,27 +13029,27 @@
       "reviewed": false
     }
   },
-  "event.tails_4.step.2": "O ferrão do Buzz Bomber é um bocal. Sempre foi; o Robotnik só apontava às pessoas.",
+  "event.tails_4.step.2": "O ferrão do Buzz Bomber é um bocal. Sempre foi. O Robotnik é que o apontava às pessoas.",
   "@event.tails_4.step.2": {
     "x-openggf": {
       "sourceHash": "1a8da2277badef39aed5bffbcf351f9089392103fbe0709d20ac2bdaff80e013",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_4.step.3": "Toma o plano. Traz sucata de badnik e construo um aspersor para oito talhões.",
+  "event.tails_4.step.3": "Toma o plano. Traz-me sucata de badnik e construo um aspersor que rega oito talhões.",
   "@event.tails_4.step.3": {
     "x-openggf": {
       "sourceHash": "c738f3c4ab88b41818bf8d36ae4431a2aa90b0ddeb4fa794a70b699adc79342b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_4.step.4": "Recebeste o plano do regador Buzz Bomber.",
+  "event.tails_4.step.4": "Recebeste o plano do aspersor Buzz Bomber.",
   "@event.tails_4.step.4": {
     "x-openggf": {
       "sourceHash": "e9310c39f82f8bc26cb5efd403b20b9513aabd13b588346f88dfc02d11f37bc9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13061,19 +13061,19 @@
       "reviewed": false
     }
   },
-  "event.tails_6.step.0": "{farmer}, chiu. Ouve. Sentes esse ronco? Motor Tornado. O meu motor.",
+  "event.tails_6.step.0": "{farmer}, chiu. Ouve. Ouves este ronco? É um motor do Tornado. O meu motor do Tornado.",
   "@event.tails_6.step.0": {
     "x-openggf": {
       "sourceHash": "339171108c03c43ff2d20cf3ba846a3659af435f0d6d321240acef9e188aeac0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_6.step.1": "Na queda soltou-se. Achei que afundou no lago. Não: rolou lá para baixo.",
+  "event.tails_6.step.1": "Quando caímos, soltou-se. Julguei que se tinha afundado no lago. Não. Rolou lá para baixo.",
   "@event.tails_6.step.1": {
     "x-openggf": {
       "sourceHash": "ca244e649ce429a8e05a7d6a6808ba1ae09e772b6b3a9db6580eac98d8c3468a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13109,11 +13109,11 @@
       "reviewed": false
     }
   },
-  "event.tails_8.step.0": "Sem sono também? Estava a contar rebites. 2 112. Contei duas vezes.",
+  "event.tails_8.step.0": "Também não consegues dormir? Estava a contar rebites. São 2112. Contei duas vezes.",
   "@event.tails_8.step.0": {
     "x-openggf": {
       "sourceHash": "d26cf6838c17bf8673852feb95655451f27cfc3f1ce8e48d2901489ddb860a64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13125,11 +13125,11 @@
       "reviewed": false
     }
   },
-  "event.tails_8.step.2": "Partes sempre, Sonic. É o teu jeito: corres. Eu corria atrás.",
+  "event.tails_8.step.2": "Partes sempre, Sonic. É o que tu fazes: corres. Eu corria atrás de ti.",
   "@event.tails_8.step.2": {
     "x-openggf": {
       "sourceHash": "2281d303137cee4e407ea3345b35e554d2dae314eda68fe90067dfd37e28c1ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13157,27 +13157,27 @@
       "reviewed": false
     }
   },
-  "event.tails_10.step.0": "{farmer}! Afasta-te. Mais. Mais. Pronto, longe demais, volta.",
+  "event.tails_10.step.0": "{farmer}! Afasta-te. Mais. Mais. Pronto, isso já é demasiado longe, volta.",
   "@event.tails_10.step.0": {
     "x-openggf": {
       "sourceHash": "bd03f3a1270606f52063f8caff9d32ca529c16218af3a4796a0bc471eaf7c4da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_10.step.1": "Ouves? Roda! O Tornado pegou!",
+  "event.tails_10.step.1": "Ouves isto? Está a trabalhar! O Tornado está a trabalhar!",
   "@event.tails_10.step.1": {
     "x-openggf": {
       "sourceHash": "35362025bd23b6204d1d21787278ba4cae14de4c9be4e8604a24a685792f78b7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.tails_10.step.2": "Estive a pensar: oficina precisa de campo para levantar, e campo de quem arranje.",
+  "event.tails_10.step.2": "Estive a pensar. Uma oficina precisa de um campo de onde levantar voo. E um campo precisa de quem arranje as coisas.",
   "@event.tails_10.step.2": {
     "x-openggf": {
       "sourceHash": "0ac91de489e6401edf11e2a8172c797bcfcac4f205105c88215b324005e581b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13213,11 +13213,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_2.step.1": "Passas pelo meu rochedo todos os dias a olhar. Andas atrás do fragmento?",
+  "event.knuckles_2.step.1": "Passas pelo meu rochedo todos os dias. A olhar. Andas atrás do fragmento?",
   "@event.knuckles_2.step.1": {
     "x-openggf": {
       "sourceHash": "1ba0a4a5675e419b96402e0d0efa60f0da98f06f10e0999c3124e94988a4bcc8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13237,19 +13237,19 @@
       "reviewed": false
     }
   },
-  "event.knuckles_2.step.4": "...Pronto. Só estás a lavrar. Mas estou de olho, {farmer}.",
+  "event.knuckles_2.step.4": "...Pronto. Só estás a cultivar. Mas estou de olho em ti, {farmer}.",
   "@event.knuckles_2.step.4": {
     "x-openggf": {
       "sourceHash": "63d1bd00ed98f9e60b5beb2ea3f6205b04a802b80f4ff032115821dcbba05b4e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_2.step.5": "Se achares uma lasca verde nos nabos, traz-ma. Entendido?",
+  "event.knuckles_2.step.5": "E se achares um fragmento verde nos nabos, traz-mo. Entendido?",
   "@event.knuckles_2.step.5": {
     "x-openggf": {
       "sourceHash": "0eff4cf535129dad8066a5d6d91d8ee51eba28c4ba8863c828343e33e4cfc685",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13269,11 +13269,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_4.step.2": "Mármore das ruínas. Achaste em doze segundos. Eu levei dez.",
+  "event.knuckles_4.step.2": "Mármore. Das ruínas. Encontraste-o em doze segundos. Eu levei dez.",
   "@event.knuckles_4.step.2": {
     "x-openggf": {
       "sourceHash": "bf18f68db266cc58f3871a45f2bd2afb1819ba82585894c608644d7a4c69f933",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13285,27 +13285,27 @@
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.0": "O teu campo está cheio de rochas e rodeias sempre. Porquê?",
+  "event.knuckles_6.step.0": "O teu campo está cheio de rochas. Passas a vida a contorná-las. Porquê?",
   "@event.knuckles_6.step.0": {
     "x-openggf": {
       "sourceHash": "f3e1e950a93c09958a7ee9b66a4a70466b93d44e0deb0c26339258672d60ba92",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.1": "Olha. Não caves para baixo; cava através, como se a terra te devesse dinheiro.",
+  "event.knuckles_6.step.1": "Olha. Não se cava para baixo. Cava-se a direito, como se a terra te devesse dinheiro.",
   "@event.knuckles_6.step.1": {
     "x-openggf": {
       "sourceHash": "08e2f203dba836862f51dcdd4f5e77f0e46733f68bb0616bc9eae3a018c7659e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.2": "Há sempre algo sob uma quinta: anéis velhos, mármore, sementes esquecidas.",
+  "event.knuckles_6.step.2": "Há sempre algo sob uma quinta. Anéis velhos. Mármore. Sementes que ninguém semeou.",
   "@event.knuckles_6.step.2": {
     "x-openggf": {
       "sourceHash": "5bf12d2907b992c24a5973294a9fa6dccd86679c96815f803aa074be411c5dfd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13317,11 +13317,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.0": "...Acordado tarde. Senta-te ou não. É um rochedo; não é meu.",
+  "event.knuckles_8.step.0": "...Acordado até tarde. Senta-te. Ou não. É um rochedo. Não é meu.",
   "@event.knuckles_8.step.0": {
     "x-openggf": {
       "sourceHash": "be3583dfac47cba8d4a676ef0d20a968d9ba39dc307a57dc4c89dbf72b37a9ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13333,19 +13333,19 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.2": "Digo a mim mesmo que está bem. Guardiões não precisam de companhia; está no nome.",
+  "event.knuckles_8.step.2": "Digo a mim mesmo que está bem. Os guardiões não precisam de companhia. Está no nome.",
   "@event.knuckles_8.step.2": {
     "x-openggf": {
       "sourceHash": "67168424503b24ae07c116c15cbf0819055dabb5e71b312c70e682aff76c193a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.3": "Depois vim cá e toda a manhã alguém me acena. Não sabia que queria isso.",
+  "event.knuckles_8.step.3": "Depois vim para cá, e todas as manhãs alguém me acena. Não sabia que queria isso.",
   "@event.knuckles_8.step.3": {
     "x-openggf": {
       "sourceHash": "d539215a6a75f36dc5df878a5c5c2736a1bbff9d47f6a23c1388a5a8a42f1ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13357,35 +13357,35 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.5": "...Tu és o Sonic. Eu sei. Pior ainda.",
+  "event.knuckles_8.step.5": "...Tu és o Sonic. Eu sei. Isso torna tudo pior.",
   "@event.knuckles_8.step.5": {
     "x-openggf": {
       "sourceHash": "9d0d8f4f3a40fe8b80c69e479fb9c3d2588169b752e15ba117209464f4958bdb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.robotnik_2.step.0": "Aproximai-vos! Tu, lavrador! Tens ar de bom gosto.",
+  "event.robotnik_2.step.0": "Aproximem-se! Aproximem-se! Tu, lavrador! Tens ar de pessoa de bom gosto.",
   "@event.robotnik_2.step.0": {
     "x-openggf": {
       "sourceHash": "7af956f37e728820d237c5c135fddbbd11b9d76dc4b503418ec0c69eb3b1c199",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.robotnik_2.step.1": "Apresento o cartão RoboMart! Sementes baratas! Colheitas rápidas! Alguns lasers!",
+  "event.robotnik_2.step.1": "Apresento o cartão RoboMart! Sementes mais baratas! Colheitas mais rápidas! Alguns lasers!",
   "@event.robotnik_2.step.1": {
     "x-openggf": {
       "sourceHash": "85f221c98305852693db6af1498c37a1efa27001aaba24d6b1f1d5ada2aa9a97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.robotnik_2.step.2": "E para ti, amostra grátis: sementes de beringela-ovo. Nasce bigodinho em um por cento.",
+  "event.robotnik_2.step.2": "E para ti, uma amostra grátis. Sementes de beringela-ovo. Nasce-lhes um bigodinho. Em um por cento das vezes.",
   "@event.robotnik_2.step.2": {
     "x-openggf": {
       "sourceHash": "f6747500c5a5cd78e4497a218504fe335da5e0e3e0c7cb008e40b2369f1a7182",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13405,11 +13405,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_4.step.1": "Serei breve. Compro-a. Cinco mil anéis a pronto. Quer dizer, em anéis.",
+  "event.robotnik_4.step.1": "Serei breve. Compro-a. Cinco mil anéis. Em dinheiro. Bem, em anéis.",
   "@event.robotnik_4.step.1": {
     "x-openggf": {
       "sourceHash": "89799670f730e14df6cd00ebd435b94e395746e9ec128da51c4745eea16cf900",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13461,19 +13461,19 @@
       "reviewed": false
     }
   },
-  "event.robotnik_6.step.3": "A minha cara só nasce se semeares às três. Projetei-as assim, óbvio.",
+  "event.robotnik_6.step.3": "A minha cara só nasce se as semeares em grupos de três. Projetei-as assim. Obviamente.",
   "@event.robotnik_6.step.3": {
     "x-openggf": {
       "sourceHash": "df1ac126c396facdb508628850173675ad1495fe615a54c4638c53164fa35ea4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.robotnik_8.step.0": "Oh, tu. Vieste troçar? Não faço maldade; olho para um papel.",
+  "event.robotnik_8.step.0": "Oh. És tu. Vieste troçar? Não estou a fazer nada de mau. Estou a olhar para um papel.",
   "@event.robotnik_8.step.0": {
     "x-openggf": {
       "sourceHash": "c31ada41a12a4af77f50ceb79bc4d922af114eac71f3f0908192b382b8ff1494",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13501,11 +13501,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_8.step.4": "Fica com ele. Não o posso construir. Ninguém subiria depois do que fiz.",
+  "event.robotnik_8.step.4": "Fica com ele. Não o posso construir. Ninguém andaria nele. Não depois do que fiz.",
   "@event.robotnik_8.step.4": {
     "x-openggf": {
       "sourceHash": "a371e18c0d8761a72fce34e5dde52671d62ba05f58f03b1a452f3575e5e3af7c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13525,11 +13525,11 @@
       "reviewed": false
     }
   },
-  "event.rusty_2.step.0": "Com licença. Tenho uma pergunta ausente do manual.",
+  "event.rusty_2.step.0": "Com licença. Tenho uma pergunta que não está no meu manual.",
   "@event.rusty_2.step.0": {
     "x-openggf": {
       "sourceHash": "8a7c6b8fe7ea942b1c34c27364aa5751b862749c08ba87fa9acf9e587bebfaf8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13541,19 +13541,19 @@
       "reviewed": false
     }
   },
-  "event.rusty_2.step.2": "O que é folga? O dia desliga-se? Serei desligado?",
+  "event.rusty_2.step.2": "O que é um dia de folga? É um dia que está desligado? Serei desligado?",
   "@event.rusty_2.step.2": {
     "x-openggf": {
       "sourceHash": "fa00bd0e321e5809259885017481dfd683896d2079a081ad276ad95a1ce91475",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.rusty_2.step.3": "Explicas-lhe que folga é um dia para fazer o que apetecer.",
+  "event.rusty_2.step.3": "Explicas-lhe que uma folga é um dia para fazer o que apetecer.",
   "@event.rusty_2.step.3": {
     "x-openggf": {
       "sourceHash": "9c884f1cfb5eb0832ffaab3730bfaf246a8ad170ae09dd5f670ac1a6281eeee5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13621,27 +13621,27 @@
       "reviewed": false
     }
   },
-  "event.pip_2.step.1": "Assim a tua quinta é a primeira paragem todas as manhãs. Primeiro: tu!",
+  "event.pip_2.step.1": "Assim a tua quinta é a primeira paragem da minha volta. Todas as manhãs. Primeiro: tu!",
   "@event.pip_2.step.1": {
     "x-openggf": {
       "sourceHash": "e70085afe8ded23b0c3f8a0fa8805c861ae1f91ae04139d2418d961e85defbcd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.pip_2.step.2": "A Pip desenha o mapa da volta na terra com uma pata. É minúsculo.",
+  "event.pip_2.step.2": "A Pip desenha o mapa da sua volta na terra com uma pata. É minúsculo.",
   "@event.pip_2.step.2": {
     "x-openggf": {
       "sourceHash": "f4368fa98f626c6b427b94399a0b1cec6a4d09483941961d7b9b6eb813272640",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.pip_2.step.3": "Se precisares de mandar algo, chama só. Eu ouço; ouço tudo.",
+  "event.pip_2.step.3": "Se precisares de mandar alguma coisa, é só chamar. Eu ouço. Ouço tudo.",
   "@event.pip_2.step.3": {
     "x-openggf": {
       "sourceHash": "1c0925d872c9fddf7c9ce9e2143610303da98e69e47defe9b53b40e59958092e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13765,11 +13765,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_2.step.1": "Mas tu paras sempre para dar olá. Então... toma, para a próxima sementeira.",
+  "event.dandel_2.step.1": "Mas tu paras sempre para dizer olá. Então... toma. Para a próxima sementeira.",
   "@event.dandel_2.step.1": {
     "x-openggf": {
       "sourceHash": "15baee36a82c1f56c9368b6546f8d1b56a7520d0a262554f48ae89ff09dd345d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13797,11 +13797,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_4.step.2": "Trazes colheita, eu vendo, o vale alimenta-se. Boa ideia? É boa ideia.",
+  "event.dandel_4.step.2": "Trazes-me colheitas, eu vendo-as e o vale alimenta-se. É boa ideia? É boa ideia.",
   "@event.dandel_4.step.2": {
     "x-openggf": {
       "sourceHash": "f8a3529a515d9b6cfb59c573ba67f25fbdd06f6fb21247fb014a39c943ba2708",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13821,11 +13821,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_6.step.1": "Imagina: sem contas, sem clientes, só uma bela tabuleta RoboMart no lugar.",
+  "event.dandel_6.step.1": "Imagina. Sem contagens. Sem clientes. Só uma bela tabuleta RoboMart no lugar da tua.",
   "@event.dandel_6.step.1": {
     "x-openggf": {
       "sourceHash": "c03520b0550b63394f22c79cabbff3013f8be038c50cbb0cb6f03c707ea411f1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13869,11 +13869,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_8.step.1": "Sarilhos nada. Votámos: agora a banca é de todos, uma cooperativa.",
+  "event.dandel_8.step.1": "Ela não estava metida em sarilhos. Votámos. Agora a banca é de todos. Uma cooperativa.",
   "@event.dandel_8.step.1": {
     "x-openggf": {
       "sourceHash": "8009e5d48df8769cf21fd6c6ae53cdfba1904fc1909344a7c8b7361d2aef47dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13997,11 +13997,11 @@
       "reviewed": false
     }
   },
-  "event.clementine_6.step.2": "É metade malagueta de fogo. Por isso faz correr. Não lhe digas.",
+  "event.clementine_6.step.2": "É metade malagueta de fogo. É por isso que faz correr. Agora já sabes. Não lhe digas.",
   "@event.clementine_6.step.2": {
     "x-openggf": {
       "sourceHash": "eb29ebc10c7cb738c52cf2161d7238b215cbd7099d77c431980de8f9a4ceea05",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14029,11 +14029,11 @@
       "reviewed": false
     }
   },
-  "event.clementine_8.step.2": "Foste tu. Sei que não te lembras; abriste centenas.",
+  "event.clementine_8.step.2": "Foste tu. Sei que não te lembras. Abriste uma centena delas.",
   "@event.clementine_8.step.2": {
     "x-openggf": {
       "sourceHash": "5f5505a189f835c37f35c51037fce603be4fe70146aa21733bbdc4348e5ab7c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14061,11 +14061,11 @@
       "reviewed": false
     }
   },
-  "event.clementine_10.step.1": "Todos os dias cultivas e eu cozinho. Porque não fazemos juntos?",
+  "event.clementine_10.step.1": "Todos os dias tu cultivas e eu cozinho. Porque não o fazemos juntos?",
   "@event.clementine_10.step.1": {
     "x-openggf": {
       "sourceHash": "e1040c1d8c5973bca5835761f91db654a8b90a26087509c915cab3459b7bc157",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14101,11 +14101,11 @@
       "reviewed": false
     }
   },
-  "event.pud_2.step.1": "Tenho nove candeeiros. Leva um. Não, dois. Não, um; preciso de oito.",
+  "event.pud_2.step.1": "Tenho candeeiros. Nove candeeiros. Toma, leva um. Não, leva dois. Não, um. Preciso de oito.",
   "@event.pud_2.step.1": {
     "x-openggf": {
       "sourceHash": "6bb2ebebec98dc510f935e22abb0841ece284b20c056612515cbf33f8261b77b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14117,11 +14117,11 @@
       "reviewed": false
     }
   },
-  "event.pud_2.step.3": "Se vires algo a brilhar deve ser rubi. Se piscar, foge.",
+  "event.pud_2.step.3": "Se vires algo a brilhar lá dentro, deve ser um rubi. Se piscar, foge.",
   "@event.pud_2.step.3": {
     "x-openggf": {
       "sourceHash": "e44eb6353faf1e8dd8230516f49595c40753910c7cc9401d614aba1b9404ca7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14157,19 +14157,19 @@
       "reviewed": false
     }
   },
-  "event.barnaby_2.step.1": "Quando o peixe pica, luta. Mantém-no na bolha: mantém para subir, larga para descer.",
+  "event.barnaby_2.step.1": "Quando um peixe morde, luta. Tens de o manter na bolha. Mantém premido para subir. Larga para descer.",
   "@event.barnaby_2.step.1": {
     "x-openggf": {
       "sourceHash": "e72c81ad5acc14a8494444afcba18ab5178250e5565ced47a6155da0cc06b308",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.barnaby_2.step.2": "Puxaste demais, a bolha encolhe. Perdeste a bolha, perdeste o peixe. Simples.",
+  "event.barnaby_2.step.2": "Se puxares demasiado, a bolha encolhe. Perdes a bolha, perdes o peixe. Simples.",
   "@event.barnaby_2.step.2": {
     "x-openggf": {
       "sourceHash": "0252c4229ef44d05737fe8d5f6e6b10bfdb626f8c2db59158b640d6b77293515",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14181,43 +14181,43 @@
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.0": "Senta-te. Hora de ouvires bem: a história do chapéu.",
+  "event.barnaby_4.step.0": "Senta-te. Está na hora de ouvires isto como deve ser. O chapéu.",
   "@event.barnaby_4.step.0": {
     "x-openggf": {
       "sourceHash": "95090381b62b4e9b416268ae5a068ae2881e58e9286ae7931bf3c1478e983f19",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.1": "Chapéu vermelho com pena, do meu pai. Estava no cais no dia dos badniks.",
+  "event.barnaby_4.step.1": "Chapéu vermelho. Com uma pena. Era do meu pai. Eu estava neste cais no dia em que os badniks chegaram.",
   "@event.barnaby_4.step.1": {
     "x-openggf": {
       "sourceHash": "ecb85930e5278c9878e5109d3e7e1f9ac37b555e78920a389aa61c304953f71c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.2": "E da água saltou um Chopper enorme, vermelho como lavagante.",
+  "event.barnaby_4.step.2": "E da água saltou um Chopper. O maior que já vi. Vermelho como uma lagosta.",
   "@event.barnaby_4.step.2": {
     "x-openggf": {
       "sourceHash": "814e478fadaa60e1f433a61ab0ad42fa599c3abe49639b97ef5dd70d58c07d4d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.3": "Levou-me o chapéu certinho da cabeça e mergulhou de volta. Ainda lá está.",
+  "event.barnaby_4.step.3": "Levou-me o chapéu. Só o chapéu. Arrancou-mo da cabeça e voltou a mergulhar. Ainda lá está em baixo.",
   "@event.barnaby_4.step.3": {
     "x-openggf": {
       "sourceHash": "5841263d6370a0e2b337962674e8602b7ac82477b609387f46b93035c10f167a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.4": "O Chopper Vermelho. Ninguém nunca o apanhou. Talvez tu. Queria o chapéu de volta.",
+  "event.barnaby_4.step.4": "O Chopper Vermelho. Nunca ninguém o apanhou. Talvez tu consigas. Queria o meu chapéu de volta.",
   "@event.barnaby_4.step.4": {
     "x-openggf": {
       "sourceHash": "08398645ce29899c2fe5fb0565e5ecc2b56e5902f56d8eda21e21df69a9eb206",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14237,11 +14237,11 @@
       "reviewed": false
     }
   },
-  "event.frost_2.step.2": "Estás a tremer: funciona. Volta no verão que me agradecerás.",
+  "event.frost_2.step.2": "Estás a tremer. É sinal de que funciona. Volta no verão. Vais agradecer-me.",
   "@event.frost_2.step.2": {
     "x-openggf": {
       "sourceHash": "f80e9cc0edfe44bd708ac21f2ea322d329308406d83bd56700ee405c0e45f092",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14253,11 +14253,11 @@
       "reviewed": false
     }
   },
-  "event.frost_4.step.1": "É gelo de Ice Cap, nunca derrete. Acho que espera que volte.",
+  "event.frost_4.step.1": "Isto é gelo de Ice Cap. Nunca derrete. Acho que está à espera de que eu volte.",
   "@event.frost_4.step.1": {
     "x-openggf": {
       "sourceHash": "dba71e6bdad2733fae40b32e40f68f1039cefb7c04babe961c371dac63a9c16e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14357,19 +14357,19 @@
       "reviewed": false
     }
   },
-  "event.elder_totem_2.step.2": "Na noite das máquinas as aves calaram-se. E calei-me com elas.",
+  "event.elder_totem_2.step.2": "Na noite em que as máquinas vieram, as aves calaram-se. E eu calei-me com elas.",
   "@event.elder_totem_2.step.2": {
     "x-openggf": {
       "sourceHash": "6eab982c9cd3ee30d382eb7a4876d0e9ab6a7c0d598cf77e1539bf38a83f1dc5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.elder_totem_2.step.3": "Agora as aves voltam, e ao que parece eu também. Obrigado, veloz.",
+  "event.elder_totem_2.step.3": "Agora as aves voltaram e, ao que parece, eu também. Obrigado, veloz.",
   "@event.elder_totem_2.step.3": {
     "x-openggf": {
       "sourceHash": "16c038dac5fef5577b0f802360c0a0c279954df2158d7d7204416f68b9ab50ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14389,11 +14389,11 @@
       "reviewed": false
     }
   },
-  "event.elder_totem_4.step.2": "...Sim. Era o que esperava. Lembrarei por ti, caso te esqueças.",
+  "event.elder_totem_4.step.2": "...Sim. Era o que eu esperava. Recordá-lo-ei por ti, caso te esqueças.",
   "@event.elder_totem_4.step.2": {
     "x-openggf": {
       "sourceHash": "f5863c5d5a1f0d19340af56a246cb9cc4b71e23f5c00a1d65eb79fcb76d1a88e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14405,19 +14405,19 @@
       "reviewed": false
     }
   },
-  "mail.welcome_tails": "{farmer}! Bem-vindo ao vale! Estou na vila, na oficina sob o Tornado acidentado. Passa dar olá! P.S.: Come isto primeiro. – Tails",
+  "mail.welcome_tails": "{farmer}! Bem-vindo ao vale! Estou na vila, na oficina sob o Tornado acidentado. Passa por cá para dizer olá! P.S.: Come isto primeiro. – Tails",
   "@mail.welcome_tails": {
     "x-openggf": {
       "sourceHash": "c52b0c511cf71691df0494657ba0ce75d774eca2991cc533bacb3b79ef294dbe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.welcome_sonic": "Olá pá! Lavrador, hein? Orgulho. Ando por aí... por todo o lado. P.S.: Guardei-te um cachorro com chili. Quase inteiro. – S",
+  "mail.welcome_sonic": "Olá, pá! Lavrador, hein? Que orgulho em ti. Ando por aí... por todo o lado. P.S.: Guardei-te um cachorro com chili. Quase inteiro. – S",
   "@mail.welcome_sonic": {
     "x-openggf": {
       "sourceHash": "fc0eebd46622e32d7bb1dbe28bd55d2dc6acd7ca7e794a59f260da054437d491",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14429,11 +14429,11 @@
       "reviewed": false
     }
   },
-  "mail.welcome_totem": "A colina lembra cada passo. Os teus são rápidos. Semeia devagar. (Achei no prado; acho que foi o totem. – Pip)",
+  "mail.welcome_totem": "A colina recorda cada passo. Os teus são rápidos. Semeia devagar. (Achei isto no prado. Acho que foi o totem que escreveu. – Pip)",
   "@mail.welcome_totem": {
     "x-openggf": {
       "sourceHash": "148e9602e45147a15380db7cea7c707640193eee96fc5ba8768698bc9d7b9008",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14453,11 +14453,11 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_ad_spring": "Cartão RoboMart! Sementes baratas! Preços baixos! Sem perguntas! Respostas à parte. Visita a RoboMart hoje: sem escolha.",
+  "mail.robotnik_ad_spring": "Cartão RoboMart! Sementes baratas! Preços baixos! Sem perguntas! Respostas à parte. Visita a RoboMart hoje. RoboMart: não terás escolha.",
   "@mail.robotnik_ad_spring": {
     "x-openggf": {
       "sourceHash": "65e88c596223abfc9b8d9210795643941d9f42999ed8b2079b22f49e99866af6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14469,19 +14469,19 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_race": "Aviso: o Egg Mobile participará na Grande Corrida. É veículo e o regulamento não proíbe. Li tudo; escrevi-o eu.",
+  "mail.robotnik_race": "Aviso: o Egg Mobile participará na Grande Corrida. É um veículo. O regulamento não proíbe veículos. Li o regulamento. Fui eu que o escrevi.",
   "@mail.robotnik_race": {
     "x-openggf": {
       "sourceHash": "03c97cffe2905a45fcf8d44ebadc9d61e2503d6225c23587d851f04acfd350b2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.robotnik_fair": "Como juiz da Feira lembro que subornos são estritamente proibidos. Entreguem na caravana após escurecer.",
+  "mail.robotnik_fair": "Como juiz da Feira do Vale, lembro aos participantes que os subornos são estritamente proibidos. Entreguem-nos na caravana depois de escurecer.",
   "@mail.robotnik_fair": {
     "x-openggf": {
       "sourceHash": "bd4fcdd650ff9408e5a79f543c6458023ec78ba8cfb07fd54def89d217027d81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14501,11 +14501,11 @@
       "reviewed": false
     }
   },
-  "mail.knuckles_arrives": "Novidade! Um equidna vermelho planou ontem à noite até ao rochedo do totem. Encarou-me, encarei de volta, ganhou ele.",
+  "mail.knuckles_arrives": "Grande novidade! Um equidna vermelho chegou ontem à noite a planar e sentou-se no rochedo do totem. Fitou-me com ar zangado. Fitei-o também. Ganhou ele.",
   "@mail.knuckles_arrives": {
     "x-openggf": {
       "sourceHash": "9fff115bf7b3574fb79966694d4380a1a847d2fc35eb202eb9980bc04aef13e2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14541,27 +14541,27 @@
       "reviewed": false
     }
   },
-  "mail.dandel_summer_seeds": "Chegaram as sementes de verão! Vem por favor, encomendei demais. – Dandel",
+  "mail.dandel_summer_seeds": "Chegaram as sementes de verão! Vem, por favor. Por favor. Encomendei a mais. – Dandel",
   "@mail.dandel_summer_seeds": {
     "x-openggf": {
       "sourceHash": "ce87476b4dc355ca13432975d944e77e2332b5270727fc25a0ef90f356c97d5b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.hazel_spring": "Corri até à tua quinta e voltei para entregar esta carta mas esqueci-me, então leva a Pip. Diz olá! – Hazel",
+  "mail.hazel_spring": "Corri até à tua quinta para te entregar esta carta e voltei, mas esqueci-me de ta entregar. Por isso leva-a a Pip. Diz olá! – Hazel",
   "@mail.hazel_spring": {
     "x-openggf": {
       "sourceHash": "aa5eef0a17736080081af4ee80c7678144ce3ac9d69c9628fa97f62caa144de2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.rusty_after_2": "Caro amigo. Calculei que folga exige passatempo. Escolhi observar água. Outras sugestões por escrito. – Rusty",
+  "mail.rusty_after_2": "Caro amigo. Calculei que uma folga exige um passatempo. Escolhi observar água. Se tiver outras sugestões, queira apresentá-las por escrito. – Rusty",
   "@mail.rusty_after_2": {
     "x-openggf": {
       "sourceHash": "bb46a4882bb1fda2ef04edeae54f8c8dd6211d473f4b7775bce29d79e6ff0f6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14597,11 +14597,11 @@
       "reviewed": false
     }
   },
-  "mail.tails_after_4": "Em anexo: plano do Chuviscador. Não percas, embora tenha doze cópias. E sucata para dar sorte. – Tails",
+  "mail.tails_after_4": "Em anexo: um plano do Chuviscador. Não o percas. Tenho mais doze cópias. E alguma sucata, para dar sorte. – Tails",
   "@mail.tails_after_4": {
     "x-openggf": {
       "sourceHash": "5b06cb11e6065f6c21ef9c7efbb9e65d6c6acb6a98b3ade66110382c54ee8382",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14629,11 +14629,11 @@
       "reviewed": false
     }
   },
-  "mail.barnaby_after_4": "Contei ontem na estalagem também. O chapéu cresceu: tinha duas penas. – Barnaby",
+  "mail.barnaby_after_4": "Ontem à noite também a contei na estalagem. O chapéu cresceu. Tinha duas penas. – Barnaby",
   "@mail.barnaby_after_4": {
     "x-openggf": {
       "sourceHash": "9a83b8103fe67213ab8baca8f53cd1e3f7e285e26f75eb7787d96927736b9234",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14677,11 +14677,11 @@
       "reviewed": false
     }
   },
-  "mail.feast_secret_robotnik": "O Banquete de Star Light é a 25 de inverno. O teu amigo secreto este ano é Dr. Robotnik. Encontra um presente que adore e não contes a ninguém. - Comissão do Banquete",
+  "mail.feast_secret_robotnik": "O Banquete de Star Light é a 25 de inverno. O teu amigo secreto este ano é o Dr. Robotnik. Encontra um presente que adore e não contes a ninguém. - Comissão do Banquete",
   "@mail.feast_secret_robotnik": {
     "x-openggf": {
       "sourceHash": "7dd810c5570cc11ce37ddad1d24f2dd0fb70399351b2ddf60256ebf21b2e3439",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14861,11 +14861,11 @@
       "reviewed": false
     }
   },
-  "fest.valley_fair.blurb": "Mostra agrícola, slots e teste da mola. Juiz: Dr. Robotnik.",
+  "fest.valley_fair.blurb": "Mostra agrícola, slot machines e teste da mola. Juiz: Dr. Robotnik.",
   "@fest.valley_fair.blurb": {
     "x-openggf": {
       "sourceHash": "0876d41d8776501807c4e447c9a227df2ccbaa8ee2a22b0a9611c8668f1cc02a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14933,11 +14933,11 @@
       "reviewed": false
     }
   },
-  "fest.star_light_feast.blurb": "Um banquete sob Star Light e uma prenda secreta para um amigo.",
+  "fest.star_light_feast.blurb": "Um banquete à luz das estrelas e uma prenda secreta para um amigo.",
   "@fest.star_light_feast.blurb": {
     "x-openggf": {
       "sourceHash": "92e618cbf60e3c8c0765b88401ac3c2c6335f4112816f906a0cb35dfdfd1cf44",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Muda de cerejeira e a sua receita",
+  "museum.milestone.minerals.1": "Cerejeira e receita",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

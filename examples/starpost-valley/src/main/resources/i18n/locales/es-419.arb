@@ -53,6 +53,38 @@
       "reviewed": false
     }
   },
+  "museum.info.exhibit_tab": "Hazel quita el polvo a todo velozmente. Presiona Abajo para mirar de cerca.",
+  "@museum.info.exhibit_tab": {
+    "x-openggf": {
+      "sourceHash": "85bf90844a6a2eca58455bcfcf1c94641a66dbf290d32161dd8bdb2b072519ac",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.hazel_cap.step.0": "¡{farmer}! ¿Es eso... la tapa de Star Post?! ¡La encontraste! ¿Dónde estaba?",
+  "@event.hazel_cap.step.0": {
+    "x-openggf": {
+      "sourceHash": "22611ef7be01b02b5a707f202124a2bf0d387cbf9c469560916100e4861b6358",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "board.thanks.1": "¡Trajiste los {count} {item}! Toma: {rings} anillos. ¡El tablón funciona!",
+  "@board.thanks.1": {
+    "x-openggf": {
+      "sourceHash": "5003e2c512fe628043a4bf3427b9acbf62227457a8719c54a524272a074c24a2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "fest.press_jump": "PRESIONA SALTAR",
+  "@fest.press_jump": {
+    "x-openggf": {
+      "sourceHash": "daaa250b2cbe163d657aaecaa923b5b5fcfe64271dd08b4f8657465a88788038",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "fest.flickies.pip_start": "¡Ahí vienen! ¡Voy al frente! ¡Saluden cuando volemos encima!",
   "@fest.flickies.pip_start": {
     "x-openggf": {
@@ -106,6 +138,14 @@
     "x-openggf": {
       "sourceHash": "b3bda0088268f876d2e7b118d8023df2dd6c1349d11610081842def2a1ee2780",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "fest.maze.head.out": "LOGRASTE SALIR",
+  "@fest.maze.head.out": {
+    "x-openggf": {
+      "sourceHash": "33cd449cad7d569544bed64b7f132000e023233ae66ce871eb87bf93788028e4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -357,11 +397,51 @@
       "reviewed": false
     }
   },
+  "people.sonic.again.1": "Me tengo que ir. ...Bueno, un minuto más.",
+  "@people.sonic.again.1": {
+    "x-openggf": {
+      "sourceHash": "e3325365cee0806564e237bfb7318d6c7e0df17742791153c5e61695d7095b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "people.tails.line.29": "¡Es noche de rockola en la posada! La recableé. Ahora solo toca una canción. Una muy buena.",
   "@people.tails.line.29": {
     "x-openggf": {
       "sourceHash": "0292f5c981e01c06de984b23a53b6f4f8df345480ee664c63d462a333292fa8d",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.tails.line.36": "¡Te acordaste! ¡Un año más y una hélice más cerca de volar!",
+  "@people.tails.line.36": {
+    "x-openggf": {
+      "sourceHash": "055ac3ca688ab76415f52f8b15ebe7bbfabeb4e94180016937482da08bd15f41",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.tails.gift.love.0": "¡Guau! Era justo lo que quería. ¿Cómo lo supiste? ¿Por los planos?",
+  "@people.tails.gift.love.0": {
+    "x-openggf": {
+      "sourceHash": "7cf9e9b6b310c44ee2127266570d13902eeaa50006a3ea7cc45445fa3e952474",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.knuckles.gift.neutral.0": "¿Y qué hago yo con esto? ...Está bien. Lo vigilaré.",
+  "@people.knuckles.gift.neutral.0": {
+    "x-openggf": {
+      "sourceHash": "89c766836e868909e959c0f046584290d192f3b8ccaedc62717a7dffdd6a5d7a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.pip.line.21": "¡Mañana es la Noche de los Flickies! Voy a ir al frente. O en medio. En un sitio genial.",
+  "@people.pip.line.21": {
+    "x-openggf": {
+      "sourceHash": "3d99021ed4eb543d8683bd1cdbfb80a52fcf4e334dad733112a9cb184b491a75",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -378,6 +458,14 @@
     "x-openggf": {
       "sourceHash": "ecce6ab729a6fd5c55cdafdaa45d4eaa6c217786954427fe7c4ff93404c17966",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.dandel.gift.love.0": "¡Oh! ¡Cielos! ¿Esto lo cultivaste tú? Es perfecto. ¡Lo más perfecto que he visto jamás!",
+  "@people.dandel.gift.love.0": {
+    "x-openggf": {
+      "sourceHash": "e99b37584705dfa0e80710631b1dfb4e1d48b9f618aad1036d05daba56b674b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -421,11 +509,27 @@
       "reviewed": false
     }
   },
+  "people.barnaby.line.25": "El zorro que vuela. Podrías avistar peces desde arriba. ¿Lo pensaste? Piénsalo.",
+  "@people.barnaby.line.25": {
+    "x-openggf": {
+      "sourceHash": "153855f5ed8918e3a9c88742d64b6a8d5bff821356e910d759161488457c91c5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "people.frost.line.11": "Las papas de nieve crecen bajo la nieve. La mejor comida: frías y crujientes.",
   "@people.frost.line.11": {
     "x-openggf": {
       "sourceHash": "c14bbe6b96af5b6bb7dab51536eb490f7dfb72ee7971afdffea9e40e4bcf0e1c",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "people.frost.line.14": "Volviste a pasar. Casi todos evitan mi cabaña por el frío. A ti no parece importarte.",
+  "@people.frost.line.14": {
+    "x-openggf": {
+      "sourceHash": "9adabbc43ffc981473d59d757afc0365a1689ed9860f227d59a9351d130dfa3e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -437,11 +541,27 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.7": "Practico para la Caza de Anillos. Encontré once anillos. Diez eran corcholatas.",
+  "people.hazel.line.0": "¡Guau! ¡Eres {farmer}! ¡Soy Hazel! ¡Seré la ardilla más rápida del mundo! ¡Mira! ...¿Me viste?",
+  "@people.hazel.line.0": {
+    "x-openggf": {
+      "sourceHash": "6cb098dcebfd43655a1c2a8c1da89a3677d001d652be81fba2aa45dff4b3bec5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.hazel.line.7": "Practico para la Caza de Anillos. Encontré once anillos. Diez eran tapas de botella.",
   "@people.hazel.line.7": {
     "x-openggf": {
       "sourceHash": "5953f93a56ff489ec8380520dcc57fb75f0e41dbd6db8dd6cc75f1608e1f5108",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.hazel.line.14": "Tails, ¿me subes volando al risco del tótem? ¿Solo una vez? ¿Dos? ¡Bueno, una!",
+  "@people.hazel.line.14": {
+    "x-openggf": {
+      "sourceHash": "e5e8d0fdaa283c21ae83ecb2e3a5da71c0e329c174c62b92d5befd598ecdbf29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -461,11 +581,107 @@
       "reviewed": false
     }
   },
+  "people.hazel.again.0": "¡Mira! ¡Mira esto! ...¿Miraste?",
+  "@people.hazel.again.0": {
+    "x-openggf": {
+      "sourceHash": "7fb42756cb2bcb5872754ac8ab01abec8ee6d897fab2fb50c4b8486da03e6479",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.hazel.again.1": "¡Carrera! ...Gané. No corriste, pero gané igual.",
+  "@people.hazel.again.1": {
+    "x-openggf": {
+      "sourceHash": "20c94072ce5739ec48ca7436d80aed6b89cc1dbc2dd8974ee49b662efebf11be",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.elder_totem.line.21": "Los pequeños hablan ahora. Siempre hablaron. Apenas empezaste a escuchar.",
+  "@people.elder_totem.line.21": {
+    "x-openggf": {
+      "sourceHash": "77394fcba9b205331d9a93b7feb6482f3b10f19a45660c8614f1e2ff35089cc9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "people.moto.again.1": "¿Brrt? (¿Otra vez? Bueno.)",
+  "@people.moto.again.1": {
+    "x-openggf": {
+      "sourceHash": "0a480d36cac9d6dfd1ba6ccd31a7661f2dd6b5ae29e8b87a7420f07e8ee616c3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.sonic_2t.step.4": "¡Construiste el traductor de trinos! Y de paso enseñaste a Moto a pitar contento.",
+  "@event.sonic_2t.step.4": {
+    "x-openggf": {
+      "sourceHash": "91a9202089a379b1f82110732b1c1bcd46ec7888e7f003ffa021a1a5e14c3c6a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.sonic_2.step.3": "...Gané. No te moviste, pero gané.",
+  "@event.sonic_2.step.3": {
+    "x-openggf": {
+      "sourceHash": "940880d4e9c4fae85393722781008701601b349c9675446e7d8f0fbd1e59d4fc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.sonic_4.step.4": "...Le estás dando importancia. Bueno, tengo que volar. ¡Buenas noches!",
+  "@event.sonic_4.step.4": {
+    "x-openggf": {
+      "sourceHash": "25eb910bd426207628b3e95a8a037a631fbd113cd54ee27e8d6af61054b74916",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "event.tails_2.step.6": "¡Funciona! ¡Funciona! Bueno, nadie me diga qué han dicho de mí.",
   "@event.tails_2.step.6": {
     "x-openggf": {
       "sourceHash": "aa6f62d3d926b6e7c8889990961a7a580c31bc405f967d75e5e4b139172c9610",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.tails_4.step.4": "Obtuviste el plano del regador Buzz Bomber.",
+  "@event.tails_4.step.4": {
+    "x-openggf": {
+      "sourceHash": "e9310c39f82f8bc26cb5efd403b20b9513aabd13b588346f88dfc02d11f37bc9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.tails_8.step.5": "...Está bien. No era una tontería. Bien. Buenas noches, {farmer}.",
+  "@event.tails_8.step.5": {
+    "x-openggf": {
+      "sourceHash": "a2e23130e5a0c2e5e79e59e1037085be1604ec4a90e87939f98bd98410f4edae",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.tails_10.step.0": "¡{farmer}! Aparta. No, más atrás. Más. Bueno, demasiado lejos, vuelve.",
+  "@event.tails_10.step.0": {
+    "x-openggf": {
+      "sourceHash": "bd03f3a1270606f52063f8caff9d32ca529c16218af3a4796a0bc471eaf7c4da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.knuckles_2.step.4": "...Está bien. Solo cultivas. Pero te vigilo, {farmer}.",
+  "@event.knuckles_2.step.4": {
+    "x-openggf": {
+      "sourceHash": "63d1bd00ed98f9e60b5beb2ea3f6205b04a802b80f4ff032115821dcbba05b4e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.knuckles_4.step.2": "Mármol de las ruinas. Lo encontraste en doce segundos. Yo tardé diez.",
+  "@event.knuckles_4.step.2": {
+    "x-openggf": {
+      "sourceHash": "bf18f68db266cc58f3871a45f2bd2afb1819ba82585894c608644d7a4c69f933",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -477,11 +693,59 @@
       "reviewed": false
     }
   },
+  "event.robotnik_8.step.5": "Obtuviste el plano del Motobug de paseo de Robotnik.",
+  "@event.robotnik_8.step.5": {
+    "x-openggf": {
+      "sourceHash": "108930c48bf137759a9a69029d890adda1dcc5cec574f420b1630253121deddd",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.pip_4.step.3": "¡La encontraste! Está mojada pero se lee. ¿Me la lees? Soy un pájaro, no sé leer.",
+  "@event.pip_4.step.3": {
+    "x-openggf": {
+      "sourceHash": "0270fbaa313957eef7754745a00f43c2a28c0071ef24dc581a119ead37f831e3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.pip_8.step.0": "Tengo que decirte algo que ensayé y ahora se me olvidó.",
+  "@event.pip_8.step.0": {
+    "x-openggf": {
+      "sourceHash": "ef1e4cbe526b1060a87f433222d47da68e1d4c334695edbe8be96a11597e2b04",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.clementine_2.step.0": "Aquí estás. Pasaste por la posada tres veces sin comer. Las conté.",
+  "@event.clementine_2.step.0": {
+    "x-openggf": {
+      "sourceHash": "68bdc283b7024b23beb12d80ff4dfa221afced92c81033455d1e3b2575db3967",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.clementine_2.step.3": "Obtuviste la receta del estofado de rábano de Clementine.",
+  "@event.clementine_2.step.3": {
+    "x-openggf": {
+      "sourceHash": "02eafc09afb9398bf65b28b3c2a326f52b4356a4a5b35ad482869a7b29f6cb68",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "event.clementine_4.step.2": "Si me pasara algo, nadie sabría cuánto chile lleva el estofado.",
   "@event.clementine_4.step.2": {
     "x-openggf": {
       "sourceHash": "27bef3d4f5ef8c6988195f6b861c07647f84c6e401cecc3d5dc1ea62478ca7d7",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "event.clementine_4.step.4": "Obtuviste el recetario de la Farola. Está vacío, pero no por mucho tiempo.",
+  "@event.clementine_4.step.4": {
+    "x-openggf": {
+      "sourceHash": "8d2c157fefae1b067e8f6738457b6dd3f967412c69d5ed08a0654f96fc0c7755",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -517,11 +781,35 @@
       "reviewed": false
     }
   },
+  "event.pud_2.step.2": "Recibiste la lámpara de repuesto de Pud. Las ruinas estarán algo menos oscuras.",
+  "@event.pud_2.step.2": {
+    "x-openggf": {
+      "sourceHash": "d3bd5d55a2cbc1a894e0206c86853aa7a642f6b6f6fd45b17e729c4087bcd720",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "event.hazel_2.step.2": "¡Ganaste de sobra! Pero fui más rápida que ayer. Ayer me caí.",
+  "@event.hazel_2.step.2": {
+    "x-openggf": {
+      "sourceHash": "601eefa121923006aefac3e06d621bcc0f69260c073efce3ed41d424105aad5e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "event.hazel_4.step.2": "¡Desapareció! ¡Alguien la agarró! ¡Yo no fui! ¡Solo la limpio!",
   "@event.hazel_4.step.2": {
     "x-openggf": {
       "sourceHash": "29e011d9657d0294cdaf855664f4155b04a9e014841ce4a9ee6a8381b2946528",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "mail.welcome_clementine": "Aún no te pasaste por la posada. Ven a comer. No es invitación; es una orden.",
+  "@mail.welcome_clementine": {
+    "x-openggf": {
+      "sourceHash": "6be0ef822874d409e33be10bf7e4ee632dd2541744b0191c433f2f67d2891a30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

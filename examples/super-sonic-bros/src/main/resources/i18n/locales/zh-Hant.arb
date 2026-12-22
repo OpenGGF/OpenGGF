@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Super Sonic Bros.",
-  "mod.description": "一款支援一至四名玩家的平台格鬥遊戲。Sonic、Tails、Knuckles、Robotnik、Mecha Sonic、Egg Robo與Rhinobot在取材自Sonic 3 & Knuckles區域的十座浮島上激戰。傷害從0%累積，數值越高擊飛越遠。包含命數、限時與體力模式、九級電腦對手、組隊與顯示器道具。",
+  "mod.description": "一款支援一至四名玩家的平台格鬥遊戲。Sonic、Tails、Knuckles、Robotnik、Mecha Sonic、Egg Robo與Rhinobot在取材自Sonic 3 & Knuckles區域的十座浮島上激戰。傷害從0%累積，數值越高擊飛越遠。包含命數、限時與體力模式、九級電腦對手、組隊與道具箱。",
   "common.on": "開",
   "common.off": "關",
   "common.yes": "是",
@@ -53,7 +53,7 @@
   "rules.row.stocks": "命數",
   "rules.row.time_limit": "限時",
   "rules.row.stamina": "體力",
-  "rules.row.monitors": "顯示器",
+  "rules.row.monitors": "道具箱",
   "rules.row.team_battle": "組隊對戰",
   "rules.row.friendly_fire": "友軍傷害",
   "rules.row.up_to_jump": "上鍵跳躍",
@@ -80,7 +80,7 @@
   "rules.help.mode.stock": "最後留有生命數的鬥士獲勝",
   "rules.help.mode.time": "時間結束時擊倒數最高者獲勝（掉落扣一分）",
   "rules.help.mode.stamina": "用體力值代替傷害百分比：歸零即出局",
-  "rules.help.monitors": "顯示器掉落到場地的頻率",
+  "rules.help.monitors": "道具箱掉落到場地的頻率",
   "rules.help.team_battle": "紅隊 vs 藍隊 vs 綠隊：在角色選擇畫面設定隊伍",
   "rules.help.friendly_fire": "隊友之間是否可以互相擊中",
   "rules.help.up_to_jump": "按上方向也能跳躍（電腦絕不使用）",
@@ -194,8 +194,8 @@
   "moves.input.uspec": "上 + 必殺",
   "moves.input.dspec": "下 + 必殺",
   "moves.input.grab": "護盾 + 攻擊，再按方向",
-  "moves.stats.damage": "{damage}%   起手 {startup}幀   總長 {length}幀",
-  "moves.stats.no_damage": "-   起手 {startup}幀   總長 {length}幀",
+  "moves.stats.damage": "{damage}%   起手 {startup}F   總長 {length}F",
+  "moves.stats.no_damage": "-   起手 {startup}F   總長 {length}F",
   "moves.stats.throws": "投技：{forward}% / {back}% / {up}% / {down}%",
   "records.heading": "戰績",
   "records.summary": "場次 {matches}   你的勝場 {wins}   單場最高擊倒 {kos}   最高傷害 {damage}",
@@ -221,8 +221,8 @@
   "howto.gamepads.body": "X/□：攻擊 | B/○：必殺 | A/×：跳躍 | 肩鍵/扳機：護盾 | START：暫停",
   "howto.technique.heading": "進階技巧",
   "howto.technique.body": "輕推方向配攻擊使出猛擊（長按蓄力）。護盾 + 攻擊抓取。護盾 + 方向翻滾或閃避。",
-  "howto.monitors.heading": "顯示器道具",
-  "howto.monitors.body": "用任意攻擊打破顯示器獲取道具：超級金環回血，護盾抵擋一擊，加速鞋提速，星星無敵，「S」變身超級形態，EGGMAN 會爆炸，小心！",
+  "howto.monitors.heading": "道具箱",
+  "howto.monitors.body": "用任意攻擊打破道具箱獲取道具：超級金環回血，護盾抵擋一擊，加速鞋提速，星星無敵，「S」變身超級形態，EGGMAN 會爆炸，小心！",
   "howto.defence.heading": "防禦技巧",
   "howto.defence.body": "護盾受擊會縮小，破碎則會暈眩。落地瞬間按護盾可受身，被擊飛時朝遠離危險的方向拉動。",
   "fighter.sonic.blurb": "輕快靈巧。先用旋轉衝刺切入，再接追蹤攻擊，瞬盾可反彈投射物。",
@@ -364,8 +364,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcb741d7a81a33f7299c0137db45462f188c5dc9742a40d3ae2058e200eda291",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -693,8 +693,8 @@
   },
   "@rules.row.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a47b3fd017d6f6962ad434e0e98cf10ae0e60175c3f538cfed601430c350e80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -875,8 +875,8 @@
   },
   "@rules.help.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4be3b64039627ad4aacd15a46b6a411e74aa1e0bcdacb9be3a87d0977bdf487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1666,15 +1666,15 @@
   },
   "@moves.stats.damage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ecbf9099075c8ffe099b7a696fa9e158508f80b9ec2d0a03b791918685c1cfe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@moves.stats.no_damage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cd9376721b8b50e476fd2014be72920955361858b7078c61e154685b8a9c6aef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1855,15 +1855,15 @@
   },
   "@howto.monitors.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6f7c43a60ae48d7474ea065e1c364d4da5797b2627d05bb0e3657e2ac96cda07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

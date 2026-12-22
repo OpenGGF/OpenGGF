@@ -13,8 +13,8 @@
   "empty.body": "Füge deine Spiele auf dem Titelbildschirm hinzu und komm dann zurück.",
   "intro.body": "Spiele den ersten Akt eines Spiels im Originalzustand. Special Stages und Zurückspulen bleiben aktiv, und dein letzter Versuch läuft als Geist neben dir.",
   "intro.retry": "Während des Akts startet R auf der Tastatur den Versuch neu.",
-  "card.best": "Erster Akt, Bestzeit {time}",
-  "card.no_best": "Erster Akt, noch keine Bestzeit",
+  "card.best": "Akt 1, Bestzeit {time}",
+  "card.no_best": "Akt 1, noch keine Bestzeit",
   "result.complete": "Akt abgeschlossen in {time}",
   "result.complete_best": "Akt abgeschlossen in {time}, neue Bestzeit",
   "result.load_failed": "Dieser Akt konnte nicht geladen werden",
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

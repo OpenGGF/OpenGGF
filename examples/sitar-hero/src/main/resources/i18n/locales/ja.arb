@@ -94,10 +94,11 @@
   "world.s2-encore": "ウェストサイド アンコール",
   "world.s3k-finale": "最終決戦 / ドゥームズデイ",
   "world.s3k-encore": "エンジェルアイランド アンコール",
+  "world.encore": "アンコール",
   "story.backstage": "舞台裏",
   "story.stage_business": "{speaker} / ステージ演出",
   "story.footer_status": "Robotnik のワールドツアー / {performer}（{role}）",
-  "story.footer_keys": "ENTER / A / クリック: 次へ / ESC / B: スキップ / R: 再視聴",
+  "story.footer_keys": "ENTER/A/クリック: 次へ / ESC/B: スキップ / ワールドでR: 再生",
   "loading.soundcheck": "サウンドチェック",
   "loading.next_up": "次の演奏",
   "loading.tap_calibration": "タップ調整",
@@ -258,7 +259,7 @@
   "calibration.keep_tapping": "続けてタップしてください",
   "calibration.status": "{key} / パッドA: ドラムに合わせてタップ",
   "calibration.keys": "ENTER: 8回以上で保存    ESC / B: キャンセル",
-  "notice.save_preserved": "未対応・破損セーブを保護中（今回のみ有効）",
+  "notice.save_preserved": "未対応・破損セーブを保護中（今回の進行は保存されません）",
   "notice.save_failed": "進行はメモリに保持中（保存に失敗しました）",
   "notice.host_chooses_song": "次の曲はホストが選択します",
   "notice.tour_progress_follows": "ツアー進行はどの楽器でも引き継がれます",
@@ -377,7 +378,7 @@
   "story.scene.s1_finale_intro.title": "聴く価値のあるフィナーレ",
   "story.scene.s1_finale_intro.p.sonic": "あんたが書いたエンディングを聴きたいんだ。全部な。",
   "story.scene.s1_finale_intro.p.robotnik": "ゲートスイッチの助けなどなくとも、ワシの手はフィナーレを弾き切れる。",
-  "story.scene.s1_finale_intro.p.tails": "音の回線はきれいだよ。ステージ全部があんたのものだ。",
+  "story.scene.s1_finale_intro.p.tails": "音の回線はきれいだよ。ステージはぜんぶキミのものだ！",
   "story.scene.s1_finale_intro.p.silver_sonic": "Silver Sonicは開いたゲートを確かめ、ステージに緑の合図を送ってから持ち場についた。",
   "story.scene.s1_finale_intro.p.knuckles": "扉よし。客席よし。弾け。",
   "story.scene.s1_finale_intro.p.mecha_sonic": "Mecha Sonicは最後に残った制御ケーブルを演奏者の足元からどけた。",
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3428,8 +3436,8 @@
   },
   "@story.scene.s1_finale_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca25accb5147bdac0974ab41561f5897625492f910ff18f0db31632b0a9e87f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -11,11 +11,11 @@
   "screen.title": "IMPOSTAZIONI MICA",
   "mutator.gilded.title": "Impostazioni forma Dorata",
   "mutator.gilded.description": "Sostituisce le regole della forma potenziata di MICA al prossimo caricamento completo.",
-  "mutator.gilded.s1.label": "Sonic 1 Dorata",
+  "mutator.gilded.s1.label": "Forma Dorata S1",
   "mutator.gilded.s1.help": "Forma definita dal mod; nessuna ROM donatrice richiesta.",
-  "mutator.gilded.s2.label": "Sonic 2 Dorata",
+  "mutator.gilded.s2.label": "Forma Dorata S2",
   "mutator.gilded.s2.help": "Soglia nativa di sette smeraldi.",
-  "mutator.gilded.s3k.label": "Sonic 3K Dorata",
+  "mutator.gilded.s3k.label": "Forma Dorata S3K",
   "mutator.gilded.s3k.help": "Soglie native degli Smeraldi Chaos/Super.",
   "mutator.gilded.emeralds.label": "Smeraldi richiesti in S1",
   "mutator.gilded.emeralds.help": "Cambia solo la regola S1 definita dal mod.",
@@ -69,8 +69,8 @@
   },
   "@mutator.gilded.s1.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c40281163fe60ac7a0386e8f5d820ff3e9bcc1611097314e0b404b8cb0e75b09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -83,8 +83,8 @@
   },
   "@mutator.gilded.s2.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fce22cc4a261557e37dd282a96f43611682416e2ad8f3062bd30b3b7f96e22da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -97,8 +97,8 @@
   },
   "@mutator.gilded.s3k.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c985432dcf01941ee5dc7db6bd69f82953d2406071f8ca676e8505d2c449efb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

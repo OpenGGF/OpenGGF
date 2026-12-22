@@ -8,7 +8,9 @@ import com.openggf.graphics.text.TextFace;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.ui.PixelCanvas;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -68,6 +70,20 @@ public final class SceneText {
     /** Height in pixels of what {@code text} draws: 10 for atlas text, more for taller scripts. */
     public static int height(String text) {
         return text == null || atlasCovers(text) ? SceneFontAtlas.GLYPH_H : host(text).height();
+    }
+
+    /**
+     * {@code text} as lines no wider than {@code width} when each is drawn on its own: broken
+     * where its language allows, with every line in the paragraph's reading direction. A line of
+     * plain letters gets an invisible mark, so that the host face draws it like its neighbours
+     * and not the wider atlas.
+     */
+    public static List<String> wrap(String text, int width) {
+        List<String> lines = new ArrayList<>();
+        for (String line : HostText.shared().wrap(text, Math.max(1, width - 2), ROLE, HostTextContext.current())) {
+            lines.add(line.isEmpty() || !atlasCovers(line) ? line : "\u2060" + line);
+        }
+        return lines;
     }
 
     /** Draws {@code text} on a fill-only canvas as cached runs, tinted like the scene atlas. */

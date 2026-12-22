@@ -981,11 +981,11 @@
       "reviewed": false
     }
   },
-  "gear.ring_locket.desc": "अधिकतम EP +8। धीमे गुनगुनाती रिंग।",
+  "gear.ring_locket.desc": "अधिकतम EP +8। धीमे गुनगुनाता रिंग।",
   "@gear.ring_locket.desc": {
     "x-openggf": {
       "sourceHash": "ec86598373fff4af694d6cd451c6eca95b26c2f49486788865904d1651e8bd7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1149,11 +1149,11 @@
       "reviewed": false
     }
   },
-  "gear.chaos_ring.name": "केओस रिंग",
+  "gear.chaos_ring.name": "कैओस रिंग",
   "@gear.chaos_ring.name": {
     "x-openggf": {
       "sourceHash": "fb42f51b5f1440af31907ce2d6de6fb80fe7648fe200024ae6868668b78411dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3765,11 +3765,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.aiz.clue": "जड़ों ने पूर्वी सीढ़ी जकड़ ली है। चबूतरों के चारों ओर तीनों पत्थर रक्षकों को जगाएँ।",
+  "puzzle.ext.aiz.clue": "जड़ों ने पूर्वी सीढ़ी जकड़ ली है। चबूतरों के चारों ओर पत्थर के तीनों रक्षकों को जगाएँ।",
   "@puzzle.ext.aiz.clue": {
     "x-openggf": {
       "sourceHash": "ab0ca34558ede2e65f19aa790d4e8b9d5f587764a71607f69776d2947bd3ff22",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4253,11 +4253,11 @@
       "reviewed": false
     }
   },
-  "menu.root.quit": "शीर्षक पर लौटें",
+  "menu.root.quit": "टाइटल पर लौटें",
   "@menu.root.quit": {
     "x-openggf": {
       "sourceHash": "7736b8dd2350c444a9057798de9b7f855af56d70a7454631845c45d3997a4ca7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4469,11 +4469,11 @@
       "reviewed": false
     }
   },
-  "menu.confirm_quit": "शीर्षक स्क्रीन पर लौटें? बिना सेव की प्रगति खो जाएगी।",
+  "menu.confirm_quit": "टाइटल स्क्रीन पर लौटें? बिना सेव की प्रगति खो जाएगी।",
   "@menu.confirm_quit": {
     "x-openggf": {
       "sourceHash": "f2deabf47e191cea0ab2c85c6baba27f1f2151d1dc79bf1d91d7cf51506fc5cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4629,11 +4629,11 @@
       "reviewed": false
     }
   },
-  "gameover.title": "शीर्षक पर लौटें",
+  "gameover.title": "टाइटल पर लौटें",
   "@gameover.title": {
     "x-openggf": {
       "sourceHash": "acb36f00694b5f70bbc309d16015ba2f19ebc072dd6fb2ebb92b3a47a92f6a91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4965,11 +4965,11 @@
       "reviewed": false
     }
   },
-  "story.slz_clear.1": "Eggman ज़रूर उन रिंग्स को नियंत्रित करने के लिए शहर के उपकरण इस्तेमाल कर रहा है।",
+  "story.slz_clear.1": "Eggman ज़रूर उन रिंगों को नियंत्रित करने के लिए शहर के उपकरण इस्तेमाल कर रहा है।",
   "@story.slz_clear.1": {
     "x-openggf": {
       "sourceHash": "11fcfda829cce37d152c9abedb9b697f1d8894527db04eea4a45ac373495958c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8165,11 +8165,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.2": "प्रतिध्वनियाँ हैं। Death Egg का इंजन रिंग्स को मोड़ रहा है। वे अपने आप फीकी पड़ जाएँगी।",
+  "story.lbz_echo.2": "प्रतिध्वनियाँ हैं। Death Egg का इंजन रिंगों को मोड़ रहा है। वे अपने आप फीके पड़ जाएँगे।",
   "@story.lbz_echo.2": {
     "x-openggf": {
       "sourceHash": "7ec21ea0fd9af360284a3b55a48c708ab24ee27e56d6d07a695f8b35b364e91e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

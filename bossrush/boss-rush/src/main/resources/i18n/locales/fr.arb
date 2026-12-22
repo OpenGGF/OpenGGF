@@ -47,11 +47,11 @@
   "picker.detail.remove": "Retirer {boss} du parcours",
   "picker.detail.start": "Lancer le parcours perso ({count, plural, one {# combat} other {# combats}})",
   "picker.unit.single": "{game} : {names}",
-  "picker.unit.final": "{game} : {names} – final",
-  "picker.unit.final_rings": "{game} : {names} – final ({rings}+ anneaux)",
+  "picker.unit.final": "{game} : {names} – final",
+  "picker.unit.final_rings": "{game} : {names} – final ({rings}+ anneaux)",
   "picker.unit.multi": "{game} : {names} ({count, plural, one {# combat} other {# combats}})",
-  "picker.unit.multi_final": "{game} : {names} ({count, plural, one {# combat} other {# combats}}) – final",
-  "picker.unit.multi_final_rings": "{game} : {names} ({count, plural, one {# combat} other {# combats}}) – final ({rings}+ anneaux)",
+  "picker.unit.multi_final": "{game} : {names} ({count, plural, one {# combat} other {# combats}}) – final",
+  "picker.unit.multi_final_rings": "{game} : {names} ({count, plural, one {# combat} other {# combats}}) – final ({rings}+ anneaux)",
   "hud.rest_stop.next": "SUIVANT {name} >",
   "hud.rest_stop.last": "DERNIER {time}",
   "hud.rest_stop.stock": "STOCK {rings}A {shields}B",
@@ -379,15 +379,15 @@
   },
   "@picker.unit.final": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4e80682653c419522593b3ef2ec1dc1752a81dd3b3051016fad2f6c76d2ec10e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@picker.unit.final_rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4ca450083cc66718f634502d32cbcb28b3db886d5a9c376e4b7f6be8b28ebbdd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -400,15 +400,15 @@
   },
   "@picker.unit.multi_final": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ee332ceed9a760df5b60f74b3ce65b1db1b76a73224df716ef5df0ea749b7ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@picker.unit.multi_final_rings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6161ca934adb001891d44327776b4a3a74ac7550eed77180c4a4b6ce74022310",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

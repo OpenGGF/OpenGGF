@@ -18,7 +18,7 @@
   "title.compendium": "COMPENDIUM",
   "title.records": "RECORDS",
   "title.settings": "PARAMÈTRES",
-  "title.play_s3k": "JOUER À SONIC 3 & KNUCKLES",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
   "title.master_title": "ÉCRAN PRINCIPAL",
   "title.footer": "CRÉÉ PAR DES FANS - UTILISE VOTRE ROM SONIC 3 & KNUCKLES - V0.1",
   "title.zone.aiz": "ZONE ANGEL ISLAND",
@@ -47,27 +47,27 @@
   "compendium.tab.colorless": "INCOLORES",
   "compendium.tab.relics": "RELIQUES",
   "compendium.tab.monitors": "MONITEURS",
-  "compendium.upgrades": "AMÉLIORATIONS : {state, select, on {OUI} other {NON}}",
+  "compendium.upgrades": "AMÉLIORATIONS : {state, select, on {OUI} other {NON}}",
   "compendium.card_count": "{count, plural, one {# CARTE} other {# CARTES}}",
   "compendium.relic_sub": "Relique {tier}",
   "compendium.relic_sub_hero": "Relique {tier} ({hero})",
   "compendium.monitor_sub": "Moniteur {rarity}",
-  "save.profile_preserved": "PROFIL CONSERVÉ ; RECORDS EN MÉMOIRE UNIQUEMENT",
-  "save.run_preserved": "SAUVEGARDE CONSERVÉE ; UNE NOUVELLE PARTIE LA REMPLACERA",
-  "save.run_unavailable": "SAUVEGARDE INDISPONIBLE ; PROGRÈS EN MÉMOIRE",
+  "save.profile_preserved": "PROFIL CONSERVÉ ; RECORDS EN MÉMOIRE UNIQUEMENT",
+  "save.run_preserved": "SAUVEGARDE CONSERVÉE ; UNE NOUVELLE PARTIE LA REMPLACERA",
+  "save.run_unavailable": "SAUVEGARDE INDISPONIBLE ; PROGRÈS EN MÉMOIRE",
   "save.run_retrying": "SAUVEGARDE IMPOSSIBLE ; NOUVEL ESSAI",
   "save.records_retrying": "SAUVEGARDE DES RECORDS IMPOSSIBLE ; NOUVEL ESSAI",
   "save.delete_retrying": "SUPPRESSION DE LA PARTIE IMPOSSIBLE ; NOUVEL ESSAI",
-  "hud.hero.tip": "{blurb} Stat clé : {stat}.",
+  "hud.hero.tip": "{blurb} Stat clé : {stat}.",
   "hud.hp.title": "PV {hp}/{maxHp}",
-  "hud.hp.body": "Votre santé, conservée de salle en salle. À 0, la partie s'arrête ; reposez-vous à un Poteau étoile.",
+  "hud.hp.body": "Votre santé, conservée de salle en salle. À 0, la partie s'arrête ; reposez-vous à un Poteau étoile.",
   "hud.rings.title": "ANNEAUX",
   "hud.rings.body": "Gagnés en combat et en événement. Dépensez-les chez l'Egg Robo en cartes, reliques et moniteurs.",
   "hud.empty_monitor.title": "EMPLACEMENT MONITEUR VIDE",
   "hud.empty_monitor.body": "Les moniteurs gagnés ou achetés vous attendent ici pour vos combats.",
   "hud.floor": "ÉTAGE",
-  "hud.act.body": "Acte {act} sur {acts}. L'étage compte chaque salle atteinte ; le boss attend au bout de la carte (M).",
-  "hud.act.body_last": "Acte {act} sur {acts}, le dernier. L'étage compte chaque salle ; le boss attend au bout de la carte (M).",
+  "hud.act.body": "Acte {act} sur {acts}. L'étage compte chaque salle atteinte ; le boss attend au bout de la carte (M).",
+  "hud.act.body_last": "Acte {act} sur {acts}, le dernier. L'étage compte chaque salle ; le boss attend au bout de la carte (M).",
   "hud.deck.title": "DECK (D)",
   "hud.deck.body": "Voir votre deck.",
   "hud.map.title": "CARTE (M)",
@@ -116,7 +116,7 @@
   "shop.removal_sold_out": "RETRAIT ÉPUISÉ",
   "shop.remove_card": "RETIRER UNE CARTE : {price}",
   "shop.greeting.0": "Psst ! Par ici ! Motus devant Robotnik, d'acc ?!",
-  "shop.greeting.1": "Anneaux contre matos, matos contre anneaux. Équitable !",
+  "shop.greeting.1": "Anneaux contre matos, matos contre anneaux. Équitable !",
   "shop.greeting.2": "Robotnik ne paie pas les heures sup. Toi si !",
   "shop.thanks.0": "Ravi de faire affaire !",
   "shop.thanks.1": "Motus devant Robotnik, d'acc ?!",
@@ -142,7 +142,7 @@
   "combat.potion.use": "UTILISER",
   "combat.potion.discard": "JETER",
   "combat.popup.exhausted": "{card} ÉPUISÉE",
-  "combat.popup.shuffle": "MÉLANGE !",
+  "combat.popup.shuffle": "MÉLANGE !",
   "combat.popup.blocked": "BLOQUÉ",
   "combat.popup.negated": "ANNULÉ",
   "combat.popup.power": "{delta} {name}",
@@ -157,7 +157,7 @@
   "combat.error.choose_target": "Choisissez une cible.",
   "combat.error.all_attacks": "Toutes les cartes en main doivent être des Attaques.",
   "combat.error.auto_monitor": "CE MONITEUR SE BRISE TOUT SEUL AU BESOIN.",
-  "combat.veto.entangled": "Vous êtes entravé !",
+  "combat.veto.entangled": "Vous êtes entravé !",
   "combat.intent.attack": "Prévoit d'attaquer pour {damage} dégâts.",
   "combat.intent.attack_more": "Prévoit {damage} dégâts et plus.",
   "combat.intent.defend": "Prévoit de se défendre.",
@@ -176,7 +176,7 @@
   "combat.tip.hp.enemy": "{enemy} est vaincu quand ses PV tombent à 0.",
   "combat.tip.hp.enemy_block": "{enemy} est vaincu quand ses PV tombent à 0. L'Armure est consommée d'abord.",
   "combat.tip.energy.title": "ÉNERGIE {energy}/{max}",
-  "combat.tip.energy.body": "Jouer une carte coûte son chiffre en Énergie. Vous recevez {max} au début de chaque tour ; le reste est perdu.",
+  "combat.tip.energy.body": "Jouer une carte coûte son chiffre en Énergie. Vous recevez {max} au début de chaque tour ; le reste est perdu.",
   "combat.tip.draw_pile": "Votre main est piochée ici chaque tour. Une fois vide, la défausse est mélangée. Cliquer pour voir.",
   "combat.tip.discard_pile": "Cartes jouées ou défaussées, et votre main en fin de tour. Cliquer pour voir.",
   "combat.tip.exhausted": "Cartes Épuisées durant ce combat, hors jeu jusqu'à la fin. Cliquer pour voir.",
@@ -187,9 +187,9 @@
   "choice.add_to_deck": "Choisissez une carte à ajouter au deck.",
   "choice.offer": "Choisissez une carte à offrir.",
   "choice.copy": "Choisissez une carte à copier.",
-  "choice.remove": "Choisissez {count, plural, one {une carte} other {# cartes}} à retirer.",
-  "choice.upgrade": "Choisissez {count, plural, one {une carte} other {# cartes}} à améliorer.",
-  "choice.transform": "Choisissez {count, plural, one {une carte} other {# cartes}} à transformer.",
+  "choice.remove": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à retirer.",
+  "choice.upgrade": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à améliorer.",
+  "choice.transform": "Choisissez {count, plural, =1 {une carte} one {# carte} other {# cartes}} à transformer.",
   "choice.discard": "Défaussez {count, plural, one {# carte} other {# cartes}}.",
   "choice.exhaust": "Épuisez {count, plural, one {# carte} other {# cartes}}.",
   "choice.exhaust_any": "Épuisez autant de cartes que voulu.",
@@ -268,10 +268,10 @@
   "keyword.Intangible.name": "Intangible",
   "keyword.Intangible.tip": "Réduit tout dégât subi à 1 jusqu'au début du prochain tour.",
   "start.zone_banner": "ZONE {zone}",
-  "start.speech.sonic": "Tails : « La voilà, Sonic, {zone} ! J'ai mis du matos en soute. Sers-toi ! »",
-  "start.speech.tails": "Sonic : « À mon tour de piloter ! Accroche-toi, Tails : {zone} droit devant. Prends ce qu'il te faut en soute ! »",
-  "start.speech.knuckles": "Tails : « Tiens bon, Knuckles ! {zone} est juste dessous. Prends à l'arrière ce qu'il te faut ! »",
-  "start.speech.going_in": "« Accrochez-vous, on plonge ! »",
+  "start.speech.sonic": "Tails : « La voilà, Sonic, {zone} ! J'ai mis du matos en soute. Sers-toi ! »",
+  "start.speech.tails": "Sonic : « À mon tour de piloter ! Accroche-toi, Tails : {zone} droit devant. Prends ce qu'il te faut en soute ! »",
+  "start.speech.knuckles": "Tails : « Tiens bon, Knuckles ! {zone} est juste dessous. Prends à l'arrière ce qu'il te faut ! »",
+  "start.speech.going_in": "« Accrochez-vous, on plonge ! »",
   "start.land": "ATTERRIR !",
   "start.opt.spare_gear": "Matos de secours",
   "start.opt.field_rations": "Rations",
@@ -352,7 +352,7 @@
   "card.colorless.speed_shoes.name": "Baskets rapides",
   "card.colorless.speed_shoes.text": "Piochez {magic, plural, one {# carte} other {# cartes}}.",
   "card.colorless.flicky_flock.name": "Nuée de Flicky",
-  "card.colorless.flicky_flock.text": "*Combo* {combo} : {damage} dégâts à un ennemi aléatoire.",
+  "card.colorless.flicky_flock.text": "*Combo* {combo} : {damage} dégâts à un ennemi aléatoire.",
   "card.colorless.blue_shield.name": "Bouclier bleu",
   "card.colorless.blue_shield.text": "Gagnez {block} Armure.",
   "card.colorless.super_ring.name": "Super anneau",
@@ -376,15 +376,15 @@
   "card.sonic.spin_dash.name": "Spin Dash",
   "card.sonic.spin_dash.text": "{damage} dégâts. Appliquez {magic} *Vulnérable*.",
   "card.sonic.homing_attack.name": "Attaque ciblée",
-  "card.sonic.homing_attack.text": "*Combo* {combo} : Infligez {damage} dégâts.",
+  "card.sonic.homing_attack.text": "*Combo* {combo} : Infligez {damage} dégâts.",
   "card.sonic.air_dash.name": "Ruée aérienne",
   "card.sonic.air_dash.text": "{damage} dégâts. Piochez {magic, plural, one {# carte} other {# cartes}}.",
   "card.sonic.slide_kick.name": "Tacle glissé",
   "card.sonic.slide_kick.text": "Gagnez {block} Armure. Infligez {damage} dégâts.",
   "card.sonic.bumper_bounce.name": "Rebond bumper",
-  "card.sonic.bumper_bounce.text": "*Combo* {combo} : {damage} dégâts à un ennemi aléatoire.",
+  "card.sonic.bumper_bounce.text": "*Combo* {combo} : {damage} dégâts à un ennemi aléatoire.",
   "card.sonic.tornado_spin.name": "Vrille tornade",
-  "card.sonic.tornado_spin.text": "*Combo* {combo} : {damage} dégâts à TOUS les ennemis.",
+  "card.sonic.tornado_spin.text": "*Combo* {combo} : {damage} dégâts à TOUS les ennemis.",
   "card.sonic.sonic_wind.name": "Vent sonique",
   "card.sonic.sonic_wind.text": "{damage} dégâts et 1 *Vulnérable* à TOUS les ennemis.",
   "card.sonic.too_slow.name": "Trop lent !",
@@ -404,7 +404,7 @@
   "card.sonic.rev_up.name": "Montée en régime",
   "card.sonic.rev_up.text": "Gagnez {magic} *Concentration* ce tour.",
   "card.sonic.spin_ball.name": "Boule rapide",
-  "card.sonic.spin_ball.text": "*Combo* {combo} : Infligez {damage} dégâts.",
+  "card.sonic.spin_ball.text": "*Combo* {combo} : Infligez {damage} dégâts.",
   "card.sonic.jump_dash.name": "Saut éclair",
   "card.sonic.jump_dash.text": "Infligez {damage} dégâts. Piochez 1 carte.",
   "card.sonic.skid_stop.name": "Freinage sec",
@@ -412,16 +412,16 @@
   "card.sonic.cheap_shot.name": "Coup bas",
   "card.sonic.cheap_shot.text": "{damage} dégâts (+{magic} par *Vulnérable* sur l'ennemi).",
   "card.sonic.light_speed_dash.name": "Vitesse lumière",
-  "card.sonic.light_speed_dash.text": "*Combo* {combo} : {damage} dégâts. +1 fois par autre Attaque ce tour.",
+  "card.sonic.light_speed_dash.text": "*Combo* {combo} : {damage} dégâts. +1 fois par autre Attaque ce tour.",
   "card.sonic.boost.name": "Boost",
-  "card.sonic.boost.text": "*Combo* {combo} : Infligez {damage} dégâts.",
+  "card.sonic.boost.text": "*Combo* {combo} : Infligez {damage} dégâts.",
   "card.sonic.fire_dash.name": "Ruée enflammée",
   "card.sonic.fire_dash.text": "{damage} dégâts. *Épuiser* 1 carte aléatoire de votre main.",
   "card.sonic.thunder_jump.name": "Saut éclair",
-  "card.sonic.thunder_jump.text": "{block} Armure. *Combo* {combo} : {damage} dégâts à ennemi aléatoire.",
+  "card.sonic.thunder_jump.text": "{block} Armure. *Combo* {combo} : {damage} dégâts à ennemi aléatoire.",
   "card.sonic.bubble_bounce.name": "Rebond bulle",
   "card.sonic.bubble_bounce.text": "{damage} dégâts. Gagnez l'Armure égale aux PV perdus par l'ennemi.",
-  "card.sonic.peel_out.name": "Démarrage turbo",
+  "card.sonic.peel_out.name": "Peel Out",
   "card.sonic.peel_out.text": "Lorsqu'une carte est *Épuisée*, gagnez {magic} Armure.",
   "card.sonic.gotta_juice.name": "Plein gaz !",
   "card.sonic.gotta_juice.text": "Lorsqu'une carte est *Épuisée*, piochez 1 carte.",
@@ -431,14 +431,14 @@
   "card.sonic.skid_turn.text": "*Épuiser* toutes les non-Attaques en main. +{block} Armure chacune.",
   "card.sonic.spindash_charge.name": "Charge Spin Dash",
   "card.sonic.spindash_charge.text": "Votre prochaine carte *Combo* ce tour se répète {magic} fois de plus.",
-  "card.sonic.super_peel_out.name": "Super démarrage",
+  "card.sonic.super_peel_out.name": "Super Peel Out",
   "card.sonic.super_peel_out.text": "{damage} dégâts. Doublez le *Vulnérable* de l'ennemi.",
   "card.sonic.afterburner.name": "Postcombustion",
   "card.sonic.afterburner.text": "*Épuiser* 1 carte. Piochez {magic, plural, one {# carte} other {# cartes}}.",
   "card.sonic.show_off.name": "Frimer",
   "card.sonic.show_off.text": "Appliquez {magic} *Faible* et {magic} *Vulnérable* à TOUS.",
   "card.sonic.twirl_attack.name": "Pirouette",
-  "card.sonic.twirl_attack.text": "*Combo* {combo} : {damage} dégâts et 1 *Vulnérable*.",
+  "card.sonic.twirl_attack.text": "*Combo* {combo} : {damage} dégâts et 1 *Vulnérable*.",
   "card.sonic.blue_tornado.name": "Tornade bleue",
   "card.sonic.blue_tornado.text": "Retirez toute l'Armure ennemie. Infligez {damage} dégâts.",
   "card.sonic.rapid_fire.name": "Tir rapide",
@@ -448,13 +448,13 @@
   "card.sonic.super_sonic.name": "Super Sonic",
   "card.sonic.super_sonic.text": "Au début de chaque tour, gagnez 1 *Concentration*.",
   "card.sonic.spin_cyclone.name": "Cyclone vrillé",
-  "card.sonic.spin_cyclone.text": "*Combo* X : Infligez {damage} dégâts à TOUS les ennemis.",
+  "card.sonic.spin_cyclone.text": "*Combo* X : Infligez {damage} dégâts à TOUS les ennemis.",
   "card.sonic.speed_lines.name": "Lignes de vitesse",
   "card.sonic.speed_lines.text": "À chaque carte jouée, gagnez 1 Armure.",
   "card.sonic.max_speed.name": "Vitesse max",
   "card.sonic.max_speed.text": "Doublez votre *Concentration*.",
   "card.sonic.light_speed_attack.name": "Attaque lumière",
-  "card.sonic.light_speed_attack.text": "*Combo* {combo} : {damage} dégâts. Appliquez 2 *Vulnérable*.",
+  "card.sonic.light_speed_attack.text": "*Combo* {combo} : {damage} dégâts. Appliquez 2 *Vulnérable*.",
   "card.sonic.afterimage.name": "Image rémanente",
   "card.sonic.afterimage.text": "{block} Armure. L'Armure reste au début de votre prochain tour.",
   "card.sonic.comeback.name": "Retour gagnant",
@@ -530,7 +530,7 @@
   "card.tails.rocket_booster.name": "Propulseur",
   "card.tails.rocket_booster.text": "Gagnez {block} Armure. Infligez {damage} dégâts.",
   "card.tails.weak_spot.name": "Point faible",
-  "card.tails.weak_spot.text": "{damage} dégâts. Si l'ennemi est *Faible* : +1 Énergie, piochez 1.",
+  "card.tails.weak_spot.text": "{damage} dégâts. Si l'ennemi est *Faible* : +1 Énergie, piochez 1.",
   "card.tails.anti_air_missile.name": "Missile sol-air",
   "card.tails.anti_air_missile.text": "{damage} dégâts. Au prochain tour, piochez +2 cartes.",
   "card.tails.energy_cannon.name": "Canon à énergie",
@@ -584,7 +584,7 @@
   "card.knuckles.wild_swing.name": "Coup sauvage",
   "card.knuckles.wild_swing.text": "{damage} dégâts. Mélangez une *Bosse* dans la pioche.",
   "card.knuckles.signature_punch.name": "Poing signature",
-  "card.knuckles.signature_punch.text": "{damage} dégâts (+{magic} par carte contenant « Poing »).",
+  "card.knuckles.signature_punch.text": "{damage} dégâts (+{magic} par carte contenant « Poing »).",
   "card.knuckles.jab.name": "Direct",
   "card.knuckles.jab.text": "{damage} dégâts. Piochez {magic, plural, one {# carte} other {# cartes}}.",
   "card.knuckles.knuckle_crack.name": "Craquage de poings",
@@ -637,7 +637,7 @@
   "card.knuckles.maximum_heat.name": "Chaleur max",
   "card.knuckles.maximum_heat.text": "Infligez {damage} dégâts.",
   "card.knuckles.hunters_trophy.name": "Trophée de chasse",
-  "card.knuckles.hunters_trophy.text": "{damage} dégâts. Si cela tue un non-sbire : +{magic} PV max.",
+  "card.knuckles.hunters_trophy.text": "{damage} dégâts. Si cela tue un non-sbire : +{magic} PV max.",
   "card.knuckles.ancestral_fury.name": "Fureur ancestrale",
   "card.knuckles.ancestral_fury.text": "{damage} dégâts à TOUS. Soignez les dégâts non bloqués.",
   "card.knuckles.eternal_vigil.name": "Veille éternelle",
@@ -720,7 +720,7 @@
   "relic.relic.spin_fan.name": "Ventilateur",
   "relic.relic.spin_fan.desc": "Chaque fois que vous jouez 3 Attaques en un tour, +4 Armure.",
   "relic.relic.flicky_rescue.name": "Sauvetage Flicky",
-  "relic.relic.flicky_rescue.desc": "Quand un ennemi tombe : +1 Énergie et piochez 1. Un Flicky s'envole.",
+  "relic.relic.flicky_rescue.desc": "Quand un ennemi tombe : +1 Énergie et piochez 1. Un Flicky s'envole.",
   "relic.relic.chili_dog_stand.name": "Stand chili dogs",
   "relic.relic.chili_dog_stand.desc": "Si vos PV sont à 50% ou moins en fin de combat, soignez 12 PV.",
   "relic.relic.turbo_ring.name": "Anneau turbo",
@@ -758,11 +758,11 @@
   "relic.relic.light_speed_shoes.name": "Baskets lumière",
   "relic.relic.light_speed_shoes.desc": "Remplace Baskets rouges. Les 2 premières cartes Combo par tour se répètent 1 fois de plus.",
   "relic.relic.workshop.name": "Atelier mobile",
-  "relic.relic.workshop.desc": "Remplace Trousse. Début de combat : ajoutez 3 Bombes anneau+ en main.",
+  "relic.relic.workshop.desc": "Remplace Trousse. Début de combat : ajoutez 3 Bombes anneau+ en main.",
   "relic.relic.master_emerald.name": "Master Emerald",
   "relic.relic.master_emerald.desc": "Remplace Éclat. En fin de combat, soignez 12 PV.",
   "relic.relic.vip_card.name": "Carte VIP Egg Robo",
-  "relic.relic.vip_card.desc": "50% de remise sur toute la boutique d'Egg Robo. « Motus devant Robotnik, d'acc ?! »",
+  "relic.relic.vip_card.desc": "50% de remise sur toute la boutique d'Egg Robo. « Motus devant Robotnik, d'acc ?! »",
   "relic.relic.clean_oil.name": "Huile pure",
   "relic.relic.clean_oil.desc": "Au début de votre tour, retirez Faible, Vulnérable et Fragile.",
   "relic.relic.spare_parts_bin.name": "Bac à pièces",
@@ -812,7 +812,7 @@
   "power.Frail.name": "Fragile",
   "power.Frail.desc": "Gagne 25% d'Armure en moins par les cartes pendant {turns, plural, one {# tour} other {# tours}}.",
   "power.Artifact.name": "Artéfact",
-  "power.Artifact.desc": "Annule {amount, plural, one {le prochain malus} other {les # prochains malus}}.",
+  "power.Artifact.desc": "Annule {amount, plural, =1 {le prochain malus} one {# malus} other {les # prochains malus}}.",
   "power.Thorns.name": "Épines",
   "power.Thorns.desc": "Lorsqu'attaqué, renvoie {amount} dégâts.",
   "power.Metallicize.name": "Métallisation",
@@ -843,7 +843,7 @@
   "power.DexterityDownAtEnd.desc": "En fin de tour, perdez {amount} Dextérité.",
   "power.sonic.focus_down.name": "Baisse de Concentration",
   "power.sonic.focus_down.desc": "En fin de tour, perdez {amount} Concentration.",
-  "power.sonic.peel_out.name": "Démarrage turbo",
+  "power.sonic.peel_out.name": "Peel Out",
   "power.sonic.peel_out.desc": "Lorsqu'une carte est Épuisée, gagnez {amount} Armure.",
   "power.sonic.gotta_juice.name": "Plein gaz !",
   "power.sonic.gotta_juice.desc": "Lorsqu'une carte est Épuisée, piochez {amount, plural, one {# carte} other {# cartes}}.",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "Établi",
   "power.tails.workbench.desc": "Au début de votre tour, piochez {amount, plural, one {# carte} other {# cartes}} et défaussez {amount, plural, one {# carte} other {# cartes}}.",
   "power.tails.lock_on.name": "Verrouillage",
-  "power.tails.lock_on.desc": "{turns, plural, one {Au prochain tour, vos Attaques infligent le double de dégâts.} other {Pendant vos # prochains tours, vos Attaques infligent le double de dégâts.}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {Au prochain tour, vos Attaques infligent le double de dégâts.} one {Pendant # tour, vos Attaques infligent le double de dégâts.} other {Pendant vos # prochains tours, vos Attaques infligent le double de dégâts.}}",
   "power.tails.double_damage.name": "Dégâts doublés",
   "power.tails.double_damage.desc": "Ce tour, vos Attaques infligent le double de dégâts.",
   "power.tails.recycler.name": "Recycleur",
@@ -908,7 +908,7 @@
   "power.hcz.slippery.name": "Glissant",
   "power.hcz.slippery.desc": "Quand il perd des PV d'une attaque, gagne {amount} Armure (+1 par fois précédente ce tour).",
   "power.lbz.grab.name": "Pince",
-  "power.lbz.grab.desc": "Toutes les 12 cartes jouées, il vous attrape : fin de votre tour et +2 Force. ({count}/12)",
+  "power.lbz.grab.desc": "Toutes les 12 cartes jouées, il vous attrape : fin de votre tour et +2 Force. ({count}/12)",
   "power.lbz.power_surge.name": "Surtension",
   "power.lbz.power_surge.desc": "Chaque fois que vous jouez un Pouvoir, gagne {amount} Force.",
   "power.lbz.slow.name": "Surcadence",
@@ -1152,7 +1152,7 @@
   "event.giant_ring.jumping": "Vous prenez votre élan et bondissez dans l'anneau...",
   "event.giant_ring.result_relic": "Le monde tourbillonne en bleu et blanc. Vous ressortez en serrant {relic}.",
   "event.giant_ring.result_none": "Le monde tourbillonne en bleu et blanc. Vous ressortez les mains vides.",
-  "event.starpost_medic.intro": "Un lapin muni d'une trousse de secours vous salue près d'un Poteau étoile. « Besoin de soins ? Ou d'alléger vos affaires ? En anneaux uniquement, désolé ! »",
+  "event.starpost_medic.intro": "Un lapin muni d'une trousse de secours vous salue près d'un Poteau étoile. « Besoin de soins ? Ou d'alléger vos affaires ? En anneaux uniquement, désolé ! »",
   "event.starpost_medic.opt.heal": "Soigner",
   "event.starpost_medic.opt.heal.detail": "Payez {cost} anneaux. Soigne 25% de vos PV max.",
   "event.starpost_medic.healing": "Le lapin compte vos anneaux puis fait tourner le Poteau étoile.",
@@ -1160,7 +1160,7 @@
   "event.starpost_medic.opt.purify": "Purifier",
   "event.starpost_medic.opt.purify.detail": "Payez {cost} anneaux. Retirez une carte.",
   "event.starpost_medic.purifying": "Le lapin prend vos anneaux et la carte, puis fait un petit bond...",
-  "event.starpost_medic.purified": "« Et voilà, tout léger ! »",
+  "event.starpost_medic.purified": "« Et voilà, tout léger ! »",
   "event.monitor_row.intro": "Trois moniteurs sont alignés sur un rebord herbeux, comme laissés exprès pour vous. Vous n'avez le temps d'en briser qu'un.",
   "event.monitor_row.opt.super_ring": "Super anneau",
   "event.monitor_row.opt.super_ring.detail": "Soigne {amount} PV.",
@@ -1171,7 +1171,7 @@
   "event.monitor_row.jumping_one_up": "Vous bondissez en boule sur le moniteur 1-Up...",
   "event.monitor_row.sturdier": "Un petit jingle retentit. Vous vous sentez plus robuste.",
   "event.monitor_row.opt.mystery": "Moniteur ?",
-  "event.monitor_row.opt.mystery.detail": "Obtenez une relique aléatoire. <r>Malédiction</r> : {card}.",
+  "event.monitor_row.opt.mystery.detail": "Obtenez une relique aléatoire. <r>Malédiction</r> : {card}.",
   "event.monitor_row.jumping_mystery": "Vous bondissez sur le moniteur plein de neige...",
   "event.monitor_row.cursed": "Le visage de Robotnik clignote à l'écran. Vous empochez le lot, mais son rire vous poursuit.",
   "event.slot_machine.intro": "Une machine à sous de Casino Night s'est échouée ici, encore allumée et vrombissante. Son levier pend avec insistance.",
@@ -1182,17 +1182,17 @@
   "event.slot_machine.result.sonic": "SONIC ! SONIC ! SONIC ! Un prix tombe : {relic}.",
   "event.slot_machine.result.sonic_none": "SONIC ! SONIC ! SONIC ! Un prix tombe : rien.",
   "event.slot_machine.result.tails": "TAILS ! TAILS ! TAILS ! Une pluie d'anneaux vous soigne totalement.",
-  "event.slot_machine.result.robotnik": "ROBOTNIK ! ROBOTNIK ! ROBOTNIK ! La machine avale vos anneaux et crache une <r>malédiction</r>.",
-  "event.slot_machine.result.knuckles": "KNUCKLES ! KNUCKLES ! KNUCKLES ! Quelque chose est éjecté net de votre deck.",
-  "event.slot_machine.result.bar": "BAR ! BAR ! BAR ! Une boule à pointes vous tombe sur le pied. Perdez {amount} PV.",
+  "event.slot_machine.result.robotnik": "ROBOTNIK ! ROBOTNIK ! ROBOTNIK ! La machine avale vos anneaux et crache une <r>malédiction</r>.",
+  "event.slot_machine.result.knuckles": "KNUCKLES ! KNUCKLES ! KNUCKLES ! Quelque chose est éjecté net de votre deck.",
+  "event.slot_machine.result.bar": "BAR ! BAR ! BAR ! Une boule à pointes vous tombe sur le pied. Perdez {amount} PV.",
   "event.emerald_altar.intro": "Au fond des ruines, une idole verte repose sur un piédestal de pierre. Le sol autour est étrangement usé.",
   "event.emerald_altar.opt.take": "Prendre",
   "event.emerald_altar.opt.take.detail": "Obtenez <g>{relic}</g>.",
   "event.emerald_altar.taking": "Vous soulevez l'idole du piédestal...",
-  "event.emerald_altar.trap": "Le piédestal s'enfonce avec un clic. Un rocher géant fonce droit sur vous !",
+  "event.emerald_altar.trap": "Le piédestal s'enfonce avec un clic. Un rocher géant fonce droit sur vous !",
   "event.emerald_altar.opt.outrun": "Distancer",
-  "event.emerald_altar.opt.outrun.detail": "<r>Malédiction</r> : {card}.",
-  "event.emerald_altar.outrunning": "Vous détalez à toute vitesse !",
+  "event.emerald_altar.opt.outrun.detail": "<r>Malédiction</r> : {card}.",
+  "event.emerald_altar.outrunning": "Vous détalez à toute vitesse !",
   "event.emerald_altar.outrun_done": "Vous vous en sortez en boitant.",
   "event.emerald_altar.opt.smash": "Fracasser",
   "event.emerald_altar.smashing": "Vous foncez droit dedans !",
@@ -1231,7 +1231,7 @@
   "event.strange_mushrooms.opt.stomp.detail": "<r>Fâchez les badniks.</r> Gagnez le combat pour une relique.",
   "event.strange_mushrooms.stomping": "Vous sautez sur le plus gros chapeau. Quelque chose dessous n'apprécie pas.",
   "event.strange_mushrooms.opt.eat": "Manger",
-  "event.strange_mushrooms.opt.eat.detail": "Soigne {amount} PV. <r>Malédiction</r> : {card}.",
+  "event.strange_mushrooms.opt.eat.detail": "Soigne {amount} PV. <r>Malédiction</r> : {card}.",
   "event.strange_mushrooms.eating": "Vous cassez un morceau et croquez dedans...",
   "event.strange_mushrooms.eaten": "Délicieux. Mais vos jambes semblent bizarres.",
   "event.ring_shrine.intro": "Un sanctuaire d'anneaux d'or se dresse dans un coin calme. La coupe d'offrandes déborde.",
@@ -1240,11 +1240,11 @@
   "event.ring_shrine.praying": "Vous inclinez la tête devant le sanctuaire...",
   "event.ring_shrine.prayed": "Une poignée d'anneaux roule dans vos mains.",
   "event.ring_shrine.opt.desecrate": "Profaner",
-  "event.ring_shrine.opt.desecrate.detail": "Gagnez 275 anneaux. <r>Malédiction</r> : {card}.",
+  "event.ring_shrine.opt.desecrate.detail": "Gagnez 275 anneaux. <r>Malédiction</r> : {card}.",
   "event.ring_shrine.desecrating": "Vous plongez les mains dans la coupe jusqu'au dernier anneau...",
   "event.ring_shrine.desecrated": "Vous videz la coupe entière. Quelque part, des anneaux commencent à vous glisser des doigts.",
-  "event.workbench.intro": "Quelqu'un a laissé un établi avec des outils bien rangés. Un mot dit : DE RETOUR DANS 5 MINUTES. -T.",
-  "event.workbench.intro_tails": "Ton propre établi ! Tu as dû l'oublier ici la dernière fois. Les outils sont exactement à leur place.",
+  "event.workbench.intro": "Quelqu'un a laissé un établi avec des outils bien rangés. Un mot dit : DE RETOUR DANS 5 MINUTES. -T.",
+  "event.workbench.intro_tails": "Ton propre établi ! Tu as dû l'oublier ici la dernière fois. Les outils sont exactement à leur place.",
   "event.workbench.opt.tinker": "Bricoler",
   "event.workbench.opt.tinker.detail": "Améliorez une carte.",
   "event.workbench.working": "Vous empruntez les outils. Des étincelles jaillissent.",
@@ -1271,18 +1271,18 @@
   "event.clogged_pipe.reaching": "Vous enfoncez le bras dans le tuyau...",
   "event.clogged_pipe.prize_relic": "Vos doigts referment sur un objet. Vous sortez {relic} !",
   "event.clogged_pipe.prize_none": "Vos doigts referment sur un objet. Vous sortez un anneau trempé.",
-  "event.clogged_pipe.cut": "Aïe ! Que de la ferraille. Mais c'est plus près...",
+  "event.clogged_pipe.cut": "Aïe ! Que de la ferraille. Mais c'est plus près...",
   "event.flicky_campfire.intro": "Une nuée de Flickies se blottit autour d'un petit feu. Ils pépient en fixant votre deck.",
   "event.flicky_campfire.opt.offer": "Offrir",
   "event.flicky_campfire.opt.offer.detail": "Offrez une carte au feu.",
   "event.flicky_campfire.offering": "Vous déposez {card} sur le feu...",
-  "event.flicky_campfire.result.curse_relic": "Les Flickies picorent la malédiction en miettes et vous offrent : {relic}.",
+  "event.flicky_campfire.result.curse_relic": "Les Flickies picorent la malédiction en miettes et vous offrent : {relic}.",
   "event.flicky_campfire.result.curse_none": "Les Flickies picorent la malédiction en miettes et vous laissent un cadeau.",
   "event.flicky_campfire.result.basic": "Les Flickies semblent poliment déçus.",
   "event.flicky_campfire.result.common": "Le feu crépite joyeusement. Soigne 5 PV.",
   "event.flicky_campfire.result.uncommon": "Le feu rugit. Les Flickies chantent et vous êtes totalement soigné.",
   "event.flicky_campfire.result.rare": "Le feu vire à l'or. Vous gagnez 10 PV max et êtes totalement soigné.",
-  "event.archive_terminal.intro": "Un terminal des archives de la base fonctionne encore. Les fichiers de Robotnik défilent : plans, schémas et bien trop de conseils pour moustache.",
+  "event.archive_terminal.intro": "Un terminal des archives de la base fonctionne encore. Les fichiers de Robotnik défilent : plans, schémas et bien trop de conseils pour moustache.",
   "event.archive_terminal.opt.read": "Lire",
   "event.archive_terminal.opt.read.detail": "Choisissez 1 carte sur 20 à ajouter au deck.",
   "event.archive_terminal.downloading": "Le téléchargement commence...",
@@ -1300,24 +1300,24 @@
   "event.chao_cart.opt.buy": "Acheter {count}",
   "event.chao_cart.opt.buy.detail": "Payez {cost} anneaux. Obtenez {count, plural, one {# moniteur} other {# moniteurs}}.",
   "event.chao_cart.paying": "Vous comptez {cost} anneaux sur le comptoir.",
-  "event.chao_cart.done": "« Chao ! » Il vous remet les moniteurs avec une révérence.",
+  "event.chao_cart.done": "« Chao ! » Il vous remet les moniteurs avec une révérence.",
   "event.collector.intro_none": "Un robot à plusieurs bras trône sur des babioles. Il vous jauge, renifle et reprend le polissage d'un moniteur.",
-  "event.collector.intro": "Un robot à plusieurs bras trône sur des babioles. « Troc ? Troc ! Je veux... celui-là. Ou celui-là. » Il désigne {first} et {second}.",
+  "event.collector.intro": "Un robot à plusieurs bras trône sur des babioles. « Troc ? Troc ! Je veux... celui-là. Ou celui-là. » Il désigne {first} et {second}.",
   "event.collector.opt.trade": "Troquer",
   "event.collector.opt.trade.detail": "Perdez {relic}. Obtenez <g>{badge}</g>.",
   "event.collector.trading": "Vous tendez votre {relic}...",
-  "event.collector.traded": "« Ooh, ça brille. Tiens, prends ça. C'est un badge. Ça veut dire qu'on est amis. »",
-  "event.hyper_remote.intro": "Dans une salle secrète, une fierté de Robotnik : une télécommande marquée HYPER avec trois boutons.",
+  "event.collector.traded": "« Ooh, ça brille. Tiens, prends ça. C'est un badge. Ça veut dire qu'on est amis. »",
+  "event.hyper_remote.intro": "Dans une salle secrète, une fierté de Robotnik : une télécommande marquée HYPER avec trois boutons.",
   "event.hyper_remote.opt.rematch": "Revanche",
   "event.hyper_remote.opt.rematch.none": "Rien ne répond.",
   "event.hyper_remote.opt.rematch.detail": "Affrontez encore {boss}. Obtenez une relique rare.",
   "event.hyper_remote.rematching": "Vous pressez le bouton rouge. Les sirènes hurlent et {boss} emplit l'écran.",
   "event.hyper_remote.opt.jackpot": "Jackpot",
-  "event.hyper_remote.opt.jackpot.detail": "Gagnez 999 anneaux. <r>Malédiction</r> : 2 {card}.",
+  "event.hyper_remote.opt.jackpot.detail": "Gagnez 999 anneaux. <r>Malédiction</r> : 2 {card}.",
   "event.hyper_remote.jackpot_wait": "Vous pressez le bouton jaune. Quelque chose gronde au plafond...",
   "event.hyper_remote.jackpot_done": "Des anneaux pleuvent du plafond jusqu'à former une mer dorée.",
   "event.hyper_remote.opt.overclock": "Surcadencer",
-  "event.hyper_remote.opt.overclock.detail": "Améliorez toutes les cartes. <r>Malédiction</r> : {card}.",
+  "event.hyper_remote.opt.overclock.detail": "Améliorez toutes les cartes. <r>Malédiction</r> : {card}.",
   "event.hyper_remote.overclock_wait": "Vous pressez le bouton bleu. La télécommande crépite dans votre main.",
   "event.hyper_remote.overclock_done": "Chaque carte de votre deck crépite d'énergie. Quelque part, Robotnik rit.",
   "event.echidna_tablets.intro": "Une chambre cachée est tapissée de tablettes échidnées. Les gravures semblent bouger sous votre regard.",
@@ -1334,14 +1334,14 @@
   "event.echidna_tablets.opt.stop": "Arrêter",
   "event.echidna_tablets.stopping": "Vous vous forcez à détourner le regard...",
   "event.echidna_tablets.stopped": "Vous arrachez vos yeux des tablettes.",
-  "event.robotnik_offer.intro": "La voix de Robotnik grésille dans un haut-parleur. « Pourquoi peiner ? Laisse-moi t'améliorer. Des bras de métal ! Finies les courbatures ! Et une garantie très honnête. »",
+  "event.robotnik_offer.intro": "La voix de Robotnik grésille dans un haut-parleur. « Pourquoi peiner ? Laisse-moi t'améliorer. Des bras de métal ! Finies les courbatures ! Et une garantie très honnête. »",
   "event.robotnik_offer.opt.accept": "Accepter",
   "event.robotnik_offer.opt.accept.detail": "Perdez {amount} PV max. Remplacez vos Attaques de base par 5 <g>{card}</g>.",
-  "event.robotnik_offer.accepting": "« Ne bouge pas ! Tu ne sentiras rien. » Deux bras de métal s'abattent...",
-  "event.robotnik_offer.accepted": "« Excellent ! Reviens donc pour la suite de la procédure. »",
+  "event.robotnik_offer.accepting": "« Ne bouge pas ! Tu ne sentiras rien. » Deux bras de métal s'abattent...",
+  "event.robotnik_offer.accepted": "« Excellent ! Reviens donc pour la suite de la procédure. »",
   "event.robotnik_offer.opt.refuse": "Refuser",
-  "event.robotnik_offer.refusing": "« Tant pis pour toi, rongeur ! »",
-  "event.robotnik_offer.refused": "« Tant pis pour toi, rongeur ! » Le haut-parleur s'éteint d'un clic.",
+  "event.robotnik_offer.refusing": "« Tant pis pour toi, rongeur ! »",
+  "event.robotnik_offer.refused": "« Tant pis pour toi, rongeur ! » Le haut-parleur s'éteint d'un clic.",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1435,8 +1435,8 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1638,8 +1638,8 @@
   },
   "@compendium.upgrades": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ddb97057ed8a360c07818d63a1376b5580f07fb911b64c719d727a64c1f93a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1673,22 +1673,22 @@
   },
   "@save.profile_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e27d523bec955e49602f6e5226d5b24e04d5c2b0aa4fe31891e46ff109f473ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.run_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "962f7a5332ebe3c0200da0ff249882f7214827b29d0f6aca21ebd577c09a1249",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.run_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7832bcc0b0d5fb99ca76200facd8bf66dcb17cd14d58050f06a9838cb29b5e04",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1715,8 +1715,8 @@
   },
   "@hud.hero.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d6c40a2063a30a44f8c8a7b7ae31d62c2b0992ac5cd9beca62670b594eaaf883",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1729,8 +1729,8 @@
   },
   "@hud.hp.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "015787adb9274b4e45534e375f882418b8dfc5abdf816ab96dd0857008c05f24",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1771,15 +1771,15 @@
   },
   "@hud.act.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae2664e67f84d9517bd4cf916e8ec92a4c5d007bb150e37ed9841491f9d0f00a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.act.body_last": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1e0754ff82ad879077ddcdfc3476e0f215b3d68a35221ce6aed394ba4cf749af",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2121,8 +2121,8 @@
   },
   "@shop.greeting.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9d89c1b74c5278cf8a29b6a37a63ea0df2bada497bc4b002436c3054c30a34d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2303,8 +2303,8 @@
   },
   "@combat.popup.shuffle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9a6b1426b61ab9b2129cbd0cd9c62d54074bf9adf867056837101dbdb784408",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2408,8 +2408,8 @@
   },
   "@combat.veto.entangled": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5121ffc16b953c5260ab60cc2b12fe2cf5c6a0f7baea017fdc291bf789df3f9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2541,8 +2541,8 @@
   },
   "@combat.tip.energy.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20c5d20b13124742bd5943bb1a0c4c32d607d484ee78c19b75fc9301f78e38df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2618,22 +2618,22 @@
   },
   "@choice.remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4038f7e3f29bada34a7ce9e700a9aefd6bd65be8319735c69deca99b277d1483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.upgrade": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3542b9a5bf3b3ad771f26dd4a39591eddbb7cc9fe36199fab056928d49038144",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f088ae876938f40f6ecd11389976a16057df118b8bf48b65dc79e386e29b01a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3185,29 +3185,29 @@
   },
   "@start.speech.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "31435247f2a32051bc00e8708dedb1ba28f749cf4bf4954e432971abcb75d2ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@start.speech.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd2118df6ba5e7406d2963e4b7a31953964f4b572430e8f874b94eef7eb4c750",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@start.speech.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4fb4bd8f7c04ae64eda7460088a1008feb565f3b8ee0e8ce6e7ea225d53f1d6e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@start.speech.going_in": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e58a7e83d26489b37d40f3f1ae083f6539df3c1d13ad2868c390732ebf0d97f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3773,8 +3773,8 @@
   },
   "@card.colorless.flicky_flock.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3007b42c5972815fe188263eb02c6fb1fb96b0e80ac6b2e26eb4f8b5d5888dab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3941,8 +3941,8 @@
   },
   "@card.sonic.homing_attack.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3fb877a66503e2b5ccc2cdab7607b32a101bb18c61128dbbd8db96c46338cea6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3983,8 +3983,8 @@
   },
   "@card.sonic.bumper_bounce.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6b3c9c4b53061711e69f8f0cc417d05a540b0688890a392d979969b9c8c7667a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3997,8 +3997,8 @@
   },
   "@card.sonic.tornado_spin.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a2f0163393dab3526310a03801d108094fc2efdda384407852d052cdabe5e30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4137,8 +4137,8 @@
   },
   "@card.sonic.spin_ball.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9c937bcb1ccc7bda6baec81043bfadd021bdc69b4dd3bae8b079bcc5191f766",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4193,8 +4193,8 @@
   },
   "@card.sonic.light_speed_dash.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14c9eb71e4b4b4c2f9d13327396764bc26788b62440d60d125016d92db05416f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4207,8 +4207,8 @@
   },
   "@card.sonic.boost.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17c08466cbdc869a379b5d72e1f71074674ea47e9a6e79bf6b2b02b88171907a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4235,8 +4235,8 @@
   },
   "@card.sonic.thunder_jump.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7706d06e77043c73dc76b1ccd7bdaf5e81b742c5ccc28e25d161296b0d86873",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4256,8 +4256,8 @@
   },
   "@card.sonic.peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f61e5c6d115c934fe01df24880cfcef50256e67e579a5471b32af578f0d7be8f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4326,8 +4326,8 @@
   },
   "@card.sonic.super_peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "71f8b86a8aca1dbcc151b25923f865507759c50d7f43661cce498ee80954c3bb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4375,8 +4375,8 @@
   },
   "@card.sonic.twirl_attack.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2d370d231d0ee89a67f174416d81cc46f243cfc3cfc05c75eb003881b5114be5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4445,8 +4445,8 @@
   },
   "@card.sonic.spin_cyclone.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "da8e0a7d0d701e39d6617360820f08b84302464207fcd3002c6c5cff50c680ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4487,8 +4487,8 @@
   },
   "@card.sonic.light_speed_attack.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cbc9e545f98ba559326cef3f13c3514ab07791080aaa18e1c7907c79381065ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5019,8 +5019,8 @@
   },
   "@card.tails.weak_spot.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "259f7ec276f9b9e79164d9f362a5ba51cd91526755e2d4fab8b852e3e1c9d299",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5397,8 +5397,8 @@
   },
   "@card.knuckles.signature_punch.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84c9b48ede8a6e8e67382930bc526d3be5ed47988077625a5f1d25f9c57f0daf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5768,8 +5768,8 @@
   },
   "@card.knuckles.hunters_trophy.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4a5d0a85dce3f2a633b50d4b4dc44b280d6e574a764fe4731d97e1f90271152",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6349,8 +6349,8 @@
   },
   "@relic.relic.flicky_rescue.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f723f2bb4dc89051ef56c2f15cf4b9d5e49e965c352e915c3ed7ed0365c5bd89",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6615,8 +6615,8 @@
   },
   "@relic.relic.workshop.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29ba30329ed303b047d80a62744112e389120d14beacf0dc731120ebfdcff4b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6643,8 +6643,8 @@
   },
   "@relic.relic.vip_card.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "576a325b699efd06ddf1f688d1d02b9521cb055d1115d96e3d7bc1a2c8331a0c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6993,8 +6993,8 @@
   },
   "@power.Artifact.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a12144ddbbf20e4f7dce92633b80a0c953e2a35d17fbd79a01c054b1ad78d71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7210,8 +7210,8 @@
   },
   "@power.sonic.peel_out.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1b3014374e303d8cb6c85260d2dd3f29262bdd131cf041e84d7fd714c50b14e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7665,8 +7665,8 @@
   },
   "@power.lbz.grab.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f93eed19fcf4187b79548a9ad82eb7726f54433296bcbe577e52255076c1a29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9373,8 +9373,8 @@
   },
   "@event.starpost_medic.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "adc51641c074b005a8a90d1349c43c4c23a1611463919a743a2cb89c4427f6ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9429,8 +9429,8 @@
   },
   "@event.starpost_medic.purified": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd890e60fa877fe8da409236af919d8dcb0de8461ff397f4361aea085f19e79f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9506,8 +9506,8 @@
   },
   "@event.monitor_row.opt.mystery.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94bf2a19ff7a867e701e10c2cfcda6cc6844eff03156fe60374c2bf267619065",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9583,22 +9583,22 @@
   },
   "@event.slot_machine.result.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6fb8b78ea44afb8351b00542577013a087ffb5f0e8971bb8c0bfb0a86cfa8cf9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.slot_machine.result.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2098e51c6a4866fdb846243b0bafe4aef20cf43c8e3b5bc68756fb2f2a3aae70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.slot_machine.result.bar": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17e457434b2feb6a61922214a8dc83c1091a6ca478af3d7937bce079fe337dd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9632,8 +9632,8 @@
   },
   "@event.emerald_altar.trap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7472d510fb6c9a66ec565997b03b82cdae944d620c841eae031ba03327b0afde",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9646,15 +9646,15 @@
   },
   "@event.emerald_altar.opt.outrun.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06154da74c7ca2b7a8be976e55db049572818b5b6909a6711c55f13f3afc258d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.emerald_altar.outrunning": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78859771a08d568266d241a4540b91674262e4375c8539952b0139f269166422",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9926,8 +9926,8 @@
   },
   "@event.strange_mushrooms.opt.eat.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53e2793d4f7a706a83df4673b67d4bee1ad85b577cdeb1abfcfb1bc4f4ceef44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9989,8 +9989,8 @@
   },
   "@event.ring_shrine.opt.desecrate.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7931dbd6b6cd2216dbfbc97a0a38b825815f3024978eb0e099ad8bd7a07939d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10010,15 +10010,15 @@
   },
   "@event.workbench.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "96837ff3a3cdc3350055c336147ed5e637c073b4fb36ae69591dd6ffe2cf9769",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.workbench.intro_tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a60711729f95ac4f86fb41d4f21c47fef327abee1ff7f8327f93361278026433",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10206,8 +10206,8 @@
   },
   "@event.clogged_pipe.cut": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29ae9223052439de3be4c46321a0b77abe04c09196abb4dc2f08ad7399acdef3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10241,8 +10241,8 @@
   },
   "@event.flicky_campfire.result.curse_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62d47f404af925b777a5c3c47cda44ee94e87376c7086aa801fca6086ea8b77b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10283,8 +10283,8 @@
   },
   "@event.archive_terminal.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "46d489c46aa7dcab2fd13866b612ad7b22e9ce60dcd0c50b104648ba6877ab64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10409,8 +10409,8 @@
   },
   "@event.chao_cart.done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c39cd82b93de1c9919aff9ac38d7a4892b3826e18a32b4500eadf5fbd596e483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10423,8 +10423,8 @@
   },
   "@event.collector.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9305dba2342767bd8d81e64292700187a55a2b23a8a386f0166b3498076b6dd3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10451,15 +10451,15 @@
   },
   "@event.collector.traded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d45892caa0842b26d8b0eb385ebc439f43ee2811b7fc5a1ccf276ea2c733cfc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.hyper_remote.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4202fc71edbe2530d0916e1db2800da89dba70782b09d81b7bcdbd97a6e4a5af",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10500,8 +10500,8 @@
   },
   "@event.hyper_remote.opt.jackpot.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3300e9c354b6c495c8b892433bb18910e5bab4e515792801dad883982cdb6d4e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10528,8 +10528,8 @@
   },
   "@event.hyper_remote.opt.overclock.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5188b130e11f8e8c1a1c8ced0da2bf8d4098effb8f4757821d4c9aedcdd62b7f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10647,8 +10647,8 @@
   },
   "@event.robotnik_offer.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eea5b59ed861c58c9aa71e4c7ba5c0004c57df79c84f64a7c0d7a18793fe493a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10668,15 +10668,15 @@
   },
   "@event.robotnik_offer.accepting": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14f13ffc0a8a6dcb41b9176b480277d6dd0227cab43fbd78221c4b93a4e1b25a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.robotnik_offer.accepted": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ebb637e78e3f8219633567b5efcf0223f2908daaca10eb34b8d5bbdabb53270d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10689,15 +10689,15 @@
   },
   "@event.robotnik_offer.refusing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b3cf638f31cd45ca7bc138b23c7a800b0ef493eeacfcee4596557ce3ba13f19d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.robotnik_offer.refused": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "644225e75f8fa07b79354dd91e94a05c59e9a17d8594b8697019f789021d60a5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

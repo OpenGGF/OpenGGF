@@ -24,7 +24,7 @@
   "mutator.gilded.music.label": "Музыка формы в S1",
   "mutator.gilded.music.help": "В S1 нет собственной темы Супер-формы.",
   "mutator.gilded.music.choice.invincibility": "Неуязвимость",
-  "mutator.gilded.music.choice.special-stage": "Особый этап",
+  "mutator.gilded.music.choice.special-stage": "Специальный этап",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -160,8 +160,8 @@
   },
   "@mutator.gilded.music.choice.special-stage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97eca080f573b385ab33f8ea2098bed631e7a6c1383fb83c04371f2ca2c1b3f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

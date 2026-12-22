@@ -117,7 +117,7 @@
   "shop.remove_card": "KARTE ENTFERNEN: {price}",
   "shop.greeting.0": "Psst! Hier drüben! Sag's bloß nicht Robotnik, klar?!",
   "shop.greeting.1": "Ringe für Ausrüstung, Ausrüstung für Ringe. Fairer Deal!",
-  "shop.greeting.2": "Robotnik zahlt keine Überstunden. Du schon!",
+  "shop.greeting.2": "Robotnik zahlt keinen Cent extra. Du schon!",
   "shop.thanks.0": "War mir ein Vergnügen!",
   "shop.thanks.1": "Sag's bloß nicht Robotnik, klar?!",
   "shop.thanks.2": "Ka-tsching! Ringe, Ringe, Ringe!",
@@ -1305,7 +1305,7 @@
   "event.collector.intro": "Ein vielarmiger Roboter sitzt auf einem Berg Klimbim. \"Tauschen? Tauschen! Ich will... das da. Oder das da.\" Er zeigt auf {first} und {second}.",
   "event.collector.opt.trade": "Tauschen",
   "event.collector.opt.trade.detail": "Verliere {relic}. Erhalte <g>{badge}</g>.",
-  "event.collector.trading": "Du hältst dein {relic} hin...",
+  "event.collector.trading": "Du hältst {relic} hin...",
   "event.collector.traded": "\"Ooh. Glänzend. Hier, nimm das. Ein Abzeichen. Jetzt sind wir Freunde.\"",
   "event.hyper_remote.intro": "In einem geheimen Kontrollraum findest du eine von Robotniks besten Erfindungen: eine Fernbedienung mit der Aufschrift HYPER. Sie hat drei Knöpfe.",
   "event.hyper_remote.opt.rematch": "Rückkampf",
@@ -2128,8 +2128,8 @@
   },
   "@shop.greeting.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9934483140089fbb3edc4c83b59f8cb515fc8d42cdb26c1f9e136c608781105f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10444,8 +10444,8 @@
   },
   "@event.collector.trading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ef3c8a0473e86275fa27e7be3a78d8e18ea623303c2e1f2309d393ad8b34c80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

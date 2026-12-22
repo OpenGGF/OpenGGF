@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Boss Rush",
-  "mod.description": "Affronta i boss di Sonic 1, Sonic 2 e Sonic 3 & Knuckles in un'unica corsa. Si apre da Extra > Boss Rush.",
+  "mod.description": "Affronta i boss di Sonic 1, Sonic 2 e Sonic 3 & Knuckles in un'unica partita. Si apre da Extra > Boss Rush.",
   "mod.title_entry": "Boss Rush",
   "common.fights_count": "{count, plural, one {# scontro} other {# scontri}}",
   "menu.title": "BOSS RUSH",
@@ -18,8 +18,8 @@
   "menu.row.character": "Personaggio",
   "menu.row.pit_stops": "Soste",
   "menu.row.rest_stop_supplies": "Scorte alle soste",
-  "menu.row.carry_final": "Porta al boss finale",
-  "menu.row.start_run": "Avvia corsa",
+  "menu.row.carry_final": "Porti al boss finale",
+  "menu.row.start_run": "Avvia partita",
   "menu.value.custom": "Personalizzato",
   "menu.value.custom_save_failed": "Person. (salvat. fallito)",
   "menu.value.none": "Nessuna",
@@ -36,7 +36,7 @@
   "settings.supplies.restock": "Rifornimento",
   "settings.supplies.shared_stock": "Scorta condivisa",
   "settings.life_loss.retry_boss": "Riprova boss",
-  "settings.life_loss.restart_run": "Riavvia corsa",
+  "settings.life_loss.restart_run": "Riavvia partita",
   "picker.title": "PERCORSO PERS.",
   "picker.summary_empty": "{character}  VUOTO",
   "picker.summary_fights": "{character}  {count, plural, one {# SCONTRO} other {# SCONTRI}}",
@@ -45,7 +45,7 @@
   "picker.empty_route": "Aggiungi i boss a sinistra per creare un percorso.",
   "picker.detail.moving": "Spostamento {boss} – Su/Giù per ordinare, {confirm} per posizionare",
   "picker.detail.remove": "Rimuovi {boss} dal percorso",
-  "picker.detail.start": "Avvia corsa personalizzata ({count, plural, one {# scontro} other {# scontri}})",
+  "picker.detail.start": "Avvia partita personalizzata ({count, plural, one {# scontro} other {# scontri}})",
   "picker.unit.single": "{game}: {names}",
   "picker.unit.final": "{game}: {names} – finale",
   "picker.unit.final_rings": "{game}: {names} – finale ({rings}+ anelli)",
@@ -92,8 +92,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "758968c36348533d6b854fa1c1ef3baedea5ac03597fb28f7bf53f31e5a79488",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -176,15 +176,15 @@
   },
   "@menu.row.carry_final": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1f084a7144c2763df15aaf7f4915bcb875ee9ef7524f1c16b637b2cb3521ad90",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.row.start_run": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00f6c5f71c549c246bac7a68421cc096c25e632544faa848c435c590def55ca6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -302,8 +302,8 @@
   },
   "@settings.life_loss.restart_run": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c9769a6b3903c928435482870c59c475cf1ceb7ff38f68440a6c87e42e663c71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -365,8 +365,8 @@
   },
   "@picker.detail.start": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d0549c14e8c8b8ef0bc630b851de5f9d1328989a50686c00449942d3c261e4c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

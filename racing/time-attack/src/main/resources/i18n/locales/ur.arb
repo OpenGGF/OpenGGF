@@ -68,9 +68,9 @@
   "ready_rule.caps.auto": "خودکار",
   "ready_rule.caps.by_size": "تعداد مطابق",
   "routing.relay": "ریلے",
-  "routing.direct": "براہ راست",
+  "routing.direct": "براہِ راست",
   "routing.caps.relay": "ریلے",
-  "routing.caps.direct": "براہ راست",
+  "routing.caps.direct": "براہِ راست",
   "badge.act": "ایکٹ",
   "badge.any_mode": "کوئی بھی موڈ",
   "badge.comp_only": "صرف مقابلہ",
@@ -119,7 +119,7 @@
   "menu.row.window": "راؤنڈ کی مدت",
   "menu.row.monitors": "مانیٹرز",
   "menu.row.cutoff": "آخری حد",
-  "menu.row.start_in": "آغاز میں",
+  "menu.row.start_in": "شروع ہونے میں",
   "menu.row.laps": "چکر",
   "menu.row.items": "آئٹمز",
   "menu.row.pool": "ووٹ پول",
@@ -156,7 +156,7 @@
   "menu.status.previous_save_pending": "پچھلی ترتیبات فعال – محفوظ ہونا باقی",
   "menu.status.previous_import_failed": "پچھلی ترتیبات درآمد نہ ہو سکیں",
   "menu.status.enter_lan_invite": "پہلے میزبان کی LAN دعوت درج کریں",
-  "menu.status.rom_unavailable": "{game} کا ROM ریس کے لیے دستیاب نہیں",
+  "menu.status.rom_unavailable": "{game} کی ROM ریس کے لیے دستیاب نہیں",
   "menu.status.run_complete": "ریس مکمل",
   "menu.status.route_load_failed": "راستہ لوڈ نہ ہو سکا",
   "menu.status.round_load_failed": "راؤنڈ لوڈ نہ ہو سکا",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "ری ٹرائی کلید",
   "settings.row.room_chat": "روم چیٹ",
   "settings.value.name_not_set": "سیٹ نہیں (شناختی سابقہ)",
-  "settings.value.tls_insecure": "سب پر بھروسہ کریں (مقامی جانچ)",
+  "settings.value.tls_insecure": "ہر سرٹیفکیٹ پر بھروسہ کریں (مقامی جانچ)",
   "settings.value.tls_verify": "سرٹیفکیٹ کی تصدیق کریں",
   "settings.value.master_default_none": "بلڈ ڈیفالٹ (کوئی نہیں)",
   "settings.value.master_default": "بلڈ ڈیفالٹ ({address})",
@@ -197,7 +197,7 @@
   "settings.retry_key.help": "حروف، ہندسے اور فنکشن کلیدیں استعمال کی جا سکتی ہیں۔",
   "settings.hint.mode": "موڈ",
   "settings.hint.rebind": "کلید بدلیں",
-  "settings.note.chat_filters": "چیٹ فلٹرز اور چھپانا ترتیبات > گیم پلے میں ہیں",
+  "settings.note.chat_filters": "چیٹ فلٹرز اور چھپانا سیٹنگز > گیم پلے میں ہیں",
   "settings.status.changed": "تبدیل ہو گیا",
   "settings.status.port_invalid": "پورٹ 1 سے 65535 کے درمیان ہونی چاہیے",
   "settings.pub.saved": "محفوظ ہو گیا",
@@ -236,7 +236,7 @@
   "profile.details.rom_shown": "پیلیٹ میں دکھائے گئے",
   "profile.details.rom_not_readable": "اس صفحے پر قابلِ مطالعہ نہیں؛ غیر تبدیل شدہ اندراج گیم کے اصل رنگ رکھتے ہیں",
   "profile.details.legend_note": "پیلیٹ میں نقطہ ROM رنگ کو اور سنہری پٹی جسم کے رنگوں کو ظاہر کرتی ہے۔",
-  "profile.details.save_note": "محفوظ کریں تبدیلیاں رکھتا ہے؛ تبدیلیاں ترک کریں یا واپس انہیں ختم کرتا ہے۔",
+  "profile.details.save_note": "\"محفوظ کریں\" تبدیلیاں رکھتا ہے؛ \"تبدیلیاں ترک کریں\" یا \"واپس\" انہیں ختم کرتا ہے۔",
   "pools.title": "ووٹ پولز",
   "pools.subtitle": "ہر ووٹ میں روم پول سے 3 ایکٹس ملتے ہیں",
   "pools.title_new": "نیا پول",
@@ -259,15 +259,15 @@
   "pools.status.saved": "{name} محفوظ ہو گیا",
   "pools.error.max_acts": "پول میں زیادہ سے زیادہ {max} ایکٹس ہو سکتے ہیں (روم کی حد)",
   "pools.error.max_tracks": "پول میں زیادہ سے زیادہ {max} ٹریکس ہو سکتے ہیں (روم کی حد)",
-  "pools.error.min_acts": "ووٹ کے انتخاب کے لیے کم از کم {min} ایکٹس چنیں",
-  "pools.error.min_tracks": "ووٹ کے انتخاب کے لیے کم از کم {min} ٹریکس چنیں",
+  "pools.error.min_acts": "کم از کم {min} ایکٹس چنیں تاکہ ووٹ میں انتخاب ممکن ہو",
+  "pools.error.min_tracks": "کم از کم {min} ٹریکس چنیں تاکہ ووٹ میں انتخاب ممکن ہو",
   "pools.error.duplicate": "{name} نامی پول پہلے سے موجود ہے",
   "pools.error.limit": "فی گیم زیادہ سے زیادہ {max} پولز",
   "pools.details.intro": "ہر ووٹ میں روم پول سے 3 ایکٹس ملتے ہیں۔ پول میں زیادہ سے زیادہ {max} ایکٹس ہو سکتے ہیں۔",
   "pools.details.section_pools": "پولز",
   "pools.details.acts_hosting": "{count, plural, one {# ایکٹ، فعال} other {# ایکٹس، فعال}}",
   "pools.details.field_tracks": "ٹریکس",
-  "pools.details.chosen_summary": "{total} میں سے {selected} منتخب؛ کم از کم {min} اور زیادہ سے زیادہ {max} ضروری",
+  "pools.details.chosen_summary": "{total} میں سے {selected} منتخب؛ پول میں کم از کم {min} اور زیادہ سے زیادہ {max} ہو سکتے ہیں",
   "pools.details.arenas_note": "رومز میں میدان صرف مقابلہ موڈ میں روم کے چکروں (1 سے 9، ڈیفالٹ {defaultLaps}) پر چلتے ہیں۔",
   "pools.details.in_pool": "پول میں شامل",
   "pools.details.not_in_pool": "پول میں شامل نہیں",
@@ -308,7 +308,7 @@
   "browser.details.direct_ip_note": "شامل ہوتے وقت آپ میزبان کا IP پتہ دیکھ سکتے ہیں۔",
   "access.title": "روم بنائیں",
   "access.route.lan_only.summary": "صرف LAN۔ ماسٹر فہرست میں نہیں۔",
-  "access.route.lan_only.public": "دوسروں کو شامل کرنے کے لیے LAN دعوت شیئر کریں",
+  "access.route.lan_only.public": "شمولیت کے لیے LAN دعوت شیئر کریں",
   "access.route.direct.summary": "مہمان آپ کا IP پتہ دیکھ سکتے ہیں۔",
   "access.route.direct.public": "ماسٹر سرور اس روم کو فہرست میں دکھا سکتا ہے",
   "access.route.relay.summary": "سرور روم کی ٹریفک ریلے کرتا ہے۔",
@@ -348,10 +348,10 @@
   "invite.title.room": "روم کی دعوت",
   "invite.role.host": "میزبان",
   "invite.role.member": "رکن",
-  "invite.subtitle.allowed": "دوست نیچے دیے گئے کوڈ سے اس روم میں شامل ہوں گے",
+  "invite.subtitle.allowed": "دوست نیچے دیے کوڈ سے اس روم میں شامل ہوں گے",
   "invite.subtitle.disabled": "اراکین کے لیے دعوتیں بند ہیں",
   "invite.manual.help": "HOST_IP کو اپنے LAN پتے سے بدلیں اور پوری دعوت شیئر کریں۔",
-  "invite.hidden_until_show": "دکھائیں منتخب کرنے تک پوشیدہ",
+  "invite.hidden_until_show": "پوشیدہ؛ دیکھنے کے لیے \"دکھائیں\" چنیں",
   "invite.host_only": "صرف میزبان دعوت دے سکتا ہے",
   "invite.action.copy_lan": "LAN دعوت کاپی کریں",
   "invite.action.copy_code": "کوڈ کاپی کریں",
@@ -381,14 +381,14 @@
   "invite.status.updated": "دعوت اپ ڈیٹ ہو گئی",
   "invite.expiry.fetching": "لایا جا رہا ہے...",
   "invite.expiry.not_fetched": "ابھی نہیں لایا گیا",
-  "invite.expiry.expired": "مدت ختم؛ دکھائیں نیا کوڈ لائے گا",
+  "invite.expiry.expired": "مدت ختم؛ \"دکھائیں\" نیا کوڈ لائے گا",
   "invite.expiry.time": "مدت {time}",
-  "invite.expiry.time_and_hides": "مدت {time}  چھپے گا {seconds}سیکنڈ",
+  "invite.expiry.time_and_hides": "مدت {time}  چھپے گا {seconds} سیکنڈ",
   "invite.details.host_only": "صرف میزبان دعوت دے سکتا ہے۔",
   "invite.details.code_label": "کوڈ",
-  "invite.details.hidden_value": "اس صفحے پر پوشیدہ؛ دیکھنے کے لیے دعوت صفحے پر دکھائیں منتخب کریں",
+  "invite.details.hidden_value": "اس صفحے پر پوشیدہ؛ دیکھنے کے لیے دعوت کے صفحے پر \"دکھائیں\" منتخب کریں",
   "invite.details.expiry_label": "مدت",
-  "invite.details.rotate_note": "نیا کوڈ روم کا کوڈ بدل دیتا ہے: اسے دو بار منتخب کریں اور موجودہ کوڈ بند ہو جائے گا۔",
+  "invite.details.rotate_note": "\"نیا کوڈ\" روم کا کوڈ بدل دیتا ہے: اسے دو بار منتخب کریں اور موجودہ کوڈ بند ہو جائے گا۔",
   "lobby.connecting": "منسلک ہو رہا ہے...",
   "lobby.chat_editor.title": "روم چیٹ",
   "lobby.notice.profile_wait": "پروفائل تبدیلیاں لابی میں لاگو ہوں گی",
@@ -396,7 +396,7 @@
   "lobby.notice.profile_next_join": "محفوظ ہو گیا؛ اگلی بار شامل ہونے پر روم اسے دیکھے گا",
   "lobby.official.after_results": "نتائج کے بعد اگلا راؤنڈ",
   "lobby.official.after_vote": "ووٹ کے بعد اگلا راؤنڈ",
-  "lobby.official.ready_up": "شروع کرنے کے لیے تیار ہوں",
+  "lobby.official.ready_up": "شروع کرنے کے لیے تیار ہو جائیں",
   "lobby.official.starting_now": "ابھی شروع ہو رہا ہے",
   "lobby.official.starts_in": "{seconds} سیکنڈ میں شروع",
   "lobby.status.room_chat": "روم چیٹ: {mode}",
@@ -409,16 +409,16 @@
   "lobby.ready.waiting_one": "{player} کا انتظار",
   "lobby.ready.waiting_many": "{count} کھلاڑیوں کا انتظار",
   "lobby.action.ready_up": "تیار ہوں",
-  "lobby.action.cancel_ready": "تیاری منسوخ",
+  "lobby.action.cancel_ready": "تیاری منسوخ کریں",
   "lobby.action.start_round": "راؤنڈ شروع کریں",
   "lobby.action.start_round_waiting": "راؤنڈ شروع کریں (انتظار)",
   "lobby.action.waiting_for_round": "راؤنڈ کا انتظار",
-  "lobby.action.ready_rule": "تیاری قاعدہ < {rule} >",
+  "lobby.action.ready_rule": "تیاری کا قاعدہ < {rule} >",
   "lobby.action.chat": "چیٹ",
   "lobby.action.quick_chat": "فوری چیٹ",
   "lobby.action.room_chat": "روم چیٹ < {mode} >",
   "lobby.action.profile": "نام اور انداز",
-  "lobby.action.invite": "روم دعوت",
+  "lobby.action.invite": "روم کی دعوت",
   "lobby.action.results": "نتائج",
   "lobby.action.finish_order": "اختتامی ترتیب",
   "lobby.action.leave": "روم چھوڑیں",
@@ -435,10 +435,10 @@
   "lobby.card.chat_open": "{key}: کھولیں",
   "lobby.card.chat_tab_details": "TAB: تفصیلات",
   "lobby.card.chat_older": "پرانے",
-  "lobby.chat.hidden": "چیٹ ترتیبات > گیم پلے میں پوشیدہ ہے",
+  "lobby.chat.hidden": "چیٹ سیٹنگز > گیم پلے میں پوشیدہ ہے",
   "lobby.chat.off": "روم چیٹ بند ہے",
   "lobby.chat.empty": "ابھی کوئی پیغام نہیں",
-  "lobby.header.next_vote": "اگلا  ووٹ سے ٹریک",
+  "lobby.header.next_vote": "اگلا  ٹریک ووٹ سے",
   "lobby.header.next_track": "اگلا  {game}  {track}",
   "lobby.header.next_arena": "اگلا  {game}  {track}  {laps, plural, one {# چکر} other {# چکر}}",
   "lobby.header.comp_verified": "مقابلہ  تصدیق شدہ",
@@ -460,7 +460,7 @@
   "lobby.details.field.next": "اگلا",
   "lobby.details.field.phase": "مرحلہ",
   "lobby.details.field.start": "آغاز",
-  "lobby.details.field.ready_rule": "تیاری قاعدہ",
+  "lobby.details.field.ready_rule": "تیاری کا قاعدہ",
   "lobby.details.field.room_chat": "روم چیٹ",
   "lobby.details.field.results": "نتائج",
   "lobby.details.field.ready": "تیار",
@@ -471,17 +471,17 @@
   "lobby.details.next_arena": "{game}، {track}، {laps, plural, one {# چکر} other {# چکر}}",
   "results.title.results": "نتائج",
   "results.title.finish_order": "اختتامی ترتیب",
-  "results.title.lap_splits": "چکر کے وقفے",
+  "results.title.lap_splits": "چکر کے اسپلٹس",
   "results.title.notes": "نتائج کے نوٹس",
   "results.subtitle.arena": "{track}، {laps, plural, one {# چکر} other {# چکر}}",
   "results.col.name": "نام",
   "results.col.total": "کل",
   "results.col.best": "بہترین",
   "results.col.state": "حالت",
-  "results.hint.splits": "وقفے",
+  "results.hint.splits": "اسپلٹس",
   "results.hint.notes": "نوٹس",
   "results.hint.table": "جدول",
-  "results.note.swap_moved": "* ٹیلی پورٹ تبادلے نے اس دوڑ کی جگہ بدلی",
+  "results.note.swap_moved": "* ٹیلی پورٹ تبادلے نے اس ریس میں جگہ بدلی",
   "results.note.swap_footnote": "* تبادلے نے اس ریسر کی جگہ حریف سے بدلی، اس لیے وقت صرف اس کا اپنا نہیں",
   "race_menu.title": "ریس",
   "race_menu.title_leave": "ریس چھوڑیں؟",
@@ -497,12 +497,12 @@
   "quick_chat.help_send": "1-8 بھیجیں",
   "quick_chat.help_send_close": "1-8 بھیجیں  {key} بند کریں",
   "quick_chat.aim_prompt": "دائیں اسٹک سے نشانہ لگائیں",
-  "quick_chat.radial_hint": "دائیں اسٹک چنیں  RT بھیجیں  R3 بند",
-  "quick_chat.radial_hint_lobby": "دائیں اسٹک چنیں  RT بھیجیں  {key} / R3 بند",
+  "quick_chat.radial_hint": "دائیں اسٹک: چنیں  RT: بھیجیں  R3: بند",
+  "quick_chat.radial_hint_lobby": "دائیں اسٹک: چنیں  RT: بھیجیں  {key} / R3: بند",
   "quick_chat.race_hint": "{key} فوری چیٹ",
   "quick_chat.race_hint_pad": "{key} / RS کلک فوری چیٹ",
-  "quick_chat.fallback_zone": "یہ زون",
-  "quick_chat.phrase.brutal": "زبردست سخت!",
+  "quick_chat.fallback_zone": "زون",
+  "quick_chat.phrase.brutal": "بہت سخت!",
   "quick_chat.phrase.too_slow": "تم بہت سست ہو!",
   "quick_chat.phrase.know_the_way": "کیا تم راستہ جانتے ہو؟",
   "quick_chat.phrase.this_is_the_way": "یہی راستہ ہے۔",
@@ -599,7 +599,7 @@
   "session.notice.round_not_here": "یہ راؤنڈ یہاں شروع نہیں ہو سکا",
   "session.notice.character_cannot_race": "{character} اس ایکٹ میں ریس نہیں کر سکتا",
   "session.notice.round_start_failed": "راؤنڈ شروع نہ ہو سکا: {reason}",
-  "session.notice.invalid_launch": "غلط روم آغاز",
+  "session.notice.invalid_launch": "روم کا غلط آغاز",
   "session.notice.invalid_master": "ماسٹر سرور کا پتہ غلط ہے",
   "session.notice.new_player_host": "نئے کھلاڑی ابھی روم نہیں بنا سکتے، لیکن شامل ہو کر ریس کر سکتے ہیں۔",
   "session.notice.master_unreachable": "ماسٹر سرور تک رسائی نہیں ہو سکی۔ ترتیبات دیکھیں یا دوبارہ کوشش کریں۔",
@@ -1073,8 +1073,8 @@
   },
   "@routing.direct": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32f504ab5c2d6e04251b5ddcdfcd524da5d7715f79969fc694b2bd5a0db0096b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1087,8 +1087,8 @@
   },
   "@routing.caps.direct": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "374c9656eda906400ea3e820da5aee322cca486decd87cb53746d167a52565b1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1430,8 +1430,8 @@
   },
   "@menu.row.start_in": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80fd6ba4760d8c6833b99ac226b79dbbefd6e48571f25cfbc9b067e697b47fb5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1689,8 +1689,8 @@
   },
   "@menu.status.rom_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8cf441451e903ce6038338606433675cc9e93c33cc68511da4504141bc6891c3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1976,8 +1976,8 @@
   },
   "@settings.note.chat_filters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53a908e47c53fa39c9a073e3a66c0f8ec667f398650315d44f264f0708c58e51",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2249,8 +2249,8 @@
   },
   "@profile.details.save_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17071910c8b2a3b5dfeace1ef8f307408e960cad7d2472014880e7340bc35df5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2410,15 +2410,15 @@
   },
   "@pools.error.min_acts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "44e41c01c3d7dd87185132d3a1f0f9052cda5401dc643576da5cd558bfa2900f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.error.min_tracks": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cd2dfbd25adf130b47fa0812f2d8fa3cca87ba41cc9f575ae22e53179f802a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2466,8 +2466,8 @@
   },
   "@pools.details.chosen_summary": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9cbd37921bd494927314615c9f00c4200db997457d358db5253cbe8e9fd9de1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2753,8 +2753,8 @@
   },
   "@access.route.lan_only.public": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcedd2640f65f88ed1c99659bc65bf9e0f9ace02a7ef8d23935ad6159e1bfc81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3033,8 +3033,8 @@
   },
   "@invite.subtitle.allowed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14c96af7163893d2b3f46249bf3a9ddcb1423bc7c72caabfc70f31e19bbf6e7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3054,8 +3054,8 @@
   },
   "@invite.hidden_until_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62832728a80d87705a3a90a003e27df888de30c7b7cad879b46d732d53d0974d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3264,8 +3264,8 @@
   },
   "@invite.expiry.expired": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0aa1b36cb07ab319c4ad2af9646d0fcca0ad79436973e1996496a63d8e684fd7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3278,8 +3278,8 @@
   },
   "@invite.expiry.time_and_hides": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d4ae5194ff003c876d13ae4c12d799c53fb3a9a4ddce46d04966cff1a47d4d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3299,8 +3299,8 @@
   },
   "@invite.details.hidden_value": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f605cebd23a083f34c38d870f1b4a42639d76a08c8c3603daa3f868506b2bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3313,8 +3313,8 @@
   },
   "@invite.details.rotate_note": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0904889407a43027c5d8048130fa3ad646a0c80c541bf727e130ce4f7563da2b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3369,8 +3369,8 @@
   },
   "@lobby.official.ready_up": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efb093756091f114d324c52c4c62ca6049e6b817edc6384aec16cfe7da1214d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3460,8 +3460,8 @@
   },
   "@lobby.action.cancel_ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51595903487d4e60674b8dbff2955bcbedbfef1587ed583aad9a11373ab6d825",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3488,8 +3488,8 @@
   },
   "@lobby.action.ready_rule": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d80153b9a9b182aa44625ee903b0902e39f6adb0d0eb71d34c6c5c5dbc08c13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3523,8 +3523,8 @@
   },
   "@lobby.action.invite": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aae6650fa04904d1143bf812c403790b1a9ed0510b11588e1207b645b5edd39c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3642,8 +3642,8 @@
   },
   "@lobby.chat.hidden": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "004a3868261822afbc7e9e744f243b6ccae9dd787ffeece1cf8b095c74221b38",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3663,8 +3663,8 @@
   },
   "@lobby.header.next_vote": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4f868b075e6bbfbd09e4dd4f64ff951e94eaa40d2544a94f6e543282e65a51c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3817,8 +3817,8 @@
   },
   "@lobby.details.field.ready_rule": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "877f62ec3622fe50d4444fc7225341ed0c00a2884f1c6d8219044676ce82a1fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3894,8 +3894,8 @@
   },
   "@results.title.lap_splits": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "40115bdff1023b1f54b5dbaf1818e37577bf809c6194cfb3a2a0669b440fdcf7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3943,8 +3943,8 @@
   },
   "@results.hint.splits": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3df44f65f17fe39232e0750b4fdabb578179157a6f2661e9581f5b4435fabb41",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3964,8 +3964,8 @@
   },
   "@results.note.swap_moved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4dd8af20b9c7cae24db93ba1db50c7fa907e5cdebdb39c0eb41c9c47b83c426f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4076,15 +4076,15 @@
   },
   "@quick_chat.radial_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1891ee8c5fe0ce2dd5b94b5c75f7f3cddf8df51b7c7a2fa56ac6a16d974e74ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.radial_hint_lobby": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "02dde0170f4bb5f9963581e828aaa34fd30be16f30b956515e85122f12d86165",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4104,15 +4104,15 @@
   },
   "@quick_chat.fallback_zone": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9246f3ae52663122a5af293e438dddcccce4071eb4e1194bbe41158fecbff36b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@quick_chat.phrase.brutal": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d28eb282d061fbe686d848086ef0153cb0ab374a4527fbea50f141eff18fde5a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4790,8 +4790,8 @@
   },
   "@session.notice.invalid_launch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "71af80784e4914c18eee8a5afe09c7b5ba7888d19fa7cc030330ca715ec0edd9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

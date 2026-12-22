@@ -45,7 +45,7 @@
   "menu.hint.practice": "ALLENATI DA OGNI ZONA RAGGIUNTA. NESSUN RECORD",
   "menu.hint.records": "RECORD, MEDAGLIE E TOTALI",
   "menu.hint.exit": "TORNA A SONIC 3 & KNUCKLES",
-  "title.tagline": "IL VOLO ORIGINALE DELLA ROM. UN TASTO. NESSUNA PIETÀ.",
+  "title.tagline": "IL VOLO DELLA ROM. UN TASTO. NESSUNA PIETÀ.",
   "title.bests": "RECORD  CLASSICA {classic}   REGOLE SONIC {sonic}",
   "results.game_over": "GAME OVER",
   "results.score": "PUNTI",
@@ -346,8 +346,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e9d5f04016bb4c557402904836f595c621d32474dcdd26bf996d4e015cd61b44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

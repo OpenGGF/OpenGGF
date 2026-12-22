@@ -25,9 +25,9 @@
   "menu.value.none": "Brak",
   "menu.value.load_failed": "Błąd wczytywania",
   "menu.value.choose_bosses": "Wybierz bossów",
-  "settings.pit_stops.every_boss": "Co bossa",
-  "settings.pit_stops.every_2nd": "Co 2. bossa",
-  "settings.pit_stops.every_3rd": "Co 3. bossa",
+  "settings.pit_stops.every_boss": "Każdy boss",
+  "settings.pit_stops.every_2nd": "Co 2. boss",
+  "settings.pit_stops.every_3rd": "Co 3. boss",
   "settings.pit_stops.off": "Wył.",
   "settings.carry.all": "Wszystko",
   "settings.carry.rings": "Pierścienie",
@@ -225,22 +225,22 @@
   },
   "@settings.pit_stops.every_boss": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "45fe1e4ca4b300d49e129217d5ddfc051638fafd664da6634a252f3b0f272c04",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@settings.pit_stops.every_2nd": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5383a209bf5e597c460a8ea37918bc72c6b5429b555e88e73cc6f4a9d90f9ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@settings.pit_stops.every_3rd": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "063e027172ab5537ecefb152a8fc7f2af98745aec839982caadaafe8bb2233e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

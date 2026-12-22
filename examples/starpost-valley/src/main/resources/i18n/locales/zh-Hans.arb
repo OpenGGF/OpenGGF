@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "通关字幕之后在碧山展开的农场生活冒险。需要《Sonic 3 & Knuckles》与《Sonic 1》ROM。",
+  "mod.description": "通关字幕之后在绿山展开的农场生活冒险。需要《Sonic 3 & Knuckles》与《Sonic 1》ROM。",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "8b13f068b512c50bb0929a1c0121075c32df2be2f8fc9090026ec325748e362c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -173,11 +173,11 @@
       "reviewed": false
     }
   },
-  "intro.note.other": "{farmer}！罗伯特尼克的坏蛋机器人糟蹋了半个碧山，你解救的小动物们都无处可去。自从那根旧星标柱熄灭以后，就再也没人耕种这片山谷了。只要你愿意，它就是你的！我给你留了一把喷壶和一些金环萝卜种子。记得来镇上的工坊找我。——塔尔斯",
+  "intro.note.other": "{farmer}！罗伯特尼克的坏蛋机器人糟蹋了半个绿山，你解救的小动物们都无处可去。自从那根旧星标柱熄灭以后，就再也没人耕种这片山谷了。只要你愿意，它就是你的！我给你留了一把喷壶和一些金环萝卜种子。记得来镇上的工坊找我。——塔尔斯",
   "@intro.note.other": {
     "x-openggf": {
       "sourceHash": "9a52ae02fabd011a1c782cf9434af6401253278dccbe34813d366908396ef3db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1437,11 +1437,11 @@
       "reviewed": false
     }
   },
-  "credits.line.0": "一段发生在碧山的",
+  "credits.line.0": "一段发生在绿山的",
   "@credits.line.0": {
     "x-openggf": {
       "sourceHash": "e79f71c14d864e3835efb4dff3698028f627e23231aa0e751a78ba5b0c0fccaf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4917,11 +4917,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower_seeds.name": "碧山向日葵种子",
+  "item.sunflower_seeds.name": "绿山向日葵种子",
   "@item.sunflower_seeds.name": {
     "x-openggf": {
       "sourceHash": "3e36f967f6aa989a5b28493c7c78ea09e0d79209d11874b77e51dbba81825fb7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4933,11 +4933,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower.name": "碧山向日葵",
+  "item.sunflower.name": "绿山向日葵",
   "@item.sunflower.name": {
     "x-openggf": {
       "sourceHash": "8be1f57ca49d1d4fa2cd7311d693154de4aa3b4b1f7d9dcda727e985dd2ac4b6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5549,11 +5549,11 @@
       "reviewed": false
     }
   },
-  "item.palm_coconut.text": "从碧山的棕榈树上掉落。",
+  "item.palm_coconut.text": "从绿山的棕榈树上掉落。",
   "@item.palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "bb60d47581b91c844736cbded5fd679f93331db4f2841cfd5a69556b9eeba93a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6117,11 +6117,11 @@
       "reviewed": false
     }
   },
-  "item.green_sunfish.name": "碧山太阳鱼",
+  "item.green_sunfish.name": "绿山太阳鱼",
   "@item.green_sunfish.name": {
     "x-openggf": {
       "sourceHash": "641ac7678756108caf8d80d0bcb707174dbb410a99ab248551f71dd55a1d9f31",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6317,11 +6317,11 @@
       "reviewed": false
     }
   },
-  "item.chopper_shell.text": "碧山咬鱼的外壳。钓起它解救了一只小动物。",
+  "item.chopper_shell.text": "绿山咬鱼的外壳。钓起它解救了一只小动物。",
   "@item.chopper_shell.text": {
     "x-openggf": {
       "sourceHash": "cf839eadde3bd44542c4273f1bc1eaf3bc353965b95090ae6bb98f638ffa1c03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.name": "碧山棕榈树苗",
+  "item.palm_sapling.name": "绿山棕榈树苗",
   "@item.palm_sapling.name": {
     "x-openggf": {
       "sourceHash": "330e69a3953b9a0c4cd59a93cf2925118e21a1961051a79ac30ecf775f956e11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6613,11 +6613,11 @@
       "reviewed": false
     }
   },
-  "item.jar_sunflower.name": "碧山向日葵罐头",
+  "item.jar_sunflower.name": "绿山向日葵罐头",
   "@item.jar_sunflower.name": {
     "x-openggf": {
       "sourceHash": "c62a7ef227632bff45e2ee81f582ffe84d401a0fc916a5ab0e0d2bcadfcd8557",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7501,11 +7501,11 @@
       "reviewed": false
     }
   },
-  "item.totem_chip.text": "从碧山图腾柱上剥落的木片。",
+  "item.totem_chip.text": "从绿山图腾柱上剥落的木片。",
   "@item.totem_chip.text": {
     "x-openggf": {
       "sourceHash": "74d2403df475613d69a5d9fdde6fa0a8043d5fc3dd9a0ff28c63b98a08a47c47",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11637,11 +11637,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.bday_gift.0": "祝我生日快乐？真没想到。这一周我不讲帽子了，改讲这事。",
+  "people.barnaby.bday_gift.0": "给我的生日礼物？真没想到。这一周我不讲帽子了，改讲这事。",
   "@people.barnaby.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "69c9f6fa72d045d006005c0fbd225a962ea8b3fe5f0cac040fc489eee30b15b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11693,11 +11693,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.1": "瀑布的水雾让我的小屋保持凉爽。这是碧山唯一凉快的地方。",
+  "people.frost.line.1": "瀑布的水雾让我的小屋保持凉爽。这是绿山唯一凉快的地方。",
   "@people.frost.line.1": {
     "x-openggf": {
       "sourceHash": "fbb99fefc9ae923a90c5bcfd3f4c50b3270a16f222ea89b750dc5303f47ef1d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14245,11 +14245,11 @@
       "reviewed": false
     }
   },
-  "event.frost_4.step.0": "我没选碧山。只是胶囊在这儿打开了。所以我就在这儿。",
+  "event.frost_4.step.0": "我没选绿山。只是胶囊在这儿打开了。所以我就在这儿。",
   "@event.frost_4.step.0": {
     "x-openggf": {
       "sourceHash": "1792819f2e396d1ee435e95fc4fbf12e146b435eeb88cf82ac6f2f530a810768",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14813,11 +14813,11 @@
       "reviewed": false
     }
   },
-  "fest.valley_race.blurb": "绕碧山赛道跑一圈。罗伯特尼克派出了蛋头飞车。",
+  "fest.valley_race.blurb": "绕绿山赛道跑一圈。罗伯特尼克派出了蛋头飞车。",
   "@fest.valley_race.blurb": {
     "x-openggf": {
       "sourceHash": "bbd941fc5d6b3caf8e3f0146d6c6441fc856bbabb8b79565077b7ff1bb0410e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15061,11 +15061,11 @@
       "reviewed": false
     }
   },
-  "orchard.tree.palm_sapling": "碧山棕榈树",
+  "orchard.tree.palm_sapling": "绿山棕榈树",
   "@orchard.tree.palm_sapling": {
     "x-openggf": {
       "sourceHash": "29a12e0735ee905ae02e339c2ccf29a182695f009051376da8321ec44df9b7ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

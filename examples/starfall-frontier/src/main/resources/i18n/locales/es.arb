@@ -44,7 +44,7 @@
   "craft.hint": "Flechas / Rueda: Recetas   + = Listo para fabricar",
   "inventory.title": "Mochila de explorador",
   "inventory.slot": "Ranura {slot}  Q / R / Pad C: Ranura",
-  "inventory.use_food": "H: Usar comida o piedra corazón",
+  "inventory.use_food": "H: Comida o piedra corazón",
   "inventory.assign": "Enter / A: Asignar a barra",
   "journal.title": "Diario de Starfall",
   "journal.victory": "Angel Island brilla de nuevo",
@@ -462,8 +462,8 @@
   },
   "@inventory.use_food": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae9b313f56d2fa94376c4f9899368642053958ad5af47b24b6916dcc97ce2c81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

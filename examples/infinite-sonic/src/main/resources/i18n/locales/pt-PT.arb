@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Infinite Sonic",
-  "mod.description": "Sobrevivência de deslocação automática cada vez mais rápida gerada a partir de qualquer zona de Sonic 1 antes da Final Zone, com anéis, abismos, rotas altas, badniks, perigos, vidas com continuar, monitores e tabelas Top 10 guardadas por zona.",
+  "mod.description": "Sobrevivência com deslocação automática cada vez mais rápida, gerada a partir de qualquer zona de Sonic 1 antes da Final Zone, com anéis, abismos, saliências, desníveis, badniks da zona, filas de anéis em arco de salto, caminhos divididos com rotas altas de plataformas originais, perigos da zona, vidas por sessão com opção de continuar ou sair para o título, monitores de escudo e de anéis, proteção contra golpes à custa de anéis, pontuação baseada na velocidade e tabelas Top 10 guardadas por zona, mostradas no início de cada partida e no ecrã de título em repouso.",
   "hud.top": "RECORDE {score}",
   "hud.score": "PONTOS {score}",
   "hud.speed": "VELOCIDADE {speed}X",
@@ -28,10 +28,10 @@
   "menu.exit": "SAIR",
   "board.zone_leaders": "LÍDERES DE ZONA",
   "board.top_ten": "TOP 10",
-  "board.top_ten_scores": "TOP 10 PONTUAÇÕES",
+  "board.top_ten_scores": "TOP 10 DE PONTUAÇÕES",
   "save.preserved": "TABELA PRESERVADA; RECORDES EM MEMÓRIA",
   "save.unavailable": "TABELA INDISPONÍVEL; RECORDES EM MEMÓRIA",
-  "save.retrying": "NÃO FOI POSSÍVEL GUARDAR; A TENTAR",
+  "save.retrying": "TABELA NÃO GUARDADA; A TENTAR DE NOVO",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c754ecfa112435000ecb17ade2aad57df9615921a6c92c816392be1c4dfa279e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -195,8 +195,8 @@
   },
   "@board.top_ten_scores": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f14fa842123b1f06893b06dc2a2ad27bba83e171f5dc578b9982a5ad85d8fbb9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -216,8 +216,8 @@
   },
   "@save.retrying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05bc17fcf8d10e8693434bd83417ad8ee180a9b346a2a6ed77d597e3e1fcad52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

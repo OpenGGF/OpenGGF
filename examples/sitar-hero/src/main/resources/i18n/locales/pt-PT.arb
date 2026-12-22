@@ -22,7 +22,7 @@
   "title.subtitle": "DIGRESSÃO MUNDIAL",
   "title.song_count": "{count, plural, one {# MÚSICA DAS TUAS ROMS} other {# MÚSICAS DAS TUAS ROMS}}",
   "title.song_count_short": "{count, plural, one {# MÚSICA ROM} other {# MÚSICAS ROM}}",
-  "title.item.career": "Digressão carreira",
+  "title.item.career": "Digressão de carreira",
   "title.item.quick_play": "Jogo rápido",
   "title.item.practice": "Treino",
   "title.item.local_coop": "Co-op local",
@@ -40,9 +40,9 @@
   "title.hint.online": "Co-op ou duelo em LAN ou numa porta encaminhada",
   "title.hint.records": "Melhores pontuações e estrelas por música, parte e dificuldade",
   "title.hint.help": "Trastes, palhetadas, bongós, Star Power e medidor Rock",
-  "title.hint.settings": "Remapear controlos, calibrar sincronia, reduzir clarões",
-  "title.hint.stock_sonic": "Sair de Sitar Hero para o ecrã de título do jogo",
-  "title.keys": "SETAS / RATO: ESCOLHER   ENTER / A: SELECIONAR   ESC / B: SAIR",
+  "title.hint.settings": "Remapeia controlos, calibra a sincronia, reduz clarões",
+  "title.hint.stock_sonic": "Sai de Sitar Hero para o ecrã de título do jogo",
+  "title.keys": "SETAS: ESCOLHER   ENTER / A: OK   ESC / B: SAIR",
   "title.keys_native": "ENTER  A: SELECIONAR      ESC  B: SAIR",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodia",
@@ -56,7 +56,7 @@
   "difficulty.medium": "Médio",
   "difficulty.hard": "Difícil",
   "difficulty.expert": "Perito",
-  "choose.performer": "ESCOLHE O ARTISTA JOGADOR {player}",
+  "choose.performer": "ESCOLHE O ARTISTA DO JOGADOR {player}",
   "choose.instrument": "ESCOLHE O TEU INSTRUMENTO",
   "choose.difficulty": "ESCOLHE A DIFICULDADE",
   "choose.song": "ESCOLHE A MÚSICA",
@@ -78,7 +78,7 @@
   "career.tour_route": "ROTA DA DIGRESSÃO",
   "career.side_gigs": "{count, plural, one {# CONCERTO EXTRA} other {# CONCERTOS EXTRAS}}",
   "career.replay_scene": "REVER CENA",
-  "career.tour_finale": "FINAL DIGRESSÃO",
+  "career.tour_finale": "FINAL DA DIGRESSÃO",
   "career.keys_tours": "ENTER / A: DIGRESSÃO / ESC / B: NÍVEL",
   "career.keys_worlds": "ENTER / A: CONCERTO / R / Y: REVER CENA / ESC / B: DIGRESSÕES",
   "career.keys_worlds_complete": "A: CONCERTO / R Y: CENA / F X: FINAL / B: DIGRESSÕES",
@@ -88,16 +88,17 @@
   "tour.s2.subtitle": "Uma viagem por West Side Island",
   "tour.s3k.title": "Digressão Mundial Sonic 3 & Knuckles",
   "tour.s3k.subtitle": "De Angel Island à transmissão final",
-  "world.s1-finale": "Zona Final",
+  "world.s1-finale": "Final Zone",
   "world.s1-encore": "Encore de South Island",
   "world.s2-finale": "Batalha Final",
   "world.s2-encore": "Encore de West Side Island",
   "world.s3k-finale": "Batalha Final / Doomsday",
   "world.s3k-encore": "Encore de Angel Island",
+  "world.encore": "Encore",
   "story.backstage": "BASTIDORES",
   "story.stage_business": "{speaker} / AÇÃO EM PALCO",
   "story.footer_status": "Digressão mundial de Robotnik / {performer} em {role}",
-  "story.footer_keys": "ENTER / A / CLIQUE: SEGUINTE / ESC / B: SALTAR / R: REVER",
+  "story.footer_keys": "ENTER / A / CLIQUE: SEGUINTE / ESC / B: SALTAR / R NO MAPA: REVER",
   "loading.soundcheck": "ENSAIO DE SOM",
   "loading.next_up": "A SEGUIR",
   "loading.tap_calibration": "Calibração de ritmo",
@@ -108,7 +109,7 @@
   "loading.isolating": "A isolar a tua parte {percent}%",
   "loading.rendering": "A renderizar música ROM {percent}%",
   "loading.keys": "ESC / B: CANCELAR    CONTAGEM DE TRÊS SEGUNDOS",
-  "loading.keys_native": "ESC  B: CANCELAR    CONTAGEM PRONTA",
+  "loading.keys_native": "ESC  B: CANCELAR    CONTAGEM A SEGUIR",
   "hud.score": "PONTOS",
   "hud.time": "TEMPO",
   "hud.rock": "ROCK",
@@ -119,7 +120,7 @@
   "hud.ready_exclaim": "PRONTO!",
   "hud.build_it": "CARREGA",
   "hud.no_fail": "SEM FALHA",
-  "hud.peer_score": "PAR {score}",
+  "hud.peer_score": "OUTRO {score}",
   "hud.demo": "DEMO",
   "hud.autoplay": "AUTOPLAY",
   "hud.streak": "SÉRIE {count}",
@@ -147,12 +148,12 @@
   "results.stage_clear": "CONCERTO CONCLUÍDO!",
   "results.draw": "EMPATE!",
   "results.player_wins": "JOGADOR {player} VENCE!",
-  "results.waiting_peer": "A AGUARDAR RESULTADO DO PAR",
+  "results.waiting_peer": "A AGUARDAR O OUTRO RESULTADO",
   "results.you_win": "VENCESTE!",
-  "results.peer_wins": "PAR VENCE!",
+  "results.peer_wins": "OUTRO JOGADOR VENCE!",
   "results.score_value": "PONTOS {score}",
   "results.new_best": "NOVO RECORDE!",
-  "results.accuracy_fc": "{percent}% / COMBO COMPLETA",
+  "results.accuracy_fc": "{percent}% / COMBO COMPLETO",
   "results.accuracy_grade": "{percent}% / NOTA {grade}",
   "results.best_streak": "RECORDE {best} / SÉRIE {streak}",
   "results.item.retry": "Tentar novamente",
@@ -164,25 +165,25 @@
   "results.p2_stats": "{percent}% / {stars, plural, one {# ESTRELA} other {# ESTRELAS}}",
   "results.try_again": "TENTA OUTRA VEZ!",
   "results.great_show": "GRANDE ESPETÁCULO!",
-  "results.save_preserved": "FICHEIRO EXISTENTE PRESERVADO / PROGRESSO EM MEMÓRIA",
+  "results.save_preserved": "FICHEIRO ANTERIOR MANTIDO / PROGRESSO EM MEMÓRIA",
   "results.save_failed": "FALHA AO GUARDAR / RECORDES EM MEMÓRIA",
   "results.demo_unsaved": "DEMO / RECORDE NÃO GUARDADO",
   "results.record_saved": "RECORDE GUARDADO / {clears, plural, one {# CONCLUÍDA} other {# CONCLUÍDAS}}",
   "results.no_solo_record": "TREINO / MULTI / FALHA: SEM RECORDE SOLO",
   "results.keys": "ENTER / A: SELECIONAR / ESC / B: ESCOLHER MÚSICA",
   "records.heading": "RECORDES / {role} / {difficulty}",
-  "records.none": "AINDA SEM CONCLUSÃO / JOGA CARREIRA OU JOGO RÁPIDO",
+  "records.none": "AINDA POR CONCLUIR / JOGA CARREIRA OU JOGO RÁPIDO",
   "records.best_score": "MELHOR PONTUAÇÃO {score}",
   "records.accuracy": "PRECISÃO {percent}%",
-  "records.best_streak": "MELHOR SÉRIE {streak}{fc, select, yes { / COMBO COMPLETA} other {}}",
+  "records.best_streak": "MELHOR SÉRIE {streak}{fc, select, yes { / COMBO COMPLETO} other {}}",
   "records.main_clears": "ATOS PRINCIPAIS CONCLUÍDOS {cleared}/{total}",
   "records.status": "CIMA / BAIXO: MÚSICA / ESQ / DIR: DIFICULDADE",
   "records.keys": "TAB: INSTRUMENTO / ESC / B: TÍTULO",
   "help.heading": "COMO JOGAR",
   "help.drums": "BONGÓS: carrega em cada pad colorido ao chegar à linha. A barra dourada é o bombo. Só novos toques contam.",
-  "help.melodic": "MELODIA: segura os trastes e palheta na linha. Segura notas longas. Notas de centro branco permitem ligado após sequência.",
-  "help.star_power": "Completa frases brilhantes para carregar Star Power. Ativa com meia barra para pontuação a dobrar. Falhas baixam ROCK e silenciam a tua parte.",
-  "help.modes": "Carreira: conclui os atos principais de cada mundo. O progresso acompanha qualquer instrumento. Treino não guarda. Co-op partilha sobrevivência.",
+  "help.melodic": "MELODIA: segura os trastes certos e palheta na linha. Segura as notas longas. As notas de centro branco dispensam a palhetada após uma sequência certa.",
+  "help.star_power": "Completa as frases brilhantes para carregar o Star Power. Ativa-o com meia barra e a pontuação duplica. As falhas baixam o ROCK e silenciam a tua parte.",
+  "help.modes": "Carreira: conclui os atos principais de cada mundo. O progresso vale em todos os instrumentos e níveis. O treino não guarda. O co-op partilha a sobrevivência; os duelos comparam pontos.",
   "help.status": "REMAPEIA CONTROLOS E CALIBRA AMBOS OS JOGADORES EM DEFINIÇÕES",
   "help.keys": "ESC / B: TÍTULO",
   "error.heading": "NÃO FOI POSSÍVEL INICIAR",
@@ -190,7 +191,7 @@
   "error.keys": "ENTER / A: VOLTAR",
   "online.heading": "LIGAÇÃO DIRETA",
   "online.no_connection": "Sem ligação",
-  "online.lobby_host_hint": "ENTER: escolhe música e artista quando o teu par ligar",
+  "online.lobby_host_hint": "ENTER: escolhe música e artista quando o outro jogador se ligar",
   "online.lobby_guest_hint": "ENTER: escolhe o teu artista e confirma a música do anfitrião",
   "online.lobby_status": "Cada jogador precisa da mesma ROM e da mesma versão do mod",
   "online.lobby_keys": "ENTER / A: PRONTO / ESC / B: DESLIGAR",
@@ -203,7 +204,7 @@
   "online.keys_editing": "ESCREVE / BACKSPACE / ; PARA DOIS-PONTOS / ENTER: GUARDAR",
   "online.keys_default": "ENTER / A: SELECIONAR / ESC / B: TÍTULO",
   "online.state.connecting": "A ligar...",
-  "online.state.listening": "A aguardar par...",
+  "online.state.listening": "A aguardar outro jogador...",
   "online.state.closed": "Ligação fechada",
   "online.state.failed": "Falha na ligação",
   "online.match.waiting_result": "A aguardar resultado / desforra do anfitrião",
@@ -211,16 +212,16 @@
   "online.match.playing": "Partida a decorrer",
   "online.match.host_chooses": "Ligado / anfitrião escolhe a música",
   "online.match.count_in": "Contagem sincronizada",
-  "online.match.waiting_ready": "A aguardar que o par fique pronto",
-  "online.err.disconnected": "Par desligado. Volta ao título e liga novamente.",
+  "online.match.waiting_ready": "A aguardar que o outro jogador fique pronto",
+  "online.err.disconnected": "O outro jogador desligou-se. Volta ao título e liga-te novamente.",
   "online.err.invalid_message": "Mensagem inválida; partida terminada",
   "online.err.handshake_timeout": "Tempo de handshake expirado; partida terminada",
-  "online.err.peer_timeout": "Tempo limite do par; partida terminada",
-  "online.err.prep_timeout": "Tempo limite a preparar música; partida terminada",
-  "online.err.sync_timeout": "Tempo limite a sincronizar relógio; partida terminada",
-  "online.err.countin_timeout": "Par não confirmou a contagem; partida terminada",
-  "online.err.pause_timeout": "Tempo limite no pedido de pausa; partida terminada",
-  "online.err.pause_sync_timeout": "Tempo limite a sincronizar pausa; partida terminada",
+  "online.err.peer_timeout": "O outro jogador deixou de responder; partida terminada",
+  "online.err.prep_timeout": "Tempo esgotado ao preparar a música; partida terminada",
+  "online.err.sync_timeout": "Tempo esgotado ao sincronizar o relógio; partida terminada",
+  "online.err.countin_timeout": "O outro jogador não confirmou a contagem; partida terminada",
+  "online.err.pause_timeout": "Tempo esgotado no pedido de pausa; partida terminada",
+  "online.err.pause_sync_timeout": "Tempo esgotado ao sincronizar a pausa; partida terminada",
   "online.err.protocol_mismatch": "Protocolo incompatível. Usa a mesma versão de Sitar Hero.",
   "online.err.no_shared_rom": "Sem ROMs em comum. Ambos precisam de pelo menos um jogo igual.",
   "online.err.chart_mismatch": "Partitura ou taxa de áudio diferente. Usa versões e taxas iguais.",
@@ -247,8 +248,8 @@
   "settings.value.on": "LIG.",
   "settings.value.off": "DESL.",
   "settings.value.player": "J{player}",
-  "settings.status_capture": "Prime uma tecla, botão ou eixo / ESC cancela",
-  "settings.keys_capture": "A aguardar novo comando...",
+  "settings.status_capture": "Prime uma tecla ou botão, ou move um eixo / ESC cancela",
+  "settings.keys_capture": "A aguardar a nova atribuição...",
   "settings.status_default": "ENTER / A: REMAPEAR    TAB: DISPOSITIVO    ESQ / DIR: AJUSTAR",
   "settings.keys_default": "DEL: LIMPAR    ESC / B: GUARDAR E VOLTAR",
   "calibration.heading": "CALIBRAÇÃO DE RITMO",
@@ -268,7 +269,7 @@
   "notice.input_interrupted": "Entrada interrompida",
   "notice.audio_interrupted": "Áudio interrompido",
   "notice.pause_requested": "Pausa pedida para ambos os jogadores",
-  "notice.pause_released": "Pausa retirada; a aguardar o par se ainda em pausa",
+  "notice.pause_released": "Pausa retirada; a aguardar o outro jogador, se ainda estiver em pausa",
   "notice.speaker_unavailable": "Saída de áudio indisponível; restaura o som e tenta novamente",
   "notice.wait_rematch": "Aguarda que o anfitrião proponha desforra",
   "notice.calibrate_interrupted": "Entrada interrompida; calibra novamente",
@@ -276,7 +277,7 @@
   "notice.calibration_unsaved": "Calibração aplicada em memória; falha ao guardar definições",
   "error.supply_rom": "Fornece uma ROM de Sonic compatível",
   "error.prep_failed": "Falha ao preparar a música: {detail}",
-  "story.quip.retry.sonic": "Mais uma? Ouvi ali um belo ritmo.",
+  "story.quip.retry.sonic": "Mais uma? Ouvi ali um bom groove.",
   "story.quip.retry.robotnik": "Um ensaio. Evidentemente. Guardemos as partes boas.",
   "story.quip.retry.tails": "Sei onde me perdi. Podemos tentar outra vez?",
   "story.quip.retry.silver_sonic": "Registo de tempo guardado. Pés reposicionados. Pronto.",
@@ -288,7 +289,7 @@
   "story.quip.success.tails": "Sim! Aquela pequena mudança na ponte resultou!",
   "story.quip.success.silver_sonic": "Uma vénia precisa. Um pé continua a marcar o ritmo.",
   "story.quip.success.knuckles": "Bom concerto. Talvez fique para a próxima parte.",
-  "story.quip.success.mecha_sonic": "A nota final esvanece-se. A vénia dura um tempo a mais.",
+  "story.quip.success.mecha_sonic": "A nota final esvanece-se. A vénia dura mais um tempo.",
   "story.quip.success.egg_robo": "Saudação no prato. O ramo é guardado com cuidado.",
   "story.scene.s1_green_hill_intro.title": "Um palco sem vedação",
   "story.scene.s1_green_hill_intro.p.sonic": "Deixa aquela faixa da frente livre. Os mais pequenos não conseguem ver por cima dos monitores.",
@@ -306,7 +307,7 @@
   "story.scene.s1_green_hill_intro.l.5": "Então tenta prestar-lhe ambos os ouvidos. Não construí o estéreo em vão.",
   "story.scene.s1_marble_intro.title": "Espaço para as notas suaves",
   "story.scene.s1_marble_intro.p.sonic": "Vou fazer a entrada devagar. Deixa-os ouvir o lugar primeiro.",
-  "story.scene.s1_marble_intro.p.robotnik": "Esse eco requer espaço. O meu solo demonstrará contenção. Brevemente.",
+  "story.scene.s1_marble_intro.p.robotnik": "Esse eco requer espaço. O meu solo demonstrará contenção. Por breves instantes.",
   "story.scene.s1_marble_intro.p.tails": "Há um segundo eco sob o primeiro. Podíamos responder-lhe.",
   "story.scene.s1_marble_intro.p.silver_sonic": "Silver Sonic baixa o botão de volume e espera que o eco termine antes de se mexer.",
   "story.scene.s1_marble_intro.p.knuckles": "Usa a sala. Não faças cair pedaços dela.",
@@ -350,7 +351,7 @@
   "story.scene.s1_star_light_intro.p.sonic": "Deixa essa última nota pairar. Ninguém aqui parece ter pressa.",
   "story.scene.s1_star_light_intro.p.robotnik": "A passagem calma fica. Os aplausos terão simplesmente de esperar.",
   "story.scene.s1_star_light_intro.p.tails": "Sem luzes extra para esta. Conseguimos ouvir as estrelas perfeitamente.",
-  "story.scene.s1_star_light_intro.p.silver_sonic": "Silver Sonic reduz as lâmpadas oculares, deixando um pequeno foco de luz sobre as cordas.",
+  "story.scene.s1_star_light_intro.p.silver_sonic": "Silver Sonic baixa a luz das lâmpadas oculares, deixando um pequeno foco de luz sobre as cordas.",
   "story.scene.s1_star_light_intro.p.knuckles": "Um concerto tardio ainda pode terminar suavemente.",
   "story.scene.s1_star_light_intro.p.mecha_sonic": "Mecha Sonic pousa as suas mãos pesadas no corrimão sem fazer um som.",
   "story.scene.s1_star_light_intro.p.egg_robo": "Egg Robo fecha as abas do projetor até a lua brilhar mais do que o palco.",
@@ -374,7 +375,7 @@
   "story.scene.s1_scrap_brain_intro.l.3": "A multidão tem direito de sair, Doutor. Tínhamos um acordo.",
   "story.scene.s1_scrap_brain_intro.l.4": "Desligar essa linha vai estragar o meu final espetacular.",
   "story.scene.s1_scrap_brain_intro.l.5": "Vai estragar o trinco. A tua música dá conta do final.",
-  "story.scene.s1_finale_intro.title": "Um final que vale ouvir",
+  "story.scene.s1_finale_intro.title": "Um final que vale a pena ouvir",
   "story.scene.s1_finale_intro.p.sonic": "Quero ouvir o fim que escreveste. Todo ele.",
   "story.scene.s1_finale_intro.p.robotnik": "As minhas mãos são perfeitamente capazes de um final sem ajuda de um interruptor de portão.",
   "story.scene.s1_finale_intro.p.tails": "A linha de som está limpa. Todo o palco é teu.",
@@ -435,7 +436,7 @@
   "story.scene.s2_chemical_plant_intro.p.robotnik": "A ponte é engenhosa. O solvente azul junto à minha guitarra é consideravelmente menos.",
   "story.scene.s2_chemical_plant_intro.p.tails": "Interruptor manual montado. Da próxima vez que Sonic improvisar, podemos acompanhá-lo.",
   "story.scene.s2_chemical_plant_intro.p.silver_sonic": "Silver Sonic entrega a chave certa a Tails antes mesmo de o pedido acabar.",
-  "story.scene.s2_chemical_plant_intro.p.knuckles": "Etiqueta esse interruptor claramente. Ninguém devia adivinhar a meio de um concerto.",
+  "story.scene.s2_chemical_plant_intro.p.knuckles": "Etiqueta esse interruptor claramente. Ninguém devia ter de adivinhar a meio de um concerto.",
   "story.scene.s2_chemical_plant_intro.p.mecha_sonic": "Mecha Sonic segura a coluna enquanto Tails alcança o painel traseiro.",
   "story.scene.s2_chemical_plant_intro.p.egg_robo": "Egg Robo apanha um parafuso caído e exibe orgulhosamente toda a bandeja de parafusos sobresselentes.",
   "story.scene.s2_chemical_plant_intro.l.0": "Tails abre um armário sequenciador. Robotnik inclina-se, apesar de tentar parecer desinteressado.",
@@ -489,7 +490,7 @@
   "story.scene.s2_mystic_cave_intro.title": "A última fila responde",
   "story.scene.s2_mystic_cave_intro.p.sonic": "Ali estão eles. Faço-lhes a contagem desta ponta.",
   "story.scene.s2_mystic_cave_intro.p.robotnik": "Ouço-os perfeitamente. Estão a aplaudir antes do meu solo; um engano compreensível.",
-  "story.scene.s2_mystic_cave_intro.p.tails": "Podemos começar a resposta do banco distante. Vão saber que fazem parte disto.",
+  "story.scene.s2_mystic_cave_intro.p.tails": "Podemos começar a resposta do banco distante. Assim saberão que fazem parte dela.",
   "story.scene.s2_mystic_cave_intro.p.silver_sonic": "Silver Sonic redireciona a sua lâmpada de contagem para os bancos distantes em vez da primeira fila.",
   "story.scene.s2_mystic_cave_intro.p.knuckles": "Vou verificar a passagem lateral antes de as luzes baixarem.",
   "story.scene.s2_mystic_cave_intro.p.mecha_sonic": "Mecha Sonic inclina um refletor para uma fila esquecida ficar visível do palco.",
@@ -529,7 +530,7 @@
   "story.scene.s2_metropolis_intro.l.4": "Segue exatamente a partitura.",
   "story.scene.s2_metropolis_intro.l.5": "A partitura diz pausa. Ficamos com o interruptor manual.",
   "story.scene.s2_sky_chase_intro.title": "Seguir a contagem do piloto",
-  "story.scene.s2_sky_chase_intro.p.sonic": "Tu comandas, Tails. Tenho a pequena resposta após a curva.",
+  "story.scene.s2_sky_chase_intro.p.sonic": "Tu comandas, Tails. Eu faço a pequena resposta depois da curva.",
   "story.scene.s2_sky_chase_intro.p.robotnik": "Posso tocar sentado. O meu dramático solo de pé foi adiado pela aviação.",
   "story.scene.s2_sky_chase_intro.p.tails": "Eu aviso as curvas e a contagem. Nada de saltos surpresa até voltarmos a um palco.",
   "story.scene.s2_sky_chase_intro.p.silver_sonic": "Silver Sonic prende os pés ao convés, verifica o fecho e toca uma resposta viva de duas notas.",
@@ -540,13 +541,13 @@
   "story.scene.s2_sky_chase_intro.l.1": "Podias. Preferia não corrigir o equilíbrio enquanto te exibes.",
   "story.scene.s2_sky_chase_intro.l.2": "Certo. Tu comandas, Tails. Dá-me um sítio para entrar.",
   "story.scene.s2_sky_chase_intro.l.3": "Pela primeira vez, um pedido sensato da secção azul.",
-  "story.scene.s2_sky_chase_intro.l.4": "O senhor também, Doutor. Essa coluna continua amarrada.",
+  "story.scene.s2_sky_chase_intro.l.4": "Tu também, Doutor. Essa coluna continua amarrada.",
   "story.scene.s2_sky_chase_intro.l.5": "Está retida por engenharia excelente. Eu estou retido por este cinto de segurança.",
   "story.scene.s2_wing_fortress_intro.title": "O substituto perfeito",
   "story.scene.s2_wing_fortress_intro.p.sonic": "Estão à espera de nós. Não apenas de algo que soa como nós.",
   "story.scene.s2_wing_fortress_intro.p.robotnik": "Esse substituto reproduziu o meu fraseado magnificamente. A sua vénia é infelizmente modesta.",
   "story.scene.s2_wing_fortress_intro.p.tails": "Podes ajudar-nos a tocar. Não tens de nos substituir.",
-  "story.scene.s2_wing_fortress_intro.p.silver_sonic": "Silver Sonic fecha a partitura substituta e aproxima a cadeira do semicírculo da banda.",
+  "story.scene.s2_wing_fortress_intro.p.silver_sonic": "Silver Sonic fecha a partitura substituta e leva a cadeira para o semicírculo da banda.",
   "story.scene.s2_wing_fortress_intro.p.knuckles": "Uma gravação não repara em alguém a pedir mais uma estrofe.",
   "story.scene.s2_wing_fortress_intro.p.mecha_sonic": "Mecha Sonic vira um monitor de retorno para a banda e aguarda a contagem ao vivo deles.",
   "story.scene.s2_wing_fortress_intro.p.egg_robo": "Egg Robo baixa um Sonic de cartão, dobra-o com cuidado e entra com uma estante verdadeira.",
@@ -557,7 +558,7 @@
   "story.scene.s2_wing_fortress_intro.l.4": "Silver Sonic olha para a multidão à espera e segura a nota seguinte para as palmas irregulares deles.",
   "story.scene.s2_wing_fortress_intro.l.5": "Um desvio surpreendentemente útil. Vou inspecioná-lo após o concerto.",
   "story.scene.s2_death_egg_intro.title": "Um interruptor a mais",
-  "story.scene.s2_death_egg_intro.p.sonic": "Mantém o som ligado. Prometemos um concerto final, não um encerramento final.",
+  "story.scene.s2_death_egg_intro.p.sonic": "Mantém o som ligado. Prometemos um concerto final, não um final de portas trancadas.",
   "story.scene.s2_death_egg_intro.p.robotnik": "Por favor, deixa de chamar interruptor ao meu transmissor de comando. É um feito bem maior.",
   "story.scene.s2_death_egg_intro.p.tails": "Montei a reserva manual. Posso encaminhar a música à volta deste circuito de comando.",
   "story.scene.s2_death_egg_intro.p.silver_sonic": "Silver Sonic puxa o cabo COMANDO e ergue o cabo MÚSICA para Tails inspecionar.",
@@ -608,13 +609,13 @@
   "story.scene.s2_outro.p.egg_robo": "Egg Robo arruma a roleta com cuidado junto à bateria, deixando espaço para uma futura surpresa.",
   "story.scene.s2_outro.l.0": "O concerto acaba num acorde partilhado. O transmissor de comando continua apagado.",
   "story.scene.s2_outro.l.1": "O interruptor manual salvou o espetáculo. Mas ainda tivemos de escolher o que tocar.",
-  "story.scene.s2_outro.l.2": "Boa ponte. E boa chamada no avião também.",
+  "story.scene.s2_outro.l.2": "Boa ponte. E boa decisão no avião, também.",
   "story.scene.s2_outro.l.3": "A minha tomada de poder falhou. A minha banda, por outro lado, mereceu ser ouvida.",
   "story.scene.s2_outro.l.4": "Silver Sonic faz a sua vénia precisa e junta uma pequena batida irregular do pé para a multidão.",
   "story.scene.s2_outro.l.5": "Mantenhamos essa parte.",
   "story.scene.s3k_angel_island_intro.title": "O ensaio de som do guardião",
   "story.scene.s3k_angel_island_intro.p.sonic": "Concertos grátis, caminhos livres. Ajudo a trazer gente sem pisotear o lugar.",
-  "story.scene.s3k_angel_island_intro.p.robotnik": "A minha música atrai o público. A tua cautela talvez os impeça de pisar os meus cabos.",
+  "story.scene.s3k_angel_island_intro.p.robotnik": "A minha música atrai o público. A tua cautela talvez o impeça de pisar os meus cabos.",
   "story.scene.s3k_angel_island_intro.p.tails": "Vou inspecionar os cabos do palco. Knuckles conhece os caminhos melhor do que nós.",
   "story.scene.s3k_angel_island_intro.p.silver_sonic": "Silver Sonic pousa a mala fora da zona de nidificação marcada e aguarda um aceno.",
   "story.scene.s3k_angel_island_intro.p.knuckles": "Eu próprio verifico o percurso do perímetro. Ninguém corta caminho pelas zonas de ninhos.",
@@ -625,8 +626,8 @@
   "story.scene.s3k_angel_island_intro.l.2": "Estou cá pelos concertos grátis. Ele está pelo meu público. Também vigio os outros planos dele.",
   "story.scene.s3k_angel_island_intro.l.3": "Então vigia o palco. Eu vigio a ilha.",
   "story.scene.s3k_angel_island_intro.l.4": "E gostava de ouvir como esta floresta responde a um acorde.",
-  "story.scene.s3k_angel_island_intro.l.5": "Devagar, ao início. Há um ninho atrás do teu amplificador.",
-  "story.scene.s3k_hydrocity_intro.title": "Ninguém repara sozinho",
+  "story.scene.s3k_angel_island_intro.l.5": "Baixinho, ao início. Há um ninho atrás do teu amplificador.",
+  "story.scene.s3k_hydrocity_intro.title": "Ninguém faz a reparação sozinho",
   "story.scene.s3k_hydrocity_intro.p.sonic": "Eu seguro o suporte. Knuckles, avisa quando a água estiver certa.",
   "story.scene.s3k_hydrocity_intro.p.robotnik": "Essa volta na roda é quase musical. Não te entusiasmes; esse é o meu departamento.",
   "story.scene.s3k_hydrocity_intro.p.tails": "Knuckles trata da água; eu trato do contacto. Precisamos de ambos firmes.",
@@ -645,17 +646,17 @@
   "story.scene.s3k_marble_garden_intro.p.robotnik": "Um palco irregular. Muito bem. Os meus solos nunca dependeram de ângulos retos.",
   "story.scene.s3k_marble_garden_intro.p.tails": "Esse suporte mais pequeno deixa visíveis as gravuras. Vou usá-lo.",
   "story.scene.s3k_marble_garden_intro.p.silver_sonic": "Silver Sonic mede um espaço entre as raízes e dobra com cuidado uma perna do seu suporte.",
-  "story.scene.s3k_marble_garden_intro.p.knuckles": "A tua coluna fica aqui. O verdadeiro Emerald não entra na digressão.",
+  "story.scene.s3k_marble_garden_intro.p.knuckles": "A tua coluna fica aqui. A verdadeira Esmeralda não entra na digressão.",
   "story.scene.s3k_marble_garden_intro.p.mecha_sonic": "Mecha Sonic ergue a coluna verde sobre uma raiz e pousa-a na laje de pedra aprovada.",
   "story.scene.s3k_marble_garden_intro.p.egg_robo": "Egg Robo vira de lado a enorme coluna verde, revelando o jardim que tapava.",
   "story.scene.s3k_marble_garden_intro.l.0": "Robotnik desvenda uma coluna verde-esmeralda. Knuckles afasta o suporte das raízes antigas.",
-  "story.scene.s3k_marble_garden_intro.l.1": "Uma joia de coluna. Faria um excelente Master Emerald.",
-  "story.scene.s3k_marble_garden_intro.l.2": "Faz uma ótima coluna. O verdadeiro fica onde está.",
+  "story.scene.s3k_marble_garden_intro.l.1": "Uma joia de coluna. Daria uma excelente Esmeralda Mestre.",
+  "story.scene.s3k_marble_garden_intro.l.2": "Dá uma ótima coluna. A verdadeira fica onde está.",
   "story.scene.s3k_marble_garden_intro.l.3": "Tens opiniões firmes para alguém que não entrou na minha banda.",
   "story.scene.s3k_marble_garden_intro.l.4": "Eu sou o recinto.",
   "story.scene.s3k_marble_garden_intro.l.5": "E ele está a dar-nos espaço. Retribuamos o favor.",
   "story.scene.s3k_carnival_night_intro.title": "O guardião escolhe um refrão",
-  "story.scene.s3k_carnival_night_intro.p.sonic": "Fazemos o refrão duas vezes. Toda a gente lá em cima merece uma vez.",
+  "story.scene.s3k_carnival_night_intro.p.sonic": "Fazemos o refrão duas vezes. Toda a gente lá em cima merece a sua vez.",
   "story.scene.s3k_carnival_night_intro.p.robotnik": "Dois refrões? Aceitável. Tornarei a segunda linha de baixo ainda melhor.",
   "story.scene.s3k_carnival_night_intro.p.tails": "Vou abrandar as luzes. Mais espaço para a música, menos cansaço para a vista de todos.",
   "story.scene.s3k_carnival_night_intro.p.silver_sonic": "Silver Sonic observa a palma tímida de uma criança e dá a contagem seguinte direto a essa fila.",
@@ -671,11 +672,11 @@
   "story.scene.s3k_icecap_intro.title": "Dedos frios, timbre quente",
   "story.scene.s3k_icecap_intro.p.sonic": "Faço eu o primeiro aquecimento. Poupa os dedos para o refrão que querias.",
   "story.scene.s3k_icecap_intro.p.robotnik": "Estes aquecedores são para os instrumentos. Os músicos podem beneficiar por acaso.",
-  "story.scene.s3k_icecap_intro.p.tails": "A afinação mais suave corre melhor sobre a neve. Vamos mantê-la.",
+  "story.scene.s3k_icecap_intro.p.tails": "A harmonização mais suave propaga-se melhor sobre a neve. Vamos mantê-la.",
   "story.scene.s3k_icecap_intro.p.silver_sonic": "Silver Sonic aquece uma cravelha entre as palmas metálicas e devolve o instrumento suavemente.",
   "story.scene.s3k_icecap_intro.p.knuckles": "Toco a parte lenta. Conheço o eco cá de cima.",
   "story.scene.s3k_icecap_intro.p.mecha_sonic": "Mecha Sonic vira um aquecedor para o banco comum de afinação e deixa o seu lugar sem calor.",
-  "story.scene.s3k_icecap_intro.p.egg_robo": "Egg Robo distribui bolsas quentes para palhetas, guardando a última para a mala mais pequena.",
+  "story.scene.s3k_icecap_intro.p.egg_robo": "Egg Robo distribui bolsas quentes para palhetas, guardando a última para a mala de instrumento mais pequena.",
   "story.scene.s3k_icecap_intro.l.0": "O frio desafina todos os instrumentos. Robotnik instala pequenos aquecedores sob os suportes.",
   "story.scene.s3k_icecap_intro.l.1": "Boa ideia, Doutor. Knuckles, queres o lugar quente?",
   "story.scene.s3k_icecap_intro.l.2": "Dá-o a Tails. Ele faz a passagem minuciosa.",
@@ -744,10 +745,10 @@
   "story.scene.s3k_lava_reef_intro.p.tails": "Vou encaminhar o som pela coluna de reserva. Knuckles, mostra-me onde entra a carga.",
   "story.scene.s3k_lava_reef_intro.p.silver_sonic": "Silver Sonic compara a etiqueta SEGURANÇA aos terminais do amplificador e põe de lado a etiqueta falsa.",
   "story.scene.s3k_lava_reef_intro.p.knuckles": "Podes tê-lo de volta após o concerto. Nalgum lugar que não seja a minha ilha.",
-  "story.scene.s3k_lava_reef_intro.p.mecha_sonic": "Mecha Sonic mantém o cabo desligado do Emerald acima do chão enquanto Tails garante o circuito de som.",
+  "story.scene.s3k_lava_reef_intro.p.mecha_sonic": "Mecha Sonic mantém o cabo desligado da Esmeralda acima do chão enquanto Tails garante o circuito de som.",
   "story.scene.s3k_lava_reef_intro.p.egg_robo": "Egg Robo tira a etiqueta SEGURANÇA e põe-na ao lado do esquema de comando exposto.",
-  "story.scene.s3k_lava_reef_intro.l.0": "Knuckles segue um cabo escondido até um amplificador do Emerald. O esquema envia impulsos de comando com a emissão final.",
-  "story.scene.s3k_lava_reef_intro.l.1": "Isto não é o alarme perimetral. Ligaste-o em direção ao Master Emerald.",
+  "story.scene.s3k_lava_reef_intro.l.0": "Knuckles segue um cabo escondido até um amplificador da Esmeralda. O esquema envia impulsos de comando com a emissão final.",
+  "story.scene.s3k_lava_reef_intro.l.1": "Isto não é o alarme perimetral. Ligaste-o em direção à Esmeralda Mestre.",
   "story.scene.s3k_lava_reef_intro.l.2": "Um público em toda a ilha é apenas o ensaio para um público em todo o mundo.",
   "story.scene.s3k_lava_reef_intro.l.3": "Knuckles retira o acoplamento e guarda-o na própria mala. Tails verifica a linha de som separada.",
   "story.scene.s3k_lava_reef_intro.l.4": "Acreditei na tua palavra sobre o alarme. Erro meu. Isto vem comigo.",
@@ -777,26 +778,26 @@
   "story.scene.s3k_death_egg_intro.l.0": "Egg Robo apresenta dois cabos enrolados com cuidado: SOM e COMANDO. Knuckles fica com o segundo.",
   "story.scene.s3k_death_egg_intro.l.1": "Estás a interpretar as minhas etiquetas de forma notavelmente literal.",
   "story.scene.s3k_death_egg_intro.l.2": "Segui a cablagem. As etiquetas estão só a apanhar o ritmo.",
-  "story.scene.s3k_death_egg_intro.l.3": "A linha de som não toca no Emerald. Podemos emitir o concerto com energia normal.",
+  "story.scene.s3k_death_egg_intro.l.3": "A linha de som não toca na Esmeralda. Podemos emitir o concerto com energia normal.",
   "story.scene.s3k_death_egg_intro.l.4": "Então façamos aquilo por que as pessoas vieram.",
   "story.scene.s3k_death_egg_intro.l.5": "Vieram pelo meu final. Tenciono tornar essa decisão excelente.",
   "story.scene.s3k_finale_intro.title": "Um mundo pode ouvir livremente",
   "story.scene.s3k_finale_intro.p.sonic": "Sigo a tua grande entrada. Depois deixamos espaço à resposta de Mecha.",
   "story.scene.s3k_finale_intro.p.robotnik": "A tomada de poder fica adiada. O meu solo não.",
-  "story.scene.s3k_finale_intro.p.tails": "Não precisamos do Emerald para levar isto. Cada parte tem lugar na linha normal.",
-  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic reduz o visor de tempo exato e recebe a contagem inicial da banda.",
+  "story.scene.s3k_finale_intro.p.tails": "Não precisamos da Esmeralda para levar isto. Cada parte tem lugar na linha normal.",
+  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic baixa o brilho do visor de tempo exato e recebe a contagem inicial da banda.",
   "story.scene.s3k_finale_intro.p.knuckles": "A ilha está segura. Agora posso ouvir em vez de vigiar os cabos.",
   "story.scene.s3k_finale_intro.p.mecha_sonic": "Mecha Sonic ergue uma garra para a sua resposta calma e mantém-na até a nota anterior se apagar.",
   "story.scene.s3k_finale_intro.p.egg_robo": "Egg Robo retira a partitura de comando abandonada e alisa a última página do concerto.",
-  "story.scene.s3k_finale_intro.l.0": "Retiraste o amplificador do Emerald e o meu canal de comando. Ainda assim ofereces-me o papel principal?",
+  "story.scene.s3k_finale_intro.l.0": "Retiraste o amplificador da Esmeralda e o meu canal de comando. Ainda assim ofereces-me o papel principal?",
   "story.scene.s3k_finale_intro.l.1": "Escreveste um bom final. Toca-o. Guardo um lugar para a grande entrada.",
   "story.scene.s3k_finale_intro.l.2": "Verifiquei o circuito. A música pode passar.",
   "story.scene.s3k_finale_intro.l.3": "Dou-te a contagem. A resposta calma vem depois da grande passagem.",
   "story.scene.s3k_finale_intro.l.4": "Robotnik pousa a mão nas cordas e escuta a contagem.",
-  "story.scene.s3k_finale_intro.l.5": "Então dêmos-lhes algo difícil de desgostar.",
+  "story.scene.s3k_finale_intro.l.5": "Então dêmos-lhes algo de que seja difícil não gostar.",
   "story.scene.s3k_encore_intro.title": "Mais uma na ilha",
   "story.scene.s3k_encore_intro.p.sonic": "Knuckles escolhe o início lento. Os restantes acompanham até ao fim.",
-  "story.scene.s3k_encore_intro.p.robotnik": "Contribuo com a melodia calma, não com um pedido de desculpas. Faça o favor de notar a diferença.",
+  "story.scene.s3k_encore_intro.p.robotnik": "Contribuo com a melodia calma, não com um pedido de desculpas. Façam o favor de notar a diferença.",
   "story.scene.s3k_encore_intro.p.tails": "A floresta deixa um pequeno eco após o refrão. Esperemos por ele desta vez.",
   "story.scene.s3k_encore_intro.p.silver_sonic": "Silver Sonic leva a coluna mais pequena de volta junto da zona de ninhos, deixando distância respeitosa.",
   "story.scene.s3k_encore_intro.p.knuckles": "Suavemente, ao início. O ninho continua atrás do teu amplificador.",
@@ -807,7 +808,7 @@
   "story.scene.s3k_encore_intro.l.2": "Estou a pedir o refrão lento. Nunca o tocaram aqui.",
   "story.scene.s3k_encore_intro.l.3": "Podemos abrir com ele. Sem coluna grande desta vez.",
   "story.scene.s3k_encore_intro.l.4": "A coluna pequena também é minha. Aceito o vosso entusiasmo por ela.",
-  "story.scene.s3k_encore_intro.l.5": "Ótimo. Podes carregá-la tu.",
+  "story.scene.s3k_encore_intro.l.5": "Ótimo. Podes carregá-la.",
   "story.scene.s3k_outro.title": "A música recebe um encore",
   "story.scene.s3k_outro.p.sonic": "Na próxima visita perguntamos onde fica o palco antes de o trazer a rolar.",
   "story.scene.s3k_outro.p.robotnik": "A ovação foi pelo concerto. A minha tomada de poder falhada não receberá encore.",
@@ -816,7 +817,7 @@
   "story.scene.s3k_outro.p.knuckles": "A ilha voltou à calma. Esse último refrão pode ficar mais um pouco.",
   "story.scene.s3k_outro.p.mecha_sonic": "Mecha Sonic toca mais uma vez a sóbria frase de resposta e fecha a mala sem pressa.",
   "story.scene.s3k_outro.p.egg_robo": "Egg Robo devolve a última lanterna ao caminho livre e leva a rolar a bobina de cabo vazia.",
-  "story.scene.s3k_outro.l.0": "O concerto ganha os seus aplausos. O Emerald fica em casa e o equipamento de comando sai desligado.",
+  "story.scene.s3k_outro.l.0": "O concerto ganha os seus aplausos. A Esmeralda fica em casa e o equipamento de comando sai desligado.",
   "story.scene.s3k_outro.l.1": "Bom espetáculo. Sem tomada de poder. É um resultado com o qual posso viver.",
   "story.scene.s3k_outro.l.2": "A minha atuação foi magnífica. Não precisas de parecer surpreendido.",
   "story.scene.s3k_outro.l.3": "Não estou. Foi por isso que quis ouvir o final.",
@@ -943,8 +944,8 @@
   },
   "@title.item.career": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "582ad00a93014358fe803cfa73ed7833eba608d6a16c79b0533e7910fcb42503",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1069,22 +1070,22 @@
   },
   "@title.hint.settings": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a0b07b5276128fd8f853bfcfc71ef692264dfdb7f0bf9de3511459e64018abf2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.hint.stock_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29b19d8e1c72a30f135ef9425f634ce14bcb033ea6dc8443124de08aad58e663",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1181,8 +1182,8 @@
   },
   "@choose.performer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04fd186258aaed692a3a569b00f8ecf4e0f0d045f80c5880c82150c78438a0c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1335,8 +1336,8 @@
   },
   "@career.tour_finale": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79857eab390f070dac7d9a6df3b2e12b686ed76c6d59c72237471d023318ddb2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1405,8 +1406,8 @@
   },
   "@world.s1-finale": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c32eafafee479b0fb4dc002b5c23a7a37cc2892c714f659c01e177f47c10f86e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1545,8 +1553,8 @@
   },
   "@loading.keys_native": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6da7cc2adaedd9be630769ac5b3f350ca61d3000eaef0456a26e1368cbb8ecdc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1622,8 +1630,8 @@
   },
   "@hud.peer_score": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b0f14b82e6977cb2ed75ed837de0e9f294c1c57412cf45846ac7bdec160f9689",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1818,8 +1826,8 @@
   },
   "@results.waiting_peer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ca0e6077c8b226223006cfb6b1ea91aba1a73aef6fa31c6fa829206e6dfa997",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1832,8 +1840,8 @@
   },
   "@results.peer_wins": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d2972b03a43f5706abd775db056d40896a8e95f7241078cc668c13216ed21ee2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1853,8 +1861,8 @@
   },
   "@results.accuracy_fc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c310fcb6f9eae30cad057b75acf70c7b16471b691d464162478d048484cd64c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1937,8 +1945,8 @@
   },
   "@results.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0234e89fe03b13bceb158d2f006307c6c9b33d74746e38252cbce0eef0a4ab4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1986,8 +1994,8 @@
   },
   "@records.none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "209f87a33148c52b34c4f4e8ed25774153a54cf5a70e9c296985e184a46b3a75",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2007,8 +2015,8 @@
   },
   "@records.best_streak": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "574abf29d8f041c04d6ac520fd6a7bf7e3001aeb60cfa6bcfbf54182f7ed5ce0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2049,22 +2057,22 @@
   },
   "@help.melodic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a328065d821646ff2c5a080fd14ef641fbac7a0c741c1346ea29b71e84714568",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.star_power": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36632d6f8cbd27bc957976d17f9e8b071a94a478f4b112bbad9425270d8cf086",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.modes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1924f3f2d44d51a70a69c25cfe3323ea953e481bc9bf30beeb88573db3728089",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2119,8 +2127,8 @@
   },
   "@online.lobby_host_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2a41f87342d1c7c0d0c464469a5ad2a166794d6f6101bbb5532367d23e14c1ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2210,8 +2218,8 @@
   },
   "@online.state.listening": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93357ea925109b66ad2b43a7cdc59a96075b0ac6407b7e8813645bc3ad1f252b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2266,15 +2274,15 @@
   },
   "@online.match.waiting_ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "57656c71aaafb327a701fdc36fa29b99d7d9857273d5ac844495a656c34b072d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2294,43 +2302,43 @@
   },
   "@online.err.peer_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b57b92d40f44d6d798eca79f12ea7b2fbb02706d6670de3dd1ec1b742cb5b53c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.prep_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3eb6718c95e4f7fd1d3f3c3fb893e03435c8d6802ff4c6e3e546a98e0e3826b1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.sync_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17dae5e445f26030a1854d432265bf9035e662c72f1142f76db4be9914120f7c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.countin_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e15036520ed226e95a77c13942a541e5c61c2882472db3866d5db5100e06ca91",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.pause_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de77bcf71b8b7319fa36b6965cf61fa186621012480f5d64871e8e4bb6c00eda",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.err.pause_sync_timeout": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa18bb2c613a55eea21653e34f1c5a6563cd08d588a01e799ed3e8985031a292",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2518,15 +2526,15 @@
   },
   "@settings.status_capture": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e12f798fc14995bfcc3f99d7f1de6cc3e9d4d490edf8c76f773f8160c50be0f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@settings.keys_capture": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16635f545edf62c02f12716c9e6d1b83df058d19390f8383e4bd92d3c67db003",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2665,8 +2673,8 @@
   },
   "@notice.pause_released": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d4f91729e59f80fe243714c5d0a5712f3dcc1fe014f7f2dcaddcd3c0996b02e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2721,8 +2729,8 @@
   },
   "@story.quip.retry.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7234a163289491e2886dd6b3441978b0a9f19992d3ec3051912659926d04e64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2805,8 +2813,8 @@
   },
   "@story.quip.success.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5a0dab5ac88fe934315e428dc641b98cda82bffb704be527cee797c119ea32c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2931,8 +2939,8 @@
   },
   "@story.scene.s1_marble_intro.p.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "620fb6d2c3876ff20b569e93e169db182389413c69f6d37117565a16b7b3461d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3239,8 +3247,8 @@
   },
   "@story.scene.s1_star_light_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b37f1c97b522094d45db9214c74ce3ca5a456d5765ee21a16a8b9e394fc3c68c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3407,8 +3415,8 @@
   },
   "@story.scene.s1_finale_intro.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0261e9c274ee57cd19ce57aebe16706d20759803b124b92d499849745c028700",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3834,8 +3842,8 @@
   },
   "@story.scene.s2_chemical_plant_intro.p.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b11ab3ef8e85f7fd3ea7f821d1e8ac62fc1842996d80dc15f9df053cdc38c8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4212,8 +4220,8 @@
   },
   "@story.scene.s2_mystic_cave_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e90aee28558376caeb115f6d83e1224dccaa140a254bfb127bb4752a4b2618cb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4492,8 +4500,8 @@
   },
   "@story.scene.s2_sky_chase_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8eaaf3556d827e40fc7adba331ae66e39796d2c3cafc0fef8894c881ad027e7f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4569,8 +4577,8 @@
   },
   "@story.scene.s2_sky_chase_intro.l.4": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b529b4b89fbdb814cd86b338ee3f28d5fc94b2cb67dbb4420bf42395db64f0ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4611,8 +4619,8 @@
   },
   "@story.scene.s2_wing_fortress_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2345cb93c723b6b44c03674a1656cca80231586a0671a46ecf58febe864452fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4688,8 +4696,8 @@
   },
   "@story.scene.s2_death_egg_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "606c8ce2ecf1aca47396fc6979ac943b80657b952d9d3549104d0fb44700eb83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5045,8 +5053,8 @@
   },
   "@story.scene.s2_outro.l.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f7ebaa4b37b6163ffcf06e2b1cd874520fb117df0a38e76c8b8f1fe3dc6b3b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5087,8 +5095,8 @@
   },
   "@story.scene.s3k_angel_island_intro.p.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ccf466a89e7810cd16319e8dbe5386708ea246a7c6f308903fe016c89058789",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5164,15 +5172,15 @@
   },
   "@story.scene.s3k_angel_island_intro.l.5": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "662f35b6f7a8d1a38b65ee2fc9a944c983b75c5efd754f6012522f7053f9d706",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.scene.s3k_hydrocity_intro.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "480efe688bc69ce0ddb1accad8abe6e0d051977120dae83aab67080b534bc584",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5304,8 +5312,8 @@
   },
   "@story.scene.s3k_marble_garden_intro.p.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e16555d085ae6a134bf6a0b7c89ac7f973c609aae9362ac526702c7585da98ff",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5332,15 +5340,15 @@
   },
   "@story.scene.s3k_marble_garden_intro.l.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "814282a1c9d0b2d28e13ac799e4a3726536b6706a665fe0474627b85588c9d76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.scene.s3k_marble_garden_intro.l.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5f567c715b68ddacb8b2a6285f3e3d5ba550497e05d47022ec8dad7f086edca4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5374,8 +5382,8 @@
   },
   "@story.scene.s3k_carnival_night_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5ad4fc1158e8c9132329b07652d8d59f68e2143b2b1263b027c39daf7bb5d69e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5486,8 +5494,8 @@
   },
   "@story.scene.s3k_icecap_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51fb412f9fbb185b76c0ca401618e8705a019b2c0b9a092554d528ac7f9b8f79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5514,8 +5522,8 @@
   },
   "@story.scene.s3k_icecap_intro.p.egg_robo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b71a7566cee4fbb33c82e2b6894a4286535ec3dc9366239032ce1a5a3bc03836",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5997,8 +6005,8 @@
   },
   "@story.scene.s3k_lava_reef_intro.p.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e138d67c99758b122ff1fd27fdbc7023d9e8299ba5987834d90032d9f1e5d185",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6011,15 +6019,15 @@
   },
   "@story.scene.s3k_lava_reef_intro.l.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4aa4ff7f8019310f19ed604634cabefd3f45225eed5000a39c2eaf07dfa5e09f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.scene.s3k_lava_reef_intro.l.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e64f1c3b43b5a5189f59173828211d6f3f3cab287a0f0f92eada8c58aab6b438",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6228,8 +6236,8 @@
   },
   "@story.scene.s3k_death_egg_intro.l.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "db960f7a74e1b1c3384febbbe30ae7dc796c50a6b74b464b3e852b017618a9f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6270,15 +6278,15 @@
   },
   "@story.scene.s3k_finale_intro.p.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5002e526a2b10e5be5412efffd70e9110b82399f4f8068f5652444deb7b429eb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.scene.s3k_finale_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "175e461b666acff0758971961894fb4bd12f54288c19cc5325b92e61e6cb63b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6305,8 +6313,8 @@
   },
   "@story.scene.s3k_finale_intro.l.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51fdb2231e6a327becc2196b9227fef3e6fbca1f8cad735fe43c96b1854994e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6340,8 +6348,8 @@
   },
   "@story.scene.s3k_finale_intro.l.5": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "224daaa610f1a71a9b3668e76c2d00b94c350e27bd375fd4def3dd71500d8a74",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6361,8 +6369,8 @@
   },
   "@story.scene.s3k_encore_intro.p.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ecb65e54b395a39666eabb3ad88c5e2f1470ec324fe63b0d5bd46ff3d000858",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6438,8 +6446,8 @@
   },
   "@story.scene.s3k_encore_intro.l.5": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6364b9cf5c536df0f4a5c72e57c69979ec8e50f3781eb2b49d9f0873fb90b31b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6501,8 +6509,8 @@
   },
   "@story.scene.s3k_outro.l.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "251c8a4e9c997634cde6c3821049ba5984a9a737247f94895d975ad7bd9bdade",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

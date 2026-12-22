@@ -62,6 +62,30 @@ public final class ChaosUi {
         }
         return true;
     }
+    /** Rows from one line of {@link #tall} letters to the next. */
+    public static final int TALL_LINE=15;
+    /**
+     * True for Arabic, Devanagari, Bengali and Thai, whose joined or stacked letters only the host draws. Every line's
+     * {@code y} is the top of its 7-row capitals, whichever face draws it: {@link CompactFont}, {@link NameFont} for the
+     * other letters that one lacks (accents reach 3 rows higher, tails 3 lower), or these, from 4 rows higher to 5 lower.
+     */
+    public static boolean tall(String text) {
+        if(text==null)return false;
+        for(int i=0;i<text.length();i++) {
+            char c=text.charAt(i);
+            if(c>=0x0590 && c<0x10A0 || Character.getType(c)==Character.FORMAT)return true;
+        }
+        return false;
+    }
+    /** Whether the player's language is written in {@link #tall(String) tall} letters. */
+    public static boolean tall(ModMessages messages) {return tall(msg(messages,"hud.panel.title","CHAOS"));}
+    /** Whether the line has Chinese, Japanese or Korean letters, which reach one row above and below the capitals. */
+    public static boolean square(String text) {return text.chars().anyMatch(c->c>=0x2E80);}
+    /** Width of one line that CompactFont does not draw. */
+    public static int lineWidth(PixelCanvas canvas,String text) {
+        if(!tall(text))return NameFont.width(text);
+        return (canvas!=null?canvas:metricsCanvas()).textWidth(text);
+    }
     /** CompactFont has no typographic dashes, curly quotes or multiplication sign. */
     public static String safe(String text) {
         var result=new StringBuilder(text.length());
@@ -99,8 +123,7 @@ public final class ChaosUi {
             }
             return lines;
         }
-        TextLayout.Metrics metrics=allCompact?line->CompactFont.width(safe(line),1)
-                :line->canvas!=null?canvas.textWidth(line):metricsCanvas().textWidth(line);
+        TextLayout.Metrics metrics=allCompact?line->CompactFont.width(safe(line),1):line->lineWidth(canvas,line);
         var locale=Locale.forLanguageTag(languageTag==null || languageTag.isBlank()?"en":languageTag);
         var lines=breakLines(text,maxW,locale,metrics);
         if(lines.size()>maxLines) {
@@ -187,7 +210,7 @@ public final class ChaosUi {
     public static String fitLine(PixelCanvas canvas,String text,int width,int scale,boolean forceCanvas) {
         if(text==null || text.isEmpty() || width<=0)return "";
         if(!forceCanvas && compactSafe(text))return CompactFont.fit(safe(text),width,scale);
-        return fitWithMetrics(text,width,Locale.ROOT,line->canvas!=null?canvas.textWidth(line):metricsCanvas().textWidth(line));
+        return fitWithMetrics(text,width/scale,Locale.ROOT,line->lineWidth(canvas,line));
     }
     public static int width(String text,int scale) {return width(null,text,scale);}
     private static SceneCanvas metricsCanvas() {
@@ -212,19 +235,10 @@ public final class ChaosUi {
             @Override public void unclip() { }
         };
     }
-    private static int sceneTextHeight(PixelCanvas canvas,String text) {
-        if(canvas instanceof SceneCanvas scene)return scene.textHeight(text);
-        return metricsCanvas().textHeight(text);
-    }
     public static int width(PixelCanvas canvas,String text,int scale) {
         if(text==null || text.isEmpty())return 0;
         if(compactSafe(text))return CompactFont.width(safe(text),scale);
-        if(canvas!=null)return canvas.textWidth(text);
-        return metricsCanvas().textWidth(text);
-    }
-    public static int height(String text,int scale) {
-        if(text==null || text.isEmpty() || compactSafe(text))return 7*scale;
-        return sceneTextHeight(null,text);
+        return tall(text)?lineWidth(canvas,text):lineWidth(canvas,text)*scale;
     }
     public static void text(PixelCanvas canvas,String text,int x,int y,int scale,int argb) {
         textLine(canvas,text,x,y,scale,argb,!compactSafe(text));
@@ -236,15 +250,23 @@ public final class ChaosUi {
             CompactFont.shadowed(canvas,safe(text),x,y,scale,argb,alpha(SHADOW,argb>>>24));
             return;
         }
-        int cw=canvas.width(),ch=canvas.height();
-        int th=sceneTextHeight(canvas,text);
-        int clampedY=Math.clamp(y,0,Math.max(0,ch-th));
+        if(!tall(text)) {
+            nameLine(canvas,text,x+scale,y+scale,scale,alpha(SHADOW,argb>>>24));
+            nameLine(canvas,text,x,y,scale,argb);
+            return;
+        }
+        int cw=canvas.width();
         int availW=Math.max(0,cw-Math.max(0,x));
         if(availW<=0)return;
         String draw=fitWithMetrics(text,availW,Locale.ROOT,canvas::textWidth);
         if(draw.isEmpty())return;
         int clampedX=Math.clamp(x,0,Math.max(0,cw-canvas.textWidth(draw)));
-        canvas.text(draw,clampedX,clampedY,argb);
+        // The host's letters stand on row 14 of their line, and fill rows 3 to 18.
+        canvas.text(draw,clampedX,Math.clamp(y-7,-3,canvas.height()-19),argb);
+    }
+    /** {@link NameFont} letters whose capitals start at {@code y}, as compact ones do; accents stand above it. */
+    private static void nameLine(PixelCanvas canvas,String text,int x,int y,int scale,int argb) {
+        NameFont.glyphs(text,0,7-NameFont.BASELINE,(rx,ry,w,h)->canvas.fill(x+rx*scale,y+ry*scale,w*scale,h*scale,argb));
     }
     public static void centred(PixelCanvas canvas,String text,int centre,int y,int scale,int argb) {
         centredLine(canvas,text,centre,y,scale,argb,!compactSafe(text));
@@ -252,7 +274,7 @@ public final class ChaosUi {
     /** Draws one centred line using a caller-chosen renderer so multi-line blocks never alternate fonts. */
     public static void centredLine(PixelCanvas canvas,String text,int centre,int y,int scale,int argb,boolean forceCanvas) {
         if(text==null || text.isEmpty())return;
-        int w=(!forceCanvas && compactSafe(text))?CompactFont.width(safe(text),scale):canvas.textWidth(text);
+        int w=!forceCanvas && compactSafe(text)?CompactFont.width(safe(text),scale):tall(text)?canvas.textWidth(text):NameFont.width(text)*scale;
         textLine(canvas,text,centre-w/2,y,scale,argb,forceCanvas);
     }
     public static void right(PixelCanvas canvas,String text,int right,int y,int scale,int argb) {

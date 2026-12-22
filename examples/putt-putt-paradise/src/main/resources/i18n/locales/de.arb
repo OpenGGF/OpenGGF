@@ -111,7 +111,7 @@
   "card.hole.practice": "LOCH {hole} – {name} TRAINING",
   "card.handoff.player": "SPIELER {player}",
   "card.handoff.next_turn": "NÄCHSTER ZUG",
-  "card.handoff.turn": "{name, select, TAILS {TAILS' ZUG} other {{name}S ZUG}}",
+  "card.handoff.turn": "{name, select, TAILS {TAILS IST DRAN} other {{name} IST DRAN}}",
   "card.handoff.waiting": "WARTE AUF S{player} {name}",
   "card.handoff.requested": "BEREIT! WARTE AUF DEN HOST",
   "card.handoff.press_ready": "DRÜCKE {button} WENN BEREIT",
@@ -921,8 +921,8 @@
   },
   "@card.handoff.turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0e910e97d93d7b87425a1d4bf2d540f5508643e77c3c490dce8f194ae2fd42d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1188,7 +1188,7 @@
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1335,7 +1335,7 @@
   "@online.status.host_closed": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
       "reviewed": false
     }
   },

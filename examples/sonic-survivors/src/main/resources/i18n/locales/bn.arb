@@ -7,8 +7,8 @@
   ],
   "mod.description": "Sonic 2-এর জন্য বাউন্স-চালিত সারভাইভার্স রোগলাইক। প্রতিটি অ্যাক্টের আবদ্ধ আখড়ায় ক্রমবর্ধমান ব্যাডনিক দলের বিরুদ্ধে টিকে থাকুন, কম্বো ক্ষতি ও ফিভারের জন্য বাউন্স জুড়ুন, লেভেল আপ করে বাউন্স অস্ত্র ও শক্তি নিন, গুপ্তধনের বাক্স থেকে পূর্ণ অস্ত্র বিবর্তিত করুন, জোন ইভেন্ট, প্রহরী দল ও বস হারিয়ে Death Egg-এ পৌঁছান। স্থায়ী আপগ্রেডের জন্য রিং জমান, মাইলফলক আনলক করুন, বড় পুরস্কারের জন্য এগম্যানের নিয়ম বেছে নিন এবং ৫ মিনিট, ১০ মিনিট বা অসীম রাউন্ড খেলুন।",
   "title.start_zone": "শুরু: {zone}",
-  "title.bank_emeralds": "ব্যাংক {bank}   পান্না {emeralds}/7",
-  "title.bank_emeralds_levels": "ব্যাংক {bank}   পান্না {emeralds}/7   +{levels} লেভেল",
+  "title.bank_emeralds": "ব্যাংক {bank}   পান্না {emeralds}/৭",
+  "title.bank_emeralds_levels": "ব্যাংক {bank}   পান্না {emeralds}/৭   +{levels} লেভেল",
   "hud.lv": "লে.{level}",
   "hud.fever": "ফিভার",
   "hud.revive": "পুনর্জীবন *{count}",
@@ -18,6 +18,9 @@
   "boss.arz": "হুইস্প রানি",
   "boss.wfz": "বালকিরি এস",
   "boss.ooz": "তেল প্রহরী",
+  "boss.silver_sonic": "Silver Sonic",
+  "boss.eggman": "এগম্যান",
+  "boss.dive": "ডাইভ",
   "event.0": "নারকেল বৃষ্টি",
   "event.1": "রাসায়নিক বর্ষণ",
   "event.2": "হুইস্প ঝড়",
@@ -48,7 +51,7 @@
   "banner.gotcha_eggman": "ধরা পড়েছ এগম্যান",
   "banner.boss_defeated": "বস পরাজিত",
   "banner.eggman_escaping": "পালাচ্ছে",
-  "banner.chaos_emerald": "কেওস এমেরাল্ড",
+  "banner.chaos_emerald": "ক্যাওস এমেরাল্ড",
   "banner.unlock_rules": "এগম্যানের নিয়ম খুলতে বস হারান",
   "banner.dez_finale_only": "Death Egg সবসময় চূড়ান্ত বস লড়াই",
   "banner.unlock_modes": "দীর্ঘ মোড খুলতে বস হারান",
@@ -78,6 +81,12 @@
   "chest.ring_hoard": "রিং ভান্ডার",
   "chest.rings_count": "{count} রিং",
   "chest.continue": "Start: চালিয়ে যান",
+  "monitor.super_ring": "সুপার রিং",
+  "monitor.speed_shoes": "গতির জুতো",
+  "monitor.shield": "ঢাল",
+  "monitor.invincible": "অজেয়",
+  "monitor.eggman_bomb": "এগম্যান বোমা",
+  "monitor.ring_magnet": "রিং চুম্বক",
   "camp.zone_header": "শিবির  {zone}",
   "camp.start": "রাউন্ড শুরু করুন",
   "camp.tails_perk": "ভাসা  প্রশস্ত চুম্বক",
@@ -92,8 +101,8 @@
   "camp.rules_active": "{count} চালু  +{bonus}%",
   "camp.records": "রেকর্ড",
   "camp.upgrades_unlocked": "আপগ্রেড {count}/{total}",
-  "camp.back_title": "শিরোনামে ফিরুন",
-  "camp.emeralds": "কেওস এমেরাল্ড {count}/{total}",
+  "camp.back_title": "টাইটেলে ফিরুন",
+  "camp.emeralds": "ক্যাওস এমেরাল্ড {count}/{total}",
   "camp.stats": "রাউন্ড {runs}  জয় {wins}  সেরা কম্বো {combo}",
   "camp.footer": "উপর/নিচ: বাছুন   Start: নির্বাচন",
   "mode.0": "৫ মিনিট",
@@ -110,7 +119,7 @@
   "shop.0.effect": "বেশি ক্ষতি",
   "shop.1.name": "শুরুর রিং",
   "shop.1.effect": "+৫ রিং",
-  "shop.2.name": "রারোল",
+  "shop.2.name": "রিরোল",
   "shop.2.effect": "অতিরিক্ত সুযোগ",
   "shop.3.name": "চুম্বক",
   "shop.3.effect": "বেশি টান",
@@ -131,7 +140,7 @@
   "emerald.0.name": "সবুজ",
   "emerald.0.effect": "শুরুতে বিনামূল্যে লেভেল আপ",
   "emerald.1.name": "হলুদ",
-  "emerald.1.effect": "প্রতি জোনে অতিরিক্ত রারোল",
+  "emerald.1.effect": "প্রতি জোনে অতিরিক্ত রিরোল",
   "emerald.2.name": "নীল",
   "emerald.2.effect": "উচ্চতর কম্বো সীমা",
   "emerald.3.name": "গোলাপি",
@@ -172,12 +181,12 @@
   "records.total_kills": "মোট ব্যাডনিক",
   "records.elites": "পরাজিত এলিট",
   "records.banked_total": "মোট জমা রিং",
-  "records.emeralds": "কেওস এমেরাল্ড",
+  "records.emeralds": "ক্যাওস এমেরাল্ড",
   "records.emeralds_val": "{count}/{total}",
   "records.longest_unlimited": "দীর্ঘতম অসীম টিকে থাকা",
   "records.evo_max": "সর্বোচ্চ {weapon}",
   "records.evo_and": "ও {partner}",
-  "records.footer": "বাম/ডান: পাতা   Start: পেছনে",
+  "records.footer": "বাম/ডান: পাতা   Start: ফিরুন",
   "clear.title": "{zone} সমাপ্ত",
   "results.badniks": "ব্যাডনিক",
   "results.best_combo": "সেরা কম্বো",
@@ -199,7 +208,7 @@
   "gameover.new_unlocks": "নতুন: {items}",
   "gameover.rules_bonus": "এগম্যানের নিয়ম +{bonus}%",
   "gameover.try_again": "আবার চেষ্টা করুন",
-  "gameover.title": "শিরোনাম",
+  "gameover.title": "টাইটেল",
   "kind.0": "বাউন্স",
   "kind.1": "স্বয়ংক্রিয়",
   "kind.2": "কৌশল",
@@ -221,7 +230,7 @@
   "upgrade.7.name": "হোমিং ড্যাশ",
   "upgrade.7.effect": "শূন্যে লাফ দিয়ে শত্রুর দিকে ছুটুন",
   "upgrade.8.name": "এয়ার জাম্প",
-  "upgrade.8.effect": "{times, plural, one{শূন্যে আবার লাফ দিন} other{শূন্যে আবার লাফ দিন ({times} বার)}}",
+  "upgrade.8.effect": "{times, plural, =1{শূন্যে আবার লাফ দিন} one{শূন্যে আবার লাফ দিন ({times} বার)} other{শূন্যে আবার লাফ দিন ({times} বার)}}",
   "upgrade.9.name": "গ্রাউন্ড পাউন্ড",
   "upgrade.9.effect": "শূন্যে নিচে চেপে আছড়ে পড়ুন। ক্ষতি {damage}",
   "upgrade.10.name": "শক্তি",
@@ -304,15 +313,15 @@
   },
   "@title.bank_emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30b601adf3b7ec5f2583b3b433592124b5a8c678923935d6add8d1f203c790d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.bank_emeralds_levels": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fd4cd6807611cf4716a3a30701119fd27294e29fe41840a880165618bec649a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -376,6 +385,27 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "reviewed": false
+    }
+  },
+  "@boss.silver_sonic": {
+    "x-openggf": {
+      "sourceHash": "7181072c0a07f3b22bc34f20cc64d41cdd7ce4f9e5e38b5a1196852b24970fbb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.eggman": {
+    "x-openggf": {
+      "sourceHash": "504bb455c1172c3f9d9228c26f56f7b66cd5f4d6d0b34e52622a80ec2d444cbc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -591,8 +621,8 @@
   },
   "@banner.chaos_emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "54bc59359c6d5c9504cda31f8899d7fa291bc8144a8d484a50171b4ca251ce19",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -799,6 +829,48 @@
       "reviewed": false
     }
   },
+  "@monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "b3591381103749cacdbaa04b81f36a9b1470a28a72682fbc4f05a6cdc0452e79",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "7ebda75b5d5782e138766cd295fd9b5d2d5f8caef2102567c62a6e99325e29f2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.shield": {
+    "x-openggf": {
+      "sourceHash": "7b88cce79ad7e890df088f31ebc548e7569678929e17e562559e60c1404f6394",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "9e690975f56ab4dda2e39e7cd75e99e7c97113ea6cd22f6382bca59f9958cfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.eggman_bomb": {
+    "x-openggf": {
+      "sourceHash": "783a7ace955aafed28f6efbe1fc143ed6f808a536a73e40f08ec1395cf4968ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.ring_magnet": {
+    "x-openggf": {
+      "sourceHash": "96ae256a8ec55beafb6cf13c2933fdc56cfe339e033a434610e80cd9101654cf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@camp.zone_header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -899,15 +971,15 @@
   },
   "@camp.back_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "82c55f27ce48cfc46e2cccb90db48d7dd82f630a950e9fdab515373515c2fd83",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@camp.emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a1bdf0fab6e5b1ce465693999fb11ae7035371fbf0a502abb8f0a95aaa234a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1025,8 +1097,8 @@
   },
   "@shop.2.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bc1055f8d1bc7d0e58cddee2a9d4c2cd5a7fe0f692593da301b70cdd9941b2b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1172,8 +1244,8 @@
   },
   "@emerald.1.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2b0f28c1aed9c5ecde160a42f0e0b29eeb18cf1051befac3c6e12d4112da879b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1459,8 +1531,8 @@
   },
   "@records.emeralds": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7feff5b572f6454b07172775543df875c87e5b70e6d2c3001247b090e44c7dad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1494,8 +1566,8 @@
   },
   "@records.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9cdbef680d157a0d61821b5d408ff13860d3c8de78b8c15297ea353101e7584a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1648,8 +1720,8 @@
   },
   "@gameover.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83a15b9fd8bd534b4c620117c384d028a2d9768a76c5282a791f0009db8a6aee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1802,8 +1874,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

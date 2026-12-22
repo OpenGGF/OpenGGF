@@ -14,7 +14,7 @@
   "hud.speed_max": "गति {speed}X  अधिकतम गति",
   "hud.rings": "रिंग {rings}",
   "hud.lives": "जीवन {lives}",
-  "hud.speed_up_in": "गति बढ़ेगी {seconds} में",
+  "hud.speed_up_in": "{seconds} से. में गति बढ़ेगी",
   "hud.new_top_score": "नया शीर्ष स्कोर!",
   "hud.ready": "तैयार",
   "hud.ready_hint": "शुरू करने के लिए दायाँ या कूदें",
@@ -97,8 +97,8 @@
   },
   "@hud.speed_up_in": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1ff80f8c7f1ceb64ab3f8910d96d407b8394253b7111b00e032bfe0a3024ab8c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

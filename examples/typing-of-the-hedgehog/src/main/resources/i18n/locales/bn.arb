@@ -99,7 +99,7 @@
   "menu.desc.school": "টেলস টাইপিং শেখায়: পাঠ, অনুশীলন ও চূড়ান্ত পরীক্ষা।",
   "menu.desc.records": "সেরা স্কোর, গ্রেড ও কীবোর্ডের হিটম্যাপ।",
   "menu.desc.options": "কঠিনতা, শব্দতালিকা, কণ্ঠস্বর ও সহায়তা।",
-  "menu.desc.quit": "OpenGGF শিরোনাম পর্দায় ফিরে যান।",
+  "menu.desc.quit": "OpenGGF টাইটেল স্ক্রিনে ফিরে যান।",
   "menu.desc.locked": "এই মোড খুলতে স্টোরির একটি অ্যাক্ট শেষ করুন।",
   "menu.refuse.locked": "আগে স্টোরির একটি অ্যাক্ট শেষ করুন",
   "menu.footer": "দেখানো ইংরেজি শব্দ টাইপ করুন বা তীর চিহ্ন",
@@ -193,7 +193,7 @@
   "results.rank": "র‍্যাঙ্ক",
   "results.badge.new_record": "নতুন রেকর্ড!",
   "results.badge.top_ten": "শীর্ষ ১০: #{place}",
-  "results.badge.emerald": "কেয়স এমেরাল্ড!",
+  "results.badge.emerald": "ক্যাওস এমেরাল্ড!",
   "results.badge.next_open": "পরের ধাপ খোলা",
   "results.badge.star_level": "তারা স্তর {stars}",
   "results.badge.rush_progress": "রাশ: {won} জয়, {remaining} বাকি",
@@ -1022,8 +1022,8 @@
   },
   "@menu.desc.quit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "01f5c30217562243e4360469e76363de5ebaa0435bbc8b28f8ac3aa2af9d0b85",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1680,8 +1680,8 @@
   },
   "@results.badge.emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f240af7764eef2f7699012f7ef110721f27bb6ce3a533fe9fd15a77087a9034c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

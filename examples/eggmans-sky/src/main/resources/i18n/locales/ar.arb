@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "لعبة استكشاف بأسلوب No Man's Sky من بطولة Dr. Eggman. قد مركبة Egg Mobile عبر مجرة إجرائية من الكواكب الممزوجة من مناطق كل نسخة Sonic ROM تملكها، امسح البادنيك والنباتات الفضائية، نقّب عن الموارد وكرّرها، طوّر سفينتك، اهرب من دوريات Sonic المطلوبة واقفز نحو نواة المجرة. تتطلب Sonic 3 & Knuckles؛ وتضيف Sonic 1 وSonic 2 المزيد من العوالم.",
+  "mod.description": "لعبة استكشاف بأسلوب No Man's Sky من بطولة Dr. Eggman. قُد مركبة Egg Mobile عبر مجرة إجرائية من الكواكب الممزوجة من مناطق كل ملف ROM تملكه من ألعاب Sonic، وامسح البادنيك والنباتات الفضائية، ونقّب عن الموارد وكرّرها، وطوّر سفينتك، واهرب من دوريات Sonic كلما ارتفع مستوى المطاردة، واقفز نحو نواة المجرة. تتطلب Sonic 3 & Knuckles؛ وتضيف Sonic 1 وSonic 2 المزيد من العوالم.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "8b483f57dc7cf87f4dc8b0f88ea47cb2b99595acdb70cefbf074f70f0a66e5d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -101,11 +101,11 @@
       "reviewed": false
     }
   },
-  "title.help.0.body": "الأسهم/WASD تطير بـ Egg Mobile محومة فوق الأرض. Space/Z (أو الفأرة) يطلق ليزر التعدين؛ انتبه للحرارة. X يرسل نبضة مسح. اضغط مطولاً على X لمنظار التحليل: فهرس المخلوقات والنباتات والصخور لربح الحلقات. C للتعزيز. اضغط مطولاً على أعلى + C للإقلاع (يحتاج وقود إقلاع). المفاتيح 1-4 تشحن دعم الحياة، الحماية، الوقود والهيكل. Enter يفتح القائمة: التكرير، التصنيع، الشحن، السجل.",
+  "title.help.0.body": "الأسهم/WASD تطير بـ Egg Mobile محومة فوق الأرض. Space/Z (أو الفأرة) يطلق ليزر التعدين؛ انتبه للحرارة. X يرسل نبضة مسح. اضغط مطولاً على X لمنظار التحليل: سجّل المخلوقات والنباتات والصخور لربح الحلقات. C للتعزيز. اضغط مطولاً على أعلى + C للإقلاع (يحتاج وقود إقلاع). المفاتيح 1-4 تشحن دعم الحياة، الحماية، الوقود والهيكل. Enter يفتح القائمة: التكرير، التصنيع، الشحن، السجل.",
   "@title.help.0.body": {
     "x-openggf": {
       "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "دعم الحياة ينقص في كل مكان؛ العوالم الحارة والباردة والسامة والمشعة تستنزف الحماية. الكهوف توفر المأوى. التعدين بشراهة أو إيذاء الحيوانات يرفع مستوى المطاردة: Flickies، Tails، Sonic، Knuckles... ثم Super Sonic. أطلق الليزر لإسقاط حلقاتهم أو اختبئ تحت الأرض حتى ييأسوا. الشاشات وEgg Capsules وStarposts تساعدك.",
+  "title.help.1.body": "دعم الحياة ينقص في كل مكان؛ العوالم الحارة والباردة والسامة والمشعة تستنزف الحماية. الكهوف توفر المأوى. التعدين بشراهة أو إيذاء الحيوانات يرفع مستوى المطاردة: Flickies، Tails، Sonic، Knuckles... ثم Super Sonic. أطلق الليزر عليهم لإسقاط حلقاتهم أو اختبئ تحت الأرض حتى ييأسوا. الشاشات والكبسولات وأعمدة النجمة تساعدك.",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -133,11 +133,11 @@
       "reviewed": false
     }
   },
-  "title.help.2.body": "وجّه بالأسهم أو الفأرة. Space لإطلاق النار. اضغط مطولاً على C للتعزيز، وواصل الضغط لتشغيل محرك النبض. انقضّ نحو كوكب للهبوط. ادخل Egg Station للتجارة والترقية وقبول المهام. اصنع خلايا قفز واقفز عبر خريطة المجرة (القائمة). أطلال الإيكيدنا تكشف مزارات Chaos Emeralds. أحضر السبع جميعاً إلى نواة المجرة. المجد لإمبراطورية Eggman!",
+  "title.help.2.body": "وجّه بالأسهم أو الفأرة. Space لإطلاق النار. اضغط مطولاً على C للتعزيز، وواصل الضغط لتشغيل محرك النبض. انقضّ نحو كوكب للهبوط. ادخل Egg Station للتجارة والترقية وقبول المهام. اصنع خلايا قفز واقفز عبر خريطة المجرة (القائمة). أطلال الإيكيدنا تكشف مزارات زمردات الفوضى. أحضر الزمردات السبع إلى نواة المجرة. المجد لإمبراطورية Eggman!",
   "@title.help.2.body": {
     "x-openggf": {
       "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -429,11 +429,11 @@
       "reviewed": false
     }
   },
-  "biome.overgrown_ruins": "أطلال متشابكة",
+  "biome.overgrown_ruins": "أطلال معشوشبة",
   "@biome.overgrown_ruins": {
     "x-openggf": {
       "sourceHash": "71677f8672fa260ed3d8511515a916a82a611673a3ed1aea6df76d2aae97387a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "شعاع",
+  "hazard.short.radioactive": "إشعاع",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1405,11 +1405,11 @@
       "reviewed": false
     }
   },
-  "item.cadmium.info": "معدن النجوم الحمراء. إنتاج لوني غني.",
+  "item.cadmium.info": "معدن النجوم الحمراء. يعطي معدناً لونياً وفيراً.",
   "@item.cadmium.info": {
     "x-openggf": {
       "sourceHash": "8590ec8498a7795dde1db9bacc75fa6a8233515895405288160b285cd6d693fc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1421,11 +1421,11 @@
       "reviewed": false
     }
   },
-  "item.emeril.info": "معدن النجوم الخضراء. أغنى بعد.",
+  "item.emeril.info": "معدن النجوم الخضراء. مردوده أوفر.",
   "@item.emeril.info": {
     "x-openggf": {
       "sourceHash": "0753a3cff935f89943c206cf404b0107c012e417f4e25e1d263f444f8e7ac58d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1589,11 +1589,11 @@
       "reviewed": false
     }
   },
-  "item.egg_fuel.name": "Egg Fuel",
+  "item.egg_fuel.name": "وقود البيضة",
   "@item.egg_fuel.name": {
     "x-openggf": {
       "sourceHash": "04fb2f4fdf9e7d69afad6bd290c0aa3478750708083d08983a79ea53940ceaad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1765,11 +1765,11 @@
       "reviewed": false
     }
   },
-  "tech.shield.name": "Egg Barrier",
+  "tech.shield.name": "حاجز البيضة",
   "@tech.shield.name": {
     "x-openggf": {
       "sourceHash": "0ed46ab4a3900fad18f1f0b2d6d803c3b7419b041fb173a38f93223c279d0dd9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1797,11 +1797,11 @@
       "reviewed": false
     }
   },
-  "tech.hazard.name": "درع المخاطر",
+  "tech.hazard.name": "حجرة التخزين",
   "@tech.hazard.name": {
     "x-openggf": {
       "sourceHash": "5d7ff168e508e7b336ce899d1018a95e2cafcfc4d013f1298493e6d2d9b98630",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1925,11 +1925,11 @@
       "reviewed": false
     }
   },
-  "tech.blaster.name": "Egg Blaster",
+  "tech.blaster.name": "مدفع البيضة",
   "@tech.blaster.name": {
     "x-openggf": {
       "sourceHash": "716b43b4f97e1d40e1b37777e4e0be7285a03223a39fe15f0b6d4499aa6d777b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2269,19 +2269,19 @@
       "reviewed": false
     }
   },
-  "mission.reward": "{rings} حلقة، {shards} شظية",
+  "mission.reward": "الحلقات: {rings}، الشظايا: {shards}",
   "@mission.reward": {
     "x-openggf": {
       "sourceHash": "dcd3f79382523f14fd1117db66d5e1c89f9e5669cbd0d5b4d35be0f51a78341b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mission.reward_bonus": "{rings} حلقة، {shards} شظية، {bonusCount} {bonusItem}",
+  "mission.reward_bonus": "الحلقات: {rings}، الشظايا: {shards}، {bonusCount} {bonusItem}",
   "@mission.reward_bonus": {
     "x-openggf": {
       "sourceHash": "24267976d44d17c5d69e897b3b2d418d730dc3f9f55bdbfad4e761b9ff30318a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2325,11 +2325,11 @@
       "reviewed": false
     }
   },
-  "surface.discovered.sub": "{planet}  +{rings} حلقة",
+  "surface.discovered.sub": "{planet}  الحلقات +{rings}",
   "@surface.discovered.sub": {
     "x-openggf": {
       "sourceHash": "bd02ab12fb33db5290669d0278a6987fbe854d36233c1fa0ec8d7691c7722c4c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2389,11 +2389,11 @@
       "reviewed": false
     }
   },
-  "surface.species_discovered.sub": "{name}  +{rings} حلقة  +{shards} شظية",
+  "surface.species_discovered.sub": "{name}  الحلقات +{rings}  الشظايا +{shards}",
   "@surface.species_discovered.sub": {
     "x-openggf": {
       "sourceHash": "ab6aaae85c9d7bc41178a0dfa09d1fdab04b1d57a7e7b5b5acbf18fcd72e878f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2405,11 +2405,11 @@
       "reviewed": false
     }
   },
-  "surface.survey_complete.sub": "+{rings} حلقة  +{shards} شظية",
+  "surface.survey_complete.sub": "الحلقات +{rings}  الشظايا +{shards}",
   "@surface.survey_complete.sub": {
     "x-openggf": {
       "sourceHash": "55eeea5f3aece87accf951f5afc40a0f0b8fda6727fa04a16a832242b1539951",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2573,19 +2573,19 @@
       "reviewed": false
     }
   },
-  "surface.capsule.expanded.title": "توسعت حجرة الشحن",
+  "surface.capsule.expanded.title": "توسعت حجرة التخزين",
   "@surface.capsule.expanded.title": {
     "x-openggf": {
       "sourceHash": "cc604a0fb360c6e498c8bf40a6d5bd18f1aeb88980bb969f24b42aab25694fcd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.capsule.expanded.sub": "شحن Egg Mobile: {slots} خانة",
+  "surface.capsule.expanded.sub": "مخزن Egg Mobile: {slots} خانة",
   "@surface.capsule.expanded.sub": {
     "x-openggf": {
       "sourceHash": "15a9b26ea6eff58ef71ddbff6d1c6992cd4027e92032871123e54e5fdda0bdab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2597,11 +2597,11 @@
       "reviewed": false
     }
   },
-  "surface.capsule.salvaged.sub": "+{shards} شظايا فوضى",
+  "surface.capsule.salvaged.sub": "شظايا الفوضى +{shards}",
   "@surface.capsule.salvaged.sub": {
     "x-openggf": {
       "sourceHash": "b5fcd13c21e43b4dd8752ca74f2cf0dea8e9e81432d5305299b51d585c90cb81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2613,11 +2613,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.signal_heading": "الرموز تنبض بالأخضر: إشارة Chaos Emerald!",
+  "surface.ruins.signal_heading": "الرموز تنبض بالأخضر: إشارة زمردة الفوضى!",
   "@surface.ruins.signal_heading": {
     "x-openggf": {
       "sourceHash": "85d5d42cf96d0ed585521dbf9fd8ef749429602ce99282c283bcab643912ccee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2661,11 +2661,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.1": "هنا ختم الحراس الزمرد بعيداً عن رجل ذي شارب مهيب. لم يفلح الأمر.",
+  "surface.ruins.lore.1": "هنا ختم الحراس الزمردات بعيداً عن رجل ذي شارب مهيب. لم يفلح الأمر.",
   "@surface.ruins.lore.1": {
     "x-openggf": {
       "sourceHash": "efb821be91aea2f3f9bcc8a5ad95823eb3b85fd6491384d17a97ebcec85e94de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2693,19 +2693,19 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.5": "الفوضى قوة، قوة يثريها القلب. السبع فوضى هنّ خادماتها.",
+  "surface.ruins.lore.5": "الفوضى قوة، قوة يثريها القلب. وخدمها هم قوى الفوضى السبع.",
   "@surface.ruins.lore.5": {
     "x-openggf": {
       "sourceHash": "602040ee78c9ab484615e6806fe5d4c44c1d542a4b9a72e3383818c1dbc77523",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.ruins.lore.6": "لوح إحصاء: 7 زمردات، 1 سيد، 0 قنافذ مرحّب بها.",
+  "surface.ruins.lore.6": "لوح إحصاء: 7 زمردات، زمردة رئيسية واحدة، 0 قنافذ مرحّب بها.",
   "@surface.ruins.lore.6": {
     "x-openggf": {
       "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.all.title": "جميع Chaos Emeralds السبع!",
+  "surface.emerald.all.title": "جميع زمردات الفوضى السبع!",
   "@surface.emerald.all.title": {
     "x-openggf": {
       "sourceHash": "6618fc4c80cf57d9c9e8705a6d5dcb360e1de3e5d6818d06cf53a6ee1080627c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.found.title": "Chaos Emerald {count} من 7",
+  "surface.emerald.found.title": "زمردة الفوضى {count} من 7",
   "@surface.emerald.found.title": {
     "x-openggf": {
       "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2813,19 +2813,19 @@
       "reviewed": false
     }
   },
-  "surface.objective.2": "Enter: القائمة > كرّر {dihydrogen} و{ferrite}",
+  "surface.objective.2": "Enter: القائمة > تكرير: {dihydrogen} و{ferrite}",
   "@surface.objective.2": {
     "x-openggf": {
       "sourceHash": "1ae5ceff082f3b23b539a581db18388841c363126829f8c692c131f969822e91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.objective.3": "القائمة > التصنيع: اصنع {fuel}",
+  "surface.objective.3": "القائمة > تصنيع: اصنع {fuel}",
   "@surface.objective.3": {
     "x-openggf": {
       "sourceHash": "23362981e6f2317d54c2d4e70a4c87bcf62fb785d2da77bfe6c7dd9678c6a7e4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2837,11 +2837,11 @@
       "reviewed": false
     }
   },
-  "surface.objective.shrine": "إشارة Chaos Emerald: {where}",
+  "surface.objective.shrine": "إشارة زمردة الفوضى: {where}",
   "@surface.objective.shrine": {
     "x-openggf": {
       "sourceHash": "5623bdff0a377b2b1aba6606a17d4ef662538959778596c6d1c6e242bcae02da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,11 +2853,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.pod": "شحن",
+  "surface.scan.pod": "كبسولة",
   "@surface.scan.pod": {
     "x-openggf": {
       "sourceHash": "d6ad307a8c4b7dda627ce60522089c4c151112fd8126d2f99d3726853de268bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2885,11 +2885,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.emerald": "زمرد",
+  "surface.scan.emerald": "زمردة",
   "@surface.scan.emerald": {
     "x-openggf": {
       "sourceHash": "41c19909d474fb9cf2dca1ea7ff09e83a67aa297d02672330b736f780bcace1b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3117,11 +3117,11 @@
       "reviewed": false
     }
   },
-  "menu.tab.cargo": "شحن",
+  "menu.tab.cargo": "مخزن",
   "@menu.tab.cargo": {
     "x-openggf": {
       "sourceHash": "31de99a183a58dc6c9b65097af379367e77908bd31b2c9a66dc5263c659e9533",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3133,11 +3133,11 @@
       "reviewed": false
     }
   },
-  "menu.tab.craft": "صنع",
+  "menu.tab.craft": "تصنيع",
   "@menu.tab.craft": {
     "x-openggf": {
       "sourceHash": "570dc6a83d2baf38711c1a939bbf91a482e310c9f578737b2190f687b4278857",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3181,27 +3181,27 @@
       "reviewed": false
     }
   },
-  "menu.currencies": "{rings} حلقة   {shards} شظية",
+  "menu.currencies": "الحلقات {rings}   الشظايا {shards}",
   "@menu.currencies": {
     "x-openggf": {
       "sourceHash": "60ef8ad2d6ae7994f3b13bd89ffaceff16e05bb93ab56a339e1b47c92f510762",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.cargo.title": "الشحن {used}/{total}",
+  "menu.cargo.title": "المخزن {used}/{total}",
   "@menu.cargo.title": {
     "x-openggf": {
       "sourceHash": "64fd756538dfe2425bc5845d3d0b1de38b9455275432cb9c660fc415739c68ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.cargo.sort": "[ترتيب الشحن]",
+  "menu.cargo.sort": "[ترتيب المخزن]",
   "@menu.cargo.sort": {
     "x-openggf": {
       "sourceHash": "2689dd34278548302226f2968eff431528efc52491c15f5d8281d2e3a79a9e8d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3309,11 +3309,11 @@
       "reviewed": false
     }
   },
-  "menu.refine.empty": "لا يوجد في الشحن ما يمكن تكريره بعد.",
+  "menu.refine.empty": "لا يوجد في المخزن ما يمكن تكريره بعد.",
   "@menu.refine.empty": {
     "x-openggf": {
       "sourceHash": "cf82d9261748904df7ec74a3fb434e5f76666934c7931dffe5746467e97d9dd9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3437,27 +3437,27 @@
       "reviewed": false
     }
   },
-  "menu.log.emeralds": "Chaos Emeralds",
+  "menu.log.emeralds": "زمردات الفوضى",
   "@menu.log.emeralds": {
     "x-openggf": {
       "sourceHash": "e9883d5386f8a6dc0ce5b9d4d67e3962a13e86a8ac98d6900b8b46b9159f45e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_none": "إشارة الزمرد: لا توجد. اقرأ أطلال الإيكيدنا.",
+  "menu.log.signal_none": "إشارة الزمردة: لا توجد. اقرأ أطلال الإيكيدنا لتجد واحدة.",
   "@menu.log.signal_none": {
     "x-openggf": {
       "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_where": "إشارة الزمرد: {system}، كوكب {planet}",
+  "menu.log.signal_where": "إشارة الزمردة: {system}، كوكب {planet}",
   "@menu.log.signal_where": {
     "x-openggf": {
       "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3469,19 +3469,19 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.planets": "الكواكب المزارة",
+  "menu.log.stat.planets": "الكواكب التي زرتها",
   "@menu.log.stat.planets": {
     "x-openggf": {
       "sourceHash": "90282d18fc096585f48c8d2dacaebbd78ba34b6f0260fa6021c5b77e56940b80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.stat.systems": "الأنظمة المزارة",
+  "menu.log.stat.systems": "الأنظمة التي زرتها",
   "@menu.log.stat.systems": {
     "x-openggf": {
       "sourceHash": "0396831403e9303aeb704494e894350e48ba1b4b8a3ebea2f285e755f4ec3808",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3509,11 +3509,11 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.pirates": "القراصنة المدمرون",
+  "menu.log.stat.pirates": "قراصنة دمّرتهم",
   "@menu.log.stat.pirates": {
     "x-openggf": {
       "sourceHash": "44e578e32dbb3e5ee61fe28f3ea7eb8083b0bd88afce7e604c387001834ef21d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3581,11 +3581,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.resume": "متابعة",
+  "menu.sys.resume": "استئناف",
   "@menu.sys.resume": {
     "x-openggf": {
       "sourceHash": "15399d6c38791ebf0239074daca8036c9873240e5ac9ba2443dbcf873e904a7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3597,11 +3597,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.voice": "{enabled, select, on {الصوت: تشغيل} other {الصوت: إيقاف}}",
+  "menu.sys.voice": "{enabled, select, on {الأداء الصوتي: تشغيل} other {الأداء الصوتي: إيقاف}}",
   "@menu.sys.voice": {
     "x-openggf": {
       "sourceHash": "5b3ea4976add231c01450b583e04130840d85d2a3f1c211b187c4f1b3e4966fe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.autosave_note": "تحفظ اللعبة أيضاً عند Starposts والهبوط والإقلاع والالتحام.",
+  "menu.sys.autosave_note": "تحفظ اللعبة أيضاً عند أعمدة النجمة والهبوط والإقلاع والالتحام.",
   "@menu.sys.autosave_note": {
     "x-openggf": {
       "sourceHash": "ec458fb0bcd4f417c2252a3680fe42fd544f97b36c449983338a5f46a2eda032",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3741,11 +3741,11 @@
       "reviewed": false
     }
   },
-  "batch.failed": "تحقق من المواد والحجز ومساحة الشحن",
+  "batch.failed": "تحقق من المواد والحجز ومساحة المخزن",
   "@batch.failed": {
     "x-openggf": {
       "sourceHash": "287757f2dd4f85b3e42224d1232c0dd2a8adb232a893bed2ce2813f9dbb9801f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3941,11 +3941,11 @@
       "reviewed": false
     }
   },
-  "space.destroyed.sub": "سُحبت للمحطة. فُقد نصف الشحن.",
+  "space.destroyed.sub": "سُحبت للمحطة. فُقد نصف بضائعك.",
   "@space.destroyed.sub": {
     "x-openggf": {
       "sourceHash": "181ebcd9be8064274ea629c3f2b20d5593889daa811b02ba57b7f4502d5837f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3989,27 +3989,27 @@
       "reviewed": false
     }
   },
-  "space.tornado_downed.sub": "Sonic وTails يقفزان بالمظلة. +{rings} حلقة",
+  "space.tornado_downed.sub": "Sonic وTails يقفزان بالمظلة. الحلقات +{rings}",
   "@space.tornado_downed.sub": {
     "x-openggf": {
       "sourceHash": "498b749f376342b21dc92447364e593670870d5736925527091ba96c6e991dad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "space.loot_rings": "+{rings} حلقة",
+  "space.loot_rings": "الحلقات +{rings}",
   "@space.loot_rings": {
     "x-openggf": {
       "sourceHash": "2b716fe0e42d43528e6a576a4bd83c941bbab6b693e8a2f2080328456a516829",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "space.loot_shards": "+{shards} شظايا فوضى",
+  "space.loot_shards": "شظايا الفوضى +{shards}",
   "@space.loot_shards": {
     "x-openggf": {
       "sourceHash": "f02f7d8fd146ff18eefb82ff8c00d918038662e85898517d5997062cb19005cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4069,11 +4069,11 @@
       "reviewed": false
     }
   },
-  "space.controls": "الأسهم توجيه  Space إطلاق  C تعزيز/نبض  X مسح  Enter قائمة",
+  "space.controls": "الأسهم توجيه  Space إطلاق  C مطولاً تعزيز/نبض  X مسح  Enter قائمة",
   "@space.controls": {
     "x-openggf": {
       "sourceHash": "9c262e4a991d98025b012657f50ab4d69d7619a36debbb64c591766bdb671522",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4101,11 +4101,11 @@
       "reviewed": false
     }
   },
-  "galaxy.core_locked": "النواة تصدك. أحضر جميع Chaos Emeralds السبع.",
+  "galaxy.core_locked": "النواة تصدك. أحضر جميع زمردات الفوضى السبع.",
   "@galaxy.core_locked": {
     "x-openggf": {
       "sourceHash": "20b1aeeb713f1dcbba730dcc6302960c7e24ce9c789c0842701b21fa48dfce80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4157,11 +4157,11 @@
       "reviewed": false
     }
   },
-  "galaxy.visited": "مُزار",
+  "galaxy.visited": "زرته",
   "@galaxy.visited": {
     "x-openggf": {
       "sourceHash": "083ae23998cb7f1f3cdc4579e1190f473690114ce56029ece6711dcebc2c9129",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,11 +4173,11 @@
       "reviewed": false
     }
   },
-  "galaxy.emerald_signal": "إشارة زمرد!",
+  "galaxy.emerald_signal": "إشارة زمردة!",
   "@galaxy.emerald_signal": {
     "x-openggf": {
       "sourceHash": "f98df5bdb383367146e311e8e396435c6a9501a953e2f5a29f3e9a750575dca4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4253,11 +4253,11 @@
       "reviewed": false
     }
   },
-  "warp.system_discovered": "تم اكتشاف النظام  +{rings} حلقة",
+  "warp.system_discovered": "تم اكتشاف النظام  الحلقات +{rings}",
   "@warp.system_discovered": {
     "x-openggf": {
       "sourceHash": "ebd5bce432bc507c72d28f5009fa945cb7122031267006b339b82c629ae61d66",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4333,19 +4333,19 @@
       "reviewed": false
     }
   },
-  "station.rings": "{rings} حلقة",
+  "station.rings": "الحلقات {rings}",
   "@station.rings": {
     "x-openggf": {
       "sourceHash": "e27f5022d39a6c7ef3b2dfd915a638d6a3949a0b12dc7c05a630f59ccef7becf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.shards": "{shards} شظية",
+  "station.shards": "الشظايا {shards}",
   "@station.shards": {
     "x-openggf": {
       "sourceHash": "997707f3f9e79f12fb5840419cc0f121ad3204e2fa8efb0425f21a175c83e763",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4437,11 +4437,11 @@
       "reviewed": false
     }
   },
-  "station.sell.empty": "مخزن الشحن فارغ.",
+  "station.sell.empty": "مخزنك فارغ.",
   "@station.sell.empty": {
     "x-openggf": {
       "sourceHash": "a1c33138b233f0c2b4ea4a6229d4a66227c555d57c0e0dc86f480eba1c2676b6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4453,11 +4453,11 @@
       "reviewed": false
     }
   },
-  "station.sell.reserved": "المخزون محجوز - ألغِه من قائمة الشحن",
+  "station.sell.reserved": "المخزون محجوز - ألغِ الحجز من قائمة المخزن",
   "@station.sell.reserved": {
     "x-openggf": {
       "sourceHash": "b95899bd99f461edfbdb4d4373fc0bd327274de409c485ea4d04a173f2b07556",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4501,11 +4501,11 @@
       "reviewed": false
     }
   },
-  "station.tech.need": "تحتاج {shards} شظية + {count} {item}",
+  "station.tech.need": "المطلوب: الشظايا {shards} + {count} {item}",
   "@station.tech.need": {
     "x-openggf": {
       "sourceHash": "5e8833221a67e6d365a47ebe069faf283980344686f343adef4f36ddf48ba68a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4525,11 +4525,11 @@
       "reviewed": false
     }
   },
-  "station.tech.cost": "{shards} شظية + {count} {code}",
+  "station.tech.cost": "الشظايا {shards} + {count} {code}",
   "@station.tech.cost": {
     "x-openggf": {
       "sourceHash": "fb78baa17ea1ff3983412a88708c1e295d37d1edf835499d725e67256817308e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4693,11 +4693,11 @@
       "reviewed": false
     }
   },
-  "station.service.no_valuables": "لا نفائس في الشحن",
+  "station.service.no_valuables": "لا نفائس في المخزن",
   "@station.service.no_valuables": {
     "x-openggf": {
       "sourceHash": "e108cad9cd1cacc72fd034472b5520014f2528c22d4e6fe38b7fe30b4a18d936",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

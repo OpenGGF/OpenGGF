@@ -54,11 +54,17 @@ final class Canvas {
         }
         return true;
     }
+    /** Arabic, Devanagari, Bengali and Thai: the host draws their joined or stacked letters in a taller line. */
+    static boolean tall(String value) {
+        return value.chars().anyMatch(c -> c >= 0x0600 && c <= 0x06FF || c >= 0x0900 && c <= 0x09FF
+                || c >= 0x0E00 && c <= 0x0E7F);
+    }
     void label(String value, int x, int y, int rgb, int scale) {
         if (fitsCompact(value)) {
             CompactFont.shadowed(pixels, value, x, y, scale, 0xff000000 | rgb, 0xff000000);
         } else {
-            pixels.text(value, x, y, 0xff000000 | rgb);
+            // A tall line starts higher, so it stands on about the same row as the others.
+            pixels.text(value, x, tall(value) ? y - 4 : y, 0xff000000 | rgb);
         }
     }
     void label(String value, int x, int y, int rgb) { label(value, x, y, rgb, 1); }

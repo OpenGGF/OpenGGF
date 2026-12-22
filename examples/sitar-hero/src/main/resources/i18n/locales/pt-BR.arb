@@ -42,7 +42,7 @@
   "title.hint.help": "Trastes, palhetadas, bongôs, Star Power e medidor Rock",
   "title.hint.settings": "Remapear controles, calibrar sincronia, reduzir clarões",
   "title.hint.stock_sonic": "Sair do Sitar Hero para a tela título do jogo",
-  "title.keys": "SETAS / MOUSE: ESCOLHER   ENTER / A: SELECIONAR   ESC / B: SAIR",
+  "title.keys": "SETAS: ESCOLHER   ENTER / A: OK   ESC / B: SAIR",
   "title.keys_native": "ENTER  A: SELECIONAR      ESC  B: SAIR",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodia",
@@ -94,10 +94,11 @@
   "world.s2-encore": "Bis de West Side Island",
   "world.s3k-finale": "Batalha Final / Doomsday",
   "world.s3k-encore": "Bis de Angel Island",
+  "world.encore": "Bis",
   "story.backstage": "BASTIDORES",
   "story.stage_business": "{speaker} / AÇÃO NO PALCO",
   "story.footer_status": "Turnê mundial do Robotnik / {performer} no {role}",
-  "story.footer_keys": "ENTER / A / CLIQUE: PRÓXIMO / ESC / B: PULAR / R: REVER",
+  "story.footer_keys": "ENTER / A / CLIQUE: PRÓXIMO / ESC / B: PULAR / R NO MAPA: REVER",
   "loading.soundcheck": "PASSAGEM DE SOM",
   "loading.next_up": "A SEGUIR",
   "loading.tap_calibration": "Calibração de ritmo",
@@ -809,7 +810,7 @@
   "story.scene.s3k_encore_intro.l.4": "A caixa pequena também é minha. Aceito o entusiasmo de vocês por ela.",
   "story.scene.s3k_encore_intro.l.5": "Ótimo. Você pode carregar.",
   "story.scene.s3k_outro.title": "A música ganha bis",
-  "story.scene.s3k_outro.p.sonic": "Na próxima visita, perguntamos onde vai o palco antes de empurrá-lo para dentro.",
+  "story.scene.s3k_outro.p.sonic": "Na próxima visita, vamos perguntar onde vai o palco antes de empurrá-lo para dentro.",
   "story.scene.s3k_outro.p.robotnik": "A ovação foi pelo concerto. Minha tomada de poder fracassada não receberá bis.",
   "story.scene.s3k_outro.p.tails": "Mantive a resposta quieta na partitura. Não precisamos preencher cada espaço.",
   "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic faz reverência à plateia, depois se vira e faz a mesma reverência cuidadosa à banda.",
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6452,8 +6460,8 @@
   },
   "@story.scene.s3k_outro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9dcd62c5a09cfda56cd2a3671fc3db2c0f543785b44155d2dbbeb45990008a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -56,14 +56,14 @@
   "menu.home.enable_chaos": "Ativar Caos",
   "menu.home.clear_active": "Limpar efeitos ativos",
   "menu.home.restart_act": "Reiniciar ato",
-  "menu.help.title.start_chaos": "{seconds, plural, one {Jogue Sonic 3 & Knuckles com uma surpresa nova a cada segundo. A seleção de save vem depois.} other {Jogue Sonic 3 & Knuckles com uma surpresa nova a cada # segundos. A seleção de save vem depois.}}",
+  "menu.help.title.start_chaos": "{seconds, plural, =1 {Jogue Sonic 3 & Knuckles com uma surpresa nova a cada segundo. A seleção de save vem depois.} one {Jogue Sonic 3 & Knuckles com uma surpresa nova a cada # segundo. A seleção de save vem depois.} other {Jogue Sonic 3 & Knuckles com uma surpresa nova a cada # segundos. A seleção de save vem depois.}}",
   "menu.help.title.play_normally": "Sonic 3 & Knuckles normal. Você pode ligar o Caos depois pelo menu de pausa.",
   "menu.help.configure": "Escolha quais efeitos podem aparecer, a frequência, quantos juntos e a duração.",
   "menu.help.title.reset": "Restaura intervalo de 30 segundos, durações normais, 2 juntos e os efeitos padrão.",
   "menu.help.title.return_hub": "Sair deste mod e voltar ao hub do OpenGGF.",
   "menu.help.pause.resume": "De volta à ação. As alterações valem ao continuar.",
   "menu.help.pause.disable": "Interrompe novos efeitos e limpa os que estão ativos agora.",
-  "menu.help.pause.enable": "{seconds, plural, one {Volta a sortear efeitos: uma surpresa nova a cada segundo.} other {Volta a sortear efeitos: uma surpresa nova a cada # segundos.}}",
+  "menu.help.pause.enable": "{seconds, plural, =1 {Volta a sortear efeitos: uma surpresa nova a cada segundo.} one {Volta a sortear efeitos: uma surpresa nova a cada # segundo.} other {Volta a sortear efeitos: uma surpresa nova a cada # segundos.}}",
   "menu.help.pause.clear": "Encerra na hora todos os efeitos ativos. O cronômetro segue rodando.",
   "menu.help.pause.restart": "Começa este ato novamente do início.",
   "menu.help.pause.return_hub": "Sair do jogo e voltar ao hub do OpenGGF.",
@@ -138,8 +138,17 @@
   "sidegame.score.snake": "ANÉIS {score}",
   "sidegame.score.stack": "LINHAS {score}",
   "sidegame.score.rhythm": "BATIDAS {score}",
-  "sidegame.score.defence": "PARADOS {score}  MOLAS {springs}",
+  "sidegame.score.defence": "BARRADOS {score}",
   "sidegame.quit_hint": "START OU ESC: SAIR (SEM PENALIDADE)",
+  "sidegame.result.cancelled": "Cancelado. Sem recompensa desta vez.",
+  "sidegame.result.no_score": "Nenhum ponto desta vez. De volta ao caos!",
+  "sidegame.result.pong_won": "Três rebatidas! Cinco anéis a caminho.",
+  "sidegame.result.pong": "{score, plural, one {# rebatida} other {# rebatidas}}, então nada de anéis.",
+  "sidegame.result.snake": "{score, plural, one {# anel comido} other {# anéis comidos}}.",
+  "sidegame.result.stack": "{score, plural, one {# linha eliminada} other {# linhas eliminadas}}.",
+  "sidegame.result.rhythm": "{score, plural, one {# batida certa} other {# batidas certas}}.",
+  "sidegame.result.defence": "{score, plural, one {# badnik barrado} other {# badniks barrados}}.",
+  "sidegame.result.breather": "{result} {seconds} segundos de folga do caos.",
   "effect.bobble-head.name": "Cabeçudo",
   "effect.bobble-head.description": "Modo cabeçudo! Sonic ou toda a equipe ganha uma cabeça de 150-200%. Só visual.",
   "effect.pulse-head.name": "Cabeças pulsantes",
@@ -503,7 +512,7 @@
   "mutator.hud-presentation.period.label": "Período",
   "mutator.hud-presentation.period.help": "Apresentações lógicas elegíveis",
   "mutator.hud-presentation.seed.label": "Semente de layout",
-  "mutator.hud-presentation.seed.help": "Semente visual capturada fora da jogabilidade",
+  "mutator.hud-presentation.seed.help": "Semente capturada só para o visual; não afeta o jogo",
   "mutator.object-field.title": "Caos: Campo de objetos",
   "mutator.object-field.description": "Família parametrizada do Caos; a seleção no conjunto independe das chaves persistentes.",
   "mutator.object-field.kind.label": "Estilo",
@@ -617,7 +626,7 @@
   "mutator.pong.kind.help": "Modo semântico validado",
   "mutator.pong.kind.choice.pong": "Ring Pong",
   "mutator.pong.seed.label": "Semente de layout",
-  "mutator.pong.seed.help": "Semente visual capturada fora da jogabilidade",
+  "mutator.pong.seed.help": "Semente capturada só para o visual; não afeta o jogo",
   "mutator.pong.duration.label": "Duração nativa",
   "mutator.pong.duration.help": "Limitada pelo efeito e pelo dono nativo",
   "mutator.sidegame.title": "Caos: Minijogo",
@@ -629,7 +638,7 @@
   "mutator.sidegame.kind.choice.rhythm": "Ritmo de escudo",
   "mutator.sidegame.kind.choice.defence": "Defesa badnik",
   "mutator.sidegame.seed.label": "Semente de layout",
-  "mutator.sidegame.seed.help": "Semente visual capturada fora da jogabilidade",
+  "mutator.sidegame.seed.help": "Semente capturada só para o visual; não afeta o jogo",
   "mutator.sidegame.duration.label": "Duração nativa",
   "mutator.sidegame.duration.help": "Limitada pelo efeito e pelo dono nativo",
   "@mod.name": {
@@ -991,8 +1000,8 @@
   },
   "@menu.help.title.start_chaos": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8f52cd5b0c7aede956917dff0642b23cda206a29f733dea953bc6b3ec678784",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1040,8 +1049,8 @@
   },
   "@menu.help.pause.enable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c905dfe5fdafb071106d48c83cd781a34862e63764fafc6c6e66b0abe060c149",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1565,8 +1574,8 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1574,6 +1583,69 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4120,8 +4192,8 @@
   },
   "@mutator.hud-presentation.seed.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e9805ab99a511a10badc21d94d7ed0b64d862566fa0e21eb8c3767c1447eb29",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4918,8 +4990,8 @@
   },
   "@mutator.pong.seed.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4a7b50bf3c3c415b7d793fd7b0152d94dda5492b6be49e182f77304ae59caa91",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5002,8 +5074,8 @@
   },
   "@mutator.sidegame.seed.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ba4eea3d433a27c01b6955fa2d6416af215453a8bf1241683d3a872bad52331",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

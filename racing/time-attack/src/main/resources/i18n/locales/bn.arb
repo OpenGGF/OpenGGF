@@ -107,7 +107,7 @@
   "menu.subtitle.browse": "মাস্টার সার্ভারে রুম খুঁজুন",
   "menu.connecting": "সংযুক্ত হচ্ছে",
   "menu.empty.heading": "এখনো রেস করার কোনো গেম নেই",
-  "menu.empty.body": "শিরোনাম স্ক্রিন থেকে গেম যোগ করে ফিরে আসুন।",
+  "menu.empty.body": "টাইটেল স্ক্রিন থেকে গেম যোগ করে ফিরে আসুন।",
   "menu.empty.details": "কোনো গেম ROM উপলব্ধ নেই।",
   "menu.row.game": "গেম",
   "menu.row.zone": "জোন",
@@ -144,7 +144,7 @@
   "menu.hint.create": "তৈরি",
   "menu.hint.join": "যোগ দিন",
   "menu.hint.browse": "দেখুন",
-  "menu.hint.title": "শিরোনাম",
+  "menu.hint.title": "টাইটেল",
   "menu.hint.lobby_menu": "লবি মেনু",
   "menu.ghost.summary_saved": "সেরা ঘোস্ট সংরক্ষিত   আমদানিকৃত ঘোস্ট: {count}",
   "menu.ghost.summary_none": "এখনো সেরা ঘোস্ট নেই   আমদানিকৃত ঘোস্ট: {count}",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "পুনরায় চেষ্টা কী",
   "settings.row.room_chat": "রুম চ্যাট",
   "settings.value.name_not_set": "নির্ধারিত নয় (পরিচয় উপসর্গ)",
-  "settings.value.tls_insecure": "সব বিশ্বাস করুন (স্থানীয় পরীক্ষা)",
+  "settings.value.tls_insecure": "সব সার্টিফিকেট বিশ্বাস করুন (স্থানীয় পরীক্ষা)",
   "settings.value.tls_verify": "সার্টিফিকেট যাচাই করুন",
   "settings.value.master_default_none": "বিল্ড ডিফল্ট (নেই)",
   "settings.value.master_default": "বিল্ড ডিফল্ট ({address})",
@@ -320,8 +320,8 @@
   "access.shared_times_caps": "ভাগ করা সময়",
   "access.times_shared.verified": "এই রুমে সময় ভাগ করা · যাচাইকৃত",
   "access.times_shared.unverified": "এই রুমে সময় ভাগ করা · অযাচাইকৃত",
-  "access.times_shared.verified_full": "এই রুমে সময় ভাগ করা · যাচাইকৃত। সদস্যরা নাম ও সময় দেখতে পায়।",
-  "access.times_shared.unverified_full": "এই রুমে সময় ভাগ করা · অযাচাইকৃত। সদস্যরা নাম ও সময় দেখতে পায়।",
+  "access.times_shared.verified_full": "এই রুমে সময় শেয়ার করা হয় · যাচাইকৃত। সদস্যরা নাম ও সময় দেখতে পায়।",
+  "access.times_shared.unverified_full": "এই রুমে সময় শেয়ার করা হয় · অযাচাইকৃত। সদস্যরা নাম ও সময় দেখতে পায়।",
   "access.row.who_can_join": "কে যোগ দিতে পারবে",
   "access.switch.public": "পাবলিক",
   "access.switch.private": "প্রাইভেট",
@@ -403,7 +403,7 @@
   "lobby.status.late_join": "আপনি শুরুর পরে যোগ দিয়েছেন: পরের রাউন্ডে রেস করবেন",
   "lobby.ready.everyone": "সবাই প্রস্তুত",
   "lobby.ready.optional": "প্রস্তুত হওয়া ঐচ্ছিক",
-  "lobby.ready.waiting_players": "খেলোয়াড়দের অপেক্ষায়",
+  "lobby.ready.waiting_players": "খেলোয়াড়ের অপেক্ষায়",
   "lobby.ready.waiting_you": "আপনার অপেক্ষায়",
   "lobby.ready.waiting_you_and_others": "অপেক্ষা: আপনি + {count}",
   "lobby.ready.waiting_one": "{player}-এর অপেক্ষায়",
@@ -1346,8 +1346,8 @@
   },
   "@menu.empty.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d98cff109ea8003c17a49a782dc30bf11900d28b806668319182ae73c7cfa3e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2837,15 +2837,15 @@
   },
   "@access.times_shared.verified_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "71c65d904a800f1ed9ce06b75b9868656b4bd50246f40ef5d96a495fd78ad369",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@access.times_shared.unverified_full": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ac1d4376e5f3b525c07154767bbe649a4c397da1b64e0fa48354924f8d33058",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3418,8 +3418,8 @@
   },
   "@lobby.ready.waiting_players": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "713745f12ae76b8615b13efd72d2e76ef503c77c12640cc5de23fdabe343506c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

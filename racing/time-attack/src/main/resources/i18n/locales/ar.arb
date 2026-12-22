@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "سباق الزمن",
-  "mod.description": "تسابق في أي مرحلة مختارة ضد أفضل شبح لديك مع إعادة فورية وتوقيتات جزئية وأشباح مستوردة، أو نافس لاعبين آخرين عبر الشبكة المحلية أو الخادم الرئيسي. مدمج مع OpenGGF؛ يُفتح من الإضافات > سباق الزمن.",
+  "mod.description": "تسابق في أي فصل مختار ضد أفضل شبح لديك مع إعادة فورية وتوقيتات جزئية وأشباح مستوردة، أو نافس لاعبين آخرين عبر الشبكة المحلية أو الخادم الرئيسي. مدمج مع OpenGGF؛ يُفتح من الإضافات > سباق الزمن.",
   "mod.title_entry": "سباق الزمن",
   "common.on": "تشغيل",
   "common.off": "إيقاف",
@@ -33,10 +33,10 @@
   "common.range_of": "{start}-{end} من {total}",
   "common.page_of": "{page} من {total}",
   "common.count_of": "{count} من {total}",
-  "common.and_more": "و {count} أخرى",
-  "common.acts": "المراحل",
+  "common.and_more": "و{count} آخرون",
+  "common.acts": "الفصول",
   "common.arenas": "الساحات",
-  "common.acts_count": "{count, plural, zero {# مرحلة} one {مرحلة واحدة} two {مرحلتان} few {# مراحل} many {# مرحلة} other {# مرحلة}}",
+  "common.acts_count": "{count, plural, zero {# فصل} one {فصل واحد} two {فصلان} few {# فصول} many {# فصلاً} other {# فصل}}",
   "common.laps_count": "{count, plural, zero {# لفة} one {لفة واحدة} two {لفتان} few {# لفات} many {# لفة} other {# لفة}}",
   "common.laps_on_arenas": "{count, plural, zero {# لفة في الساحات} one {لفة واحدة في الساحات} two {لفتان في الساحات} few {# لفات في الساحات} many {# لفة في الساحات} other {# لفة في الساحات}}",
   "common.laps_caps": "{count, plural, zero {# لفة} one {لفة واحدة} two {لفتان} few {# لفات} many {# لفة} other {# لفة}}",
@@ -64,14 +64,14 @@
   "ready_rule.required": "إلزامي",
   "ready_rule.auto": "تلقائي",
   "ready_rule.by_size": "حسب العدد",
-  "ready_rule.caps.required": "إلزامي",
-  "ready_rule.caps.auto": "تلقائي",
-  "ready_rule.caps.by_size": "حسب العدد",
+  "ready_rule.caps.required": "إلزامية",
+  "ready_rule.caps.auto": "تلقائية",
+  "ready_rule.caps.by_size": "بالعدد",
   "routing.relay": "وسيط",
   "routing.direct": "مباشر",
   "routing.caps.relay": "وسيط",
   "routing.caps.direct": "مباشر",
-  "badge.act": "مرحلة",
+  "badge.act": "فصل",
   "badge.any_mode": "أي وضع",
   "badge.comp_only": "منافسة فقط",
   "badge.ta_only": "زمن فقط",
@@ -161,7 +161,7 @@
   "menu.status.route_load_failed": "تعذر تحميل المسار",
   "menu.status.round_load_failed": "تعذر تحميل الجولة",
   "menu.prompt.choose_name.title": "اختر اسمك",
-  "menu.prompt.choose_name.body": "يراه المتسابقون الآخرون. أي خط يعمل.",
+  "menu.prompt.choose_name.body": "يراه المتسابقون الآخرون. تصلح أي أبجدية.",
   "menu.prompt.lan_invite.title": "دعوة LAN",
   "menu.prompt.lan_invite.body": "اكتب الدعوة التي شاركها المضيف مع استبدال HOST_IP. ستبقى مخفية.",
   "menu.prompt.join_code.title": "الانضمام برمز",
@@ -187,12 +187,12 @@
   "settings.value.master_default": "افتراضي الإصدار ({address})",
   "settings.value.master_off": "إيقاف (LAN فقط)",
   "settings.editor.display_name.title": "الاسم الظاهر",
-  "settings.editor.display_name.prompt": "يظهر للمتسابقين الآخرين بأي خط",
+  "settings.editor.display_name.prompt": "يظهر للمتسابقين الآخرين، بأي أبجدية",
   "settings.editor.host_port.title": "منفذ المضيف (1-65535)",
   "settings.editor.master.title": "الخادم الرئيسي",
   "settings.editor.master.prompt": "اسم المضيف أو عنوان wss://. فارغ: الافتراضي",
   "settings.retry_key.title": "مفتاح الإعادة",
-  "settings.retry_key.subtitle": "اضغط المفتاح الذي يعيد تشغيل المرحلة",
+  "settings.retry_key.subtitle": "اضغط المفتاح الذي يعيد الفصل",
   "settings.retry_key.current": "المفتاح الحالي",
   "settings.retry_key.help": "يمكن استخدام الأحرف والأرقام ومفاتيح الوظائف.",
   "settings.hint.mode": "الوضع",
@@ -238,7 +238,7 @@
   "profile.details.legend_note": "في اللوحة، تشير النقطة إلى لون ROM؛ ويشير الشريط الذهبي إلى ألوان الجسم.",
   "profile.details.save_note": "يحفظ زر الحفظ التغييرات؛ ويلغيها تجاهل التغييرات أو رجوع.",
   "pools.title": "قوائم التصويت",
-  "pools.subtitle": "يعرض كل تصويت 3 مراحل من قائمة الغرفة",
+  "pools.subtitle": "يعرض كل تصويت 3 فصول من قائمة الغرفة",
   "pools.title_new": "قائمة جديدة",
   "pools.title_edit": "تحرير القائمة",
   "pools.default_name": "القائمة {number}",
@@ -252,20 +252,20 @@
   "pools.editor.name.title": "اسم القائمة",
   "pools.editor.name.prompt": "يظهر عند اختيار قائمة لغرفة",
   "pools.list.note": "تبدأ القائمة الجديدة كنسخة من الافتراضية. يحدد صف قائمة التصويت القائمة التي تستضيفها غرفك.",
-  "pools.count.acts": "{count} من {max} مراحل",
-  "pools.count.tracks": "{count} من {max} مسارات",
+  "pools.count.acts": "الفصول: {count} من {max}",
+  "pools.count.tracks": "المسارات: {count} من {max}",
   "pools.choose_min": "اختر {min} على الأقل",
   "pools.status.deleted": "تم حذف القائمة",
   "pools.status.saved": "تم حفظ {name}",
-  "pools.error.max_acts": "تستوعب القائمة {max} مرحلة كحد أقصى (حد الغرفة)",
-  "pools.error.max_tracks": "تستوعب القائمة {max} مسار كحد أقصى (حد الغرفة)",
-  "pools.error.min_acts": "اختر {min} مراحل على الأقل لإتاحة التصويت",
+  "pools.error.max_acts": "الحد الأقصى للفصول في القائمة: {max} (حد الغرفة)",
+  "pools.error.max_tracks": "الحد الأقصى للمسارات في القائمة: {max} (حد الغرفة)",
+  "pools.error.min_acts": "اختر {min} فصول على الأقل لإتاحة التصويت",
   "pools.error.min_tracks": "اختر {min} مسارات على الأقل لإتاحة التصويت",
   "pools.error.duplicate": "توجد قائمة باسم {name} بالفعل",
   "pools.error.limit": "الحد الأقصى {max} قوائم لكل لعبة",
-  "pools.details.intro": "يعرض كل تصويت 3 مراحل من قائمة الغرفة. تستوعب القائمة {max} مرحلة كحد أقصى.",
+  "pools.details.intro": "يعرض كل تصويت 3 فصول من قائمة الغرفة. الحد الأقصى للفصول في القائمة: {max}.",
   "pools.details.section_pools": "القوائم",
-  "pools.details.acts_hosting": "{count, plural, zero {# مرحلة، قيد الاستخدام} one {مرحلة واحدة، قيد الاستخدام} two {مرحلتان، قيد الاستخدام} few {# مراحل، قيد الاستخدام} many {# مرحلة، قيد الاستخدام} other {# مرحلة، قيد الاستخدام}}",
+  "pools.details.acts_hosting": "{count, plural, zero {# فصل، قيد الاستخدام} one {فصل واحد، قيد الاستخدام} two {فصلان، قيد الاستخدام} few {# فصول، قيد الاستخدام} many {# فصلاً، قيد الاستخدام} other {# فصل، قيد الاستخدام}}",
   "pools.details.field_tracks": "المسارات",
   "pools.details.chosen_summary": "تم اختيار {selected} من {total}؛ تحتاج القائمة {min} على الأقل وتستوعب {max} كحد أقصى",
   "pools.details.arenas_note": "في الغرف، تُلعب الساحات في وضع المنافسة فقط بعدد لفات الغرفة (من 1 إلى 9، الافتراضي {defaultLaps}).",
@@ -358,7 +358,7 @@
   "invite.action.new_code": "رمز جديد",
   "invite.action.new_code_confirm": "رمز جديد: اضغط مجدداً للاستبدال",
   "invite.action.change_password": "تغيير كلمة مرور الغرفة",
-  "invite.new_password.title": "كلمة مرور غرفة جديدة",
+  "invite.new_password.title": "كلمة مرور جديدة للغرفة",
   "invite.eye.show": "إظهار",
   "invite.eye.hide": "إخفاء",
   "invite.eye.wait": "انتظار",
@@ -382,8 +382,8 @@
   "invite.expiry.fetching": "جارٍ الجلب...",
   "invite.expiry.not_fetched": "لم يُجلب بعد",
   "invite.expiry.expired": "منتهي الصلاحية؛ إظهار يجلب رمزاً جديداً",
-  "invite.expiry.time": "ينتهي {time}",
-  "invite.expiry.time_and_hides": "ينتهي {time}  يختفي خلال {seconds}ث",
+  "invite.expiry.time": "ينتهي خلال {time}",
+  "invite.expiry.time_and_hides": "ينتهي خلال {time}  يختفي خلال {seconds}ث",
   "invite.details.host_only": "المضيف فقط يمكنه الدعوة.",
   "invite.details.code_label": "الرمز",
   "invite.details.hidden_value": "مخفي هنا؛ اختر إظهار في صفحة الدعوة لرؤيته",
@@ -407,7 +407,7 @@
   "lobby.ready.waiting_you": "بانتظارك",
   "lobby.ready.waiting_you_and_others": "بانتظار: أنت + {count}",
   "lobby.ready.waiting_one": "بانتظار {player}",
-  "lobby.ready.waiting_many": "بانتظار {count} لاعبين",
+  "lobby.ready.waiting_many": "بانتظار اللاعبين: {count}",
   "lobby.action.ready_up": "جاهز",
   "lobby.action.cancel_ready": "إلغاء الجاهزية",
   "lobby.action.start_round": "بدء الجولة",
@@ -478,7 +478,7 @@
   "results.col.total": "الإجمالي",
   "results.col.best": "الأفضل",
   "results.col.state": "الحالة",
-  "results.hint.splits": "اللفات",
+  "results.hint.splits": "التوقيتات",
   "results.hint.notes": "ملاحظات",
   "results.hint.table": "الجدول",
   "results.note.swap_moved": "* غيّر تبديل الانتقال الفوري موقع هذه المحاولة",
@@ -597,7 +597,7 @@
   "session.notice.lobby_stopped": "توقفت مرحلة الردهة",
   "session.notice.lobby_start_failed": "تعذر بدء مرحلة الردهة: {reason}",
   "session.notice.round_not_here": "تعذر بدء هذه الجولة هنا",
-  "session.notice.character_cannot_race": "لا يمكن لـ {character} التسابق في هذه المرحلة",
+  "session.notice.character_cannot_race": "لا يمكن لـ {character} التسابق في هذا الفصل",
   "session.notice.round_start_failed": "تعذر بدء الجولة: {reason}",
   "session.notice.invalid_launch": "تشغيل غرفة غير صالح",
   "session.notice.invalid_master": "عنوان الخادم الرئيسي غير صالح",
@@ -612,17 +612,17 @@
   "pool_check.solo_only": "{track} للسباق الفردي فقط",
   "pool_check.not_eligible_mode": "{track} غير مؤهل لوضع {mode}",
   "pool_check.empty": "قائمة التصويت فارغة",
-  "pool_check.too_many": "تحتوي قائمة التصويت على {count} مرحلة؛ الحد الأقصى للغرف {max}",
-  "pool_check.too_few": "تحتاج قائمة التصويت إلى {min} مراحل على الأقل",
+  "pool_check.too_many": "عدد الفصول في قائمة التصويت {count}؛ حد الغرفة {max}",
+  "pool_check.too_few": "تحتاج قائمة التصويت إلى {min} فصول على الأقل",
   "pool_check.malformed_key": "مفتاح مسار غير صالح \"{key}\" (المتوقع game:zone:act)",
-  "pool_check.wrong_game": "المسار {key} ليس مرحلة من {game}",
-  "pool_check.not_finishable": "المسار {key} ليس مرحلة يمكن إنهاؤها في سباق الزمن",
+  "pool_check.wrong_game": "مسار التصويت {key} ليس فصلاً من {game}",
+  "pool_check.not_finishable": "مسار التصويت {key} ليس فصلاً يمكن إنهاؤه في سباق الزمن",
   "pool_check.duplicate": "{track} مكرر في قائمة التصويت",
   "pool_check.character_ineligible": "لا يمكن لعب {track} بشخصية {character}",
   "text_entry.nothing_yet": "لم يُكتب شيء بعد",
   "text_entry.hidden": "مخفي",
   "text_entry.hidden_value": "مخفي",
-  "text_entry.error.password_refused": "تم رفض إدخال كلمة المرور. مفتاح المسح يفرغها.",
+  "text_entry.error.password_refused": "تم رفض إدخال كلمة المرور. اضغط Backspace لمسحها.",
   "text_entry.error.name_empty": "اكتب حرفاً ظاهراً واحداً على الأقل",
   "text_entry.allowed.alnum": "أحرف وأرقام",
   "text_entry.allowed.alnum_extra": "أحرف وأرقام و {chars}",
@@ -639,8 +639,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -828,15 +828,15 @@
   },
   "@common.and_more": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "303386f62e4305f2b74d76c4d884d058eb39ed2dc040d5702c72f62f948055cd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@common.acts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "797b5f74e3f05d46983acff103e002542144941134eda344aba0b240d256ac87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -849,8 +849,8 @@
   },
   "@common.acts_count": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8a075b2f7bc95ff6404681a72e888f44302ef1c754a1fe6f88dd2a20bea9e518",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1045,22 +1045,22 @@
   },
   "@ready_rule.caps.required": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77dc90bdfedd6759cbeb755c50211e2b6d8e2024cc93643e9550d1f1929318c7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@ready_rule.caps.auto": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bd6a668b9329796c5c325f25020784ecf301c75bd0ca14ad59dd5911b4cac2b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1094,8 +1094,8 @@
   },
   "@badge.act": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f2c71866c8f6cf461326ccefd68685b35f6f81d4c5b624204a68ec4931f3fd71",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1724,8 +1724,8 @@
   },
   "@menu.prompt.choose_name.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "791cf96aa0248c7bf5390844c5b4fa6d44eae0b17971c827be0dee00519e6e7d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1906,8 +1906,8 @@
   },
   "@settings.editor.display_name.prompt": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f6c30db00a22840c5fd7020261ce79fc146e047b578327ef559d5c580f6be9d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1941,8 +1941,8 @@
   },
   "@settings.retry_key.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7c56c87fcfb15b3df153ef4d4db386a659e738f4d18aa3eb0dbc81cc69f25bf0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2263,8 +2263,8 @@
   },
   "@pools.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9366b05f5b23785baf62692e9a531a95ae7411e30512d90a51fff607c8bd7f0c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2361,15 +2361,15 @@
   },
   "@pools.count.acts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "67058b3ad6fe34f2c0dfba17d9980691f13761398ce98bcc9abfec01a9b3fee2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.count.tracks": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8a1af738572ab06e92e519e39178c2185f7d4e34f354a9297d61e55cf5363aa7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2396,22 +2396,22 @@
   },
   "@pools.error.max_acts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "697ffc62ddc8af10160a03dc9cba2e121c59ede1aca011601b02626bede0a572",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.error.max_tracks": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42b7ae87521334a07ce6c23cfe71b9325167727b5d2da3ae991b412c43aeed17",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pools.error.min_acts": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "44e41c01c3d7dd87185132d3a1f0f9052cda5401dc643576da5cd558bfa2900f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2438,8 +2438,8 @@
   },
   "@pools.details.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b2922fc77d2222c71d401afe4421a1423b5aaf0febb7a039543d4631f2aad599",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2452,8 +2452,8 @@
   },
   "@pools.details.acts_hosting": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06f9013c15f113a6ed0923970a757dc6649c7a819a7422373a40f74d9ca8bcba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3103,8 +3103,8 @@
   },
   "@invite.new_password.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e6de3cfabd0aa98dc26508240dcf72305b2a58b7d1c28ae32e57ed70644e236",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3271,15 +3271,15 @@
   },
   "@invite.expiry.time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "12d337c069c59d6323df40b8983b1b04f193a76bf680af899175c74da5b35a40",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@invite.expiry.time_and_hides": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d4ae5194ff003c876d13ae4c12d799c53fb3a9a4ddce46d04966cff1a47d4d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3446,8 +3446,8 @@
   },
   "@lobby.ready.waiting_many": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d29987c8841371530a327180118a308e6257f886df56969b8e370d6e98e79138",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3943,8 +3943,8 @@
   },
   "@results.hint.splits": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3df44f65f17fe39232e0750b4fdabb578179157a6f2661e9581f5b4435fabb41",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4776,8 +4776,8 @@
   },
   "@session.notice.character_cannot_race": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bf6869e541701fe42cdedb10727b9ddde2079732b6b43542ca1f883e2f3ff45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4881,15 +4881,15 @@
   },
   "@pool_check.too_many": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "92979e061da1a55b47247e103447956d2f4b704029d79ad2d0ff4a99259ee63a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pool_check.too_few": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1e4766c879e0f35053708c0b66e8d0904f17a06c9cfb80c75798e4c221852952",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4902,15 +4902,15 @@
   },
   "@pool_check.wrong_game": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b557a16afe3bea7bd340e40ebad885a60167540ba33eeb6f4d148e89850d6e41",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pool_check.not_finishable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "473eb485975f38b873fe05e3cf724ec668ae426e3f7d4ff4e16cb0362b57c24c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4951,8 +4951,8 @@
   },
   "@text_entry.error.password_refused": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "125cfcd7c56eb8a80b0ca51ee2a831123aa6ce11a983fc31ee81a16b0b429fa6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

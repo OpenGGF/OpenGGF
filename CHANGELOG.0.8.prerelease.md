@@ -1703,11 +1703,43 @@ under the matching area heading; see the
   is made" attached to Sega Corporation. The trust page's last line referred
   to a Confirm button that the page does not have. It now names the Trust and
   enable button in every language. The Russian button now says "trust", not
-  "entrust". These remain machine translations awaiting a native speaker's
-  review. On the startup notice, **Continue** stays dim while a gold bar
+  "entrust". Three AI models agreed on the wording and the project has accepted
+  it, so the legal notice and the four trust messages now appear in your
+  language instead of English. No native speaker has checked them yet.
+  On the startup notice, **Continue** stays dim while a gold bar
   fills beneath it over five seconds. It lights up as soon as you can leave.
   **Language** and **Next** work throughout the wait, and you can leave the
   first page of a longer notice open for the full five seconds without a crash.
+  A second pass then corrected about 8,000 translations in OpenGGF and its mods, plus the
+  spacing before punctuation in 1,400 French ones. Every Urdu, European Portuguese and
+  Arabic message was read again, and recurring mistakes were fixed across the other
+  languages, such as wrong game terms, a word for "heading" or "rank" where a menu leads
+  back to the title screen, and counts that said "1" for 0, 21 or 31. 49 more
+  sensitive messages went to the same three models. The mod details page now says in your
+  language why a mod is not running. Buttons in the Mod Manager and the hub's top tabs
+  make room for longer words instead of cutting them. The legal notice no longer leaves a
+  single word on its second page. In Settings, shorter labels fit up to eight rows on
+  screen where long ones left five, and four instead of two in Arabic, Urdu and Bengali.
+  The hub's help lines no longer run into its buttons in Arabic, Urdu, Hindi, Bengali and
+  Thai: they take turns on one line. In Boss Rush, Sitar Hero, Flappy Tails, Robotnik
+  Tower Defence, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Slay the Robotnik,
+  Sonic Survivors, Infinite Sonic, Chaos Mode and Post Two Ambush, panels, buttons and
+  lists make room for longer words and taller scripts where text overlapped or was cut
+  off. Time Attack's menus, rooms and race display do the same: rows are as tall as the
+  script needs, lists scroll when they no longer fit, and badges leave room for accents.
+  Its pages are now drawn in every language by a test that fails when text overlaps or
+  leaves the screen. Super Sonic Bros., Starfall Frontier, Act Practice and Hello Scene
+  have shorter wording where a line did not fit. Sonic Survivors' monitor and boss names,
+  the results of Chaos Mode's sidegames and two Post Two Ambush messages were still in
+  English and are now translated. English players gain too: scores with a comma no longer
+  cost Infinite Sonic its own lettering, and Chaos Mode's Badnik Defence shows the
+  springs left to launch, which its score line had always cut off. In a 320-pixel window
+  Sitar Hero now shows whole or sensibly shortened song, tour and world names, results and
+  key hints where it used to cut them, and the other player's score in online play.
+  Boss Rush's custom route no longer shows boxes reading FSI and PDI around names in
+  Arabic and Urdu. Replacing an existing Stageplay scene with Save As asks for
+  confirmation again instead of failing. The translation checks now catch counts that
+  hide their number, wrong message arguments and mods without any language files.
   Downloads now share repeated translation data across languages and omit
   unused ICU dictionaries. All languages, fonts and translation review
   records stay in the package. Mod authors can keep using the same ARB files.
@@ -1721,8 +1753,10 @@ under the matching area heading; see the
   direction, and any paragraph with Arabic or Urdu letters reads right to left.
   Wrapped as on screen, 337 Arabic and 540 Urdu host messages had such a line
   (the legal notice, menu descriptions, controls hints and settings help among
-  them); none do now. Short labels drawn without wrapping keep the
-  first-character rule.
+  them); none do now. Numbers keep their shape as well: "+25%", "-5" and the lap
+  time 1'23"45 were drawn back to front, and a zone and act named inside a
+  sentence swapped places. Arrows that point at a place on the screen, such as a
+  dungeon's exit, keep pointing there.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -3136,13 +3170,15 @@ under the matching area heading; see the
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Native builds also keep the Java
   enum definitions needed to validate Time Attack's text layout code at startup.
+  A translation that matches the English spelling now counts as that language's own, so it
+  shows that language's digits and is not replaced by a parent language's wording.
   Hello Scene, Time Attack, Boss Rush,
   Sonic3K Chaos Mode, Mutator Lab, Slay the Robotnik, Typing of the Hedgehog (UI, menus, keyboard
   confirm screen, Tails' School lessons and speech bubbles, HUD and results; typed English words
   and phrases stay English), Starfall Frontier, Robotnik Tower Defence, Sonic Survivors, Flappy
   Tails, Act Practice, Infinite Sonic, Hardened S3K, MICA and TALON, Second Strike, Emerald Remix,
-  Stageplay Demo, Three Islands, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Sitar Hero and
-  Super Sonic Bros. are converted, with machine drafts for all 19 languages. Slay the Robotnik's
+  Stageplay Demo, Three Islands, Eggman's Sky, Starpost Valley, Putt Putt Paradise, Sitar Hero,
+  Super Sonic Bros. and Tractor Factor are converted, with machine drafts for all 19 languages. Slay the Robotnik's
   English card text keeps its pixel font, and card names break between words, with a hyphen only
   for a single word too wide for the card (using per-locale syllable/morpheme hyphenation tables
   across all Latin-script translations).
@@ -3196,8 +3232,8 @@ under the matching area heading; see the
   The tractor gets its own portrait on the finish sign. Sonic was only driving.
   The zone list combines installed games automatically, up to
   87 stops or 136 with every Sonic CD period. The [example](examples/tractor-factor/README.md)
-  ships in the all-mods edition with a [translatable catalogue](examples/tractor-factor/README.md#translating-the-shed)
-  of parts, prompts and safety violations.
+  ships in the all-mods edition with its parts, prompts and safety violations in
+  [all 19 languages](examples/tractor-factor/README.md#translating-the-shed).
 
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. An isolated CD act stays in the chosen period and hands
@@ -3278,6 +3314,8 @@ under the matching area heading; see the
   Emerald Hill, Knuckles confronting the party and later joining on Angel Island, Eggman's warning,
   the escape from the Death Egg and the reunion on the beach. Start skips one, nothing is saved
   until it ends, and without the ROM a cutscene needs its written dialogue plays instead.
+  The cutscenes' subtitles are English, so players of every other language get the translated
+  written dialogue instead. The pause menu and party cards show every row in taller scripts.
   In Knuckles' flashback, Hidden Palace's own cutscene takes over as Robotnik lowers the
   crane and lifts the Master Emerald while Knuckles stands by. The scene ends before his leap:
   "He said it needed repairs. I let him take it."

@@ -6,37 +6,6 @@
     "es"
   ],
   "ui.press_any_button": "PRESIONA CUALQUIER BOTÓN",
-  "title.play_s3k": "JUGAR SONIC 3 & KNUCKLES",
-  "treasure.press_button": "¡PRESIONA EL BOTÓN!",
-  "shop.belt_full": "Tienes el cinturón lleno, amigo.",
-  "start.speech.tails": "Sonic: \"¡Me toca pilotar! Agárrate, Tails: {zone} al frente. ¡Toma lo que necesites de la bodega!\"",
-  "start.speech.knuckles": "Tails: \"¡Agárrate fuerte, Knuckles! {zone} está justo debajo. ¡Toma de atrás lo que necesites!\"",
-  "start.speech.going_in": "\"¡Agárrense bien, que bajamos!\"",
-  "card.sonic.gotta_juice.name": "¡A toda velocidad!",
-  "card.sonic.way_past_cool.name": "Supergenial",
-  "card.tails.tinker.name": "Reparar",
-  "card.tails.junk_drawer.name": "Cajón de chatarra",
-  "relic.relic.red_sneakers.name": "Tenis rojos",
-  "relic.relic.tinker_kit.name": "Estuche de herramientas",
-  "relic.relic.power_sneakers.name": "Tenis de poder",
-  "relic.relic.spinning_top.name": "Trompo",
-  "relic.relic.light_speed_shoes.name": "Tenis de luz",
-  "relic.relic.light_speed_shoes.desc": "Reemplaza Tenis rojos. Las 2 primeras cartas Combo por turno se repiten 1 vez más.",
-  "relic.relic.workshop.desc": "Reemplaza Estuche de herramientas. Al inicio del combate añade 3 Bombas de anillo+ a tu mano.",
-  "power.sonic.gotta_juice.name": "¡A toda velocidad!",
-  "event.event.slot_machine.title": "Tragamonedas",
-  "event.event.hyper_remote.title": "El control Hiper",
-  "event.starpost_medic.purifying": "El conejo toma tus anillos y la carta, y da un saltito...",
-  "event.slot_machine.intro": "Una tragamonedas de Casino Night llegó hasta aquí, aún encendida y zumbando. Su palanca cuelga tentadora.",
-  "event.emerald_altar.opt.take": "Tomar",
-  "event.workbench.working_tails": "Tomas tu llave inglesa y te pones a trabajar.",
-  "event.hyper_remote.intro": "En una sala oculta hallas un invento estrella de Robotnik: un control remoto marcado HYPER con tres botones.",
-  "event.hyper_remote.rematching": "Presionas el botón rojo. Suenan alarmas y {boss} llena la pantalla.",
-  "event.hyper_remote.opt.jackpot": "Premio mayor",
-  "event.hyper_remote.jackpot_wait": "Presionas el botón amarillo. Algo retumba en el techo...",
-  "event.hyper_remote.overclock_wait": "Presionas el botón azul. El control chisporrotea en tu mano.",
-  "event.robotnik_offer.intro": "La voz de Robotnik crepita en una bocina. \"¿Por qué sufrir? Déjame mejorarte. ¡Brazos metálicos! ¡Adiós dolores musculares! Y garantía muy razonable.\"",
-  "event.robotnik_offer.refused": "\"¡Tú te lo pierdes, roedor!\" La bocina se apaga con un clic.",
   "@ui.press_any_button": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -44,6 +13,7 @@
       "reviewed": false
     }
   },
+  "title.play_s3k": "JUGAR SONIC 3 & KNUCKLES",
   "@title.play_s3k": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -51,6 +21,7 @@
       "reviewed": false
     }
   },
+  "treasure.press_button": "¡PRESIONA EL BOTÓN!",
   "@treasure.press_button": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -58,6 +29,7 @@
       "reviewed": false
     }
   },
+  "shop.belt_full": "Tienes el cinturón lleno, amigo.",
   "@shop.belt_full": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -65,6 +37,7 @@
       "reviewed": false
     }
   },
+  "start.speech.tails": "Sonic: \"¡Me toca pilotar! Agárrate, Tails: {zone} al frente. ¡Toma lo que necesites de la bodega!\"",
   "@start.speech.tails": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -72,6 +45,7 @@
       "reviewed": false
     }
   },
+  "start.speech.knuckles": "Tails: \"¡Agárrate fuerte, Knuckles! {zone} está justo debajo. ¡Toma de atrás lo que necesites!\"",
   "@start.speech.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -79,6 +53,7 @@
       "reviewed": false
     }
   },
+  "start.speech.going_in": "\"¡Agárrense bien, que bajamos!\"",
   "@start.speech.going_in": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -86,6 +61,7 @@
       "reviewed": false
     }
   },
+  "card.sonic.gotta_juice.name": "¡A toda velocidad!",
   "@card.sonic.gotta_juice.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -93,6 +69,7 @@
       "reviewed": false
     }
   },
+  "card.sonic.way_past_cool.name": "Supergenial",
   "@card.sonic.way_past_cool.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -100,6 +77,7 @@
       "reviewed": false
     }
   },
+  "card.tails.tinker.name": "Reparar",
   "@card.tails.tinker.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -107,6 +85,7 @@
       "reviewed": false
     }
   },
+  "card.tails.junk_drawer.name": "Cajón de chatarra",
   "@card.tails.junk_drawer.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -114,6 +93,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.red_sneakers.name": "Tenis rojos",
   "@relic.relic.red_sneakers.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -121,6 +101,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.tinker_kit.name": "Estuche de herramientas",
   "@relic.relic.tinker_kit.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -128,6 +109,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.power_sneakers.name": "Tenis de poder",
   "@relic.relic.power_sneakers.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -135,6 +117,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.spinning_top.name": "Trompo",
   "@relic.relic.spinning_top.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -142,6 +125,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.light_speed_shoes.name": "Tenis de luz",
   "@relic.relic.light_speed_shoes.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -149,6 +133,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.light_speed_shoes.desc": "Reemplaza Tenis rojos. Las 2 primeras cartas Combo por turno se repiten 1 vez más.",
   "@relic.relic.light_speed_shoes.desc": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -156,6 +141,7 @@
       "reviewed": false
     }
   },
+  "relic.relic.workshop.desc": "Reemplaza Estuche de herramientas. Al inicio del combate añade 3 Bombas de anillo+ a tu mano.",
   "@relic.relic.workshop.desc": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -163,6 +149,7 @@
       "reviewed": false
     }
   },
+  "power.sonic.gotta_juice.name": "¡A toda velocidad!",
   "@power.sonic.gotta_juice.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -170,6 +157,7 @@
       "reviewed": false
     }
   },
+  "event.event.slot_machine.title": "Tragamonedas",
   "@event.event.slot_machine.title": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -177,6 +165,7 @@
       "reviewed": false
     }
   },
+  "event.event.hyper_remote.title": "El control Hiper",
   "@event.event.hyper_remote.title": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -184,6 +173,7 @@
       "reviewed": false
     }
   },
+  "event.starpost_medic.purifying": "El conejo toma tus anillos y la carta, y da un saltito...",
   "@event.starpost_medic.purifying": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -191,6 +181,7 @@
       "reviewed": false
     }
   },
+  "event.slot_machine.intro": "Una tragamonedas de Casino Night llegó hasta aquí, aún encendida y zumbando. Su palanca cuelga tentadora.",
   "@event.slot_machine.intro": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -198,6 +189,7 @@
       "reviewed": false
     }
   },
+  "event.emerald_altar.opt.take": "Tomar",
   "@event.emerald_altar.opt.take": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -205,6 +197,7 @@
       "reviewed": false
     }
   },
+  "event.workbench.working_tails": "Tomas tu llave inglesa y te pones a trabajar.",
   "@event.workbench.working_tails": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -212,6 +205,7 @@
       "reviewed": false
     }
   },
+  "event.hyper_remote.intro": "En una sala oculta hallas un invento estrella de Robotnik: un control remoto marcado HYPER con tres botones.",
   "@event.hyper_remote.intro": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -219,6 +213,7 @@
       "reviewed": false
     }
   },
+  "event.hyper_remote.rematching": "Presionas el botón rojo. Suenan alarmas y {boss} llena la pantalla.",
   "@event.hyper_remote.rematching": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -226,6 +221,7 @@
       "reviewed": false
     }
   },
+  "event.hyper_remote.opt.jackpot": "Premio mayor",
   "@event.hyper_remote.opt.jackpot": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -233,6 +229,7 @@
       "reviewed": false
     }
   },
+  "event.hyper_remote.jackpot_wait": "Presionas el botón amarillo. Algo retumba en el techo...",
   "@event.hyper_remote.jackpot_wait": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -240,6 +237,7 @@
       "reviewed": false
     }
   },
+  "event.hyper_remote.overclock_wait": "Presionas el botón azul. El control chisporrotea en tu mano.",
   "@event.hyper_remote.overclock_wait": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -247,6 +245,7 @@
       "reviewed": false
     }
   },
+  "event.robotnik_offer.intro": "La voz de Robotnik crepita en una bocina. \"¿Por qué sufrir? Déjame mejorarte. ¡Brazos metálicos! ¡Adiós dolores musculares! Y garantía muy razonable.\"",
   "@event.robotnik_offer.intro": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -254,6 +253,7 @@
       "reviewed": false
     }
   },
+  "event.robotnik_offer.refused": "\"¡Tú te lo pierdes, roedor!\" La bocina se apaga con un clic.",
   "@event.robotnik_offer.refused": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -266,6 +266,14 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "24676c4bdd034a8ef9e26abddebb8dbad2d1ab859597e88f7e86063605418f37",
+      "reviewed": false
+    }
+  },
+  "event.obtained": "¡Obtuviste {item}!",
+  "@event.obtained": {
+    "x-openggf": {
+      "sourceHash": "66c6bafad54d3e875a9d7fc5044d6a14ff8c493bff74f36addc905e51243bde7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

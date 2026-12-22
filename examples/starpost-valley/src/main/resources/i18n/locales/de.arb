@@ -693,11 +693,11 @@
       "reviewed": false
     }
   },
-  "shop.dandel.footer": "BESTÄTIGEN: EINS KAUFEN   ZURÜCK: VERLASSEN",
+  "shop.dandel.footer": "BESTÄTIGEN: KAUFEN   ZURÜCK: GEHEN",
   "@shop.dandel.footer": {
     "x-openggf": {
       "sourceHash": "9c74ce176431815061b35224279b1fc6096581d2b3fd62667a1fdd4f4a0ef3d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2125,11 +2125,11 @@
       "reviewed": false
     }
   },
-  "barn.hopper.coop_note": "Eine Faser füttert einen Vogel pro Tag; eine Sonnenblume drei. An trockenen Tagen grasen sie.",
+  "barn.hopper.coop_note": "Eine Faser füttert täglich 1 Vogel, eine Sonnenblume 3. Bei Trockenheit grasen sie.",
   "@barn.hopper.coop_note": {
     "x-openggf": {
       "sourceHash": "ee1fd589831af9778cfeac7fb1575ac9815d2d2ea44c58fa6388bf597f2da844",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2237,11 +2237,11 @@
       "reviewed": false
     }
   },
-  "barn.rocky_no_room": "Kein Platz für {name}s Fisch",
+  "barn.rocky_no_room": "Kein Platz für den Fisch von {name}",
   "@barn.rocky_no_room": {
     "x-openggf": {
       "sourceHash": "ab466793eaae76cfaf338f19d734c492e4c44a09403ecfbf8dfbb077e5b21222",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3461,11 +3461,11 @@
       "reviewed": false
     }
   },
-  "board.hint.requests": "UNTEN: AUFTRAG WÄHLEN.  LINKS/RECHTS: SEITEN",
+  "board.hint.requests": "UNTEN: WÄHLEN.  LINKS/RECHTS: SEITEN",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3493,19 +3493,19 @@
       "reviewed": false
     }
   },
-  "board.cal.fest_bday": "{day}. {season}: {festival}. Auch {name}s Geburtstag",
+  "board.cal.fest_bday": "{day}. {season}: {festival}. Auch Geburtstag von {name}",
   "@board.cal.fest_bday": {
     "x-openggf": {
       "sourceHash": "b06aca43fd427f67235793066349b7d876182a99f202e5f3fabe5d899245c1ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.cal.bday": "{day}. {season}: {name}s Geburtstag",
+  "board.cal.bday": "{day}. {season}: Geburtstag von {name}",
   "@board.cal.bday": {
     "x-openggf": {
       "sourceHash": "550ad0ecc13ccb5528ea27590a6d66f591ce3cc2ba48e374614fab33a85a4af1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3901,11 +3901,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.winner_farmer": "Die schönste Blume im Tal ist... {farmer}s! Schau sie dir an! Sie ist so gelb!",
+  "fest.parade.winner_farmer": "Die schönste Blume im Tal gehört... {farmer}! Schau sie dir an! Sie ist so gelb!",
   "@fest.parade.winner_farmer": {
     "x-openggf": {
       "sourceHash": "e4ea6eeec4090cd72f38e91dbb5eeec8258932d70b8cc0a96584f5c6829c5bd6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3965,11 +3965,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.card_title": "{name}s KARTE",
+  "fest.parade.card_title": "KARTE VON {name}",
   "@fest.parade.card_title": {
     "x-openggf": {
       "sourceHash": "119e39fb1fcc027511a4348a2a14ef9f5b047d77a08743aa0049820cba82125f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6413,11 +6413,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.text": "Wächst in 14 Tagen. Kokosnüsse im Sommer und Herbst; Stürme schütteln mehr herunter.",
+  "item.palm_sapling.text": "Wächst in 14 Tagen. Kokosnüsse im Sommer und Herbst, bei Sturm mehr.",
   "@item.palm_sapling.text": {
     "x-openggf": {
       "sourceHash": "2b600e1cbfb2af60274718dd53b0525dc61dcd0e5a687eb0fd0408253accdbf9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "Wächst in 28 Tagen, dann 10 Ringe täglich von Frühling bis Herbst. Schütteln und fangen.",
+  "item.ring_fruit_sapling.text": "Wächst in 28 Tagen. 10 Ringe am Tag, Frühling bis Herbst. Schütteln, fangen!",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Wächst in 21 Tagen. Trägt sogar im Winter – umso mehr, je mehr Tiere frei sind.",
+  "item.chaos_cherry_sapling.text": "Wächst in 21 Tagen. Trägt auch im Winter. Je mehr freie Tiere, desto mehr.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8309,11 +8309,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.pantry.name": "VORRATSKAMMER",
+  "capsule.chamber.pantry.name": "VORRAT",
   "@capsule.chamber.pantry.name": {
     "x-openggf": {
       "sourceHash": "50b59341d352c7db29c543d620a8aaf58f7d5e8d4d573d64121a351869f37a16",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "SCHROTTPLATZ",
+  "capsule.chamber.scrapyard.name": "SCHROTT",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8445,11 +8445,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.bulletin.name": "SCHWARZES BRETT",
+  "capsule.chamber.bulletin.name": "AUSHANG",
   "@capsule.chamber.bulletin.name": {
     "x-openggf": {
       "sourceHash": "f7a4e1bf6bba94c04a4cad2c3ae9d72ba45a94b502e3fa51ecf9a80519197cc0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14949,11 +14949,11 @@
       "reviewed": false
     }
   },
-  "museum.tab.minerals": "MINERALIEN",
+  "museum.tab.minerals": "MINERALE",
   "@museum.tab.minerals": {
     "x-openggf": {
       "sourceHash": "140b6e2202dbfd1bb09ead66d3df560c87525468b37c490aa32b6a5cf03cdb9a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Kirschsetzling und sein Rezept",
+  "museum.milestone.minerals.1": "Kirschbaum + Rezept",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14997,11 +14997,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.scrap.0": "Ein Caterkiller-Kriecher",
+  "museum.milestone.scrap.0": "Caterkiller-Kriecher",
   "@museum.milestone.scrap.0": {
     "x-openggf": {
       "sourceHash": "d9a8e69044459140bd099e4fabbabf8509b61323473460900aa2c224cd951b17",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

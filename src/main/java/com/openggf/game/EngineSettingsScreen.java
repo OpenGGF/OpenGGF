@@ -1102,8 +1102,8 @@ public final class EngineSettingsScreen {
                 leader(18 + indent + MenuChrome.compactWidth(text.label().getFirst()) + 4,
                         valueX - text.badgeWidth() - (text.badgeWidth() == 0 ? 4 : 14), y + 7);
             if (focused && available) {
-                MenuChrome.triangle(font, valueX - 7, y + 2, 3, 'L', MenuChrome.GOLD, 1f);
-                MenuChrome.triangle(font, width - 25, y + 2, 3, 'R', MenuChrome.GOLD, 1f);
+                MenuChrome.triangle(font, valueX - 7, y + 2 + layout.above(), 3, 'L', MenuChrome.GOLD, 1f);
+                MenuChrome.triangle(font, width - 25, y + 2 + layout.above(), 3, 'R', MenuChrome.GOLD, 1f);
             }
         }
         if (lines.size() > visibleRows()) MenuChrome.scrollbar(font, width - 12, top - 1,

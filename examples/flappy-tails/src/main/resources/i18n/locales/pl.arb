@@ -42,10 +42,10 @@
   "menu.practice": "TRENING   < {zone} >",
   "menu.records": "REKORDY",
   "menu.exit": "WYJŚCIE",
-  "menu.hint.practice": "TRENUJ OD DOWOLNEJ OSIĄGNIĘTEJ STREFY. BEZ REKORDÓW",
+  "menu.hint.practice": "ĆWICZ W OSIĄGNIĘTYCH STREFACH. BEZ REKORDÓW",
   "menu.hint.records": "REKORDY, MEDALE I SUMY",
   "menu.hint.exit": "POWRÓT DO SONIC 3 & KNUCKLES",
-  "title.tagline": "ORYGINALNY LOT Z ROM-U. JEDEN PRZYCISK. ZERO LITOŚCI.",
+  "title.tagline": "LOT Z ROM-U. JEDEN PRZYCISK. ZERO LITOŚCI.",
   "title.bests": "REKORD  KLASYCZNY {classic}   ZASADY SONICA {sonic}",
   "results.game_over": "KONIEC GRY",
   "results.score": "WYNIK",
@@ -325,8 +325,8 @@
   },
   "@menu.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -346,8 +346,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e9d5f04016bb4c557402904836f595c621d32474dcdd26bf996d4e015cd61b44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

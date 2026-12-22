@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Second Strike",
-  "mod.description": "طبقة صعوبة تجريبية للعبة Sonic 3 & Knuckles بأعداء متعاونين ومسارات قليلة الحلقات وهجمات أصلية معاد توزيعها. يركز المحتوى المؤلَّف على Angel Island وبداية الحملة.",
+  "mod.description": "طبقة صعوبة تجريبية للعبة Sonic 3 & Knuckles بأعداء متعاونين ومسارات قليلة الحلقات وهجمات أصلية أُعيد مزجها. يركز المحتوى المؤلَّف على Angel Island وبداية الحملة.",
   "title.badge": "SECOND STRIKE",
   "@mod.name": {
     "x-openggf": {
@@ -17,8 +17,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

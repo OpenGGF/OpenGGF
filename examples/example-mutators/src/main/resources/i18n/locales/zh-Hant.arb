@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "變異實驗室",
-  "mod.description": "面向 Sonic 1、Sonic 2 與 Sonic 3 & Knuckles 的原版變異實驗室目錄，支援分選項生效時機、原生 ROM 標題/畫面/音效、暫停重開與工作階段倒帶。",
+  "mod.description": "面向 Sonic 1、Sonic 2 與 Sonic 3 & Knuckles 的原版變異實驗室目錄，支援分選項生效時機、原生 ROM 標題/畫面/音效、暫停重開與工作階段回溯。",
   "lab.patch.display_name": "變異實驗室 / {game}",
   "lab.screen.title": "變異實驗室",
   "lab.start_zone": "開始 {zone}",
@@ -14,8 +14,8 @@
   "lab.location.zone": "{game} / 區域 {zone} {act}",
   "lab.unavailable.no_bonus_stages": "{game} 沒有獎勵關卡。此開關適用於 Sonic 3 & Knuckles。",
   "lab.unavailable.beta_flight": "測試版飛行僅限 Sonic 3 & Knuckles 中的納克魯斯。",
-  "lab.unavailable.unknown_monitor": "未知的原生監視器類型。",
-  "lab.unavailable.monitor_not_present": "{game} 中不存在這種監視器類型。",
+  "lab.unavailable.unknown_monitor": "未知的原生道具箱類型。",
+  "lab.unavailable.monitor_not_present": "{game} 中不存在這種道具箱類型。",
   "mutator.gravity.title": "重力",
   "mutator.gravity.description": "縮放索尼克在陸地上的下落加速度。跳躍、水下、受傷與劇情動作保持原生。",
   "mutator.gravity.percent.label": "下落加速度",
@@ -42,8 +42,8 @@
   "mutator.big-head.sidekicks.help": "獨立於玩家作用於隊伍搭檔。",
   "mutator.big-head.badniks.label": "壞蛋機器人",
   "mutator.big-head.badniks.help": "作用於機器敵人頭部；子彈與碰撞保持原生。",
-  "mutator.big-head.bosses.label": "首領",
-  "mutator.big-head.bosses.help": "作用於首領頭部；載具、武器與碰撞保持原生。",
+  "mutator.big-head.bosses.label": "頭目",
+  "mutator.big-head.bosses.help": "作用於頭目頭部；載具、武器與碰撞保持原生。",
   "mutator.stealth.title": "隱身",
   "mutator.stealth.description": "隱藏玩家精靈；附帶特效可單獨控制。受擊、HUD 與音效保持不變。",
   "mutator.stealth.target.label": "目標",
@@ -53,39 +53,39 @@
   "mutator.stealth.effects.label": "隱藏附帶特效",
   "mutator.stealth.effects.help": "同時隱藏護盾、旋轉衝刺煙塵和無敵星星；急煞煙霧保留。",
   "mutator.no-powerups.title": "停用道具",
-  "mutator.no-powerups.description": "完全重開時移除勾選的監視器。腳下正踩著的會保留至重開。",
+  "mutator.no-powerups.description": "完全重開時移除勾選的道具箱。腳下正踩著的會保留至重開。",
   "mutator.no-powerups.life.label": "加命",
-  "mutator.no-powerups.life.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.life.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.rings.label": "十個金環",
-  "mutator.no-powerups.rings.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.rings.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.speed_shoes.label": "加速鞋",
-  "mutator.no-powerups.speed_shoes.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.speed_shoes.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.invincibility.label": "無敵",
-  "mutator.no-powerups.invincibility.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.invincibility.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.basic_shield.label": "普通護盾",
-  "mutator.no-powerups.basic_shield.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.basic_shield.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.fire_shield.label": "火焰護盾",
-  "mutator.no-powerups.fire_shield.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.fire_shield.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.lightning_shield.label": "雷電護盾",
-  "mutator.no-powerups.lightning_shield.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.lightning_shield.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.bubble_shield.label": "泡泡護盾",
-  "mutator.no-powerups.bubble_shield.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.bubble_shield.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.eggman.label": "蛋頭博士",
-  "mutator.no-powerups.eggman.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
-  "mutator.no-powerups.super.label": "超級監視器",
-  "mutator.no-powerups.super.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
-  "mutator.no-powerups.static.label": "靜電監視器",
-  "mutator.no-powerups.static.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
-  "mutator.no-powerups.s_monitor.label": "S 監視器",
-  "mutator.no-powerups.s_monitor.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.eggman.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
+  "mutator.no-powerups.super.label": "超級道具箱",
+  "mutator.no-powerups.super.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
+  "mutator.no-powerups.static.label": "雜訊道具箱",
+  "mutator.no-powerups.static.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
+  "mutator.no-powerups.s_monitor.label": "S 道具箱",
+  "mutator.no-powerups.s_monitor.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.goggles.label": "護目鏡",
-  "mutator.no-powerups.goggles.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.goggles.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.teleport.label": "傳送",
-  "mutator.no-powerups.teleport.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
-  "mutator.no-powerups.random.label": "隨機監視器",
-  "mutator.no-powerups.random.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.teleport.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
+  "mutator.no-powerups.random.label": "隨機道具箱",
+  "mutator.no-powerups.random.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-powerups.broken_shell.label": "碎殼",
-  "mutator.no-powerups.broken_shell.help": "在下次完全載入時移除此類監視器。不支援的類型無法使用。",
+  "mutator.no-powerups.broken_shell.help": "在下次完全載入時移除此類道具箱。不支援的類型無法使用。",
   "mutator.no-checkpoints.title": "停用檢查點",
   "mutator.no-checkpoints.description": "陣亡後回到本幕起點。星標柱及特殊關返回點本身仍運作。",
   "mutator.no-rings.title": "停用金環",
@@ -101,15 +101,15 @@
   "mutator.no-bonus-stages.title": "停用獎勵關卡",
   "mutator.no-bonus-stages.description": "阻止新進入 Sonic 3 & Knuckles 獎勵關卡。檢查點與特殊關互不影響。",
   "mutator.violent-explosions.title": "猛烈爆炸彈跳",
-  "mutator.violent-explosions.description": "擊破壞蛋機器人後彈得更高。爆炸、首領與其他危險保持原生。",
+  "mutator.violent-explosions.description": "擊破壞蛋機器人後彈得更高。爆炸、頭目與其他危險保持原生。",
   "mutator.violent-explosions.percent.label": "擊破反彈",
   "mutator.violent-explosions.percent.help": "原生垂直反彈的 150% 至 300%。水平速度保持原生。",
   "mutator.violent-explosions.cap.label": "垂直速度上限",
   "mutator.violent-explosions.cap.help": "以每原生刻像素數限制放大後的垂直反彈速度。",
   "mutator.homing-attack.title": "追蹤攻擊",
-  "mutator.homing-attack.description": "空中再次跳躍可鎖定最近的首領、壞蛋機器人或可破壞物。無目標時向前空中衝刺。",
+  "mutator.homing-attack.description": "空中再次跳躍可鎖定最近的頭目、壞蛋機器人或可破壞物。無目標時向前空中衝刺。",
   "mutator.homing-attack.mode.label": "模式",
-  "mutator.homing-attack.mode.help": "追蹤模式如普通跳躍打擊；秒殺模式附帶火焰尾跡、一擊破首領並炸碎敵人。",
+  "mutator.homing-attack.mode.help": "追蹤模式如普通跳躍打擊；秒殺模式附帶火焰尾跡、一擊破頭目並炸碎敵人。",
   "mutator.homing-attack.mode.choice.homing": "追蹤",
   "mutator.homing-attack.mode.choice.instagib": "秒殺",
   "mutator.homing-attack.sonic.label": "索尼克",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -219,15 +219,15 @@
   },
   "@lab.unavailable.unknown_monitor": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ac3792734ff413dd3d9e2e28a23780e918c9cebaae6b0ba4339cfe970c01267d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@lab.unavailable.monitor_not_present": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6985324c90df026aad9a467d6c26b02c9c527f673731b30e3f9eee5bb1682dd2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -415,15 +415,15 @@
   },
   "@mutator.big-head.bosses.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20e11b896a08e5a9d5e0cf74b6468c91b2120812b1d3f53657e76b79cafdce33",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.bosses.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "68d44c0649520998c3b8b7ebbce0938799d4df0353d137b9943be5452c0e50cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -492,8 +492,8 @@
   },
   "@mutator.no-powerups.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f488e26386397193f23941db1418c4fe090699d68d90a8998a5e292792db930a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -506,8 +506,8 @@
   },
   "@mutator.no-powerups.life.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "de6db2c14e286d257f715779ff15b63b329e2eb19d167c5a34d6e3c907cd33c7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -520,8 +520,8 @@
   },
   "@mutator.no-powerups.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d69ba2ad13e9ada02fd48090ef634b5aeb4f7fd6c1b743bce71365e415e25982",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -534,8 +534,8 @@
   },
   "@mutator.no-powerups.speed_shoes.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fe259dee5fa9fff519b8550d780d7d2e756bd1bdfac5e75d7f2df635d3b11121",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -548,8 +548,8 @@
   },
   "@mutator.no-powerups.invincibility.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89f6120d722e089c42dd55088a3302b75f73cccb4d6e40c925714b3cf797e232",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -562,8 +562,8 @@
   },
   "@mutator.no-powerups.basic_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fde180614a968d19212f1d7077152971bcf95c2a24b0ee36d0e3c88148933123",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -576,8 +576,8 @@
   },
   "@mutator.no-powerups.fire_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "471b6967c6828769f700bd0a3dc3f2b3f3edc0079952e3b7198e6467ffb7e7d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -590,8 +590,8 @@
   },
   "@mutator.no-powerups.lightning_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "420a91e0fd929abeb8209a8c11a32114fe62ceb9737b1ceaa53f0e0d86586c02",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -604,8 +604,8 @@
   },
   "@mutator.no-powerups.bubble_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b826150710af5d925bdffe2345791c44f87c2174a32772e43384aa24d5c96a93",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -618,50 +618,50 @@
   },
   "@mutator.no-powerups.eggman.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f949d7bb9d8d5feaf48b0b9cf13979d1103b04edae8501b71d92c21111b1539f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.super.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7046aeebd7cdf542da020ded108b22f8cbe260beadab5d4209c8b7c6b6220f6a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.super.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e81432da0fb896c5adccb8d93d065cc8623bac8e69b82ac12e0b1345e0ef9f44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.static.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fa69db6440ed163865bdac0f1e3d9ca51686577b33ff81e0375907f6cae10470",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.static.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "239736f17276b0388e2a8a2e9e57189b4c93a3eb9f62c4ffdfbed49b710e9066",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.s_monitor.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5431d90f5051005d3c2522a7953f47bb9764401e2acd9ba0aa4700e734928b79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.s_monitor.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7dd7da9746b842afcb463fb85321f9bfdd42508cfe42aaabe465e4955c40f50a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -674,8 +674,8 @@
   },
   "@mutator.no-powerups.goggles.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cd44b1472981f12d53328e7a38b6de1ad6de339ec875883d6b1529fddf936d33",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -688,22 +688,22 @@
   },
   "@mutator.no-powerups.teleport.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d15366502cf311a3fbca8b4508e8b4a25cd921dc3700ca74f45202d75fc9ac07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.random.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eea67332efb2ee902c3a9fef499fa5c14444958623d461d0ea7a71a096fc1d68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.no-powerups.random.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "24723db672ee0d090243e42ff0cd9b5814c6a0a28315fe44383a92f93f30ff63",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -716,8 +716,8 @@
   },
   "@mutator.no-powerups.broken_shell.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a728331d2835cced932b964e0558599fa9d9c90fa10e9cb0ddc4045d8ca135d7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -828,8 +828,8 @@
   },
   "@mutator.violent-explosions.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "60a6519ab3d8186d985c922cddde4f31199f87b077f181616f6162dcf1954421",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -870,8 +870,8 @@
   },
   "@mutator.homing-attack.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93ef5b509b3f94d9f00cdfb8c3f66c2289be65ec5b96bd865f6ee301aa214636",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -884,8 +884,8 @@
   },
   "@mutator.homing-attack.mode.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21be63796c9cdbd4e37ad3aa401a6118c88cfeb4bcdb69d54ebe14c4efa4958f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

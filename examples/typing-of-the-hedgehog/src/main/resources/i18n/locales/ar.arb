@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Typing of the Hedgehog",
-  "mod.description": "تحية للعبة The Typing of the Dead. يجري سونيك في المراحل الحقيقية لملفات ROM الخاصة بألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles حاملاً لوحة مفاتيح على ظهره؛ يحمل الأعداء كلمات وتؤدي كتابتها إلى مهاجمتهم. يضم أوضاع القصة والأركيد وزعماء متتالين وبلا نهاية ومدرسة تيلز للطباعة.",
+  "mod.description": "تحية للعبة The Typing of the Dead. يجري سونيك في الفصول الأصلية الحقيقية لكل ما تملكه من ملفات ROM لألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles حاملاً لوحة مفاتيح على ظهره؛ يحمل الأعداء كلمات وتؤدي كتابتها إلى مهاجمتهم بالدوران. يضم أوضاع القصة والأركيد وتحدي الزعماء وبلا نهاية ومدرسة تيلز للطباعة.",
   "mod.title_entry": "Typing of the Hedgehog",
   "difficulty.easy": "سهل",
   "difficulty.normal": "عادي",
@@ -81,7 +81,7 @@
   "keyboard.script.tibetan": "التبتية",
   "keyboard.script.ethiopic": "الإثيوبية",
   "title.prompt": "اكتب START أو اضغط Enter",
-  "title.tagline": "تعديل تجريبي لـ OpenGGF",
+  "title.tagline": "مود نموذجي لـ OpenGGF",
   "menu.title": "القائمة الرئيسية",
   "menu.header.stats": "الزمرد {emeralds}   المعدل {wpm} ك/د",
   "menu.item.story": "القصة",
@@ -95,7 +95,7 @@
   "menu.desc.story": "كل مناطق ألعاب سونيك التي تملكها. اهزم الأعداء بالكتابة!",
   "menu.desc.arcade": "أعد لعب فصل مُنجَز لتحقيق مركز في أفضل 10.",
   "menu.desc.boss_rush": "آلات روبوتنيك واحدة تلو الأخرى. كل فوز يضيف نجمة.",
-  "menu.desc.endless": "موقف واحد وموجات متتالية حتى تنفد الحلقات.",
+  "menu.desc.endless": "مكان واحد وموجات متتالية حتى تنفد الحلقات.",
   "menu.desc.school": "يعلّمك تيلز الطباعة باللمس: دروس وتمارين واختبار نهائي.",
   "menu.desc.records": "أفضل النتائج ودرجات التمارين وخريطة دقة المفاتيح.",
   "menu.desc.options": "الصعوبة وقوائم الكلمات والصوت والمساعدات.",
@@ -105,7 +105,7 @@
   "menu.footer": "اكتب الكلمة الإنجليزية أو استخدم الأسهم",
   "story.title": "القصة",
   "story.empty": "لا توجد قصة لهذه اللعبة",
-  "story.more_roms": "مزيد من ROM يعني فصولاً أكثر",
+  "story.more_roms": "ملفات ROM أكثر، فصول أكثر",
   "story.status.cleared_emerald": "مكتمل - زمردة مكتسبة",
   "story.status.cleared": "مكتمل",
   "story.status.open": "اكتب GO للعب",
@@ -124,7 +124,7 @@
   "actlist.empty.title": "أنهِ فصول القصة لتلعبها هنا",
   "actlist.empty.back": "اضغط Enter للرجوع",
   "actlist.subtitle.arcade": "اختر فصلاً مكتملاً وحطّم رقمك.",
-  "actlist.subtitle.endless": "موقف واحد وموجات لا تنتهي.",
+  "actlist.subtitle.endless": "مكان واحد وموجات لا تنتهي.",
   "actlist.subtitle.boss_rush": "آلات روبوتنيك واحدة تلو الأخرى.",
   "actlist.game_rush": "تحدي {game}",
   "actlist.boss_count": "{count, plural, zero {لا زعماء} one {زعيم واحد} two {زعيمان متتاليان} few {# زعماء متتالون} many {# زعيماً متتالياً} other {# زعيم متتالٍ}}",
@@ -148,10 +148,10 @@
   "options.value.off_count": "إيقاف ({count})",
   "options.desc.difficulty": "سهل: أعداء بطيئون وكلمات قصيرة. خبير: سريع وكلمات طويلة وعبارات.",
   "options.desc.lore": "يدمج أسماء من ألعابك: المناطق والأعداء والزعماء والعناصر.",
-  "options.desc.tricky": "يدمج كلمات طويلة وصعبة بحروف مكررة.",
+  "options.desc.tricky": "يدمج كلمات طويلة وصعبة بحروف مكررة ومفاتيح متباعدة.",
   "options.desc.user_words": "قائمتك الخاصة، كلمة في كل سطر، في {path}.",
   "options.desc.capitals": "يجب كتابة الأحرف الكبيرة باستخدام Shift.",
-  "options.desc.punctuation": "تُحتسب الفواصل والنقاط وعلامات الحذف أيضاً.",
+  "options.desc.punctuation": "يجب كتابة الفواصل والنقاط والفواصل العليا أيضاً.",
   "options.desc.no_fail": "نفاد الحلقات لا ينهي الفصل أبداً.",
   "options.desc.slow_motion": "يتقدم الأعداء بسرعة 60%.",
   "options.desc.voice": "المعلّق وروبوتنيك وتيلز: شريحة ميغا درايف أو نقي أو صامت.",
@@ -169,7 +169,7 @@
   "records.col.boss": "الزعيم",
   "records.school.exam_open": "الاختبار النهائي مفتوح",
   "records.school.drills_need_c": "{count, plural, zero {كل التمارين مكتملة} one {تمرين واحد يحتاج درجة C} two {تمرينان يحتاجان درجة C} few {# تمارين تحتاج درجة C} many {# تمريناً يحتاج درجة C} other {# تمرين يحتاج درجة C}}",
-  "records.keys.lifetime_speed": "السرعة الإجمالية",
+  "records.keys.lifetime_speed": "متوسط السرعة",
   "records.keys.accuracy": "الدقة",
   "records.keys.words_typed": "الكلمات المكتوبة",
   "records.keys.acts_cleared": "الفصول المكتملة",
@@ -178,16 +178,16 @@
   "records.keys.best_perfect": "أفضل سلسلة مثالية  {count}",
   "records.footer.page": "يمين/يسار: الصفحة",
   "records.footer.acts": "يمين/يسار: الصفحة   أعلى/أسفل: اللعبة",
-  "results.head.endless": "الموجات الصامدة",
+  "results.head.endless": "موجات صمدت أمامها",
   "results.head.boss_win": "تمت هزيمة الزعيم!",
   "results.head.boss_lose": "هرب الزعيم",
-  "results.head.clear": "اجتاز سونيك المرحلة",
+  "results.head.clear": "اجتاز سونيك الفصل",
   "results.head.game_over": "انتهت اللعبة",
   "results.label.score": "النقاط",
   "results.label.speed": "السرعة",
   "results.label.accuracy": "الدقة",
   "results.label.best_chain": "أفضل سلسلة",
-  "results.label.best_perfect": "أفضل مثالي",
+  "results.label.best_perfect": "سلسلة مثالية",
   "results.label.badniks": "الأعداء",
   "results.badniks_rescued": "{kills}  +{rescues} إنقاذ",
   "results.rank": "الرتبة",
@@ -236,7 +236,7 @@
   "school.desc.bottom_row": "انزل بأصابعك نحو {keys}.",
   "school.desc.numbers": "الأرقام في الصف الأعلى.",
   "school.desc.capitals": "أسماء مع الضغط على Shift: حالة الأحرف محسوبة.",
-  "school.desc.punctuation": "تُحتسب الفواصل والنقاط وعلامات الحذف.",
+  "school.desc.punctuation": "تُحتسب الفواصل والنقاط والفواصل العليا.",
   "school.desc.ring_rush": "ستون ثانية. اكتب أكبر عدد من الكلمات.",
   "school.desc.sudden_death": "واصل الكتابة حتى أول خطأ.",
   "school.desc.reflex": "تومض أحرف مفردة. اضغطها قبل أن تتلاشى.",
@@ -265,7 +265,7 @@
   "school.result.label.letters_hit": "الأحرف الصحيحة",
   "school.result.label.rounds_won": "الجولات الرابحة",
   "school.result.label.best_chain": "أفضل سلسلة",
-  "school.result.label.best_perfect": "أفضل مثالي",
+  "school.result.label.best_perfect": "سلسلة مثالية",
   "school.result.label.score": "النقاط",
   "school.result.failed": "غلطة واحدة وتخرج!",
   "school.result.grade": "الدرجة",
@@ -285,8 +285,8 @@
   "tails.top_row": "مدّ أصابعك للأعلى من صف الارتكاز ثم عُد فوراً!",
   "tails.bottom_row": "اثنِ أصابعك للأسفل نحو {bottom}.",
   "tails.numbers": "الأرقام في الصف الأعلى. مدّ أصابعك!",
-  "tails.capitals": "اضغط Shift باليد الأخرى للأحرف الكبيرة!",
-  "tails.punctuation": "فواصل وعلامات تعجب! اكتبها كلها هذه المرة.",
+  "tails.capitals": "اضغط Shift باستمرار باليد الأخرى للأحرف الكبيرة!",
+  "tails.punctuation": "فواصل وفواصل عليا وعلامات تعجب! اكتبها كلها هذه المرة.",
   "tails.ring_rush": "ستون ثانية. اكتب كل ما تستطيع من كلمات!",
   "tails.sudden_death": "خطأ واحد وينتهي كل شيء. انتبه يا سونيك!",
   "tails.reflex": "ستومض الأحرف سريعاً. اضغطها بسرعة!",
@@ -349,16 +349,16 @@
   "hud.banner.trap": "إنه فخ!",
   "hud.banner.boss_defeated": "هُزم الزعيم!",
   "boss.fz.hit_pillar": "اضرب عمود روبوتنيك",
-  "hud.tally.title": "اجتاز سونيك المرحلة",
+  "hud.tally.title": "اجتاز سونيك الفصل",
   "hud.tally.speed_bonus": "مكافأة السرعة",
   "hud.tally.accuracy_bonus": "مكافأة الدقة",
   "hud.tally.ring_bonus": "مكافأة الحلقات",
   "hud.tally.rescue_bonus": "مكافأة الإنقاذ",
   "hud.tally.perfect_bonus": "مكافأة المثالية",
-  "hud.tally.best_perfect": "أفضل مثالي",
+  "hud.tally.best_perfect": "سلسلة مثالية",
   "hud.tally.rank": "الرتبة {grade}",
   "hud.pause.title": "إيقاف مؤقت",
-  "hud.pause.resume": "متابعة",
+  "hud.pause.resume": "استئناف",
   "hud.pause.retry": "إعادة",
   "hud.pause.quit": "خروج",
   "hud.pause.hint": "اكتب الكلمة الإنجليزية ثم Enter",
@@ -371,8 +371,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e6dc15578cee712844cd528736d809a080f354aea3be0505747c4cf4817d9934",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -896,8 +896,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a109f66be96bf1c723fa1060b17118cf59ab517fb75b6b0b10b76189298e4e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -994,8 +994,8 @@
   },
   "@menu.desc.endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58f0dbd22ebc626417e73355b4f4cb525d7b2af77fc202a9dfec497fed086c9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1064,8 +1064,8 @@
   },
   "@story.more_roms": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "28eca224c1a40145db02003cc479baaa4a6132fada0651d54a9c2eb1cb4160b9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1197,8 +1197,8 @@
   },
   "@actlist.subtitle.endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "09d32f1f94c16b9d22b73a67f58451ad600eece48933b35362252222ea8bf7ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1365,8 +1365,8 @@
   },
   "@options.desc.tricky": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "080a10df22b9ca7b716d56a72b4dc25fba287bb45395b51a79bb9cf034bbfe45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1386,8 +1386,8 @@
   },
   "@options.desc.punctuation": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "83e330f3c00a2f9304a90d8d26e87db3c236009a6a64296758c71483377e6d84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1512,8 +1512,8 @@
   },
   "@records.keys.lifetime_speed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20e91c5316d1953c52a7580a015f9be2e217a35a509050b3de0785722f88f9c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1575,8 +1575,8 @@
   },
   "@results.head.endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f86b65449bb394a985ce3be702804d3ac17a3f34dbb988f2c9d36106e4c96b87",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1596,8 +1596,8 @@
   },
   "@results.head.clear": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9864f3ffb9716b9b720849a2277e45ea41c8208b6ca33732082ab5cf9c6968c2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1638,8 +1638,8 @@
   },
   "@results.label.best_perfect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b30eb5c7112a68735114e3790a9b3eb0cfc9e9a54a5f563b2956c68d40e57295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1981,8 +1981,8 @@
   },
   "@school.desc.punctuation": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c0e95ebad53d08f5d19232c984dcba2cd06492837e31ea7691919f371cc0a95",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2184,8 +2184,8 @@
   },
   "@school.result.label.best_perfect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2161d0b4f8e423ca19e9d0f4fb341636bbecaafa0546242563406d54ab62bb34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2324,15 +2324,15 @@
   },
   "@tails.capitals": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "892788f42edbd7e826a7a43d184818a9629c9449eeb1e8e7b01596833b2251cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@tails.punctuation": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cfc907a9a855be4e3900d215fa89db55c66502c10d3c25d784de302bedfcfbb3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2772,8 +2772,8 @@
   },
   "@hud.tally.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "830f3270941920cbe167de2c06fbf0f0a16b9cf0a28d1e91010265158756bb58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2814,8 +2814,8 @@
   },
   "@hud.tally.best_perfect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "988abd83a5780bac08f3e458b4de006c5b90b8bb17ed47e5e1901ed085c16abb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2835,8 +2835,8 @@
   },
   "@hud.pause.resume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb5c1cdaa38750e4c567de9fe03affcc736b5cd0e47a04014fd271b9a5e51c86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

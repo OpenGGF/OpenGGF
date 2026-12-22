@@ -11,11 +11,11 @@
   "screen.title": "USTAWIENIA MICA",
   "mutator.gilded.title": "Ustawienia formy Złoconej",
   "mutator.gilded.description": "Zmienia zasady wzmocnionej formy MICA przy kolejnym pełnym wczytaniu.",
-  "mutator.gilded.s1.label": "Sonic 1 Złocona",
+  "mutator.gilded.s1.label": "Złocona w Sonic 1",
   "mutator.gilded.s1.help": "Forma z moda; bez potrzeby ROM-u dawcy.",
-  "mutator.gilded.s2.label": "Sonic 2 Złocona",
+  "mutator.gilded.s2.label": "Złocona w Sonic 2",
   "mutator.gilded.s2.help": "Oryginalny próg siedmiu szmaragdów.",
-  "mutator.gilded.s3k.label": "Sonic 3K Złocona",
+  "mutator.gilded.s3k.label": "Złocona w Sonic 3K",
   "mutator.gilded.s3k.help": "Oryginalne progi Szmaragdów Chaosu/Super.",
   "mutator.gilded.emeralds.label": "Wymagane szmaragdy (S1)",
   "mutator.gilded.emeralds.help": "Zmienia tylko zasadę S1 zdefiniowaną przez mod.",
@@ -69,8 +69,8 @@
   },
   "@mutator.gilded.s1.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c40281163fe60ac7a0386e8f5d820ff3e9bcc1611097314e0b404b8cb0e75b09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -83,8 +83,8 @@
   },
   "@mutator.gilded.s2.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fce22cc4a261557e37dd282a96f43611682416e2ad8f3062bd30b3b7f96e22da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -97,8 +97,8 @@
   },
   "@mutator.gilded.s3k.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c985432dcf01941ee5dc7db6bd69f82953d2406071f8ca676e8505d2c449efb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

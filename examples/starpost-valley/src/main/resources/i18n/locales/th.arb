@@ -10149,11 +10149,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.again.0": "ผมยังอยู่ตรงนี้ครับ อยู่ที่นี่เสมอ ยกเว้นวันอาทิตย์ในตอนนี้",
+  "people.rusty.again.0": "ผมยังอยู่ตรงนี้ครับ อยู่ที่นี่เสมอ แต่เดี๋ยวนี้ยกเว้นวันอาทิตย์แล้วครับ",
   "@people.rusty.again.0": {
     "x-openggf": {
       "sourceHash": "34dead41cb386be2c9d92147d97ef7ee142a9758ecf91200854b11ab083dd370",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "ต้นกล้าเชอร์รีและสูตรของมัน",
+  "museum.milestone.minerals.1": "ต้นเชอร์รี+สูตร",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15013,11 +15013,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.scrap.2": "แผ่นเสียง: มินิบอส",
+  "museum.milestone.scrap.2": "แผ่นเสียง:มินิบอส",
   "@museum.milestone.scrap.2": {
     "x-openggf": {
       "sourceHash": "d65099449bcf65c8b621ea8414481edd55ffceacd14957b940a36b3f5e59fa6a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

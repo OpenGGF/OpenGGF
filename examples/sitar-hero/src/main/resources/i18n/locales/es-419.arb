@@ -5,34 +5,23 @@
   "@@parents": [
     "es"
   ],
-  "title.keys": "FLECHAS / MOUSE: ELEGIR   ENTER / A: ACEPTAR   ESC / B: SALIR",
-  "help.drums": "BONGÓS: presiona cada pad de color al llegar a la línea. La barra dorada es el bombo. Solo cuentan pulsaciones nuevas; mantener no golpea.",
-  "online.err.protocol_mismatch": "Protocolo incompatible. Usen la misma versión de Sitar Hero.",
-  "online.err.no_shared_rom": "Sin ROMs en común. Ambos necesitan al menos un juego coincidente.",
-  "online.err.chart_mismatch": "Partitura o frecuencia de audio distintas. Usen la misma versión y tasa.",
-  "settings.heading": "J{player} / {profile, select, drums {BONGÓS} other {TRASTES}} / {device, select, pad {CONTROL} other {TECLADO}}",
-  "settings.status_capture": "Presiona una tecla, botón o mueve un eje / ESC cancela",
-  "calibration.instructions": "Escucha la batería de la ROM. Presiona {key} / tu PAD A al ritmo al menos 8 veces. La mediana ajusta tu desfase de entrada.",
-  "story.scene.s1_labyrinth_intro.p.knuckles": "La salida va antes del bis. Manténganla despejada.",
-  "story.scene.s1_finale_intro.p.knuckles": "Puertas abiertas. Público listo. Toquen.",
-  "story.scene.s1_outro.p.knuckles": "Dejaron los caminos abiertos. Ayudaré a cargar el escenario.",
-  "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo clava con firmeza el cartel de concierto gratis y comprueba si tapa al baterista.",
-  "story.scene.s2_aquatic_ruin_intro.l.3": "Está bien, me convenciste del concierto acústico.",
-  "story.scene.s2_oil_ocean_intro.p.knuckles": "Sacaré del humo al público que espera. Avisen cuando el escenario esté listo.",
-  "story.scene.s2_sky_chase_intro.l.2": "De acuerdo. Tú mandas, Tails. Dame un hueco donde entrar.",
-  "story.scene.s2_outro.p.knuckles": "Dejaron espacio para el público. Lo notaron.",
-  "story.scene.s3k_carnival_night_intro.l.0": "El público pequeño no puede ver desde ahí abajo. ¿Pueden girar el escenario hacia ese saliente?",
-  "story.scene.s3k_launch_base_intro.p.sonic": "Un final rápido y luego una salida tranquila. Den tiempo a la gente para llevar a sus hijos.",
-  "story.scene.s3k_sandopolis_intro.l.0": "Empiecen en voz baja. Estas salas han tenido un largo sueño.",
-  "story.scene.s3k_encore_intro.l.2": "Les pido el estribillo lento. Nunca lo tocaron aquí.",
-  "story.scene.s3k_encore_intro.l.4": "El bafle pequeño también es mío. Acepto su entusiasmo por él.",
+  "title.keys": "FLECHAS: ELEGIR   ENTER / A: OK   ESC / B: SALIR",
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
+  "results.you_win": "¡GANASTE!",
+  "@results.you_win": {
+    "x-openggf": {
+      "sourceHash": "e8b255daa99e671a554f2b66724d31234101a38eb9c26e7d6e7ba51ad12f9dfb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "help.drums": "BONGÓS: presiona cada pad de color al llegar a la línea. La barra dorada es el bombo. Solo cuentan pulsaciones nuevas; mantener no golpea.",
   "@help.drums": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -40,6 +29,7 @@
       "reviewed": false
     }
   },
+  "online.err.protocol_mismatch": "Protocolo incompatible. Usen la misma versión de Sitar Hero.",
   "@online.err.protocol_mismatch": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -47,6 +37,7 @@
       "reviewed": false
     }
   },
+  "online.err.no_shared_rom": "Sin ROMs en común. Ambos necesitan al menos un juego coincidente.",
   "@online.err.no_shared_rom": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -54,6 +45,7 @@
       "reviewed": false
     }
   },
+  "online.err.chart_mismatch": "Partitura o frecuencia de audio distintas. Usen la misma versión y tasa.",
   "@online.err.chart_mismatch": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -61,6 +53,7 @@
       "reviewed": false
     }
   },
+  "settings.heading": "J{player} / {profile, select, drums {BONGÓS} other {TRASTES}} / {device, select, pad {CONTROL} other {TECLADO}}",
   "@settings.heading": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -68,6 +61,7 @@
       "reviewed": false
     }
   },
+  "settings.status_capture": "Presiona una tecla, botón o mueve un eje / ESC cancela",
   "@settings.status_capture": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -75,6 +69,7 @@
       "reviewed": false
     }
   },
+  "calibration.instructions": "Escucha la batería de la ROM. Presiona {key} / tu PAD A al ritmo al menos 8 veces. La mediana ajusta tu desfase de entrada.",
   "@calibration.instructions": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -82,6 +77,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s1_labyrinth_intro.p.knuckles": "La salida va antes del bis. Manténganla despejada.",
   "@story.scene.s1_labyrinth_intro.p.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -89,6 +85,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s1_finale_intro.p.knuckles": "Puertas abiertas. Público listo. Toquen.",
   "@story.scene.s1_finale_intro.p.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -96,6 +93,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s1_outro.p.knuckles": "Dejaron los caminos abiertos. Ayudaré a cargar el escenario.",
   "@story.scene.s1_outro.p.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -103,6 +101,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo clava con firmeza el cartel de concierto gratis y comprueba si tapa al baterista.",
   "@story.scene.s2_emerald_hill_intro.p.egg_robo": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -110,6 +109,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s2_aquatic_ruin_intro.l.3": "Está bien, me convenciste del concierto acústico.",
   "@story.scene.s2_aquatic_ruin_intro.l.3": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -117,6 +117,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s2_oil_ocean_intro.p.knuckles": "Sacaré del humo al público que espera. Avisen cuando el escenario esté listo.",
   "@story.scene.s2_oil_ocean_intro.p.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -124,6 +125,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s2_sky_chase_intro.l.2": "De acuerdo. Tú mandas, Tails. Dame un hueco donde entrar.",
   "@story.scene.s2_sky_chase_intro.l.2": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -131,6 +133,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s2_outro.p.knuckles": "Dejaron espacio para el público. Lo notaron.",
   "@story.scene.s2_outro.p.knuckles": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -138,6 +141,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s3k_carnival_night_intro.l.0": "El público pequeño no puede ver desde ahí abajo. ¿Pueden girar el escenario hacia ese saliente?",
   "@story.scene.s3k_carnival_night_intro.l.0": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -145,6 +149,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s3k_launch_base_intro.p.sonic": "Un final rápido y luego una salida tranquila. Den tiempo a la gente para llevar a sus hijos.",
   "@story.scene.s3k_launch_base_intro.p.sonic": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -152,6 +157,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s3k_sandopolis_intro.l.0": "Empiecen en voz baja. Estas salas han tenido un largo sueño.",
   "@story.scene.s3k_sandopolis_intro.l.0": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -159,6 +165,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s3k_encore_intro.l.2": "Les pido el estribillo lento. Nunca lo tocaron aquí.",
   "@story.scene.s3k_encore_intro.l.2": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -166,6 +173,7 @@
       "reviewed": false
     }
   },
+  "story.scene.s3k_encore_intro.l.4": "El bafle pequeño también es mío. Acepto su entusiasmo por él.",
   "@story.scene.s3k_encore_intro.l.4": {
     "x-openggf": {
       "origin": "gemini-4-neon",

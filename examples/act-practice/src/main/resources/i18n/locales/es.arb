@@ -7,14 +7,14 @@
   ],
   "mod.name": "Práctica de actos",
   "mod.title_entry": "Práctica de actos",
-  "mod.description": "Practica un acto original contra tu intento anterior. Añade Práctica de actos al título principal; cada carrera juega el acto tal cual salió, muestra un cronómetro y compite contra el fantasma de tu último intento.",
+  "mod.description": "Practica un acto original contra tu intento anterior. Añade Práctica de actos al título principal; cada partida usa el acto tal cual salió, muestra un cronómetro y compite contra el fantasma de tu último intento.",
   "scene.title": "PRÁCTICA DE ACTOS",
   "empty.heading": "Aún no hay juegos para practicar",
   "empty.body": "Añade tus juegos desde la pantalla de título y vuelve después.",
   "intro.body": "Juega el primer acto de un juego tal como se publicó. Las fases especiales y el rebobinado siguen activos, y tu intento anterior corre a tu lado.",
   "intro.retry": "Durante el acto, la tecla R del teclado lo reinicia.",
-  "card.best": "Primer acto, mejor tiempo {time}",
-  "card.no_best": "Primer acto, aún sin mejor tiempo",
+  "card.best": "Acto 1, récord {time}",
+  "card.no_best": "Acto 1, aún sin récord",
   "result.complete": "Acto completado en {time}",
   "result.complete_best": "Acto completado en {time}, nuevo récord",
   "result.load_failed": "No se pudo cargar ese acto",
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -83,15 +83,15 @@
   },
   "@card.best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3854ae14f681233876005fc8bb6ac6e75adafb589002671a8519db883e02d621",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@card.no_best": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb0d098d981f79fc84f0d28733808bdea3dc03d0a93fb043a79612a851c07bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

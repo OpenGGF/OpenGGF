@@ -6,9 +6,9 @@
     "en"
   ],
   "mod.name": "وضع الفوضى لـ Sonic3K",
-  "mod.description": "كتالوج فوضى خاص بالمود يضم 105 تأثيرات فوق Sonic 3 & Knuckles الأصلية، مع جدولة مسجّلة، واختيار القائمة من الشاشة الرئيسية أو الإيقاف المؤقت، وألعاب جانبية اختيارية.",
+  "mod.description": "كتالوج فوضى خاص بالمود يضم 105 تأثيرات فوق Sonic 3 & Knuckles الأصلية، مع جدولة مسجّلة، واختيار مجموعة التأثيرات من شاشة العنوان أو الإيقاف المؤقت، وألعاب جانبية اختيارية.",
   "support.start_label": "بدء الفوضى / اختيار الحفظ الأصلي",
-  "support.location_label": "S3K المنطقة {zone} المرحلة {act}",
+  "support.location_label": "S3K المنطقة {zone} الفصل {act}",
   "category.all": "الكل",
   "category.visual": "بصري",
   "category.physics": "فيزياء",
@@ -55,7 +55,7 @@
   "menu.home.pause_chaos": "إيقاف الفوضى مؤقتًا",
   "menu.home.enable_chaos": "تفعيل الفوضى",
   "menu.home.clear_active": "مسح التأثيرات النشطة",
-  "menu.home.restart_act": "إعادة المرحلة",
+  "menu.home.restart_act": "إعادة الفصل",
   "menu.help.title.start_chaos": "{seconds, plural, zero {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل # ثانية. اختيار الحفظ تاليًا.} one {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل ثانية. اختيار الحفظ تاليًا.} two {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل ثانيتين. اختيار الحفظ تاليًا.} few {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل # ثوانٍ. اختيار الحفظ تاليًا.} many {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل # ثانية. اختيار الحفظ تاليًا.} other {العب Sonic 3 & Knuckles مع مفاجأة جديدة كل # ثانية. اختيار الحفظ تاليًا.}}",
   "menu.help.title.play_normally": "لعبة Sonic 3 & Knuckles العادية. يمكنك تشغيل الفوضى لاحقًا من قائمة الإيقاف المؤقت.",
   "menu.help.configure": "اختر التأثيرات المسموح بظهورها، ومدى تكرارها، وعددها معًا، ومدتها.",
@@ -65,7 +65,7 @@
   "menu.help.pause.disable": "يوقف التأثيرات الجديدة ويمسح التأثيرات الجارية حاليًا.",
   "menu.help.pause.enable": "{seconds, plural, zero {استئناف سحب التأثيرات: مفاجأة جديدة كل # ثانية.} one {استئناف سحب التأثيرات: مفاجأة جديدة كل ثانية.} two {استئناف سحب التأثيرات: مفاجأة جديدة كل ثانيتين.} few {استئناف سحب التأثيرات: مفاجأة جديدة كل # ثوانٍ.} many {استئناف سحب التأثيرات: مفاجأة جديدة كل # ثانية.} other {استئناف سحب التأثيرات: مفاجأة جديدة كل # ثانية.}}",
   "menu.help.pause.clear": "ينهي جميع التأثيرات الجارية فورًا. يواصل المؤقت عمله.",
-  "menu.help.pause.restart": "إعادة هذه المرحلة من البداية.",
+  "menu.help.pause.restart": "إعادة هذا الفصل من البداية.",
   "menu.help.pause.return_hub": "مغادرة اللعبة والعودة إلى مركز OpenGGF.",
   "menu.list.no_matches": "لا توجد نتائج",
   "menu.list.nothing_selected": "لم يُختر شيء",
@@ -80,7 +80,7 @@
   "menu.notice.removed_count": "{count, plural, zero {تمت إزالة # تأثير} one {تمت إزالة تأثير واحد} two {تمت إزالة تأثيرين} few {تمت إزالة # تأثيرات} many {تمت إزالة # تأثيرًا} other {تمت إزالة # تأثير}}",
   "menu.notice.defaults_restored": "تمت استعادة الإعدادات الافتراضية وحفظها.",
   "menu.notice.enabled": "تم تفعيل الفوضى. استأنف للعب.",
-  "menu.notice.paused": "تم إيقاف الفوضى ومسح التأثيرات النشطة.",
+  "menu.notice.paused": "تم إيقاف الفوضى مؤقتًا ومسح التأثيرات النشطة.",
   "menu.notice.cleared": "تم مسح التأثيرات النشطة.",
   "menu.hint.wait": "يرجى الانتظار...",
   "menu.hint.home": "{dir} اختيار  {confirm} تأكيد",
@@ -106,9 +106,9 @@
   "menu.ctrl.remove_shown": "إزالة المعروض",
   "menu.ctrl.remove_all": "إزالة الكل",
   "menu.ctrl.done": "تم",
-  "menu.ctrl_help.interval": "{seconds, plural, zero {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).} one {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).} two {الوقت بين التأثيرات: تأثير جديد كل ثانيتين (1-120).} few {الوقت بين التأثيرات: تأثير جديد كل # ثوانٍ (1-120).} many {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).} other {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).}}",
+  "menu.ctrl_help.interval": "{seconds, plural, zero {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).} one {الوقت بين التأثيرات: تأثير جديد كل ثانية (1-120).} two {الوقت بين التأثيرات: تأثير جديد كل ثانيتين (1-120).} few {الوقت بين التأثيرات: تأثير جديد كل # ثوانٍ (1-120).} many {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).} other {الوقت بين التأثيرات: تأثير جديد كل # ثانية (1-120).}}",
   "menu.ctrl_help.duration": "مدة التأثير: {duration} من المدة العادية لكل تأثير (0.25-3X).",
-  "menu.ctrl_help.max_active": "{max, plural, zero {حتى # تأثير معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} one {حتى تأثير # واحد معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} two {حتى تأثيرين معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} few {حتى # تأثيرات معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} many {حتى # تأثيرًا معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} other {حتى # تأثير معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.}}",
+  "menu.ctrl_help.max_active": "{max, plural, zero {حتى # تأثير معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} one {تأثير واحد في كل مرة (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} two {حتى تأثيرين معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} few {حتى # تأثيرات معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} many {حتى # تأثيرًا معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.} other {حتى # تأثير معًا (1-5). يعمل تأثير غير بصري واحد فقط في كل مرة.}}",
   "menu.ctrl_help.filter": "عرض نوع واحد فقط من التأثيرات في القائمتين.",
   "menu.ctrl_help.search_typing": "اكتب جزءًا من اسم التأثير.",
   "menu.ctrl_help.search_idle": "اضغط {confirm} واكتب جزءًا من اسم التأثير.",
@@ -138,8 +138,17 @@
   "sidegame.score.snake": "الحلقات {score}",
   "sidegame.score.stack": "الصفوف {score}",
   "sidegame.score.rhythm": "الإيقاعات {score}",
-  "sidegame.score.defence": "الموقوفون {score}  النوابض {springs}",
+  "sidegame.score.defence": "أُوقف {score}",
   "sidegame.quit_hint": "START أو ESC: خروج (بلا عقوبة)",
+  "sidegame.result.cancelled": "أُلغيت اللعبة. لا مكافأة هذه المرة.",
+  "sidegame.result.no_score": "لا نقاط هذه المرة. عودة إلى الفوضى!",
+  "sidegame.result.pong_won": "ثلاثة ردود! خمس حلقات في الطريق إليك.",
+  "sidegame.result.pong": "{score, plural, zero {لا ردود} one {رد واحد} two {ردّان} few {# ردود} many {# ردًا} other {# رد}}، فلا حلقات.",
+  "sidegame.result.snake": "{score, plural, zero {لم تُؤكل أي حلقة} one {أُكلت حلقة واحدة} two {أُكلت حلقتان} few {أُكلت # حلقات} many {أُكلت # حلقة} other {أُكلت # حلقة}}.",
+  "sidegame.result.stack": "{score, plural, zero {لم يُمسح أي صف} one {مُسح صف واحد} two {مُسح صفان} few {مُسحت # صفوف} many {مُسح # صفًا} other {مُسح # صف}}.",
+  "sidegame.result.rhythm": "{score, plural, zero {لم تُصب أي إيقاع} one {أصبت إيقاعًا واحدًا} two {أصبت إيقاعين} few {أصبت # إيقاعات} many {أصبت # إيقاعًا} other {أصبت # إيقاع}}.",
+  "sidegame.result.defence": "{score, plural, zero {لم يُوقَف أي بادنيك} one {أُوقف بادنيك واحد} two {أُوقف اثنان من البادنيك} few {أُوقف # من البادنيك} many {أُوقف # من البادنيك} other {أُوقف # من البادنيك}}.",
+  "sidegame.result.breather": "{result} استراحة من الفوضى: {seconds} ث.",
   "effect.bobble-head.name": "رأس عملاق",
   "effect.bobble-head.description": "وضع الرأس الكبير! يحصل سونيك أو الفريق كله على رأس بحجم 150-200%. بصري فقط.",
   "effect.pulse-head.name": "رؤوس نابضة",
@@ -173,7 +182,7 @@
   "effect.fast-forward.name": "تقديم سريع",
   "effect.fast-forward.description": "تعمل اللعبة كلها بسرعة 150-200%. كل شيء، بما في ذلك البادنيك.",
   "effect.slow-motion.name": "حركة بطيئة",
-  "effect.slow-motion.description": "تتباطأ اللعبة إلى 50-75%. خذ وقتك واستمتع بالمنظر.",
+  "effect.slow-motion.description": "تتباطأ اللعبة إلى 50-75% من سرعتها. خذ وقتك واستمتع بالمنظر.",
   "effect.reverse-controls.name": "اتجاه خاطئ!",
   "effect.reverse-controls.description": "اليسار يصبح يمينًا واليمين يسارًا. القوائم لا تتأثر؛ اللعب يتأثر.",
   "effect.bunny-hop.name": "قفز لا يتوقف",
@@ -188,14 +197,14 @@
   "effect.gravity-hiccup.description": "تنقلب الجاذبية للحظة ثم تعود فورًا لوضعها.",
   "effect.gravity-roulette.name": "روليت الجاذبية",
   "effect.gravity-roulette.description": "موجة قصيرة من انقلابات الجاذبية. فوق، تحت، فوق... من يدري؟",
-  "effect.checkpoint-roulette.name": "روليت النقاط",
-  "effect.checkpoint-roulette.description": "انتقال إلى نقطة حفظ عشوائية في المرحلة. للأمام أو... للخلف.",
-  "effect.last-starpost.name": "العودة للنقطة",
+  "effect.checkpoint-roulette.name": "روليت نقاط الحفظ",
+  "effect.checkpoint-roulette.description": "انتقال إلى نقطة حفظ عشوائية في هذا الفصل. للأمام أو... للخلف.",
+  "effect.last-starpost.name": "العودة لنقطة الحفظ",
   "effect.last-starpost.description": "عودة إلى آخر نقطة حفظ لمستها. تبقى حلقاتك ووقتك كما هما.",
   "effect.blink-step.name": "ومضة خاطفة",
   "effect.blink-step.description": "ينتقل سونيك قفزة قصيرة يمينًا أو يسارًا إلى أرض آمنة.",
   "effect.buddy-swap.name": "تبديل الأماكن",
-  "effect.buddy-swap.description": "يتبادل سونيك وشريكه الموقع. يتطلب رفيقًا قريبًا.",
+  "effect.buddy-swap.description": "يتبادل سونيك ومرافقه مكانيهما. يتطلب مرافقًا قريبًا.",
   "effect.rubber-band.name": "شريط مطاطي",
   "effect.rubber-band.description": "يتذكر سونيك مكانه الآن... ثم يرتد إليه بعد بضع ثوانٍ.",
   "effect.glitch-step.name": "خطوة متقطعة",
@@ -219,7 +228,7 @@
   "effect.spinning-badniks.name": "بادنيك دوّار",
   "effect.spinning-badniks.description": "يدور البادنيك ببطء في مكانه. حركته طبيعية تمامًا.",
   "effect.jelly-objects.name": "أجسام هلامية",
-  "effect.jelly-objects.description": "تتهتز البادنيك والعناصر كالهلام. بصري فقط.",
+  "effect.jelly-objects.description": "تهتز البادنيك والعناصر كالهلام. بصري فقط.",
   "effect.ring-magnet.name": "مغناطيس الحلقات",
   "effect.ring-magnet.description": "تطير الحلقات القريبة نحوك. لا حاجة لدرع البرق.",
   "effect.ring-repulsion.name": "اهربي يا حلقات!",
@@ -259,13 +268,13 @@
   "effect.sonic-says.name": "سونيك يأمر",
   "effect.sonic-says.description": "سونيك يصدر أمرًا! اقفز أو انحنِ عند الإشارة لتربح استراحة فوضى.",
   "effect.monitor-breakout.name": "حصار الشاشات",
-  "effect.monitor-breakout.description": "أنت محاصر بالشاشات! تدحرج أو اندفع للخروج.",
+  "effect.monitor-breakout.description": "أنت محاصر بالشاشات! تدحرج أو اندفع مع الدوران للخروج.",
   "effect.vine-time.name": "وقت الكرمة",
   "effect.vine-time.description": "تظهر كرمة من Angel Island بالقرب منك. أمسكها للتأرجح.",
   "effect.badnik-bounty.name": "مكافأة البادنيك",
   "effect.badnik-bounty.description": "تمنح البادنيك المهزومة حلقات إضافية لفترة قصيرة.",
   "effect.shield-surprise.name": "درع مفاجئ",
-  "effect.shield-surprise.description": "درع نار أو برق أو فقاعة مجاني. استخدمه كالمعتاد.",
+  "effect.shield-surprise.description": "درع لهب أو برق أو فقاعة مجاني. استخدمه كالمعتاد.",
   "effect.counterfeit-monitor.name": "شاشة مزيفة",
   "effect.counterfeit-monitor.description": "تظهر شاشة مغرية... لكن إغمان بداخلها. انظر قبل كسرها.",
   "effect.dont-look-back.name": "لا تلتفت",
@@ -291,13 +300,13 @@
   "effect.ring-leak.name": "جيوب مثقوبة",
   "effect.ring-leak.description": "تتساقط الحلقات أثناء تحركك. عُد لجمعها. تحتفظ بآخر حلقة.",
   "effect.animal-amnesty.name": "عفو عن الحيوانات",
-  "effect.animal-amnesty.description": "اقطع مسافة قصيرة دون هزيمة بادنيك لتربح استراحة فوضى.",
+  "effect.animal-amnesty.description": "اقطع مسافة قصيرة دون هزيمة بادنيك لتربح استراحة فوضى. مرحبًا بالمسالمين.",
   "effect.badnik-blind-spot.name": "نقطة عمياء",
   "effect.badnik-blind-spot.description": "تواصل البادنيك الدورية لكنها تتوقف عن التصويب عليك. لمسها يؤلم.",
   "effect.tails-taxi.name": "تاكسي تيلز",
   "effect.tails-taxi.description": "ينقضّ مساعد ليحملك عبر فجوة قصيرة.",
-  "effect.rescue-buddy.name": "رفيق الإنقاذ",
-  "effect.rescue-buddy.description": "يهبط رفيق مؤقت ليساعدك لفترة قصيرة.",
+  "effect.rescue-buddy.name": "مرافق الإنقاذ",
+  "effect.rescue-buddy.description": "يهبط مرافق مؤقت ليساعدك لفترة قصيرة.",
   "effect.block-staircase.name": "درج المكعبات",
   "effect.block-staircase.description": "تظهر كومة صغيرة من المكعبات الصلبة لتساعدك على الصعود.",
   "effect.platform-hitchhike.name": "توصيلة منصة",
@@ -308,7 +317,7 @@
   "effect.rolling-rampage.description": "يتكور سونيك ويواصل التدحرج. حطم كل شيء.",
   "effect.eggman-blaster.name": "مدفع إغمان",
   "effect.eggman-blaster.description": "أطلق بضع طلقات على البادنيك. الذخيرة محدودة، صوّب جيدًا.",
-  "effect.firework-shots.name": "طلقات نارية",
+  "effect.firework-shots.name": "طلقات ألعاب نارية",
   "effect.firework-shots.description": "تنفجر طلقات الأعداء في انفجارات صغيرة عند الاصطدام.",
   "effect.chain-reaction.name": "تفاعل متسلسل",
   "effect.chain-reaction.description": "تنفجر البادنيك المهزومة وقد تصيب بادنيك مجاورًا.",
@@ -317,19 +326,19 @@
   "effect.speed-trap.name": "فخ السرعة",
   "effect.speed-trap.description": "إن أسرعت كثيرًا يظهر حاجز قابل للكسر أمامك مع تحذير.",
   "effect.badnik-truce.name": "هدنة البادنيك",
-  "effect.badnik-truce.description": "لا يؤذي البادنيك واللاعبون بعضهم قليلًا. الزعماء لا يوقّعون هدنة.",
+  "effect.badnik-truce.description": "لا يؤذي البادنيك واللاعبون بعضهم بعضًا لفترة. الزعماء لا يوقّعون هدنة.",
   "effect.grounded.name": "ممنوع القفز",
-  "effect.grounded.description": "لا قفزات جديدة للحظة. ما زال بوسعك الركض والتدحرج والاندفاع.",
+  "effect.grounded.description": "لا قفزات جديدة للحظة. ما زال بوسعك الركض والتدحرج والاندفاع الدوراني.",
   "effect.brake-check.name": "فرملة مفاجئة",
   "effect.brake-check.description": "يضغط سونيك الفرامل بقوة. فورًا.",
   "effect.landmark-hunt.name": "صيد الهدف",
-  "effect.landmark-hunt.description": "صل إلى الشاشة الظاهرة أمامك لتربح استراحة قصيرة من الفوضى.",
+  "effect.landmark-hunt.description": "صل إلى شاشة العناصر المعروضة صورتها أمامك لتربح استراحة قصيرة من الفوضى.",
   "effect.skill-chain.name": "سلسلة المهارة",
   "effect.skill-chain.description": "اجمع قفزة وحلقة وضربة بادنيك في سلسلة لتربح استراحة فوضى.",
   "effect.jukebox-surprise.name": "مفاجأة موسيقية",
   "effect.jukebox-surprise.description": "تقتحم مقطوعة أخرى من S3K لمدة ثلاث ثوانٍ تقريبًا.",
   "effect.clang-landings.name": "هبوط معدني",
-  "effect.clang-landings.description": "يصدر الهبوط والاندفاع أحيانًا صوت رنين كوميدي.",
+  "effect.clang-landings.description": "يصدر الهبوط والاندفاع الدوراني أحيانًا صوت رنين كوميدي.",
   "effect.imaginary-chat.name": "دردشة خيالية",
   "effect.imaginary-chat.description": "يتفاعل جمهور وهمي مع حلقاتك وهبوطك. ليست دردشة حقيقية!",
   "effect.squashy-view.name": "صورة مطاطية",
@@ -343,13 +352,13 @@
   "effect.ring-pong.name": "بونغ الحلقات",
   "effect.ring-pong.description": "جولة سريعة من بونغ بحلقة. أعدها ثلاث مرات مقابل خمس حلقات.",
   "effect.ring-snake.name": "ثعبان الحلقات",
-  "effect.ring-snake.description": "جولة سريعة من الثعبان. كل الحلقات لتربح استراحة من الفوضى.",
+  "effect.ring-snake.description": "جولة سريعة من الثعبان. التهم الحلقات لتربح استراحة من الفوضى.",
   "effect.monitor-stack.name": "تكديس الشاشات",
   "effect.monitor-stack.description": "كدّس الشاشات الساقطة وامسح الصفوف لتربح استراحة من الفوضى.",
   "effect.shield-beat.name": "إيقاع الدرع",
   "effect.shield-beat.description": "اضغط A أو B أو C على إيقاع الدروع لتربح استراحة من الفوضى.",
   "effect.badnik-defence.name": "دفاع البادنيك",
-  "effect.badnik-defence.description": "أطلق النوابض في المسارات قبل وصول البادنيك لتربح استراحة.",
+  "effect.badnik-defence.description": "أطلق النوابض في المسارات قبل وصول البادنيك لتربح استراحة من الفوضى.",
   "mutator.head.title": "الفوضى: حجم الرأس",
   "mutator.head.description": "عائلة مضبوطة بالمعاملات مملوكة للفوضى؛ اختيار المجموعة مستقل عن مفاتيح التفعيل الدائمة.",
   "mutator.head.kind.label": "النمط",
@@ -484,10 +493,10 @@
   "mutator.relocation.description": "عائلة مضبوطة بالمعاملات مملوكة للفوضى؛ اختيار المجموعة مستقل عن مفاتيح التفعيل الدائمة.",
   "mutator.relocation.kind.label": "النمط",
   "mutator.relocation.kind.help": "وضع دلالي مُتحقق منه",
-  "mutator.relocation.kind.choice.random-checkpoint": "نقطة عشوائية",
-  "mutator.relocation.kind.choice.last-checkpoint": "آخر نقطة",
+  "mutator.relocation.kind.choice.random-checkpoint": "نقطة حفظ عشوائية",
+  "mutator.relocation.kind.choice.last-checkpoint": "آخر نقطة حفظ",
   "mutator.relocation.kind.choice.blink": "ومضة",
-  "mutator.relocation.kind.choice.team-swap": "تبديل الرفيق",
+  "mutator.relocation.kind.choice.team-swap": "تبديل المرافق",
   "mutator.relocation.kind.choice.delayed-return": "شريط مطاطي",
   "mutator.relocation.kind.choice.steps": "خطوات متقطعة",
   "mutator.hud-presentation.title": "الفوضى: عرض الواجهة",
@@ -504,7 +513,7 @@
   "mutator.hud-presentation.period.help": "العروض المنطقية المؤهلة",
   "mutator.hud-presentation.seed.label": "بذرة التخطيط",
   "mutator.hud-presentation.seed.help": "بذرة عرض مسجلة غير مؤثرة على اللعب",
-  "mutator.object-field.title": "الفوضى: مجال الأجسام",
+  "mutator.object-field.title": "الفوضى: مجال الكائنات",
   "mutator.object-field.description": "عائلة مضبوطة بالمعاملات مملوكة للفوضى؛ اختيار المجموعة مستقل عن مفاتيح التفعيل الدائمة.",
   "mutator.object-field.kind.label": "النمط",
   "mutator.object-field.kind.help": "وضع دلالي مُتحقق منه",
@@ -585,13 +594,13 @@
   "mutator.projectile.kind.help": "وضع دلالي مُتحقق منه",
   "mutator.projectile.kind.choice.short-range": "طلقات قصيرة",
   "mutator.projectile.kind.choice.player-fire": "مدفع إغمان",
-  "mutator.projectile.kind.choice.impact-blast": "طلقات نارية",
+  "mutator.projectile.kind.choice.impact-blast": "طلقات ألعاب نارية",
   "mutator.transport.title": "الفوضى: نقل",
   "mutator.transport.description": "عائلة مضبوطة بالمعاملات مملوكة للفوضى؛ اختيار المجموعة مستقل عن مفاتيح التفعيل الدائمة.",
   "mutator.transport.kind.label": "النمط",
   "mutator.transport.kind.help": "وضع دلالي مُتحقق منه",
   "mutator.transport.kind.choice.carry": "تاكسي تيلز",
-  "mutator.transport.kind.choice.companion": "رفيق الإنقاذ",
+  "mutator.transport.kind.choice.companion": "مرافق الإنقاذ",
   "mutator.transport.kind.choice.ride": "توصيلة منصة",
   "mutator.fluid.title": "الفوضى: سائل",
   "mutator.fluid.description": "عائلة مضبوطة بالمعاملات مملوكة للفوضى؛ اختيار المجموعة مستقل عن مفاتيح التفعيل الدائمة.",
@@ -641,8 +650,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b8ce44c2dbd9066bafc60f3f58e7ad627ee865adea4fedda917d40f6d225adb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -655,8 +664,8 @@
   },
   "@support.location_label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cc369a1a334d840e43fa01d3dab1ddd31d2eeb9913b91fac13cd363b01836b57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -984,8 +993,8 @@
   },
   "@menu.home.restart_act": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f9dceac7e359f59d550cc3d1f9c234af10c462a5076e27368fd2bb64a963ccf3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1054,8 +1063,8 @@
   },
   "@menu.help.pause.restart": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f2da35672b08f3509d3d0d65ac65c945f8fb6f5c09885e60477f1f4e37b2b6bd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1159,8 +1168,8 @@
   },
   "@menu.notice.paused": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfa16bb612cfb13ea61764dff6ea32241bbdf56427d2929a54d543386699bbf1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1341,8 +1350,8 @@
   },
   "@menu.ctrl_help.interval": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97c25a244a14f90a5a2153a6c88528ea48c9c6572fe6867dd5580365a6b9e474",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1355,8 +1364,8 @@
   },
   "@menu.ctrl_help.max_active": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "666fcad1f6319773d417d1579a49a9bfb7a530e16988b0702329b11f5fd4de05",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1565,8 +1574,8 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1574,6 +1583,69 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1810,8 +1882,8 @@
   },
   "@effect.slow-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04b6755ef9cba6f88733a7d7f296dd7a59b3ca01803433480c1778dfac99a6e6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1915,22 +1987,22 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1964,8 +2036,8 @@
   },
   "@effect.buddy-swap.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ca1ddd7660be8c24ad6b99314bc5e5d1fe007d7ed3815d1560fef0747603d99",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2132,8 +2204,8 @@
   },
   "@effect.jelly-objects.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27d59e44387834757fbaf4d88448fb7eb4507b406496fb0b26ac872f1b6ece50",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2412,8 +2484,8 @@
   },
   "@effect.monitor-breakout.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bf8fd73290bf9ce6bd057239fb20bbabe267788d579e5d27a243e573596cd84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2454,8 +2526,8 @@
   },
   "@effect.shield-surprise.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7f48e97ebba6551f9bd940c1a41f6d65f0d544328ec70839a3e2c43ba146365",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2636,8 +2708,8 @@
   },
   "@effect.animal-amnesty.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2014be4628c6d44d2628ae3e4841db16a9a5b2b5c31aca7cd7fb0ea66d58ce9a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2671,15 +2743,15 @@
   },
   "@effect.rescue-buddy.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76e3e1c7379c464dba86b45ce6933a98035f92723abc72cce7edbc64ae1356e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.rescue-buddy.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb460eb78f642b633d5a2904920f43e2811760dda55eb6dce49ab1282544f8f4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2755,8 +2827,8 @@
   },
   "@effect.firework-shots.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b990ed7b7cb4e7ce586c1192a4587025fea12acbd5a9a14687f16a63c539098",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2818,8 +2890,8 @@
   },
   "@effect.badnik-truce.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "794eaa04337dbd76db194f44180f1a11a56ee6a460ac4f4db014275fa6109a3f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2832,8 +2904,8 @@
   },
   "@effect.grounded.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fe31d9761b00fcaf76c48e8c50d460826c8d5cfcc93554a23c87096622b666ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2860,8 +2932,8 @@
   },
   "@effect.landmark-hunt.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6415fdb711439a42cdb184087cdc0171ea9b91bff068e2c34d64c878ab2e9acd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2902,8 +2974,8 @@
   },
   "@effect.clang-landings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbd68f8d23efdcecf8dd004b0e49858d2e012a362720c77d56ff48a3c60d7568",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3000,8 +3072,8 @@
   },
   "@effect.ring-snake.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bfe6d9ff9851142cc572282f15ee97c8f3ff2822778e7c5170e88242c50ab278",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3042,8 +3114,8 @@
   },
   "@effect.badnik-defence.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "709fb175dfa2dac649cb7a60084f6639ebe6b8eac4697b81dcdcb1c5a6b0a7a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +4059,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4008,8 +4080,8 @@
   },
   "@mutator.relocation.kind.choice.team-swap": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "40c17ef910dbe577dc969797a69ba10fed3a8694f077a52c2023f55a74b7104b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4127,8 +4199,8 @@
   },
   "@mutator.object-field.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "07626d7f8782eb98a268c6404d3b587d247f0746d18e3f94924cef1b1d597fe8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4694,8 +4766,8 @@
   },
   "@mutator.projectile.kind.choice.impact-blast": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efd38cd2f3f716264d9022da0755829cffec4c8e122eab0798a0ed9b71a805a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4736,8 +4808,8 @@
   },
   "@mutator.transport.kind.choice.companion": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "897f821b642003222564dc63293f5c2814f8b7019ee30b93d87509813359f736",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

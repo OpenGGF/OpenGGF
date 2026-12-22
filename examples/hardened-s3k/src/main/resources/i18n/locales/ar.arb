@@ -5,9 +5,9 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "كمين النقطة الثانية",
-  "mod.description": "مواجهة قصيرة بإشارات واضحة بجانب نقطة الحفظ الثانية الحقيقية في Mushroom Hill. لعب فردي أصلي بشخصية Sonic، عرض 320 بكسل، دون ROM مانح ودون حفظ. نموذج أولي للـ JVM وليس حملة كاملة.",
-  "title.heading": "كمين النقطة الثانية",
+  "mod.name": "كمين العمود الثاني",
+  "mod.description": "مواجهة قصيرة بإشارات واضحة بجانب نقطة الحفظ الثانية الحقيقية في Mushroom Hill. لعب فردي أصلي بشخصية Sonic، عرض 320 بكسل، دون لعبة مصدر ودون حفظ. نموذج أولي للـ JVM وليس حملة كاملة.",
+  "title.heading": "كمين العمود الثاني",
   "title.zone": "MUSHROOM HILL ZONE  الفصل 1",
   "title.retry_hint": "{start} أثناء اللعب: قائمة الإعادة",
   "lesson.heading": "راقب. انتظر. تحرك.",
@@ -30,7 +30,7 @@
   "coach.volley_one": "تفادَ! بقيت رشقة واحدة",
   "coach.volley_two": "الرشقة الأخيرة! ابتعد",
   "coach.recovery": "اصمد، المخرج يُفتَح",
-  "coach.go_exit": "انطلق! إلى المخرج >",
+  "coach.go_exit": "‎>‎ انطلق! إلى المخرج",
   "coach.touch_post_exit": "المس العمود ثم اخرج",
   "marker.exit": "مخرج",
   "marker.wait": "انتظر",
@@ -47,31 +47,33 @@
   "result.paused.subtitle": "الكمين بانتظارك",
   "result.paused.with_post": "الإعادة تعيدك إلى عمود النجمة",
   "result.paused.no_post": "الإعادة تبدأ من البداية",
-  "result.option.resume": "متابعة",
+  "result.option.resume": "استئناف",
   "result.option.return_title": "العودة إلى العنوان",
   "result.option.retry_post": "إعادة من عمود النجمة",
   "result.option.start_fresh": "بداية جديدة",
   "result.abort.checkpoint": "نقطة الحفظ المحددة غير متاحة",
   "result.abort.unavailable": "المواجهة غير متاحة",
   "result.abort.closed": "أُغلقت المواجهة",
+  "result.abort.spores": "عدد الأبواغ كبير جدًا؛ أعد المواجهة",
+  "result.abort.start": "تعذّر بدء الكمين بأمان؛ أعد المحاولة",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4110723da255b1137047be3c1fdb2173451a1573c4c8ca661d797c16d45f2fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "149f96c8819e888cdfc2a3814dea30cb63b48b3c8c00b701834a800eff0816b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "97027551078e917715468bad94afb95a613ef8970283b0663e8265159e23c1b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -231,8 +233,8 @@
   },
   "@coach.go_exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9690024efa40f96b91d434ffed565a33919b9d96b2dac50cae863dd2e3d7f791",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -350,8 +352,8 @@
   },
   "@result.option.resume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4788efe7435c865e72c7bf1c4a1aa53623a870b331ea573b8566037144154ab8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -394,6 +396,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

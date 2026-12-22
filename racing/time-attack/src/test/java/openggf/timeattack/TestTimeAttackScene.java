@@ -17,6 +17,8 @@ import com.openggf.net.protocol.ControlMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -66,6 +68,8 @@ class TestTimeAttackScene {
 
     private Optional<String> fingerprint = Optional.empty();
     private TimeAttackScene scene;
+    /** The catalog the scene opens with; null shows its built-in English. */
+    private com.openggf.mods.ModMessages messages;
 
     /** Opens the scene and answers the first-run name prompt, as a new player does. */
     private void open(List<String> games) {
@@ -102,7 +106,7 @@ class TestTimeAttackScene {
         ModFaultBoundary boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                 owners -> new ModStateSaveResult.Saved(), owners -> { });
         host.open(ModContextTestAccess.ownedScene("time-attack", () -> {
-                    scene = new TimeAttackScene(temp.resolve("ghosts"), temp.resolve("identity"));
+                    scene = new TimeAttackScene(temp.resolve("ghosts"), temp.resolve("identity"), "", messages);
                     return scene;
                 }, boundary),
                 new SceneServices(null, null, temp, null, () -> exits.add("game"), () -> exits.add("master"),
@@ -334,6 +338,35 @@ class TestTimeAttackScene {
                 }
             }
             for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("openggf.timeattack.TestTranslatedPages#languages")
+    void everyModeKeepsItsTextApartInEveryLanguage(String language) throws Exception {
+        messages = openggf.timeattack.ui.CatalogMessages.in(language);
+        try {
+            openFresh(List.of("s2"));
+            assertTextApart(language, "name prompt");
+            for (int mode = 0; mode <= 3; mode++) {
+                host.close();
+                open(List.of("s2"));
+                chooseMode(mode); // ends on the mode row
+                for (int row = 4; row < 12; row++) {
+                    assertTextApart(language, "mode " + mode + " row " + row);
+                    tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                }
+            }
+        } finally {
+            openggf.timeattack.ui.CatalogMessages.restore();
+        }
+    }
+
+    private void assertTextApart(String language, String page) {
+        for (int width : new int[] {320, 400}) {
+            var canvas = new openggf.timeattack.ui.InkCanvas(width);
+            scene.draw(null, canvas);
+            assertEquals(List.of(), canvas.faults(), language + " " + page + " at " + width);
         }
     }
 

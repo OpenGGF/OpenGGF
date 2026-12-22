@@ -38,6 +38,18 @@ public final class PixelFont {
         return true;
     }
 
+    /** {@code text} drawn in the engine's lettering even where this font has every glyph, to match its neighbours. */
+    public String host(String text) { return ownFont(text) ? text + "\u2060" : text; }
+
+    /** Rows between two stacked lines: a taller script's letters stand inside a taller line. */
+    public int pitch(SceneCanvas canvas, String text) {
+        int height = lineHeight(canvas, text, 1);
+        return height - 2 * edge(height);
+    }
+
+    /** Empty rows above and below the letters in a line this tall. */
+    public static int edge(int lineHeight) { return Math.max(0, (lineHeight - 10) / 4); }
+
     public int width(String text) { return font.width(text); }
 
     public int width(SceneCanvas canvas, String text, int scale) {
@@ -67,7 +79,9 @@ public final class PixelFont {
         }
     }
 
+    /** Wraps {@code text}; a text this font cannot draw whole keeps one lettering on all its lines. */
     public List<String> wrap(SceneCanvas canvas, String text, int maxWidth, int scale, String languageTag) {
+        boolean own = ownFont(text.replace('\n', ' '));
         List<String> lines = new ArrayList<>();
         for (String paragraph : text.split("\n", -1)) {
             if (paragraph.isEmpty()) {
@@ -81,15 +95,17 @@ public final class PixelFont {
             for (int end = breaks.next(); end != BreakIterator.DONE; start = end, end = breaks.next()) {
                 String token = paragraph.substring(start, end);
                 String candidate = (current.toString() + token).stripTrailing();
-                if (!current.isEmpty() && width(canvas, candidate, scale) > maxWidth) {
-                    lines.add(current.toString().stripTrailing());
+                if (!current.isEmpty() && width(canvas, own ? candidate : host(candidate), scale) > maxWidth) {
+                    String line = current.toString().stripTrailing();
+                    lines.add(own ? line : host(line));
                     current.setLength(0);
                     current.append(token.stripLeading());
                 } else {
                     current.append(token);
                 }
             }
-            if (!current.isEmpty()) lines.add(current.toString().stripTrailing());
+            String last = current.toString().stripTrailing();
+            if (!last.isEmpty()) lines.add(own ? last : host(last));
         }
         return lines;
     }

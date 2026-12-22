@@ -629,27 +629,27 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "PNS",
+  "hazard.short.hot": "PANAS",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.cold": "DNGN",
+  "hazard.short.cold": "DINGIN",
   "@hazard.short.cold": {
     "x-openggf": {
       "sourceHash": "ad5d2c5d5404551a314b4c5d4018cca122c43b5ab70712f8363733477d698496",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "RACN",
+  "hazard.short.toxic": "RACUN",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,27 +2901,27 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "LMBG",
+  "hud.vital.hull": "LAMBUNG",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "PRIS",
+  "hud.vital.shld": "PERISAI",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.life": "HIDP",
+  "hud.vital.life": "HIDUP",
   "@hud.vital.life": {
     "x-openggf": {
       "sourceHash": "a0f9d3399a74c56b4572dc0a05469b760fb86ca7baf2ed59f37afb7264f0dce0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3405,11 +3405,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.title": "Teknologi - A/Enter: sematkan peningkatan berikutnya",
+  "menu.tech.title": "Teknologi - A/Enter: sematkan peningkatan",
   "@menu.tech.title": {
     "x-openggf": {
       "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3525,11 +3525,11 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.deaths": "Kali dibangun ulang",
+  "menu.log.stat.deaths": "Jumlah pembangunan ulang",
   "@menu.log.stat.deaths": {
     "x-openggf": {
       "sourceHash": "c732a294676290ac51860a4173fcb0bb666f8ac989e51e8c7ba2a18396d2143c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4181,11 +4181,11 @@
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Butuh peningkatan penggerak",
+  "galaxy.needs_drive_short": "Penggerak kurang",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4317,11 +4317,11 @@
       "reviewed": false
     }
   },
-  "station.tab.fix": "Servs",
+  "station.tab.fix": "Servis",
   "@station.tab.fix": {
     "x-openggf": {
       "sourceHash": "540c325ef29b20c061f1214beca8b743acf688c7701ae0d980d767f0ebec2502",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,11 +4605,11 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Isi bahan bakar luncur",
+  "station.service.fill_launch": "Isi bahan bakar",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

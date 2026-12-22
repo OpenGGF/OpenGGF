@@ -13,13 +13,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The host interface's one text owner. Every width, fit, wrap, draw position, caret and
  * hitbox comes from the same {@link ShapedLine}, so measurement and drawing cannot disagree.
  *
- * <p>Each line is split into bidirectional runs ({@link Bidi}, first-strong unless the
- * language says otherwise), then into script items and extended grapheme clusters. A run
+ * <p>Each line is split into bidirectional runs (see {@link #bidi(String, TextLanguage)}),
+ * then into script items and extended grapheme clusters. A run
  * uses the first face in its fallback chain that supports its script; clusters that face
  * lacks fall back individually. Scripts that need contextual shaping (Arabic, Indic, Thai
  * and anything outside {@link HostFace#SIMPLE_SCRIPTS}) are drawn only by OpenType faces
@@ -31,8 +33,24 @@ public final class HostText {
     private static final Logger LOGGER = Logger.getLogger(HostText.class.getName());
     private static final int CACHE_LIMIT = 4096;
     private static final String ELLIPSIS = "...";
-    private static final String LEFT_TO_RIGHT_MARK = "\u200E";
-    private static final String RIGHT_TO_LEFT_MARK = "\u200F";
+    private static final char LEFT_TO_RIGHT_MARK = '\u200E';
+    /**
+     * What {@link #wrap} puts before a line that would lose its paragraph's direction. The marks are
+     * doubled because a translated message may open with a single one of its own (".bk2 files" in
+     * Urdu starts with a left-to-right mark), which must not decide the whole line's direction.
+     */
+    private static final String LEFT_TO_RIGHT_LINE = "\u200E\u200E";
+    private static final String RIGHT_TO_LEFT_LINE = "\u200F\u200F";
+    private static final char FIRST_STRONG_ISOLATE = '\u2068';
+    private static final char RIGHT_TO_LEFT_ISOLATE = '\u2067';
+    /** The bidirectional algorithm's own depth limit: values nested deeper are read as part of the one around them. */
+    private static final int MAX_VALUE_DEPTH = 125;
+    /** Digits of the Arabic and Urdu interfaces with the separators of decimals, clocks and lap times. */
+    private static final String DIGITS = "[0-9\u0660-\u0669\u06F0-\u06F9]"
+            + "(?:[.,:'\"\u2019\u2032\u2033]?[0-9\u0660-\u0669\u06F0-\u06F9])*+";
+    /** A whole number: "+5%", "-{count}" with an isolated value, "1'23\"45". */
+    private static final Pattern NUMBER = Pattern.compile("(?:(?<![\\p{L}\\p{N}\u2069])[+\\-\u2212\u00B1])?(?:"
+            + DIGITS + "|\u2068" + DIGITS + "\u2069)[%\u00B0]?");
 
     private record Key(String text, TextFace role, TextLanguage language) { }
     private record WrapKey(String text, int width, TextFace role, TextLanguage language) { }
@@ -171,20 +189,21 @@ public final class HostText {
         }
         List<String> out = new ArrayList<>();
         BreakIterator breaks = BreakIterator.getLineInstance(language.locale());
-        int flags = bidiFlags(language);
         for (String paragraph : lines(text)) {
             if (paragraph.isEmpty()) {
                 out.add("");
                 continue;
             }
-            Boolean paragraphLeftToRight = paragraphLeftToRight(paragraph, language, flags);
+            // Null when the language fixes the direction, so no line needs a mark.
+            Boolean paragraphLeftToRight = language.direction() != TextDirection.AUTO ? null
+                    : bidi(paragraph, language).baseIsLeftToRight();
             breaks.setText(paragraph);
             int lineStart = 0;
             int fitted = -1;
             int boundary = breaks.following(0);
             while (boundary != BreakIterator.DONE) {
                 String candidate = inParagraphDirection(
-                        stripTrailing(paragraph.substring(lineStart, boundary)), paragraphLeftToRight, flags);
+                        stripTrailing(paragraph.substring(lineStart, boundary)), paragraphLeftToRight, language);
                 if (width(candidate, role, language) <= maxWidth) {
                     fitted = boundary;
                     boundary = breaks.following(boundary);
@@ -192,19 +211,19 @@ public final class HostText {
                 }
                 if (fitted > lineStart) {
                     out.add(inParagraphDirection(
-                            stripTrailing(paragraph.substring(lineStart, fitted)), paragraphLeftToRight, flags));
+                            stripTrailing(paragraph.substring(lineStart, fitted)), paragraphLeftToRight, language));
                     lineStart = fitted;
                 } else {
                     // One unbreakable segment is wider than the area: split between clusters.
                     int end = Graphemes.next(paragraph, lineStart);
                     for (int next = Graphemes.next(paragraph, end); next <= boundary && end < boundary;
                          next = Graphemes.next(paragraph, end)) {
-                        if (width(inParagraphDirection(paragraph.substring(lineStart, next), paragraphLeftToRight, flags),
+                        if (width(inParagraphDirection(paragraph.substring(lineStart, next), paragraphLeftToRight, language),
                                 role, language) > maxWidth) break;
                         end = next;
                         if (next == paragraph.length()) break;
                     }
-                    out.add(inParagraphDirection(paragraph.substring(lineStart, end), paragraphLeftToRight, flags));
+                    out.add(inParagraphDirection(paragraph.substring(lineStart, end), paragraphLeftToRight, language));
                     lineStart = end;
                 }
                 fitted = -1;
@@ -212,7 +231,7 @@ public final class HostText {
             }
             if (lineStart < paragraph.length()) {
                 String rest = stripTrailing(paragraph.substring(lineStart));
-                if (!rest.isEmpty() || out.isEmpty()) out.add(inParagraphDirection(rest, paragraphLeftToRight, flags));
+                if (!rest.isEmpty() || out.isEmpty()) out.add(inParagraphDirection(rest, paragraphLeftToRight, language));
             }
         }
         List<String> result = List.copyOf(out);
@@ -241,7 +260,7 @@ public final class HostText {
         List<PlacedGlyph> glyphs = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         VisualCarets.Builder carets = new VisualCarets.Builder();
-        Bidi bidi = new Bidi(text, bidiFlags(language));
+        Bidi bidi = bidi(text, language);
         int runCount = bidi.getRunCount();
         Integer[] order = new Integer[runCount];
         byte[] levels = new byte[runCount];
@@ -268,41 +287,77 @@ public final class HostText {
                 !bidi.baseIsLeftToRight());
     }
 
-    /** Paragraph direction for {@link Bidi}: explicit, or first strong with the language's default. */
-    private static int bidiFlags(TextLanguage language) {
-        return switch (language.direction()) {
-            case LTR -> Bidi.DIRECTION_LEFT_TO_RIGHT;
-            case RTL -> Bidi.DIRECTION_RIGHT_TO_LEFT;
-            case AUTO -> com.ibm.icu.util.ULocale.forLocale(language.locale()).isRightToLeft()
-                    ? Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT : Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
-        };
-    }
-
     /**
-     * Base direction of a paragraph being wrapped, or null when the language fixes it. Under
-     * {@link TextDirection#AUTO} an Arabic or Urdu interface treats any paragraph holding
-     * right-to-left letters as right to left, because translated messages often open with a key
-     * name, number or product name ("D-pad", "F1", "OpenGGF"). Other paragraphs take their first
-     * strong character, as {@link #shape} does.
+     * Sorts one line into directional runs. The standard algorithm serves left-to-right languages.
+     * In an Arabic or Urdu interface it needs marks inside the text for three things that
+     * translated messages do all the time, so they are settled here instead:
+     * <ul>
+     * <li>a number keeps its sign, separators and unit sign in place: "+5%", "1'23\"45";</li>
+     * <li>a line with right-to-left letters of its own reads right to left, even when it opens
+     * with a key name, number or product name ("D-pad", "F1", "OpenGGF");</li>
+     * <li>a line or inserted value that only joins other values ("{zone} {act}") reads right to
+     * left when they hold right-to-left letters.</li>
+     * </ul>
+     * Otherwise inserted values do not count, so an English fallback message that names an Arabic
+     * mod stays left to right.
      */
-    private static Boolean paragraphLeftToRight(String paragraph, TextLanguage language, int flags) {
-        if (language.direction() != TextDirection.AUTO) return null;
-        if (flags == Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT && containsRightToLeft(paragraph)) return false;
-        return new Bidi(paragraph, flags).baseIsLeftToRight();
+    private static Bidi bidi(String line, TextLanguage language) {
+        boolean fixed = language.direction() != TextDirection.AUTO;
+        if (language.direction() == TextDirection.LTR) return new Bidi(line, Bidi.DIRECTION_LEFT_TO_RIGHT);
+        if (!fixed && !com.ibm.icu.util.ULocale.forLocale(language.locale()).isRightToLeft())
+            return new Bidi(line, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT);
+        // Characters that sort the way the line's own should, one for one, so positions still agree.
+        char[] order = line.toCharArray();
+        for (Matcher number = NUMBER.matcher(line); number.find(); )
+            Arrays.fill(order, number.start(), number.end(), digitIn(number.group()));
+        int direction = direction(order, new int[1], 0);
+        if (line.startsWith(LEFT_TO_RIGHT_LINE)) direction = -1;
+        return new Bidi(new String(order), fixed || direction >= 0
+                ? Bidi.DIRECTION_RIGHT_TO_LEFT : Bidi.DIRECTION_LEFT_TO_RIGHT);
     }
 
-    private static boolean containsRightToLeft(String text) {
-        return text.codePoints().anyMatch(codePoint -> {
-            byte direction = Character.getDirectionality(codePoint);
-            return direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT
-                    || direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC;
-        });
+    private static char digitIn(String number) {
+        int index = 0;
+        while (!Character.isDigit(number.charAt(index))) index++;
+        return number.charAt(index);
     }
 
     /**
-     * Joins lines returned by {@link #wrap} back into one line. The directional mark wrap put at
-     * the start of a later line is dropped: inside the joined line it would split runs (an RLM
-     * between "Sega" and "Corporation" reverses the two words). The first line keeps its mark, so
+     * Direction of the line or inserted value from {@code at[0]} on, which moves to its end:
+     * positive for right to left, negative for left to right, zero without letters. Values that
+     * read right to left are marked so in {@code order}. A left-to-right mark counts only at the
+     * start: others belong to a number or file name.
+     */
+    private static int direction(char[] order, int[] at, int depth) {
+        int first = at[0], own = 0, inner = 0;
+        while (at[0] < order.length) {
+            int start = at[0], codePoint = Character.codePointAt(order, start);
+            at[0] += Character.charCount(codePoint);
+            switch (Character.getDirectionality(codePoint)) {
+                case Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> own = 1;
+                case Character.DIRECTIONALITY_LEFT_TO_RIGHT -> {
+                    if (own == 0 && (start == first || codePoint != LEFT_TO_RIGHT_MARK)) own = -1;
+                }
+                case Character.DIRECTIONALITY_LEFT_TO_RIGHT_ISOLATE, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE,
+                     Character.DIRECTIONALITY_FIRST_STRONG_ISOLATE -> {
+                    if (depth == MAX_VALUE_DEPTH) continue;
+                    int inserted = direction(order, at, depth + 1);
+                    if (inserted > 0 && codePoint == FIRST_STRONG_ISOLATE) order[start] = RIGHT_TO_LEFT_ISOLATE;
+                    if (inserted > 0 || inner == 0) inner = inserted;
+                }
+                case Character.DIRECTIONALITY_POP_DIRECTIONAL_ISOLATE -> {
+                    if (depth > 0) return own != 0 ? own : inner;
+                }
+                default -> { }
+            }
+        }
+        return own != 0 ? own : inner;
+    }
+
+    /**
+     * Joins lines returned by {@link #wrap} back into one line. The directional marks wrap put at
+     * the start of a later line are dropped: inside the joined line they would split runs (an RLM
+     * between "Sega" and "Corporation" reverses the two words). The first line keeps its marks, so
      * the joined line keeps its paragraph's direction, and marks written in the text are kept.
      */
     public static String joinWrapped(List<String> lines) {
@@ -311,7 +366,8 @@ public final class HostText {
             String line = lines.get(i);
             if (i > 0) {
                 joined.append(' ');
-                if (line.startsWith(LEFT_TO_RIGHT_MARK) || line.startsWith(RIGHT_TO_LEFT_MARK)) line = line.substring(1);
+                if (line.startsWith(LEFT_TO_RIGHT_LINE) || line.startsWith(RIGHT_TO_LEFT_LINE))
+                    line = line.substring(LEFT_TO_RIGHT_LINE.length());
             }
             joined.append(line);
         }
@@ -320,16 +376,16 @@ public final class HostText {
 
     /**
      * Each wrapped line is shaped alone and, under {@link TextDirection#AUTO}, takes its base
-     * direction from its own first strong character. A continuation line of an Arabic paragraph
-     * that starts with a Latin name ("Sonic the Hedgehog", "ROM") would then be laid out left to
-     * right, with its words in the wrong reading order. Such a line gets a leading directional
-     * mark so it keeps its paragraph's direction. The mark is a default-ignorable format
-     * character: it has no width and draws nothing.
+     * direction from its own characters. A continuation line of an Arabic paragraph that holds
+     * only a Latin name and punctuation ("Sega Corporation.") would then be laid out left to
+     * right, and in an English paragraph a line that opens with an Arabic name right to left.
+     * Such a line gets leading directional marks so it keeps its paragraph's direction. The
+     * marks are default-ignorable format characters: they have no width and draw nothing.
      */
-    private static String inParagraphDirection(String line, Boolean paragraphLeftToRight, int flags) {
+    private static String inParagraphDirection(String line, Boolean paragraphLeftToRight, TextLanguage language) {
         if (paragraphLeftToRight == null || line.isEmpty()
-                || new Bidi(line, flags).baseIsLeftToRight() == paragraphLeftToRight) return line;
-        return (paragraphLeftToRight ? LEFT_TO_RIGHT_MARK : RIGHT_TO_LEFT_MARK) + line;
+                || bidi(line, language).baseIsLeftToRight() == paragraphLeftToRight) return line;
+        return (paragraphLeftToRight ? LEFT_TO_RIGHT_LINE : RIGHT_TO_LEFT_LINE) + line;
     }
 
     private static boolean printableAscii(String text) {

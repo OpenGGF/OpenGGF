@@ -73,7 +73,7 @@
   "menu.list.selected": "TERPILIH",
   "menu.list.available": "TERSEDIA",
   "menu.notice.title_back": "Pilih Main biasa atau Kembali ke hub.",
-  "menu.notice.pause_back": "Pilih Lanjutkan permainan untuk menerapkan pengaturan.",
+  "menu.notice.pause_back": "Pilih \"Lanjutkan permainan\" agar pengaturan aktif.",
   "menu.notice.added_one": "Ditambahkan: {effect}",
   "menu.notice.removed_one": "Dihapus: {effect}",
   "menu.notice.added_count": "{count, plural, other {# efek ditambahkan}}",
@@ -138,8 +138,17 @@
   "sidegame.score.snake": "CINCIN {score}",
   "sidegame.score.stack": "BARIS {score}",
   "sidegame.score.rhythm": "KETUKAN {score}",
-  "sidegame.score.defence": "DIHENTIKAN {score}  PEGAS {springs}",
+  "sidegame.score.defence": "DIHENTIKAN {score}",
   "sidegame.quit_hint": "START ATAU ESC: KELUAR (TANPA PENALTI)",
+  "sidegame.result.cancelled": "Dibatalkan. Kali ini tidak ada hadiah.",
+  "sidegame.result.no_score": "Kali ini tanpa skor. Kembali ke chaos!",
+  "sidegame.result.pong_won": "Tiga pantulan! Lima cincin segera datang.",
+  "sidegame.result.pong": "{score, plural, other {# pantulan}}, jadi tidak ada cincin.",
+  "sidegame.result.snake": "{score, plural, other {# cincin dimakan}}.",
+  "sidegame.result.stack": "{score, plural, other {# baris terhapus}}.",
+  "sidegame.result.rhythm": "{score, plural, other {# ketukan tepat}}.",
+  "sidegame.result.defence": "{score, plural, other {# badnik dihentikan}}.",
+  "sidegame.result.breather": "{result} Jeda {seconds} detik dari chaos.",
   "effect.bobble-head.name": "Kepala Besar",
   "effect.bobble-head.description": "Mode kepala besar! Sonic atau seluruh tim mendapat kepala 150-200%. Hanya visual.",
   "effect.pulse-head.name": "Kepala Berdenyut",
@@ -188,10 +197,10 @@
   "effect.gravity-hiccup.description": "Gravitasi terbalik sesaat lalu kembali normal.",
   "effect.gravity-roulette.name": "Rolet Gravitasi",
   "effect.gravity-roulette.description": "Serangkaian pembalikan gravitasi singkat. Atas, bawah, atas... siapa tahu?",
-  "effect.checkpoint-roulette.name": "Rolet Pos Bintang",
-  "effect.checkpoint-roulette.description": "Berpindah ke pos bintang acak di babak ini. Bisa maju... atau mundur.",
-  "effect.last-starpost.name": "Kembali ke Pos",
-  "effect.last-starpost.description": "Berpindah ke pos bintang terakhir yang disentuh. Cincin dan waktu tetap.",
+  "effect.checkpoint-roulette.name": "Rolet Starpost",
+  "effect.checkpoint-roulette.description": "Berpindah ke starpost acak di babak ini. Bisa maju... atau mundur.",
+  "effect.last-starpost.name": "Kembali ke Starpost",
+  "effect.last-starpost.description": "Berpindah ke starpost terakhir yang disentuh. Cincin dan waktu tetap.",
   "effect.blink-step.name": "Kedipan Kilat",
   "effect.blink-step.description": "Sonic meloncat sekejap ke kiri atau kanan ke pijakan aman.",
   "effect.buddy-swap.name": "Tukar Tempat",
@@ -401,7 +410,7 @@
   "mutator.scene-presentation.kind.choice.upside-down": "Terbalik",
   "mutator.scene-presentation.kind.choice.shake": "Guncang",
   "mutator.scene-presentation.kind.choice.zoom": "Denyut zoom",
-  "mutator.scene-presentation.kind.choice.input-squash": "Pipih input",
+  "mutator.scene-presentation.kind.choice.input-squash": "Efek gepeng saat input",
   "mutator.scene-presentation.kind.choice.outline": "Cetak biru",
   "mutator.scene-presentation.kind.choice.scenery": "Latar zona lain",
   "mutator.scene-presentation.period.label": "Periode",
@@ -484,8 +493,8 @@
   "mutator.relocation.description": "Keluarga berparameter milik Chaos; pemilihan daftar terpisah dari sakelar permanen.",
   "mutator.relocation.kind.label": "Gaya",
   "mutator.relocation.kind.help": "Mode semantik tervalidasi",
-  "mutator.relocation.kind.choice.random-checkpoint": "Pos acak",
-  "mutator.relocation.kind.choice.last-checkpoint": "Pos terakhir",
+  "mutator.relocation.kind.choice.random-checkpoint": "Starpost acak",
+  "mutator.relocation.kind.choice.last-checkpoint": "Starpost terakhir",
   "mutator.relocation.kind.choice.blink": "Kedipan kilat",
   "mutator.relocation.kind.choice.team-swap": "Tukar rekan",
   "mutator.relocation.kind.choice.delayed-return": "Karet gelang",
@@ -1110,8 +1119,8 @@
   },
   "@menu.notice.pause_back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cb9baa2fdfa2a942bebdeff7b130b6a9099f0cb27e52fdfeda1d4b4c557d8886",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1565,8 +1574,8 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
       "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
       "reviewed": false
     }
   },
@@ -1574,6 +1583,69 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1915,29 +1987,29 @@
   },
   "@effect.checkpoint-roulette.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4621e4720cca17e7dd0d6e603767f21534183ab466e30d6f8877169b7f0d008",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.checkpoint-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728b7a4ba120b5c9a0a120d549285c9fdb0d040631cd0d200900b81e3310be6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c80c31a71843105ffe850285af6ae76e57766a02b4dc0c9f9b765e6668219a28",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.last-starpost.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "405f8d613278cc8e81d34e751c439e57dbb111830f90623b6ec7cbd5af759a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3406,8 +3478,8 @@
   },
   "@mutator.scene-presentation.kind.choice.input-squash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9766c32ce177657d5bd7703622f8d6dc0ebf0efa5a712a107c121dd71e28620",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3987,15 +4059,15 @@
   },
   "@mutator.relocation.kind.choice.random-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ae72d9b93534f303544a0409f9ce3a29dac53530e16930da57392e64af7562",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.kind.choice.last-checkpoint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7caec4989dff209c9bfad063fefe3bca5d9c60bb67087443c23e93a89a4e04d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

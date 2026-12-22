@@ -505,12 +505,9 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                     quickChatKeyLabel(), messages);
         } else if (session.chatMode().allowsQuickChat()) {
             String hint = quickChat.raceHint(quickChatKeyLabel(), messages);
-            int hintY = Math.max(4, canvas.height() - 56);
-            if (openggf.timeattack.ui.LocalizedText.compactCovers(hint)) {
-                com.openggf.mods.ui.CompactFont.shadowed(canvas, hint, 6, hintY, 1, HudTextLayout.MUTED, 0xC0000000);
-            } else {
-                canvas.text(hint, 6, hintY, HudTextLayout.MUTED);
-            }
+            // Accents and tall scripts reach up from the capitals: keep them clear of the chat above.
+            int hintY = Math.max(4, canvas.height() - 56) + openggf.timeattack.ui.LocalizedText.compactRows(hint, false)[0];
+            HudTextLayout.shadowed(canvas, hint, 6, hintY, HudTextLayout.MUTED);
         }
     }
 

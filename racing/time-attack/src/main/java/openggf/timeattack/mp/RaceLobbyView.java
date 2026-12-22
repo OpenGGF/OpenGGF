@@ -83,8 +83,8 @@ public final class RaceLobbyView {
     private LongSupplier officialClock;
     /** When this client first saw a player ready between rounds, for the auto-start estimate. */
     private long officialReadySince = -1;
-    /** Players on one page of the roster card, from the last drawn screen height. */
-    private int playersPerPage = RaceLobbyScreen.playersPerPage(224, true);
+    /** Players on one page of the roster card, as last drawn; drawing also keeps the page within the roster. */
+    private int playersPerPage = 1;
 
     /**
      * @param shareCode legacy invite argument; sharing uses {@link #setInviteAction(Runnable)}
@@ -557,8 +557,8 @@ public final class RaceLobbyView {
                     race.isReady(player.slot()), player.slot() == race.localSlot(),
                     badge, character, isHostBadge));
         }
-        boolean secondaryCard = true;
-        playersPerPage = RaceLobbyScreen.playersPerPage(height, secondaryCard);
+        RaceLobbyScreen.Secondary secondary = secondary();
+        playersPerPage = RaceLobbyScreen.playersPerPage(width, height, secondary, messages);
         playerPage = Math.min(playerPage, Math.max(0, (players.size() - 1) / playersPerPage));
 
         List<RaceLobbyScreen.Note> status = new ArrayList<>();
@@ -627,7 +627,7 @@ public final class RaceLobbyView {
         RaceLobbyScreen.Model model = new RaceLobbyScreen.Model(
                 room == null ? t("lobby.connecting", "Connecting...") : room.name(), nextTrack(room), phaseLabel(),
                 phaseColour(), room != null && room.verified(), rows, room == null ? 0 : room.maxPlayers(),
-                playerPage, focus == Focus.PLAYERS, secondary(),
+                playerPage, focus == Focus.PLAYERS, secondary,
                 t("lobby.card.ready_rule", Map.of("rule", ruleCaps), "READY " + ruleCaps),
                 readyCount + "/" + players.size(), status, actions, hints, timesLabel(room, round),
                 massStarting(round) && round.massStartPhase() == CompetitionHudState.MassStartPhase.LOADING
@@ -845,24 +845,28 @@ public final class RaceLobbyView {
         return coordinator.session().appearance(slot).nameArgb();
     }
 
-    private void chatLine(SceneCanvas canvas, String line, int x, int y, int maxWidth) {
-        String shown = NameFont.fit(line, maxWidth);
-        int colon = line.indexOf(": ");
-        int colour = VALUE;
+    /** A message's first line in Room details, with the sender in their colour when exactly one player has the name. */
+    private void chatLine(SceneCanvas canvas, DetailLine line, int x, int y, int linePitch) {
+        String text = line.text();
+        int colon = text.indexOf(": ");
         if (colon > 0) {
-            String sender = line.substring(0, colon);
+            String sender = text.substring(0, colon);
             List<ControlMessage.PlayerInfo> matches = coordinator.session().players().stream()
                     .filter(player -> sender.equals(player.displayName())).toList();
-            if (matches.size() == 1) colour = nameColour(matches.getFirst().slot());
+            LocalizedText.drawBodyInRow(canvas, sender, x, y, linePitch,
+                    matches.size() == 1 ? nameColour(matches.getFirst().slot()) : VALUE);
+            x += LocalizedText.bodyWidth(canvas, sender);
+            LocalizedText.drawBodyInRow(canvas, ":", x, y, linePitch, VALUE);
+            x += NameFont.width(": ");
+            text = text.substring(colon + 2);
         }
-        if (colon <= 0 || colour == VALUE) {
-            NameFont.draw(canvas, shown, x, y, VALUE);
-            return;
-        }
-        int split = Math.min(colon, shown.length());
-        String name = shown.substring(0, split);
-        NameFont.draw(canvas, name, x, y, colour);
-        NameFont.draw(canvas, shown.substring(split), x + NameFont.width(name), y, VALUE);
+        drawDetail(canvas, text, line.shaped(), x, y, linePitch, VALUE);
+    }
+
+    /** Draws one line of a wrapped text that is {@code shaped} as a whole. */
+    private static void drawDetail(SceneCanvas canvas, String text, boolean shaped, int x, int y, int linePitch, int argb) {
+        int height = shaped ? LocalizedText.SHAPED_LINE : NameFont.LINE_HEIGHT;
+        LocalizedText.drawBody(canvas, text, x, y + LocalizedText.rowInset(linePitch, height), argb, shaped);
     }
 
     private List<String> visibleChatLines() {
@@ -875,12 +879,22 @@ public final class RaceLobbyView {
      * (their name in their colour, with the identity tag on its first line), a chat message's first
      * line (sender coloured) or one of its continuations, or a quiet notice. Every value, name and
      * message is whole, wrapped at spaces; code points the fonts cannot draw read as {@code [U+XXXX]}.
+     * {@code shaped} tells whether the whole text needs a shaped face, which all its lines then use.
      */
-    record DetailLine(Kind kind, String text, int colour, String tag, boolean ready) {
-        enum Kind { SECTION, FACT, PLAYER, NAME_CONTINUATION, CHAT, CHAT_CONTINUATION, NOTICE }
+    record DetailLine(Kind kind, String text, int colour, String tag, boolean ready, boolean shaped) {
+        enum Kind { SECTION, FACT, PLAYER, NAME_CONTINUATION, CHAT, CHAT_CONTINUATION, NOTICE, NOTICE_CONTINUATION }
 
         DetailLine(Kind kind, String text, int colour, String tag) {
-            this(kind, text, colour, tag, false);
+            this(kind, text, colour, tag, false, LocalizedText.needsShaping(text));
+        }
+
+        /** Whether the line only carries on the one above it. */
+        boolean continuation() {
+            return switch (kind) {
+                case NAME_CONTINUATION, CHAT_CONTINUATION, NOTICE_CONTINUATION -> true;
+                case FACT -> tag.isEmpty();
+                case SECTION, PLAYER, CHAT, NOTICE -> false;
+            };
         }
 
         /** The line as drawn: a fact's label, then its text (the tag drawn at the right is left out). */
@@ -889,6 +903,8 @@ public final class RaceLobbyView {
 
     /** A continuation starts this far in, so it reads as part of the line above. */
     private static final int DETAIL_INDENT = 6;
+    /** A notice's text starts this far in, after its icon. */
+    private static final int NOTICE_INDENT = 10;
 
     /** The room facts' labels, which set their value column. */
     private List<String> factLabels() {
@@ -940,25 +956,26 @@ public final class RaceLobbyView {
             String character = player.character() == null ? "?" : player.character().toUpperCase(java.util.Locale.ROOT);
             boolean isReady = race.isReady(player.slot());
             String quietTag = "#" + fingerprint + (player.newPlayer() ? " " + newTag : "") + " " + character;
-            int tagWidth = LocalizedText.compactWidth(null, quietTag)
-                    + (isReady ? 7 + LocalizedText.compactWidth(null, readyTag) : 0);
-            List<String> name = MenuPage.wrap(FullTextReader.readable(player.displayName()), Math.max(24, room - 8 - tagWidth));
+            boolean names = LocalizedText.anyNames(newTag, readyTag);
+            int tagWidth = LocalizedText.compactWidth(null, quietTag, names)
+                    + (isReady ? 7 + LocalizedText.compactWidth(null, readyTag, names) : 0);
+            String shownName = FullTextReader.readable(player.displayName());
+            List<String> name = MenuPage.wrap(shownName, Math.max(24, room - 8 - tagWidth));
             for (int i = 0; i < name.size(); i++) lines.add(new DetailLine(i == 0 ? DetailLine.Kind.PLAYER
                     : DetailLine.Kind.NAME_CONTINUATION, name.get(i), nameColour(player.slot()),
-                    i == 0 ? quietTag : "", i == 0 && isReady));
+                    i == 0 ? quietTag : "", i == 0 && isReady, LocalizedText.needsShaping(shownName)));
         }
         lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_chat", "Chat"), 0, ""));
         List<String> history = visibleChatLines();
         if (history.isEmpty()) {
-            lines.add(new DetailLine(DetailLine.Kind.NOTICE, race.chatDisabled()
+            wrapped(lines, DetailLine.Kind.NOTICE, DetailLine.Kind.NOTICE_CONTINUATION, race.chatDisabled()
                     ? t("lobby.chat.hidden", "Chat hidden in Settings > Gameplay")
                     : race.chatMode() == ChatMode.OFF ? t("lobby.chat.off", "Room chat is off")
-                    : t("lobby.chat.empty", "No messages yet"), 0, ""));
+                    : t("lobby.chat.empty", "No messages yet"), room - NOTICE_INDENT, 0, "");
         }
         for (String message : history) {
-            List<String> wrapped = MenuPage.wrap(FullTextReader.readable(message), room - DETAIL_INDENT);
-            for (int i = 0; i < wrapped.size(); i++) lines.add(new DetailLine(i == 0 ? DetailLine.Kind.CHAT
-                    : DetailLine.Kind.CHAT_CONTINUATION, wrapped.get(i), VALUE, ""));
+            wrapped(lines, DetailLine.Kind.CHAT, DetailLine.Kind.CHAT_CONTINUATION, FullTextReader.readable(message),
+                    room - DETAIL_INDENT, VALUE, "");
         }
         if (race.phase() == ClientRaceSession.Phase.VOTE && !race.voteOptions().isEmpty()) {
             lines.add(new DetailLine(DetailLine.Kind.SECTION, t("lobby.details.section_vote", "Vote"), 0, ""));
@@ -984,9 +1001,16 @@ public final class RaceLobbyView {
     /** A labelled room fact, its value wrapped under itself after the label column. */
     private void fact(List<DetailLine> lines, String label, String value, int width) {
         if (value == null || value.isBlank()) return;
-        List<String> wrapped = MenuPage.wrap(null, FullTextReader.readable(value), width, lang());
+        wrapped(lines, DetailLine.Kind.FACT, DetailLine.Kind.FACT, FullTextReader.readable(value, lang()), width, 0, label);
+    }
+
+    /** Adds {@code text} wrapped to {@code width}: its first line with {@code tag}, the others as {@code continuation}. */
+    private void wrapped(List<DetailLine> lines, DetailLine.Kind first, DetailLine.Kind continuation, String text,
+                         int width, int colour, String tag) {
+        boolean shaped = LocalizedText.needsShaping(text);
+        List<String> wrapped = MenuPage.wrap(null, text, width, lang());
         for (int i = 0; i < wrapped.size(); i++) {
-            lines.add(new DetailLine(DetailLine.Kind.FACT, wrapped.get(i), 0, i == 0 ? label : ""));
+            lines.add(new DetailLine(i == 0 ? first : continuation, wrapped.get(i), colour, i == 0 ? tag : "", false, shaped));
         }
     }
 
@@ -1025,9 +1049,7 @@ public final class RaceLobbyView {
         if (detailsScroll == Integer.MAX_VALUE) {
             // Open at the newest messages, starting on a message's first line rather than mid-message.
             int first = last;
-            while (first < lines.size() - 1 && (lines.get(first).kind() == DetailLine.Kind.CHAT_CONTINUATION
-                    || lines.get(first).kind() == DetailLine.Kind.NAME_CONTINUATION
-                    || lines.get(first).kind() == DetailLine.Kind.FACT && lines.get(first).tag().isEmpty())) first++;
+            while (first < lines.size() - 1 && lines.get(first).continuation()) first++;
             detailsScroll = first;
         }
         return Math.clamp(detailsScroll, 0, Math.max(last, Math.min(detailsScroll, lines.size() - 1)));
@@ -1039,38 +1061,46 @@ public final class RaceLobbyView {
         MenuPage.page(canvas, t("lobby.details.title", "ROOM DETAILS"),
                 chatModeText(coordinator.session().chatMode()), subtitle);
         int x = MenuPage.MARGIN + 6;
-        int top = MenuPage.bodyTop(canvas, subtitle) + 1;
+        int top = MenuPage.bodyTop(subtitle) + 1;
         int y = top;
         int factX = x + MenuPage.labelColumn(canvas, factLabels());
         List<DetailLine> lines = detailLines(width);
-        int linePitch = LocalizedText.needsShaping(subtitle) ? LocalizedText.bodyHeight(canvas, subtitle) : NameFont.LINE_HEIGHT;
+        int linePitch = MenuPage.rowHeight(factLabels().toArray(String[]::new));
+        for (DetailLine line : lines) if (line.shaped()) linePitch = LocalizedText.SHAPED_LINE;
         detailsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - top) / linePitch);
         int first = detailsFirst(lines, top, linePitch);
         int shown = Math.min(lines.size() - first, detailsVisible);
         List<DetailLine> page = lines.subList(first, first + shown);
         detailsShown = page.stream().map(DetailLine::plain).toList();
         String readyTag = t("badge.ready", "READY");
+        boolean names = LocalizedText.anyNames(readyTag, t("badge.new_player", "NEW"));
+        // Compact text sits beside a name-font line on the same row.
+        int compactInset = LocalizedText.rowInset(linePitch, NameFont.LINE_HEIGHT);
         for (DetailLine line : page) {
             switch (line.kind()) {
-                case SECTION -> MenuPage.section(canvas, line.text(), x, y + 3, width - 2 * x - 6);
+                case SECTION -> MenuPage.section(canvas, line.text(), x, y + compactInset + 3, width - 2 * x - 6);
                 case FACT -> {
-                    if (!line.tag().isEmpty()) LocalizedText.drawBody(canvas, line.tag(), x, y, MenuPage.MUTED);
-                    LocalizedText.drawBody(canvas, line.text(), factX, y, VALUE);
+                    LocalizedText.drawBodyInRow(canvas, line.tag(), x, y, linePitch, MenuPage.MUTED);
+                    drawDetail(canvas, line.text(), line.shaped(), factX, y, linePitch, VALUE);
                 }
                 case PLAYER -> {
                     String quiet = line.tag();
-                    int quietW = LocalizedText.compactWidth(canvas, quiet);
-                    int totalTagW = quietW + (line.ready() ? 7 + LocalizedText.compactWidth(canvas, readyTag) : 0);
+                    int quietW = LocalizedText.compactWidth(canvas, quiet, names);
+                    int totalTagW = quietW + (line.ready() ? 7 + LocalizedText.compactWidth(canvas, readyTag, names) : 0);
                     int tagX = width - x - 6 - totalTagW;
-                    NameFont.draw(canvas, line.text(), x, y, line.colour());
-                    LocalizedText.drawCompact(canvas, quiet, tagX, y + 4, MenuPage.DIM);
-                    if (line.ready()) LocalizedText.drawCompact(canvas, readyTag, tagX + quietW + 7, y + 4,
-                            RaceLobbyScreen.READY);
+                    drawDetail(canvas, line.text(), line.shaped(), x, y, linePitch, line.colour());
+                    LocalizedText.drawCompact(canvas, quiet, tagX, y + compactInset + 4, MenuPage.DIM, names);
+                    if (line.ready()) LocalizedText.drawCompact(canvas, readyTag, tagX + quietW + 7, y + compactInset + 4,
+                            RaceLobbyScreen.READY, names);
                 }
-                case NAME_CONTINUATION -> NameFont.draw(canvas, line.text(), x + DETAIL_INDENT, y, line.colour());
-                case CHAT -> chatLine(canvas, line.text(), x, y, width - 2 * x - 6);
-                case CHAT_CONTINUATION -> NameFont.draw(canvas, line.text(), x + DETAIL_INDENT, y, VALUE);
-                case NOTICE -> MenuPage.notice(canvas, MenuPage.Tone.INFO, line.text(), x, y, width - 2 * x - 6, lang());
+                case NAME_CONTINUATION -> drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y, linePitch,
+                        line.colour());
+                case CHAT -> chatLine(canvas, line, x, y, linePitch);
+                case CHAT_CONTINUATION -> drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y, linePitch, VALUE);
+                case NOTICE, NOTICE_CONTINUATION -> {
+                    if (line.kind() == DetailLine.Kind.NOTICE) MenuPage.icon(canvas, MenuPage.Tone.INFO, x, y + compactInset + 3);
+                    drawDetail(canvas, line.text(), line.shaped(), x + NOTICE_INDENT, y, linePitch, MenuPage.MUTED);
+                }
             }
             y += linePitch;
         }
@@ -1134,7 +1164,7 @@ public final class RaceLobbyView {
         String subtitle = roundTrackWords(round);
         if (round.unverified()) MenuPage.page(canvas, title, t("badge.unverified", "UNVERIFIED"), MenuPage.AMBER, subtitle);
         else MenuPage.page(canvas, title, ended ? null : t("badge.live", "LIVE"), subtitle);
-        int bodyTop = MenuPage.bodyTop(canvas, subtitle) + 1;
+        int bodyTop = MenuPage.bodyTop(subtitle) + 1;
         List<CompetitionHudState.PlacementRow> rows = MultiplayerHudRenderer.displayOrder(round.placements());
         if (resultsPage == ResultsPage.TABLE) drawTable(canvas, round, rows, bodyTop);
         else drawSplits(canvas, round, rows, bodyTop);
@@ -1177,39 +1207,37 @@ public final class RaceLobbyView {
         String badgeUnverified = t("badge.unverified", "UNVERIFIED");
         String badgeDnf = t("badge.dnf", "DNF");
         String badgeDns = t("badge.dns", "DNS");
-        boolean stateCanvas = !LocalizedText.compactCovers(badgeVerified) || !LocalizedText.compactCovers(badgePending)
-                || !LocalizedText.compactCovers(badgeUnverified) || !LocalizedText.compactCovers(badgeDnf)
-                || !LocalizedText.compactCovers(badgeDns);
-        int stateW = Math.max(stateColumn(), Math.max(
-                LocalizedText.compactWidthLine(canvas, colState, stateCanvas),
-                Math.max(LocalizedText.compactWidthLine(canvas, badgeUnverified, stateCanvas),
-                        Math.max(LocalizedText.compactWidthLine(canvas, badgeVerified, stateCanvas),
-                                Math.max(LocalizedText.compactWidthLine(canvas, badgePending, stateCanvas),
-                                        Math.max(LocalizedText.compactWidthLine(canvas, badgeDnf, stateCanvas),
-                                                LocalizedText.compactWidthLine(canvas, badgeDns, stateCanvas)))))));
+        String[] states = {badgeVerified, badgePending, badgeUnverified, badgeDnf, badgeDns};
+        String[] headers = round.isArena() ? new String[] {colName, colTotal, colBest, colState}
+                : new String[] {colName, colTotal, colState};
+        boolean stateNames = LocalizedText.anyNames(states);
+        boolean headerNames = LocalizedText.anyNames(headers);
+        int stateW = Math.max(stateColumn(), LocalizedText.compactWidth(canvas, colState, headerNames));
+        for (String state : states) stateW = Math.max(stateW, LocalizedText.compactWidth(canvas, state, stateNames));
         int stateX = right - stateW;
-        int bestX = round.isArena() ? stateX - COLUMN_GAP - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colBest)) : stateX;
-        int totalX = bestX - COLUMN_GAP - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colTotal));
+        int bestX = !round.isArena() ? stateX : stateX - COLUMN_GAP
+                - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colBest, headerNames));
+        int totalX = bestX - COLUMN_GAP - Math.max(timeColumn(), LocalizedText.compactWidth(canvas, colTotal, headerNames));
         int characterX = totalX - COLUMN_GAP - 5;
         int nameX = x + com.openggf.mods.ui.CompactFont.width("00", 1) + 4;
-        boolean headerCanvas = !LocalizedText.compactCovers(colName) || !LocalizedText.compactCovers(colTotal)
-                || !LocalizedText.compactCovers(colState) || (round.isArena() && !LocalizedText.compactCovers(colBest));
-        int headerH = headerCanvas ? Math.max(HEADER_ROW, Math.max(
-                LocalizedText.compactHeight(canvas, colName),
-                Math.max(LocalizedText.compactHeight(canvas, colTotal), LocalizedText.compactHeight(canvas, colState))) + 2)
-                : HEADER_ROW;
-        int y = tableTop;
-        int rankHeaderY = headerCanvas ? y + Math.max(1, (headerH - 2 - 7) / 2) : y + 1;
-        com.openggf.mods.ui.CompactFont.draw(canvas, "#", x, rankHeaderY, 1, MenuPage.DIM);
-        LocalizedText.drawCompactLine(canvas, colName, nameX, y + 1, MenuPage.DIM, headerCanvas);
-        LocalizedText.drawCompactLine(canvas, colTotal, totalX, y + 1, MenuPage.DIM, headerCanvas);
-        if (round.isArena()) LocalizedText.drawCompactLine(canvas, colBest, bestX, y + 1, MenuPage.DIM, headerCanvas);
-        LocalizedText.drawCompactLine(canvas, colState, stateX, y + 1, MenuPage.DIM, headerCanvas);
-        canvas.fill(x, y + headerH - 2, right - x, 1, 0xFF24418A);
-        y += headerH;
-        int stateH = Math.max(LocalizedText.compactHeight(canvas, badgeVerified),
-                Math.max(LocalizedText.compactHeight(canvas, badgePending), LocalizedText.compactHeight(canvas, badgeUnverified)));
-        int rowPitch = Math.max(NameFont.LINE_HEIGHT, stateH);
+        // The headings, then a rule under the lowest letter of any of them.
+        int above = 0;
+        int below = 0;
+        for (String header : headers) {
+            int[] covered = LocalizedText.compactRows(header, headerNames);
+            above = Math.max(above, covered[0]);
+            below = Math.max(below, covered[1]);
+        }
+        int headerY = tableTop + Math.max(1, above - 2);
+        LocalizedText.drawCompact(canvas, "#", x, headerY, MenuPage.DIM);
+        LocalizedText.drawCompact(canvas, LocalizedText.fitCompact(canvas, colName, characterX - 6 - nameX, lang(), headerNames),
+                nameX, headerY, MenuPage.DIM, headerNames);
+        LocalizedText.drawCompact(canvas, colTotal, totalX, headerY, MenuPage.DIM, headerNames);
+        if (round.isArena()) LocalizedText.drawCompact(canvas, colBest, bestX, headerY, MenuPage.DIM, headerNames);
+        LocalizedText.drawCompact(canvas, colState, stateX, headerY, MenuPage.DIM, headerNames);
+        canvas.fill(x, headerY + below + 1, right - x, 1, 0xFF24418A);
+        int y = headerY + below + 3;
+        int rowPitch = MenuPage.rowHeight(states);
         resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / rowPitch);
         resultsTotal = rows.size();
         resultsScroll = Math.clamp(resultsScroll, 0, Math.max(0, resultsTotal - resultsVisible));
@@ -1238,20 +1266,19 @@ public final class RaceLobbyView {
                         case PENDING -> MenuPage.DIM;
                         case UNVERIFIED -> MenuPage.AMBER;
                     };
-            int nameY = rowPitch > NameFont.LINE_HEIGHT ? y + Math.max(0, (rowPitch - NameFont.LINE_HEIGHT) / 2) : y - 1;
-            int compactY = rowPitch > NameFont.LINE_HEIGHT ? y + Math.max(1, (rowPitch - 7) / 2) : y + NameFont.BASELINE - 7 - 1;
-            int stateY = !stateCanvas ? compactY
-                    : y + Math.max(0, (rowPitch - LocalizedText.compactHeight(canvas, state)) / 2);
+            int compactY = y + resultCapitals(rowPitch);
             com.openggf.mods.ui.CompactFont.draw(canvas, rank, x, compactY, 1, finished ? MenuPage.TEXT : MenuPage.DIM);
             int markWidth = row.taintedSwap() ? com.openggf.mods.ui.CompactFont.width("*", 1) + 3 : 0;
-            String name = NameFont.fit(FullTextReader.readable(row.name()), Math.max(12, characterX - 6 - nameX - markWidth));
-            NameFont.draw(canvas, name, nameX, nameY, row.slot() >= 0 ? nameColour(row.slot()) : VALUE);
-            if (row.taintedSwap()) com.openggf.mods.ui.CompactFont.draw(canvas, "*", nameX + NameFont.width(name) + 3,
+            String name = LocalizedText.fitBody(canvas, FullTextReader.readable(row.name()),
+                    Math.max(12, characterX - 6 - nameX - markWidth), lang());
+            LocalizedText.drawCompact(canvas, name, nameX, compactY, row.slot() >= 0 ? nameColour(row.slot()) : VALUE, true);
+            if (row.taintedSwap()) com.openggf.mods.ui.CompactFont.draw(canvas, "*",
+                    nameX + LocalizedText.bodyWidth(canvas, name) + 3,
                     compactY, 1, MenuPage.DIM);
             com.openggf.mods.ui.CompactFont.draw(canvas, character, characterX, compactY, 1, MenuPage.MUTED);
             HudTextLayout.compact(canvas, total, totalX, compactY, finished ? MenuPage.TEXT : MenuPage.DIM);
             if (round.isArena()) HudTextLayout.compact(canvas, best, bestX, compactY, MenuPage.MUTED);
-            LocalizedText.drawCompactLine(canvas, state, stateX, stateY, stateColour, stateCanvas);
+            LocalizedText.drawCompact(canvas, state, stateX, compactY, stateColour, stateNames);
             shown.add(String.join(" | ", rank, row.name() + (row.taintedSwap() ? " *" : ""), character, total,
                     round.isArena() ? best : "", state));
             y += rowPitch;
@@ -1261,7 +1288,15 @@ public final class RaceLobbyView {
         resultsShown = List.copyOf(shown);
     }
 
-    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps) { }
+    /** Rows from the top of a results row to its capitals. */
+    private static int resultCapitals(int rowPitch) { return rowPitch > NameFont.LINE_HEIGHT ? 4 : 2; }
+
+    /** A racer's line, their laps, or a note under them ({@code shaped} as in {@link DetailLine}). */
+    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps, boolean shaped) {
+        SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps) {
+            this(row, text, laps, LocalizedText.needsShaping(text));
+        }
+    }
 
     private void drawSplits(SceneCanvas canvas, CompetitionHudState round, List<CompetitionHudState.PlacementRow> rows, int splitsTop) {
         int width = canvas.width();
@@ -1289,25 +1324,21 @@ public final class RaceLobbyView {
         for (SplitLine line : lines) {
             if (line.row() != null) wrapped.add(line);
             else for (String part : MenuPage.wrap(canvas, line.text(), right - x - 6, lang())) {
-                wrapped.add(new SplitLine(null, part, false));
+                wrapped.add(new SplitLine(null, part, false, line.shaped()));
             }
         }
         int y = splitsTop;
         int splitPitch = NameFont.LINE_HEIGHT;
-        for (SplitLine line : wrapped) {
-            if (line.row() == null && LocalizedText.needsShaping(line.text())) {
-                splitPitch = Math.max(splitPitch, LocalizedText.bodyHeight(canvas, line.text()));
-            }
-        }
+        for (SplitLine line : wrapped) if (line.shaped()) splitPitch = LocalizedText.SHAPED_LINE;
         resultsVisible = Math.max(1, (MenuPage.FOOTER_Y - 2 - y) / splitPitch);
         resultsTotal = wrapped.size();
         resultsScroll = Math.clamp(resultsScroll, 0, Math.max(0, resultsTotal - resultsVisible));
         List<String> shown = new ArrayList<>();
         for (int i = resultsScroll; i < Math.min(wrapped.size(), resultsScroll + resultsVisible); i++) {
             SplitLine line = wrapped.get(i);
-            int compactY = y + NameFont.BASELINE - 7 - 1;
+            int compactY = y + resultCapitals(splitPitch);
             if (line.row() == null) {
-                LocalizedText.drawBody(canvas, line.text(), x + DETAIL_INDENT, y - 1, MenuPage.DIM);
+                drawDetail(canvas, line.text(), line.shaped(), x + DETAIL_INDENT, y - 1, splitPitch, MenuPage.DIM);
                 shown.add(line.text());
             } else if (!line.laps()) {
                 CompetitionHudState.PlacementRow row = line.row();
@@ -1315,14 +1346,15 @@ public final class RaceLobbyView {
                 String rank = finished ? Integer.toString(row.rank()) : "-";
                 String total = MultiplayerHudRenderer.placementTime(round, row, messages);
                 String character = MenuPage.sentence(row.character());
-                int totalX = right - LocalizedText.compactWidth(canvas, total);
+                int totalX = right - HudTextLayout.compactWidth(total, false);
                 int characterWidth = NameFont.width(character);
                 com.openggf.mods.ui.CompactFont.draw(canvas, rank, x, compactY, 1, MenuPage.TEXT);
                 int nameX = x + com.openggf.mods.ui.CompactFont.width("00", 1) + 4;
-                String name = NameFont.fit(FullTextReader.readable(row.name()) + (row.taintedSwap() ? " *" : ""),
-                        totalX - 8 - characterWidth - 6 - nameX);
-                NameFont.draw(canvas, name, nameX, y - 1, row.slot() >= 0 ? nameColour(row.slot()) : VALUE);
-                NameFont.draw(canvas, character, nameX + NameFont.width(name) + 6, y - 1, MenuPage.MUTED);
+                String name = LocalizedText.fitBody(canvas, FullTextReader.readable(row.name())
+                        + (row.taintedSwap() ? " *" : ""), totalX - 8 - characterWidth - 6 - nameX, lang());
+                LocalizedText.drawCompact(canvas, name, nameX, compactY, row.slot() >= 0 ? nameColour(row.slot()) : VALUE, true);
+                LocalizedText.drawCompact(canvas, character, nameX + LocalizedText.bodyWidth(canvas, name) + 6, compactY,
+                        MenuPage.MUTED, true);
                 HudTextLayout.compact(canvas, total, totalX, compactY, finished ? MenuPage.TEXT : MenuPage.DIM);
                 shown.add(rank + " | " + row.name() + " | " + character + " | " + total);
             } else {

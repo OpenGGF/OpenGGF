@@ -34,7 +34,7 @@
   "title.item.stock_sonic": "Обычный Sonic",
   "title.hint.career": "Тур по каждой установленной игре; главные акты открывают следующий мир",
   "title.hint.quick_play": "Любой трек и инструмент; лучшие очки и звёзды сохраняются",
-  "title.hint.practice": "Без проигрыша и рекордов: разучивайте трек в своём темпе",
+  "title.hint.practice": "Без провала и рекордов: разучивайте трек в своём темпе",
   "title.hint.local_coop": "Два игрока на одном треке; группа проигрывает, только если выдохнутся оба",
   "title.hint.local_duel": "Два игрока на одном треке; побеждает больший счёт",
   "title.hint.online": "Кооп или дуэль по локальной сети или открытому порту",
@@ -42,7 +42,7 @@
   "title.hint.help": "Лады, медиатор, бонго, Star Power и шкала Рока",
   "title.hint.settings": "Переназначить клавиши, откалибровать тайминг, ослабить вспышки",
   "title.hint.stock_sonic": "Выйти из Sitar Hero на титульный экран игры",
-  "title.keys": "СТРЕЛКИ / МЫШЬ: ВЫБОР   ENTER / A: ОК   ESC / B: ВЫХОД",
+  "title.keys": "СТРЕЛКИ/МЫШЬ: ВЫБОР  ENTER/A: ОК  ESC/B: ВЫХОД",
   "title.keys_native": "ENTER  A: ВЫБОР      ESC  B: ВЫХОД",
   "role.sitar.name": "Ситар",
   "role.sitar.label": "Ситар / Соло",
@@ -94,10 +94,11 @@
   "world.s2-encore": "На бис: West Side Island",
   "world.s3k-finale": "Финальный бой / Doomsday",
   "world.s3k-encore": "На бис: Angel Island",
+  "world.encore": "На бис",
   "story.backstage": "ЗА КУЛИСАМИ",
   "story.stage_business": "{speaker} / ДЕЙСТВИЕ",
-  "story.footer_status": "Турне Роботника / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / КЛИК: ДАЛЕЕ / ESC / B: ПРОПУСТИТЬ / R: ПОВТОР",
+  "story.footer_status": "Турне Robotnik / {performer} ({role})",
+  "story.footer_keys": "ENTER / A / КЛИК: ДАЛЕЕ / ESC / B: ПРОПУСТИТЬ / R НА КАРТЕ: ПОВТОР",
   "loading.soundcheck": "САУНДЧЕК",
   "loading.next_up": "ДАЛЕЕ",
   "loading.tap_calibration": "Калибровка ритма",
@@ -118,7 +119,7 @@
   "hud.star": "STAR",
   "hud.ready_exclaim": "ГОТОВО!",
   "hud.build_it": "КОПИТЕ",
-  "hud.no_fail": "БЕЗ ПРОИГРЫША",
+  "hud.no_fail": "БЕЗ ПРОВАЛА",
   "hud.peer_score": "ПАРТНЁР {score}",
   "hud.demo": "ДЕМО",
   "hud.autoplay": "АВТОИГРА",
@@ -177,14 +178,14 @@
   "records.best_streak": "ЛУЧШАЯ СЕРИЯ {streak}{fc, select, yes { / ПОЛНОЕ КОМБО} other {}}",
   "records.main_clears": "ПРОЙДЕНО ГЛАВНЫХ АКТОВ {cleared}/{total}",
   "records.status": "ВВЕРХ / ВНИЗ: ТРЕК / ВЛЕВО / ВПРАВО: СЛОЖНОСТЬ",
-  "records.keys": "TAB: ИНСТРУМЕНТ / ESC / B: ТИТУЛ",
+  "records.keys": "TAB: ИНСТРУМЕНТ / ESC / B: В МЕНЮ",
   "help.heading": "КАК ИГРАТЬ",
   "help.drums": "БОНГО: бейте по цветным пэдам на линии. Золотая полоса — бас-бочка. Считаются только новые удары.",
   "help.melodic": "МЕЛОДИЯ: зажимайте лады и бейте медиатором на линии. Держите длинные ноты. Белый центр можно брать хаммер-оном в серии.",
   "help.star_power": "Яркие фразы заряжают Star Power. Активируйте с половины шкалы для удвоения очков. Промахи снижают РОК и глушат вашу партию.",
   "help.modes": "Карьера: проходите главные акты каждого мира на любом инструменте. Тренировка не сохраняет рекорды. В коопе выживание общее.",
   "help.status": "НАСТРОЙТЕ КЛАВИШИ И КАЛИБРОВКУ ДЛЯ ОБОИХ ИГРОКОВ В НАСТРОЙКАХ",
-  "help.keys": "ESC / B: ТИТУЛ",
+  "help.keys": "ESC / B: В МЕНЮ",
   "error.heading": "НЕ УДАЛОСЬ ЗАПУСТИТЬ",
   "error.status": "Ваш выбор сохранён",
   "error.keys": "ENTER / A: НАЗАД",
@@ -198,10 +199,10 @@
   "online.item.host_duel": "Создать дуэль",
   "online.item.join": "Войти к хосту",
   "online.item.address": "Адрес / {address}",
-  "online.item.title": "Титул",
+  "online.item.title": "В меню",
   "online.status_default": "IP-АДРЕС:ПОРТ / LAN ИЛИ ПРОБРОШЕННЫЙ TCP-ПОРТ",
   "online.keys_editing": "ВВОД / BACKSPACE / ; ДЛЯ ДВОЕТОЧИЯ / ENTER: СОХРАНИТЬ",
-  "online.keys_default": "ENTER / A: ВЫБОР / ESC / B: ТИТУЛ",
+  "online.keys_default": "ENTER / A: ВЫБОР / ESC / B: В МЕНЮ",
   "online.state.connecting": "Подключение...",
   "online.state.listening": "Ожидание партнёра...",
   "online.state.closed": "Соединение закрыто",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "Подключено / хост выбирает трек",
   "online.match.count_in": "Синхронизированный отсчёт",
   "online.match.waiting_ready": "Ожидание готовности партнёра",
-  "online.err.disconnected": "Партнёр отключился. Вернитесь на титул и подключитесь вновь.",
+  "online.err.disconnected": "Партнёр отключился. Вернитесь на титульный экран и подключитесь вновь.",
   "online.err.invalid_message": "Неверное сообщение; матч остановлен",
   "online.err.handshake_timeout": "Таймаут рукопожатия; матч остановлен",
   "online.err.peer_timeout": "Таймаут партнёра; матч остановлен",
@@ -361,7 +362,7 @@
   "story.scene.s1_star_light_intro.l.4": "Ты принимаешь заказы?",
   "story.scene.s1_star_light_intro.l.5": "Между соло. Твои тянутся порядочно.",
   "story.scene.s1_scrap_brain_intro.title": "По второму кабелю",
-  "story.scene.s1_scrap_brain_intro.p.sonic": "Линия группы остаётся. Эта линия управления уходит.",
+  "story.scene.s1_scrap_brain_intro.p.sonic": "Кабель группы остаётся. А этот кабель управления убираем.",
   "story.scene.s1_scrap_brain_intro.p.robotnik": "Осторожнее с пайкой! На этот кабель ушло больше времени, чем на весь твой саундчек.",
   "story.scene.s1_scrap_brain_intro.p.tails": "Две цепи. Одна для музыки, другая для ворот. Мы договаривались только о первой.",
   "story.scene.s1_scrap_brain_intro.p.silver_sonic": "Silver Sonic проводит пальцем вдоль кабеля управления, затем вынимает только эту вилку.",
@@ -372,7 +373,7 @@
   "story.scene.s1_scrap_brain_intro.l.1": "Твоя басовая колонка плавает. А выключатель аплодисментов запирает людей внутри?",
   "story.scene.s1_scrap_brain_intro.l.2": "Он удерживает восторженную публику.",
   "story.scene.s1_scrap_brain_intro.l.3": "Публика имеет право уйти, Док. У нас был уговор.",
-  "story.scene.s1_scrap_brain_intro.l.4": "Отключение этой линии испортит мой эффектный финал.",
+  "story.scene.s1_scrap_brain_intro.l.4": "Отключение этого кабеля испортит мой эффектный финал.",
   "story.scene.s1_scrap_brain_intro.l.5": "Оно испортит замок. А с финалом справится твоя музыка.",
   "story.scene.s1_finale_intro.title": "Финал, который стоит услышать",
   "story.scene.s1_finale_intro.p.sonic": "Хочу услышать финал, который ты написал. Целиком.",
@@ -1027,8 +1028,8 @@
   },
   "@title.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc4e0194291252cffafc5efcf2122c5b6d9b6c3a9be632572e8dcf6a5b39267d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1461,15 +1469,15 @@
   },
   "@story.footer_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b28544f075aa3c106d1f078b8a1cde793d598e4a959df0e674131b679bcc5cc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1615,8 +1623,8 @@
   },
   "@hud.no_fail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c83ac92e72f5bd2fc9f33ce48d810d810e49dd2bacb2d18afae82842d3ad2ab9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2028,8 +2036,8 @@
   },
   "@records.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2077,8 +2085,8 @@
   },
   "@help.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3830a25c659f95df0f694f056b4e0826d92bfd9704221bd2143c25a8cd7956c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2196,8 +2204,8 @@
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3316,8 +3324,8 @@
   },
   "@story.scene.s1_scrap_brain_intro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cd2d0014e05a75509f3d6ec47701b4d3ed9cc3e9aaefb4d1d9aec39617ae0e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3393,8 +3401,8 @@
   },
   "@story.scene.s1_scrap_brain_intro.l.4": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0d9cac719b228cd97b95e152ede9475836a1920eefcdce27b2b66afba887669",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

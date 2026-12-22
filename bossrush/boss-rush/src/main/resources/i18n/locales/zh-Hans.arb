@@ -14,7 +14,7 @@
   "menu.row.games": "游戏",
   "menu.row.starting_rings": "初始金环",
   "menu.row.lives": "生命数",
-  "menu.row.life_loss": "失命规则",
+  "menu.row.life_loss": "失去生命时",
   "menu.row.character": "角色",
   "menu.row.pit_stops": "补给站",
   "menu.row.rest_stop_supplies": "补给物资",
@@ -148,8 +148,8 @@
   },
   "@menu.row.life_loss": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "34ecbd08bd06b996365d215c3da8b7c010bbb7761d6fd8e54e90b08728f98481",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

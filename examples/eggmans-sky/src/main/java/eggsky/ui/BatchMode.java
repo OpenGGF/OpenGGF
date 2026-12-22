@@ -79,21 +79,22 @@ public final class BatchMode implements Mode {
         Font f = g.font;
         String title = g.t(craft ? "batch.title.craft" : "batch.title.refine",
                 Map.of("item", g.catalog.name(g.messages(), output)));
-        int lh = Math.max(10, f.lineHeight(title));
-        f.draw(c, title, 38, 26, Ui.GOLD);
+        // Four choices always fit above the footer, however tall the script.
+        int lh = Math.max(10, Math.min(14, f.lineHeight(title)));
+        f.drawLevel(c, title, 38, 26, Ui.GOLD);
         int n = row == 3 ? 1 : quantity();
         int y = 28 + lh + 4;
         for (int i = 0; i < inputs.length; i++) {
             String line = g.catalog.name(g.messages(), inputs[i]) + " " + g.player.available(inputs[i]) + "/" + counts[i] * n;
-            f.draw(c, line, 38, y, g.player.available(inputs[i]) >= counts[i] * n ? Ui.WHITE : Ui.RED);
-            y += Math.max(10, f.lineHeight(line));
+            f.drawLevel(c, line, 38, y, g.player.available(inputs[i]) >= counts[i] * n ? Ui.WHITE : Ui.RED);
+            y += Math.max(10, Math.min(14, f.lineHeight(line)));
         }
         String outLine = g.t("batch.output", Map.of("output", n * outCount, "max", maximum));
-        f.draw(c, outLine, 38, y + 2, Ui.CYAN);
-        y += Math.max(12, f.lineHeight(outLine) + 2);
+        f.drawLevel(c, outLine, 38, y + 2, Ui.CYAN);
+        y += Math.max(12, Math.min(16, f.lineHeight(outLine) + 2));
         String noteLine = g.t("batch.reserved_note");
-        f.draw(c, noteLine, 38, y, Ui.DIM);
-        y += Math.max(13, f.lineHeight(noteLine) + 4);
+        f.drawLevel(c, noteLine, 38, y, Ui.DIM);
+        y += Math.max(13, Math.min(18, f.lineHeight(noteLine) + 4));
         List<String> options = new ArrayList<>(List.of(
                 g.t("batch.make_one"),
                 g.t("batch.make_five"),
@@ -101,12 +102,13 @@ public final class BatchMode implements Mode {
         if (craft) {
             options.add(g.t(g.player.pinned == output ? "batch.unpin" : "batch.pin"));
         }
-        int optStep = Math.max(15, f.lineHeight(options) + 3);
+        String foot = g.t("batch.footer");
+        int footY = 200 - f.lineHeight(foot);
+        int optStep = Math.max(15, Math.min(f.lineHeight(options) + 3, (footY - y) / options.size()));
         for (int i = 0; i < options.size(); i++) {
             if (i == row) Ui.selection(c, 34, y + i * optStep - 2, g.width - 68, optStep - 2, g.ticks);
-            f.draw(c, options.get(i), 40, y + i * optStep, i == row ? Ui.WHITE : Ui.DIM);
+            f.drawLevel(c, options.get(i), 40, y + i * optStep, i == row ? Ui.WHITE : Ui.DIM);
         }
-        String foot = g.t("batch.footer");
-        f.draw(c, foot, 38, 200 - f.lineHeight(foot), Ui.GREY);
+        f.draw(c, foot, 38, footY, Ui.GREY);
     }
 }

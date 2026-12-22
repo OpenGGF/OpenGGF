@@ -805,11 +805,11 @@
       "reviewed": false
     }
   },
-  "item.blue_sphere.desc": "Сфера спецуровня: восстанавливает 12 ОЭ.",
+  "item.blue_sphere.desc": "Сфера спецэтапа: восстанавливает 12 ЭН.",
   "@item.blue_sphere.desc": {
     "x-openggf": {
       "sourceHash": "97fb2e4697977d6e2f513582ccf6d6b7afebb20629aa8f7f5392b1adad894d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -981,11 +981,11 @@
       "reviewed": false
     }
   },
-  "gear.ring_locket.desc": "Макс. ОЭ +8. Тихо гудящее кольцо.",
+  "gear.ring_locket.desc": "Макс. ЭН +8. Тихо гудящее кольцо.",
   "@gear.ring_locket.desc": {
     "x-openggf": {
       "sourceHash": "ec86598373fff4af694d6cd451c6eca95b26c2f49486788865904d1651e8bd7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1013,11 +1013,11 @@
       "reviewed": false
     }
   },
-  "gear.flicky_feather.desc": "ОЭ +4, СКР +1. Дар из святилища.",
+  "gear.flicky_feather.desc": "ЭН +4, СКР +1. Дар из святилища.",
   "@gear.flicky_feather.desc": {
     "x-openggf": {
       "sourceHash": "dcf477e8d099b91b09f5a83c8e1834030de47ada310a06ccdfe7c26bd933abff",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1125,11 +1125,11 @@
       "reviewed": false
     }
   },
-  "gear.tide_amulet.desc": "Макс. ОЗ +20; +1 ОЭ каждый ход.",
+  "gear.tide_amulet.desc": "Макс. ОЗ +20; +1 ЭН каждый ход.",
   "@gear.tide_amulet.desc": {
     "x-openggf": {
       "sourceHash": "073aedfc548500ad9ad35e3deb43655aef1309ab2c81e07cd56910cbba044a60",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1157,11 +1157,11 @@
       "reviewed": false
     }
   },
-  "gear.chaos_ring.desc": "Растут все параметры; +2 ОЭ каждый ход.",
+  "gear.chaos_ring.desc": "Растут все параметры; +2 ЭН каждый ход.",
   "@gear.chaos_ring.desc": {
     "x-openggf": {
       "sourceHash": "a89292889b6c2c222d37e71d6f0d6f42b8143bbec89699063aa77bba5e7a05f4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1253,11 +1253,11 @@
       "reviewed": false
     }
   },
-  "gear.hyper_ring.desc": "Макс. ОЭ +12; +2 ОЭ каждый ход.",
+  "gear.hyper_ring.desc": "Макс. ЭН +12; +2 ЭН каждый ход.",
   "@gear.hyper_ring.desc": {
     "x-openggf": {
       "sourceHash": "80ee5c23eb25b7545fee9f0d15053e1e971a0a6b095a8dfec0e177ecd7dc3de0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1885,11 +1885,11 @@
       "reviewed": false
     }
   },
-  "battle.unusable.need_ep": "{hero} нужно {ep} ОЭ.",
+  "battle.unusable.need_ep": "{hero} нужно {ep} ЭН.",
   "@battle.unusable.need_ep": {
     "x-openggf": {
       "sourceHash": "d2f55597d0047236027067b1c3f34dbb2707586fd43baf203646eb8cf48a05c6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2525,11 +2525,11 @@
       "reviewed": false
     }
   },
-  "battle.popup.ep": "+{amount} ОЭ",
+  "battle.popup.ep": "+{amount} ЭН",
   "@battle.popup.ep": {
     "x-openggf": {
       "sourceHash": "3bba19411aff6e95ecc4a5fe6ce5f403d312628d5fbcca234f04b20d27e1e476",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2669,11 +2669,11 @@
       "reviewed": false
     }
   },
-  "battle.stat.ep": "ОЭ",
+  "battle.stat.ep": "ЭН",
   "@battle.stat.ep": {
     "x-openggf": {
       "sourceHash": "24ef960f88c4d98bf93d623dd5351b7f42c2fbf4a1fb8a78ef43bb45f47fdf24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2685,19 +2685,19 @@
       "reviewed": false
     }
   },
-  "battle.stat.ep_cost": "{ep}ОЭ",
+  "battle.stat.ep_cost": "{ep} ЭН",
   "@battle.stat.ep_cost": {
     "x-openggf": {
       "sourceHash": "b2f8c2fc4ef228c376c0667673b6eef1fa2ad4f6487b874a43bc5472a48ad66b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.stat.tech_cost": "{ep}ОЭx{members}",
+  "battle.stat.tech_cost": "{ep} ЭН x{members}",
   "@battle.stat.tech_cost": {
     "x-openggf": {
       "sourceHash": "bf412ca6f1e03bdda362b978bae9a04aca49c8f65d781fcc9b4c40c6fea6c524",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2749,11 +2749,11 @@
       "reviewed": false
     }
   },
-  "battle.target.ally": "{name}  ОЗ {hp}/{maxHp}  ОЭ {ep}/{maxEp}",
+  "battle.target.ally": "{name}  ОЗ {hp}/{maxHp}  ЭН {ep}/{maxEp}",
   "@battle.target.ally": {
     "x-openggf": {
       "sourceHash": "4af7cd9f93ddbcf349829ccb97007ca9f75d841db31cd1e66c57ab028d94d2e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,11 +3357,11 @@
       "reviewed": false
     }
   },
-  "field.recovered": "Передышка: ОЗ и ОЭ восстановлены.",
+  "field.recovered": "Передышка: ОЗ и ЭН восстановлены.",
   "@field.recovered": {
     "x-openggf": {
       "sourceHash": "af40a5c0d32fe4d0095df056373b609022660fc9bda2e59163cccbc4769b2177",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4245,11 +4245,11 @@
       "reviewed": false
     }
   },
-  "menu.root.save_starposts": "Сохранить (у Starpost)",
+  "menu.root.save_starposts": "Сохр.: Starpost",
   "@menu.root.save_starposts": {
     "x-openggf": {
       "sourceHash": "0c8f9ee5911fd539f003ab174e40eaf05107950a2d4548bbbeebf18e022d7006",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4333,11 +4333,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.need_ep": "{hero} нужно {ep} ОЭ.",
+  "menu.msg.need_ep": "{hero} нужно {ep} ЭН.",
   "@menu.msg.need_ep": {
     "x-openggf": {
       "sourceHash": "2b8f7933914ae056e9a9cf7f1c09462816e3eeb8c91b87aeb5ae4b7a27192182",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4429,11 +4429,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.next_xp": "След. {xp}",
+  "menu.stat.next_xp": "Ещё {xp}",
   "@menu.stat.next_xp": {
     "x-openggf": {
       "sourceHash": "df23a1058e762c5f2c6788d5d1e1ee26769af2f9127720916830eca60da1b8e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4461,11 +4461,11 @@
       "reviewed": false
     }
   },
-  "menu.equip.stats_preview": "ОЗ {hp} ОЭ {ep} АТК {atk} ЗАЩ {def} СКР {spd}",
+  "menu.equip.stats_preview": "ОЗ {hp} ЭН {ep} АТК {atk} ЗАЩ {def} СКР {spd}",
   "@menu.equip.stats_preview": {
     "x-openggf": {
       "sourceHash": "3d5075881eace1b3e8e682cf2e96150f91a2e8584484d95f86e5dae14cff838e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6965,11 +6965,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_signal.2": "Обход открыт. Вода сходит, не вращая турбину щита.",
+  "story.hcz_signal.2": "Обводной канал открыт. Вода может сойти, не вращая турбину щита.",
   "@story.hcz_signal.2": {
     "x-openggf": {
       "sourceHash": "9b9511ec3b1ecd05528bed1e58e7ad9d619e1438440cdd96e5264d246189d6b7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

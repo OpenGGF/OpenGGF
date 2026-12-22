@@ -629,27 +629,27 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "CALR",
+  "hazard.short.hot": "CALORE",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.cold": "FRED",
+  "hazard.short.cold": "FREDDO",
   "@hazard.short.cold": {
     "x-openggf": {
       "sourceHash": "ad5d2c5d5404551a314b4c5d4018cca122c43b5ab70712f8363733477d698496",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "TOSS",
+  "hazard.short.toxic": "TOSSINE",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,19 +2901,19 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "SCAF",
+  "hud.vital.hull": "SCAFO",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "SCUD",
+  "hud.vital.shld": "SCUDO",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,19 +2933,19 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "CARB",
+  "hud.vital.fuel": "CARBUR.",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.pulse": "IMPLS",
+  "hud.vital.pulse": "IMPULSO",
   "@hud.vital.pulse": {
     "x-openggf": {
       "sourceHash": "072772dcb430959c1812728ac4132cda0b7934907dadaff17d6e08da21f86d79",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3405,11 +3405,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.title": "Tecnologia - A/Enter: fissa prossimo potenziamento",
+  "menu.tech.title": "Tecnologia - A/Enter: fissa potenziamento",
   "@menu.tech.title": {
     "x-openggf": {
       "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3533,11 +3533,11 @@
       "reviewed": false
     }
   },
-  "menu.log.stat.core": "Distanza dal nucleo",
+  "menu.log.stat.core": "Distanza nucleo",
   "@menu.log.stat.core": {
     "x-openggf": {
       "sourceHash": "b508471e88b3a6636fe355e01ed6325d676d373670cfd66bd9c24812f2ec72b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4181,19 +4181,19 @@
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Serve potenziamento motore",
+  "galaxy.needs_drive_short": "Potenzia il motore",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "galaxy.warp_cells": "Celle di curvatura: {count}",
+  "galaxy.warp_cells": "Celle: {count}",
   "@galaxy.warp_cells": {
     "x-openggf": {
       "sourceHash": "5e8feb9bf561bed572d406a40ef6d2276f4dc627e165a62b77de438e74429cfa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4573,11 +4573,11 @@
       "reviewed": false
     }
   },
-  "station.jobs.none": "Nessuna missione attiva",
+  "station.jobs.none": "Nessuna missione",
   "@station.jobs.none": {
     "x-openggf": {
       "sourceHash": "52394a7c52a06d02036fc30b5b72745f4c8ae6b7bdce09e468f2767882b24dd0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,27 +4605,27 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Rifornisci decollo",
+  "station.service.fill_launch": "Fai il pieno",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.shield_life": "Scudo e supporto",
+  "station.service.shield_life": "Scudo e vita",
   "@station.service.shield_life": {
     "x-openggf": {
       "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.sell_valuables": "Vendi oggetti preziosi",
+  "station.service.sell_valuables": "Vendi i preziosi",
   "@station.service.sell_valuables": {
     "x-openggf": {
       "sourceHash": "65c9c61469b72fae8e10bf7b8b71a79931d7371aee6c5a002954b0038568f4bb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

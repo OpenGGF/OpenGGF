@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "生命维持随时消耗；酷热、严寒、剧毒与辐射星球会消耗环境防护。洞穴可提供庇护。过度采矿或伤害动物会提升通缉等级：Flickies、Tails、Sonic、Knuckles……乃至 Super Sonic。用激光击落他们的金环，或躲入地下直到他们放弃。显示器、Egg Capsule 与 Starpost 都能帮到你。",
+  "title.help.1.body": "生命维持随时消耗；酷热、严寒、剧毒与辐射星球会消耗环境防护。洞穴可提供庇护。过度采矿或伤害动物会提升通缉等级：Flickies、Tails、Sonic、Knuckles……乃至 Super Sonic。用激光击落他们的金环，或躲入地下直到他们放弃。显示器、Egg Capsule 与星标柱都能帮到你。",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.autosave_note": "经过 Starpost、着陆、起飞和停靠时也会自动保存。",
+  "menu.sys.autosave_note": "经过星标柱、着陆、起飞和停靠时也会自动保存。",
   "@menu.sys.autosave_note": {
     "x-openggf": {
       "sourceHash": "ec458fb0bcd4f417c2252a3680fe42fd544f97b36c449983338a5f46a2eda032",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

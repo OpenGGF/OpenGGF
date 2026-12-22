@@ -32,7 +32,7 @@
   "title.item.help": "খেলার নিয়ম",
   "title.item.settings": "সেটিংস",
   "title.item.stock_sonic": "মূল Sonic",
-  "title.hint.career": "ইনস্টল করা প্রতিটি গেমে ট্যুর করুন; মূল গান পরের বিশ্ব খোলে",
+  "title.hint.career": "ইনস্টল করা সব গেমে ট্যুর; মূল গান পরের বিশ্ব খোলে",
   "title.hint.quick_play": "যেকোনো গান ও যন্ত্র; সেরা স্কোর ও তারা সংরক্ষিত হয়",
   "title.hint.practice": "ব্যর্থতা ও রেকর্ড নেই: নিজের গতিতে শিখুন",
   "title.hint.local_coop": "দুজন মিলে এক গান বাজান; দুজন হারলেই ব্যর্থ",
@@ -41,7 +41,7 @@
   "title.hint.records": "গান, যন্ত্র ও স্তর অনুযায়ী সেরা স্কোর ও তারা",
   "title.hint.help": "ফ্রেট, স্ট্রাম, বঙ্গো, স্টার পাওয়ার ও রক মিটারের নিয়ম",
   "title.hint.settings": "কী পরিবর্তন, টাইমিং সমন্বয় ও ঝলক কমানো",
-  "title.hint.stock_sonic": "Sitar Hero ছেড়ে মূল গেমের শিরোনাম পর্দায় যান",
+  "title.hint.stock_sonic": "Sitar Hero ছেড়ে মূল গেমের টাইটেল স্ক্রিনে যান",
   "title.keys": "তীর / মাউস: বাছাই   ENTER / A: নির্বাচন   ESC / B: প্রস্থান",
   "title.keys_native": "ENTER  A: নির্বাচন      ESC  B: প্রস্থান",
   "role.sitar.name": "সেতার",
@@ -61,8 +61,8 @@
   "choose.difficulty": "কঠিনতা বাছুন",
   "choose.song": "গান বাছুন",
   "choose.change_part_song": "যন্ত্র বদলান / {song}",
-  "choose.song_detail": "{game} / {seconds} সে",
-  "choose.career_song_detail": "{kind, select, main {মূল পরিবেশনা} other {অতিরিক্ত}}{cleared, select, yes { / সম্পন্ন} other {}} / {seconds} সে",
+  "choose.song_detail": "{game} / {seconds} সে.",
+  "choose.career_song_detail": "{kind, select, main {মূল পরিবেশনা} other {অতিরিক্ত}}{cleared, select, yes { / সম্পন্ন} other {}} / {seconds} সে.",
   "choose.list_count": "{current} / {total}",
   "choose.pads_kick": "৪ প্যাড + কিক",
   "choose.frets_strum": "{lanes, plural, one {# ফ্রেট + স্ট্রাম} other {# ফ্রেট + স্ট্রাম}}",
@@ -87,21 +87,22 @@
   "tour.s2.title": "Sonic 2 ওয়ার্ল্ড ট্যুর",
   "tour.s2.subtitle": "West Side Island জুড়ে সংগীতযাত্রা",
   "tour.s3k.title": "Sonic 3 & Knuckles ওয়ার্ল্ড ট্যুর",
-  "tour.s3k.subtitle": "Angel Island থেকে শেষ সম্প্রচার পর্যন্ত",
+  "tour.s3k.subtitle": "Angel Island থেকে শেষ সম্প্রচার",
   "world.s1-finale": "চূড়ান্ত অঞ্চল",
   "world.s1-encore": "South Island এনকোর",
   "world.s2-finale": "চূড়ান্ত লড়াই",
   "world.s2-encore": "West Side Island এনকোর",
   "world.s3k-finale": "চূড়ান্ত লড়াই / ডুমসডে",
   "world.s3k-encore": "Angel Island এনকোর",
+  "world.encore": "এনকোর",
   "story.backstage": "মঞ্চের পেছনে",
   "story.stage_business": "{speaker} / মঞ্চ আচরণ",
-  "story.footer_status": "Robotnik-এর ওয়ার্ল্ড ট্যুর / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / ক্লিক: পরের / ESC / B: এড়ান / R: আবার দেখুন",
+  "story.footer_status": "Robotnik-এর ট্যুর / {performer} ({role})",
+  "story.footer_keys": "ENTER/A/ক্লিক: পরের / ESC/B: এড়ান / বোর্ডে R: আবার",
   "loading.soundcheck": "সাউন্ডচেক",
   "loading.next_up": "পরবর্তী গান",
   "loading.tap_calibration": "তাল সমন্বয়",
-  "loading.song_meta": "{game} / {seconds} সে / {mode}",
+  "loading.song_meta": "{game} / {seconds} সে. / {mode}",
   "loading.performer_line": "{performer} ({role}) / {difficulty}",
   "loading.performer_native": "{performer} ({role})   {difficulty}",
   "loading.get_ready": "প্রস্তুত হোন",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "গান বাছুন",
   "results.item.continue_tour": "ট্যুর চালান",
   "results.item.choose_performer": "শিল্পী বাছুন",
-  "results.item.title": "শিরোনাম",
+  "results.item.title": "টাইটেল",
   "results.p2_score": "P2 স্কোর {score}",
   "results.p2_stats": "{percent}% / {stars, plural, one {# তারা} other {# তারা}}",
   "results.try_again": "আবার চেষ্টা!",
@@ -177,14 +178,14 @@
   "records.best_streak": "সেরা ধারা {streak}{fc, select, yes { / পূর্ণ কম্বো} other {}}",
   "records.main_clears": "মূল গান সম্পন্ন {cleared}/{total}",
   "records.status": "উপর / নিচ: গান / বাম / ডান: কঠিনতা",
-  "records.keys": "TAB: বাদ্যযন্ত্র / ESC / B: শিরোনাম",
+  "records.keys": "TAB: বাদ্যযন্ত্র / ESC / B: টাইটেল",
   "help.heading": "খেলার নিয়ম",
   "help.drums": "বঙ্গো: রঙিন প্যাড লাইনে পৌঁছালে চাপুন। সোনালি বার হলো কিক পেডাল। শুধু নতুন চাপে আঘাত হয়।",
   "help.melodic": "সুরযন্ত্র: মিলিয়ে ফ্রেট ধরে লাইনে স্ট্রাম করুন। লম্বা নোট ধরে রাখুন। ধারার পর সাদা কেন্দ্রের নোট হ্যামার-অন করা যায়।",
-  "help.star_power": "উজ্জ্বল অংশ সম্পূর্ণ করে স্টার পাওয়ার ভরুন এবং অর্ধেক হলে দ্বিগুণ স্কোরের জন্য চালু করুন। মিস হলে রক কমে।",
-  "help.modes": "ক্যারিয়ার: প্রতিটি বিশ্বের মূল গান সম্পন্ন করুন। অগ্রগতি সব যন্ত্রে থাকে। অনুশীলন সংরক্ষণ করে না।",
+  "help.star_power": "উজ্জ্বল অংশ সম্পূর্ণ করে স্টার পাওয়ার ভরুন এবং অর্ধেক হলে দ্বিগুণ স্কোরের জন্য চালু করুন। মিস হলে রক কমে এবং আপনার যন্ত্র চুপ হয়ে যায়।",
+  "help.modes": "ক্যারিয়ার: প্রতিটি বিশ্বের মূল গান সম্পন্ন করুন। অগ্রগতি সব যন্ত্র ও স্তরে থাকে। অনুশীলন সংরক্ষণ করে না। কো-অপে দুজন একসঙ্গে টেকেন বা হারেন; ডুয়েলে স্কোরের তুলনা হয়।",
   "help.status": "সেটিংসে দুই খেলোয়াড়ের কী ও টাইমিং ঠিক করুন",
-  "help.keys": "ESC / B: শিরোনাম",
+  "help.keys": "ESC / B: টাইটেল",
   "error.heading": "শুরু করা যায়নি",
   "error.status": "আপনার নির্বাচন সংরক্ষিত আছে",
   "error.keys": "ENTER / A: ফিরে যান",
@@ -192,16 +193,16 @@
   "online.no_connection": "সংযোগ নেই",
   "online.lobby_host_hint": "ENTER: অন্য খেলোয়াড় যুক্ত হলে গান ও শিল্পী বাছুন",
   "online.lobby_guest_hint": "ENTER: শিল্পী বাছুন এবং হোস্টের গান নিশ্চিত করুন",
-  "online.lobby_status": "উভয়ের কাছে মিল থাকা ROM এবং একই মড বিল্ড থাকতে হবে",
+  "online.lobby_status": "উভয়ের একই ROM এবং একই মড বিল্ড থাকতে হবে",
   "online.lobby_keys": "ENTER / A: প্রস্তুত / ESC / B: বিচ্ছিন্ন",
   "online.item.host_coop": "কো-অপ হোস্ট",
   "online.item.host_duel": "স্কোর ডুয়েল হোস্ট",
   "online.item.join": "হোস্টে যোগ দিন",
   "online.item.address": "ঠিকানা / {address}",
-  "online.item.title": "শিরোনাম",
+  "online.item.title": "টাইটেল",
   "online.status_default": "IP ঠিকানা:পোর্ট / LAN বা ফরওয়ার্ড করা TCP পোর্ট",
-  "online.keys_editing": "লিখুন / BACKSPACE / ; কোলনের জন্য / ENTER: সংরক্ষণ",
-  "online.keys_default": "ENTER / A: বাছাই / ESC / B: শিরোনাম",
+  "online.keys_editing": "BACKSPACE / ; কোলনের জন্য / ENTER: সেভ",
+  "online.keys_default": "ENTER / A: বাছাই / ESC / B: টাইটেল",
   "online.state.connecting": "সংযোগ হচ্ছে...",
   "online.state.listening": "অন্য খেলোয়াড়ের অপেক্ষায়...",
   "online.state.closed": "সংযোগ বন্ধ",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "সংযুক্ত / হোস্ট গান বাছছে",
   "online.match.count_in": "সমলয় কাউন্ট-ইন",
   "online.match.waiting_ready": "অন্য খেলোয়াড়ের প্রস্তুতির অপেক্ষায়",
-  "online.err.disconnected": "অন্য খেলোয়াড় বিচ্ছিন্ন। শিরোনামে ফিরে আবার যুক্ত হোন।",
+  "online.err.disconnected": "অন্য খেলোয়াড় বিচ্ছিন্ন। টাইটেল স্ক্রিনে ফিরে আবার যুক্ত হোন।",
   "online.err.invalid_message": "অবৈধ বার্তা; ম্যাচ বন্ধ",
   "online.err.handshake_timeout": "হ্যান্ডশেক সময় শেষ; ম্যাচ বন্ধ",
   "online.err.peer_timeout": "অন্য খেলোয়াড়ের সময় শেষ; ম্যাচ বন্ধ",
@@ -258,18 +259,18 @@
   "calibration.keep_tapping": "ট্যাপ করতে থাকুন",
   "calibration.status": "{key} / PAD A: ড্রামের সাথে ট্যাপ করুন",
   "calibration.keys": "ENTER: ৮ ট্যাপের পর সংরক্ষণ    ESC / B: বাতিল",
-  "notice.save_preserved": "অসমর্থিত/ক্ষতিগ্রস্ত সেভ অক্ষত রাখা হয়েছে; শুধু এই সেশনে",
+  "notice.save_preserved": "অসমর্থিত/নষ্ট সেভ অক্ষত আছে; শুধু এই সেশনে",
   "notice.save_failed": "অগ্রগতি মেমোরিতে আছে; সংরক্ষণ করা যায়নি",
   "notice.host_chooses_song": "পরের গান হোস্ট নির্বাচন করবে",
   "notice.tour_progress_follows": "ট্যুর অগ্রগতি সব বাদ্যযন্ত্রে প্রযোজ্য",
   "notice.no_role_part": "এই ROM গানে {role} অংশ নেই",
   "notice.clear_prev_world": "আগের বিশ্বের সব মূল গান সম্পন্ন করুন",
-  "notice.connection_unavailable": "সংযোগ পাওয়া যায়নি: {detail}",
+  "notice.connection_unavailable": "সংযোগ নেই: {detail}",
   "notice.input_interrupted": "ইনপুট বিঘ্নিত হয়েছে",
   "notice.audio_interrupted": "অডিও বিঘ্নিত হয়েছে",
   "notice.pause_requested": "উভয় খেলোয়াড়ের জন্য বিরতি অনুরোধ করা হয়েছে",
   "notice.pause_released": "বিরতি উঠেছে; প্রতিপক্ষ বিরতিতে থাকলে অপেক্ষা করুন",
-  "notice.speaker_unavailable": "স্পিকার অনুপলব্ধ; অডিও ঠিক করে আবার চেষ্টা করুন",
+  "notice.speaker_unavailable": "স্পিকার নেই; অডিও ঠিক করে আবার চেষ্টা করুন",
   "notice.wait_rematch": "হোস্টের রিম্যাচ প্রস্তাবের অপেক্ষা করুন",
   "notice.calibrate_interrupted": "ইনপুট বিঘ্নিত; আবার সমন্বয় করুন",
   "notice.calibration_saved": "সমন্বয় সংরক্ষিত হয়েছে",
@@ -277,8 +278,8 @@
   "error.supply_rom": "একটি সমর্থিত Sonic ROM সরবরাহ করুন",
   "error.prep_failed": "গান প্রস্তুতি ব্যর্থ: {detail}",
   "story.quip.retry.sonic": "আরেকবার? ওখানে দারুণ একটা ছন্দ শুনলাম।",
-  "story.quip.retry.robotnik": "একটা মহড়া মাত্র। অবশ্যই। ভালো অংশগুলো রেখে দিই।",
-  "story.quip.retry.tails": "কোথায় খেই হারিয়েছি বুঝেছি। আরেকবার চেষ্টা করি?",
+  "story.quip.retry.robotnik": "মহড়া মাত্র। অবশ্যই। ভালো অংশগুলো রেখে দিই।",
+  "story.quip.retry.tails": "কোথায় খেই হারিয়েছি জানি। আবার চেষ্টা করি?",
   "story.quip.retry.silver_sonic": "টাইমিং লগ সংরক্ষিত। পা পুনরায় স্থাপিত। প্রস্তুত।",
   "story.quip.retry.knuckles": "ওই অংশটায় আরেকটা চেষ্টা দরকার। আমারও।",
   "story.quip.retry.mecha_sonic": "রিপ্লে পর্যালোচিত। এক থাবায় শুরুর তাল বাজছে।",
@@ -288,8 +289,8 @@
   "story.quip.success.tails": "বাহ! ব্রিজের ছোট পরিবর্তনটা দারুণ কাজ করেছে!",
   "story.quip.success.silver_sonic": "নিখুঁত অভিবাদন। এক পা এখনও তালে নড়ছে।",
   "story.quip.success.knuckles": "ভালো শো হয়েছে। পরের সেটেও থাকতে পারি।",
-  "story.quip.success.mecha_sonic": "শেষ সুর মিলিয়ে যায়। অভিবাদন এক মাত্রা বেশি থাকে।",
-  "story.quip.success.egg_robo": "করতালে অভিবাদন। ফুলের তোড়া যত্নে তাকে রাখা হলো।",
+  "story.quip.success.mecha_sonic": "শেষ সুর মিলায়। অভিবাদন এক মাত্রা বেশি থাকে।",
+  "story.quip.success.egg_robo": "করতালে অভিবাদন। তোড়াটা যত্নে তাকে রাখা হলো।",
   "story.scene.s1_green_hill_intro.title": "বেড়াবিহীন মঞ্চ",
   "story.scene.s1_green_hill_intro.p.sonic": "সামনের ওই জায়গাটা খালি রাখো। ছোটরা মনিটরের ওপর দিয়ে দেখতে পাচ্ছে না।",
   "story.scene.s1_green_hill_intro.p.robotnik": "আমার উদ্বোধনী সোলো হেঁটে আসার মতোই। এমনকি যারা ধীরে হাঁটতে ভালোবাসে তাদের জন্যও।",
@@ -420,7 +421,7 @@
   "story.scene.s2_emerald_hill_intro.p.sonic": "প্রথম আয়োজন Tails বেছেছে। ব্রিজটা শুনলেই বুঝবে।",
   "story.scene.s2_emerald_hill_intro.p.robotnik": "আমার বাদকেরা পরামর্শ দিতে পারে। দুর্দান্তগুলো হয়তো আমার পেন্সিলের ছাঁটাই থেকে বাঁচবে।",
   "story.scene.s2_emerald_hill_intro.p.tails": "এমন ব্রিজ চাই যার উত্তর ভিড় দিতে পারবে। শুধু লম্বা সোলো নয়।",
-  "story.scene.s2_emerald_hill_intro.p.silver_sonic": "Silver Sonic গণনার পর্দার পাশে হাতে লেখা বোর্ড রাখে: সবার স্বাগতম।",
+  "story.scene.s2_emerald_hill_intro.p.silver_sonic": "Silver Sonic গণনার স্ক্রিনের পাশে হাতে লেখা বোর্ড রাখে: সবার স্বাগতম।",
   "story.scene.s2_emerald_hill_intro.p.knuckles": "বড় মঞ্চ। যারা ওপরে নেই তাদের জন্যও জায়গা রাখো।",
   "story.scene.s2_emerald_hill_intro.p.mecha_sonic": "Mecha Sonic পেছনের স্পিকার দেখে তা সরিয়ে দেয় যাতে পিকনিক বেঞ্চেও শোনা যায়।",
   "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo বিনামূল্যে অনুষ্ঠানের বোর্ড শক্ত করে পুঁতে দেখে ড্রামার ঢাকা পড়ল কি না।",
@@ -574,7 +575,7 @@
   "story.scene.s2_finale_intro.p.sonic": "বিরতি দাও। আমরা একসাথে ফিরতে জানি।",
   "story.scene.s2_finale_intro.p.robotnik": "নির্দেশ সার্কিট বিচ্ছিন্ন। আমার সোলো পুরোপুরি সচল।",
   "story.scene.s2_finale_intro.p.tails": "তোমার বড় সোলো আর আমার ছোট ব্রিজ দুটোরই জায়গা আছে। আমি ইশারা দেব।",
-  "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের পর্দা নিভিয়ে পরিচালকের হাতের দিকে তাকায়।",
+  "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের স্ক্রিন নিভিয়ে পরিচালকের হাতের দিকে তাকায়।",
   "story.scene.s2_finale_intro.p.knuckles": "দরজা কাজ করছে। ব্যান্ড কাজ করছে। আজ রাতের জন্য যথেষ্ট যন্ত্র হয়েছে।",
   "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic অব্যবহৃত নিয়ন্ত্রণ স্তম্ভ ভাঁজ করে বাদকদের জায়গা করে দেয়।",
   "story.scene.s2_finale_intro.p.egg_robo": "Egg Robo বিশাল কাউন্টডাউন ডায়াল উল্টে হাতে লেখা ‘প্রস্তুত’ ফলক দেখায়।",
@@ -784,7 +785,7 @@
   "story.scene.s3k_finale_intro.p.sonic": "তোমার বড় প্রবেশের পর আমি আসব। তারপর Mecha-র জবাবের জায়গা রাখব।",
   "story.scene.s3k_finale_intro.p.robotnik": "দখল মুলতবি। আমার সোলো নয়।",
   "story.scene.s3k_finale_intro.p.tails": "এটা বইতে Emerald লাগবে না। সাধারণ লাইনেই সব অংশের জায়গা আছে।",
-  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের পর্দা কমিয়ে ব্যান্ডের কাছ থেকে শুরুর গণনা নেয়।",
+  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic নিখুঁত সময়ের স্ক্রিন ম্লান করে ব্যান্ডের কাছ থেকে শুরুর গণনা নেয়।",
   "story.scene.s3k_finale_intro.p.knuckles": "দ্বীপ নিরাপদ। এখন তার পাহারা না দিয়ে গান শুনতে পারি।",
   "story.scene.s3k_finale_intro.p.mecha_sonic": "Mecha Sonic শান্ত জবাবের জন্য নখ তুলে আগের সুর মেলা অবধি অপেক্ষা করে।",
   "story.scene.s3k_finale_intro.p.egg_robo": "Egg Robo পরিত্যক্ত নির্দেশ স্বরলিপি সরিয়ে কনসার্টের শেষ পাতা সমান করে।",
@@ -1013,8 +1014,8 @@
   },
   "@title.hint.career": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c862014cac653bd840fadf70623ce87011d0d3c1a81bf7baceecc3ca81631fe1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1076,8 +1077,8 @@
   },
   "@title.hint.stock_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29b19d8e1c72a30f135ef9425f634ce14bcb033ea6dc8443124de08aad58e663",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1216,15 +1217,15 @@
   },
   "@choose.song_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9a2ac2cf63ba70763d1c6952a6d5692677fb79f1cf3d4dc245b6ca3cb72c9ee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choose.career_song_detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e944862bea83fba84d5a32ccb0478d114625b6a8a88db07f1203cf281302b2ca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1398,8 +1399,8 @@
   },
   "@tour.s3k.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b93854b66bb11963a7291e67c1788cf1d564c5cd806e69a66a0f67983ab97532",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1461,15 +1469,15 @@
   },
   "@story.footer_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b28544f075aa3c106d1f078b8a1cde793d598e4a959df0e674131b679bcc5cc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1496,8 +1504,8 @@
   },
   "@loading.song_meta": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ce7dc1ab64b9a52508e99c1220f304354d4b3557c6c0a9d9810701bb614c083",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2028,8 +2036,8 @@
   },
   "@records.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2056,15 +2064,15 @@
   },
   "@help.star_power": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36632d6f8cbd27bc957976d17f9e8b071a94a478f4b112bbad9425270d8cf086",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.modes": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1924f3f2d44d51a70a69c25cfe3323ea953e481bc9bf30beeb88573db3728089",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2077,8 +2085,8 @@
   },
   "@help.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a3830a25c659f95df0f694f056b4e0826d92bfd9704221bd2143c25a8cd7956c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2133,8 +2141,8 @@
   },
   "@online.lobby_status": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d4ee252627dd4a9272e1d974048d06f1ebaaf585936e3938f708ca42a05d2555",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2189,15 +2197,15 @@
   },
   "@online.keys_editing": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4f5f6115286835579ae3069392b7be28df504ead505c0d30ff00a88aee8d714",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.keys_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4c7fbd33ddc2d980c38a239f5ff2ac893da1e816f9c4078d1c47a3e21d1ebbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,8 +2645,8 @@
   },
   "@notice.connection_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "138144ca7dab8371ada9df79bb0e76804b4f65344f4ff88bd1a918a5d26f289e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2672,8 +2680,8 @@
   },
   "@notice.speaker_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cfa4262d1593fd729ac70a2e41f22ef152d634928e2e2045c5785dc709f28b7d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2728,15 +2736,15 @@
   },
   "@story.quip.retry.robotnik": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "890bb2737ff7c41e3a37b3a7fe3b04f0d75ee5bf7fbfe96566ff8c09d8ee20b4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.quip.retry.tails": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f696da1c57b21ac020c6375e3af4fc3bb04f3d60fb649f2fb26a9e01677a89d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2805,15 +2813,15 @@
   },
   "@story.quip.success.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5a0dab5ac88fe934315e428dc641b98cda82bffb704be527cee797c119ea32c0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@story.quip.success.egg_robo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3a31d29fa43bbff67a1a753a760569b6dfeecd1fb2b9d44b3fb4f30073fba372",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3729,8 +3737,8 @@
   },
   "@story.scene.s2_emerald_hill_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5df01d8bca919dcdb1ec9b89cfb1a965b8837db487b8c84570b42f0c9ebb24a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4807,8 +4815,8 @@
   },
   "@story.scene.s2_finale_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6609dbe071e452f5a2ab2afa86459a80e3df6a9d10100bddf33a102b570fc97e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6277,8 +6285,8 @@
   },
   "@story.scene.s3k_finale_intro.p.silver_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "175e461b666acff0758971961894fb4bd12f54288c19cc5325b92e61e6cb63b2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

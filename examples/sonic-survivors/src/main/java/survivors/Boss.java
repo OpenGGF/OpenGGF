@@ -479,7 +479,8 @@ public final class Boss extends AbstractObjectInstance
         int stage = stage();
         if (state == SWOOP && timer <= 24 && !tank()) {
             var camera = services().camera();
-            Text.menu(services(), "DIVE", x - camera.getX() - 16, y - camera.getY() - 48, Text.RED, 1f);
+            String dive = Hud.msg(services(), "boss.dive");
+            Text.menu(services(), dive, x - camera.getX() - Text.menuWidth(services(), dive) / 2, y - camera.getY() - 48, Text.RED, 1f);
         }
         var frames = services().gameService(Definitions.class).stage(stage).bossFrames();
         var renderer = getRenderer(Stages.bossKey(stage));

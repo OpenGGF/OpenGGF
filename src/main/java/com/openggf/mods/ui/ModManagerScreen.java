@@ -62,6 +62,8 @@ public final class ModManagerScreen {
     private static final int PROMPT_HEIGHT = 22;
     private static final int[] PROMPT_X = {33, 87, 168};
     private static final int[] PROMPT_W = {46, 73, 118};
+    private static final int[] CONFIRM_X = {8, 164};
+    private static final int[] CONFIRM_W = {148, 148};
 
     private final ModCatalog catalog;
     private final PendingModStateEditor editor;
@@ -223,8 +225,9 @@ public final class ModManagerScreen {
             if (reloadFailure == null && saveFailure == null) { closeRequested = true; return; }
         }
         if (discardPrompt) {
-            for (int i = 0; hover && i < PROMPT_X.length; i++) {
-                if (!over(px, py, PROMPT_X[i], PROMPT_Y, PROMPT_W[i], promptHeight())) continue;
+            ButtonRow buttons = promptButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], PROMPT_Y, buttons.width()[i], promptHeight())) continue;
                 promptChoice = i;
                 accept |= click;
             }
@@ -289,8 +292,12 @@ public final class ModManagerScreen {
         }
         if (armedTrust != null || armedCascade != null) {
             // Hovering a button focuses it; clicking runs it, as Enter runs the focused one.
-            if (hover && over(px, py, 8, CONFIRM_ACTION_Y, 148, 18)) { confirmChoice = 0; accept |= click; }
-            if (hover && over(px, py, 164, CONFIRM_ACTION_Y, 148, 18)) { confirmChoice = 1; accept |= click; }
+            ButtonRow buttons = confirmButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], CONFIRM_ACTION_Y, buttons.width()[i], 18)) continue;
+                confirmChoice = i;
+                accept |= click;
+            }
             if (left || right) { confirmChoice = 1 - confirmChoice; return; }
             // Details pages a description that does not fit (wrapping to the top); the wheel scrolls it.
             // Up/down still cancel and return to the list below.
@@ -306,10 +313,9 @@ public final class ModManagerScreen {
                 return;
             }
         } else {
-            int[] actionX = editor.editable() ? EDITABLE_ACTION_X : FIXED_ACTION_X;
-            int[] actionW = editor.editable() ? EDITABLE_ACTION_W : FIXED_ACTION_W;
-            for (int i = 0; hover && i < actionX.length; i++) {
-                if (!over(px, py, actionX[i], actionY(), actionW[i], actionHeight())) continue;
+            ButtonRow buttons = actionButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], actionY(), buttons.width()[i], actionHeight())) continue;
                 actionFocus = true;
                 selectedAction = i;
                 accept |= click;
@@ -382,10 +388,9 @@ public final class ModManagerScreen {
                 text.panel(20, 70, 280, 74);
                 drawPrimary(UiMessages.text("menu.mods.ui.save_mod_changes"), 32, 80, 1, .84f, .3f);
                 draw(UiMessages.text("menu.mods.merge.your_mod_choices_have_not_been_saved_yet"), 32, 95, .72f, .77f, .9f);
-                // Same three choices, order and default as Settings and Game Setup.
-                String[] choices = {UiMessages.text("menu.mods.ui.save"), UiMessages.text("menu.mods.ui.discard"), UiMessages.text("menu.mods.ui.keep_editing")};
-                for (int i = 0; i < choices.length; i++)
-                    button(PROMPT_X[i], PROMPT_Y, PROMPT_W[i], promptHeight(), choices[i], promptChoice == i, i == 0);
+                ButtonRow buttons = promptButtons();
+                for (int i = 0; i < buttons.labels().length; i++)
+                    button(buttons.x()[i], PROMPT_Y, buttons.width()[i], promptHeight(), buttons.labels()[i], promptChoice == i, i == 0);
                 text.footer(List.of(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.choose")), new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")),
                         new Hint(backLabel, UiMessages.text("menu.mods.merge.keep_editing"))), controller, ticks);
                 return;
@@ -447,13 +452,10 @@ public final class ModManagerScreen {
                     : banners.isEmpty() ? UiMessages.text("menu.mods.merge.no_unsaved_changes") : banners.getFirst();
             text.status(banner, 9, budgetY() + lineHeight() + 1, failure ? Tone.ERROR : editor.dirty() || !banners.isEmpty() ? Tone.WARNING : Tone.GOOD);
             if (!statusMessage.isBlank()) text.status(statusMessage, 9, budgetY() + 2 * (lineHeight() + 1), Tone.WARNING);
-            String[] actions = editor.editable() ? new String[]{UiMessages.text("menu.mods.ui.details"), UiMessages.text("menu.mods.ui.order"), UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.apply")}
-                    : new String[]{UiMessages.text("menu.mods.ui.details"), UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.back")};
-            int[] actionX = editor.editable() ? EDITABLE_ACTION_X : FIXED_ACTION_X;
-            int[] actionWidth = editor.editable() ? EDITABLE_ACTION_W : FIXED_ACTION_W;
-            for (int i = 0; i < actions.length; i++) {
-                boolean primary = editor.editable() && i == actions.length - 1 && editor.dirty();
-                button(actionX[i], actionY(), actionWidth[i], actionHeight(), actions[i],
+            ButtonRow buttons = actionButtons();
+            for (int i = 0; i < buttons.labels().length; i++) {
+                boolean primary = editor.editable() && i == buttons.labels().length - 1 && editor.dirty();
+                button(buttons.x()[i], actionY(), buttons.width()[i], actionHeight(), buttons.labels()[i],
                         actionFocus && selectedAction == i, primary);
             }
             List<Hint> hints = new ArrayList<>();
@@ -643,8 +645,9 @@ public final class ModManagerScreen {
             drawReadingLine(lines.get(offset + i), 72 + i * lineHeight());
         text.scrollbar(308, 70, 87, offset, confirmationCapacity(), lines.size());
         // Left/right (or the pointer) focuses a button and Enter/accept runs it; Back/Esc cancels.
-        button(8, CONFIRM_ACTION_Y, 148, 18, trust ? UiMessages.text("menu.mods.merge.trust_and_enable") : UiMessages.text("menu.mods.merge.confirm_changes"), confirmChoice == 0, true);
-        button(164, CONFIRM_ACTION_Y, 148, 18, UiMessages.text("menu.mods.merge.cancel_button"), confirmChoice == 1, false);
+        ButtonRow buttons = confirmButtons();
+        for (int i = 0; i < buttons.labels().length; i++)
+            button(buttons.x()[i], CONFIRM_ACTION_Y, buttons.width()[i], 18, buttons.labels()[i], confirmChoice == i, i == 0);
         List<Hint> hints = new ArrayList<>();
         hints.add(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.choose")));
         if (lines.size() > confirmationCapacity()) hints.add(new Hint(detailsLabel, UiMessages.text("menu.mods.merge.read_all")));
@@ -689,6 +692,13 @@ public final class ModManagerScreen {
         else text.readingLine(line.value(), 12, y, line.style(), line.tone());
     }
 
+    /** Where the value of a "label: value" line starts, or 0. Chinese labels end in a full-width colon. */
+    public static int fieldValue(String line) {
+        int plain = line.indexOf(": "), wide = line.indexOf('\uff1a');
+        if (wide > 0 && (plain < 0 || wide < plain)) return wide + 1;
+        return plain <= 0 ? 0 : plain + 2;
+    }
+
     private static final int MAX_FIELD_COLUMN = 94;
 
     /**
@@ -699,9 +709,9 @@ public final class ModManagerScreen {
         List<ReadingLine> inline = readingLines(detailLines(), true);
         int column = 0;
         for (String value : detailLines()) {
-            int split = value.indexOf(": ");
-            if (split <= 0 || findingTone(value) != null) continue;
-            int width = measuredWidth(value.substring(0, split + 1), SCALE) + 6;
+            int start = fieldValue(value);
+            if (start == 0 || findingTone(value) != null) continue;
+            int width = measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6;
             if (width <= MAX_FIELD_COLUMN) column = Math.max(column, width);
         }
         if (column == 0) return inline;
@@ -709,12 +719,12 @@ public final class ModManagerScreen {
         List<String> source = detailLines();
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
-            int split = value.indexOf(": ");
-            boolean field = i > 0 && split > 0 && findingTone(value) == null
-                    && measuredWidth(value.substring(0, split + 1), SCALE) + 6 <= column;
+            int start = fieldValue(value);
+            boolean field = i > 0 && start > 0 && findingTone(value) == null
+                    && measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6 <= column;
             if (!field) { result.addAll(readingLines(List.of(value), i == 0)); continue; }
-            String label = value.substring(0, split + 2);
-            List<String> parts = wrapped(List.of(value.substring(split + 2)), 294 - column);
+            String label = value.substring(0, start);
+            List<String> parts = wrapped(List.of(value.substring(start)), 294 - column);
             result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, column));
             for (int j = 1; j < parts.size(); j++)
                 result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, column));
@@ -729,7 +739,7 @@ public final class ModManagerScreen {
             Tone tone = findingTone(value);
             ReadingStyle style = i == 0 && titleFirst ? ReadingStyle.TITLE
                     : tone != null ? ReadingStyle.FINDING
-                    : value.contains(": ") ? ReadingStyle.FIELD : ReadingStyle.BODY;
+                    : fieldValue(value) > 0 ? ReadingStyle.FIELD : ReadingStyle.BODY;
             addReadingLines(result, value, style, tone == null ? Tone.MUTED : tone);
         }
         return List.copyOf(result);
@@ -1015,7 +1025,7 @@ public final class ModManagerScreen {
                         .filter(reason -> !Set.of("CODE_TRUST_REQUIRED", "DEPENDENCY_BLOCKED",
                                 "DEPENDENCY_DISABLED", "PATTERN_WINDOW_BUDGET_EXCEEDED",
                                 "ORDERING_CYCLE").contains(reason.code()))
-                        .map(ModEligibility.Reason::message).findFirst().orElse(null);
+                        .map(ModManagerScreen::reasonText).findFirst().orElse(null);
                 if (fixedReason != null) return fixedReason;
             }
             ModEligibility eligibility = pendingEligibility.get(id);
@@ -1024,7 +1034,7 @@ public final class ModManagerScreen {
                         .filter(reason -> !reason.code().equals("CODE_TRUST_REQUIRED")
                                 || (!id.equals(trustPromptId)
                                 && !isTrusted(descriptorsById.get(id))))
-                        .map(ModEligibility.Reason::message)
+                        .map(ModManagerScreen::reasonText)
                         .findFirst().orElse(null);
                 if (blockingReason != null) return blockingReason;
             }
@@ -1359,13 +1369,28 @@ public final class ModManagerScreen {
                 lines.add(UiMessages.text("menu.mods.merge.status", Map.of("status", trustedDraft
                         ? isEnabled(manifest.id()) ? UiMessages.text("menu.mods.merge.trusted_and_on_in_this_draft_choose_apply_to_save")
                                 : UiMessages.text("menu.mods.merge.trusted_in_this_draft_switch_it_on_to_use_it")
-                        : reason.message())));
+                        : reasonText(reason))));
             }
         }
         appendFindings(lines, descriptor.findings());
         appendFindings(lines, runtimeFindings.findingsFor(manifest.id()));
         appendCompatibility(lines, runtimeFindings.compatibilityFor(manifest.id()));
         return immutableSafeLines(lines);
+    }
+
+    /** The everyday reasons in the player's language; the rarer ones are for mod authors and keep their diagnostic. */
+    private static String reasonText(ModEligibility.Reason reason) {
+        if (reason.code().equals("DISABLED")) return UiMessages.text("menu.mods.reason.off");
+        if (reason.code().equals("CODE_TRUST_REQUIRED")) return UiMessages.text("menu.mods.reason.needs_trust",
+                Map.of("action", UiMessages.text("menu.mods.merge.trust_and_enable")));
+        if (reason.relatedModIds().isEmpty()) return reason.message();
+        Map<String, Object> needed = Map.of("id", reason.relatedModIds().getFirst());
+        return switch (reason.code()) {
+            case "DEPENDENCY_MISSING" -> UiMessages.text("menu.mods.reason.dependency_missing", needed);
+            case "DEPENDENCY_DISABLED" -> UiMessages.text("menu.mods.reason.dependency_off", needed);
+            case "DEPENDENCY_BLOCKED" -> UiMessages.text("menu.mods.reason.dependency_blocked", needed);
+            default -> reason.message();
+        };
     }
 
     private List<String> invalidDetailLines(InvalidModEntry invalid, boolean bundled) {
@@ -1433,12 +1458,69 @@ public final class ModManagerScreen {
         throw new IllegalStateException("Scanned mod missing from normalized pending state: " + id);
     }
 
+    /** Labels and places of one row of buttons, shared by drawing and the mouse. */
+    private record ButtonRow(String[] labels, int[] x, int[] width) { }
+
+    private ButtonRow actionButtons() {
+        return editor.editable()
+                ? buttonRow(EDITABLE_ACTION_X, EDITABLE_ACTION_W, 8, 312, UiMessages.text("menu.mods.ui.details"),
+                        UiMessages.text("menu.mods.ui.order"), UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.apply"))
+                : buttonRow(FIXED_ACTION_X, FIXED_ACTION_W, 8, 312, UiMessages.text("menu.mods.ui.details"),
+                        UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.back"));
+    }
+
+    /** Same three choices, order and default as Settings and Game Setup. */
+    private ButtonRow promptButtons() {
+        return buttonRow(PROMPT_X, PROMPT_W, 24, 296, UiMessages.text("menu.mods.ui.save"),
+                UiMessages.text("menu.mods.ui.discard"), UiMessages.text("menu.mods.ui.keep_editing"));
+    }
+
+    private ButtonRow confirmButtons() {
+        return buttonRow(CONFIRM_X, CONFIRM_W, 8, 312, armedTrust != null ? UiMessages.text("menu.mods.merge.trust_and_enable")
+                : UiMessages.text("menu.mods.merge.confirm_changes"), UiMessages.text("menu.mods.merge.cancel_button"));
+    }
+
+    /**
+     * The row's usual places while every label fits its button. A longer translation shares out the
+     * room from {@code left} to {@code right} by what the labels need; only a row whose labels
+     * cannot all fit takes room from the widest, whose button then shows its label in parts.
+     */
+    private ButtonRow buttonRow(int[] x, int[] width, int left, int right, String... labels) {
+        int[] need = new int[labels.length];
+        boolean fits = true;
+        int spare = right - left;
+        for (int i = 0; i < labels.length; i++) {
+            need[i] = measuredWidth(normalizeText(labels[i]), SCALE) + BUTTON_PADDING;
+            fits &= need[i] <= width[i];
+            spare -= need[i];
+        }
+        if (fits) return new ButtonRow(labels, x, width);
+        int gap = Math.clamp(spare / (labels.length - 1), 3, x[1] - x[0] - width[0]);
+        spare -= gap * (labels.length - 1);
+        for (; spare < 0; spare++) {
+            int widest = 0;
+            for (int i = 1; i < need.length; i++) if (need[i] > need[widest]) widest = i;
+            need[widest]--;
+        }
+        int[] places = new int[labels.length];
+        for (int i = 0, at = left; i < labels.length; i++) {
+            // An even share of what is left over, with the odd pixels going to the first buttons.
+            need[i] += spare / labels.length + (i < spare % labels.length ? 1 : 0);
+            places[i] = at;
+            at += need[i] + gap;
+        }
+        return new ButtonRow(labels, places, need);
+    }
+
+    /** Room a button keeps beside its label, as {@code MenuChrome.button} does. */
+    private static final int BUTTON_PADDING = 8;
+
     private void button(int x, int y, int width, int height, String label, boolean selected, boolean primary) {
         float scale = SCALE;
         String value = normalizeText(label);
         List<String> pages = new ArrayList<>();
         while (!value.isEmpty()) {
-            int end = fittingPrefix(value, Math.max(1, width - 18), scale);
+            int end = fittingPrefix(value, Math.max(1, width - BUTTON_PADDING), scale);
             if (end == 0) end = com.openggf.util.Graphemes.next(value, 0);
             pages.add(value.substring(0, end));
             value = value.substring(end);

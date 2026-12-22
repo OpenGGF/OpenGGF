@@ -12,7 +12,7 @@
   "mutator.gilded.title": "Options de forme Dorée",
   "mutator.gilded.description": "Remplace les règles de la forme améliorée de MICA au prochain chargement complet.",
   "mutator.gilded.s1.label": "Sonic 1 Dorée",
-  "mutator.gilded.s1.help": "Forme définie par le mod ; aucune ROM donneuse requise.",
+  "mutator.gilded.s1.help": "Forme définie par le mod ; aucune ROM donneuse requise.",
   "mutator.gilded.s2.label": "Sonic 2 Dorée",
   "mutator.gilded.s2.help": "Condition native des sept émeraudes.",
   "mutator.gilded.s3k.label": "Sonic 3K Dorée",
@@ -76,8 +76,8 @@
   },
   "@mutator.gilded.s1.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

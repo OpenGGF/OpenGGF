@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.description": "Un roguelike de survie basé sur le rebond pour Sonic 2. Survivez à des hordes croissantes de badniks avec points de vie dans des arènes closes tirées de chaque acte, enchaînez les rebonds pour les combos et la Fièvre, montez de niveau avec des armes et bonus, faites évoluer vos armes au maximum via les coffres, affrontez événements de zone, gardiens et boss jusqu'au Death Egg. Déposez vos anneaux en banque pour des bonus permanents, débloquez des jalons, activez les Règles d'Eggman pour plus de gains et jouez en 5 minutes, 10 minutes ou illimité.",
-  "title.start_zone": "Départ : {zone}",
+  "title.start_zone": "Départ : {zone}",
   "title.bank_emeralds": "Banque {bank}   Émeraudes {emeralds}/7",
   "title.bank_emeralds_levels": "Banque {bank}   Émeraudes {emeralds}/7   +{levels} niveaux",
   "hud.lv": "Niv.{level}",
@@ -18,6 +18,9 @@
   "boss.arz": "Reine Whisp",
   "boss.wfz": "As Balkiry",
   "boss.ooz": "Sentinelle d'huile",
+  "boss.silver_sonic": "Silver Sonic",
+  "boss.eggman": "Eggman",
+  "boss.dive": "Piqué",
   "event.0": "Pluie de cocos",
   "event.1": "Averse chimique",
   "event.2": "Tempête Whisp",
@@ -78,6 +81,12 @@
   "chest.ring_hoard": "Magot d'anneaux",
   "chest.rings_count": "{count} anneaux",
   "chest.continue": "Start : Continuer",
+  "monitor.super_ring": "Super anneau",
+  "monitor.speed_shoes": "Chaussures de vitesse",
+  "monitor.shield": "Bouclier",
+  "monitor.invincible": "Invincible",
+  "monitor.eggman_bomb": "Bombe Eggman",
+  "monitor.ring_magnet": "Aimant à anneaux",
   "camp.zone_header": "Camp  {zone}",
   "camp.start": "Lancer la partie",
   "camp.tails_perk": "Vol stationnaire  Grand aimant",
@@ -126,8 +135,8 @@
   "shop.8.effect": "Prix bonus",
   "shop.9.name": "Longueur d'avance",
   "shop.9.effect": "Niveau offert",
-  "emerald.all_seven": "Les sept : +25 % de dégâts",
-  "emerald.line": "Émeraude {name} : {effect}",
+  "emerald.all_seven": "Les sept : +25 % de dégâts",
+  "emerald.line": "Émeraude {name} : {effect}",
   "emerald.0.name": "verte",
   "emerald.0.effect": "Un niveau offert au départ",
   "emerald.1.name": "jaune",
@@ -143,8 +152,8 @@
   "emerald.6.name": "cyan",
   "emerald.6.effect": "Une résurrection bonus par partie",
   "rules.title": "Règles d'Eggman",
-  "rules.subtitle_none": "Plus dur rapporte plus d'anneaux",
-  "rules.subtitle_bonus": "Plus dur rapporte +{bonus} % d'anneaux",
+  "rules.subtitle_none": "Parties plus dures : plus d'anneaux",
+  "rules.subtitle_bonus": "Parties plus dures : +{bonus} % d'anneaux",
   "rules.on": "Oui  +{bonus} %",
   "rules.off": "Non  +{bonus} %",
   "rule.0.name": "Lourd tribut",
@@ -184,8 +193,8 @@
   "results.level": "Niveau",
   "results.zones_cleared": "Zones terminées",
   "results.time": "Temps",
-  "clear.emerald_reward": "Émeraude : {effect}",
-  "clear.unlocked": "Débloqué : {items}",
+  "clear.emerald_reward": "Émeraude : {effect}",
+  "clear.unlocked": "Débloqué : {items}",
   "clear.next_zone": "Zone suivante",
   "clear.retire": "Se retirer et déposer les anneaux",
   "act.flavour.0": "Normal",
@@ -221,7 +230,7 @@
   "upgrade.7.name": "Ruée guidée",
   "upgrade.7.effect": "Saut en l'air pour foncer sur un ennemi",
   "upgrade.8.name": "Saut aérien",
-  "upgrade.8.effect": "{times, plural, one{Resauter en plein air} other{Resauter en plein air ({times} fois)}}",
+  "upgrade.8.effect": "{times, plural, =1{Resauter en plein air} one{Resauter en plein air ({times} fois)} other{Resauter en plein air ({times} fois)}}",
   "upgrade.9.name": "Écrasement",
   "upgrade.9.effect": "Bas en l'air pour frapper le sol. Dégâts {damage}",
   "upgrade.10.name": "Puissance",
@@ -297,8 +306,8 @@
   },
   "@title.start_zone": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5b4c88c7727cf38a23b21f47eacf0f9dff896102868b6d95b6433a0c2b2ef695",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -376,6 +385,27 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "reviewed": false
+    }
+  },
+  "@boss.silver_sonic": {
+    "x-openggf": {
+      "sourceHash": "7181072c0a07f3b22bc34f20cc64d41cdd7ce4f9e5e38b5a1196852b24970fbb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.eggman": {
+    "x-openggf": {
+      "sourceHash": "504bb455c1172c3f9d9228c26f56f7b66cd5f4d6d0b34e52622a80ec2d444cbc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -799,6 +829,48 @@
       "reviewed": false
     }
   },
+  "@monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "b3591381103749cacdbaa04b81f36a9b1470a28a72682fbc4f05a6cdc0452e79",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "7ebda75b5d5782e138766cd295fd9b5d2d5f8caef2102567c62a6e99325e29f2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.shield": {
+    "x-openggf": {
+      "sourceHash": "7b88cce79ad7e890df088f31ebc548e7569678929e17e562559e60c1404f6394",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "9e690975f56ab4dda2e39e7cd75e99e7c97113ea6cd22f6382bca59f9958cfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.eggman_bomb": {
+    "x-openggf": {
+      "sourceHash": "783a7ace955aafed28f6efbe1fc143ed6f808a536a73e40f08ec1395cf4968ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.ring_magnet": {
+    "x-openggf": {
+      "sourceHash": "96ae256a8ec55beafb6cf13c2933fdc56cfe339e033a434610e80cd9101654cf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@camp.zone_header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1137,15 +1209,15 @@
   },
   "@emerald.all_seven": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e5cadcc62bc84b91459c0fb3b2221f5f455c2ee9951f059b9ec1f0511080fd02",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@emerald.line": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e32041c89fc5650f099f857ac88424436cf2c943e1e979da1e93b1084a7524d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,15 +1328,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1543,15 +1615,15 @@
   },
   "@clear.emerald_reward": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7d74beb4954a0d5e0b3f3abb5445653ef1bdc8971eb480c6bc81eac52c869259",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@clear.unlocked": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5a73f4b3ceb2f86a3c07af280931ab189a94a63b385ed03f3ea6a46226da1d1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1802,8 +1874,8 @@
   },
   "@upgrade.8.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36380e30906195964150d0e3606c0593a42d9627c78d3594167686e0904c28a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -17,7 +17,7 @@
   "menu.row.life_loss": "عند خسارة روح",
   "menu.row.character": "الشخصية",
   "menu.row.pit_stops": "محطات التوقف",
-  "menu.row.rest_stop_supplies": "إمدادات المحطة",
+  "menu.row.rest_stop_supplies": "إمدادات الاستراحة",
   "menu.row.carry_final": "النقل للزعيم الأخير",
   "menu.row.start_run": "بدء الجولة",
   "menu.value.custom": "مخصص",
@@ -52,13 +52,13 @@
   "picker.unit.multi": "{game}: {names} ({count, plural, zero {# معركة} one {معركة واحدة} two {معركتان} few {# معارك} many {# معركة} other {# معركة}})",
   "picker.unit.multi_final": "{game}: {names} ({count, plural, zero {# معركة} one {معركة واحدة} two {معركتان} few {# معارك} many {# معركة} other {# معركة}}) – نهائي",
   "picker.unit.multi_final_rings": "{game}: {names} ({count, plural, zero {# معركة} one {معركة واحدة} two {معركتان} few {# معارك} many {# معركة} other {# معركة}}) – نهائي ({rings}+ حلقة)",
-  "hud.rest_stop.next": "التالي {name} >",
+  "hud.rest_stop.next": "‎>‎ التالي {name}",
   "hud.rest_stop.last": "السابق {time}",
   "hud.rest_stop.stock": "المخزون {rings}ح {shields}د",
   "results.title.clear": "اكتملت مواجهة الزعماء",
   "results.title.game_over": "مواجهة الزعماء  /  انتهت اللعبة",
   "results.col.encounter": "المعركة",
-  "results.col.split": "الوقت",
+  "results.col.split": "التوقيت",
   "results.col.vs_best": "مقابل الأفضل",
   "results.row.total": "الإجمالي",
   "results.stats.deaths_retries": "الوفيات {deaths}  /  الإعادات {retries}",
@@ -73,7 +73,7 @@
   "hint.choose": "اختيار",
   "hint.start": "بدء",
   "hint.back": "رجوع",
-  "hint.splits": "الأوقات",
+  "hint.splits": "التوقيتات",
   "hint.move": "تحريك",
   "hint.place": "تثبيت",
   "hint.cancel": "إلغاء",
@@ -169,8 +169,8 @@
   },
   "@menu.row.rest_stop_supplies": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7267c5bf77285fdc95c2a967b9cbfd8f73703ef3c5977774b2d0a5ca729c5c0d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -414,8 +414,8 @@
   },
   "@hud.rest_stop.next": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc77e7f67fcca521466258b0ceeea105a32af7be7bff2fdd54f820d6230f723f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -456,8 +456,8 @@
   },
   "@results.col.split": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17cf42741829e0765dc297d13fa7d918ab757cc2c2e3d64406aa3d1cea1f08f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -561,8 +561,8 @@
   },
   "@hint.splits": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a4cd05131717579031075901cbcf7ce3561ef17c5f08e4261bb3643bfb004ae8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

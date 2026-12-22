@@ -16,20 +16,20 @@
   "severity.ordinary": "ORDINAIRE",
   "severity.disruptive": "GÊNANT",
   "severity.major": "MAJEUR",
-  "prefs.error.unavailable": "Réglages indisponibles : {status}",
-  "prefs.error.not_saved": "Réglages non enregistrés : {result}",
+  "prefs.error.unavailable": "Réglages indisponibles : {status}",
+  "prefs.error.not_saved": "Réglages non enregistrés : {result}",
   "chat.ring.0": "JOLIS ANNEAUX !",
   "chat.ring.1": "ANNEAU PRIS !",
   "chat.ring.2": "+1 ANNEAU, C'EST PARTI !",
   "chat.ring.3": "TELLEMENT RICHE",
-  "chat.landing.0": "RÉCEPTION PARFAITE !",
+  "chat.landing.0": "RÉCEPTION PARFAITE !",
   "chat.landing.1": "RÉCEPTION 10/10",
   "chat.landing.2": "PROPRE !",
-  "chat.landing.3": "PIEDS : CONFIRMÉS",
-  "chat.hurt.0": "AÏE !",
+  "chat.landing.3": "PIEDS : CONFIRMÉS",
+  "chat.hurt.0": "AÏE !",
   "chat.hurt.1": "F",
   "chat.hurt.2": "ÇA A DÛ FAIRE MAL",
-  "chat.hurt.3": "CLIPPE ÇA !",
+  "chat.hurt.3": "CLIPPE ÇA !",
   "hud.art.unavailable": "Graphismes natifs de la ROM indisponibles",
   "hud.art.failed": "Graphismes natifs indisponibles : {reason}",
   "hud.panel.title": "CHAOS",
@@ -40,7 +40,7 @@
   "hud.banner.kicker.disruptive": "OUPS...",
   "hud.banner.kicker.major": "ACCROCHEZ-VOUS !",
   "hud.banner.now": "INSTANTANÉ",
-  "hud.receipt.done": "{effect} - RÉUSSI !",
+  "hud.receipt.done": "{effect} - RÉUSSI !",
   "hud.receipt.quit": "{effect} - QUITTÉ",
   "hud.receipt.failed": "{effect} - RATÉ",
   "hud.chat.viewer": "SPECTATEUR :",
@@ -56,14 +56,14 @@
   "menu.home.enable_chaos": "Activer Chaos",
   "menu.home.clear_active": "Effacer les effets actifs",
   "menu.home.restart_act": "Recommencer l'acte",
-  "menu.help.title.start_chaos": "{seconds, plural, one {Jouez à Sonic 3 & Knuckles avec une surprise chaque seconde. La sélection de sauvegarde suit.} other {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.}}",
+  "menu.help.title.start_chaos": "{seconds, plural, =1 {Jouez à Sonic 3 & Knuckles avec une surprise chaque seconde. La sélection de sauvegarde suit.} one {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.} other {Jouez à Sonic 3 & Knuckles avec une surprise toutes les # secondes. La sélection de sauvegarde suit.}}",
   "menu.help.title.play_normally": "Sonic 3 & Knuckles classique. Vous pourrez activer Chaos plus tard dans le menu pause.",
   "menu.help.configure": "Choisissez quels effets apparaissent, leur fréquence, leur nombre simultané et leur durée.",
   "menu.help.title.reset": "Rétablit l'intervalle de 30 s, les durées normales, 2 effets simultanés et le pool par défaut.",
   "menu.help.title.return_hub": "Quitter ce mod et revenir au hub OpenGGF.",
   "menu.help.pause.resume": "Retour à l'action. Les modifications s'appliquent à la reprise.",
   "menu.help.pause.disable": "Arrête les nouveaux effets et efface ceux en cours.",
-  "menu.help.pause.enable": "{seconds, plural, one {Relance le tirage d'effets : une nouvelle surprise chaque seconde.} other {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.}}",
+  "menu.help.pause.enable": "{seconds, plural, =1 {Relance le tirage d'effets : une nouvelle surprise chaque seconde.} one {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.} other {Relance le tirage d'effets : une nouvelle surprise toutes les # secondes.}}",
   "menu.help.pause.clear": "Met fin immédiatement à tous les effets en cours. Le chrono continue.",
   "menu.help.pause.restart": "Recommence cet acte depuis le début.",
   "menu.help.pause.return_hub": "Quitter la partie et revenir au hub OpenGGF.",
@@ -74,8 +74,8 @@
   "menu.list.available": "DISPONIBLES",
   "menu.notice.title_back": "Choisissez Jouer normalement ou Retour au hub.",
   "menu.notice.pause_back": "Choisissez Reprendre la partie pour appliquer les réglages.",
-  "menu.notice.added_one": "Ajouté : {effect}",
-  "menu.notice.removed_one": "Retiré : {effect}",
+  "menu.notice.added_one": "Ajouté : {effect}",
+  "menu.notice.removed_one": "Retiré : {effect}",
   "menu.notice.added_count": "{count, plural, one {# effet ajouté} other {# effets ajoutés}}",
   "menu.notice.removed_count": "{count, plural, one {# effet retiré} other {# effets retirés}}",
   "menu.notice.defaults_restored": "Valeurs par défaut rétablies et enregistrées.",
@@ -107,7 +107,7 @@
   "menu.ctrl.remove_all": "TOUT RETIRER",
   "menu.ctrl.done": "TERMINÉ",
   "menu.ctrl_help.interval": "{seconds, plural, one {Temps entre effets : un nouveau chaque # seconde (1-120).} other {Temps entre effets : un nouveau toutes les # secondes (1-120).}}",
-  "menu.ctrl_help.duration": "Durée d'effet : {duration} la durée normale de chaque effet (0,25-3X).",
+  "menu.ctrl_help.duration": "Durée d'effet : {duration} la durée normale de chaque effet (0,25-3X).",
   "menu.ctrl_help.max_active": "{max, plural, one {Jusqu'à # effet simultané (1-5). Un seul effet non visuel tourne à la fois.} other {Jusqu'à # effets simultanés (1-5). Un seul effet non visuel tourne à la fois.}}",
   "menu.ctrl_help.filter": "N'affiche qu'un seul type d'effet dans les deux listes.",
   "menu.ctrl_help.search_typing": "Tapez une partie du nom d'un effet.",
@@ -138,13 +138,22 @@
   "sidegame.score.snake": "ANNEAUX {score}",
   "sidegame.score.stack": "LIGNES {score}",
   "sidegame.score.rhythm": "TEMPS {score}",
-  "sidegame.score.defence": "STOPPÉS {score}  RESSORTS {springs}",
-  "sidegame.quit_hint": "START OU ESC : QUITTER (SANS PÉNALITÉ)",
+  "sidegame.score.defence": "STOPPÉS {score}",
+  "sidegame.quit_hint": "START OU ESC : QUITTER (SANS PÉNALITÉ)",
+  "sidegame.result.cancelled": "Annulé. Pas de récompense cette fois.",
+  "sidegame.result.no_score": "Aucun point cette fois. Retour au chaos !",
+  "sidegame.result.pong_won": "Trois renvois ! Cinq anneaux arrivent.",
+  "sidegame.result.pong": "{score, plural, one {# renvoi} other {# renvois}}, donc pas d'anneaux.",
+  "sidegame.result.snake": "{score, plural, one {# anneau mangé} other {# anneaux mangés}}.",
+  "sidegame.result.stack": "{score, plural, one {# ligne effacée} other {# lignes effacées}}.",
+  "sidegame.result.rhythm": "{score, plural, one {# temps réussi} other {# temps réussis}}.",
+  "sidegame.result.defence": "{score, plural, one {# badnik stoppé} other {# badniks stoppés}}.",
+  "sidegame.result.breather": "{result} {seconds} secondes de répit sans chaos.",
   "effect.bobble-head.name": "Grosse tête",
-  "effect.bobble-head.description": "Mode grosse tête ! Sonic ou toute l'équipe reçoit une tête à 150-200%. Purement visuel.",
+  "effect.bobble-head.description": "Mode grosse tête ! Sonic ou toute l'équipe reçoit une tête à 150-200%. Purement visuel.",
   "effect.pulse-head.name": "Têtes palpitantes",
   "effect.pulse-head.description": "Les têtes gonflent et dégonflent lentement. Les hitboxes ne changent pas.",
-  "effect.invisible-player.name": "Où est Sonic ?",
+  "effect.invisible-player.name": "Où est Sonic ?",
   "effect.invisible-player.description": "Sonic devient invisible. Il est toujours là, solide et ramasse les anneaux.",
   "effect.rainbow-player.name": "Sonic disco",
   "effect.rainbow-player.description": "Sonic défile dans toutes les couleurs de l'arc-en-ciel. Purement cosmétique et très groovy.",
@@ -169,7 +178,7 @@
   "effect.ice-shoes.name": "Chaussures de glace",
   "effect.ice-shoes.description": "La friction chute à 40%. Freiner prend du temps, anticipez vos arrêts.",
   "effect.sticky-shoes.name": "Chaussures collantes",
-  "effect.sticky-shoes.description": "Semelles ultra-adhérentes : relâchez et Sonic s'arrête presque net.",
+  "effect.sticky-shoes.description": "Semelles ultra-adhérentes : relâchez et Sonic s'arrête presque net.",
   "effect.fast-forward.name": "Avance rapide",
   "effect.fast-forward.description": "Tout le jeu tourne à 150-200% de vitesse. Tout. Même les badniks.",
   "effect.slow-motion.name": "Ralenti",
@@ -179,7 +188,7 @@
   "effect.bunny-hop.name": "Saut perpétuel",
   "effect.bunny-hop.description": "À chaque atterrissage, Sonic ressaute aussitôt. L'élan continue de s'appliquer.",
   "effect.ring-confetti.name": "Confettis d'anneaux",
-  "effect.ring-confetti.description": "Un coup éparpille tous vos anneaux au lieu de 32. Ramassez-les vite !",
+  "effect.ring-confetti.description": "Un coup éparpille tous vos anneaux au lieu de 32. Ramassez-les vite !",
   "effect.badnik-pogo.name": "Pogo badnik",
   "effect.badnik-pogo.description": "Écraser un badnik vous fait rebondir 150-250% plus haut. Boing.",
   "effect.wind-gust.name": "Rafale surprise",
@@ -187,7 +196,7 @@
   "effect.gravity-hiccup.name": "Hoquet de gravité",
   "effect.gravity-hiccup.description": "La gravité s'inverse un bref instant puis revient à la normale.",
   "effect.gravity-roulette.name": "Roulette de gravité",
-  "effect.gravity-roulette.description": "Une courte rafale d'inversions de gravité. Haut, bas, haut... qui sait ?",
+  "effect.gravity-roulette.description": "Une courte rafale d'inversions de gravité. Haut, bas, haut... qui sait ?",
   "effect.checkpoint-roulette.name": "Roulette de borne",
   "effect.checkpoint-roulette.description": "Téléportation vers une borne aléatoire de l'acte. Plus loin... ou pas.",
   "effect.last-starpost.name": "Retour à la borne",
@@ -201,7 +210,7 @@
   "effect.glitch-step.name": "Pas glitché",
   "effect.glitch-step.description": "Sonic saute quelques pixels de temps à autre, comme du lag. Atterrissages sûrs uniquement.",
   "effect.dvd-hud.name": "HUD DVD",
-  "effect.dvd-hud.description": "Score, temps et anneaux rebondissent sur l'écran. Touchera-t-il le coin ?",
+  "effect.dvd-hud.description": "Score, temps et anneaux rebondissent sur l'écran. Touchera-t-il le coin ?",
   "effect.hud-orbit.name": "HUD en orbite",
   "effect.hud-orbit.description": "L'interface tourne autour de Sonic comme une petite lune.",
   "effect.shy-hud.name": "HUD timide",
@@ -210,7 +219,7 @@
   "effect.hud-scale.description": "L'interface gonfle et rétrécit entre 75% et 125%. Les chiffres restent fiables.",
   "effect.hud-shuffle.name": "Chaises musicales HUD",
   "effect.hud-shuffle.description": "Score, temps et anneaux échangent leur place. Chaque libellé garde son chiffre.",
-  "effect.hud-hide.name": "Où sont mes anneaux ?",
+  "effect.hud-hide.name": "Où sont mes anneaux ?",
   "effect.hud-hide.description": "L'interface disparaît quelques secondes. Comptez vos anneaux vous-même.",
   "effect.giant-badniks.name": "Gros ennuis",
   "effect.giant-badniks.description": "Les badniks paraissent 150% plus grands. Leurs hitboxes ne changent pas.",
@@ -237,13 +246,13 @@
   "effect.super-springs.name": "Super ressorts",
   "effect.super-springs.description": "Les ressorts vous propulsent 110-135% plus fort. Accrochez-vous.",
   "effect.gentle-springs.name": "Ressorts fatigués",
-  "effect.gentle-springs.description": "Ressorts mous : 75-90% de force. Les passages obligés gardent assez de rebond.",
+  "effect.gentle-springs.description": "Ressorts mous : 75-90% de force. Les passages obligés gardent assez de rebond.",
   "effect.ring-rain.name": "Pluie d'anneaux",
-  "effect.ring-rain.description": "De vrais anneaux pleuvent en biais sur tout l'écran. Attrapez ce que vous pouvez !",
+  "effect.ring-rain.description": "De vrais anneaux pleuvent en biais sur tout l'écran. Attrapez ce que vous pouvez !",
   "effect.bumper-ahead.name": "Bumper devant !",
-  "effect.bumper-ahead.description": "Un bumper de Carnival Night apparaît juste devant vous. Boing !",
-  "effect.bumper-behind.name": "Bumper derrière !",
-  "effect.bumper-behind.description": "Un bumper de Carnival Night apparaît juste derrière vous. Boing !",
+  "effect.bumper-ahead.description": "Un bumper de Carnival Night apparaît juste devant vous. Boing !",
+  "effect.bumper-behind.name": "Bumper derrière !",
+  "effect.bumper-behind.description": "Un bumper de Carnival Night apparaît juste derrière vous. Boing !",
   "effect.projectile-overdrive.name": "Cadence badnik",
   "effect.projectile-overdrive.description": "Les badniks tireurs rechargent plus vite et tirent plus souvent.",
   "effect.soz-ghost-party.name": "Fête des fantômes",
@@ -251,15 +260,15 @@
   "effect.windy-day.name": "Jour de grand vent",
   "effect.windy-day.description": "Une rafale de Cluckoid vous envoie voler. Tenez bien vos chaussures.",
   "effect.time-moves-with-sonic.name": "Le temps suit Sonic",
-  "effect.time-moves-with-sonic.description": "Le temps n'avance que lorsque Sonic bouge. Courez et tout accélère ; stoppez et tout rampe.",
+  "effect.time-moves-with-sonic.description": "Le temps n'avance que lorsque Sonic bouge. Courez et tout accélère ; stoppez et tout rampe.",
   "effect.badnik-stasis.name": "Stase badnik",
   "effect.badnik-stasis.description": "Quelques badniks se figent sur place tandis que le reste continue.",
   "effect.badnik-budding.name": "Bourgeonnement",
   "effect.badnik-budding.description": "Le prochain badnik vaincu se divise en deux. Une seule fois, heureusement.",
   "effect.sonic-says.name": "Sonic a dit",
-  "effect.sonic-says.description": "Sonic donne un ordre ! Sautez ou baissez-vous au signal pour gagner un répit Chaos.",
+  "effect.sonic-says.description": "Sonic donne un ordre ! Sautez ou baissez-vous au signal pour gagner un répit Chaos.",
   "effect.monitor-breakout.name": "Cage de moniteurs",
-  "effect.monitor-breakout.description": "Vous êtes encerclé de moniteurs ! Roulez ou faites un spindash pour sortir.",
+  "effect.monitor-breakout.description": "Vous êtes encerclé de moniteurs ! Roulez ou faites un spindash pour sortir.",
   "effect.vine-time.name": "L'heure de la liane",
   "effect.vine-time.description": "Une liane d'Angel Island apparaît tout près. Attrapez-la pour vous balancer.",
   "effect.badnik-bounty.name": "Prime badnik",
@@ -279,7 +288,7 @@
   "effect.free-air.name": "Air libre",
   "effect.free-air.description": "Respirez tranquillement sous l'eau un moment. La physique aquatique ne change pas.",
   "effect.emergency-platform.name": "Plateforme d'urgence",
-  "effect.emergency-platform.description": "En chute ? Une plateforme temporaire apparaît sous vous sans disparaître sous vos pieds.",
+  "effect.emergency-platform.description": "En chute ? Une plateforme temporaire apparaît sous vous sans disparaître sous vos pieds.",
   "effect.delayed-controls.name": "Commandes retardées",
   "effect.delayed-controls.description": "Vos boutons arrivent avec 100-150 ms de latence. Les menus restent instantanés.",
   "effect.wrong-way-momentum.name": "Élan inversé",
@@ -313,9 +322,9 @@
   "effect.chain-reaction.name": "Réaction en chaîne",
   "effect.chain-reaction.description": "Les badniks vaincus explosent et peuvent emporter un voisin.",
   "effect.falling-debris.name": "Chute de débris",
-  "effect.falling-debris.description": "Attention au-dessus ! Des débris tombent tout près après un bref avertissement.",
+  "effect.falling-debris.description": "Attention au-dessus ! Des débris tombent tout près après un bref avertissement.",
   "effect.speed-trap.name": "Radar de vitesse",
-  "effect.speed-trap.description": "Trop vite ? Un obstacle cassable apparaît devant vous avec un avertissement.",
+  "effect.speed-trap.description": "Trop vite ? Un obstacle cassable apparaît devant vous avec un avertissement.",
   "effect.badnik-truce.name": "Trêve badnik",
   "effect.badnik-truce.description": "Badniks et joueurs ne peuvent plus se blesser un moment. Les boss refusent.",
   "effect.grounded.name": "Cloué au sol",
@@ -331,7 +340,7 @@
   "effect.clang-landings.name": "Réceptions métal",
   "effect.clang-landings.description": "Atterrissages et spindashes font parfois un grand bruit métallique.",
   "effect.imaginary-chat.name": "Chat imaginaire",
-  "effect.imaginary-chat.description": "Un faux public réagit à vos anneaux et réceptions. Pas un vrai chat !",
+  "effect.imaginary-chat.description": "Un faux public réagit à vos anneaux et réceptions. Pas un vrai chat !",
   "effect.squashy-view.name": "Vue élastique",
   "effect.squashy-view.description": "Vos commandes écrasent et étirent toute l'image. La physique reste normale.",
   "effect.blueprint-zone.name": "Zone plan bleu",
@@ -350,8 +359,8 @@
   "effect.shield-beat.description": "Appuyez sur A, B ou C en rythme avec les boucliers pour gagner un répit Chaos.",
   "effect.badnik-defence.name": "Défense badnik",
   "effect.badnik-defence.description": "Lancez des ressorts sur les voies avant l'arrivée des badniks pour un répit Chaos.",
-  "mutator.head.title": "Chaos : Taille de tête",
-  "mutator.head.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.head.title": "Chaos : Taille de tête",
+  "mutator.head.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.head.kind.label": "Style",
   "mutator.head.kind.help": "Mode sémantique validé",
   "mutator.head.kind.choice.fixed": "Fixe",
@@ -364,8 +373,8 @@
   "mutator.head.target.choice.all-team": "Toute l'équipe",
   "mutator.head.period.label": "Période",
   "mutator.head.period.help": "Présentations logiques éligibles",
-  "mutator.stealth.title": "Chaos : Furtivité",
-  "mutator.stealth.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.stealth.title": "Chaos : Furtivité",
+  "mutator.stealth.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.stealth.kind.label": "Style",
   "mutator.stealth.kind.help": "Mode sémantique validé",
   "mutator.stealth.kind.choice.hide": "Masquer",
@@ -373,8 +382,8 @@
   "mutator.stealth.target.help": "Joueur natif ou objet qualifié",
   "mutator.stealth.target.choice.leader": "Meneur",
   "mutator.stealth.target.choice.all-team": "Toute l'équipe",
-  "mutator.sprite-presentation.title": "Chaos : Présentation sprites",
-  "mutator.sprite-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.sprite-presentation.title": "Chaos : Présentation sprites",
+  "mutator.sprite-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.sprite-presentation.kind.label": "Style",
   "mutator.sprite-presentation.kind.help": "Mode sémantique validé",
   "mutator.sprite-presentation.kind.choice.tint": "Arc-en-ciel",
@@ -392,8 +401,8 @@
   "mutator.sprite-presentation.target.choice.badniks-and-pickups": "Badniks et objets",
   "mutator.sprite-presentation.period.label": "Période",
   "mutator.sprite-presentation.period.help": "Présentations logiques éligibles",
-  "mutator.scene-presentation.title": "Chaos : Présentation scène",
-  "mutator.scene-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.scene-presentation.title": "Chaos : Présentation scène",
+  "mutator.scene-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.scene-presentation.kind.label": "Style",
   "mutator.scene-presentation.kind.help": "Mode sémantique validé",
   "mutator.scene-presentation.kind.choice.negative": "Négatif",
@@ -410,8 +419,8 @@
   "mutator.scene-presentation.magnitude.help": "Maximum, borné en plus par le style",
   "mutator.scene-presentation.scenery.label": "Source de décor",
   "mutator.scene-presentation.scenery.help": "Banque de fond native de la ROM préparée",
-  "mutator.dry-gravity.title": "Chaos : Gravité à sec",
-  "mutator.dry-gravity.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.dry-gravity.title": "Chaos : Gravité à sec",
+  "mutator.dry-gravity.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.dry-gravity.kind.label": "Style",
   "mutator.dry-gravity.kind.help": "Mode sémantique validé",
   "mutator.dry-gravity.kind.choice.low": "Basse",
@@ -419,7 +428,7 @@
   "mutator.dry-gravity.percent.label": "Intensité",
   "mutator.dry-gravity.percent.help": "Bornée selon le style choisi",
   "mutator.player-motion.title": "Chaos : Mouvement joueur",
-  "mutator.player-motion.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.player-motion.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.player-motion.kind.label": "Style",
   "mutator.player-motion.kind.help": "Mode sémantique validé",
   "mutator.player-motion.kind.choice.jump": "Saut amplifié",
@@ -436,7 +445,7 @@
   "mutator.player-motion.side.choice.ahead": "Devant",
   "mutator.player-motion.side.choice.behind": "Derrière",
   "mutator.pacing.title": "Chaos : Cadence",
-  "mutator.pacing.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.pacing.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.pacing.kind.label": "Style",
   "mutator.pacing.kind.help": "Mode sémantique validé",
   "mutator.pacing.kind.choice.fast": "Avance rapide",
@@ -446,8 +455,8 @@
   "mutator.pacing.percent.help": "Bornée selon le style choisi",
   "mutator.pacing.audio.label": "Audio suit la vitesse",
   "mutator.pacing.audio.help": "Cadence native uniquement",
-  "mutator.input-control.title": "Chaos : Contrôle d'entrée",
-  "mutator.input-control.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.input-control.title": "Chaos : Contrôle d'entrée",
+  "mutator.input-control.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.input-control.kind.label": "Style",
   "mutator.input-control.kind.help": "Mode sémantique validé",
   "mutator.input-control.kind.choice.reverse": "Inversé",
@@ -457,12 +466,12 @@
   "mutator.input-control.delay.label": "Latence d'entrée",
   "mutator.input-control.delay.help": "Ticks natifs admis",
   "mutator.hurt-scatter.title": "Chaos : Dispersion au choc",
-  "mutator.hurt-scatter.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.hurt-scatter.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.hurt-scatter.kind.label": "Style",
   "mutator.hurt-scatter.kind.help": "Mode sémantique validé",
   "mutator.hurt-scatter.kind.choice.full": "Perte totale",
   "mutator.defeat-rebound.title": "Chaos : Rebond de victoire",
-  "mutator.defeat-rebound.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.defeat-rebound.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.defeat-rebound.kind.label": "Style",
   "mutator.defeat-rebound.kind.help": "Mode sémantique validé",
   "mutator.defeat-rebound.kind.choice.boost": "Rebond amplifié",
@@ -470,8 +479,8 @@
   "mutator.defeat-rebound.percent.help": "Bornée selon le style choisi",
   "mutator.defeat-rebound.cap.label": "Plafond de rebond",
   "mutator.defeat-rebound.cap.help": "Plafond vertical natif en pixels/tick",
-  "mutator.signed-gravity.title": "Chaos : Gravité signée",
-  "mutator.signed-gravity.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.signed-gravity.title": "Chaos : Gravité signée",
+  "mutator.signed-gravity.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.signed-gravity.kind.label": "Style",
   "mutator.signed-gravity.kind.help": "Mode sémantique validé",
   "mutator.signed-gravity.kind.choice.reverse": "Inversé",
@@ -480,8 +489,8 @@
   "mutator.signed-gravity.duration.help": "Plafonnée par l'effet et le moteur natif",
   "mutator.signed-gravity.sequence.label": "Séquence de gravité",
   "mutator.signed-gravity.sequence.help": "Masque capturé d'inversion en quatre étapes",
-  "mutator.relocation.title": "Chaos : Déplacement",
-  "mutator.relocation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.relocation.title": "Chaos : Déplacement",
+  "mutator.relocation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.relocation.kind.label": "Style",
   "mutator.relocation.kind.help": "Mode sémantique validé",
   "mutator.relocation.kind.choice.random-checkpoint": "Borne aléatoire",
@@ -490,8 +499,8 @@
   "mutator.relocation.kind.choice.team-swap": "Échange d'allié",
   "mutator.relocation.kind.choice.delayed-return": "Élastique",
   "mutator.relocation.kind.choice.steps": "Pas glitchés",
-  "mutator.hud-presentation.title": "Chaos : Présentation HUD",
-  "mutator.hud-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.hud-presentation.title": "Chaos : Présentation HUD",
+  "mutator.hud-presentation.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.hud-presentation.kind.label": "Style",
   "mutator.hud-presentation.kind.help": "Mode sémantique validé",
   "mutator.hud-presentation.kind.choice.bounce": "Rebond DVD",
@@ -505,7 +514,7 @@
   "mutator.hud-presentation.seed.label": "Graine de mise en page",
   "mutator.hud-presentation.seed.help": "Graine visuelle capturée hors gameplay",
   "mutator.object-field.title": "Chaos : Champ d'objets",
-  "mutator.object-field.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.object-field.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.object-field.kind.label": "Style",
   "mutator.object-field.kind.help": "Mode sémantique validé",
   "mutator.object-field.kind.choice.ring-attract": "Aimant à anneaux",
@@ -515,16 +524,16 @@
   "mutator.object-field.kind.choice.ring-orbit": "Orbite d'anneaux",
   "mutator.object-field.kind.choice.projectile-attract": "Aimant à tirs",
   "mutator.object-field.kind.choice.projectile-repel": "Répulsif à tirs",
-  "mutator.spring-response.title": "Chaos : Réponse ressorts",
-  "mutator.spring-response.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.spring-response.title": "Chaos : Réponse ressorts",
+  "mutator.spring-response.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.spring-response.kind.label": "Style",
   "mutator.spring-response.kind.help": "Mode sémantique validé",
   "mutator.spring-response.kind.choice.strong": "Ressorts forts",
   "mutator.spring-response.kind.choice.weak": "Ressorts doux",
   "mutator.spring-response.percent.label": "Intensité",
   "mutator.spring-response.percent.help": "Bornée selon le style choisi",
-  "mutator.economy.title": "Chaos : Économie d'anneaux",
-  "mutator.economy.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.economy.title": "Chaos : Économie d'anneaux",
+  "mutator.economy.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.economy.kind.label": "Style",
   "mutator.economy.kind.help": "Mode sémantique validé",
   "mutator.economy.kind.choice.rain": "Pluie d'anneaux",
@@ -532,7 +541,7 @@
   "mutator.economy.kind.choice.leak": "Fuite d'anneaux",
   "mutator.economy.kind.choice.balance": "Roulette d'anneaux",
   "mutator.encounter.title": "Chaos : Rencontre",
-  "mutator.encounter.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.encounter.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.encounter.kind.label": "Style",
   "mutator.encounter.kind.help": "Mode sémantique validé",
   "mutator.encounter.kind.choice.bumper": "Bumper",
@@ -549,8 +558,8 @@
   "mutator.encounter.side.help": "Côté natif de la rencontre",
   "mutator.encounter.side.choice.ahead": "Devant",
   "mutator.encounter.side.choice.behind": "Derrière",
-  "mutator.enemy-rule.title": "Chaos : Règle ennemie",
-  "mutator.enemy-rule.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.enemy-rule.title": "Chaos : Règle ennemie",
+  "mutator.enemy-rule.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.enemy-rule.kind.label": "Style",
   "mutator.enemy-rule.kind.help": "Mode sémantique validé",
   "mutator.enemy-rule.kind.choice.fire-cadence": "Cadence de tir",
@@ -560,8 +569,8 @@
   "mutator.enemy-rule.kind.choice.blind-spot": "Angle mort",
   "mutator.enemy-rule.kind.choice.chain-reaction": "Réaction en chaîne",
   "mutator.enemy-rule.kind.choice.truce": "Trêve badnik",
-  "mutator.challenge.title": "Chaos : Défi",
-  "mutator.challenge.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.challenge.title": "Chaos : Défi",
+  "mutator.challenge.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.challenge.kind.label": "Style",
   "mutator.challenge.kind.help": "Mode sémantique validé",
   "mutator.challenge.kind.choice.task": "Sonic a dit",
@@ -570,7 +579,7 @@
   "mutator.challenge.kind.choice.landmark": "Chasse au repère",
   "mutator.challenge.kind.choice.skill-chain": "Chaîne de talent",
   "mutator.power-up.title": "Chaos : Bonus",
-  "mutator.power-up.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.power-up.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.power-up.kind.label": "Style",
   "mutator.power-up.kind.help": "Mode sémantique validé",
   "mutator.power-up.kind.choice.shield": "Bouclier aléatoire",
@@ -580,39 +589,39 @@
   "mutator.power-up.duration.label": "Durée native",
   "mutator.power-up.duration.help": "Plafonnée par l'effet et le moteur natif",
   "mutator.projectile.title": "Chaos : Projectile",
-  "mutator.projectile.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.projectile.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.projectile.kind.label": "Style",
   "mutator.projectile.kind.help": "Mode sémantique validé",
   "mutator.projectile.kind.choice.short-range": "Tirs courts",
   "mutator.projectile.kind.choice.player-fire": "Blaster d'Eggman",
   "mutator.projectile.kind.choice.impact-blast": "Tirs feu d'artifice",
   "mutator.transport.title": "Chaos : Transport",
-  "mutator.transport.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.transport.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.transport.kind.label": "Style",
   "mutator.transport.kind.help": "Mode sémantique validé",
   "mutator.transport.kind.choice.carry": "Taxi Tails",
   "mutator.transport.kind.choice.companion": "Allié de secours",
   "mutator.transport.kind.choice.ride": "Stop sur plateforme",
   "mutator.fluid.title": "Chaos : Fluide",
-  "mutator.fluid.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.fluid.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.fluid.kind.label": "Style",
   "mutator.fluid.kind.help": "Mode sémantique validé",
   "mutator.fluid.kind.choice.flood": "Crue éclair",
   "mutator.audio.title": "Chaos : Audio",
-  "mutator.audio.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.audio.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.audio.kind.label": "Style",
   "mutator.audio.kind.help": "Mode sémantique validé",
   "mutator.audio.kind.choice.music": "Jukebox surprise",
   "mutator.audio.kind.choice.clang": "Réceptions métal",
   "mutator.audio.cue.label": "Son natif",
   "mutator.audio.cue.help": "ID de musique ou son préparé de la ROM S3K",
-  "mutator.chat.title": "Chaos : Chat simulé",
-  "mutator.chat.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.chat.title": "Chaos : Chat simulé",
+  "mutator.chat.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.chat.kind.label": "Style",
   "mutator.chat.kind.help": "Mode sémantique validé",
   "mutator.chat.kind.choice.simulated": "Chat simulé",
   "mutator.pong.title": "Chaos : Ring Pong",
-  "mutator.pong.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.pong.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.pong.kind.label": "Style",
   "mutator.pong.kind.help": "Mode sémantique validé",
   "mutator.pong.kind.choice.pong": "Ring Pong",
@@ -621,7 +630,7 @@
   "mutator.pong.duration.label": "Durée native",
   "mutator.pong.duration.help": "Plafonnée par l'effet et le moteur natif",
   "mutator.sidegame.title": "Chaos : Mini-jeu",
-  "mutator.sidegame.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
+  "mutator.sidegame.description": "Famille paramétrée propre à Chaos ; la sélection du pool est indépendante des commutateurs persistants.",
   "mutator.sidegame.kind.label": "Style",
   "mutator.sidegame.kind.help": "Mode sémantique validé",
   "mutator.sidegame.kind.choice.snake": "Ring Snake",
@@ -711,15 +720,15 @@
   },
   "@prefs.error.unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "50490dcddb6c5350daf8e61a121c3f984d57a4dd0c582e27ffe3fcfd96fb9ac3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@prefs.error.not_saved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e8dc6b31e791993988e005178a4f42fda200bc70f9880d43cae8760c5393667",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -753,8 +762,8 @@
   },
   "@chat.landing.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ee048881f24b75d34cc909dfcd63884e68b1c247b9a3b9de4e0e1132417eba68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -774,15 +783,15 @@
   },
   "@chat.landing.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "33489dbf4dd3a1fb4af540b778dc275c57a89003a9fad555fc942c7305041457",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@chat.hurt.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8b9150036ae35bf9bcb41d8bde799962db3b6f62d2d9e67dbc314268414b8a60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -802,8 +811,8 @@
   },
   "@chat.hurt.3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "88ce895d13b55d46f4abd941da311b46b538df5f1025b4f5a49f9d479bd5d89e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -879,8 +888,8 @@
   },
   "@hud.receipt.done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51979bd61be0b734d5fcaa8280fa428fa46ea16af8199c56e1c3dcc8e635412f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -991,8 +1000,8 @@
   },
   "@menu.help.title.start_chaos": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8f52cd5b0c7aede956917dff0642b23cda206a29f733dea953bc6b3ec678784",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1040,8 +1049,8 @@
   },
   "@menu.help.pause.enable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c905dfe5fdafb071106d48c83cd781a34862e63764fafc6c6e66b0abe060c149",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1117,15 +1126,15 @@
   },
   "@menu.notice.added_one": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd493fdf1fd0ccab3d68c5acd6f8c1afa1bc41070656dabc015fdba27e5c1fcc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.notice.removed_one": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04ffe4adca823e9c3dc59a3a1569286f26fd9556c708cdf21ca76881579dd193",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1348,8 +1357,8 @@
   },
   "@menu.ctrl_help.duration": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "56368dbf399871a7af45153e10cf51362a43f6e25c5e36498807101462d0c12b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1565,15 +1574,78 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
       "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
       "reviewed": false
     }
   },
   "@sidegame.quit_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1586,8 +1658,8 @@
   },
   "@effect.bobble-head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ac7f1a15f7a797a75e5f4a2fc1d7910313249d7505a09b280abce0758658054",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1607,8 +1679,8 @@
   },
   "@effect.invisible-player.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ce1283bd7d1143d0cf0dcf83e812cfa3bf07c7569f54767e8e835311b9e8b300",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1782,8 +1854,8 @@
   },
   "@effect.sticky-shoes.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c97c8f6bf4d3ec5b08a90d8fba32b2361f12007e39985edf5aca1342476b53d2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1852,8 +1924,8 @@
   },
   "@effect.ring-confetti.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "21fe824a5320ca24aa9ffc2855b7ad5a97f6c0f3ea70aee1598b7e72eeebc5df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1908,8 +1980,8 @@
   },
   "@effect.gravity-roulette.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1f29e795dc13c7de748ef89e922b89ee869ed15e590361d54650f5a3cb3b6057",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2006,8 +2078,8 @@
   },
   "@effect.dvd-hud.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c7110558c6bdfa722cc52c6a16f1da4cf10cb71d0aa0eeeed78b2f336ebce76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2069,8 +2141,8 @@
   },
   "@effect.hud-hide.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "166f08af1a32d50c831995ce2fae192ba3fc76735f64de93ea1afc3355bd10fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2258,8 +2330,8 @@
   },
   "@effect.gentle-springs.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eaa577a0b44f37afcc73ae57b9998725178308e97922e22727edbd00849682d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2272,8 +2344,8 @@
   },
   "@effect.ring-rain.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c75a3c8166c92a987c08ecdfe895b96cc0d064a2fb4b0cb96622ff3370b7632",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2286,22 +2358,22 @@
   },
   "@effect.bumper-ahead.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7bfe9f8f645db5239b687cbb692aa876e77ea2a7c0e4858c9d30f8bae7d7289",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.bumper-behind.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94f6ee756a8cb94e6a4109323fc7a420fc1fcc8acd54d12482682f7de960f64b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@effect.bumper-behind.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b12460e91fd5a91327ee0f60ccb688348cf2c0e3ffd0a713e3f762cfc2e3698c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2356,8 +2428,8 @@
   },
   "@effect.time-moves-with-sonic.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "abdbb7893543cb6428813b526d6c6c44fced6a65f9da2ee833994fb4aefe13ba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2398,8 +2470,8 @@
   },
   "@effect.sonic-says.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dfc61edb8f607c32b11d360b0e928c523c4fe0d7e34db608cb24c4a6b7497447",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2412,8 +2484,8 @@
   },
   "@effect.monitor-breakout.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4bf8fd73290bf9ce6bd057239fb20bbabe267788d579e5d27a243e573596cd84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2552,8 +2624,8 @@
   },
   "@effect.emergency-platform.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c7f5ca199a3c4f76655902aa6332d36b4be102ee872e5b0fdb1557159be2d70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2790,8 +2862,8 @@
   },
   "@effect.falling-debris.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "165f44b224da78d43e01fc080a4adc4697e6272d4068191d21354112cbe450e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2804,8 +2876,8 @@
   },
   "@effect.speed-trap.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "54d38d0ebf8e91580595c0fb5f021db273c35f13df78347fe4e4f5eba6c5ab33",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2916,8 +2988,8 @@
   },
   "@effect.imaginary-chat.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c193ff8fb6a38aada0589972e64605260a566aee5b86f3c467e0127b9779e424",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3049,15 +3121,15 @@
   },
   "@mutator.head.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6df84f71939bc09eb18201cd2484d3c7bea1d5131fadecabb9d521ab663c893c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9108362142b7c2679ab0c50ac6d445f227882e9c07e03a266e149830f5bc94c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3147,15 +3219,15 @@
   },
   "@mutator.stealth.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e0597f3b12db00c4363ef147787f4b0df8edb01f9a16e48e6d1c706c207ba1c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.stealth.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77c99ec33fc462fc8c51b4c9fd196fb91a1dce471ccfb80129483bbe3b57cdfc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3210,15 +3282,15 @@
   },
   "@mutator.sprite-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9844b81b9c6370728a19b50209c28a1d8730efec173600a83d418e5a58f00583",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.sprite-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b24063e847432924db7f9ccaa63b6b2048fb627f391185ee0ef6d0986106e990",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3343,15 +3415,15 @@
   },
   "@mutator.scene-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec3ba0a6fad30ce3de454815d13eb93425384d1f867fc8ad14430f1123f93871",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.scene-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14001b0699803aa02b557bda468d49ad991c7c6a82aa606f8c32751cff1bdc80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3469,15 +3541,15 @@
   },
   "@mutator.dry-gravity.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "47b4f42fb75458b59b14637387be3bd53ce60f2fb9d844e374d64a8944f0fece",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.dry-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6cf7f433ccf80cf8fefb47c49a612db5d45af78e31be1972d64634f1690b06ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3532,8 +3604,8 @@
   },
   "@mutator.player-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81bc7900878373fd901c1c39435785b6ec9247b6cf56a4f8d3f2056623c32c30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3651,8 +3723,8 @@
   },
   "@mutator.pacing.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf5e68aece7dd5dce02ff097e7898cb2945d6086d00ad7cd2e23168f543bdf72",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3721,15 +3793,15 @@
   },
   "@mutator.input-control.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "799d1d62d06c0757b512b75f21d86e0a466fd5d6facddd16c0456d9c7e3d3e3d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.input-control.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bce8dcc3d126697d94b78b2c45da579303cdbe5ad99b7b197775844b674bd179",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3798,8 +3870,8 @@
   },
   "@mutator.hurt-scatter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7242ce3dfa207e48cfb3e62735414ecdc35745ab02838e5489f2280728e12fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3833,8 +3905,8 @@
   },
   "@mutator.defeat-rebound.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f3d245db2459270757fd806a92de0fa1a55e49714a0472e8de2cece6c266c4a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3889,15 +3961,15 @@
   },
   "@mutator.signed-gravity.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "65a029279d45e41da9908dcfaa1550f00893dda22cd75a2148a44df7e1a68006",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.signed-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84a9e23af853c85ae4d1ade23b5e622b09222b3a0a1ed73932a9e2846069f243",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3959,15 +4031,15 @@
   },
   "@mutator.relocation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e7760c89e89fefff73a473507ed3b0f8d2154db97e988ea817440108222a26b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.relocation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e1995742d373d60936587a418880b14b269ba719813cbb31f59390c90271f86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4029,15 +4101,15 @@
   },
   "@mutator.hud-presentation.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3055babc5ff7fb625e31d37d49a4a003421ce5667e648698ececafac0373fd34",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.hud-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61d341c92e273572debe37590e660882c8950f7e475b13e5cf8bde35fe7a22c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4134,8 +4206,8 @@
   },
   "@mutator.object-field.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90d81707d6ace62514a8b96caf4125262b159cab03b48df845e0bcdbffb0da8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4204,15 +4276,15 @@
   },
   "@mutator.spring-response.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "160b9c744586161d6a1886cb2f6febdcb9f7b62e9edfdd77def3e0ec6a164832",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.spring-response.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "737fabc56beda74f940b47a402be444901e288fa309fd515dd02fc316fc5aeb2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4260,15 +4332,15 @@
   },
   "@mutator.economy.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba6dcc748185014fa6d54df97ec1bb6892c8a7cc33cb82faceed3ad6a162fed2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.economy.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a732e93a998e667102109e6c0590d12bf45ce2076cae49f1cf215a6633838bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4323,8 +4395,8 @@
   },
   "@mutator.encounter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c3281f5a4ea2722e0527f8e7f31d9b9f01d03ed638adc72e81845638ffcecd8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4442,15 +4514,15 @@
   },
   "@mutator.enemy-rule.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f10e5e7f2779efe1a7135c50a2e0132cd69ac067417ef48ebe61f6028ad74fbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.enemy-rule.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ce8b841259076518f0ad20b2b57531e45c4511cbdeb978ea257f08903861ba3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4519,15 +4591,15 @@
   },
   "@mutator.challenge.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a4699d6c47634ad9cbf6c1226a0c3d7658a2df9a81edee2e833cdf551cbdf870",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.challenge.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8cf36562941bb76d13829f8be6c544cef787da0f48bd65cddc50e8b2f0b812b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4589,8 +4661,8 @@
   },
   "@mutator.power-up.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "282b95f481e3c13dfee3f0d5617854c719dbf8f448e39615a302d927f11c3385",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4659,8 +4731,8 @@
   },
   "@mutator.projectile.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9deb5cd0e8db7799248a0ac2774c6dc354b22a2c0668a9f76bba586972450dd9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4708,8 +4780,8 @@
   },
   "@mutator.transport.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8c2321599cc6d163a41eb9750fa5a240645de73222ca7320e8449e79453939d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4757,8 +4829,8 @@
   },
   "@mutator.fluid.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cb2a5da3ac1e11e71ed81bfcd308064dac80020eec17afd3cc0f2a56e9fedd3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4792,8 +4864,8 @@
   },
   "@mutator.audio.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcf625b0050c34b0f687e8d5668a4c8dd60e9548f1d8ae34d850d1ad11d626f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4841,15 +4913,15 @@
   },
   "@mutator.chat.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "56dfa0e08c94a1a8e92b41f19b2d65ea0d73f95226e0e55d44784c7d53001b3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.chat.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27a89b1ec39eae578b16348fa2507cd296aecc9769bfcd53616e586629d3517b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4883,8 +4955,8 @@
   },
   "@mutator.pong.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a00f1822640c809187ed60496190dc22ebf8fb7774472d2ad780631f59bf4eb1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4946,8 +5018,8 @@
   },
   "@mutator.sidegame.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00ddfa930a202992cb8e0350bb1dc2a08c744ee262849d996cc1833f2b3d7c3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

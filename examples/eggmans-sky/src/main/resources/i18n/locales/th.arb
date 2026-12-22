@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "เชื้อ",
+  "hud.vital.fuel": "เชื้อเพลิง",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3621,11 +3621,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.save_quit": "บันทึกแล้วกลับหน้าชื่อเกม",
+  "menu.sys.save_quit": "บันทึกแล้วกลับหน้าไตเติล",
   "@menu.sys.save_quit": {
     "x-openggf": {
       "sourceHash": "29307b02880dfabaf2df2f63a42505c754b669e1138d4f8a7a90c70bf89aade9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -29,9 +29,9 @@
   "board.zone_leaders": "CHAMPIONS DE ZONE",
   "board.top_ten": "TOP 10",
   "board.top_ten_scores": "TOP 10 DES SCORES",
-  "save.preserved": "CLASSEMENT CONSERVÉ ; RECORDS EN MÉMOIRE",
-  "save.unavailable": "CLASSEMENT INDISPONIBLE ; RECORDS EN MÉMOIRE",
-  "save.retrying": "ÉCHEC DE SAUVEGARDE ; NOUVEL ESSAI",
+  "save.preserved": "CLASSEMENT CONSERVÉ ; RECORDS EN MÉMOIRE",
+  "save.unavailable": "CLASSEMENT INDISPONIBLE ; RECORDS EN MÉMOIRE",
+  "save.retrying": "ÉCHEC DE SAUVEGARDE ; NOUVEL ESSAI",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -202,22 +202,22 @@
   },
   "@save.preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1a706d3e63d9afb8bac3881178f3949adb51322dbb061775779f7e0fa1aef2d4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "209ae53c88aea29d5893dfeb40ebd85dbb11851df41f0c2abf40bee22e4c5218",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@save.retrying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05bc17fcf8d10e8693434bd83417ad8ee180a9b346a2a6ed77d597e3e1fcad52",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

@@ -837,11 +837,11 @@
       "reviewed": false
     }
   },
-  "workshop.monitor_slots": "MIEJSCA W MONITORACH: {count}",
+  "workshop.monitor_slots": "MONITORY, MIEJSC: {count}",
   "@workshop.monitor_slots": {
     "x-openggf": {
       "sourceHash": "cb0517ce42211c4ef34dac9c05d747b5eb69b4760be9ee1055ba9382f60731b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2125,11 +2125,11 @@
       "reviewed": false
     }
   },
-  "barn.hopper.coop_note": "WŁÓKNO KARMI JEDNEGO PTAKA DZIENNIE; SŁONECZNIK — TRZY. W SUCHE DNI PASĄ SIĘ SAME.",
+  "barn.hopper.coop_note": "WŁÓKNO: 1 PTAK DZIENNIE, SŁONECZNIK: 3. W SUCHE DNI PASĄ SIĘ SAME.",
   "@barn.hopper.coop_note": {
     "x-openggf": {
       "sourceHash": "ee1fd589831af9778cfeac7fb1575ac9815d2d2ea44c58fa6388bf597f2da844",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "museum.info.exhibit_tab": "HAZEL SZYBKO ŚCIERA KURZ Z KAŻDEGO EKSPONATU. NACIŚNIJ DÓŁ, BY PRZYJRZEĆ SIĘ BLIŻEJ.",
+  "museum.info.exhibit_tab": "HAZEL SZYBKO ŚCIERA KURZ Z KAŻDEGO EKSPONATU. DÓŁ: OBEJRZYJ Z BLISKA.",
   "@museum.info.exhibit_tab": {
     "x-openggf": {
       "sourceHash": "85bf90844a6a2eca58455bcfcf1c94641a66dbf290d32161dd8bdb2b072519ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3349,11 +3349,11 @@
       "reviewed": false
     }
   },
-  "board.special_headline": "{count} {item}. BEZ PYTAŃ.",
+  "board.special_headline": "{count} {item}. CICHO!",
   "@board.special_headline": {
     "x-openggf": {
       "sourceHash": "ff1efd8fffe7895cdd2cd7f0f8757b3a61526bb2ab648d307841f491cd35015c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "ROŚNIE 28 DNI, POTEM 10 PIERŚCIENI DZIENNIE OD WIOSNY DO JESIENI. POTRZĄŚNIJ I ŁAP.",
+  "item.ring_fruit_sapling.text": "ROŚNIE 28 DNI. OD WIOSNY DO JESIENI 10 PIERŚCIENI DZIENNIE. POTRZĄŚNIJ!",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "ROŚNIE 21 DNI. OWOCUJE NAWET ZIMĄ — TYM WIĘCEJ, IM WIĘCEJ WOLNYCH ZWIERZAKÓW.",
+  "item.chaos_cherry_sapling.text": "ROŚNIE 21 DNI. OWOCUJE NAWET ZIMĄ. WOLNE ZWIERZAKI DAJĄ WIĘCEJ WIŚNI.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "SADZONKA WIŚNI I JEJ PRZEPIS",
+  "museum.milestone.minerals.1": "WIŚNIA I JEJ PRZEPIS",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

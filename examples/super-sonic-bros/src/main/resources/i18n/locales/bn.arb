@@ -11,7 +11,7 @@
   "common.off": "বন্ধ",
   "common.yes": "হ্যাঁ",
   "common.no": "না",
-  "common.back": "পেছনে",
+  "common.back": "ফিরে যাও",
   "common.random": "এলোমেলো",
   "common.cpu": "CPU",
   "common.player": "খ{number}",
@@ -24,7 +24,7 @@
   "menu.records": "রেকর্ড",
   "menu.how_to_play": "খেলার নিয়ম",
   "menu.exit": "প্রস্থান",
-  "menu.footer": "উপর/নিচ নির্বাচন   Z/A নিশ্চিত   X/B পেছনে",
+  "menu.footer": "উপর/নিচ নির্বাচন   Z/A নিশ্চিত   X/B ফিরে যাও",
   "select.heading": "তোমার যোদ্ধা বেছে নাও",
   "select.ready": "লড়াইয়ের জন্য প্রস্তুত!  START চাপো",
   "select.footer": "যোগ দাও: যেকোনো কন্ট্রোলারে আক্রমণ   TAB: CPU যোগ",
@@ -81,7 +81,7 @@
   "rules.help.mode.time": "সময় শেষে সর্বাধিক KO জয়ী (পতনে এক পয়েন্ট কাটা)",
   "rules.help.mode.stamina": "ক্ষতির বদলে স্বাস্থ্য পয়েন্ট: শূন্যে পৌঁছালে বাদ",
   "rules.help.monitors": "মঞ্চে কত ঘন ঘন মনিটর পড়বে",
-  "rules.help.team_battle": "লাল বনাম নীল বনাম সবুজ: যোদ্ধা পর্দায় দল ঠিক করো",
+  "rules.help.team_battle": "লাল বনাম নীল বনাম সবুজ: যোদ্ধা স্ক্রিনে দল ঠিক করো",
   "rules.help.friendly_fire": "সতীর্থরা পরস্পরকে আঘাত করতে পারবে কি না",
   "rules.help.up_to_jump": "উপরে চাপলেও লাফ দেয় (CPU কখনো ব্যবহার করে না)",
   "rules.help.damage_ratio": "সমস্ত ক্ষতি গুণ করে",
@@ -205,9 +205,9 @@
   "records.col.kos": "KO",
   "records.col.falls": "পতন",
   "howto.heading": "খেলার নিয়ম {page}/{total}",
-  "howto.footer": "বাম/ডান পৃষ্ঠা   আক্রমণ পেছনে",
+  "howto.footer": "বাম/ডান পৃষ্ঠা   আক্রমণ: ফিরে যাও",
   "howto.goal.heading": "লক্ষ্য",
-  "howto.goal.body": "সবাই ০% থেকে শুরু করে। আঘাতে ক্ষতি বাড়ে, আর যত বেশি হবে তত দূরে উড়বে। প্রতিদ্বন্দ্বীকে পর্দার বাইরে ফেলে KO করো।",
+  "howto.goal.body": "সবাই ০% থেকে শুরু করে। আঘাতে ক্ষতি বাড়ে, আর যত বেশি হবে তত দূরে উড়বে। প্রতিদ্বন্দ্বীকে স্ক্রিনের বাইরে ফেলে KO করো।",
   "howto.modes.heading": "মোড",
   "howto.modes.stock": "স্টক: শেষ পর্যন্ত জীবন থাকা যোদ্ধা জেতে।",
   "howto.modes.time": "সময়: সর্বাধিক KO জয়ী। প্রতি পতনে এক পয়েন্ট কাটা।",
@@ -228,7 +228,7 @@
   "fighter.sonic.blurb": "দ্রুত, হালকা ও চটপটে। SPIN DASH দিয়ে ঢোকো, HOMING ATTACK দিয়ে ধাওয়া করো, INSTA-SHIELD গুলি ফেরায়।",
   "fighter.tails.blurb": "পালকের মতো হালকা উড়ুক্কু: তিন লাফ, দীর্ঘ উড়ান ফেরা ও নকল রিং বোমা।",
   "fighter.knuckles.blurb": "ভারী আঘাতকারী। গ্লাইড করে ফেরে, আঘাতের মধ্যেও ম্যাক্সিমাম হিট চার্জ করে।",
-  "fighter.robotnik.blurb": "সবচেয়ে ভারী যোদ্ধা। EGG MOBILE-এ ভেসে বোমা, ক্ষেপণাস্ত্র ও রেकिंग বল চালায়।",
+  "fighter.robotnik.blurb": "সবচেয়ে ভারী যোদ্ধা। EGG MOBILE-এ ভেসে বোমা, ক্ষেপণাস্ত্র ও রেকিং বল চালায়।",
   "fighter.mecha.blurb": "Sonic-এর ইস্পাত প্রতিদ্বন্দ্বী: বেশি ভারী, জোরালো আঘাত, লেজার ও প্রতিফলক ক্ষেত্রসহ।",
   "fighter.eggrobo.blurb": "Robotnik-এর রোবট সৈনিক: দূরপাল্লার ব্লাস্টার, রকেট পাঞ্চ ও বর্মযুক্ত ওভারলোড।",
   "fighter.rhinobot.blurb": "Angel Island-এর ধেয়ে আসা ব্যাডনিক: দ্রুততম দৌড়বিদ, মাটিঘেঁষা, পুরোপুরি শিং।",
@@ -399,8 +399,8 @@
   },
   "@common.back": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d660bb2a57acb9a02eaebbfd3d94cc226725bda4887255a1aad7bf1acddb309f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -490,8 +490,8 @@
   },
   "@menu.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b263d6be974d106354e1af24c90824487143637bdbfc07e5ceca69cf53312914",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -882,8 +882,8 @@
   },
   "@rules.help.team_battle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3413c8e4976a829853e9243691a184533e3d58caf4450ed0fbfb9c5c14d5ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1743,8 +1743,8 @@
   },
   "@howto.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "240f6b9e8f1db7478e3724e1a430c95fd836b9530389a7dd1269f08b67aeffb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1757,8 +1757,8 @@
   },
   "@howto.goal.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec8a9d4bcf3928b31a6c11f5c7debb12a35b6ea0e4d00f61f7a0aa9985bafddd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1904,8 +1904,8 @@
   },
   "@fighter.robotnik.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "75810cd5d8ed20856013299517c24fd6608410a489bede0a046ef5e9c95ea742",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

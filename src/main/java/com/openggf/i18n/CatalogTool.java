@@ -5,8 +5,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +17,10 @@ import java.util.Set;
 public final class CatalogTool {
     private CatalogTool() { }
 
+    /**
+     * Checks each catalog root given, or the bundled host catalog when there is none. The release
+     * build uses {@code --pack} and {@code --check-packaged}.
+     */
     public static void main(String[] args) throws Exception {
         if (args.length == 3 && "--pack".equals(args[0])) {
             Path inputDir = Path.of(args[1]);
@@ -29,18 +35,25 @@ public final class CatalogTool {
             checkPackaged();
             return;
         }
-        if (args.length == 0 || (args.length == 1 && !args[0].startsWith("-"))) {
-            CatalogRepository catalogs = args.length == 0 ? CatalogRepository.bundled()
-                    : CatalogRepository.directory(Path.of(args[0]));
-            System.out.println("Validated " + catalogs.ids().size() + " source messages and "
-                    + catalogs.languages().size() + " locale catalogs using the runtime ICU parser.");
-            for (UiLanguage language : catalogs.languages())
-                System.out.println(language.tag() + ": " + language.translated() + "/" + language.total()
-                        + " current entries, " + language.stale() + " stale; " + language.quality());
-            return;
+        for (String root : args)
+            if (root.startsWith("-")) throw new IllegalArgumentException(
+                    "Usage: CatalogTool [<i18n-directory>... | --pack <i18n-input-directory> <output-file> | --check-packaged]");
+        if (args.length == 0) report(CatalogRepository.bundled());
+        List<String> problems = new ArrayList<>();
+        for (String root : args) {
+            if (args.length > 1) System.out.println("== " + root);
+            report(CatalogRepository.directory(Path.of(root)));
+            problems.addAll(PluralNumbers.hidden(Path.of(root)));
         }
-        throw new IllegalArgumentException(
-                "Usage: CatalogTool [<i18n-directory> | --pack <i18n-input-directory> <output-file> | --check-packaged]");
+        if (!problems.isEmpty()) throw new IllegalArgumentException(String.join("\n", problems));
+    }
+
+    private static void report(CatalogRepository catalogs) {
+        System.out.println("Validated " + catalogs.ids().size() + " source messages and "
+                + catalogs.languages().size() + " locale catalogs using the runtime ICU parser.");
+        for (UiLanguage language : catalogs.languages())
+            System.out.println(language.tag() + ": " + language.translated() + "/" + language.total()
+                    + " current entries, " + language.stale() + " stale; " + language.quality());
     }
 
     /**

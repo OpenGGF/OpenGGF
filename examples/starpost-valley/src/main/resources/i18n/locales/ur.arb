@@ -77,11 +77,11 @@
       "reviewed": false
     }
   },
-  "title.continue_pending": "جاری رکھیں (محفوظ زیر التوا)",
+  "title.continue_pending": "جاری رکھیں (سیو زیر التوا)",
   "@title.continue_pending": {
     "x-openggf": {
       "sourceHash": "0f287c638f058ab9a4a3e46ea9edc27f6bc7d4bbe61153e1b093c1d3eeeb4763",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -141,11 +141,11 @@
       "reviewed": false
     }
   },
-  "farmer.controls": "بائیں/دائیں انتخاب   تصدیق شروع",
+  "farmer.controls": "بائیں/دائیں: چنیں   تصدیق: شروع",
   "@farmer.controls": {
     "x-openggf": {
       "sourceHash": "6f4c4bf24568b0245b1d4ae4410c35a534e58a2605e7b72be324cb6374c618aa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -173,11 +173,11 @@
       "reviewed": false
     }
   },
-  "intro.note.other": "{farmer}! روبوٹنک کے بیڈنکس نے آدھا گرین ہل اجاڑ دیا، اور تم نے جو جانور آزاد کرائے ان کا کوئی ٹھکانہ نہیں۔ پرانا اسٹار پوسٹ بجھنے کے بعد کسی نے اس وادی میں کھیتی نہیں کی۔ چاہو تو یہ تمہاری ہے! میں نے پانی کا ڈبہ اور کچھ رنگ مولی کے بیج رکھ دیے ہیں۔ قصبے میں ورکشاپ پر آ کر ملنا۔ - ٹیلز",
+  "intro.note.other": "{farmer}! روبوٹنک کے بیڈنکس نے آدھا گرین ہل اجاڑ دیا، اور تم نے جو جانور آزاد کرائے ان کا کوئی ٹھکانہ نہیں۔ پرانا اسٹار پوسٹ بجھنے کے بعد کسی نے اس وادی میں کھیتی نہیں کی۔ چاہو تو یہ تمہاری ہے! میں نے پانی کا ڈبہ اور کچھ رِنگ مولی کے بیج رکھ دیے ہیں۔ قصبے میں ورکشاپ پر آ کر ملنا۔ - ٹیلز",
   "@intro.note.other": {
     "x-openggf": {
       "sourceHash": "9a52ae02fabd011a1c782cf9434af6401253278dccbe34813d366908396ef3db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -221,11 +221,11 @@
       "reviewed": false
     }
   },
-  "ui.rings_count": "{count, plural, one {1 رنگ} other {# رنگز}}",
+  "ui.rings_count": "{count, plural, one {1 رِنگ} other {# رنگز}}",
   "@ui.rings_count": {
     "x-openggf": {
       "sourceHash": "49b7fef820eb4d66402455a7a3b5444bf349de9aebfd687af1260a3f56562c18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -253,11 +253,11 @@
       "reviewed": false
     }
   },
-  "save.farm_pending": "محفوظ زیر التوا - دوبارہ کوشش ہوگی",
+  "save.farm_pending": "سیو زیر التوا - دوبارہ کوشش ہوگی",
   "@save.farm_pending": {
     "x-openggf": {
       "sourceHash": "5b2d5c1ac50afc0ae47f3bc84cbff807a23f5519467d3df27877c2e629493af4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -533,11 +533,11 @@
       "reviewed": false
     }
   },
-  "inv.footer": "UP/E: پڑوسی    O: اختیارات    BACK: بند کریں",
+  "inv.footer": "اوپر/E: پڑوسی    O: اختیارات    واپس: بند کریں",
   "@inv.footer": {
     "x-openggf": {
       "sourceHash": "ba896d1d584201f5df34f799bbeae9f95235913ea90cab37c42ec854375a1310",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -637,11 +637,11 @@
       "reviewed": false
     }
   },
-  "options.hint.momentum": "چکر، اسپرنگس اور رنگز اسے بحال کرتے ہیں۔",
+  "options.hint.momentum": "چکر، اسپرنگز اور رنگز اسے بحال کرتے ہیں۔",
   "@options.hint.momentum": {
     "x-openggf": {
       "sourceHash": "59d990325b4aa006a6d93679cce726d156a6559fab149c63a1f1055be0143cdd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -693,11 +693,11 @@
       "reviewed": false
     }
   },
-  "shop.dandel.footer": "تصدیق: ایک خریدیں   BACK: نکلیں",
+  "shop.dandel.footer": "تصدیق: ایک خریدیں   واپس: نکلیں",
   "@shop.dandel.footer": {
     "x-openggf": {
       "sourceHash": "9c74ce176431815061b35224279b1fc6096581d2b3fd62667a1fdd4f4a0ef3d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -733,11 +733,11 @@
       "reviewed": false
     }
   },
-  "ship.footer": "{rings, plural, one {سائن پوسٹ میں: 1 رنگ} other {سائن پوسٹ میں: # رنگز}}",
+  "ship.footer": "{rings, plural, one {سائن پوسٹ میں: 1 رِنگ} other {سائن پوسٹ میں: # رنگز}}",
   "@ship.footer": {
     "x-openggf": {
       "sourceHash": "38c4939708bd6b7c200acae3d830df622f0002bf15fbcc37e9c3d274ba0caacb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1157,11 +1157,11 @@
       "reviewed": false
     }
   },
-  "inn.track.invincibility": "ناقابل تسخیر",
+  "inn.track.invincibility": "ناقابلِ تسخیر",
   "@inn.track.invincibility": {
     "x-openggf": {
       "sourceHash": "f91733b874a4ee84665654c7d38748bd983e0513c63dc48b0a8d474090041177",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1245,11 +1245,11 @@
       "reviewed": false
     }
   },
-  "levelup.hang": "اب آپ کے ہاتھ بیٹھ رہے ہیں۔",
+  "levelup.hang": "اب آپ کا ہاتھ بیٹھ رہا ہے۔",
   "@levelup.hang": {
     "x-openggf": {
       "sourceHash": "706e910201ffe137129c17123be47e3a4f7818609ff1e3c021fa6798501a6575",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1301,11 +1301,11 @@
       "reviewed": false
     }
   },
-  "dayend.dropped_rings": "{rings, plural, one {1 رنگ گرا۔ آدھی رفتار} other {# رنگز گرے۔ آدھی رفتار}}",
+  "dayend.dropped_rings": "{rings, plural, one {1 رِنگ گرا۔ آدھی رفتار} other {# رنگز گرے۔ آدھی رفتار}}",
   "@dayend.dropped_rings": {
     "x-openggf": {
       "sourceHash": "be0a083943433800e01593725ebd357db8de81982e7be0bdd4188043b257cf6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1453,11 +1453,11 @@
       "reviewed": false
     }
   },
-  "credits.line.2": "ہر ٹائل، اسپرائٹ اور سر",
+  "credits.line.2": "ہر ٹائل، اسپرائٹ اور سُر",
   "@credits.line.2": {
     "x-openggf": {
       "sourceHash": "f1525738b76d456a1f73b897e3606c27a0378528df04d0d13938fd409d4c23c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1477,19 +1477,19 @@
       "reviewed": false
     }
   },
-  "credits.line.5": "بطور OPENGGF تیار کردہ",
+  "credits.line.5": "OPENGGF کے ایک",
   "@credits.line.5": {
     "x-openggf": {
       "sourceHash": "9836ef7c99de134b7bc12d742bf06bee0d426fe9d0428e43fa07439259aab8bf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "credits.line.6": "مثالی موڈ",
+  "credits.line.6": "مثالی mod کے طور پر تیار کردہ",
   "@credits.line.6": {
     "x-openggf": {
       "sourceHash": "8ef834e51933a09d5f12b44bd33fb84661106fd7c07bbafabd372b7e305e5620",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1501,11 +1501,11 @@
       "reviewed": false
     }
   },
-  "credits.egg.1": "آپ کے کاروبار کے لیے۔",
+  "credits.egg.1": "آپ کی خریداری کے لیے۔",
   "@credits.egg.1": {
     "x-openggf": {
       "sourceHash": "465d21f27485cc02de9ad3cdbbe1fe60280d2a102fae6bca1e2cda1bb586a5a2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1749,11 +1749,11 @@
       "reviewed": false
     }
   },
-  "social.footer": "DOWN/Q: سامان    BACK: بند کریں",
+  "social.footer": "نیچے/Q: سامان    واپس: بند کریں",
   "@social.footer": {
     "x-openggf": {
       "sourceHash": "d9d332e723b5c167a37e1613962dd34f4c75f0bac73d5c4dd7f36f0ce5f8ab1c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1949,11 +1949,11 @@
       "reviewed": false
     }
   },
-  "barn.species.pocky": "پاکی",
+  "barn.species.pocky": "پوکی",
   "@barn.species.pocky": {
     "x-openggf": {
       "sourceHash": "4b0a4d89a0493959a799aab346e03ac1c4b47430a2f63548a4ca8c790192383a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2005,19 +2005,19 @@
       "reviewed": false
     }
   },
-  "barn.building.pen": "پاکی باڑہ",
+  "barn.building.pen": "پوکی باڑہ",
   "@barn.building.pen": {
     "x-openggf": {
       "sourceHash": "c1b4a6eb645abe396fbe22be2a69275ce6cee1645ecbe9523b5e6e8b8b0e75e4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.building.pen.desc": "سائبان اور احاطہ: 4 پاکی یا پکی۔",
+  "barn.building.pen.desc": "سائبان اور احاطہ: 4 پوکی یا پکی۔",
   "@barn.building.pen.desc": {
     "x-openggf": {
       "sourceHash": "78b2dce51cad4a979f891ea27383a83dc4bd2a7ca3fe0905d56664fc5efc7cca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2037,11 +2037,11 @@
       "reviewed": false
     }
   },
-  "barn.door_prompt": "UP: {name}",
+  "barn.door_prompt": "اوپر: {name}",
   "@barn.door_prompt": {
     "x-openggf": {
       "sourceHash": "290992add09fa22ec281d5f6b11e2e1f0daeb0fee9bc580e1a792427e563634e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2053,11 +2053,11 @@
       "reviewed": false
     }
   },
-  "barn.err.build_pen": "پہلے پاکی باڑہ بنائیں",
+  "barn.err.build_pen": "پہلے پوکی باڑہ بنائیں",
   "@barn.err.build_pen": {
     "x-openggf": {
       "sourceHash": "6f8a9a7a67ba707fa60745784aa570a3253e30922a62a8355d16545d28a10d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2285,11 +2285,11 @@
       "reviewed": false
     }
   },
-  "artisan.wants.jar": "مانیٹر جار میں فصل یا جنگلی پیداوار ڈالی جاتی ہے",
+  "artisan.wants.jar": "مانیٹر مرتبان میں فصل یا جنگلی پیداوار ڈالی جاتی ہے",
   "@artisan.wants.jar": {
     "x-openggf": {
       "sourceHash": "518d2b844dac47db8ec7d3b569db197c930f68115ab02e1b79c76d07cb43c9d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2301,11 +2301,11 @@
       "reviewed": false
     }
   },
-  "artisan.wants.loom": "کھڈی میں پاکی کی روئی ڈالتے ہیں",
+  "artisan.wants.loom": "کھڈی میں پوکی کی روئی ڈالتے ہیں",
   "@artisan.wants.loom": {
     "x-openggf": {
       "sourceHash": "04878b72f807c9934df063c3df91ad4366be583170a19a9daf08bea5ece7d223",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2701,19 +2701,19 @@
       "reviewed": false
     }
   },
-  "museum.footer.sound": "تصدیق: سرائے کے جوک باکس پر    Q/E: صفحات    BACK: نکلیں",
+  "museum.footer.sound": "تصدیق: سرائے کے جوک باکس پر    Q/E: صفحات    واپس: نکلیں",
   "@museum.footer.sound": {
     "x-openggf": {
       "sourceHash": "c404be7bf0af0196b422cafd002d86b189f69c5f29b0bfd67b3d9896932dff5f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.footer.donate": "تصدیق: عطیہ کریں ({count} دینے کو)    Q/E: صفحات    BACK: نکلیں",
+  "museum.footer.donate": "تصدیق: عطیہ کریں ({count} دینے کو)    Q/E: صفحات    واپس: نکلیں",
   "@museum.footer.donate": {
     "x-openggf": {
       "sourceHash": "1c4d1ca73ddbc44195dba4a896717e132c6239cb2bc5174611e05f6e3b862e20",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "museum.sound.note": "لیمپ پوسٹ سرائے کا جوک باکس وادی کا ساؤنڈ ٹیسٹ ہے: ہر ریکارڈ وہاں اپنی دھن بجاتا ہے، اور ایک لگانے سے بونس دھن کھلتی ہے۔",
+  "museum.sound.note": "لیمپ پوسٹ سرائے کا جوک باکس وادی کا ساؤنڈ ٹیسٹ ہے: ہر ریکارڈ اپنی دھن بجاتا ہے، ایک لگانے سے بونس دھن کھلتی ہے۔",
   "@museum.sound.note": {
     "x-openggf": {
       "sourceHash": "e9c80e0065997d9f34c87032f7f37a6d8c50f33aef492785762c009bf5516d11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "museum.info.exhibit_tab": "ہیزل ہر نمونے کی دھول تیزی سے جھاڑتی ہے۔ قریب سے دیکھنے کے لیے DOWN دبائیں۔",
+  "museum.info.exhibit_tab": "ہیزل ہر نمونے کی دھول تیزی سے جھاڑتی ہے۔ قریب سے دیکھنے کے لیے نیچے دبائیں۔",
   "@museum.info.exhibit_tab": {
     "x-openggf": {
       "sourceHash": "85bf90844a6a2eca58455bcfcf1c94641a66dbf290d32161dd8bdb2b072519ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2861,19 +2861,19 @@
       "reviewed": false
     }
   },
-  "museum.hazel_palm_toast": "ہیزل نے آپ کو کھجور کا پودا دیا",
+  "museum.hazel_palm_toast": "ہیزل نے آپ کو ناریل کا پودا دیا",
   "@museum.hazel_palm_toast": {
     "x-openggf": {
       "sourceHash": "6c1aa6dbb98997b49620616c09f98a09801ef02062988dded0895308e88724dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.hint.cap_missing": "ہیزل قصبے کے مشرق میں کھجوروں تلے چیزیں دبا کر بھول جاتی ہے۔",
+  "museum.hint.cap_missing": "ہیزل قصبے کے مشرق میں ناریل کے درختوں تلے چیزیں دبا کر بھول جاتی ہے۔",
   "@museum.hint.cap_missing": {
     "x-openggf": {
       "sourceHash": "6ad4a9c699bbf82ef5579310e25d4a2fb7a134f10129b7751e4e9632b39af153",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3029,11 +3029,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.1": "آپ مشرق میں کھجوروں کی طرف اشارہ کرتے ہیں۔ وہی کھجوریں جہاں ہیزل اپنے ناریل دباتی ہے۔",
+  "event.hazel_cap.step.1": "آپ مشرق میں ناریل کے درختوں کی طرف اشارہ کرتے ہیں۔ وہی درخت جہاں ہیزل اپنے ناریل دباتی ہے۔",
   "@event.hazel_cap.step.1": {
     "x-openggf": {
       "sourceHash": "e3c2ef9080e1c834edca6d50f01d12bf47dac5d102db233a4dad94773f8a3d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3157,11 +3157,11 @@
       "reviewed": false
     }
   },
-  "ruins.health_rings": "صحت رنگز {count}",
+  "ruins.health_rings": "صحت کے رنگز {count}",
   "@ruins.health_rings": {
     "x-openggf": {
       "sourceHash": "afa56f2b3923367c1776b6c5ff0b677f6a4f614beee0925299ce27b16eb76d8c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3189,27 +3189,27 @@
       "reviewed": false
     }
   },
-  "ruins.prompt.climb_out": "UP: باہر نکلیں",
+  "ruins.prompt.climb_out": "اوپر: باہر نکلیں",
   "@ruins.prompt.climb_out": {
     "x-openggf": {
       "sourceHash": "0db5b3500263ab74519a40c67e3b6547fb4eb7c82d79c261bc06e3b79d19efa0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ruins.prompt.next_chamber": "DOWN: حجرہ {number}",
+  "ruins.prompt.next_chamber": "نیچے: حجرہ {number}",
   "@ruins.prompt.next_chamber": {
     "x-openggf": {
       "sourceHash": "c2b099d2b15fbd631a468b67b8397603bd34828ec4e8c1f47faef91156dfc5b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ruins.prompt.elevator": "UP: لفٹ",
+  "ruins.prompt.elevator": "اوپر: لفٹ",
   "@ruins.prompt.elevator": {
     "x-openggf": {
       "sourceHash": "003e78774ab6ad0519c4d5ce307d5a97b44b626377d5941a51a6b86b0af15a21",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3453,27 +3453,27 @@
       "reviewed": false
     }
   },
-  "board.hint.take": "JUMP: قبول کریں ({max} میں سے {active} لی گئیں)",
+  "board.hint.take": "چھلانگ: قبول کریں ({max} میں سے {active} لی گئیں)",
   "@board.hint.take": {
     "x-openggf": {
       "sourceHash": "58bd37813ab78649841d5bb379396d9f89657874077bbe9783c81890990f872d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.hint.requests": "DOWN: درخواست چنیں۔  LEFT/RIGHT: صفحات",
+  "board.hint.requests": "نیچے: درخواست چنیں۔  بائیں/دائیں: صفحات",
   "@board.hint.requests": {
     "x-openggf": {
       "sourceHash": "711f9d44e7eb868eb67afb80ced7726ce5b3d3fe2b41377e6d321288318ac684",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.hint.calendar": "DOWN: دن چنیں۔  رنگز: میلے۔ چہرے: سالگرہیں",
+  "board.hint.calendar": "نیچے: دن چنیں۔  رنگز: میلے۔ چہرے: سالگرہیں",
   "@board.hint.calendar": {
     "x-openggf": {
       "sourceHash": "9b85913d569f974297f7a181d51ab31d558fdfca9db1b6cd500726f7dd6402e1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3613,11 +3613,11 @@
       "reviewed": false
     }
   },
-  "fest.press_jump": "JUMP دبائیں",
+  "fest.press_jump": "چھلانگ دبائیں",
   "@fest.press_jump": {
     "x-openggf": {
       "sourceHash": "daaa250b2cbe163d657aaecaa923b5b5fcfe64271dd08b4f8657465a88788038",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3653,11 +3653,11 @@
       "reviewed": false
     }
   },
-  "fest.morning.today": "آج {time} بجے {festival}",
+  "fest.morning.today": "آج {time} پر {festival}",
   "@fest.morning.today": {
     "x-openggf": {
       "sourceHash": "87dfec646357bb5f2a02d3ec6c605db28407323a746c710d614f656a7b3df13b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3669,27 +3669,27 @@
       "reviewed": false
     }
   },
-  "fest.ask.over": "{festival} ختم ہو چکا ہے۔ اگلے سال ملیں گے!",
+  "fest.ask.over": "{festival} کا وقت ختم ہو چکا ہے۔ اگلے سال ملیں گے!",
   "@fest.ask.over": {
     "x-openggf": {
       "sourceHash": "0f9c09dbba31c5bbe1e546a89ea48a4338282f3c34c958b7ef7fc16ff41bbab0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.ask.starts_at": "{festival} {time} بجے شروع ہوگا",
+  "fest.ask.starts_at": "{festival} کا آغاز {time} پر ہوگا",
   "@fest.ask.starts_at": {
     "x-openggf": {
       "sourceHash": "03fa7fd40ae15ce23720fffc18adb487cbae001b051bc1159b8fc84fceb9e49c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.ask.packed_up": "{festival} اس سال کے لیے سمیٹ دیا گیا ہے",
+  "fest.ask.packed_up": "{festival}: اس سال کے لیے سب سمیٹ لیا گیا ہے",
   "@fest.ask.packed_up": {
     "x-openggf": {
       "sourceHash": "fb9c5a2cf707dd5d687f96d53d955159477cffc8fb9725b9d190d529f03a4ee2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3829,11 +3829,11 @@
       "reviewed": false
     }
   },
-  "fest.hunt.trophy": "ٹرافی اسٹینڈ کے لیے سنہری رنگ",
+  "fest.hunt.trophy": "ٹرافی اسٹینڈ کے لیے سنہری رِنگ",
   "@fest.hunt.trophy": {
     "x-openggf": {
       "sourceHash": "a09b9d5c96573eaa0fcd8feee595fa275d09d2c5d74f5d6cc593a3d070dd97b9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3853,11 +3853,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.start": "سورج مکھی پریڈ! سورج مکھی کھل اٹھے ہیں! سب مارچ کرو!",
+  "fest.parade.start": "سورج مکھی پریڈ! سورج مکھی کھل اٹھے ہیں! سب مارچ کریں!",
   "@fest.parade.start": {
     "x-openggf": {
       "sourceHash": "cdbe9ae0d0d15fe52a609a566c333f8e838c8846be550a5c14365df66853bc7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3901,11 +3901,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.winner_farmer": "وادی کا بہترین پھول ہے... {farmer} کا! اسے دیکھو! کتنا سنہری پیلا ہے!",
+  "fest.parade.winner_farmer": "وادی کا بہترین پھول ہے... {farmer} کا! اسے دیکھیں! کتنا سنہری پیلا ہے!",
   "@fest.parade.winner_farmer": {
     "x-openggf": {
       "sourceHash": "e4ea6eeec4090cd72f38e91dbb5eeec8258932d70b8cc0a96584f5c6829c5bd6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3957,11 +3957,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.head.place": "{place} پوزیشن",
+  "fest.parade.head.place": "{place} مقام",
   "@fest.parade.head.place": {
     "x-openggf": {
       "sourceHash": "db71f8733d6d0a1902779102c4f18fd2a9b9cc5c4f5978b076da4f0f028450f1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4157,11 +4157,11 @@
       "reviewed": false
     }
   },
-  "fest.fair.welcome": "وادی میلے میں خوش آمدید۔ میں آپ کا جج ہوں۔ چوک میں اپنی فصل کی نمائش سجائیں۔ رشوتیں قافلے پر دیں۔",
+  "fest.fair.welcome": "وادی میلے میں خوش آمدید۔ میں تمہارا جج ہوں۔ چوک میں اپنی فصل کی نمائش سجاؤ۔ رشوتیں کیراوین پر دو۔",
   "@fest.fair.welcome": {
     "x-openggf": {
       "sourceHash": "941f1f278436b167f39fbe8d2d973d8875a2a44164555823b3d71cdfc8365fef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,11 +4173,11 @@
       "reviewed": false
     }
   },
-  "fest.fair.judge.hamper": "ہمم۔ میرے روبومارٹ ڈیلکس ٹوکرے کے لیے {points} پوائنٹس، ظاہر ہے۔ اور آپ کا...",
+  "fest.fair.judge.hamper": "ہمم۔ میرے روبومارٹ ڈیلکس ٹوکرے کے لیے {points} پوائنٹس، ظاہر ہے۔ اور تمہارا...",
   "@fest.fair.judge.hamper": {
     "x-openggf": {
       "sourceHash": "6e46107d662895bc3391f26fc2f1780b6ea0f25035ee19f0ea8489c87f75ce57",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4197,11 +4197,11 @@
       "reviewed": false
     }
   },
-  "fest.fair.judge.third": "...تیسرا۔ میرے ٹوکرے اور مرغی کے پائیز کے بعد۔ قابل تعریف ذکر۔",
+  "fest.fair.judge.third": "...تیسرا۔ میرے ٹوکرے اور مرغی کے پائیز کے بعد۔ حوصلہ افزائی کا انعام۔",
   "@fest.fair.judge.third": {
     "x-openggf": {
       "sourceHash": "54dff4d7f7d376f7083bdfa9204a44d38dbc2708444a8d85fe0d09cb0020ba1a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4237,11 +4237,11 @@
       "reviewed": false
     }
   },
-  "fest.fair.third_rings": "+{count} رنگز۔ قابل تعریف ذکر۔",
+  "fest.fair.third_rings": "+{count} رنگز۔ حوصلہ افزائی کا انعام۔",
   "@fest.fair.third_rings": {
     "x-openggf": {
       "sourceHash": "873377857b6c45f4addc107c84c75f64aea305a59d24d15d9d4ca2d7a3a92ea8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4333,11 +4333,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.hint.empty": "خالی جگہ۔ JUMP: چنیں",
+  "fest.grange.hint.empty": "خالی جگہ۔ چھلانگ: چنیں",
   "@fest.grange.hint.empty": {
     "x-openggf": {
       "sourceHash": "fe1bcbe744d52afc3439fdf14f9aa11fbcbf9e1f13cce93709f8068ac5b5282d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4445,19 +4445,19 @@
       "reviewed": false
     }
   },
-  "fest.slots.hint.spin": "JUMP: گھمائیں    BACK: نکلیں",
+  "fest.slots.hint.spin": "چھلانگ: گھمائیں    واپس: نکلیں",
   "@fest.slots.hint.spin": {
     "x-openggf": {
       "sourceHash": "0158e03c4caa1d6ea8dfb9dca691176aa39bb3164d37182606c90fc04570547e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.slots.hint.stop": "JUMP: ریل {reel} روکیں",
+  "fest.slots.hint.stop": "چھلانگ: ریل {reel} روکیں",
   "@fest.slots.hint.stop": {
     "x-openggf": {
       "sourceHash": "939fc20a81b303094f8b1255853a2add68e9d5ea22c8fb96d25153ce0bee6a18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4501,19 +4501,19 @@
       "reviewed": false
     }
   },
-  "fest.spring.launch": "JUMP: اچھالیں",
+  "fest.spring.launch": "چھلانگ: اچھالیں",
   "@fest.spring.launch": {
     "x-openggf": {
       "sourceHash": "20004e03547b84aa12e464a0351db473d70e4715c83637035fa87a502859f1a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.spring.leave": "BACK: نکلیں",
+  "fest.spring.leave": "واپس: نکلیں",
   "@fest.spring.leave": {
     "x-openggf": {
       "sourceHash": "f9d31a440a36490cbb189d6691fdcf0b91beb5c8f2fb6c10deef461894b4c3a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,11 +4605,11 @@
       "reviewed": false
     }
   },
-  "fest.maze.hint_run": "دوڑنے کے لیے JUMP دبائے رکھیں",
+  "fest.maze.hint_run": "دوڑنے کے لیے چھلانگ دبائے رکھیں",
   "@fest.maze.hint_run": {
     "x-openggf": {
       "sourceHash": "10b61bab423d70333bf2072701bade83b2362d97252f50246ef62f710ba1331a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4685,27 +4685,27 @@
       "reviewed": false
     }
   },
-  "fest.feast.giver": "اور یہ آپ کے لیے ہے، {farmer}۔ آپ کے خفیہ دوست کی طرف سے۔ اسٹار لائٹ مبارک!",
+  "fest.feast.giver": "اور یہ تمہارے لیے ہے، {farmer}۔ تمہارے خفیہ دوست کی طرف سے۔ اسٹار لائٹ مبارک!",
   "@fest.feast.giver": {
     "x-openggf": {
       "sourceHash": "4b1e70534f47ef1752ad6266766f14588aec5ad3e8e9ec29334d2e16b1aa57e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.feast.no_gift_held": "کوئی تحفہ نہیں؟ کوئی بات نہیں۔ آپ آئے، یہی سب سے بڑا تحفہ ہے۔",
+  "fest.feast.no_gift_held": "کوئی تحفہ نہیں؟ کوئی بات نہیں۔ تم آئے، یہی سب سے بڑا تحفہ ہے۔",
   "@fest.feast.no_gift_held": {
     "x-openggf": {
       "sourceHash": "35c2dd83cd6138663c5c2aee0eb7b7ba5fc3b10caa75b91c5989dc93967b70c9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.feast.no_gift_picked": "اوہ! آپ میرے خفیہ دوست تھے؟ آنے کا شکریہ۔",
+  "fest.feast.no_gift_picked": "اوہ! تم میرے خفیہ دوست تھے؟ آنے کا شکریہ۔",
   "@fest.feast.no_gift_picked": {
     "x-openggf": {
       "sourceHash": "82d6aa17e89054d8c92eba4c4b342ee279d02ea0ef7a3cd18786756436e70edc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4717,19 +4717,19 @@
       "reviewed": false
     }
   },
-  "fest.feast.react.love": "{item}! آپ کو کیسے پتا چلا؟ یہ لاجواب ہے!",
+  "fest.feast.react.love": "{item}! تمہیں کیسے پتا چلا؟ یہ لاجواب ہے!",
   "@fest.feast.react.love": {
     "x-openggf": {
       "sourceHash": "36ae0625e41eeadd75feb53be94a042d1b46956fabca3c644f6099c55001b57f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.feast.react.like": "{item}۔ یہ آپ کی بہت مہربانی ہے۔",
+  "fest.feast.react.like": "{item}۔ یہ تمہاری بڑی مہربانی ہے۔",
   "@fest.feast.react.like": {
     "x-openggf": {
       "sourceHash": "005e7bdde110d754a17a9262b30a0e35699f2824f1d45adc59f346c75994b460",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4885,11 +4885,11 @@
       "reviewed": false
     }
   },
-  "item.ring_radish_seeds.name": "رنگ مولی کے بیج",
+  "item.ring_radish_seeds.name": "رِنگ مولی کے بیج",
   "@item.ring_radish_seeds.name": {
     "x-openggf": {
       "sourceHash": "31829c7ff90767178b8b9e01d280dfaa3204f59d6685ed03e86a39dd46208ab3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4901,19 +4901,19 @@
       "reviewed": false
     }
   },
-  "item.ring_radish.name": "رنگ مولی",
+  "item.ring_radish.name": "رِنگ مولی",
   "@item.ring_radish.name": {
     "x-openggf": {
       "sourceHash": "b8106e4ffd2ab95e91748485b203e16090b0a11c4d8522f91627b1bef73ac97a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.ring_radish.text": "پتوں تلے ایک سنہری رنگ اگتا ہے۔",
+  "item.ring_radish.text": "پتوں تلے ایک سنہری رِنگ اگتا ہے۔",
   "@item.ring_radish.text": {
     "x-openggf": {
       "sourceHash": "03f99507e951285a132b6b8d02d0ce8a74cb76580722351da743902f8390eedb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4973,11 +4973,11 @@
       "reviewed": false
     }
   },
-  "item.palm_bean.text": "بیل پر چڑھتی ہے۔ ہر 3 دن بعد دوبارہ اگتی ہے۔",
+  "item.palm_bean.text": "جالی پر چڑھتی ہے۔ ہر 3 دن بعد دوبارہ اگتی ہے۔",
   "@item.palm_bean.text": {
     "x-openggf": {
       "sourceHash": "e70320784bda3e53a7fe7d356b3f203eb90ff2ccd56aa765035f4c645c001eb1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5485,11 +5485,11 @@
       "reviewed": false
     }
   },
-  "item.super_sunflower.text": "سپر رنگ جیسا سنہری۔ ہر ہفتے دوبارہ اگتا ہے۔",
+  "item.super_sunflower.text": "سپر رِنگ جیسا سنہری۔ ہر ہفتے دوبارہ اگتا ہے۔",
   "@item.super_sunflower.text": {
     "x-openggf": {
       "sourceHash": "734eb374079754c4ef1775b9136df76150f4c60e1a09780abefe964c948cb8e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5549,11 +5549,11 @@
       "reviewed": false
     }
   },
-  "item.palm_coconut.text": "گرین ہل کے کھجوروں سے گرتا ہے۔",
+  "item.palm_coconut.text": "گرین ہل کے ناریل کے درختوں سے گرتا ہے۔",
   "@item.palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "bb60d47581b91c844736cbded5fd679f93331db4f2841cfd5a69556b9eeba93a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5573,19 +5573,19 @@
       "reviewed": false
     }
   },
-  "item.frost_ring.name": "برفی رنگ",
+  "item.frost_ring.name": "برفی رِنگ",
   "@item.frost_ring.name": {
     "x-openggf": {
       "sourceHash": "e2cf80036e741e753d5f78967229a5c0bc9be84e21a3464d81f3321ffc44b6f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.frost_ring.text": "برف میں جما رنگ۔ فائر شیلڈ سے پگھلائیں۔",
+  "item.frost_ring.text": "برف میں جما رِنگ۔ فائر شیلڈ سے پگھلائیں۔",
   "@item.frost_ring.text": {
     "x-openggf": {
       "sourceHash": "23f7c89ed1ca646b2093ca4a8faea778dcd4f73ea89812455eefdb4510df9f3d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5669,11 +5669,11 @@
       "reviewed": false
     }
   },
-  "item.radish_soup.name": "رنگ مولی کا سوپ",
+  "item.radish_soup.name": "رِنگ مولی کا سوپ",
   "@item.radish_soup.name": {
     "x-openggf": {
       "sourceHash": "d74b9437f15b0545233a71b160fc43b8c37d24c3675c907ec501dfb24dd742e0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5765,11 +5765,11 @@
       "reviewed": false
     }
   },
-  "item.sonic_scarecrow.name": "سونک ڈراؤنا",
+  "item.sonic_scarecrow.name": "سونک بجوکا",
   "@item.sonic_scarecrow.name": {
     "x-openggf": {
       "sourceHash": "92e72ac20deccfcf4004b93fa747dbabd6a106afa0d6de00aaa931646ad07674",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5877,11 +5877,11 @@
       "reviewed": false
     }
   },
-  "item.emerald_shard.name": "زمرد کی کرچی",
+  "item.emerald_shard.name": "ایمرلڈ کی کرچی",
   "@item.emerald_shard.name": {
     "x-openggf": {
       "sourceHash": "59db1defd46647968ce2a98125cd92a52fb0be421915e8135fd8688a00c8e64d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6021,11 +6021,11 @@
       "reviewed": false
     }
   },
-  "item.record_invincible.name": "ریکارڈ: ناقابل تسخیر",
+  "item.record_invincible.name": "ریکارڈ: ناقابلِ تسخیر",
   "@item.record_invincible.name": {
     "x-openggf": {
       "sourceHash": "c642df13161257224cea5f8831d1b53f44d8094d4b91e18a5b79cd10a08e27f1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6077,11 +6077,11 @@
       "reviewed": false
     }
   },
-  "item.checker_perch.text": "جوتی ہوئی مٹی جیسی خانہ دار۔ دن رات پھنستی ہے۔",
+  "item.checker_perch.text": "جوتی ہوئی مٹی جیسی خانے دار۔ دن رات پھنستی ہے۔",
   "@item.checker_perch.text": {
     "x-openggf": {
       "sourceHash": "80d18daf7a9f9796ed8e4ca89c1ace5e996eea6538f9f850e8f25a36bc493902",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6101,19 +6101,19 @@
       "reviewed": false
     }
   },
-  "item.ring_carp.name": "رنگ کارپ",
+  "item.ring_carp.name": "رِنگ کارپ",
   "@item.ring_carp.name": {
     "x-openggf": {
       "sourceHash": "0429cb50d6cd4e596b2851cdf3e7bc91a77d17d177d645e44938abfd9df4c41a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.ring_carp.text": "منہ میں ہمیشہ ایک رنگ ہوتا ہے: ہر شکار پر 5 رنگز۔",
+  "item.ring_carp.text": "منہ میں ہمیشہ ایک رِنگ ہوتا ہے: ہر شکار پر 5 رنگز۔",
   "@item.ring_carp.text": {
     "x-openggf": {
       "sourceHash": "b4cb2403473250a8ed227941f66fa3ab38f6faafee88d8c0508090954e6ab78a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.name": "گرین ہل کھجور کا پودا",
+  "item.palm_sapling.name": "گرین ہل ناریل کا پودا",
   "@item.palm_sapling.name": {
     "x-openggf": {
       "sourceHash": "330e69a3953b9a0c4cd59a93cf2925118e21a1961051a79ac30ecf775f956e11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6421,11 +6421,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.name": "رنگ پھل کا پودا",
+  "item.ring_fruit_sapling.name": "رِنگ پھل کا پودا",
   "@item.ring_fruit_sapling.name": {
     "x-openggf": {
       "sourceHash": "b3b25c87270b8e4b49a35bef58807664dda28b9b4e5b560a4639cea194ffac6a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6565,11 +6565,11 @@
       "reviewed": false
     }
   },
-  "item.pocky_fluff.name": "پاکی کی روئی",
+  "item.pocky_fluff.name": "پوکی کی روئی",
   "@item.pocky_fluff.name": {
     "x-openggf": {
       "sourceHash": "5f6cbc49049c3c2f75752f76586bfd2877dfaba65c36b1637fa3f7251a1d6392",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6597,11 +6597,11 @@
       "reviewed": false
     }
   },
-  "item.jar_ring_radish.name": "رنگ مولی کا مرتبان",
+  "item.jar_ring_radish.name": "رِنگ مولی کا مرتبان",
   "@item.jar_ring_radish.name": {
     "x-openggf": {
       "sourceHash": "12be5a9f2373ff1e824fb26f6c53b273b47f9e1f52ac1e399c59af044ab8922c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6693,11 +6693,11 @@
       "reviewed": false
     }
   },
-  "item.jar_emerald_melon.name": "زمرد خربوزہ کا مرتبان",
+  "item.jar_emerald_melon.name": "زمرد خربوزے کا مرتبان",
   "@item.jar_emerald_melon.name": {
     "x-openggf": {
       "sourceHash": "132fa2455c8ff351123141f6598b43b48ca75674d11ab7810d12421e067fff8e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6709,11 +6709,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_emerald_melon.name": "زمرد خربوزہ کا مشروب",
+  "item.fizz_emerald_melon.name": "زمرد خربوزے کا مشروب",
   "@item.fizz_emerald_melon.name": {
     "x-openggf": {
       "sourceHash": "4af5988712073078df5342c85edea64f220eb38783678808e326333a800accd1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6981,11 +6981,11 @@
       "reviewed": false
     }
   },
-  "item.jar_totem_leek.name": "ٹوٹم گندنا کا مرتبان",
+  "item.jar_totem_leek.name": "ٹوٹم گندنے کا مرتبان",
   "@item.jar_totem_leek.name": {
     "x-openggf": {
       "sourceHash": "4f416ad504ce1cec3929a80ced322be2bef70adf4f6044d09799549b5528ed11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7093,11 +7093,11 @@
       "reviewed": false
     }
   },
-  "item.jar_frost_ring.name": "برفی رنگ کا مرتبان",
+  "item.jar_frost_ring.name": "برفی رِنگ کا مرتبان",
   "@item.jar_frost_ring.name": {
     "x-openggf": {
       "sourceHash": "9debe8ce5ca668efd5b2e09bc06ec7f1616e28694a636c95eb0b5b1045803beb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7189,19 +7189,19 @@
       "reviewed": false
     }
   },
-  "item.monitor_jar.name": "مانیٹر جار",
+  "item.monitor_jar.name": "مانیٹر مرتبان",
   "@item.monitor_jar.name": {
     "x-openggf": {
       "sourceHash": "c3c45eea343ba0ed5b107d1693bd9bad9c3b94a1d2c289b328fb0c52fcaafad3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.monitor_jar.text": "فصل یا جنگلی پیداوار ڈالیں، 3 دن میں جار تیار۔",
+  "item.monitor_jar.text": "فصل یا جنگلی پیداوار ڈالیں، 3 دن میں مرتبان تیار۔",
   "@item.monitor_jar.text": {
     "x-openggf": {
       "sourceHash": "559098fda8e9e69a0eb91686a37bd9b6291a2b0b52b7f7095bd28677c3c931b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7229,11 +7229,11 @@
       "reviewed": false
     }
   },
-  "item.fluff_loom.text": "پاکی روئی ڈالیں، رات بھر میں ہل کپڑا تیار۔",
+  "item.fluff_loom.text": "پوکی کی روئی ڈالیں، رات بھر میں ہل کپڑا تیار۔",
   "@item.fluff_loom.text": {
     "x-openggf": {
       "sourceHash": "8d4f95900ebf10998b7730b586b2651f63d381712d73555f85aa0183a493547b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7453,11 +7453,11 @@
       "reviewed": false
     }
   },
-  "item.orbinaut_core.text": "وہ گیند جس کے گرد کانٹے گھومتے تھے۔ گنگناتا ہے۔",
+  "item.orbinaut_core.text": "وہ گیند جس کے گرد کانٹے گھومتے تھے۔ گنگناتی ہے۔",
   "@item.orbinaut_core.text": {
     "x-openggf": {
       "sourceHash": "33d74be88c7e244a60d1cc7960721bdcfcf9e355b409d147ccb3927027f3d404",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7541,35 +7541,35 @@
       "reviewed": false
     }
   },
-  "item.ring_mould.name": "رنگ کا سانچہ",
+  "item.ring_mould.name": "رِنگ کا سانچہ",
   "@item.ring_mould.name": {
     "x-openggf": {
       "sourceHash": "6f133fda63637c2961aac985addd255c6f0e383a839572286128cd533521d4b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.ring_mould.text": "سونا ڈالو تو رنگ نکلے۔ پانی ڈالو تو ڈبرا بنے۔",
+  "item.ring_mould.text": "سونا ڈالیں تو رِنگ نکلے۔ پانی ڈالیں تو ڈبرا بنے۔",
   "@item.ring_mould.text": {
     "x-openggf": {
       "sourceHash": "ec3ca8ae8b372c4cd5db14039b0fd82b85d88966adfa44716f1079a99f5322df",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.giant_ring_shard.name": "دیوہیکل رنگ کا ٹکڑا",
+  "item.giant_ring_shard.name": "دیوہیکل رِنگ کا ٹکڑا",
   "@item.giant_ring_shard.name": {
     "x-openggf": {
       "sourceHash": "697277ee9587dd180cd83d1aae84877af600f6d222e12c6c1d21cfb3cf13a854",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.giant_ring_shard.text": "دیوہیکل رنگ کا ایک حصہ۔ کہیں خاص لے جاتا تھا۔",
+  "item.giant_ring_shard.text": "دیوہیکل رِنگ کا ایک حصہ۔ کہیں خاص لے جاتا تھا۔",
   "@item.giant_ring_shard.text": {
     "x-openggf": {
       "sourceHash": "039b351e75bccfd3f922ae9098e05ae1e37ea230b8d3c52f03ce356e39a63ee2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7629,11 +7629,11 @@
       "reviewed": false
     }
   },
-  "item.lamppost_globe.text": "پرانے لیمپ پوسٹ کا گولہ۔ یاد رکھتا ہے تم کہاں تھے۔",
+  "item.lamppost_globe.text": "پرانے لیمپ پوسٹ کا گولہ۔ یاد رکھتا ہے آپ کہاں تھے۔",
   "@item.lamppost_globe.text": {
     "x-openggf": {
       "sourceHash": "ba707c095b107eda456dc5a1f894a8e37ab760ec605b7438620d852ba52b2456",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7869,11 +7869,11 @@
       "reviewed": false
     }
   },
-  "prof.ringgrower.name": "رنگ کاشتکار",
+  "prof.ringgrower.name": "رِنگ کاشتکار",
   "@prof.ringgrower.name": {
     "x-openggf": {
       "sourceHash": "17c47ca5cb237010357d26293932f2caf98ea407b38aad4d85c3cc49ca633562",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7925,11 +7925,11 @@
       "reviewed": false
     }
   },
-  "prof.shepherd.desc": "پاکیز زیادہ جلدی روئی دیتے ہیں۔",
+  "prof.shepherd.desc": "پوکیز زیادہ جلدی روئی دیتے ہیں۔",
   "@prof.shepherd.desc": {
     "x-openggf": {
       "sourceHash": "87adcfb9397866f5f9232216639a53930eda1412f70d20c50928ed4d569987ca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8149,11 +8149,11 @@
       "reviewed": false
     }
   },
-  "prof.shard_hunter.desc": "زمرد کی کرچیاں زیادہ ملتی ہیں۔",
+  "prof.shard_hunter.desc": "ایمرلڈ کی کرچیاں زیادہ ملتی ہیں۔",
   "@prof.shard_hunter.desc": {
     "x-openggf": {
       "sourceHash": "832ba3fff941103938f9d03ec05d9c89c1337951d1807a7dfeecc731ebd0277f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8173,11 +8173,11 @@
       "reviewed": false
     }
   },
-  "skill.4": "دھماکہ خیزی",
+  "skill.4": "ٹکر بازی",
   "@skill.4": {
     "x-openggf": {
       "sourceHash": "a02e14c10895460ae58a5fc36a67eac935001d50b77165095deb02ddf611f264",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8221,11 +8221,11 @@
       "reviewed": false
     }
   },
-  "prof.ring_keeper.name": "رنگ محافظ",
+  "prof.ring_keeper.name": "رِنگ محافظ",
   "@prof.ring_keeper.name": {
     "x-openggf": {
       "sourceHash": "1caee8bca7ecb27623f39cfca0b00070a115b8107931aceb8b5b99cc619dec80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8381,11 +8381,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.reef.name": "چٹانی گھاٹ",
+  "capsule.chamber.reef.name": "مونگا چٹان",
   "@capsule.chamber.reef.name": {
     "x-openggf": {
       "sourceHash": "a528052a5ebecf1a83d4d76a13f48843aaf6240510f89389103de656cde10db2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8469,11 +8469,11 @@
       "reviewed": false
     }
   },
-  "capsule.bundle.winter": "سردیوں کی تلاش",
+  "capsule.bundle.winter": "سردیوں کی سوغات",
   "@capsule.bundle.winter": {
     "x-openggf": {
       "sourceHash": "7dba27e6d4b37c209c2654af18a7098005d65f2ecf8cc1a44567649da5d4aba3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8629,11 +8629,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.line.11": "پتوں کے ڈھیر ایسے اسپرنگس ہیں جو اچھالتے نہیں۔ پھر بھی مجھے پسند ہیں۔",
+  "people.sonic.line.11": "پتوں کے ڈھیر ایسے اسپرنگز ہیں جو اچھالتے نہیں۔ پھر بھی مجھے پسند ہیں۔",
   "@people.sonic.line.11": {
     "x-openggf": {
       "sourceHash": "095df9d084542f87546f292a952a55fa6f76414c1e9b6ff8e667b4bdbf002ca1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8909,11 +8909,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.5": "کیا تمہیں پتا ہے ایک رنگ کا وزن کتنا ہے... ہمم۔ میں نے کبھی کوئی رنگ ساکن نہیں پکڑا۔",
+  "people.tails.line.5": "کیا تمہیں پتا ہے ایک رِنگ کا وزن کتنا ہے... ہمم۔ میں نے کبھی کوئی رِنگ ساکن نہیں پکڑا۔",
   "@people.tails.line.5": {
     "x-openggf": {
       "sourceHash": "7b1f9ffdf1e310fc5d10e8e395e9743d18333ec630c9522e13737beded6dd10b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8925,19 +8925,19 @@
       "reviewed": false
     }
   },
-  "people.tails.line.7": "سورج مکھی سورج کی طرف مڑتے ہیں۔ میں نے ایک بنایا جو ایسا کرے۔ وہ روبوٹنک کے قافلے کی طرف مڑتا ہے۔",
+  "people.tails.line.7": "سورج مکھی سورج کی طرف مڑتے ہیں۔ میں نے ایک بنایا جو ایسا کرے۔ وہ روبوٹنک کے کیراوین کی طرف مڑتا ہے۔",
   "@people.tails.line.7": {
     "x-openggf": {
       "sourceHash": "2916dd407e441e403b232268e97a229d7e85152988388418d7089e42798d7640",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.tails.line.8": "بہار کا مطلب زیرہ۔ زیرے کا مطلب چھینک۔ چھینکتے وقت میں گھوم جاتا ہوں۔ پورا تماشا ہوتا ہے۔",
+  "people.tails.line.8": "بہار کا مطلب پولن۔ پولن کا مطلب چھینک۔ چھینکتے وقت میں گھوم جاتا ہوں۔ پورا تماشا ہوتا ہے۔",
   "@people.tails.line.8": {
     "x-openggf": {
       "sourceHash": "767862d2e2890801af66e6ad74c8e913ff9284cc8f542df27cd87d67913f862d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9045,11 +9045,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.22": "پتا ہے نا کبھی کبھار زمرد چھوڑ کر آنا جائز ہے؟ فارم اچھا بہانہ ہے۔",
+  "people.tails.line.22": "پتا ہے نا کبھی کبھار ایمرلڈ چھوڑ کر آنا جائز ہے؟ فارم اچھا بہانہ ہے۔",
   "@people.tails.line.22": {
     "x-openggf": {
       "sourceHash": "a06f0bd6b3dacf96e971edd579a7d62b9b8f8673f4aabd2f9977bef9c602e03a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9117,11 +9117,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.31": "کل رنگ شکار ہے! میرے پاس رنگ ڈٹیکٹر ہے۔ دراصل میٹل ڈٹیکٹر ہے۔ ایک چمچ ملا۔",
+  "people.tails.line.31": "کل رِنگ شکار ہے! میرے پاس رِنگ ڈٹیکٹر ہے۔ دراصل میٹل ڈٹیکٹر ہے۔ ایک چمچ ملا۔",
   "@people.tails.line.31": {
     "x-openggf": {
       "sourceHash": "d64cc9642a00ca7e470adab22aaf6e9a792a1e0a515b95a74cfcb45610463ee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9213,11 +9213,11 @@
       "reviewed": false
     }
   },
-  "people.tails.bday_gift.0": "سالگرہ کا تحفہ؟ ٹورنیڈو کے دستانہ خانے میں رکھوں گا۔ جب اس میں دستانہ خانہ لگے گا۔",
+  "people.tails.bday_gift.0": "سالگرہ کا تحفہ؟ ٹورنیڈو کے گلو باکس میں رکھوں گا۔ جب اس میں گلو باکس لگے گا۔",
   "@people.tails.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "6d0214160e4ab3e4c91492d306fbb7e7567d48f771739b8dd45c66e450e2ee73",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9285,11 +9285,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.1": "سونک۔ یقیناً تم ہی ہو۔ اگر زمرد کی کرچی کے پیچھے ہو تو مجھ سے گزرنا ہوگا۔",
+  "people.knuckles.line.1": "سونک۔ یقیناً تم ہی ہو۔ اگر ایمرلڈ کی کرچی کے پیچھے ہو تو مجھ سے گزرنا ہوگا۔",
   "@people.knuckles.line.1": {
     "x-openggf": {
       "sourceHash": "d8ee753bd091c3c7ea15d03e758b8ee5b601d792f2254460fa9c30015ead54dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9309,11 +9309,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.4": "کھنڈرات رات کو گنگناتے ہیں۔ زمرد نہیں۔ کچھ اور۔ کچھ مشینی۔",
+  "people.knuckles.line.4": "کھنڈرات رات کو گنگناتے ہیں۔ ایمرلڈ نہیں۔ کچھ اور۔ کچھ مشینی۔",
   "@people.knuckles.line.4": {
     "x-openggf": {
       "sourceHash": "eb8d7e2ef6158c2b860e03d15023f9a19136ee5e30746cd2d6ff7861bbbb923f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9573,11 +9573,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.about": "روبومارٹ کا مالک۔ قافلے میں رہتا ہے۔ سازشیں کرتا ہے۔",
+  "people.robotnik.about": "روبومارٹ کا مالک۔ کیراوین میں رہتا ہے۔ سازشیں کرتا ہے۔",
   "@people.robotnik.about": {
     "x-openggf": {
       "sourceHash": "f69a49dde8136391bbcf7f190eb11637a200186c59637260f3b40ded5c5e12c9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9605,11 +9605,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.3": "میں ایک سادہ دکاندار ہوں۔ 300 IQ اور لیزرز سے بھرے قافلے والا سادہ دکاندار۔",
+  "people.robotnik.line.3": "میں ایک سادہ دکاندار ہوں۔ 300 IQ اور لیزرز سے بھرے کیراوین والا سادہ دکاندار۔",
   "@people.robotnik.line.3": {
     "x-openggf": {
       "sourceHash": "0483509d2cf93376949c6128a5de66d2863ae9641eb9d2e45e952e32a6c3f552",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9709,11 +9709,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.16": "قافلے کی چھت پر بارش۔ ٹپ۔ ٹپ۔ ٹپ۔ میں ایسا روبوٹ بناؤں گا جو ہر قطرہ پکڑے۔",
+  "people.robotnik.line.16": "کیراوین کی چھت پر بارش۔ ٹپ۔ ٹپ۔ ٹپ۔ میں ایسا روبوٹ بناؤں گا جو ہر قطرہ پکڑے۔",
   "@people.robotnik.line.16": {
     "x-openggf": {
       "sourceHash": "f5e63b3404e227df76d22db512b7844d1e139d30e2bc3505dbb32aedcf2c1d41",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9733,11 +9733,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.19": "ایکڈنا! اب بھی بھولے ہو؟ میرے پاس بیچنے کو ایک زمرد ہے۔ ہرا ہے۔ زیادہ تر۔",
+  "people.robotnik.line.19": "ایکڈنا! اب بھی بھولے ہو؟ میرے پاس بیچنے کو ایک ایمرلڈ ہے۔ ہرا ہے۔ زیادہ تر۔",
   "@people.robotnik.line.19": {
     "x-openggf": {
       "sourceHash": "87ce50299e0eef306d90ac4adfc98534f4624ace5e8dcb1649077212553fd4cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9813,11 +9813,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.gift.like.0": "ہمم۔ قابل قبول۔ اپنی قابل قبول چیزوں کے ذخیرے میں شامل کروں گا۔",
+  "people.robotnik.gift.like.0": "ہمم۔ قابل قبول۔ اسے قابل قبول چیزوں کے اپنے مجموعے میں شامل کروں گا۔",
   "@people.robotnik.gift.like.0": {
     "x-openggf": {
       "sourceHash": "8191d06ca38bae2cef6a8deddb504500da8633e7353fcb42462ce0afde042e0f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9869,11 +9869,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.thanks.0": "بنام کسان۔ تمہارا تحفہ مناسب تھا۔ قافلے میں لیزرز کے پاس رکھ دیا ہے۔ - ڈاکٹر I. R.",
+  "people.robotnik.thanks.0": "بنام کسان۔ تمہارا تحفہ مناسب تھا۔ کیراوین میں لیزرز کے پاس رکھ دیا ہے۔ - ڈاکٹر I. R.",
   "@people.robotnik.thanks.0": {
     "x-openggf": {
       "sourceHash": "ddc66e3c2c22bba06343f43f266d98c55d92535671995c6852185263082d4ea0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9901,11 +9901,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.1": "لیمپ پوسٹ سرائے میں خوش آمدید۔ براہ کرم پاؤں پونچھیں۔ میں ذہن میں پہلے ہی پونچھ چکا ہوں۔",
+  "people.rusty.line.1": "لیمپ پوسٹ سرائے میں خوش آمدید۔ براہِ کرم پاؤں پونچھیں۔ میں ذہن میں پہلے ہی پونچھ چکا ہوں۔",
   "@people.rusty.line.1": {
     "x-openggf": {
       "sourceHash": "f31e492518916cd7b50012dce59eee6480ebe3c88b943ebe96e0d54edbd393ed",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9933,11 +9933,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.5": "سرائے کھلی ہو تو لیمپ گھومتا ہے۔ ہر صبح تیل دیتا ہوں۔ یہ میری پسندیدہ چیز ہے۔",
+  "people.rusty.line.5": "سرائے کھلی ہو تو لیمپ گھومتا ہے۔ ہر صبح تیل دیتا ہوں۔ تیل دینے کے لیے یہ میری پسندیدہ چیز ہے۔",
   "@people.rusty.line.5": {
     "x-openggf": {
       "sourceHash": "85fb11b792d089bd2686d0d1ea18a37d295003df9fadbf745a34ef178b9a0d75",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9949,11 +9949,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.7": "بہار۔ میرے سینسرز نے زیرہ پکڑا۔ میں چھینکا۔ مجھے نہیں پتا تھا میں چھینک سکتا ہوں۔",
+  "people.rusty.line.7": "بہار۔ میرے سینسرز نے پولن پکڑا۔ میں چھینکا۔ مجھے نہیں پتا تھا میں چھینک سکتا ہوں۔",
   "@people.rusty.line.7": {
     "x-openggf": {
       "sourceHash": "9bb5c2f79f12f792367ce72e31d90a16e9dc12eaa247c905acc7613824afec62",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10069,11 +10069,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.22": "آپ، سونک، نے میرے 2,847 بھائی تباہ کیے۔ میں نے فیصلہ کیا یہ درست تھا۔ ذرا نمک بڑھائیے۔",
+  "people.rusty.line.22": "سونک، آپ نے میرے 2,847 بھائی تباہ کیے۔ میں نے فیصلہ کیا یہ درست تھا۔ ذرا نمک بڑھائیے۔",
   "@people.rusty.line.22": {
     "x-openggf": {
       "sourceHash": "e39bdfa92ac88ef392cd7436f14d3423266a95f01f011b3bf4a2b97d14d166cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10133,19 +10133,19 @@
       "reviewed": false
     }
   },
-  "people.rusty.gift.hate.0": "نمی۔ میری واحد کمزوری۔ اور میرا نام۔ براہ کرم جلدی دور لے جائیں۔",
+  "people.rusty.gift.hate.0": "نمی۔ میری واحد کمزوری۔ اور میرا نام۔ براہِ کرم جلدی دور لے جائیں۔",
   "@people.rusty.gift.hate.0": {
     "x-openggf": {
       "sourceHash": "82b8d1a9c96c8aee7af19b5a3cd8b4a4752fdd08532f3b6298872db0eba9a3f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.rusty.bday_gift.0": "میرے فعال دن پر تحفہ۔ یہ لمحہ مستقل یادداشت میں محفوظ کر رہا ہوں۔ ہو گیا۔ اور پھر سے۔",
+  "people.rusty.bday_gift.0": "میرے فعال ہونے کے دن پر تحفہ۔ یہ لمحہ مستقل یادداشت میں محفوظ کر رہا ہوں۔ ہو گیا۔ اور پھر سے۔",
   "@people.rusty.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "653a758e004ad11914388874dc7be9610cd18de0f95f68c966c69e14e3e44079",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10461,19 +10461,19 @@
       "reviewed": false
     }
   },
-  "people.dandel.about": "پاکی۔ بیج کی دکان چلاتی ہے۔ بہت فکرمند رہتی ہے۔",
+  "people.dandel.about": "پوکی۔ بیج کی دکان چلاتی ہے۔ بہت فکرمند رہتی ہے۔",
   "@people.dandel.about": {
     "x-openggf": {
       "sourceHash": "e0e50aa24239fdcb8c3fde75015c38fbf4a34729fb0942e21170e6515b08db8f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.dandel.line.0": "اوہ! گاہک! سچ مچ کا! میری دکان میں خوش آمدید! تازہ بیج! براہ کرم کچھ خریدیں!",
+  "people.dandel.line.0": "اوہ! گاہک! سچ مچ کا! میری دکان میں خوش آمدید! تازہ بیج! براہِ کرم کچھ خریدیں!",
   "@people.dandel.line.0": {
     "x-openggf": {
       "sourceHash": "250a500783bdc486418a61a4ea956b25adf5c34dc4a9b4a058a7841732e11bcb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10501,11 +10501,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.4": "رنگ مولی سب سے اچھی فصل ہے۔ صرف رنگ کی وجہ سے نہیں۔ رنگ کی وجہ سے بھی۔",
+  "people.dandel.line.4": "رِنگ مولی سب سے اچھی فصل ہے۔ صرف رِنگ کی وجہ سے نہیں۔ رِنگ کی وجہ سے بھی۔",
   "@people.dandel.line.4": {
     "x-openggf": {
       "sourceHash": "a87b6dffb73442fa882d97d1619627e0011b08a31fd5b53185cc05e784c8c9de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10613,11 +10613,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.18": "اب میں بات کر سکتی ہوں! جیسے: براہ کرم بیج خریدیں۔ اور: بیج خریدنے کا شکریہ۔",
+  "people.dandel.line.18": "اب میں بات کر سکتی ہوں! جیسے: براہِ کرم بیج خریدیں۔ اور: بیج خریدنے کا شکریہ۔",
   "@people.dandel.line.18": {
     "x-openggf": {
       "sourceHash": "0856f1fde956b555448b0370007b719c6984653b611c7f274d5baa79c22826d1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10669,11 +10669,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.gift.love.0": "اوہ! ارے باپ رے۔ یہ آپ نے اگایا؟ کامل ہے۔ آج تک دیکھا سب سے کامل!",
+  "people.dandel.gift.love.0": "اوہ! ارے باپ رے۔ یہ آپ نے اگایا؟ کامل ہے۔ اتنا کامل میں نے آج تک نہیں دیکھا!",
   "@people.dandel.gift.love.0": {
     "x-openggf": {
       "sourceHash": "e99b37584705dfa0e80710631b1dfb4e1d48b9f618aad1036d05daba56b674b7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10701,19 +10701,19 @@
       "reviewed": false
     }
   },
-  "people.dandel.gift.hate.0": "یہ بیڈنک ہے۔ بیڈنک کا ٹکڑا۔ براہ کرم دور لے جائیں۔ براہ کرم۔",
+  "people.dandel.gift.hate.0": "یہ بیڈنک ہے۔ بیڈنک کا ٹکڑا۔ براہِ کرم دور لے جائیں۔ براہِ کرم۔",
   "@people.dandel.gift.hate.0": {
     "x-openggf": {
       "sourceHash": "ef4277c2c41796b6d7b5ce3eef6e190a8a1dea77014d3ec2ed1cb55ae6ea6f36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.dandel.bday_gift.0": "سالگرہ کا تحفہ؟ کسی نے کبھی... رو نہیں رہی۔ زیرہ ہے۔",
+  "people.dandel.bday_gift.0": "سالگرہ کا تحفہ؟ کسی نے کبھی... رو نہیں رہی۔ پولن ہے۔",
   "@people.dandel.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "577c017de3bbd8739d792efda03fa1d8b529565aaf272755182a5c44f702913b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10861,11 +10861,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.12": "وادی میلے کا کھانا میرا ہے۔ روبوٹنک جج ہے۔ اس کے حصے میں اضافی مرچ ڈالوں گی۔",
+  "people.clementine.line.12": "وادی میلے کا کھانا میرے ذمے ہے۔ روبوٹنک جج ہے۔ اس کے حصے میں اضافی مرچ ڈالوں گی۔",
   "@people.clementine.line.12": {
     "x-openggf": {
       "sourceHash": "b300adb91bf0295196e6b84638d3c4e3f791425afaf7a2ea96b0210776f28ab8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10901,11 +10901,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.17": "صحتمند لگ رہے ہو۔ یہ میرا کمال ہے۔ کوئی بات نہیں۔",
+  "people.clementine.line.17": "پہلے سے صحت مند لگ رہے ہو۔ یہ میرا کمال ہے۔ کوئی بات نہیں۔",
   "@people.clementine.line.17": {
     "x-openggf": {
       "sourceHash": "8668a0305cdd61a76eff3f88f610b0c492f2276f5e01db37207f2550fbf576ee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10941,11 +10941,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.22": "کل میلہ ہے۔ منگل سے بیکنگ کر رہی ہوں۔ پر سن ہو گئے ہیں۔",
+  "people.clementine.line.22": "کل میلہ ہے۔ منگل سے بیکنگ کر رہی ہوں۔ میرے پر سن ہو گئے ہیں۔",
   "@people.clementine.line.22": {
     "x-openggf": {
       "sourceHash": "4dfbe7336db98a12724c6dd3c2b78f7996f84713916da39eeba19f8a42c0f6e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11005,11 +11005,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.bday_gift.0": "میری سالگرہ پر؟ کتنے پیارے ہو۔ بیٹھو، شکریہ میں تمہارے لیے کیک بنا رہی ہوں۔",
+  "people.clementine.bday_gift.0": "میری سالگرہ پر؟ کتنے پیارے ہو۔ بیٹھو، شکریے کے طور پر تمہارے لیے کیک بنا رہی ہوں۔",
   "@people.clementine.bday_gift.0": {
     "x-openggf": {
       "sourceHash": "75fcdfa749f5607d8bad3eb167b2600a6a3ba2ff2a68a923aaecd1d9521b60dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11085,11 +11085,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.4": "جب پکڑا تھا تو بہت دیر اندھیرے میں رکھا۔ اس پر بات نہیں کرنا چاہتا۔",
+  "people.pud.line.4": "جب انہوں نے مجھے پکڑا تو بہت دیر اندھیرے میں رکھا۔ اس پر بات نہیں کرنا چاہتا۔",
   "@people.pud.line.4": {
     "x-openggf": {
       "sourceHash": "30a9017de58c4fcf990d9626c2dc606fb6e26386b5b6f812173c18b579d1a317",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11109,11 +11109,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.7": "بہار کی بارش چٹان سے نئے پتھر دھوتی ہے۔ پتھر ڈھونڈنے کا بہترین وقت۔",
+  "people.pud.line.7": "بہار کی بارش چٹان سے نئے پتھر بہا لاتی ہے۔ پتھر ڈھونڈنے کا بہترین وقت۔",
   "@people.pud.line.7": {
     "x-openggf": {
       "sourceHash": "8738c7e969b01818c7de71e9aa3a89a15b7d92d48b5d7915ad08d1ed1569ac84",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11189,19 +11189,19 @@
       "reviewed": false
     }
   },
-  "people.pud.line.17": "کھنڈرات پہلے محل تھے۔ ہر طرف سنگ مرمر۔ اب سنگ مرمر اور بیڈنکس ہیں۔",
+  "people.pud.line.17": "کھنڈرات پہلے محل تھے۔ ہر طرف سنگِ مرمر۔ اب سنگِ مرمر اور بیڈنکس ہیں۔",
   "@people.pud.line.17": {
     "x-openggf": {
       "sourceHash": "cbcaf7a06cb714b6ad80dd6316873005536f4f56096bf749a92b8f01050baddc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.pud.line.18": "دسویں لیمپ کے لیے بچت کر رہا ہوں۔ رسٹی کہتا ہے نو کافی ہیں۔ رسٹی اندھیرے میں دیکھ سکتا ہے۔ ناانصافی ہے۔",
+  "people.pud.line.18": "دسویں لیمپ کے لیے بچت کر رہا ہوں۔ رسٹی کہتا ہے نو کافی ہیں۔ رسٹی اندھیرے میں دیکھ سکتا ہے۔ یہ ناانصافی ہے۔",
   "@people.pud.line.18": {
     "x-openggf": {
       "sourceHash": "b04bea35bced1803a690baad65e092f6b4f6066cf375f10bd76fce0e33f2d7ab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11397,11 +11397,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.5": "اب تیرتا نہیں۔ وقار کے ساتھ تیرتا رہتا ہوں۔",
+  "people.barnaby.line.5": "اب تیرتا نہیں۔ بس پانی پر پڑا رہتا ہوں۔ وقار کے ساتھ۔",
   "@people.barnaby.line.5": {
     "x-openggf": {
       "sourceHash": "2e732a329f4eebad3815dbb966be8a0c972dedb8afa0bd2445f98c4e7f3dd893",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11501,19 +11501,19 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.18": "چاپر کی عادت ہے وہ اچھلتے ہیں۔ میری عادت ہے میں نہیں اچھلتا۔ ہماری سمجھوتہ ہے۔",
+  "people.barnaby.line.18": "چاپر کی عادت ہے وہ اچھلتے ہیں۔ میری عادت ہے میں نہیں اچھلتا۔ ہمارا سمجھوتہ ہے۔",
   "@people.barnaby.line.18": {
     "x-openggf": {
       "sourceHash": "4b1f24d9717bca16bc5cc27a627f988abe635659c724467fda1260ecb0616a3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.barnaby.line.19": "پپ نے ایک مچھلی کو خط دینے کی کوشش کی۔ پتہ میرا تھا۔ قریب ہی تھا۔",
+  "people.barnaby.line.19": "پپ نے ایک مچھلی کو خط دینے کی کوشش کی۔ پتہ میرا تھا۔ تقریباً ٹھیک ہی تھا۔",
   "@people.barnaby.line.19": {
     "x-openggf": {
       "sourceHash": "d4d55bdc5215a09591cf734214db28897b1ad6f9b05a69af3ad737840f1e34de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11613,11 +11613,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.gift.neutral.0": "خوب، مہربانی ہے۔ کھا نہیں سکتا۔ شکار نہیں کر سکتا۔ پھر بھی مہربانی۔",
+  "people.barnaby.gift.neutral.0": "خوب، مہربانی ہے۔ نہ اسے کھا سکتا ہوں، نہ اس سے مچھلی پکڑ سکتا ہوں۔ پھر بھی مہربانی۔",
   "@people.barnaby.gift.neutral.0": {
     "x-openggf": {
       "sourceHash": "d20eb60f74ceea8864521242bb82d7c8532d8a9a0e914ae3c41efb4599327109",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11765,11 +11765,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.10": "سردی! آخرکار! اسے دیکھو! سب کو دیکھو! ہر طرف ہے!",
+  "people.frost.line.10": "سردی! آخرکار! اسے دیکھو! ساری کی ساری دیکھو! ہر طرف ہے!",
   "@people.frost.line.10": {
     "x-openggf": {
       "sourceHash": "357c9693f6eb49993c2d38fba6c1a57617e58d556d6377cdf66472c4e4ee5cc5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11821,35 +11821,35 @@
       "reviewed": false
     }
   },
-  "people.frost.line.17": "اب تم سمجھ سکتے ہو! بہار سے روز بہت گرمی ہے کہہ رہا تھا۔",
+  "people.frost.line.17": "اب تم مجھے سمجھ سکتے ہو! بہار سے روز \"بہت گرمی ہے\" کہہ رہا تھا۔",
   "@people.frost.line.17": {
     "x-openggf": {
       "sourceHash": "905b3980eb89bfbc992caa96f32bd8627d3aed673aea1659175262984e75b5c3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.18": "کل آئس کیپ میلہ ہے! ہر برف کا گالہ چمکایا ہے۔ خود۔",
+  "people.frost.line.18": "کل آئس کیپ میلہ ہے! برف کا ہر گالا چمکایا ہے۔ خود۔",
   "@people.frost.line.18": {
     "x-openggf": {
       "sourceHash": "531773d65d58d7cd80c7f88046dcd6e2335e69704616861df758426bb71dbd70",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.19": "سردی کی سالگرہ۔ بہترین قسم۔ سب کچھ ٹھنڈا اور کامل۔",
+  "people.frost.line.19": "سردیوں میں سالگرہ۔ سب سے اچھی۔ سب کچھ ٹھنڈا اور کامل۔",
   "@people.frost.line.19": {
     "x-openggf": {
       "sourceHash": "dd2582de5422c54f0b4b1599de898536ca79748be1a0ea7ef75a47456bb9d1e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.frost.line.20": "رسٹی کو پچھلی سردی کا برف کا گولا دیا۔ کہا سب سے ٹھنڈا تحفہ ہے۔ مجھے پتا ہے۔",
+  "people.frost.line.20": "میں نے رسٹی کو پچھلی سردیوں سے بچایا ہوا برف کا گولا دیا۔ اس نے کہا یہ اب تک کا سب سے ٹھنڈا تحفہ ہے۔ مجھے پتا ہے۔",
   "@people.frost.line.20": {
     "x-openggf": {
       "sourceHash": "627bdf7f35730c6461c79b748bfef6376677badce18bac8ba950298e93f3cb7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11949,11 +11949,11 @@
       "reviewed": false
     }
   },
-  "people.frost.again.1": "گرمی اندر آ رہی ہے۔",
+  "people.frost.again.1": "تم گرمی اندر آنے دے رہے ہو۔",
   "@people.frost.again.1": {
     "x-openggf": {
       "sourceHash": "773a5038a0dbe1a342d36d23c0104cacbc25f0a5e35728628d550c14defdf0b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12037,11 +12037,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.7": "رنگ شکار کی مشق کر رہی ہوں۔ گیارہ رنگز ملے۔ دس بوتل کے ڈھکن تھے۔",
+  "people.hazel.line.7": "رِنگ شکار کی مشق کر رہی ہوں۔ گیارہ رنگز ملے۔ دس بوتل کے ڈھکن تھے۔",
   "@people.hazel.line.7": {
     "x-openggf": {
       "sourceHash": "5953f93a56ff489ec8380520dcc57fb75f0e41dbd6db8dd6cc75f1608e1f5108",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12061,11 +12061,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.10": "خزاں! سردی کے لیے ناریل دبا رہی ہوں۔ بھول جاتی ہوں کہاں۔ اسی لیے اتنے کھجور ہیں۔",
+  "people.hazel.line.10": "خزاں! سردی کے لیے ناریل دبا رہی ہوں۔ بھول جاتی ہوں کہاں۔ اسی لیے ناریل کے اتنے درخت ہیں۔",
   "@people.hazel.line.10": {
     "x-openggf": {
       "sourceHash": "6b16f4a40a8d15eb727d75b5584a1646572f076f0059d80ebe18a0ab64dd8b7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12117,19 +12117,19 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.17": "عجائب گھر سے ایک اثر گم ہو گیا۔ اسٹار پوسٹ ٹوپی۔ میں نے نہیں لی۔ میں جھاڑتی ہوں۔ پریشان ہوں۔",
+  "people.hazel.line.17": "عجائب گھر سے آثار کی ایک چیز گم ہو گئی۔ اسٹار پوسٹ ٹوپی۔ میں نے نہیں لی۔ میں تو اس کی دھول جھاڑتی ہوں۔ پریشان ہوں۔",
   "@people.hazel.line.17": {
     "x-openggf": {
       "sourceHash": "fec35d9208c068ef38b650e1341571a42b1a50c833e93061ba6a6b9bc839a4f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.18": "ابھی تک اسٹار پوسٹ ٹوپی نہیں ملی۔ ہر کھجور تلے دیکھا۔ خیر۔ زیادہ تر۔ مشرق والے دور ہیں۔",
+  "people.hazel.line.18": "ابھی تک اسٹار پوسٹ ٹوپی نہیں ملی۔ ناریل کے ہر درخت تلے دیکھا۔ خیر۔ زیادہ تر۔ مشرق والے دور ہیں۔",
   "@people.hazel.line.18": {
     "x-openggf": {
       "sourceHash": "bf9be178597aa9034eec6b1a3043098d99a9370706768e156ca1e86b5b30f1d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12149,11 +12149,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.21": "کل رنگ شکار ہے! ایک رنگ ڈھونڈوں گی! اصلی والا!",
+  "people.hazel.line.21": "کل رِنگ شکار ہے! ایک رِنگ ڈھونڈوں گی! اصلی والا!",
   "@people.hazel.line.21": {
     "x-openggf": {
       "sourceHash": "ab510aff93dddcbfeb3f9896434e2c89ec27c9a960257094876b9929c68dd50c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12181,27 +12181,27 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.25": "سب سے تیز گلہری نہیں ہوں۔ پر سب سے تیز میں ہوں۔ ٹیلز کہتا ہے یہی اہم ہے۔",
+  "people.hazel.line.25": "سب سے تیز گلہری نہیں ہوں۔ پر اب تک کی سب سے تیز ہیزل ہوں۔ ٹیلز کہتا ہے یہی اہم ہے۔",
   "@people.hazel.line.25": {
     "x-openggf": {
       "sourceHash": "f81a10c422c9fba80648f117987a5d8f70c63b890ff539119e69f660f00b9605",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.26": "عجائب گھر میں رنگ کا سانچہ ہے۔ سونا ڈالو تو رنگ نکلے۔ میں نے پانی ڈالا۔ ڈبرا نکلا۔",
+  "people.hazel.line.26": "عجائب گھر میں رِنگ کا سانچہ ہے۔ سونا ڈالو تو رِنگ نکلے۔ میں نے پانی ڈالا۔ ڈبرا نکلا۔",
   "@people.hazel.line.26": {
     "x-openggf": {
       "sourceHash": "ac985f505a6afe433acf30011c3c4ad54996c1665fb31d02c4af55e456982064",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.gift.love.0": "میرے لیے؟! آج تک کسی نے کسی کو دی سب سے بہترین چیز!",
+  "people.hazel.gift.love.0": "میرے لیے؟! آج تک کسی نے کسی کو اس سے اچھی چیز نہیں دی!",
   "@people.hazel.gift.love.0": {
     "x-openggf": {
       "sourceHash": "e6427094a4b6820965012f4905c99e3e9a3e0218d2d8d9e318ea23c40519215a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12333,11 +12333,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.6": "رنگ ایک دائرہ ہے۔ دائرہ وہ سڑک ہے جو گھر لاتی ہے۔ تم اسی پر ہو۔",
+  "people.elder_totem.line.6": "رِنگ ایک دائرہ ہے۔ دائرہ وہ سڑک ہے جو گھر لاتی ہے۔ تم اسی پر ہو۔",
   "@people.elder_totem.line.6": {
     "x-openggf": {
       "sourceHash": "9311a63bc852bc5a0a36dc98c3127b782d340665554e1bc1174a8b1bcf7ca6d5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12389,19 +12389,19 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.13": "راتیں لمبی ہو رہی ہیں۔ اچھا ہے۔ ستاروں نے مجھے باتیں بتانی ہیں۔",
+  "people.elder_totem.line.13": "راتیں لمبی ہو رہی ہیں۔ اچھا ہے۔ ستاروں کو مجھے کچھ باتیں بتانی ہیں۔",
   "@people.elder_totem.line.13": {
     "x-openggf": {
       "sourceHash": "66f6fbbd8285b30e3ba5dd5a9e80234d66de17e1633b4b878f2f44eeb0ab59d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.elder_totem.line.14": "سردی۔ کچھ نہیں اگتا۔ سب یاد رہتا ہے۔ یہ جڑوں کا موسم ہے۔",
+  "people.elder_totem.line.14": "سردی۔ کچھ نہیں اگتا۔ ہر چیز یاد رکھتی ہے۔ یہ جڑوں کا موسم ہے۔",
   "@people.elder_totem.line.14": {
     "x-openggf": {
       "sourceHash": "158ce280150a6b0b27f0316f0975a0745ea9bc22b5e865bae2805ca11eeddc80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12773,11 +12773,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.0": "ارے یار۔ ایک جلدی سوال۔ تمہیں پتا ہے جانور کیا کہہ رہے ہیں؟",
+  "event.sonic_2t.step.0": "ارے یار۔ ایک چھوٹا سا سوال۔ تمہیں پتا ہے جانور کیا کہہ رہے ہیں؟",
   "@event.sonic_2t.step.0": {
     "x-openggf": {
       "sourceHash": "c9a77af8570c3dc261d81f24b373356334154aa31cc199c1b1a3687dd62bb498",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12805,11 +12805,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.4": "تم نے چہچہاٹ مترجم بنا لیا! اور ساتھ موٹو کو خوشی سے بیپ کرنا سکھایا۔",
+  "event.sonic_2t.step.4": "آپ نے چہچہاٹ مترجم بنا لیا! اور ساتھ ہی موٹو کو خوشی سے بیپ کرنا سکھا دیا۔",
   "@event.sonic_2t.step.4": {
     "x-openggf": {
       "sourceHash": "91a9202089a379b1f82110732b1c1bcd46ec7888e7f003ffa021a1a5e14c3c6a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12877,11 +12877,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2s.step.1": "آبشار، کھجوریں، قصبہ، ٹوٹم چٹان، لوپ، کھنڈرات، جھیل۔ بس۔ اتنا ہی۔",
+  "event.sonic_2s.step.1": "آبشار، ناریل کے درخت، قصبہ، ٹوٹم چٹان، لوپ، کھنڈرات، جھیل۔ بس۔ اتنا ہی۔",
   "@event.sonic_2s.step.1": {
     "x-openggf": {
       "sourceHash": "3cfec09568f7357c6a76cd99bd62077e4efdd53a620c1de8e24484801a9b1cf0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12901,11 +12901,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_4.step.1": "عجیب بات پتا ہے؟ میں بار بار یہاں لوٹتا ہوں۔ کہیں نہیں لوٹتا۔",
+  "event.sonic_4.step.1": "عجیب بات پتا ہے؟ میں بار بار یہاں لوٹتا ہوں۔ میں کہیں لوٹ کر نہیں جاتا۔",
   "@event.sonic_4.step.1": {
     "x-openggf": {
       "sourceHash": "d90ffcbc805b1aaa526bbe54d3bd41c7a69f25d5351078c52f30db574554a81f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12917,11 +12917,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_4.step.3": "شاید کسی نے تم پر نظر رکھنی ہے۔ بتنگڑ مت بنانا، نکس۔",
+  "event.sonic_4.step.3": "شاید کسی کو تم پر نظر رکھنی چاہیے۔ بتنگڑ مت بنانا، نکس۔",
   "@event.sonic_4.step.3": {
     "x-openggf": {
       "sourceHash": "c2342e92b225b8499b51044dd72e242ca6550979ba5f5c7021928866af246d54",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13109,11 +13109,11 @@
       "reviewed": false
     }
   },
-  "event.tails_8.step.0": "تمہیں بھی نیند نہیں آ رہی؟ میں کیل گن رہا تھا۔ 2,112 ہیں۔ دو بار گنے۔",
+  "event.tails_8.step.0": "تمہیں بھی نیند نہیں آ رہی؟ میں ریوٹ گن رہا تھا۔ 2,112 ہیں۔ دو بار گنے۔",
   "@event.tails_8.step.0": {
     "x-openggf": {
       "sourceHash": "d26cf6838c17bf8673852feb95655451f27cfc3f1ce8e48d2901489ddb860a64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13133,11 +13133,11 @@
       "reviewed": false
     }
   },
-  "event.tails_8.step.3": "تم جزیرے لوٹ جاؤ گے۔ تمہارا فرض ہے۔ سمجھتا ہوں۔ بس... عادت ہو گئی تھی۔",
+  "event.tails_8.step.3": "تم اپنے جزیرے لوٹ جاؤ گے۔ وہاں تمہارا فرض ہے۔ سمجھتا ہوں۔ بس... مجھے تمہاری عادت ہو گئی ہے۔",
   "@event.tails_8.step.3": {
     "x-openggf": {
       "sourceHash": "0b69b510ec638ad64c4859782101fbd8206296065c56a9a057d8ac7130ef5dd5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13269,11 +13269,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_4.step.2": "سنگ مرمر۔ کھنڈرات سے۔ بارہ سیکنڈ میں نکالا۔ مجھے دس لگے تھے۔",
+  "event.knuckles_4.step.2": "سنگِ مرمر۔ کھنڈرات سے۔ بارہ سیکنڈ میں نکالا۔ مجھے دس لگے تھے۔",
   "@event.knuckles_4.step.2": {
     "x-openggf": {
       "sourceHash": "bf18f68db266cc58f3871a45f2bd2afb1819ba82585894c608644d7a4c69f933",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13293,27 +13293,27 @@
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.1": "دیکھو۔ نیچے نہیں کھودتے۔ آر پار کھودتے ہیں۔ جیسے زمین نے قرض دینا ہو۔",
+  "event.knuckles_6.step.1": "دیکھو۔ نیچے نہیں کھودتے۔ آر پار کھودتے ہیں۔ جیسے زمین تمہاری قرض دار ہو۔",
   "@event.knuckles_6.step.1": {
     "x-openggf": {
       "sourceHash": "08e2f203dba836862f51dcdd4f5e77f0e46733f68bb0616bc9eae3a018c7659e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.2": "کھیت کے نیچے ہمیشہ کچھ ہوتا ہے۔ پرانے رنگز۔ سنگ مرمر۔ ان بوئے بیج۔",
+  "event.knuckles_6.step.2": "کھیت کے نیچے ہمیشہ کچھ ہوتا ہے۔ پرانے رنگز۔ سنگِ مرمر۔ ان بوئے بیج۔",
   "@event.knuckles_6.step.2": {
     "x-openggf": {
       "sourceHash": "5bf12d2907b992c24a5973294a9fa6dccd86679c96815f803aa074be411c5dfd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.knuckles_6.step.3": "انگور کے بیج۔ جزیرے کے۔ بیل پر اگتے ہیں۔ عجیب مت بنانا۔",
+  "event.knuckles_6.step.3": "انگور کے بیج۔ جزیرے کے۔ جالی پر چڑھتے ہیں۔ بات کو عجیب مت بنانا۔",
   "@event.knuckles_6.step.3": {
     "x-openggf": {
       "sourceHash": "0d6b49b84a943cc6edf19fdce18f64cc995b578cf123eb91ff7d8066f47a9c58",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13325,11 +13325,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.1": "جزیرے پر رات کو بس میں اور زمرد۔ وہ بات نہیں کرتا۔",
+  "event.knuckles_8.step.1": "جزیرے پر رات کو بس میں اور ایمرلڈ۔ وہ بات نہیں کرتا۔",
   "@event.knuckles_8.step.1": {
     "x-openggf": {
       "sourceHash": "64a08af017ad5447ae02d86f9ec5d04235883de351adfb63e3d3898651b6a830",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13349,11 +13349,11 @@
       "reviewed": false
     }
   },
-  "event.knuckles_8.step.4": "سونک کو کچھ بتایا تو سنگ مرمر کے پاس دفنا دوں گا۔",
+  "event.knuckles_8.step.4": "سونک کو کچھ بتایا تو سنگِ مرمر کے پاس دفنا دوں گا۔",
   "@event.knuckles_8.step.4": {
     "x-openggf": {
       "sourceHash": "79a1b1fa5762193727a93b517d85f52e1a02a2f584b4c87c6cbcbca2a5cc44d9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13365,11 +13365,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_2.step.0": "آگے آئیں! آگے آئیں! تم، کسان! ذوق والے لگتے ہو۔",
+  "event.robotnik_2.step.0": "آگے آؤ! آگے آؤ! تم، کسان! ذوق والے لگتے ہو۔",
   "@event.robotnik_2.step.0": {
     "x-openggf": {
       "sourceHash": "7af956f37e728820d237c5c135fddbbd11b9d76dc4b503418ec0c69eb3b1c199",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13469,11 +13469,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_8.step.0": "اوہ۔ تم۔ خوش ہونے آئے؟ کوئی شیطانی کام نہیں کر رہا۔ کاغذ دیکھ رہا ہوں۔",
+  "event.robotnik_8.step.0": "اوہ۔ تم۔ میرا مذاق اڑانے آئے ہو؟ کوئی شیطانی کام نہیں کر رہا۔ کاغذ دیکھ رہا ہوں۔",
   "@event.robotnik_8.step.0": {
     "x-openggf": {
       "sourceHash": "c31ada41a12a4af77f50ceb79bc4d922af114eac71f3f0908192b382b8ff1494",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13581,19 +13581,19 @@
       "reviewed": false
     }
   },
-  "event.rusty_4.step.1": "یہ اسٹار پوسٹ ٹوٹا تھا۔ بیڈنکس آنے کے بعد نہیں بجا۔ دیکھو۔",
+  "event.rusty_4.step.1": "یہ اسٹار پوسٹ ٹوٹا تھا۔ بیڈنکس آنے کے بعد نہیں بجا۔ دیکھیں۔",
   "@event.rusty_4.step.1": {
     "x-openggf": {
       "sourceHash": "92df0b51beb30f6c4a470e58ac271b6477b157dc4dcc7babe0c7d75e770b1b33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.rusty_4.step.2": "گھر لوٹو تو بجتا ہے۔ سوچا کچھ ہو جو خوش آمدید کہے۔",
+  "event.rusty_4.step.2": "آپ گھر لوٹیں تو یہ بجتا ہے۔ سوچا کوئی چیز ہو جو آپ کو گھر میں خوش آمدید کہے۔",
   "@event.rusty_4.step.2": {
     "x-openggf": {
       "sourceHash": "a8eb3ba8af0f7d6c334d959e14ae4f91b6f81615b78aaa5b5f39fa2438a82a08",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13813,11 +13813,11 @@
       "reviewed": false
     }
   },
-  "event.dandel_6.step.0": "ننھے خرگوش۔ سخی پیشکش ہے۔ دکان خرید لوں گا۔ کبھی فکر نہ ہوگی۔",
+  "event.dandel_6.step.0": "ننھی خرگوش۔ سخی پیشکش ہے۔ دکان خرید لوں گا۔ کبھی فکر نہ ہوگی۔",
   "@event.dandel_6.step.0": {
     "x-openggf": {
       "sourceHash": "c9411948f853483ca2ff59ac9ce721af80447de53f6ceb13ee56d5b64b6e0953",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13869,19 +13869,19 @@
       "reviewed": false
     }
   },
-  "event.dandel_8.step.1": "مصیبت میں نہیں تھی۔ ووٹ ہوا۔ اب دکان سب کی ہے۔ کوآپ۔",
+  "event.dandel_8.step.1": "یہ مصیبت میں نہیں تھی۔ ووٹ ہوا۔ اب دکان سب کی ہے۔ کوآپ۔",
   "@event.dandel_8.step.1": {
     "x-openggf": {
       "sourceHash": "8009e5d48df8769cf21fd6c6ae53cdfba1904fc1909344a7c8b7361d2aef47dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.dandel_8.step.2": "اور بورڈ پر تمہارے فارم کا نام ہے۔ میرے ساتھ۔ کیونکہ تم نے شروع کیا۔",
+  "event.dandel_8.step.2": "اور بورڈ پر تمہارے فارم کا نام ہے۔ میرے نام کے ساتھ۔ کیونکہ تم نے شروع کیا۔",
   "@event.dandel_8.step.2": {
     "x-openggf": {
       "sourceHash": "35fea26b4fbd5c19b912da6fda673c237151858be95d47f9671667617e618814",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14197,11 +14197,11 @@
       "reviewed": false
     }
   },
-  "event.barnaby_4.step.2": "اور پانی سے ایک چاپر نکلا۔ آج تک دیکھا سب سے بڑا۔ جھینگے جیسا سرخ۔",
+  "event.barnaby_4.step.2": "اور پانی سے ایک چاپر نکلا۔ اتنا بڑا آج تک نہیں دیکھا۔ جھینگے جیسا سرخ۔",
   "@event.barnaby_4.step.2": {
     "x-openggf": {
       "sourceHash": "814e478fadaa60e1f433a61ab0ad42fa599c3abe49639b97ef5dd70d58c07d4d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14317,19 +14317,19 @@
       "reviewed": false
     }
   },
-  "event.hazel_4.step.1": "وہ رنگ کا سانچہ۔ وہ ٹوٹم کا ٹکڑا۔ اور وہ... وہاں اسٹار پوسٹ ٹوپی تھی۔",
+  "event.hazel_4.step.1": "وہ رِنگ کا سانچہ۔ وہ ٹوٹم کا ٹکڑا۔ اور وہ... وہاں اسٹار پوسٹ ٹوپی تھی۔",
   "@event.hazel_4.step.1": {
     "x-openggf": {
       "sourceHash": "a0703809951e1bbd13d8729b615daa0785b56430fd7c881d05f7247b0e722d5f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.hazel_4.step.2": "غائب ہے! کسی نے لے لی! میں نے نہیں لی! کبھی نہیں! میں جھاڑتی ہوں!",
+  "event.hazel_4.step.2": "غائب ہے! کسی نے لے لی! میں نے نہیں لی! کبھی نہیں! میں تو اس کی دھول جھاڑتی ہوں!",
   "@event.hazel_4.step.2": {
     "x-openggf": {
       "sourceHash": "29e011d9657d0294cdaf855664f4155b04a9e014841ce4a9ee6a8381b2946528",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14405,11 +14405,11 @@
       "reviewed": false
     }
   },
-  "mail.welcome_tails": "{farmer}! وادی میں خوش آمدید! قصبے میں ہوں، ٹورنیڈو کے نیچے ورکشاپ میں۔ آ کر ملو! نوٹ: پہلے یہ کھاؤ۔ - ٹیلز",
+  "mail.welcome_tails": "{farmer}! وادی میں خوش آمدید! قصبے میں ہوں، تباہ شدہ ٹورنیڈو کے نیچے ورکشاپ میں۔ آ کر ملو! نوٹ: پہلے یہ کھاؤ۔ - ٹیلز",
   "@mail.welcome_tails": {
     "x-openggf": {
       "sourceHash": "c52b0c511cf71691df0494657ba0ce75d774eca2991cc533bacb3b79ef294dbe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14453,11 +14453,11 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_ad_spring": "روبومارٹ رکنیت! سستے بیج! کم قیمتیں! کوئی سوال نہیں! جوابات اضافی۔ آج روبومارٹ آئیں۔ روبومارٹ: کوئی چارہ نہیں۔",
+  "mail.robotnik_ad_spring": "روبومارٹ رکنیت! سستے بیج! کم قیمتیں! کوئی سوال نہیں! جواب کے الگ پیسے۔ آج روبومارٹ آئیں۔ روبومارٹ: کوئی چارہ نہیں۔",
   "@mail.robotnik_ad_spring": {
     "x-openggf": {
       "sourceHash": "65e88c596223abfc9b8d9210795643941d9f42999ed8b2079b22f49e99866af6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14477,19 +14477,19 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_fair": "وادی میلے کے جج کی حیثیت سے یاد دلاتا ہوں رشوت سختی سے منع ہے۔ براہ کرم اندھیرے کے بعد قافلے پر پہنچائیں۔",
+  "mail.robotnik_fair": "وادی میلے کے جج کی حیثیت سے یاد دلاتا ہوں رشوت سختی سے منع ہے۔ براہِ کرم اندھیرے کے بعد کیراوین پر پہنچائیں۔",
   "@mail.robotnik_fair": {
     "x-openggf": {
       "sourceHash": "bd4fcdd650ff9408e5a79f543c6458023ec78ba8cfb07fd54def89d217027d81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.robotnik_winter": "وادی ٹھنڈی ہے۔ میرا قافلہ گرم۔ اتفاق؟ نہیں۔ مرکزی حرارت۔ صرف روبومارٹ اراکین کے لیے۔ کسی اور کو نہیں۔ ہو ہو۔",
+  "mail.robotnik_winter": "وادی ٹھنڈی ہے۔ میرا کیراوین گرم۔ اتفاق؟ نہیں۔ مرکزی حرارت۔ صرف روبومارٹ اراکین کے لیے۔ کسی اور کو نہیں۔ ہو ہو۔",
   "@mail.robotnik_winter": {
     "x-openggf": {
       "sourceHash": "52668946026ff30d1770fc905a8d2c25a1dd2b75b8dc2a8658688730f2a2d0f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14565,11 +14565,11 @@
       "reviewed": false
     }
   },
-  "mail.totem_winter": "وادی سو رہی ہے۔ خواب تمہارے ہیں۔ (پپ کہتی ہے ٹوٹم نے کہا۔ پپ کو بہت سردی لگ رہی تھی۔)",
+  "mail.totem_winter": "وادی سو رہی ہے۔ تمہارے ہی خواب دیکھ رہی ہے۔ (پپ کہتی ہے ٹوٹم نے کہا۔ پپ کو بہت سردی لگ رہی تھی۔)",
   "@mail.totem_winter": {
     "x-openggf": {
       "sourceHash": "7cb6503b16494027f47bff0998963d9453e86e5cde5a21ed32c1e9393fc2d7cc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14581,11 +14581,11 @@
       "reviewed": false
     }
   },
-  "mail.dandel_after_2": "دکان پر رکنے کا شکریہ۔ میرا ہفتہ بنا دیا۔ پورا ہفتہ۔ رو نہیں رہی، زیرہ ہے۔ - ڈینڈل",
+  "mail.dandel_after_2": "دکان پر رکنے کا شکریہ۔ میرا ہفتہ بنا دیا۔ پورا ہفتہ۔ رو نہیں رہی، پولن ہے۔ - ڈینڈل",
   "@mail.dandel_after_2": {
     "x-openggf": {
       "sourceHash": "b5d560640b8e69eace71de543ce9d5ec25b8f40da265decc060bc7d0362eb110",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14597,11 +14597,11 @@
       "reviewed": false
     }
   },
-  "mail.tails_after_4": "منسلک: پھوار باز کا خاکہ۔ گم مت کرنا۔ بارہ کاپیاں اور ہیں۔ خوش قسمتی کو کچھ اسکریپ بھی۔ - ٹیلز",
+  "mail.tails_after_4": "منسلک: پھوار باز کا خاکہ۔ گم مت کرنا۔ بارہ کاپیاں اور ہیں۔ خوش قسمتی کے لیے کچھ اسکریپ بھی۔ - ٹیلز",
   "@mail.tails_after_4": {
     "x-openggf": {
       "sourceHash": "5b06cb11e6065f6c21ef9c7efbb9e65d6c6acb6a98b3ade66110382c54ee8382",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14621,11 +14621,11 @@
       "reviewed": false
     }
   },
-  "mail.knuckles_after_6": "انگوروں کو بیل چاہیے۔ اور دھوپ۔ اور اکیلا چھوڑنا۔ میری طرح۔ - K",
+  "mail.knuckles_after_6": "انگور کی بیلوں کو سہارا چاہیے۔ اور دھوپ۔ اور اکیلا چھوڑنا۔ میری طرح۔ - K",
   "@mail.knuckles_after_6": {
     "x-openggf": {
       "sourceHash": "b412d67e2f2cbd8d7deaf88fa1d0642589b27aadb90b2f88999def22eda4988e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14637,19 +14637,19 @@
       "reviewed": false
     }
   },
-  "mail.board_notice": "اطلاع: لیمپ پوسٹ سرائے کے پاس سائن پوسٹ بورڈ اب پڑوسیوں کی درخواستیں اور میلہ کیلنڈر رکھتا ہے۔ پہلے: رنگ شکار، بہار 13۔",
+  "mail.board_notice": "اطلاع: لیمپ پوسٹ سرائے کے پاس سائن پوسٹ بورڈ اب پڑوسیوں کی درخواستیں اور میلہ کیلنڈر رکھتا ہے۔ سب سے پہلے: رِنگ شکار، بہار 13۔",
   "@mail.board_notice": {
     "x-openggf": {
       "sourceHash": "74f8dbab898ccffb0b71637ed4bb651db01f3f7a3c82704153e2edb37f7f21f3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.board_robotnik": "پیارے کسان۔ تمہارے پیارے بورڈ پر ایک مختصر آرڈر لگایا ہے۔ ایگ ٹرک عمدہ معاوضہ دے گا۔ کوئی سوال نہیں۔ - ڈاکٹر I. روبوٹنک، روبومارٹ",
+  "mail.board_robotnik": "پیارے کسان۔ تمہارے پیارے بورڈ پر ایک مختصر آرڈر لگایا ہے۔ ایگ ٹرک عمدہ معاوضہ دے گا۔ کوئی سوال نہیں۔ - ڈاکٹر آئیوو روبوٹنک، روبومارٹ",
   "@mail.board_robotnik": {
     "x-openggf": {
       "sourceHash": "f0cffce76eeb61f5398d9a99760f53f8d6244360045d9612a54342edff51c74f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14693,27 +14693,27 @@
       "reviewed": false
     }
   },
-  "mail.feast_secret_pip": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کا خفیہ دوست پپ ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
+  "mail.feast_secret_pip": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کی خفیہ دوست پپ ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
   "@mail.feast_secret_pip": {
     "x-openggf": {
       "sourceHash": "db31218a8ca878ad0575d4ff91d5049f6a8c989d945d9641a6919edb179a7be6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.feast_secret_dandel": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کا خفیہ دوست ڈینڈل ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
+  "mail.feast_secret_dandel": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کی خفیہ دوست ڈینڈل ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
   "@mail.feast_secret_dandel": {
     "x-openggf": {
       "sourceHash": "b1e81036e7d28eb418e9c3d195f722b92a36f60afc08b282e68feee5d87b42ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.feast_secret_clementine": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کا خفیہ دوست کلیمینٹائن ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
+  "mail.feast_secret_clementine": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کی خفیہ دوست کلیمینٹائن ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
   "@mail.feast_secret_clementine": {
     "x-openggf": {
       "sourceHash": "348937d660a980dce3b22d1bf90f030bc39337897753bebee383d5549e163b17",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14741,19 +14741,19 @@
       "reviewed": false
     }
   },
-  "mail.feast_secret_hazel": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کا خفیہ دوست ہیزل ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
+  "mail.feast_secret_hazel": "اسٹار لائٹ دعوت سردی کی 25 تاریخ کو ہے۔ اس سال آپ کی خفیہ دوست ہیزل ہے۔ ان کے لیے پسندیدہ تحفہ ڈھونڈیں اور کسی کو نہ بتائیں۔ - دعوت کمیٹی",
   "@mail.feast_secret_hazel": {
     "x-openggf": {
       "sourceHash": "13350b90cb08f23a89da3e3e1a8e6b9d33254f164a304ceb6409efcd46832f13",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.ring_hunt.name": "رنگ شکار",
+  "fest.ring_hunt.name": "رِنگ شکار",
   "@fest.ring_hunt.name": {
     "x-openggf": {
       "sourceHash": "d5c231557dd23ea9a75868a299cd0ee9f7354fa11506c96f47de0b0e593dd6b9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14837,11 +14837,11 @@
       "reviewed": false
     }
   },
-  "fest.flickies.blurb": "فلکیز جھیل کے اوپر جنوب اڑتے ہیں۔ آئیں اور ہاتھ ہلائیں۔",
+  "fest.flickies.blurb": "فلکیز جھیل کے اوپر سے جنوب کی طرف اڑتے ہیں۔ آئیں اور ہاتھ ہلائیں۔",
   "@fest.flickies.blurb": {
     "x-openggf": {
       "sourceHash": "ae2df25a6896d40a27c250602a3c14db1ccaee71236e19f745d1ecf1281e0cfa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "چیری کا پودا اور اس کی ترکیب",
+  "museum.milestone.minerals.1": "چیری پودا+ترکیب",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15061,19 +15061,19 @@
       "reviewed": false
     }
   },
-  "orchard.tree.palm_sapling": "گرین ہل کھجور",
+  "orchard.tree.palm_sapling": "گرین ہل ناریل کا درخت",
   "@orchard.tree.palm_sapling": {
     "x-openggf": {
       "sourceHash": "29a12e0735ee905ae02e339c2ccf29a182695f009051376da8321ec44df9b7ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "orchard.tree.ring_fruit_sapling": "رنگ پھل کا درخت",
+  "orchard.tree.ring_fruit_sapling": "رِنگ پھل کا درخت",
   "@orchard.tree.ring_fruit_sapling": {
     "x-openggf": {
       "sourceHash": "e6bdf02010c1fc3497ba030576177b02ed917329230faaa5770bf1b4c74f338f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

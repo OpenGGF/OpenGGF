@@ -35,6 +35,8 @@ public final class MenuMode implements Mode {
     private int row;
     private int scroll;
     private int confirmDiscard = -1;
+    /** Rows the log's figures can scroll by, plus one; set by the page as it is laid out. */
+    private int logPositions = 1;
     private int age;
     private boolean entered;
 
@@ -161,7 +163,7 @@ public final class MenuMode implements Mode {
             case 2 -> g.catalog.recipes().size();
             case 3 -> 5;
             case 4 -> Catalog.TECH_COUNT;
-            case 5 -> 1;
+            case 5 -> logPositions;
             default -> systemOptions().size();
         };
     }
@@ -311,12 +313,11 @@ public final class MenuMode implements Mode {
         String arrows = "< >";
         String[] labels = new String[tabKeys.length];
         int text = 0;
-        int tabH = 11;
         for (int i = 0; i < tabKeys.length; i++) {
             labels[i] = g.t(tabKeys[i]);
             text += f.width(labels[i]);
-            tabH = Math.max(tabH, f.lineHeight(labels[i]) + 1);
         }
+        int tabH = Ui.tabHeight(f, labels);
         boolean hint = text + labels.length * 2 * 3 + (labels.length - 1) * 8 + f.width(arrows) + 10 <= rowW;
         Ui.tabRow(f, c, labels, tab, x0 + 6, y0 + 5, hint ? rowW - f.width(arrows) - 10 : rowW, g.ticks);
         if (hint) {
@@ -337,7 +338,10 @@ public final class MenuMode implements Mode {
         String backHint = g.t("menu.back_hint");
         String currencies = g.t("menu.currencies", Map.of("rings", Ui.num(p.rings), "shards", Ui.num(p.shards)));
         int footY = y0 + h - Math.max(10, Math.max(f.lineHeight(backHint), f.lineHeight(currencies)));
-        f.draw(c, backHint, x0 + 6, footY, Ui.DIM);
+        // Great wealth takes the whole line.
+        if (f.width(backHint) + 8 + f.width(currencies) <= w - 12) {
+            f.draw(c, backHint, x0 + 6, footY, Ui.DIM);
+        }
         f.right(c, currencies, x0 + w - 6, footY, Ui.GOLD);
     }
 
@@ -351,10 +355,10 @@ public final class MenuMode implements Mode {
         Font f = g.font;
         Player p = g.player;
         String heading = g.t("menu.cargo.title", Map.of("used", p.cargo.usedSlots(), "total", p.cargo.slots()));
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
-        y += Math.max(11, f.lineHeight(heading));
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(11, f.pitch(heading));
         int listW = 190;
-        int step = Math.max(11, f.lineHeight(g.t("menu.cargo.sort")));
+        int step = f.rowHeight(g.t("menu.cargo.sort"));
         int maxVis = Math.max(1, (192 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, rowCount(g) - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
@@ -362,81 +366,68 @@ public final class MenuMode implements Mode {
             int ry = y + (i - start) * step;
             listRow(g, c, i, x0 + 6, ry, listW, step - 1);
             if (i == 0) {
-                f.draw(c, g.t("menu.cargo.sort"), x0 + 10, ry, Ui.CYAN);
+                f.drawLevel(c, g.t("menu.cargo.sort"), x0 + 10, ry, Ui.CYAN);
                 continue;
             }
             int slot = i - 1;
             int id = p.cargo.itemAt(slot);
             if (id == 0) {
-                f.draw(c, g.t("menu.cargo.empty_slot"), x0 + 10, ry, i == row ? Ui.WHITE : 0xFF404868);
+                f.drawLevel(c, g.t("menu.cargo.empty_slot"), x0 + 10, ry, i == row ? Ui.WHITE : 0xFF404868);
                 continue;
             }
             Catalog.Item item = g.catalog.item(id);
             c.fill(x0 + 10, ry + 1, 5, 5, item.colour());
             String count = p.cargo.countAt(slot) + "/" + item.stack();
             int countX = x0 + 6 + listW - 4;
-            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), countX - f.width(count) - 6 - (x0 + 19)),
+            f.drawLevel(c, Ui.clip(f, g.catalog.name(g.messages(), id), countX - f.width(count) - 6 - (x0 + 19)),
                     x0 + 19, ry, Ui.WHITE);
             f.right(c, count, countX, ry, i == row ? Ui.WHITE : Ui.GREY);
         }
+        Ui.more(c, x0 + listW + 13, y, 192, start > 0, start + maxVis < rowCount(g));
         // Details of the selected item.
         int dx = x0 + listW + 14;
         int detailW = x0 + w - 8 - dx;
         if (row > 0 && p.cargo.itemAt(row - 1) != 0) {
             Catalog.Item item = g.catalog.item(p.cargo.itemAt(row - 1));
-            String name = g.catalog.name(g.messages(), item.id());
-            f.draw(c, name, dx, y, item.colour());
-            int ly = y + Math.max(12, f.lineHeight(name));
-            for (String line : Ui.wrap(f, g.catalog.info(g.messages(), item.id()), detailW, g.langTag())) {
-                f.draw(c, line, dx, ly, Ui.GREY);
-                ly += Math.max(9, f.lineHeight(line));
-            }
-            ly += 4;
-            String val = g.t("menu.cargo.value", Map.of("value", Ui.num(item.value())));
-            f.draw(c, val, dx, ly, Ui.GOLD);
-            ly += Math.max(9, f.lineHeight(val));
+            int ly = paragraph(g, c, g.catalog.name(g.messages(), item.id()), dx, y, detailW, item.colour()) + 2;
+            ly = paragraph(g, c, g.catalog.info(g.messages(), item.id()), dx, ly, detailW, Ui.GREY) + 4;
+            ly = paragraph(g, c, g.t("menu.cargo.value", Map.of("value", Ui.num(item.value()))), dx, ly, detailW, Ui.GOLD);
             Catalog.Refine r = g.catalog.refineFor(item.id());
             if (r != null) {
                 String ref = g.t("menu.cargo.refines", Map.of(
                         "inCount", r.inCount(), "outCount", r.outCount(),
                         "output", g.catalog.name(g.messages(), r.output())));
-                for (String line : Ui.wrap(f, ref, detailW, g.langTag())) {
-                    f.draw(c, line, dx, ly, 0xFF80FFC0);
-                    ly += Math.max(9, f.lineHeight(line));
-                }
+                ly = paragraph(g, c, ref, dx, ly, detailW, 0xFF80FFC0);
             }
             ly += 4;
             String resLine = p.reserves.containsKey(item.id())
                     ? g.t("menu.cargo.unreserve", Map.of("count", p.reserves.get(item.id())))
                     : g.t("menu.cargo.reserve");
-            f.draw(c, resLine, dx, ly, Ui.CYAN);
-            ly += Math.max(11, f.lineHeight(resLine));
+            ly = paragraph(g, c, resLine, dx, ly, detailW, Ui.CYAN) + 1;
             String discLine = g.t(confirmDiscard == row - 1 ? "menu.cargo.confirm_discard" : "menu.cargo.discard");
-            for (String line : Ui.wrap(f, discLine, detailW, g.langTag())) {
-                f.draw(c, line, dx, ly, confirmDiscard == row - 1 ? Ui.RED : Ui.DIM);
-                ly += Math.max(9, f.lineHeight(line));
-            }
+            paragraph(g, c, discLine, dx, ly, detailW, confirmDiscard == row - 1 ? Ui.RED : Ui.DIM);
         } else {
-            int hy = y;
-            for (String line : Ui.wrap(f, g.t("menu.cargo.help"), detailW, g.langTag())) {
-                f.draw(c, line, dx, hy, Ui.GREY);
-                hy += Math.max(9, f.lineHeight(line));
-            }
+            paragraph(g, c, g.t("menu.cargo.help"), dx, y, detailW, Ui.GREY);
         }
+    }
+
+    /** Wraps {@code text} to {@code w} and draws it in one lettering; returns the y below it. */
+    private static int paragraph(Game g, SceneCanvas c, String text, int x, int y, int w, int colour) {
+        return g.font.drawLines(c, Ui.wrap(g.font, text, w, g.langTag()), x, y, colour);
     }
 
     private void drawRefine(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
         String heading = g.t("menu.refine.title");
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
-        y += Math.max(12, f.lineHeight(heading));
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.pitch(heading));
         List<Catalog.Refine> list = refinable(g);
         if (list.isEmpty()) {
-            f.draw(c, g.t("menu.refine.empty"), x0 + 10, y, Ui.GREY);
+            paragraph(g, c, g.t("menu.refine.empty"), x0 + 10, y, w - 20, Ui.GREY);
             return;
         }
-        int step = Math.max(11, f.lineHeight(g.catalog.name(g.messages(), list.get(0).input())));
+        int step = f.rowHeight(g.catalog.name(g.messages(), list.get(0).input()));
         int maxVis = Math.max(1, (182 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
@@ -447,7 +438,7 @@ public final class MenuMode implements Mode {
             Catalog.Item in = g.catalog.item(r.input());
             Catalog.Item out = g.catalog.item(r.output());
             c.fill(x0 + 10, ry + 1, 5, 5, in.colour());
-            f.draw(c, Ui.clip(f, r.inCount() + " " + g.catalog.name(g.messages(), r.input()),
+            f.drawLevel(c, Ui.clip(f, r.inCount() + " " + g.catalog.name(g.messages(), r.input()),
                     x0 + 160 - 6 - (x0 + 19)), x0 + 19, ry, Ui.WHITE);
             f.draw(c, ">", x0 + 160, ry, Ui.GOLD);
             c.fill(x0 + 172, ry + 1, 5, 5, out.colour());
@@ -456,10 +447,11 @@ public final class MenuMode implements Mode {
             // so dark items (Di-hydrogen Jelly's blue) stay legible on the navy panel. The swatch keeps the hue.
             boolean sel = i == row;
             int outCol = sel ? Ui.WHITE : Colour.lerp(out.colour(), 0xFFFFFFFF, 0.35f);
-            f.draw(c, Ui.clip(f, r.outCount() + " " + g.catalog.name(g.messages(), r.output()),
+            f.drawLevel(c, Ui.clip(f, r.outCount() + " " + g.catalog.name(g.messages(), r.output()),
                     x0 + w - 12 - f.width(batches) - 6 - (x0 + 181)), x0 + 181, ry, outCol);
             f.right(c, batches, x0 + w - 12, ry, sel ? Ui.WHITE : Ui.GREY);
         }
+        Ui.more(c, x0 + w - 1, y, 182, start > 0, start + maxVis < list.size());
         String hint = g.t("menu.refine.hint");
         f.draw(c, hint, x0 + 8, 194 - f.lineHeight(hint), Ui.DIM);
     }
@@ -468,10 +460,10 @@ public final class MenuMode implements Mode {
         Font f = g.font;
         Player p = g.player;
         String heading = g.t("menu.craft.title");
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
-        y += Math.max(12, f.lineHeight(heading));
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.pitch(heading));
         List<Catalog.Recipe> list = g.catalog.recipes();
-        int step = Math.max(13, f.lineHeight(g.t("menu.craft.ready")) + 1);
+        int step = Math.max(13, f.rowHeight(g.t("menu.craft.ready")) + 1);
         int maxVis = Math.max(1, (182 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
@@ -489,12 +481,13 @@ public final class MenuMode implements Mode {
             String statusKey = pinned ? (can ? "menu.craft.pinned_ready" : "menu.craft.pinned_needs")
                     : (can ? "menu.craft.ready" : "menu.craft.needs");
             String status = g.t(statusKey);
-            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), r.output()),
+            f.drawLevel(c, Ui.clip(f, g.catalog.name(g.messages(), r.output()),
                     x0 + w - 12 - f.width(status) - 6 - (x0 + 19)), x0 + 19, ry,
                     can || i == row ? Ui.WHITE : Ui.DIM);
             // Selected, a recipe short of materials keeps its cue in a bright warning colour rather than dim grey.
-            f.right(c, status, x0 + w - 12, ry, can ? Ui.CYAN : i == row ? 0xFFFFA080 : Ui.DIM);
+            f.rightLevel(c, status, x0 + w - 12, ry, can ? Ui.CYAN : i == row ? 0xFFFFA080 : Ui.DIM);
         }
+        Ui.more(c, x0 + w - 1, y, 182, start > 0, start + maxVis < list.size());
         if (row < list.size()) {
             String hint = g.t("menu.craft.hint");
             f.draw(c, hint, x0 + 8, 194 - f.lineHeight(hint), Ui.CYAN);
@@ -506,7 +499,7 @@ public final class MenuMode implements Mode {
         Player p = g.player;
         var m = g.messages();
         String heading = g.t(f.isNative() ? "menu.recharge.title" : "menu.recharge.title_keys");
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
         int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL, Vitals.SHIP_SHIELD};
         String[] labels = new String[which.length];
         int maxLabelW = 0;
@@ -515,7 +508,7 @@ public final class MenuMode implements Mode {
             maxLabelW = Math.max(maxLabelW, f.width(labels[i]));
         }
         int barX = Math.min(x0 + 210, x0 + 16 + maxLabelW);
-        y += Math.max(14, f.lineHeight(heading) + 2);
+        y += Math.max(14, Math.min(16, f.lineHeight(heading) + 2));
         String[] uses = {
                 g.t("vitals.uses.life", Map.of("oxygen", g.catalog.name(m, Catalog.OXYGEN), "gel", g.catalog.name(m, Catalog.LIFE_GEL))),
                 g.t("vitals.uses.hazard", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "battery", g.catalog.name(m, Catalog.ION_BATTERY))),
@@ -524,18 +517,31 @@ public final class MenuMode implements Mode {
                 g.t("vitals.uses.ship_shield", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "cell", g.catalog.name(m, Catalog.SHIELD_CELL)))
         };
         int[] colours = {0xFF60FF80, 0xFFFFC040, 0xFFFF9020, 0xFFFF6040, 0xFF40E8FF};
-        int lh = Math.max(10, f.lineHeight(labels[0]));
-        int rowStep = Math.min(28, Math.max(22, lh * 2 + 2));
+        List<List<String>> materials = new ArrayList<>();
+        int lines = which.length;
+        for (String use : uses) {
+            materials.add(Ui.wrap(f, use, x0 + w - 8 - (x0 + 18), g.langTag()));
+            lines += materials.getLast().size();
+        }
+        // Five systems and their materials always fit above the footer, however tall the script.
+        int lh = Math.max(9, Math.min(Math.max(10, f.lineHeight(labels[0])), (194 - y - 2 * which.length) / lines));
+        int ry = y;
         for (int i = 0; i < which.length; i++) {
-            int ry = y + i * rowStep;
             listRow(g, c, i, x0 + 6, ry, w - 12, lh);
             float cur = Vitals.current(p, which[i]);
             float max = Vitals.max(p, which[i]);
-            f.draw(c, labels[i], x0 + 10, ry, Ui.WHITE);
+            f.drawLevel(c, labels[i], x0 + 10, ry, Ui.WHITE);
             int barW = Math.max(30, x0 + w - 68 - barX);
             Ui.bar(c, barX, ry + 2, barW, 5, cur / max, colours[i], false);
             f.right(c, Math.round(cur) + "/" + Math.round(max), x0 + w - 12, ry, i == row ? Ui.WHITE : Ui.GREY);
-            f.draw(c, uses[i], x0 + 18, ry + lh, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
+            ry += lh;
+            f.beginBlock(materials.get(i));
+            for (String line : materials.get(i)) {
+                f.drawLevel(c, line, x0 + 18, ry, Vitals.canRecharge(p, which[i]) ? 0xFF80FF80 : Ui.DIM);
+                ry += lh;
+            }
+            f.endBlock();
+            ry += 2;
         }
     }
 
@@ -544,9 +550,9 @@ public final class MenuMode implements Mode {
         Player p = g.player;
         var m = g.messages();
         String heading = g.t("menu.tech.title");
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
-        y += Math.max(12, f.lineHeight(heading));
-        int step = Math.max(11, f.lineHeight(g.catalog.techName(m, 0)));
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(12, f.pitch(heading));
+        int step = f.rowHeight(g.catalog.techName(m, 0));
         int maxVis = Math.max(1, (192 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, Catalog.TECH_COUNT - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
@@ -558,31 +564,28 @@ public final class MenuMode implements Mode {
             int lvl = p.level(i);
             // Unbuilt upgrades read dim, except the selected one, which is white on its band; its empty pips still
             // show it is not built yet.
-            f.draw(c, Ui.clip(f, g.catalog.techName(m, i), pipX - 5 - (x0 + 10)), x0 + 10, ry,
+            f.drawLevel(c, Ui.clip(f, g.catalog.techName(m, i), pipX - 5 - (x0 + 10)), x0 + 10, ry,
                     lvl > 0 || i == row ? Ui.WHITE : Ui.DIM);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(pipX + k * 7, ry + 2, 5, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
             if (i == row) {
                 int ix = pipX + 7 * 6 + 6;
-                int iy = y;
-                for (String line : Ui.wrap(f, g.catalog.techInfo(m, i), x0 + w - 8 - ix, g.langTag())) {
-                    f.draw(c, line, ix, iy, Ui.GREY);
-                    iy += Math.max(9, f.lineHeight(line));
-                }
+                paragraph(g, c, g.catalog.techInfo(m, i), ix, y, x0 + w - 8 - ix, Ui.GREY);
             }
         }
+        Ui.more(c, x0 + w - 1, y, 194, start > 0, start + maxVis < Catalog.TECH_COUNT);
     }
 
     private void drawLog(Game g, SceneCanvas c, int x0, int y, int w) {
         Font f = g.font;
         Player p = g.player;
         String heading = g.t("menu.log.title", Map.of("number", p.galaxyNumber));
-        f.draw(c, heading, x0 + 8, y, Ui.GOLD);
-        y += Math.max(13, f.lineHeight(heading) + 1);
+        f.drawLevel(c, heading, x0 + 8, y, Ui.GOLD);
+        y += Math.max(13, Math.min(15, f.lineHeight(heading) + 1));
         // Chaos Emeralds.
         String emLabel = g.t("menu.log.emeralds");
-        f.draw(c, emLabel, x0 + 10, y, Ui.WHITE);
+        f.drawLevel(c, emLabel, x0 + 10, y, Ui.WHITE);
         int emStart = x0 + 18 + f.width(emLabel);
         for (int i = 0; i < 7; i++) {
             boolean have = (p.emeralds & (1 << i)) != 0;
@@ -591,7 +594,7 @@ public final class MenuMode implements Mode {
             c.fill(ex, y, 10, 8, have ? col : 0xFF303848);
             c.fill(ex + 2, y + 1, 4, 2, have ? 0xFFFFFFFF : 0xFF404858);
         }
-        y += Math.max(13, f.lineHeight(emLabel) + 1);
+        y += Math.max(13, Math.min(15, f.lineHeight(emLabel) + 1));
         String signalLine;
         if (p.shrineSystem == Long.MIN_VALUE) {
             signalLine = g.t("menu.log.signal_none");
@@ -601,11 +604,7 @@ public final class MenuMode implements Mode {
                     "system", sys == null ? "?" : sys.displayName(g.messages()),
                     "planet", p.shrinePlanet + 1));
         }
-        for (String line : Ui.wrap(f, signalLine, w - 20, g.langTag())) {
-            f.draw(c, line, x0 + 10, y, 0xFF80FF90);
-            y += Math.max(9, f.lineHeight(line));
-        }
-        y += 3;
+        y = paragraph(g, c, signalLine, x0 + 10, y, w - 20, 0xFF80FF90) + 3;
         String[][] stats = {
                 {g.t("menu.log.stat.species"), Integer.toString(p.statSpecies)},
                 {g.t("menu.log.stat.planets"), Integer.toString(p.statPlanets)},
@@ -621,26 +620,31 @@ public final class MenuMode implements Mode {
         };
         int valueX = x0 + 215;
         int statY0 = y;
-        int statStep = Math.max(9, Math.min(11, (194 - statY0) / stats.length));
+        // Rows no closer than the script can be read at; those that do not fit scroll with up and down.
+        int statStep = 9;
         for (String[] s : stats) {
-            if (y + 8 > 196) break;
-            f.draw(c, s[0], x0 + 10, y, Ui.GREY);
-            f.right(c, s[1], valueX, y, Ui.WHITE);
+            statStep = Math.max(statStep, Math.min(15, f.lineHeight(s[0]) - 3));
+        }
+        statStep = Math.max(statStep, Math.min(11, (194 - statY0) / stats.length));
+        int shown = Math.min(stats.length, (197 - statY0) / statStep);
+        logPositions = stats.length - shown + 1;
+        int first = Math.min(row, stats.length - shown);
+        for (int i = first; i < first + shown; i++) {
+            f.drawLevel(c, stats[i][0], x0 + 10, y, Ui.GREY);
+            f.rightLevel(c, stats[i][1], valueX, y, Ui.WHITE);
             y += statStep;
         }
+        Ui.more(c, valueX + 9, statY0, 194, first > 0, first + shown < stats.length);
         drawMission(g, c, valueX + 12, statY0, x0 + w - 8);
     }
 
     private void drawMission(Game g, SceneCanvas c, int x, int y, int right) {
         Font f = g.font;
         String title = g.t("menu.log.mission_title");
-        f.draw(c, title, x, y, Ui.GOLD);
+        f.drawLevel(c, title, x, y, Ui.GOLD);
         String text = Missions.describeActive(g);
-        int ly = y + Math.max(11, f.lineHeight(title));
-        for (String line : Ui.wrap(f, text == null ? g.t("menu.log.mission_none") : text, right - x, g.langTag())) {
-            f.draw(c, line, x, ly, Ui.WHITE);
-            ly += Math.max(9, f.lineHeight(line));
-        }
+        paragraph(g, c, text == null ? g.t("menu.log.mission_none") : text, x, y + Math.max(11, f.pitch(title)),
+                right - x, Ui.WHITE);
     }
 
     private static int emerald(int i) {
@@ -659,10 +663,17 @@ public final class MenuMode implements Mode {
         Font f = g.font;
         List<SystemOption> options = systemOptions();
         y += 8;
+        List<String> note = Ui.wrap(f, g.t("menu.sys.autosave_note"), w - 40, g.langTag());
+        int noteY = 190;
+        for (String line : note) {
+            noteY -= f.pitch(line);
+        }
         int step = 16;
         for (SystemOption opt : options) {
             step = Math.max(step, f.lineHeight(systemLabel(g, opt)) + 4);
         }
+        // Every choice stands clear of the note below.
+        step = Math.max(15, Math.min(step, (noteY - 2 - y) / options.size()));
         for (int i = 0; i < options.size(); i++) {
             String label = systemLabel(g, options.get(i));
             int ry = y + i * step;
@@ -670,14 +681,13 @@ public final class MenuMode implements Mode {
             if (i == row) {
                 Ui.selection(c, g.width / 2 - ow / 2, ry - 3, ow, step - 3, g.ticks);
             }
-            f.centre(c, label, g.width / 2, ry, i == row ? Ui.WHITE : Ui.GREY);
+            f.centre(c, label, g.width / 2, f.level(label, ry), i == row ? Ui.WHITE : Ui.GREY);
         }
-        List<String> note = Ui.wrap(f, g.t("menu.sys.autosave_note"), w - 40, g.langTag());
-        int nlh = f.lineHeight(note);
-        int ny = 190 - note.size() * nlh;
+        f.beginBlock(note);
         for (String line : note) {
-            f.centre(c, line, g.width / 2, ny, Ui.DIM);
-            ny += nlh;
+            f.centre(c, line, g.width / 2, f.level(line, noteY), Ui.DIM);
+            noteY += f.pitch(line);
         }
+        f.endBlock();
     }
 }

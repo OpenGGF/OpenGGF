@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "farmer.perk.sonic": "الأسرع. الاندفاع الدوار يحرث صفاً كاملاً.",
+  "farmer.perk.sonic": "الأسرع. الاندفاع الدوراني يحرث صفاً كاملاً.",
   "@farmer.perk.sonic": {
     "x-openggf": {
       "sourceHash": "eb00c0ef116f2ea67514189d9d837542ba636608f8b64b50f0a98340019d0470",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -173,11 +173,11 @@
       "reviewed": false
     }
   },
-  "intro.note.other": "{farmer}! لقد خربت آلات روبوتنيك نصف غرين هيل، وكل الحيوانات التي حررتها لا تجد مأوى. لم يزرع أحد هذا الوادي منذ انطفاء ستار بوست القديم. إنه لك إن أردته! تركت لك إبريق سقي وبعض بذور فجل الحلقات. تعال لزيارتي في الورشة بالبلدة. - تيلز",
+  "intro.note.other": "{farmer}! لقد خربت بادنيكات روبوتنيك نصف غرين هيل، وكل الحيوانات التي حررتها لا تجد مأوى. لم يزرع أحد هذا الوادي منذ انطفاء عمود النجمة القديم. إنه لك إن أردته! تركت لك إبريق سقي وبعض بذور فجل الحلقات. تعال لزيارتي في الورشة بالبلدة. - تيلز",
   "@intro.note.other": {
     "x-openggf": {
       "sourceHash": "9a52ae02fabd011a1c782cf9434af6401253278dccbe34813d366908396ef3db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -677,11 +677,11 @@
       "reviewed": false
     }
   },
-  "chest.carrying": "تحمل",
+  "chest.carrying": "في حوزتك",
   "@chest.carrying": {
     "x-openggf": {
       "sourceHash": "4f80b309b5e12453e65b359ce3e7b1529a42fd8cc7253334558fba674735e715",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1613,11 +1613,11 @@
       "reviewed": false
     }
   },
-  "mail.no_room": "لا مساحة لأجل {item}",
+  "mail.no_room": "لا مساحة لـ {item}",
   "@mail.no_room": {
     "x-openggf": {
       "sourceHash": "f00f109d8f9e9cf09c3cb7c4b269373f4441b70861d23598a431f29f203d96e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, zero {تأكيد: الرسالة التالية (0 متبقية)} one {تأكيد: الرسالة التالية (متبقية 1)} two {تأكيد: الرسالة التالية (متبقيتان 2)} few {تأكيد: الرسالة التالية (متبقية #)} many {تأكيد: الرسالة التالية (متبقية #)} other {تأكيد: الرسالة التالية (متبقية #)}}",
+  "mail.next_letter": "{count, plural, zero {تأكيد: الرسالة التالية (المتبقي: 0)} one {تأكيد: الرسالة التالية (المتبقي: 1)} two {تأكيد: الرسالة التالية (المتبقي: 2)} few {تأكيد: الرسالة التالية (المتبقي: #)} many {تأكيد: الرسالة التالية (المتبقي: #)} other {تأكيد: الرسالة التالية (المتبقي: #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1821,11 +1821,11 @@
       "reviewed": false
     }
   },
-  "farm.no_room_for": "لا مساحة لأجل {item}",
+  "farm.no_room_for": "لا مساحة لـ {item}",
   "@farm.no_room_for": {
     "x-openggf": {
       "sourceHash": "657f67be85e196464d8fa0a5bd4dbb22dcac5249a47286fe3e17019956756cdf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2325,11 +2325,11 @@
       "reviewed": false
     }
   },
-  "artisan.oiled": "مُزيّت: جاهز قبل بيوم",
+  "artisan.oiled": "مُزيّت: سيجهز أبكر بيوم",
   "@artisan.oiled": {
     "x-openggf": {
       "sourceHash": "7e7c91fbc4bd982a571aa61be520a11b71cbc95a80c25d18d2151b040cbe0659",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2477,11 +2477,11 @@
       "reviewed": false
     }
   },
-  "fish.land.no_room": "لا مساحة لأجل {item}",
+  "fish.land.no_room": "لا مساحة لـ {item}",
   "@fish.land.no_room": {
     "x-openggf": {
       "sourceHash": "24c3a3b111cab71568680f4976c77cc263912238cf0b7e407d2cd952af6657e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2757,11 +2757,11 @@
       "reviewed": false
     }
   },
-  "museum.donate.waiting_room": "تنتظر مكافأة توفر مساحة.",
+  "museum.donate.waiting_room": "هناك مكافأة تنتظر توفر مساحة.",
   "@museum.donate.waiting_room": {
     "x-openggf": {
       "sourceHash": "7521ae1fdd91ab3dcfba9e6e63bcf95768a365ce1837cf65d290a240d06d7cdf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2797,11 +2797,11 @@
       "reviewed": false
     }
   },
-  "museum.info.exhibit_tab": "هيزل تنفض الغبار بسرعة. اضغط أسفل للفحص عن قرب.",
+  "museum.info.exhibit_tab": "هيزل تنفض الغبار عن كل قطعة بسرعة. اضغط أسفل للفحص عن قرب.",
   "@museum.info.exhibit_tab": {
     "x-openggf": {
       "sourceHash": "85bf90844a6a2eca58455bcfcf1c94641a66dbf290d32161dd8bdb2b072519ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2845,11 +2845,11 @@
       "reviewed": false
     }
   },
-  "museum.cap_found": "عُثر على غطاء ستار بوست! وجوزة هند",
+  "museum.cap_found": "عُثر على غطاء عمود النجمة! وجوزة هند",
   "@museum.cap_found": {
     "x-openggf": {
       "sourceHash": "1d049ee4fdbe3d1cdd5d6144bdbd8dac2a59e26761802b140b19fb1d3dc5c2b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2909,11 +2909,11 @@
       "reviewed": false
     }
   },
-  "museum.hint.relic": "في صخور {band} بالأطلال، أو تُحفر في {seasons}.",
+  "museum.hint.relic": "في صخور {band} بالأطلال، أو تُستخرج بالحفر في {seasons}.",
   "@museum.hint.relic": {
     "x-openggf": {
       "sourceHash": "b85cc7eabfd9d37f74d63a0d4db296f60071961a34e09485e96a23898c24d7e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3021,11 +3021,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.0": "{farmer}! هل هذا... غطاء ستار بوست؟! وجدته! أين كان؟",
+  "event.hazel_cap.step.0": "{farmer}! هل هذا... غطاء عمود النجمة؟! وجدته! أين كان؟",
   "@event.hazel_cap.step.0": {
     "x-openggf": {
       "sourceHash": "22611ef7be01b02b5a707f202124a2bf0d387cbf9c469560916100e4861b6358",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3053,11 +3053,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.4": "سأنفض الغبار عنها بضعف السرعة الآن. ثلاثة أضعاف!",
+  "event.hazel_cap.step.4": "سأنفض الغبار عنه بضعف السرعة الآن. ثلاثة أضعاف!",
   "@event.hazel_cap.step.4": {
     "x-openggf": {
       "sourceHash": "72c858587aa82c9245f5dcdb8062b18d15aa423188d5dbffd95d88d7b3f89b78",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3509,11 +3509,11 @@
       "reviewed": false
     }
   },
-  "board.cal.nothing": "{day} {season}: لا شيء اليوم",
+  "board.cal.nothing": "{day} {season}: لا فعاليات",
   "@board.cal.nothing": {
     "x-openggf": {
       "sourceHash": "af76baab832a36987cd52f9a5ac39fe3ace7bc30b2c61ccb8d6acfe1a815a806",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3669,19 +3669,19 @@
       "reviewed": false
     }
   },
-  "fest.ask.over": "انتهى {festival}. نراك العام القادم!",
+  "fest.ask.over": "انتهت فعاليات {festival}. نراك العام القادم!",
   "@fest.ask.over": {
     "x-openggf": {
       "sourceHash": "0f9c09dbba31c5bbe1e546a89ea48a4338282f3c34c958b7ef7fc16ff41bbab0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "fest.ask.starts_at": "يبدأ {festival} الساعة {time}",
+  "fest.ask.starts_at": "تبدأ فعاليات {festival} الساعة {time}",
   "@fest.ask.starts_at": {
     "x-openggf": {
       "sourceHash": "03fa7fd40ae15ce23720fffc18adb487cbae001b051bc1159b8fc84fceb9e49c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3941,11 +3941,11 @@
       "reviewed": false
     }
   },
-  "fest.parade.head.win": "أفضل عرض",
+  "fest.parade.head.win": "الأجمل في الموكب",
   "@fest.parade.head.win": {
     "x-openggf": {
       "sourceHash": "ccfd7291a14399039986d1b6da4ac0f6464711586aaf06cde46ae4ec3c3784aa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4029,11 +4029,11 @@
       "reviewed": false
     }
   },
-  "fest.race.trophy": "ستار بوست لمنصة الجوائز",
+  "fest.race.trophy": "عمود نجمة لمنصة الجوائز",
   "@fest.race.trophy": {
     "x-openggf": {
       "sourceHash": "43ca338869fb19a70adb94bee6d086b6ba3508dc13ecc2b2324538e72df8cb29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4157,11 +4157,11 @@
       "reviewed": false
     }
   },
-  "fest.fair.welcome": "مرحباً بكم في معرض الوادي. أنا حكمكم. رتّبوا معروضاتكم في الساحة. والرشاوى عند القافلة.",
+  "fest.fair.welcome": "مرحباً بكم في معرض الوادي. أنا حكمكم. رتّبوا معروضاتكم في الساحة. والرشاوى عند المقطورة.",
   "@fest.fair.welcome": {
     "x-openggf": {
       "sourceHash": "941f1f278436b167f39fbe8d2d973d8875a2a44164555823b3d71cdfc8365fef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4645,11 +4645,11 @@
       "reviewed": false
     }
   },
-  "fest.icecap.head.win": "رقم فروست القياسي!",
+  "fest.icecap.head.win": "كسرت رقم فروست القياسي!",
   "@fest.icecap.head.win": {
     "x-openggf": {
       "sourceHash": "dd37acb3549cbb21745ab156148f9f1e7dc5e06f32ef9e390398b98404eda1f8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4709,11 +4709,11 @@
       "reviewed": false
     }
   },
-  "fest.feast.gift_title": "هدية لأجل {name}",
+  "fest.feast.gift_title": "هدية لـ {name}",
   "@fest.feast.gift_title": {
     "x-openggf": {
       "sourceHash": "9d72b338221d330c01bfb57c9281df883ab2d7b959f42d7a98f3dd359d121ae4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4973,11 +4973,11 @@
       "reviewed": false
     }
   },
-  "item.palm_bean.text": "يتسلق التعريشة. ينمو كل 3 أيام.",
+  "item.palm_bean.text": "يتسلق التعريشة. ينمو مجدداً كل 3 أيام.",
   "@item.palm_bean.text": {
     "x-openggf": {
       "sourceHash": "e70320784bda3e53a7fe7d356b3f203eb90ff2ccd56aa765035f4c645c001eb1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5205,11 +5205,11 @@
       "reviewed": false
     }
   },
-  "item.starpost_corn_seeds.name": "بذور ذرة ستار بوست",
+  "item.starpost_corn_seeds.name": "بذور ذرة عمود النجمة",
   "@item.starpost_corn_seeds.name": {
     "x-openggf": {
       "sourceHash": "592a6751b1b1b1e726a159aa3fe1236755ec9b35515d9dda4c64c3849d5ac6a2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5221,11 +5221,11 @@
       "reviewed": false
     }
   },
-  "item.starpost_corn.name": "ذرة ستار بوست",
+  "item.starpost_corn.name": "ذرة عمود النجمة",
   "@item.starpost_corn.name": {
     "x-openggf": {
       "sourceHash": "5eb5b336ae88c17b87284310e822b3688d140aba05036482ab62a085dfe38561",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5485,11 +5485,11 @@
       "reviewed": false
     }
   },
-  "item.super_sunflower.text": "ذهبية كحلقة خارقة. تنمو كل أسبوع.",
+  "item.super_sunflower.text": "ذهبية كحلقة خارقة. تنمو مجدداً كل أسبوع.",
   "@item.super_sunflower.text": {
     "x-openggf": {
       "sourceHash": "734eb374079754c4ef1775b9136df76150f4c60e1a09780abefe964c948cb8e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5629,11 +5629,11 @@
       "reviewed": false
     }
   },
-  "item.fibre.text": "من الأعشاب.",
+  "item.fibre.text": "من الأعشاب الضارة.",
   "@item.fibre.text": {
     "x-openggf": {
       "sourceHash": "4d22a71a0203b56e09cbb7579bd47080a5fa953da4f8345e1056b9d472eb3fe8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5797,11 +5797,11 @@
       "reviewed": false
     }
   },
-  "item.star_post.name": "ستار بوست",
+  "item.star_post.name": "عمود النجمة",
   "@item.star_post.name": {
     "x-openggf": {
       "sourceHash": "36b0d11b90d84af8e029026292458411f2928223c66571400e7a696402b9567e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6077,11 +6077,11 @@
       "reviewed": false
     }
   },
-  "item.checker_perch.text": "مخطط كالتربة المحروثة. يعلق ليلاً ونهاراً.",
+  "item.checker_perch.text": "ذو مربعات كالتربة المحروثة. يعلق ليلاً ونهاراً.",
   "@item.checker_perch.text": {
     "x-openggf": {
       "sourceHash": "80d18daf7a9f9796ed8e4ca89c1ace5e996eea6538f9f850e8f25a36bc493902",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6213,19 +6213,19 @@
       "reviewed": false
     }
   },
-  "item.spindash_shad.name": "شابل الاندفاع",
+  "item.spindash_shad.name": "شابل الاندفاع الدوراني",
   "@item.spindash_shad.name": {
     "x-openggf": {
       "sourceHash": "e21aae1c6f52bcca0a00639866479b37c1147e565214f7cfa74ea9ff2ee51fa4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.spindash_shad.text": "ينطلق كالاندفاع الدوار، ثم يتوقف فجأة.",
+  "item.spindash_shad.text": "ينطلق كالاندفاع الدوراني، ثم يتوقف فجأة.",
   "@item.spindash_shad.text": {
     "x-openggf": {
       "sourceHash": "62dcb83ea91f6b37a3c93e0211ac3594faf28860695d603a8d1f3f30b8494f0e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6325,11 +6325,11 @@
       "reviewed": false
     }
   },
-  "item.jaws_fin.name": "زعنفة الفك",
+  "item.jaws_fin.name": "زعنفة جوز",
   "@item.jaws_fin.name": {
     "x-openggf": {
       "sourceHash": "9b092ccb43dfc8c8d28f205ec59be9e6d048d40403cff23ef93b47fbf602e9f4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6397,11 +6397,11 @@
       "reviewed": false
     }
   },
-  "item.barnabys_hat.text": "حمراء ذات ريشة. كانت مع التشوبر الأحمر. أعدها له.",
+  "item.barnabys_hat.text": "حمراء ذات ريشة. كانت مع التشوبر الأحمر. أعدها إلى صاحبها.",
   "@item.barnabys_hat.text": {
     "x-openggf": {
       "sourceHash": "33856a18d8ec56ef83ad879cfd839849bc46becc51493d3badd4f6584b8aff00",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6477,11 +6477,11 @@
       "reviewed": false
     }
   },
-  "item.sneakers.text": "الاندفاع الدوار يحرث الصف الذي تتدحرج عليه.",
+  "item.sneakers.text": "الاندفاع الدوراني يحرث الصف الذي تتدحرج عليه.",
   "@item.sneakers.text": {
     "x-openggf": {
       "sourceHash": "16de73a920ee33df412146b215363a9ec5e4315da1c8635966a5ea6a7b153d9c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6805,11 +6805,11 @@
       "reviewed": false
     }
   },
-  "item.jar_starpost_corn.name": "مرطبان ذرة ستار بوست",
+  "item.jar_starpost_corn.name": "مرطبان ذرة عمود النجمة",
   "@item.jar_starpost_corn.name": {
     "x-openggf": {
       "sourceHash": "dcc62ae62c38b64c64bfbaab2ac112628491b60469261f4c06a29fe0810fa429",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7149,11 +7149,11 @@
       "reviewed": false
     }
   },
-  "item.hill_cloth.text": "مغزول من الزغب. يبني منه تيلز أقفاصاً كبيرة.",
+  "item.hill_cloth.text": "مغزول من الزغب. يبني منه تيلز أقناناً كبيرة.",
   "@item.hill_cloth.text": {
     "x-openggf": {
       "sourceHash": "5bdc197a7bd0afba3b8fa5a70a501067c1a8c797c698826fb3828f2a7ce7d8de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7165,11 +7165,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower_oil.text": "ضعه على آلة تعمل لتنتهي قبل يوم.",
+  "item.sunflower_oil.text": "ضعه على آلة تعمل لتنتهي أبكر بيوم.",
   "@item.sunflower_oil.text": {
     "x-openggf": {
       "sourceHash": "a9d40b0d80f59dc80abb0ffe2a9305a309d5d35650392adcd3e1f1b497342cdb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7261,11 +7261,11 @@
       "reviewed": false
     }
   },
-  "item.flicky_roost.text": "تحصد طيور فليكي المحاصيل الناضجة على مسافة 6 بقع في كلا الاتجاهين.",
+  "item.flicky_roost.text": "تحصد طيور فليكي المحاصيل الناضجة في صف المجثم على مسافة 6 بقع من كل جهة.",
   "@item.flicky_roost.text": {
     "x-openggf": {
       "sourceHash": "8fbf603f8105e64978347cf503201c3541709d778e95a80a7a0c75056a2d8049",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7381,11 +7381,11 @@
       "reviewed": false
     }
   },
-  "item.caterkiller_segment.name": "حلقة كاتركيلر",
+  "item.caterkiller_segment.name": "قطعة كاتركيلر",
   "@item.caterkiller_segment.name": {
     "x-openggf": {
       "sourceHash": "a8544f52d87d97853e5efe9e35645714e41697c501e62e3515b796f6f47a4b15",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7637,19 +7637,19 @@
       "reviewed": false
     }
   },
-  "item.museum_starpost_cap.name": "غطاء ستار بوست",
+  "item.museum_starpost_cap.name": "غطاء عمود النجمة",
   "@item.museum_starpost_cap.name": {
     "x-openggf": {
       "sourceHash": "20698c527a22db23fe8b96c3f16176d8ba12b6a5c89a2e43c46e4a21b88fccbf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.museum_starpost_cap.text": "غطاء ستار بوست الخاص بالمتحف. بحثت عنه هيزل في كل مكان.",
+  "item.museum_starpost_cap.text": "غطاء عمود النجمة الخاص بالمتحف. بحثت عنه هيزل في كل مكان.",
   "@item.museum_starpost_cap.text": {
     "x-openggf": {
       "sourceHash": "5e3dc305d83e17ab415d12aa7907d065e0bf5b60b0107092f3cfa36b451a4676",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8781,11 +8781,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.gift.like.0": "شكراً! سيكفيني هذا لطاقة... جولة كاملة!",
+  "people.sonic.gift.like.0": "شكراً! سيبقيني هذا منطلقاً لمدة... جولة كاملة!",
   "@people.sonic.gift.like.0": {
     "x-openggf": {
       "sourceHash": "fcd5f12e0e8ad346bdc64fff7bdec73e3f2e8ab233fe54dcb23d34475fdf6ab2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8797,11 +8797,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.gift.dislike.0": "آه، طعام بطيء. أشعر بذلك، طعمه بطيء.",
+  "people.sonic.gift.dislike.0": "آه. طعام بطيء. هذا واضح. طعمه بطيء.",
   "@people.sonic.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "91b5d1fd32b37628fdae8c2fa1b59672b54746a3ae163eb341bf614cbda0d0cc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8925,11 +8925,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.7": "زهور الشمس تتبع الشمس. صنعت واحدة تفعل ذلك، لكنها تتجه نحو قافلة روبوتنيك.",
+  "people.tails.line.7": "زهور الشمس تتبع الشمس. صنعت واحدة تفعل ذلك، لكنها تتجه نحو مقطورة روبوتنيك.",
   "@people.tails.line.7": {
     "x-openggf": {
       "sourceHash": "2916dd407e441e403b232268e97a229d7e85152988388418d7089e42798d7640",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9013,19 +9013,19 @@
       "reviewed": false
     }
   },
-  "people.tails.line.18": "عندما تندفع في الصف يتطاير التراب كذيل الديك. قست الزمن: 0.8 ثانية!",
+  "people.tails.line.18": "عندما تندفع مع الدوران في الصف يتطاير التراب كذيل الديك. قست الزمن: 0.8 ثانية!",
   "@people.tails.line.18": {
     "x-openggf": {
       "sourceHash": "4982030f853dba2e200ad07e000cfc7ea498adb572a70c37a69a2fed58d0e8d8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.tails.line.19": "كنت ألحق بك في كل مكان. والآن أنت تستقر وأنا من يزورك باستمرار. طريف.",
+  "people.tails.line.19": "كنت أتبعك أينما ذهبت. والآن أنت باقٍ في مكانك وأنا من يواصل زيارتك. أمر طريف.",
   "@people.tails.line.19": {
     "x-openggf": {
       "sourceHash": "bcea2119d860fb76703cc5bc40f7f784d0e3f2a30c841b225ffe0429b00a63ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9157,11 +9157,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.36": "تذكرت! عام آخر أكبر ومروحة أقرب إلى الطيران!",
+  "people.tails.line.36": "تذكرت! أكبر بعام، وأقرب إلى الطيران بمروحة واحدة!",
   "@people.tails.line.36": {
     "x-openggf": {
       "sourceHash": "055ac3ca688ab76415f52f8b15ebe7bbfabeb4e94180016937482da08bd15f41",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9373,11 +9373,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.12": "ثلج على الجرف. لست بارداً. الإيكيدنا لا يبردون، بل يصبحون... مركّزين.",
+  "people.knuckles.line.12": "ثلج على الجرف. لا أشعر بالبرد. الإيكيدنا لا يشعرون بالبرد، بل يصبحون... مركّزين.",
   "@people.knuckles.line.12": {
     "x-openggf": {
       "sourceHash": "9afca5a35d5a425f967f21acdc78a3cad4ac0fa946ed0a49f9dd0990604f9c8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9429,11 +9429,11 @@
       "reviewed": false
     }
   },
-  "people.knuckles.line.19": "إن أزعج أحد مزرعتك يا تيلز فعليه مواجهتي. ليس معروفاً؛ إنها حقيقة.",
+  "people.knuckles.line.19": "إن أزعج أحد مزرعتك يا تيلز فعليه مواجهتي. هذا ليس معروفاً، بل حقيقة.",
   "@people.knuckles.line.19": {
     "x-openggf": {
       "sourceHash": "ad7f135a5b8d51da04221b8759ad003344fc4d719adca31eec710f38e78f965b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9573,11 +9573,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.about": "مالك روبومارت. يسكن في قافلة. يخطط للمكائد.",
+  "people.robotnik.about": "مالك روبومارت. يسكن في مقطورة. يخطط للمكائد.",
   "@people.robotnik.about": {
     "x-openggf": {
       "sourceHash": "f69a49dde8136391bbcf7f190eb11637a200186c59637260f3b40ded5c5e12c9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9605,19 +9605,19 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.3": "أنا مجرد تاجر بسيط. تاجر بسيط بمعدل ذكاء 300 وقافلة مليئة بالليزر.",
+  "people.robotnik.line.3": "أنا مجرد تاجر بسيط. تاجر بسيط بمعدل ذكاء 300 ومقطورة مليئة بالليزر.",
   "@people.robotnik.line.3": {
     "x-openggf": {
       "sourceHash": "0483509d2cf93376949c6128a5de66d2863ae9641eb9d2e45e952e32a6c3f552",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.robotnik.line.4": "لم تتذمر آلاتي قط ولم تنم ولم تطلب إجازة. ثم فعلها أحدهم. راستي.",
+  "people.robotnik.line.4": "لم تتذمر بادنيكاتي قط ولم تنم ولم تطلب إجازة. ثم فعلها أحدهم. راستي.",
   "@people.robotnik.line.4": {
     "x-openggf": {
       "sourceHash": "5088ef2d474d3c7ab0c8d68997fcd56eedaaee3ab19c8ad559467e9a3e358c45",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9709,11 +9709,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.16": "المطر على سقف القافلة. تك، تك، تك. سأبني روبوتاً يلتقط كل قطرة.",
+  "people.robotnik.line.16": "المطر على سقف المقطورة. تك، تك، تك. سأبني روبوتاً يلتقط كل قطرة.",
   "@people.robotnik.line.16": {
     "x-openggf": {
       "sourceHash": "f5e63b3404e227df76d22db512b7844d1e139d30e2bc3505dbb32aedcf2c1d41",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9869,11 +9869,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.thanks.0": "إلى المزارع. هديتك كانت كافية. وضعتها في القافلة بجانب الليزر. - د. آ. ر.",
+  "people.robotnik.thanks.0": "إلى المزارع. هديتك كانت كافية. وضعتها في المقطورة بجانب الليزر. - د. آ. ر.",
   "@people.robotnik.thanks.0": {
     "x-openggf": {
       "sourceHash": "ddc66e3c2c22bba06343f43f266d98c55d92535671995c6852185263082d4ea0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10045,11 +10045,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.19": "أصلحت ستار بوست عند البوابة. الآن يرن حين تمر. أُصغي إليه.",
+  "people.rusty.line.19": "أصلحت عمود النجمة عند البوابة. الآن يرن حين تمر. أُصغي إليه.",
   "@people.rusty.line.19": {
     "x-openggf": {
       "sourceHash": "8acda04497253e85e96912f05d9d67bc1c91b5fee3ff0ee0085b0fb558d39567",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10509,11 +10509,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.5": "ترتعش أذناي حين أتوتر. إنها ترتعش الآن. إنها ترتعش دائماً.",
+  "people.dandel.line.5": "ترتعش أذناي حين أتوتر. إنهما ترتعشان الآن. إنهما ترتعشان دائماً.",
   "@people.dandel.line.5": {
     "x-openggf": {
       "sourceHash": "fd00c6d492c852c605246500c3b6c1255f64df781edf28bb36101bb78be47439",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10853,11 +10853,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.11": "الخريف موسم الحساء. كل الفصول مواسم حساء، لكن الخريف موسم إضافي.",
+  "people.clementine.line.11": "الخريف موسم الحساء. كل الفصول مواسم حساء، لكن الخريف موسم حساء مضاعف.",
   "@people.clementine.line.11": {
     "x-openggf": {
       "sourceHash": "20aa20fc615e8c3b966cb161f053598c6d07e2eebb5dc9e09710e14c45d2a20c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10925,11 +10925,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.20": "أخيراً! يمكنك فهمي حين أقول لك أن تأكل خضارك.",
+  "people.clementine.line.20": "أخيراً! الآن ستفهمني حين أقول لك أن تأكل خضراواتك.",
   "@people.clementine.line.20": {
     "x-openggf": {
       "sourceHash": "63f2ca79e7930c2c576cb4055ca12b9ad38b7d866473fd71622218120476c201",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11221,11 +11221,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.21": "تدفن هيزل أشياء في المرج، وأنا أحفرها. لا نتحدث عن الأمر.",
+  "people.pud.line.21": "تدفن هيزل أشياء في المرج، وأنا أنبشها. لا نتحدث عن الأمر.",
   "@people.pud.line.21": {
     "x-openggf": {
       "sourceHash": "ae48f8bee9a812c185d4ef003f386eed80d3bf77edda6d433ad2f20b7f8f69ca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11293,11 +11293,11 @@
       "reviewed": false
     }
   },
-  "people.pud.gift.dislike.0": "أعشاب؟ أسكن قرب الأطلال ولدي ما يكفي منها.",
+  "people.pud.gift.dislike.0": "أعشاب ضارة؟ أسكن قرب الأطلال ولدي ما يكفي منها.",
   "@people.pud.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "830df7fabae50961225835001bff066de7f7e42b3c07c2a471672cd815cfcf04",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11645,11 +11645,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.again.0": "ما زلت هنا، ما زلت أصطاد، وما زالت بلا قبعة.",
+  "people.barnaby.again.0": "ما زلت هنا، ما زلت أصطاد، وما زلت بلا قبعة.",
   "@people.barnaby.again.0": {
     "x-openggf": {
       "sourceHash": "af9fe61c764cbb70e4ea1370b6f257283dcd4881641b11283e1926d198c49477",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11661,11 +11661,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.thanks.0": "شكراً على الهدية. اصطدت سمكة ضخمة في اليوم التالي. وجهك خير. - بارنابي",
+  "people.barnaby.thanks.0": "شكراً على الهدية. اصطدت سمكة ضخمة في اليوم التالي. أنت تجلب الحظ. - بارنابي",
   "@people.barnaby.thanks.0": {
     "x-openggf": {
       "sourceHash": "6c9c9f62383d66d13ca9f1ef84b12754db1d7527f67535e5050f46de2eb3d534",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11813,11 +11813,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.16": "ما زلت أشتاق لوطني، وهذا مسموح. يمكنك الاشتياق لمكان وحب آخر.",
+  "people.frost.line.16": "ما زلت أشتاق لوطني، وهذا مسموح. يمكنك أن تشتاق لمكان وتحب مكاناً آخر.",
   "@people.frost.line.16": {
     "x-openggf": {
       "sourceHash": "e3bf26f869654d7f3af8d5f485af30a35be79b854bb067dd757ad6b869ed66a0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12045,19 +12045,19 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.8": "الصيف! الأيام طويلة لأركض أطول! لست سريعة بعد، لكن أطول.",
+  "people.hazel.line.8": "الصيف! الأيام طويلة فأركض وقتاً أطول! لست سريعة بعد، لكنني أركض وقتاً أطول.",
   "@people.hazel.line.8": {
     "x-openggf": {
       "sourceHash": "33ee1e17aa78abc194e350509f3fcffd900e473b6f88bcecb145cc7fa77dcc87",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.9": "سأشارك في سباق الوادي الكبير! سآتي الأخيرة، لكنني سأشارك!",
+  "people.hazel.line.9": "سأشارك في سباق الوادي الكبير! سأكون الأخيرة، لكنني سأشارك!",
   "@people.hazel.line.9": {
     "x-openggf": {
       "sourceHash": "4e48956287605b9a44c54355f5967b979da056a49a4a11f4fea3b0e223628f88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12077,11 +12077,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.12": "مطر! يقول تيلز لا ركض بالداخل. أنا أركض ببطء شديد بالداخل.",
+  "people.hazel.line.12": "مطر! يقول تيلز لا ركض بالداخل. أنا أركض بالداخل ببطء شديد.",
   "@people.hazel.line.12": {
     "x-openggf": {
       "sourceHash": "f2748bdcf6670ac33112b5ba1a8fbafeb047ab9aa15d4c139130e4c57ab0d28d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12117,11 +12117,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.17": "اختفت قطعة أثرية من المتحف: غطاء ستار بوست. لم آخذه، أنا أنفضه فقط. أنا قلقة.",
+  "people.hazel.line.17": "اختفت قطعة أثرية من المتحف: غطاء عمود النجمة. لم آخذه، أنا أنفضه فقط. أنا قلقة.",
   "@people.hazel.line.17": {
     "x-openggf": {
       "sourceHash": "fec35d9208c068ef38b650e1341571a42b1a50c833e93061ba6a6b9bc839a4f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12133,11 +12133,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.19": "عاد غطاء ستار بوست للرف! أنفضه بضعف السرعة وأكتب أين أدفن أشيائي.",
+  "people.hazel.line.19": "عاد غطاء عمود النجمة إلى الرف! أنفضه بضعف السرعة وأكتب أين أدفن أشيائي.",
   "@people.hazel.line.19": {
     "x-openggf": {
       "sourceHash": "522e6ba6c1946ed957f4090fef540e07001a5d3563f87bac5c6212fbab62931e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12157,11 +12157,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.22": "اليوم عيد ميلادي! صرت ثمانية! أسرع من سبعة!",
+  "people.hazel.line.22": "اليوم عيد ميلادي! صار عمري ثماني سنوات! أنا أسرع مما كنت في السابعة!",
   "@people.hazel.line.22": {
     "x-openggf": {
       "sourceHash": "e65eb7801dbe31186e724c0279319e76444e578c7772c46fe0725d25554734cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12717,11 +12717,11 @@
       "reviewed": false
     }
   },
-  "people.moto.gift.like.0": "بيب بيب! (سيحفظ موتو هذا تحت صدفته.)",
+  "people.moto.gift.like.0": "بيب بيب! (سيحتفظ موتو بهذا تحت صدفته.)",
   "@people.moto.gift.like.0": {
     "x-openggf": {
       "sourceHash": "0cf1bbc9ee58f07169c4a38ae248530d5a0ecf3dc6a436259861c41e7da15851",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12733,11 +12733,11 @@
       "reviewed": false
     }
   },
-  "people.moto.gift.dislike.0": "برت. (لا يريد موتو أعشاباً، لديه ما يكفي.)",
+  "people.moto.gift.dislike.0": "برت. (لا يريد موتو أعشاباً ضارة، لديه ما يكفي.)",
   "@people.moto.gift.dislike.0": {
     "x-openggf": {
       "sourceHash": "0a3763353967495feb8fa0ecdc7a8fdfaf4c71162b0f58a7bddf781b7ccd8497",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12805,11 +12805,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2t.step.4": "صنعت مترجم الزقزقة! وعلّمت موتو الصفير بفرح في الطريق.",
+  "event.sonic_2t.step.4": "صنعت مترجم الزقزقة! وفي أثناء ذلك علّمت موتو الصفير بفرح.",
   "@event.sonic_2t.step.4": {
     "x-openggf": {
       "sourceHash": "91a9202089a379b1f82110732b1c1bcd46ec7888e7f003ffa021a1a5e14c3c6a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13501,11 +13501,11 @@
       "reviewed": false
     }
   },
-  "event.robotnik_8.step.4": "احتفظ به. لا أستطيع بناءه؛ لن يركبها أحد بعد ما فعلته.",
+  "event.robotnik_8.step.4": "احتفظ به. لا أستطيع بناءها؛ لن يركبها أحد بعد ما فعلته.",
   "@event.robotnik_8.step.4": {
     "x-openggf": {
       "sourceHash": "a371e18c0d8761a72fce34e5dde52671d62ba05f58f03b1a452f3575e5e3af7c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13533,11 +13533,11 @@
       "reviewed": false
     }
   },
-  "event.rusty_2.step.1": "طلبت كليمنتاين أن آخذ يوم إجازة. بحثت في ذاكرتي؛ لم أحظَ بيوم إجازة قط.",
+  "event.rusty_2.step.1": "طلبت مني كليمنتاين أن آخذ يوم إجازة. بحثت في ذاكرتي؛ لم أحظَ بيوم إجازة قط.",
   "@event.rusty_2.step.1": {
     "x-openggf": {
       "sourceHash": "7a1f66984f97e07db57d5caa38cb8c86264c444ec09d5d96aae54f204ac93523",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13581,11 +13581,11 @@
       "reviewed": false
     }
   },
-  "event.rusty_4.step.1": "كان ستار بوست هذا مكسوراً ولم يرن منذ البادنيكات. انظر.",
+  "event.rusty_4.step.1": "كان عمود النجمة هذا مكسوراً ولم يرن منذ جاءت البادنيكات. انظر.",
   "@event.rusty_4.step.1": {
     "x-openggf": {
       "sourceHash": "92df0b51beb30f6c4a470e58ac271b6477b157dc4dcc7babe0c7d75e770b1b33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -13813,19 +13813,19 @@
       "reviewed": false
     }
   },
-  "event.dandel_6.step.0": "أيها الأرنب الصغير، لدي عرض سخي: أشتري كشكك ولا تقلق مجدداً أبداً.",
+  "event.dandel_6.step.0": "أيتها الأرنبة الصغيرة، لدي عرض سخي: أشتري كشكك ولا تقلقين مجدداً أبداً.",
   "@event.dandel_6.step.0": {
     "x-openggf": {
       "sourceHash": "c9411948f853483ca2ff59ac9ce721af80447de53f6ceb13ee56d5b64b6e0953",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "event.dandel_6.step.1": "تخيّل: لا عدّ، لا زبائن، مجرد لافتة روبومارت جميلة مكان لافتتك.",
+  "event.dandel_6.step.1": "تخيّلي: لا عدّ، لا زبائن، مجرد لافتة روبومارت جميلة مكان لافتتك.",
   "@event.dandel_6.step.1": {
     "x-openggf": {
       "sourceHash": "c03520b0550b63394f22c79cabbff3013f8be038c50cbb0cb6f03c707ea411f1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14029,11 +14029,11 @@
       "reviewed": false
     }
   },
-  "event.clementine_8.step.2": "أنت فعلت ذلك. أعرف أنك لا تتذكر، فقد فتحت مئات منها.",
+  "event.clementine_8.step.2": "أنت فعلت ذلك. أعرف أنك لا تتذكر، فقد فتحت مئة منها.",
   "@event.clementine_8.step.2": {
     "x-openggf": {
       "sourceHash": "5f5505a189f835c37f35c51037fce603be4fe70146aa21733bbdc4348e5ab7c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14101,11 +14101,11 @@
       "reviewed": false
     }
   },
-  "event.pud_2.step.1": "لدي تسعة مصابيح. خذ واحداً، لا اثنين، بل واحداً، أحتاج ثمانية.",
+  "event.pud_2.step.1": "لدي تسعة مصابيح. خذ واحداً. لا، اثنين. لا، واحداً. أحتاج ثمانية.",
   "@event.pud_2.step.1": {
     "x-openggf": {
       "sourceHash": "6bb2ebebec98dc510f935e22abb0841ece284b20c056612515cbf33f8261b77b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14157,11 +14157,11 @@
       "reviewed": false
     }
   },
-  "event.barnaby_2.step.1": "حين تعلق السمكة تقاوم. أبقِها داخل الفقاعة: اضغط للصعود وأفلت للهبوط.",
+  "event.barnaby_2.step.1": "حين تعلق السمكة تقاوم. أبقِها داخل الفقاعة: اضغط باستمرار للصعود وأفلت للهبوط.",
   "@event.barnaby_2.step.1": {
     "x-openggf": {
       "sourceHash": "e72c81ad5acc14a8494444afcba18ab5178250e5565ced47a6155da0cc06b308",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14277,11 +14277,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_2.step.0": "{farmer}! سابقني من هنا إلى النُزل! استعد؟ انطلق!",
+  "event.hazel_2.step.0": "{farmer}! سابقني من هنا إلى النُزل! مستعد؟ انطلق!",
   "@event.hazel_2.step.0": {
     "x-openggf": {
       "sourceHash": "1f586a8cc950a2aafe097fe2fcdb65eae08382e5143fcf6cf88e2683eb7b8e0b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14317,11 +14317,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_4.step.1": "هذا قالب الحلقات، وتلك شظية الطوطم، وهنا... هنا كان غطاء ستار بوست.",
+  "event.hazel_4.step.1": "هذا قالب الحلقات، وتلك شظية الطوطم، وهنا... هنا كان غطاء عمود النجمة.",
   "@event.hazel_4.step.1": {
     "x-openggf": {
       "sourceHash": "a0703809951e1bbd13d8729b615daa0785b56430fd7c881d05f7247b0e722d5f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14405,11 +14405,11 @@
       "reviewed": false
     }
   },
-  "mail.welcome_tails": "{farmer}! أهلاً بك في الوادي! أنا في البلدة بالورشة تحت التورنادو المحطمة. تعال للتحية! ملاحظة: كل هذا أولاً. - تيلز",
+  "mail.welcome_tails": "{farmer}! أهلاً بك في الوادي! أنا في البلدة بالورشة تحت التورنادو المحطمة. تعال للتحية! ملاحظة: كُل هذا أولاً. - تيلز",
   "@mail.welcome_tails": {
     "x-openggf": {
       "sourceHash": "c52b0c511cf71691df0494657ba0ce75d774eca2991cc533bacb3b79ef294dbe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14477,27 +14477,27 @@
       "reviewed": false
     }
   },
-  "mail.robotnik_fair": "بصفتي حكم معرض الوادي أذكّر المشاركين بأن الرشاوى ممنوعة منعاً باتاً. يرجى تسليمها للقافلة بعد حلول الظلام.",
+  "mail.robotnik_fair": "بصفتي حكم معرض الوادي أذكّر المشاركين بأن الرشاوى ممنوعة منعاً باتاً. يرجى تسليمها للمقطورة بعد حلول الظلام.",
   "@mail.robotnik_fair": {
     "x-openggf": {
       "sourceHash": "bd4fcdd650ff9408e5a79f543c6458023ec78ba8cfb07fd54def89d217027d81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.robotnik_winter": "الوادي بارد وقافلتي دافئة. صدفة؟ لا، تدفئة مركزية متاحة لأعضاء روبومارت فقط ولا أحد غيرهم. هو هو.",
+  "mail.robotnik_winter": "الوادي بارد ومقطورتي دافئة. صدفة؟ لا، تدفئة مركزية متاحة لأعضاء روبومارت فقط ولا أحد غيرهم. هو هو.",
   "@mail.robotnik_winter": {
     "x-openggf": {
       "sourceHash": "52668946026ff30d1770fc905a8d2c25a1dd2b75b8dc2a8658688730f2a2d0f9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.robotnik_order": "طلبية خاصة: 500 باذنجان بيض. بلا أسئلة ولا أجوبة. الدفع عند التسليم، أو قبيل الموت الحراري للكون. - د. آ. ر.",
+  "mail.robotnik_order": "طلبية خاصة: 500 حبة من باذنجان البيض. بلا أسئلة ولا أجوبة. الدفع عند التسليم، أو قبيل الموت الحراري للكون. - د. آ. ر.",
   "@mail.robotnik_order": {
     "x-openggf": {
       "sourceHash": "093aaf2c2f7d3840bbe70c6ead9e3f03de3406947d1ab78e9893f1495798e07f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14573,11 +14573,11 @@
       "reviewed": false
     }
   },
-  "mail.tails_hearts_6": "{farmer}، أردت فقط القول إنك أعز أصدقائي. كتبتها كي لا أتردد. آسف يا كليمنتاين. - تيلز",
+  "mail.tails_hearts_6": "{farmer}، أردت فقط القول إنك أعز أصدقائي. كتبتها كي لا أجبن كالدجاج. آسف يا كليمنتاين. - تيلز",
   "@mail.tails_hearts_6": {
     "x-openggf": {
       "sourceHash": "3312a9009adbcf04211c076c96137dd23e1a8a6c0f91bae6a928c3b496930fda",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14613,11 +14613,11 @@
       "reviewed": false
     }
   },
-  "mail.pip_after_4": "قرأت رسالة أمي مجدداً ومراراً. أحتفظ بها في لافتتك؛ إنها أكثر مكان آمن أعرفه. - بيب",
+  "mail.pip_after_4": "قرأت رسالة أمي مجدداً ومراراً. أحتفظ بها في لافتتك؛ إنها أكثر الأماكن أماناً أعرفها. - بيب",
   "@mail.pip_after_4": {
     "x-openggf": {
       "sourceHash": "e65cc665cf4ce94b7b18c9a4bf703b72d64eae9810c2850943f9acd72071cadb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14693,27 +14693,27 @@
       "reviewed": false
     }
   },
-  "mail.feast_secret_pip": "وليمة ستار لايت في 25 الشتاء. صديقك السري هذا العام هو بيب. ابحث له عن هدية يحبها ولا تخبر أحداً. - لجنة الوليمة",
+  "mail.feast_secret_pip": "وليمة ستار لايت في 25 الشتاء. صديقتك السرية هذا العام هي بيب. ابحث لها عن هدية تحبها ولا تخبر أحداً. - لجنة الوليمة",
   "@mail.feast_secret_pip": {
     "x-openggf": {
       "sourceHash": "db31218a8ca878ad0575d4ff91d5049f6a8c989d945d9641a6919edb179a7be6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.feast_secret_dandel": "وليمة ستار لايت في 25 الشتاء. صديقك السري هذا العام هو داندل. ابحث له عن هدية يحبها ولا تخبر أحداً. - لجنة الوليمة",
+  "mail.feast_secret_dandel": "وليمة ستار لايت في 25 الشتاء. صديقتك السرية هذا العام هي داندل. ابحث لها عن هدية تحبها ولا تخبر أحداً. - لجنة الوليمة",
   "@mail.feast_secret_dandel": {
     "x-openggf": {
       "sourceHash": "b1e81036e7d28eb418e9c3d195f722b92a36f60afc08b282e68feee5d87b42ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "mail.feast_secret_clementine": "وليمة ستار لايت في 25 الشتاء. صديقك السري هذا العام هو كليمنتاين. ابحث له عن هدية يحبها ولا تخبر أحداً. - لجنة الوليمة",
+  "mail.feast_secret_clementine": "وليمة ستار لايت في 25 الشتاء. صديقتك السرية هذا العام هي كليمنتاين. ابحث لها عن هدية تحبها ولا تخبر أحداً. - لجنة الوليمة",
   "@mail.feast_secret_clementine": {
     "x-openggf": {
       "sourceHash": "348937d660a980dce3b22d1bf90f030bc39337897753bebee383d5549e163b17",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14741,11 +14741,11 @@
       "reviewed": false
     }
   },
-  "mail.feast_secret_hazel": "وليمة ستار لايت في 25 الشتاء. صديقك السري هذا العام هو هيزل. ابحث له عن هدية يحبها ولا تخبر أحداً. - لجنة الوليمة",
+  "mail.feast_secret_hazel": "وليمة ستار لايت في 25 الشتاء. صديقتك السرية هذا العام هي هيزل. ابحث لها عن هدية تحبها ولا تخبر أحداً. - لجنة الوليمة",
   "@mail.feast_secret_hazel": {
     "x-openggf": {
       "sourceHash": "13350b90cb08f23a89da3e3e1a8e6b9d33254f164a304ceb6409efcd46832f13",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "شتلة كرز ووصفتها",
+  "museum.milestone.minerals.1": "شتلة كرز+وصفة",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15045,11 +15045,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.relics.1": "2 ستار بوست",
+  "museum.milestone.relics.1": "عمودا نجمة",
   "@museum.milestone.relics.1": {
     "x-openggf": {
       "sourceHash": "ed97909e09abe334daa0b1eb927d9f4e7d14016d1e0d6e22492ba00ef4b18a0e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

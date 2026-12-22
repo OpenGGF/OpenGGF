@@ -6,16 +6,16 @@
     "en"
   ],
   "mod.name": "Sergapan Pos Dua",
-  "mod.description": "Pertemuan singkat dengan isyarat jelas di samping pos pemeriksaan kedua Mushroom Hill. Sonic solo asli, 320px, donor mati, tanpa simpanan. Prototipe JVM; bukan kampanye penuh.",
+  "mod.description": "Pertarungan singkat dengan isyarat jelas di samping pos pemeriksaan kedua Mushroom Hill. Sonic solo asli, 320px, donor mati, tanpa simpanan. Prototipe JVM; bukan kampanye penuh.",
   "title.heading": "SERGAPAN POS DUA",
   "title.zone": "MUSHROOM HILL ZONE  BABAK 1",
   "title.retry_hint": "{start} SAAT MAIN: MENU ULANG",
   "lesson.heading": "LIHAT. TUNGGU. GERAK.",
-  "lesson.step1": "1 SENTUH TIANG BINTANG",
+  "lesson.step1": "1 SENTUH STARPOST",
   "lesson.step2": "2 BIDIKAN MENUTUP KE ARAHMU",
   "lesson.step3": "3 BERKEDIP DAN MENGUNCI: GERAK!",
   "lesson.step4": "4 HINDARI 2 SERANGAN, LALU KELUAR",
-  "lesson.tip": "CINCIN DI DEKAT TIANG MENYELAMATKANMU",
+  "lesson.tip": "CINCIN DI DEKAT STARPOST MENYELAMATKANMU",
   "lesson.controls": "{confirm} MULAI   {back} KEMBALI",
   "menu.subtitle": "SONIC SOLO  /  TANPA SIMPAN",
   "menu.begin": "MULAI SERGAPAN",
@@ -24,17 +24,17 @@
   "hud.volleys": "SERANGAN",
   "hud.caught": "TERKENA!",
   "coach.walk_in": "MAJU. PERHATIKAN ISYARAT",
-  "coach.touch_starpost": "SENTUH TIANG BINTANG",
+  "coach.touch_starpost": "SENTUH STARPOST",
   "coach.wait_lock": "TUNGGU TERKUNCI...",
   "coach.locked_move": "TERKUNCI! GERAK SEKARANG!",
   "coach.volley_one": "HINDARI! SATU SERANGAN LAGI",
   "coach.volley_two": "SERANGAN TERAKHIR! MENJAUH",
   "coach.recovery": "TAHAN. PINTU KELUAR TERBUKA",
   "coach.go_exit": "AYO! MENUJU PINTU KELUAR >",
-  "coach.touch_post_exit": "SENTUH TIANG, LALU KELUAR",
+  "coach.touch_post_exit": "SENTUH STARPOST, LALU KELUAR",
   "marker.exit": "KELUAR",
   "marker.wait": "TUNGGU",
-  "entry.line1": "SENTUH TIANG. PERHATIKAN ISYARAT.",
+  "entry.line1": "SENTUH STARPOST. PERHATIKAN ISYARAT.",
   "entry.line2": "HINDARI 2 SERANGAN, LALU KELUAR.",
   "result.clear.title": "SERGAPAN SELESAI",
   "result.unavailable.title": "TIDAK TERSEDIA",
@@ -42,18 +42,20 @@
   "result.clear.subtitle": "KEDUA SERANGAN DIHINDARI",
   "result.clear.stats": "{seconds} DTK   CINCIN {rings}",
   "result.failed.tip": "GERAK SAAT BIDIKAN MENGUNCI",
-  "result.failed.with_post": "TIANG BINTANG MENJAGA POSISIMU",
-  "result.failed.no_post": "BELUM ADA TIANG: MULAI BARU",
+  "result.failed.with_post": "STARPOST MENJAGA POSISIMU",
+  "result.failed.no_post": "BELUM ADA STARPOST: MULAI DARI AWAL",
   "result.paused.subtitle": "SERGAPAN MENUNGGUMU",
-  "result.paused.with_post": "ULANG KEMBALI KE TIANG BINTANG",
+  "result.paused.with_post": "ULANG KEMBALI KE STARPOST",
   "result.paused.no_post": "ULANG MULAI DARI AWAL",
   "result.option.resume": "LANJUTKAN",
   "result.option.return_title": "KEMBALI KE JUDUL",
-  "result.option.retry_post": "ULANG DARI TIANG BINTANG",
+  "result.option.retry_post": "ULANG DARI STARPOST",
   "result.option.start_fresh": "MULAI DARI AWAL",
   "result.abort.checkpoint": "Pos pemeriksaan yang ditentukan tidak tersedia",
-  "result.abort.unavailable": "Pertemuan tidak tersedia",
-  "result.abort.closed": "Pertemuan ditutup",
+  "result.abort.unavailable": "Pertarungan tidak tersedia",
+  "result.abort.closed": "Pertarungan dihentikan",
+  "result.abort.spores": "Spora terlalu banyak; ulangi pertarungan",
+  "result.abort.start": "Sergapan tidak dapat dimulai dengan aman; coba lagi",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -63,8 +65,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "149f96c8819e888cdfc2a3814dea30cb63b48b3c8c00b701834a800eff0816b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -98,8 +100,8 @@
   },
   "@lesson.step1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7583418f38a331041fd31d932f91dc40ddaece95c2051240c556fb758c13d88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -126,8 +128,8 @@
   },
   "@lesson.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0b00092f962e49508bacbd211058ac7655fa4f8ed3d52ea350c7f507b171486a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -189,8 +191,8 @@
   },
   "@coach.touch_starpost": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b0521229a1a5ffad65225dd065d17a07ec4f1bd1d8cb7ccd0f7c7e2345235fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -238,8 +240,8 @@
   },
   "@coach.touch_post_exit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b41e6aed5ec52289c273391ca7ccdf5495bde5d254e5283bf474e8e6907a45c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -259,8 +261,8 @@
   },
   "@entry.line1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "42438efb16613b556047bed8be4f6f6d46901452ecac8da5c12a7629cbe4b216",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -315,15 +317,15 @@
   },
   "@result.failed.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "677dee542d8400ef65b94b3f30a5b10faddd1789701c1ddad590e5bee30484ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@result.failed.no_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bf426a6643f969a4d97ccb17f2c1197157d0acdc47fb1833093901471808dca",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -336,8 +338,8 @@
   },
   "@result.paused.with_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "238cb43ac67142c3c11acaa7e7d400899fecc7a0da032d52c65cf8eba69b377d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -364,8 +366,8 @@
   },
   "@result.option.retry_post": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fb8897d1aab0d1a54db106d5fefd361b9aff483e61733af0489cad9349001f79",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -385,15 +387,29 @@
   },
   "@result.abort.unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a307d76c3548642552be32a461dcc2634c1ca291f2afccc93466df353a304088",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@result.abort.closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

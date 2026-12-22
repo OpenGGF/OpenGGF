@@ -48,12 +48,14 @@
   "result.paused.with_post": "ลองใหม่จะกลับไปที่เสาดาว",
   "result.paused.no_post": "ลองใหม่จะเริ่มตั้งแต่ต้น",
   "result.option.resume": "เล่นต่อ",
-  "result.option.return_title": "กลับหน้าชื่อเรื่อง",
+  "result.option.return_title": "กลับหน้าไตเติล",
   "result.option.retry_post": "ลองใหม่จากเสาดาว",
   "result.option.start_fresh": "เริ่มตั้งแต่ต้น",
   "result.abort.checkpoint": "จุดเช็กพอยต์ที่กำหนดไม่พร้อมใช้งาน",
   "result.abort.unavailable": "การปะทะไม่พร้อมใช้งาน",
-  "result.abort.closed": "ปิดการปะทะแล้ว",
+  "result.abort.closed": "การปะทะสิ้นสุดแล้ว",
+  "result.abort.spores": "สปอร์มากเกินไป ลองปะทะใหม่อีกครั้ง",
+  "result.abort.start": "เริ่มการซุ่มโจมตีอย่างปลอดภัยไม่ได้ ลองใหม่อีกครั้ง",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -357,8 +359,8 @@
   },
   "@result.option.return_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f685e9834adfb6a7701bb02a5aeb66047d9b9f8a33c2233a63aae6e95fea4465",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -392,8 +394,22 @@
   },
   "@result.abort.closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

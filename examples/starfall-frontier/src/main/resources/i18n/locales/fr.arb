@@ -39,20 +39,20 @@
   "craft.title": "L'atelier",
   "craft.station": "Poste : {station}",
   "craft.cost": "{item}  {have} / {need}",
-  "craft.action": "Entrée / A : Fabriquer {count}",
+  "craft.action": "Entrée / A : Fabriquer {count}",
   "craft.missing": "Ressources ou poste requis",
-  "craft.hint": "Flèches / Molette : Recettes   + = Prêt",
+  "craft.hint": "Flèches / Molette : Recettes   + = Prêt",
   "inventory.title": "Sac d'explorateur",
   "inventory.slot": "Case {slot}  Q / R / Pad C : Case",
-  "inventory.use_food": "H : Utiliser vivre ou pierre de cœur",
-  "inventory.assign": "Entrée / A : Placer en barre",
+  "inventory.use_food": "H : Vivres, pierre de cœur",
+  "inventory.assign": "Entrée / A : Placer en barre",
   "journal.title": "Journal de Starfall",
   "journal.victory": "Angel Island brille à nouveau",
   "journal.stats": "Sentinelles {sentinels} / 3   Bâtis {built}   Ennemis {foes}",
   "map.title": "Atlas de la frontière",
   "map.close": "M / B : Fermer",
   "map.subtitle": "Monde {width} x {height}   Découvertes locales",
-  "map.legend": "Flèches : Déplacer   Blanc : Vous   Vert : Camp   Or : Sanctuaire",
+  "map.legend": "Flèches : Déplacer   Blanc : Vous   Vert : Camp   Or : Sanctuaire",
   "pause.title": "Halte au camp",
   "pause.resume": "Retourner à la frontière",
   "pause.backpack": "Sac à dos",
@@ -63,14 +63,14 @@
   "pause.guide": "Guide de terrain",
   "pause.save_title": "Sauver et quitter au titre",
   "help.title": "Guide de terrain",
-  "help.line.0": "Flèches / A,D : Courir   Espace / W / Pad A maintenu : Grand saut",
+  "help.line.0": "Flèches / A,D : Courir   Espace / W / Pad A maintenu : Grand saut",
   "help.line.1": "Souris : Viser   Clic G / F / Pad C maintenu : Utiliser l'objet",
-  "help.line.2": "Clic droit : Bâtir   E / Pad Haut : Ouvrir cache ou sanctuaire",
+  "help.line.2": "Clic droit : Bâtir   E / Pad Haut : Ouvrir cache ou sanctuaire",
   "help.line.3": "1-8 / Molette / Q,R : Barre   TAB : Sac   C : Atelier",
-  "help.line.4": "J : Quêtes   M : Carte   H : Soigner   START / P : Pause",
+  "help.line.4": "J : Quêtes   M : Carte   H : Soigner   START / P : Pause",
   "help.line.5": "Sautez sur les badniks pour attaquer. Bas : Traverser.",
-  "help.line.6": "Sac : Choisir un objet, Q/R/Pad C : Case, Entrée/A : Assigner",
-  "help.line.7": "Sac H : Consommer pierres de cœur (+20 PV max) ou vivres",
+  "help.line.6": "Sac : Choisir un objet, Q/R/Pad C : Case, Entrée/A : Assigner",
+  "help.line.7": "Sac H : Consommer pierres de cœur (+20 PV max) ou vivres",
   "help.line.8": "Placez les postes puis tenez-vous près d'eux pour fabriquer",
   "help.line.9": "Un toit, 8 murs et une lanterne forment un abri sûr",
   "help.line.10": "Les sceaux réveillent les sentinelles des sanctuaires souterrains.",
@@ -81,8 +81,8 @@
   "new.choose_size": "Choisissez la taille du monde",
   "new.tiles": "{width} x {height} cases",
   "new.scale_note": "Les biomes s'adaptent à la longueur du monde",
-  "new.begin": "Entrée / A : Commencer",
-  "new.controls": "Flèches : Taille   B / Backspace : Annuler",
+  "new.begin": "Entrée / A : Commencer",
+  "new.controls": "Flèches : Taille   B / Backspace : Annuler",
   "size.small": "Petit",
   "size.medium": "Moyen",
   "size.large": "Grand",
@@ -124,7 +124,7 @@
   "item.beacon": "Noyau stellaire",
   "recipe.bench": "Votre premier poste d'artisanat",
   "recipe.torch": "Éclaire les grottes et éloigne les ennemis",
-  "recipe.platform": "Sautez à travers ; Bas pour descendre",
+  "recipe.platform": "Sautez à travers ; Bas pour descendre",
   "recipe.wall": "Les murs de fond créent un abri",
   "recipe.furnace": "Fond le minerai en lingots utiles",
   "recipe.copper_bar": "Fond trois minerais de cuivre",
@@ -169,24 +169,24 @@
   "notice.need_iron_pick": "Les éclats du Chaos exigent une pioche en fer.",
   "notice.tree_planted": "Un nouvel arbre prend racine.",
   "notice.berries": "Baies sauvages récoltées. H soigne.",
-  "notice.cache": "Cache d'explorateur : minerai, éclats, élixirs et pierre de cœur !",
+  "notice.cache": "Cache d'explorateur : minerai, éclats, élixirs et pierre de cœur !",
   "notice.sentinel_done": "Le fragment d'Émeraude de cette sentinelle est déjà à vous.",
   "notice.sentinel_awake": "Une sentinelle est déjà éveillée.",
   "notice.need_sigil": "Forgez d'abord un sceau de sentinelle à l'enclume.",
-  "notice.sentinel_awaken.0": "La sentinelle de la jungle s'éveille !",
-  "notice.sentinel_awaken.1": "La sentinelle des ruines s'éveille !",
-  "notice.sentinel_awaken.2": "La sentinelle du noyau s'éveille !",
+  "notice.sentinel_awaken.0": "La sentinelle de la jungle s'éveille !",
+  "notice.sentinel_awaken.1": "La sentinelle des ruines s'éveille !",
+  "notice.sentinel_awaken.2": "La sentinelle du noyau s'éveille !",
   "notice.beacon_restored": "La balise rayonne. La frontière est à vous.",
   "notice.beacon_needed": "La balise requiert un noyau stellaire. Cherchez trois sentinelles.",
-  "notice.heartstone": "Pierre de cœur : vie maximale +20.",
+  "notice.heartstone": "Pierre de cœur : vie maximale +20.",
   "notice.need_arrows": "Fabriquez des flèches à l'établi.",
   "notice.recharging": "L'énergie du Chaos se recharge.",
-  "notice.sentinel_defeated": "Sentinelle vaincue ! Fragment d'Émeraude et pierre de cœur obtenus.",
+  "notice.sentinel_defeated": "Sentinelle vaincue ! Fragment d'Émeraude et pierre de cœur obtenus.",
   "notice.rescued": "Secouru au camp. Votre sac et votre monde sont saufs.",
   "notice.recall_blocked": "Vainquez la sentinelle ou fuyez d'abord.",
   "notice.recalled": "De retour à la balise du camp.",
-  "notice.quest_next": "Quête accomplie ! Suite : {quest}",
-  "notice.starlight_restored": "Lumière stellaire restaurée. Continuez d'explorer et bâtir !",
+  "notice.quest_next": "Quête accomplie ! Suite : {quest}",
+  "notice.starlight_restored": "Lumière stellaire restaurée. Continuez d'explorer et bâtir !",
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -427,8 +427,8 @@
   },
   "@craft.action": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e89b33e8bb692c229676607089c3d74bb02cd0d375e015d54607089c6a1980e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -441,8 +441,8 @@
   },
   "@craft.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "868d6021f9d8c2e6803be55c30b5c72d967545e4d1c645af74a4cc85184d7548",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -462,15 +462,15 @@
   },
   "@inventory.use_food": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae9b313f56d2fa94376c4f9899368642053958ad5af47b24b6916dcc97ce2c81",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@inventory.assign": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61ddd67bfe1eb8c56aa7c33930d14075e65a01295f5920ff7a7c70fa9ceee8f9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -518,8 +518,8 @@
   },
   "@map.legend": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2ce40af57b6d82ce1f8f05bff3f16afddd278f0b14a8615dda33ab3b5ccb6b7a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -595,8 +595,8 @@
   },
   "@help.line.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8802b026aead119be0b2d92215f5ab4d775ce127022692add38369b441ba6cc5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -609,8 +609,8 @@
   },
   "@help.line.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ffd2058d099646116f7239a6184225fa058393c23c59849ffccff8eb2fbfc8f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -623,8 +623,8 @@
   },
   "@help.line.4": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "820b85b0b1c75525f28252591f2011bf9fe2a055d53bccf67dce36a96a4c9698",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -637,15 +637,15 @@
   },
   "@help.line.6": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "29056d09ae5e19f5c7e25fe3adcafe8a855c7f5f784c2f3b328c31626a0a4c88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@help.line.7": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d83177cbe4bb1437cf1300eac448076f6e2cb159890f93e117943ac0fdde708",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -721,15 +721,15 @@
   },
   "@new.begin": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17fa5806e4549b85ad08a7d6373b8e529f710cb9d2e2ae5625a0b40ee77645af",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@new.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c903480f83e1588ad7ab32bc5a11b5aa6435eb17db80039204a1c991e4b11565",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1022,8 +1022,8 @@
   },
   "@recipe.platform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb1e8a0c322b217cde2412914ec2d374ba21e8fa63e24e059c10434a181d4ac0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1337,8 +1337,8 @@
   },
   "@notice.cache": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "783c17be4bb2cfbe4bbe3d0723c161190d39f09791aae8fad95ee9f4bc3379f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1365,22 +1365,22 @@
   },
   "@notice.sentinel_awaken.0": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9c7cf0421767565aed9bbde3312378868325273b7b8727b1fd5ded78075b4a8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@notice.sentinel_awaken.1": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fdd8c83565f731753b3ca73de89475ac767ea9ce68cf9d5648d700ff4cbd2b35",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@notice.sentinel_awaken.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "811d0024272030e02b1ffd714f7ecf97a28a8cd6b2101f38a4271ebf37b77ac5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1400,8 +1400,8 @@
   },
   "@notice.heartstone": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "214fd5138b63e261e6223b027ea282d544f45b855dec376044117b932ee1e6c2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1421,8 +1421,8 @@
   },
   "@notice.sentinel_defeated": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7e26daf20ced373e60dc1704229023483abf0795aa9e9f6a985b61d45b2e2626",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1449,15 +1449,15 @@
   },
   "@notice.quest_next": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "50a4e26e68bd5fd36ef364a556416948bbdc7d59042395a77ff50dd6944a7fee",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@notice.starlight_restored": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c71b5fcb681f7ddeee14f360d056414b8fa7af434c201dcb33bae883555f94cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

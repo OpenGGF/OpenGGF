@@ -133,11 +133,11 @@
       "reviewed": false
     }
   },
-  "title.help.2.body": "Steruj strzałkami lub myszą. Space strzela. Przytrzymaj C dla dopalacza, trzymaj dalej dla napędu impulsowego. Zanurkuj ku planecie, by wylądować. Wleć do Egg Station, by handlować, ulepszać i brać zlecenia. Wytwarzaj Ogniwa Skoku i skacz z mapy galaktyki (menu). Ruiny echidn ujawniają sanktuaria Chaos Emeraldów. Zanieś wszystkie siedem do jądra galaktyki. Chwała Imperium Eggmana!",
+  "title.help.2.body": "Steruj strzałkami lub myszą. Space strzela. Przytrzymaj C dla dopalacza, trzymaj dalej dla napędu impulsowego. Zanurkuj ku planecie, by wylądować. Wleć do Egg Station, by handlować, ulepszać i brać zlecenia. Wytwarzaj Ogniwa Skoku i skacz z mapy galaktyki (menu). Ruiny echidn ujawniają sanktuaria Szmaragdów Chaosu. Zanieś wszystkie siedem do jądra galaktyki. Chwała Imperium Eggmana!",
   "@title.help.2.body": {
     "x-openggf": {
       "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -629,11 +629,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "GORC",
+  "hazard.short.hot": "UPAŁ",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -645,19 +645,19 @@
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "TOKS",
+  "hazard.short.toxic": "TOKSYNY",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "PROM",
+  "hazard.short.radioactive": "RADIACJA",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2613,11 +2613,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.signal_heading": "Glify pulsują na zielono: sygnał Chaos Emeralda!",
+  "surface.ruins.signal_heading": "Glify pulsują na zielono: sygnał Szmaragdu Chaosu!",
   "@surface.ruins.signal_heading": {
     "x-openggf": {
       "sourceHash": "85d5d42cf96d0ed585521dbf9fd8ef749429602ce99282c283bcab643912ccee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2661,11 +2661,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.1": "Tu strażnicy zapieczętowali Emeraldy przed człowiekiem o wspaniałych wąsach. Nie podziałało.",
+  "surface.ruins.lore.1": "Tu strażnicy zapieczętowali Szmaragdy przed człowiekiem o wspaniałych wąsach. Nie podziałało.",
   "@surface.ruins.lore.1": {
     "x-openggf": {
       "sourceHash": "efb821be91aea2f3f9bcc8a5ad95823eb3b85fd6491384d17a97ebcec85e94de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2701,11 +2701,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.6": "Tablica rachunków: 7 Emeraldów, 1 mistrz, 0 mile widzianych jeży.",
+  "surface.ruins.lore.6": "Tablica rachunków: 7 Szmaragdów, 1 mistrz, 0 mile widzianych jeży.",
   "@surface.ruins.lore.6": {
     "x-openggf": {
       "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.all.title": "Wszystkie siedem Chaos Emeraldów!",
+  "surface.emerald.all.title": "Wszystkie siedem Szmaragdów Chaosu!",
   "@surface.emerald.all.title": {
     "x-openggf": {
       "sourceHash": "6618fc4c80cf57d9c9e8705a6d5dcb360e1de3e5d6818d06cf53a6ee1080627c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.found.title": "Chaos Emerald {count} z 7",
+  "surface.emerald.found.title": "Szmaragd Chaosu {count} z 7",
   "@surface.emerald.found.title": {
     "x-openggf": {
       "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2837,11 +2837,11 @@
       "reviewed": false
     }
   },
-  "surface.objective.shrine": "Sygnał Chaos Emeralda: {where}",
+  "surface.objective.shrine": "Sygnał Szmaragdu Chaosu: {where}",
   "@surface.objective.shrine": {
     "x-openggf": {
       "sourceHash": "5623bdff0a377b2b1aba6606a17d4ef662538959778596c6d1c6e242bcae02da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2885,11 +2885,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.emerald": "EMERALD",
+  "surface.scan.emerald": "SZMARAGD",
   "@surface.scan.emerald": {
     "x-openggf": {
       "sourceHash": "41c19909d474fb9cf2dca1ea7ff09e83a67aa297d02672330b736f780bcace1b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,51 +2901,51 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "KADŁ",
+  "hud.vital.hull": "KADŁUB",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "OSŁN",
+  "hud.vital.shld": "OSŁONA",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.life": "ŻYCI",
+  "hud.vital.life": "ŻYCIE",
   "@hud.vital.life": {
     "x-openggf": {
       "sourceHash": "a0f9d3399a74c56b4572dc0a05469b760fb86ca7baf2ed59f37afb7264f0dce0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.jets": "SILN",
+  "hud.vital.jets": "SILNIK",
   "@hud.vital.jets": {
     "x-openggf": {
       "sourceHash": "fbc3378a0b88384f7f5bd89a190780a21de9c558a1b459badeb3965aa4499ea5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "PALI",
+  "hud.vital.fuel": "PALIWO",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.pulse": "IMPLS",
+  "hud.vital.pulse": "IMPULS",
   "@hud.vital.pulse": {
     "x-openggf": {
       "sourceHash": "072772dcb430959c1812728ac4132cda0b7934907dadaff17d6e08da21f86d79",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3405,11 +3405,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.title": "Technologia - A/Enter: przypnij kolejne ulepszenie",
+  "menu.tech.title": "Technologia - A/Enter: przypnij ulepszenie",
   "@menu.tech.title": {
     "x-openggf": {
       "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3437,27 +3437,27 @@
       "reviewed": false
     }
   },
-  "menu.log.emeralds": "Chaos Emeraldy",
+  "menu.log.emeralds": "Szmaragdy Chaosu",
   "@menu.log.emeralds": {
     "x-openggf": {
       "sourceHash": "e9883d5386f8a6dc0ce5b9d4d67e3962a13e86a8ac98d6900b8b46b9159f45e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_none": "Sygnał Emeralda: Brak. Odczytaj ruiny echidn.",
+  "menu.log.signal_none": "Sygnał Szmaragdu: Brak. Odczytaj ruiny echidn, aby go znaleźć.",
   "@menu.log.signal_none": {
     "x-openggf": {
       "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_where": "Sygnał Emeralda: {system}, planeta {planet}",
+  "menu.log.signal_where": "Sygnał Szmaragdu: {system}, planeta {planet}",
   "@menu.log.signal_where": {
     "x-openggf": {
       "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4101,11 +4101,11 @@
       "reviewed": false
     }
   },
-  "galaxy.core_locked": "Jądro cię odpycha. Przynieś wszystkie siedem Chaos Emeraldów.",
+  "galaxy.core_locked": "Jądro cię odpycha. Przynieś wszystkie siedem Szmaragdów Chaosu.",
   "@galaxy.core_locked": {
     "x-openggf": {
       "sourceHash": "20b1aeeb713f1dcbba730dcc6302960c7e24ce9c789c0842701b21fa48dfce80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,19 +4173,19 @@
       "reviewed": false
     }
   },
-  "galaxy.emerald_signal": "Sygnał Emeralda!",
+  "galaxy.emerald_signal": "Sygnał Szmaragdu!",
   "@galaxy.emerald_signal": {
     "x-openggf": {
       "sourceHash": "f98df5bdb383367146e311e8e396435c6a9501a953e2f5a29f3e9a750575dca4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Wymaga ulepszenia napędu",
+  "galaxy.needs_drive_short": "Ulepsz napęd",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,11 +4605,11 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Uzupełnij paliwo startowe",
+  "station.service.fill_launch": "Uzupełnij paliwo",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4629,11 +4629,11 @@
       "reviewed": false
     }
   },
-  "station.service.free": "Za darmo",
+  "station.service.free": "Gratis",
   "@station.service.free": {
     "x-openggf": {
       "sourceHash": "89393294e6099916dee3cd84c6a78d561ed2332f418459f1e26150c7338546dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

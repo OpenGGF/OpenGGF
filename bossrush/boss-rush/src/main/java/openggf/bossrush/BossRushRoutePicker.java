@@ -355,13 +355,19 @@ final class BossRushRoutePicker {
                 if (focused) {
                     SceneMenuChrome.focus(canvas, x, rowY, w, ROW_H - 1);
                 }
-                String startRunLabel = BossRushText.fitCanvas(canvas,
-                        BossRushText.msg(messages, "menu.row.start_run", "Start run"), Math.max(16, w - 12));
-                canvas.text(startRunLabel, x + 6, rowY + 3, GOLD);
+                String startRunLabel = BossRushText.msg(messages, "menu.row.start_run", "Start run");
+                int startRunW = canvas.textWidth(startRunLabel);
+                if (startRunW <= w - 12) {
+                    canvas.text(startRunLabel, x + 6, rowY + 3, GOLD);
+                } else {
+                    startRunLabel = BossRushText.fitName(canvas, startRunLabel, w - 12);
+                    startRunW = BossRushText.nameWidth(canvas, startRunLabel);
+                    BossRushText.drawName(canvas, startRunLabel, x + 6, rowY + 2, GOLD);
+                }
                 String fights = BossRushText.msg(messages, "common.fights_count", Map.of("count", totalFights),
                         totalFights + (totalFights == 1 ? " fight" : " fights"));
                 int fightsW = BossRushText.nameWidth(canvas, fights);
-                int startRight = x + 6 + canvas.textWidth(startRunLabel);
+                int startRight = x + 6 + startRunW;
                 if (x + w - 6 - fightsW > startRight + 6) {
                     BossRushText.drawName(canvas, fights, x + w - 6 - fightsW, rowY + 2, GOLD);
                 }

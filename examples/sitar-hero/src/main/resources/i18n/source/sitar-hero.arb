@@ -453,6 +453,10 @@
   "@world.s3k-encore": {
     "description": "Sonic 3 & Knuckles career encore stop."
   },
+  "world.encore": "Encore",
+  "@world.encore": {
+    "description": "A tour's encore world, in a list too narrow for its whole name (\"West Side Island Encore\")."
+  },
   "story.backstage": "BACKSTAGE",
   "@story.backstage": {
     "description": "Speaker header for unattributed stage directions."

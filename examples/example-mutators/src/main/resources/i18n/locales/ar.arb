@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "مختبر المعدِّلات",
-  "mod.description": "كتالوج مختبر المعدِّلات الأصلي لألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles مع إعدادات دورة الحياة لكل خيار، وعنوان ورسوم وصوت ROM الأصلية، والإيقاف المؤقت والإعادة والترجيع.",
+  "mod.description": "كتالوج مختبر المعدِّلات الأصلي لألعاب Sonic 1 وSonic 2 وSonic 3 & Knuckles مع إعدادات دورة حياة مشتركة لكل خيار، وعنوان ورسوم وصوت ROM الأصلية، والإيقاف المؤقت والاستئناف وإعادة التشغيل والرجوع بالزمن خلال الجلسة.",
   "lab.patch.display_name": "مختبر المعدِّلات / {game}",
   "lab.screen.title": "مختبر المعدِّلات",
   "lab.start_zone": "بدء {zone}",
@@ -17,9 +17,9 @@
   "lab.unavailable.unknown_monitor": "نوع شاشة أصلي غير معروف.",
   "lab.unavailable.monitor_not_present": "هذا النوع من الشاشات غير موجود في {game}.",
   "mutator.gravity.title": "الجاذبية",
-  "mutator.gravity.description": "تعديل تسارع سقوط سونيك على اليابسة. تبقى القفزات والماء والأذى والحركة المبرمجة أصلية.",
+  "mutator.gravity.description": "تعديل تسارع سقوط سونيك خارج الماء. تبقى القفزات والماء والأذى والحركة المبرمجة أصلية.",
   "mutator.gravity.percent.label": "تسارع السقوط",
-  "mutator.gravity.percent.help": "من 25 إلى 200 بالمئة من تسارع السقوط الأصلي (العلامة الذهبية: 100). دفعة القفز تبقى أصلية.",
+  "mutator.gravity.percent.help": "من 25 إلى 200 بالمئة من تسارع السقوط الأصلي (العلامة الذهبية: 100). تبقى قوة القفز أصلية.",
   "mutator.ringfall.title": "متحكم سقوط الحلقات",
   "mutator.ringfall.description": "اختر عدد الحلقات القابلة للاستعادة التي تسقط عند الإصابة. ستفقد مخزون حلقاتك كاملًا كالمعتاد.",
   "mutator.ringfall.percent.label": "الحلقات الساقطة",
@@ -33,13 +33,13 @@
   "mutator.big-head.title": "وضع الرأس الكبير",
   "mutator.big-head.description": "تكبير الرؤوس المختارة بينما يبقى الجسم ومربع التصادم أصليين. ادمج الأهداف بحرية.",
   "mutator.big-head.percent.label": "حجم الرأس",
-  "mutator.big-head.percent.help": "من 100 إلى 200 بالمئة فوق العنق. مع التدرج بالحلقات، هذا هو الحجم عند 100 حلقة.",
+  "mutator.big-head.percent.help": "من 100 إلى 200 بالمئة انطلاقًا من العنق. مع «التدرج مع الحلقات»، هذا هو الحجم عند 100 حلقة.",
   "mutator.big-head.rings.label": "التدرج مع الحلقات",
   "mutator.big-head.rings.help": "حجم طبيعي عند 0 حلقة ويكبر حتى حجم الرأس عند 100 حلقة. فقدان الحلقات يصغّره.",
   "mutator.big-head.player.label": "اللاعب",
   "mutator.big-head.player.help": "يؤثر على الشخصية التي تتحكم بها. التخفي يخفي رأسها أيضًا.",
-  "mutator.big-head.sidekicks.label": "الرفاق",
-  "mutator.big-head.sidekicks.help": "يؤثر على رفاق الفريق بشكل مستقل عن اللاعب.",
+  "mutator.big-head.sidekicks.label": "المرافقون",
+  "mutator.big-head.sidekicks.help": "يؤثر على مرافقي الفريق بشكل مستقل عن اللاعب.",
   "mutator.big-head.badniks.label": "البادنيك",
   "mutator.big-head.badniks.help": "يؤثر على رؤوس الأعداء الآليين؛ تبقى المقذوفات والتصادم أصلية.",
   "mutator.big-head.bosses.label": "الزعماء",
@@ -51,9 +51,9 @@
   "mutator.stealth.target.choice.leader": "القائد",
   "mutator.stealth.target.choice.all_team": "الفريق كله",
   "mutator.stealth.effects.label": "إخفاء المؤثرات المرفقة",
-  "mutator.stealth.effects.help": "يخفي أيضًا الدرع وغبار الاندفاع ونجوم المناعة؛ يبقى غبار الفرملة.",
+  "mutator.stealth.effects.help": "يخفي أيضًا الدرع وغبار الاندفاع الدوراني ونجوم المناعة؛ يبقى غبار الفرملة.",
   "mutator.no-powerups.title": "بلا تعزيزات",
-  "mutator.no-powerups.description": "يزيل الشاشات المحددة عند إعادة التشغيل الكاملة. ما تقف عليه يبقى حتى ذلك الحين.",
+  "mutator.no-powerups.description": "يزيل الشاشات المحددة عند إعادة التشغيل الكاملة. الشاشة التي تقف عليها تبقى حتى ذلك الحين.",
   "mutator.no-powerups.life.label": "حياة إضافية",
   "mutator.no-powerups.life.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
   "mutator.no-powerups.rings.label": "عشر حلقات",
@@ -64,7 +64,7 @@
   "mutator.no-powerups.invincibility.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
   "mutator.no-powerups.basic_shield.label": "درع أساسي",
   "mutator.no-powerups.basic_shield.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
-  "mutator.no-powerups.fire_shield.label": "درع النار",
+  "mutator.no-powerups.fire_shield.label": "درع اللهب",
   "mutator.no-powerups.fire_shield.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
   "mutator.no-powerups.lightning_shield.label": "درع البرق",
   "mutator.no-powerups.lightning_shield.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
@@ -87,7 +87,7 @@
   "mutator.no-powerups.broken_shell.label": "أغلفة محطمة",
   "mutator.no-powerups.broken_shell.help": "يزيل هذا النوع من الشاشات في التحميل الكامل التالي. الأنواع غير المدعومة غير متاحة.",
   "mutator.no-checkpoints.title": "بلا نقاط حفظ",
-  "mutator.no-checkpoints.description": "الموت يعيدك لبداية المرحلة. تبقى الأعمدة ونقاط العودة من المراحل الخاصة تعمل.",
+  "mutator.no-checkpoints.description": "الموت يعيدك لبداية الفصل. تبقى أعمدة النجمة ونقاط العودة من المراحل الخاصة تعمل.",
   "mutator.no-rings.title": "بلا حلقات",
   "mutator.no-rings.description": "يزيل حلقات المرحلة الأساسية ومكافآتها عند التحميل الكامل. تحتفظ ألغاز المراحل بحلقاتها.",
   "mutator.game-speed.title": "معدِّل سرعة اللعب",
@@ -95,11 +95,11 @@
   "mutator.game-speed.percent.label": "سرعة اللعب",
   "mutator.game-speed.percent.help": "من 25 إلى 400 بالمئة. أثناء التبطيء تنتظر ضغطة القفز الخطوة الأصلية التالية.",
   "mutator.game-speed.audio.label": "الصوت يتبع السرعة",
-  "mutator.game-speed.audio.help": "يغيّر سرعة وحدة الموسيقى والأصوات مع اللعب. الإيقاف يبقي الصوت بسرعته الطبيعية.",
+  "mutator.game-speed.audio.help": "يغيّر سرعة الموسيقى والأصوات وطبقتها مع اللعب. الإيقاف يبقي الصوت بسرعته الطبيعية.",
   "mutator.no-special-stages.title": "بلا مراحل خاصة",
   "mutator.no-special-stages.description": "يمنع دخول مراحل خاصة أو ملاذ جديد. أي دخول مقبول مسبقًا يكتمل بشكل عادي.",
   "mutator.no-bonus-stages.title": "بلا مراحل إضافية",
-  "mutator.no-bonus-stages.description": "يمنع دخول مراحل Sonic 3 & Knuckles الإضافية الجديدة. نقاط الحفظ والخاصة منفصلة.",
+  "mutator.no-bonus-stages.description": "يمنع دخول مراحل Sonic 3 & Knuckles الإضافية الجديدة. نقاط الحفظ والمراحل الخاصة منفصلة.",
   "mutator.violent-explosions.title": "انفجارات عنيفة",
   "mutator.violent-explosions.description": "هزيمة البادنيك تقذفك أعلى. تبقى الانفجارات والزعماء والمخاطر الأخرى أصلية.",
   "mutator.violent-explosions.percent.label": "ارتداد الهزيمة",
@@ -119,33 +119,33 @@
   "mutator.homing-attack.knuckles.label": "ناكلز",
   "mutator.homing-attack.knuckles.help": "يمكن لناكلز استخدامه كقائد؛ وبلا هدف يواصل الانزلاق.",
   "mutator.beta-flight.title": "الطيران التجريبي",
-  "mutator.beta-flight.description": "يطير ناكلز مثل الكائن غير المستخدم في شريط Sonic 3 CES (ديسمبر 1993): اضغط القفز للرفرفة بلا حد زمني. التوجيه يديره فقط.",
+  "mutator.beta-flight.description": "يطير ناكلز مثل الكائن غير المستخدم في شريط Sonic 3 CES (ديسمبر 1993): اضغط القفز للرفرفة بلا حد زمني. التوجيه يديره فقط، ويحتفظ بسرعة انطلاقه.",
   "mutator.beta-flight.fixed-steering.label": "توجيه محسّن",
-  "mutator.beta-flight.fixed-steering.help": "اليسار واليمين يسرّعان ويبطّئان في الطيران. الإيقاف يبقي توجيه الشريط الأصلي.",
+  "mutator.beta-flight.fixed-steering.help": "اليسار واليمين يسرّعانه ويبطّئانه أثناء الطيران. الإيقاف يبقي توجيه الشريط الأصلي الذي يديره فقط.",
   "mutator.beta-flight.super-jump.label": "قفزة خارقة",
   "mutator.beta-flight.super-jump.help": "يقفز سوبر وهايبر ناكلز أعلى كما في إصدار CES. الإيقاف يبقي قفزة S&K.",
   "mutator.start-rings.title": "البدء بحلقات",
-  "mutator.start-rings.description": "ابدأ كل مرحلة وكل حياة بحلقات. بلوغ 100 أو 200 بهذه الطريقة لا يمنح حياة إضافية.",
+  "mutator.start-rings.description": "ابدأ كل فصل وكل حياة بحلقات. بلوغ 100 أو 200 بهذه الطريقة لا يمنح حياة إضافية.",
   "mutator.start-rings.rings.label": "الحلقات",
-  "mutator.start-rings.rings.help": "الحلقات المضافة في بداية كل مرحلة وحياة.",
+  "mutator.start-rings.rings.help": "الحلقات المضافة في بداية كل فصل وحياة.",
   "mutator.start-rings.delay.label": "التأخير",
   "mutator.start-rings.delay.help": "ثواني اللعب قبل وصول الحلقات. 0 يمنحها فورًا.",
   "mutator.start-time.title": "البدء بوقت",
-  "mutator.start-time.description": "ابدأ كل مرحلة بوقت مسجّل مسبقًا. الإعادة من نقطة حفظ تحتفظ بوقتها.",
+  "mutator.start-time.description": "ابدأ كل فصل بوقت مسجّل مسبقًا. الإعادة من نقطة حفظ تحتفظ بوقتها.",
   "mutator.start-time.seconds.label": "الوقت على الساعة",
-  "mutator.start-time.seconds.help": "الثواني عند بداية المرحلة: 300 هي 5:00، و570 هي 9:30 (قبل انتهاء الوقت بـ 30 ثانية).",
+  "mutator.start-time.seconds.help": "الثواني عند بداية الفصل: 300 هي 5:00، و570 هي 9:30 (قبل انتهاء الوقت بـ 30 ثانية).",
   "mutator.start-score.title": "البدء بنقاط",
   "mutator.start-score.description": "ابدأ لعبة جديدة بنقاط مسجّلة مسبقًا. يُطبق عند بدء لعبة جديدة.",
   "mutator.start-score.score.label": "النقاط",
   "mutator.start-score.score.help": "النقاط عند بداية لعبة جديدة بخطوات من 10.",
-  "mutator.start-lives.title": "البدء بحياة محددة",
-  "mutator.start-lives.description": "ابدأ لعبة جديدة بعدد الحياة المختار. يُطبق عند بدء لعبة جديدة.",
-  "mutator.start-lives.lives.label": "الحياة",
-  "mutator.start-lives.lives.help": "عدد الحياة عند بداية لعبة جديدة حتى الحد 99.",
+  "mutator.start-lives.title": "البدء بعدد أرواح محدد",
+  "mutator.start-lives.description": "ابدأ لعبة جديدة بعدد الأرواح الذي تختاره. يُطبق عند بدء لعبة جديدة.",
+  "mutator.start-lives.lives.label": "الأرواح",
+  "mutator.start-lives.lives.help": "عدد الأرواح عند بداية لعبة جديدة حتى الحد 99.",
   "mutator.hungry-for-rings.title": "الجوع للحلقات",
   "mutator.hungry-for-rings.description": "بعد فترة سماح تفقد الحلقات بمرور الوقت. البقاء بحلقات قليلة طويلًا يؤدي للموت.",
   "mutator.hungry-for-rings.grace.label": "فترة السماح",
-  "mutator.hungry-for-rings.grace.help": "ثواني اللعب في بداية كل مرحلة وحياة قبل بدء استنزاف الحلقات.",
+  "mutator.hungry-for-rings.grace.help": "ثواني اللعب في بداية كل فصل وحياة قبل بدء استنزاف الحلقات.",
   "mutator.hungry-for-rings.loss.label": "الحلقات المفقودة",
   "mutator.hungry-for-rings.loss.help": "الحلقات المسحوبة في كل خطوة استنزاف.",
   "mutator.hungry-for-rings.period.label": "الاستنزاف كل",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -240,8 +240,8 @@
   },
   "@mutator.gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "270910d17ccb6cd05e77a968e0d3ed2d663f76f17410758c8b2a5cd9eaf7aee7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -254,8 +254,8 @@
   },
   "@mutator.gravity.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b10cd58cc56a330829c9fc12f6ac5e72c71b477ff5056043c39bf37e379b74b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -352,8 +352,8 @@
   },
   "@mutator.big-head.percent.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd1a13807d66cc1cc9d769af0c452c2aafc674007c930709c3171c82a002d978",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -387,15 +387,15 @@
   },
   "@mutator.big-head.sidekicks.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "23307c10f9ecfa60d9f84cfeda23d7a9c5675b9117bae7f870f6fd0c57ba04e2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.big-head.sidekicks.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5cac48523f5e9e5600818ef9abb07ca1cacf5aeb8ce5c6c8a50e61887b0e338",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -478,8 +478,8 @@
   },
   "@mutator.stealth.effects.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7f1b1337add12ef582f8c69876e45f603760341c5da8ebefc298864532694933",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -492,8 +492,8 @@
   },
   "@mutator.no-powerups.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f488e26386397193f23941db1418c4fe090699d68d90a8998a5e292792db930a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -569,8 +569,8 @@
   },
   "@mutator.no-powerups.fire_shield.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "efce1e2f2ce88d34e0fa728c50898bf48a023408cadabb5cb476daf9649e7344",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -730,8 +730,8 @@
   },
   "@mutator.no-checkpoints.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73ecbf24a9c8975aeb58caf9e50ca4e9a84ee3a9b97b64b6f9ed6755a612c227",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -786,8 +786,8 @@
   },
   "@mutator.game-speed.audio.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b524965f7527cc69af38c059767049031c3911856d87cfb49d7156bf367bc1d8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -814,8 +814,8 @@
   },
   "@mutator.no-bonus-stages.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bd5d083e0fab1d61e7025fdfbed91ee193110d27b9ed58aeea0ba51af89b8ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -954,8 +954,8 @@
   },
   "@mutator.beta-flight.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e3ba7743e8f108062d1c0aa9c947e80faa011c25274a147c01d3b8872167f70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -968,8 +968,8 @@
   },
   "@mutator.beta-flight.fixed-steering.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5cae2af6cbfdf94e930d0ccf2df2b062cf5d8863253bb6f4e531ac7e717508f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -996,8 +996,8 @@
   },
   "@mutator.start-rings.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e8ae7e5f757332b7bd5123da4719ebd30e58544a197eb80df38ed053d82f6c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1010,8 +1010,8 @@
   },
   "@mutator.start-rings.rings.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36130680b6d4dc04b7f0f4609b27e9051a7ad8ca9aaeea9dd4773fa27f3e8e57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1038,8 +1038,8 @@
   },
   "@mutator.start-time.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "389aafe208b32474de5eacc64b554a7352f1451e1ac91b20134624eee97a85f9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1052,8 +1052,8 @@
   },
   "@mutator.start-time.seconds.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f2c440571395545b52930e789a309d7b02da78f241151b4daca9e5f816a27f4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1087,29 +1087,29 @@
   },
   "@mutator.start-lives.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9b9c0fd924d840fc5da5c5d29e94a70657300d9bd25ffdeb1608b23ddd63ca65",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.start-lives.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "772bc1c499e2537efd66260a13e25cbaa4a5bace896a2968d15f5e408f654bcb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.start-lives.lives.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cb08f259ced512384d54104ac7b3fe6f4a3e3eafbc56bfaffd55127b7e8e4d50",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.start-lives.lives.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bd619ed0878654e99832b708f327ca789bdf92eb18fdbf272a286495b20115d9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1136,8 +1136,8 @@
   },
   "@mutator.hungry-for-rings.grace.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f8452a63e641e3ddcbf7ac513e37e6adceaee324fd9a8b39dfc5a1286bc239ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

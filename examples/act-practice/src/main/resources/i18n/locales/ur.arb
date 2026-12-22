@@ -5,12 +5,12 @@
   "@@parents": [
     "en"
   ],
-  "mod.name": "ایکٹ مشق",
-  "mod.title_entry": "ایکٹ مشق",
-  "mod.description": "اپنی پچھلی کوشش کے مقابل اصل ایکٹ کی مشق کریں۔ مرکزی عنوان میں ایکٹ مشق شامل کرتا ہے؛ ہر دوڑ اصل ایکٹ چلاتی ہے، ٹائمر دکھاتی ہے اور آپ کی آخری کوشش کے سائے سے مقابلہ کرتی ہے۔",
-  "scene.title": "ایکٹ مشق",
+  "mod.name": "ایکٹ کی مشق",
+  "mod.title_entry": "ایکٹ کی مشق",
+  "mod.description": "اپنی پچھلی کوشش کے مقابل اصل ایکٹ کی مشق کریں۔ مرکزی مینو میں \"ایکٹ کی مشق\" شامل کرتا ہے؛ ہر دوڑ اصل ایکٹ چلاتی ہے، ٹائمر دکھاتی ہے اور آپ کی آخری کوشش کے گھوسٹ سے مقابلہ کراتی ہے۔",
+  "scene.title": "ایکٹ کی مشق",
   "empty.heading": "مشق کے لیے ابھی کوئی گیم نہیں",
-  "empty.body": "عنوان کی اسکرین سے اپنے گیم شامل کریں، پھر واپس آئیں۔",
+  "empty.body": "ٹائٹل اسکرین سے اپنے گیم شامل کریں، پھر واپس آئیں۔",
   "intro.body": "کسی گیم کا پہلا ایکٹ اصل شکل میں کھیلیں۔ اسپیشل اسٹیج اور ریوائنڈ فعال رہتے ہیں، اور آپ کی پچھلی کوشش ساتھ دوڑتی ہے۔",
   "intro.retry": "ایکٹ کے دوران کی بورڈ پر R دبانے سے دوبارہ شروع ہوتا ہے۔",
   "card.best": "پہلا ایکٹ، بہترین {time}",
@@ -27,29 +27,29 @@
   "save.retrying": "ریکارڈ محفوظ نہیں ہوا؛ دوبارہ کوشش جاری",
   "@mod.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d531e1ce2e76d5bae11b490570db4d7d636d6aae05ed6ac6abc836055f685e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.title_entry": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "469b259862b55f83f03fb5b1cdada714de1e2c8400a6da2b411da4ed066bcc9b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@scene.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a398a649a6f72152e71778157e7e6fd5830f3205365da6981f395c66040321b6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -62,8 +62,8 @@
   },
   "@empty.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b6c427a339d8136e9bbf46934d9485ceba529bd1d16fdc172a778b4a1f83582",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

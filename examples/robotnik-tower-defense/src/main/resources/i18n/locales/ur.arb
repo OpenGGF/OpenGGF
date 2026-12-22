@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Robotnik ٹاور ڈیفنس",
-  "mod.description": "مزدور ہڑتال! چھ بیڈنک دفاعی برجوں سے یونین یافتہ فلیکی پرندوں کے حملے سے Robotnik کا اڈہ بچائیں۔",
+  "mod.description": "مزدور ہڑتال! چھ بیڈنک دفاعی برجوں کی مدد سے Robotnik کا اڈہ یونین یافتہ فلکیز سے بچائیں۔",
   "title.subtitle": "ٹاور ڈیفنس",
   "title.slogan": "مزدور ہڑتال",
   "title.tagline": "ملازمین کا صبر جواب دے چکا ہے۔",
@@ -20,7 +20,7 @@
   "hud.wave": "لہر {wave}/{total}",
   "hud.pause": "[P] وقفہ",
   "hud.jam": "جام",
-  "door.hq": "خفیہ اڈہ",
+  "door.hq": "شیطانی اڈہ",
   "slogan.union": "یونین",
   "slogan.pay": "اجرت!",
   "defense.0.name": "سنیل بلاسٹر",
@@ -39,9 +39,9 @@
   "defense.1.desc": "زمینی دھماکہ۔ ہجوم کو بکھیر دے۔",
   "defense.2.desc": "تیز فضائی دفاع۔ زمین کو نظر انداز کرے۔",
   "defense.3.desc": "چیرنے والے فائر۔ ڈھال توڑ دے۔",
-  "defense.4.desc": "علاقائی نقصان اور سستی۔ کم رینج۔",
+  "defense.4.desc": "اردگرد نقصان اور رفتار میں کمی۔ کم رینج۔",
   "defense.5.desc": "طویل رینج۔ 3 اہداف تک زنجیری حملہ۔",
-  "wave.1.name": "دھرنا قطار",
+  "wave.1.name": "ہڑتالی قطار",
   "wave.2.name": "فوری ترسیل",
   "wave.3.name": "حفاظتی سامان",
   "wave.4.name": "فضائی یکجہتی",
@@ -60,28 +60,28 @@
   "wave.2.tip": "کوریئر تیز ہیں۔ ان کی رفتار کم کریں۔",
   "wave.3.tip": "ڈھال: چیرنے والے فائر بکتر سے گزر جاتے ہیں۔",
   "wave.4.tip": "اڑنے والے: اونچی جگہیں اور فضائی دفاع لگائیں۔",
-  "wave.5.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
+  "wave.5.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
   "wave.6.tip": "منتظمین قریبی ساتھیوں کی رفتار بڑھاتے ہیں۔",
   "wave.7.tip": "تخریب کار گزرتے ہوئے مشینیں جام کر دیتے ہیں۔",
   "wave.8.tip": "اڑنے والے: اونچی جگہیں اور فضائی دفاع لگائیں۔",
-  "wave.9.tip": "ڈھال قطاریں: اسپائکر اور مارٹر۔",
-  "wave.10.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
-  "wave.11.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
-  "wave.12.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
-  "wave.13.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
-  "wave.14.tip": "دفاع ملائیں اور دونوں راستوں پر نظر رکھیں۔",
+  "wave.9.tip": "ڈھال والی صفیں: اسپائکر اور مارٹر۔",
+  "wave.10.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
+  "wave.11.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
+  "wave.12.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
+  "wave.13.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
+  "wave.14.tip": "مختلف قسم کے دفاع لگائیں۔ دونوں راستوں پر نظر رکھیں۔",
   "wave.15.tip": "ہر قسم کے دشمن۔ بم تیار رکھیں!",
-  "detail.tower": "{name} درجہ{level}  نقصان {damage}  رینج {range}  ترقی ${upgrade}  فروخت ${sell}",
+  "detail.tower": "{name} درجہ {level}  نقصان {damage}  رینج {range}  ترقی ${upgrade}  فروخت ${sell}",
   "tip.select_upgrade": "ترقی کے لیے کوئی برج منتخب کریں۔",
   "tip.max_level": "درجہ 3: زیادہ سے زیادہ ترقی۔",
-  "tip.upgrade_to": "درجہ {level} کی ترقی: ${cost}۔ زیادہ نقصان، رینج اور رفتار۔",
+  "tip.upgrade_to": "درجہ {level} تک ترقی: ${cost}۔ زیادہ نقصان، رینج اور فائر کی رفتار۔",
   "tip.sell": "فروخت: کل لاگت کا 75% واپس (${refund})۔",
   "tip.repair": "لہروں کے درمیان مرمت: $25 سے دروازے کو 40 HP ملتی ہے۔",
   "tip.bomb": "بم: نقصان اور دھکیلنا۔ 20 سیکنڈ ری چارج۔",
   "action.send_wave": "لہر بھیجیں",
   "action.left": "باقی {count}",
   "action.help": "[H] مدد",
-  "action.max_lv3": "زیادہ 3",
+  "action.max_lv3": "آخری درجہ 3",
   "action.upgrade": "[U] ترقی ${cost}",
   "action.sell": "[X] فروخت",
   "action.repair": "[R] مرمت $25",
@@ -103,12 +103,12 @@
   "msg.upgrade_costs": "ترقی کی لاگت ${cost}",
   "msg.sold": "${refund} میں فروخت ہو گیا",
   "msg.repaired": "دروازے کی مرمت ہو گئی: +40 HP۔",
-  "msg.repair_rules": "مرمت: لہروں کے درمیان، زخمی دروازہ، $25۔",
+  "msg.repair_rules": "مرمت: لہروں کے درمیان، خراب دروازہ، $25۔",
   "msg.bomb_fired": "ہنگامی بم!",
   "msg.bomb_rules": "بم: لہر کے دوران، ری چارج ہونے پر۔",
-  "save.preserved_visit": "ریکارڈز محفوظ / صرف اس سیشن کے لیے",
+  "save.preserved_visit": "موجودہ ریکارڈز برقرار / نئے صرف اس سیشن تک",
   "save.retrying": "ریکارڈز محفوظ نہیں ہوئے - دوبارہ کوشش",
-  "help.rules.heading": "اپنے خفیہ اڈے کا دفاع کریں",
+  "help.rules.heading": "اپنے شیطانی اڈے کا دفاع کریں",
   "help.machines.heading": "اپنی مشینوں کو جانیں",
   "help.rule.1": "15 لہروں کا مقابلہ کریں۔ دروازے کی صحت صفر سے اوپر رکھیں۔",
   "help.rule.2": "دروازے پر پہنچے پرندے بھگائے جانے تک چونچ مارتے ہیں۔",
@@ -130,14 +130,14 @@
   "pause.heading": "کارروائی موقوف",
   "pause.resume": "جاری رکھیں",
   "pause.restart": "محاصرہ دوبارہ شروع",
-  "pause.title": "عنوان پر واپس",
+  "pause.title": "ٹائٹل پر واپس",
   "result.won.heading": "اڈہ محفوظ ہو گیا!",
   "result.lost.heading": "دروازہ ٹوٹ گیا!",
   "result.won.quote": "میں نہایت سخت الفاظ میں ایک یادداشت جاری کروں گا۔",
-  "result.lost.quote": "فلیکی پرندوں نے ذرائع پیداوار پر قبضہ کر لیا۔",
+  "result.lost.quote": "فلکیز نے ذرائع پیداوار پر قبضہ کر لیا۔",
   "result.score_wave": "اسکور {score}   لہر {wave}/{total}",
   "result.repelled_door": "پسپا {kills}   دروازہ {hp}/200",
-  "result.controls": "A / کلک: دوبارہ    B / رائٹ کلک: عنوان",
+  "result.controls": "A / کلک: دوبارہ    B / رائٹ کلک: ٹائٹل",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -147,8 +147,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e38ec4cd4ff43d17bda7578c3eeac6d1a423c64a7d3ff609408f9ed1aa60e1fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -245,8 +245,8 @@
   },
   "@door.hq": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6d3d64b67b22486f90226ffba77289fa60fdb7550c1be22ee98763b03b39f3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -378,8 +378,8 @@
   },
   "@defense.4.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f24f7608cb5f6df046ded7ce47bbdcd92e02e1c5ffabf33803f8c86ef708dd45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -392,8 +392,8 @@
   },
   "@wave.1.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6edc876dcac6cb63bdc83c2341089002811179ce6393f8373fed1423a905ffc7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -525,8 +525,8 @@
   },
   "@wave.5.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "320cfc9735489b5cc92f8720d3bd4f4ff36f61327e780cf21eb96b722e66f57d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -553,43 +553,43 @@
   },
   "@wave.9.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d21ac39815fa3e5268c33b77505d57b77e17651501503553d788005c2a28b895",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.10.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "74a876f8262a6bda0fc3a504aa4864f184dcc0031651afc85f051e5686b55cf7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.11.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c02686b6fdb088be065fda8cea1fd952d8c6da516d97ebf602c87373fc15c5e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.12.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f3d873acf1708ae5cb42b77c8a08f9cbda17e0c3e05e9844e6e91d888870b06",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.13.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "89324d98396debf5f3bf18201a9502b126c2da0efb3e25a4178fe238c9b108a9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@wave.14.tip": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fedb31fceeffa2059d18ab230fad633bc48bf80c27c066848363b1504b995a88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -602,8 +602,8 @@
   },
   "@detail.tower": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ed21ad72635f7a969155567673eb2fd234a29de4192d7b9c5194a94dc9798a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -623,8 +623,8 @@
   },
   "@tip.upgrade_to": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "17a8522958cc3d9d870f4f16b924bba4cbac6cb79f7b04be9c4b455630ad3bc6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -672,8 +672,8 @@
   },
   "@action.max_lv3": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9d6ef55f1e319227018eab26c9120ffe5645079dca4e69b3fc9dc9f702e5ede3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -826,8 +826,8 @@
   },
   "@msg.repair_rules": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "989cdcabf843a32b8c75d6c73cd34b6db2b944d50473a622813ee76c035326cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -847,8 +847,8 @@
   },
   "@save.preserved_visit": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "10261c43bd0a5d9dba528bc143098463ab35763ba40448834bd699d9fba9ed63",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -861,8 +861,8 @@
   },
   "@help.rules.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "588d80dfe7c13941dcca47dcdee0fb05f28896200e5f82d01abb69ccf783cb2a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1015,8 +1015,8 @@
   },
   "@pause.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1043,8 +1043,8 @@
   },
   "@result.lost.quote": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "418def0f12a2b7b7d136a7675bf4cf9ca2436991e5a794b3de9fe561fe964980",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

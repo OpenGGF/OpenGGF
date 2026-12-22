@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Super Sonic Bros.",
-  "mod.description": "ایک سے چار کھلاڑیوں کا پلیٹ فارم فائٹنگ گیم۔ Sonic، Tails، Knuckles، Robotnik، Mecha Sonic، Egg Robo اور Rhinobot، Sonic 3 & Knuckles کے زونز سے بنے دس جزیروں پر لڑتے ہیں۔ نقصان 0% سے بڑھتا ہے اور جتنا زیادہ ہو اتنی دور اڑتے ہیں۔ اسٹاک، وقت اور اسٹیمنا موڈز، نو سطحوں کے CPU، ٹیمیں اور مانیٹرز۔",
+  "mod.description": "ایک سے چار کھلاڑیوں کا پلیٹ فارم فائٹنگ گیم۔ Sonic، Tails، Knuckles، Robotnik، Mecha Sonic، Egg Robo اور Rhinobot، Sonic 3 & Knuckles کے زونز سے بنے دس جزیروں پر لڑتے ہیں۔ نقصان 0% سے بڑھتا ہے اور جتنا زیادہ ہو اتنی دور اڑتے ہیں۔ اسٹاک، وقت اور اسٹیمنا موڈز، نو لیولز کے CPU حریف، ٹیمیں اور مانیٹرز۔",
   "common.on": "آن",
   "common.off": "آف",
   "common.yes": "ہاں",
@@ -16,7 +16,7 @@
   "common.cpu": "CPU",
   "common.player": "خ{number}",
   "title.press_start": "START دبائیں",
-  "title.tagline": "مداحوں کا بنایا فائٹر۔ ہر اسپرائٹ اور دھن آپ کے ROM سے",
+  "title.tagline": "مداحوں کا بنایا فائٹر۔ ہر اسپرائٹ اور دھن آپ کی ROM سے",
   "menu.versus": "ورسز",
   "menu.classic": "کلاسک",
   "menu.rules": "قواعد",
@@ -38,12 +38,12 @@
   "stage.random_subtitle": "قسمت کو فیصلہ کرنے دیں",
   "stage.footer": "{zone} ZONE - {subtitle}",
   "stage.subtitle.aiz": "جنگل کی منڈیر",
-  "stage.subtitle.hcz": "کھنڈر چبوترہ",
+  "stage.subtitle.hcz": "کھنڈر کا چبوترہ",
   "stage.subtitle.mgz": "پہاڑی عبادت گاہ",
   "stage.subtitle.cnz": "بمپر ڈیک",
   "stage.subtitle.icz": "بلوری کنارہ",
   "stage.subtitle.lbz": "لانچ گینٹری",
-  "stage.subtitle.mhz": "کھمبی میدان",
+  "stage.subtitle.mhz": "کھمبیوں کا میدان",
   "stage.subtitle.soz": "اہرام کی سیڑھیاں",
   "stage.subtitle.ssz": "بادلوں کا مندر",
   "stage.subtitle.dez": "آخری پلیٹ فارم",
@@ -56,11 +56,11 @@
   "rules.row.monitors": "مانیٹرز",
   "rules.row.team_battle": "ٹیم لڑائی",
   "rules.row.friendly_fire": "ساتھی پر وار",
-  "rules.row.up_to_jump": "اوپر سے چھلانگ",
-  "rules.row.damage_ratio": "نقصان تناسب",
+  "rules.row.up_to_jump": "اوپر دبا کر چھلانگ",
+  "rules.row.damage_ratio": "نقصان کا تناسب",
   "rules.row.stage_hazards": "اسٹیج کے خطرات",
-  "rules.row.fighter_voices": "فائٹر آوازیں",
-  "rules.row.announcer_voice": "اناؤنسر آواز",
+  "rules.row.fighter_voices": "فائٹرز کی آوازیں",
+  "rules.row.announcer_voice": "اناؤنسر کی آواز",
   "rules.mode.stock": "اسٹاک",
   "rules.mode.time": "وقت",
   "rules.mode.stamina": "اسٹیمنا",
@@ -77,48 +77,48 @@
   "rules.summary.teams": "{base}  ٹیمیں",
   "rules.summary.no_items": "{base}  بغیر آئٹم",
   "rules.summary.teams_no_items": "{base}  ٹیمیں  بغیر آئٹم",
-  "rules.help.mode.stock": "آخری بچے ہوئے جانوں والا فائٹر جیتتا ہے",
-  "rules.help.mode.time": "وقت ختم ہونے پر سب سے زیادہ KO جیتتا ہے (گرنے پر ایک پوائنٹ کٹتا ہے)",
+  "rules.help.mode.stock": "جس فائٹر کی جانیں آخر تک بچیں وہ جیتتا ہے",
+  "rules.help.mode.time": "وقت ختم ہونے پر سب سے زیادہ KO والا جیتتا ہے (گرنے پر ایک پوائنٹ کٹتا ہے)",
   "rules.help.mode.stamina": "نقصان کے بجائے صحت کے پوائنٹس: صفر ہوتے ہی باہر",
-  "rules.help.monitors": "اسٹیج پر مانیٹرز گرنے کی رفتار",
+  "rules.help.monitors": "اسٹیج پر مانیٹرز کتنی بار گرتے ہیں",
   "rules.help.team_battle": "سرخ بمقابلہ نیلا بمقابلہ سبز: فائٹر اسکرین پر ٹیمیں مقرر کریں",
   "rules.help.friendly_fire": "کیا ٹیم کے ساتھی ایک دوسرے کو مار سکتے ہیں",
   "rules.help.up_to_jump": "اوپر دبانے سے بھی چھلانگ لگتی ہے (CPU کبھی استعمال نہیں کرتے)",
   "rules.help.damage_ratio": "تمام نقصان کو ضرب دیتا ہے",
   "rules.help.stage_hazards": "بمپر، اچھلنے والے پلیٹ فارم اور بڑھتا ہوا پانی",
-  "rules.help.fighter_voices": "AI مثالی آوازیں: فائٹرز جیت کا جملہ بولتے ہیں",
-  "rules.help.announcer_voice": "AI مثالی آواز: اناؤنسر ہر میچ کا اعلان کرتا ہے",
-  "item.super_ring.name": "سپر رنگ",
+  "rules.help.fighter_voices": "نمونے کی AI آوازیں: فائٹرز جیت کا جملہ بولتے ہیں",
+  "rules.help.announcer_voice": "نمونے کی AI آواز: اناؤنسر ہر میچ کا اعلان کرتا ہے",
+  "item.super_ring.name": "سپر رِنگ",
   "item.fire_shield.name": "فلیم شیلڈ",
   "item.bubble_shield.name": "ببل شیلڈ",
   "item.lightning_shield.name": "تھنڈر شیلڈ",
-  "item.invincibility.name": "ناقابلِ شکست",
+  "item.invincibility.name": "ناقابلِ تسخیر",
   "item.speed_shoes.name": "اسپیڈ شوز",
   "item.eggman.name": "EGGMAN",
-  "item.super_emerald.name": "سپر ایمرالڈ",
+  "item.super_emerald.name": "سپر ایمرلڈ",
   "item.super_ring.help": "15% صحت بحال",
-  "item.fire_shield.help": "ایک وار روکتا ہے، +15% حملہ طاقت",
-  "item.bubble_shield.help": "ایک وار روکتا ہے، اچھالنا مشکل",
-  "item.lightning_shield.help": "ایک وار روکتا ہے، ایک اضافی چھلانگ",
+  "item.fire_shield.help": "ایک وار روکتی ہے، حملے کی طاقت +15%",
+  "item.bubble_shield.help": "ایک وار روکتی ہے، اچھالنا مشکل",
+  "item.lightning_shield.help": "ایک وار روکتی ہے، ایک اضافی چھلانگ",
   "item.invincibility.help": "آٹھ سیکنڈ محفوظ",
   "item.speed_shoes.help": "دس سیکنڈ اضافی رفتار",
   "item.eggman.help": "جال: پھٹ جاتا ہے!",
   "item.super_emerald.help": "بارہ سیکنڈ سپر روپ",
   "costume.classic": "کلاسک",
-  "costume.emerald": "ایمرالڈ",
+  "costume.emerald": "زمردی",
   "costume.shadow": "شیڈو",
   "costume.golden": "سنہری",
   "costume.silver": "چاندی",
   "costume.sky": "آسمانی",
   "costume.rose": "گلابی",
   "costume.2p_green": "2P سبز",
-  "costume.amethyst": "یاقوتی",
+  "costume.amethyst": "جامنی",
   "costume.midnight": "آدھی رات",
   "costume.verdant": "ہریالی",
   "costume.cobalt": "کوبالٹ",
   "costume.obsidian": "سیاہ شیشہ",
-  "device.keys_arrows": "کیز (تیر)",
-  "device.keys_wasd": "کیز (WASD)",
+  "device.keys_arrows": "کلیدیں (تیر)",
+  "device.keys_wasd": "کلیدیں (WASD)",
   "device.pad": "پیڈ {number}",
   "device.gamepad": "گیم پیڈ {number}",
   "device.gamepad_generic": "گیم پیڈ",
@@ -132,7 +132,7 @@
   "classic.diff.selector": "< {difficulty} >",
   "classic.cleared_summary": "{difficulty} پر مکمل   اعلیٰ اسکور {score}",
   "classic.not_cleared_summary": "ابھی مکمل نہیں   اعلیٰ اسکور {score}",
-  "classic.setup_footer": "بائیں/دائیں چنیں   اوپر/نیچے قطار   حملہ شروع",
+  "classic.setup_footer": "بائیں/دائیں: چنیں   اوپر/نیچے: قطار   حملہ: شروع",
   "classic.round_num": "راؤنڈ {round}",
   "classic.round_banner": "راؤنڈ {round}  {title}",
   "classic.round_title.versus": "ورسز",
@@ -167,7 +167,7 @@
   "results.fighter_wins": "{fighter} جیت گیا!",
   "results.team_wins": "{team, select, red {سرخ ٹیم جیت گئی!} blue {نیلی ٹیم جیت گئی!} green {سبز ٹیم جیت گئی!} other {ٹیم جیت گئی!}}",
   "results.col.ko": "KO",
-  "results.col.fall": "گراوٹ",
+  "results.col.fall": "گرنا",
   "results.col.sd": "خود",
   "results.col.dmg": "نقصان",
   "results.place.1": "پہلا",
@@ -203,14 +203,14 @@
   "records.col.played": "کھیلے",
   "records.col.wins": "جیت",
   "records.col.kos": "KO",
-  "records.col.falls": "گراوٹ",
+  "records.col.falls": "گرنا",
   "howto.heading": "کیسے کھیلیں {page}/{total}",
-  "howto.footer": "بائیں/دائیں صفحہ   حملہ واپس",
+  "howto.footer": "بائیں/دائیں: صفحہ   حملہ: واپس",
   "howto.goal.heading": "مقصد",
-  "howto.goal.body": "ہر کوئی 0% سے شروع کرتا ہے۔ وار نقصان بڑھاتے ہیں اور جتنا زیادہ ہو اتنی دور اڑتے ہیں۔ KO کے لیے حریف کو اسکرین سے باہر پھینکیں۔",
+  "howto.goal.body": "ہر کوئی 0% سے شروع کرتا ہے۔ وار نقصان بڑھاتے ہیں اور جتنا زیادہ ہو اتنی دور اڑتے ہیں۔ KO کے لیے حریفوں کو اسکرین کے کناروں (بلاسٹ لائنز) سے باہر پھینکیں۔",
   "howto.modes.heading": "موڈز",
-  "howto.modes.stock": "اسٹاک: آخری بچی جانوں والا جیتتا ہے۔",
-  "howto.modes.time": "وقت: سب سے زیادہ KO جیتتا ہے۔ ہر گراوٹ ایک پوائنٹ کاٹتی ہے۔",
+  "howto.modes.stock": "اسٹاک: جس کی جانیں آخر تک بچیں وہ جیتتا ہے۔",
+  "howto.modes.time": "وقت: سب سے زیادہ KO والا جیتتا ہے۔ ہر بار گرنے پر ایک پوائنٹ کٹتا ہے۔",
   "howto.modes.stamina": "اسٹیمنا: نقصان کے بجائے صحت کے پوائنٹس۔",
   "howto.recovery.heading": "واپسی",
   "howto.recovery.body": "ہوا میں دوبارہ چھلانگ لگائیں، پھر اوپر + اسپیشل سے لوٹیں۔ کنارہ پکڑیں، پھر چڑھیں، کودیں، لڑھکیں یا حملہ کریں۔",
@@ -220,20 +220,20 @@
   "howto.gamepads.heading": "گیم پیڈز",
   "howto.gamepads.body": "X/مربع: حملہ | B/دائرہ: اسپیشل | A/کراس: چھلانگ | شولڈر/ٹرگر: شیلڈ | START: توقف",
   "howto.technique.heading": "تکنیک",
-  "howto.technique.body": "اسمیش کے لیے سمت + حملہ ٹیپ کریں (چارج کے لیے دبائے رکھیں)۔ شیلڈ + حملہ پکڑتا ہے۔ شیلڈ + سمت لڑھکتا یا بچتا ہے۔",
+  "howto.technique.body": "اسمیش کے لیے سمت + حملہ ٹیپ کریں (چارج کے لیے دبائے رکھیں)۔ شیلڈ + حملہ سے پکڑیں۔ شیلڈ + سمت سے لڑھکیں یا بچیں۔",
   "howto.monitors.heading": "مانیٹرز",
-  "howto.monitors.body": "کسی بھی حملے سے مانیٹر توڑیں: سپر رنگ صحت دیتا ہے، شیلڈ وار روکتا ہے، جوتے رفتار بڑھاتے ہیں، ستارے محفوظ بناتے ہیں، ‘S’ سپر روپ دیتا ہے اور EGGMAN پھٹتا ہے۔ خبردار!",
+  "howto.monitors.body": "کسی بھی حملے سے مانیٹر توڑیں اور اندر کی چیز لیں: سپر رِنگ صحت دیتا ہے، شیلڈ وار روکتی ہے، جوتے رفتار بڑھاتے ہیں، ستارے ناقابلِ تسخیر بناتے ہیں، \"S\" سپر روپ دیتا ہے اور EGGMAN کا مانیٹر پھٹ جاتا ہے۔ خبردار!",
   "howto.defence.heading": "دفاع",
-  "howto.defence.body": "وار لگنے سے شیلڈ سکڑتی ہے؛ ٹوٹنے پر چکر آتے ہیں۔ زمین چھوتے ہی شیلڈ دبا کر سنبھلیں، اور اچھلنے پر خطرے سے دور جھکائیں۔",
-  "fighter.sonic.blurb": "تیز، ہلکا اور پھرتیلا۔ SPIN DASH سے داخل ہو، HOMING ATTACK سے پیچھا کرو، INSTA-SHIELD گولیاں لوٹاتا ہے۔",
-  "fighter.tails.blurb": "ہلکا اڑاکو: تین چھلانگیں، لمبی اڑان واپسی اور نقلی رنگ بم۔",
+  "howto.defence.body": "وار لگنے سے شیلڈ سکڑتی ہے؛ ٹوٹنے پر چکر آتے ہیں۔ زمین چھوتے ہی شیلڈ دبا کر سنبھلیں، اور اڑائے جانے پر خطرے سے دور کی سمت دبائے رکھیں۔",
+  "fighter.sonic.blurb": "تیز، ہلکا اور پھرتیلا۔ اسپن ڈیش سے گھسو، ہومنگ اٹیک سے پیچھا کرو، انسٹا شیلڈ گولیاں لوٹاتی ہے۔",
+  "fighter.tails.blurb": "ہلکا اڑاکو: تین چھلانگیں، لمبی اڑان سے واپسی اور نقلی رِنگ بم۔",
   "fighter.knuckles.blurb": "بھاری مار والا۔ گلائیڈ سے لوٹتا ہے اور وار سہتے ہوئے میکسیمم ہیٹ چارج کرتا ہے۔",
   "fighter.robotnik.blurb": "سب سے بھاری فائٹر۔ EGG MOBILE میں تیرتا ہوا بم، میزائل اور ریکنگ بال چلاتا ہے۔",
   "fighter.mecha.blurb": "Sonic کا فولادی حریف: زیادہ بھاری، طاقتور، لیزر اور ریفلیکٹر فیلڈ کے ساتھ۔",
   "fighter.eggrobo.blurb": "Robotnik کا روبوٹ سپاہی: دور سے بلاسٹر، راکٹ پنچ اور بکتر بند اوورلوڈ۔",
-  "fighter.rhinobot.blurb": "Angel Island کا چڑھ دوڑنے والا بیڈنک: تیز ترین دوڑنے والا، زمین سے لگ کر، پورا سینگ۔",
+  "fighter.rhinobot.blurb": "Angel Island کا چڑھ دوڑنے والا بیڈنک: تیز ترین دوڑنے والا، زمین سے لگ کر، سینگ ہی سینگ۔",
   "move.common.grab": "پکڑ",
-  "move.sonic.jab": "تیز جیب",
+  "move.sonic.jab": "کوئیک جیب",
   "move.sonic.ftilt": "سائیڈ کک",
   "move.sonic.utilt": "اسپن کک",
   "move.sonic.dtilt": "اسپن سوئپ",
@@ -256,20 +256,20 @@
   "move.tails.dtilt": "لو سوئپ",
   "move.tails.dash": "ٹیل اسپن ڈیش",
   "move.tails.fsmash": "ٹوئن ٹیل اسٹرائیک",
-  "move.tails.usmash": "پروپیلر اپرکَٹ",
-  "move.tails.dsmash": "بھنور",
+  "move.tails.usmash": "پروپیلر اپرکٹ",
+  "move.tails.dsmash": "بگولا",
   "move.tails.nair": "اسپن بال",
   "move.tails.fair": "ٹیل فین",
   "move.tails.bair": "بیک لیش",
   "move.tails.uair": "روٹر",
   "move.tails.dair": "ڈرل ٹیل",
-  "move.tails.ringbomb": "ڈمی رنگ بم",
+  "move.tails.ringbomb": "ڈمی رِنگ بم",
   "move.tails.propdash": "پروپیلر ڈیش",
   "move.tails.flight": "اڑان",
   "move.tails.tailspin": "ٹیل ٹورنیڈو",
   "move.knuckles.jab": "ون ٹو",
   "move.knuckles.ftilt": "ہک",
-  "move.knuckles.utilt": "اپرکَٹ",
+  "move.knuckles.utilt": "اپرکٹ",
   "move.knuckles.dtilt": "لو جیب",
   "move.knuckles.dash": "بیلی سلائیڈ",
   "move.knuckles.fsmash": "ہیمر پنچ",
@@ -278,7 +278,7 @@
   "move.knuckles.nair": "اسپن فسٹ",
   "move.knuckles.fair": "ہیمر ڈاؤن",
   "move.knuckles.bair": "بیک فسٹ",
-  "move.knuckles.uair": "اسکائی اپرکَٹ",
+  "move.knuckles.uair": "اسکائی اپرکٹ",
   "move.knuckles.dair": "ڈرل ڈائیو",
   "move.knuckles.maxheat": "میکسیمم ہیٹ",
   "move.knuckles.glide": "گلائیڈ",
@@ -309,7 +309,7 @@
   "move.mecha.dash": "بوسٹ ٹیکل",
   "move.mecha.fsmash": "اوورکلاکڈ سلیش",
   "move.mecha.usmash": "اسپائک گیزر",
-  "move.mecha.dsmash": "اسپائک رنگ",
+  "move.mecha.dsmash": "اسپائک رِنگ",
   "move.mecha.nair": "اسپائک بال",
   "move.mecha.fair": "ڈائیونگ کلا",
   "move.mecha.bair": "جیٹ کک",
@@ -364,8 +364,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcb741d7a81a33f7299c0137db45462f188c5dc9742a40d3ae2058e200eda291",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -434,8 +434,8 @@
   },
   "@title.tagline": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4aa4eb6a6f6d5953a0c846143e7ec288426b266477288e9dae09c5afa8a72d36",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -588,8 +588,8 @@
   },
   "@stage.subtitle.hcz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "33f3380e78bb754510241588c1cc3c81956a6df3bb633bf45456a9345703e4a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -623,8 +623,8 @@
   },
   "@stage.subtitle.mhz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3eb02f3168aab1efaba535d6c3d19096d3e9182e9ac38cb94665fbfb57a2c153",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -714,29 +714,29 @@
   },
   "@rules.row.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e6c942c9783057a0740d6f17f44c827a4ef2192dbdf062a261f747a2bc8949a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.row.damage_ratio": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af379a16ebed6fd1dc7bf856475f6bd0f4676a54cce9d8f81bfb91c917b074ba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.row.fighter_voices": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "eb2884505b99199d3ece2caa46816d80786a1b6ea7f4994c56cd31372c9b0234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.row.announcer_voice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ad4a981a90d93173af0c412538f8d888574a88771b0454af50c07f410f076df3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -854,15 +854,15 @@
   },
   "@rules.help.mode.stock": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c5ca6b51c1f50a3209615192465480f7340b68015f0c83d2e729fe2d8d1d820",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.help.mode.time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6d87d0f35744a795c64158fdaa9aaf908ae7ed74a903ef8759863b1b7e02f7b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -875,8 +875,8 @@
   },
   "@rules.help.monitors": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4be3b64039627ad4aacd15a46b6a411e74aa1e0bcdacb9be3a87d0977bdf487",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -910,22 +910,22 @@
   },
   "@rules.help.fighter_voices": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b74fd476eb8d2f380a316be16e254b77a363efeb44259c6d93eb03f87a3a7dc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.help.announcer_voice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "221d7c5b46ef162d44c5b33c848e643da6324134bc5bf8b6e2931cd2daf581ce",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.super_ring.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "76accf698436cd9829dcb458a724a08bec98eb9f86964ba4b2c7270eff13f486",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -952,8 +952,8 @@
   },
   "@item.invincibility.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b3e462b6263b62a38ca8b5102810d1ad30f42f636ac59d7ecfe00a3c158c7eb6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -973,8 +973,8 @@
   },
   "@item.super_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87ee58f5a6732a2e8429c521f8a9c2325633f78a18e407c0a5690b7bb1fe56c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -987,22 +987,22 @@
   },
   "@item.fire_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0d26ca3831be1163c69776675a848bf3ae12ce86dc684163fb63fdf4a2b94af8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.bubble_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a417ac28ff7c186eaecafa2028cbb62eb75cda4ef74b9dfa9caf66edaddc15d8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@item.lightning_shield.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b7b46ef38425661951ea3fea487f2209f73b0f06f5b98226b503fd7bf07a2ebc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1043,8 +1043,8 @@
   },
   "@costume.emerald": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7f0aa727c3845b584af8ab85b38d032b4d301b12dbfeda071b4ed96a63982d2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1092,8 +1092,8 @@
   },
   "@costume.amethyst": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "73be33d667b4f1bec5844b51ca77cf42eb90942aef42656118b6adf15ca9809d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1127,15 +1127,15 @@
   },
   "@device.keys_arrows": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9ef26aac8e5887ac32aea96ca0e19c33ca2916ad9bd87f327716371e45b9b861",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@device.keys_wasd": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "feb4eaafc73f77a587f9d99c5d1d3d9ded3a93a7e070cc7d4c73dcfb19f5d265",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1232,8 +1232,8 @@
   },
   "@classic.setup_footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7ddc1702be50ace0a5ffa380e919a90ecd66b1a685f2affb21a90e3c6a97e8d0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1477,8 +1477,8 @@
   },
   "@results.col.fall": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0108ce3cdc9cfda6b09129a96b44e5fce0f81d2379b681412c3f2a4a78b841f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1729,8 +1729,8 @@
   },
   "@records.col.falls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8c7af3c63c0a50b05105753f0167c98d5dc32acad030834a9cc06e731b668b36",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1743,8 +1743,8 @@
   },
   "@howto.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "240f6b9e8f1db7478e3724e1a430c95fd836b9530389a7dd1269f08b67aeffb0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1757,8 +1757,8 @@
   },
   "@howto.goal.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ec8a9d4bcf3928b31a6c11f5c7debb12a35b6ea0e4d00f61f7a0aa9985bafddd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1771,15 +1771,15 @@
   },
   "@howto.modes.stock": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "36723520ea62c511972a2f574981298f27d9bc88a54e202fc06a759833093328",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@howto.modes.time": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7afe4cd5df20111db720f5c96f5c73900e2e7b60f8c7a605163bedf92c959655",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1848,8 +1848,8 @@
   },
   "@howto.technique.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2bb669411ca57b484262094008b6297f34b204ff4b465c2dbb6ed8231663b9fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1862,8 +1862,8 @@
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1876,22 +1876,22 @@
   },
   "@howto.defence.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d043a2ded44c574cccf49577f70a921406f300a1331dcf9b356a896f8cd910e5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@fighter.sonic.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1ce5d69740d33222fddd0d0ae506caeee2521911588b5ebd29d65814f278239",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@fighter.tails.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81e23dba8bae550090d956c238fc2ca9d3777205f72edaac98d1289ac983c069",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1925,8 +1925,8 @@
   },
   "@fighter.rhinobot.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "faf0a8f70e19c3e5ffc73a79e51839d6120a5c71a05d97914d2d10c6fdd9872c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1939,8 +1939,8 @@
   },
   "@move.sonic.jab": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "13c3ed2b7edd271335c25debcd9b5f82d3ecc567aa6aa11366caa86fb772b65b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2100,15 +2100,15 @@
   },
   "@move.tails.usmash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4a3e36c6490261d60cb43198bdf172c764ccd103806d8597f6246794074d776f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@move.tails.dsmash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8493941e03a4c202b8a3f70d762ff0f228733aecb5c80b5c972e80c561a22196",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2149,8 +2149,8 @@
   },
   "@move.tails.ringbomb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "93ec9a5c7b10d4c94afa40a8186db946d6a263932ce2a86fb1dc772533cf908f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2191,8 +2191,8 @@
   },
   "@move.knuckles.utilt": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9664452d0fe92087b88def728a3e41b817ff4fdecddd223d16587a6d17e97ae0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2254,8 +2254,8 @@
   },
   "@move.knuckles.uair": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3524aab7237b02cb223a383d78a6a39237718ab8374ef52b5a3ec4b220735619",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2471,8 +2471,8 @@
   },
   "@move.mecha.dsmash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3ed828aa7432d953babd7f8273c8d68b97396112f859175327142eea9590351e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -18,6 +18,12 @@ fitting, wrapping, shaping, caret/hit geometry and glyph selection. `MenuPixelFo
   "OpenGGF"; other paragraphs take their first strong character. A wrapped line that would
   otherwise flip starts with an invisible LRM or RLM. An example is an Arabic line that begins
   "Sonic the Hedgehog". `HostText.joinWrapped` re-joins wrapped lines, dropping the marks wrap added after the first line.
+  An Arabic or Urdu interface adds two rules to the standard algorithm, applied to the copy of
+  the line that sets the order, never to the text itself. A number is one piece: its sign, the
+  separators between its digits (a decimal point, a lap time's marks) and a trailing `%` stay on
+  their own side. A line, or a value inserted into one, runs right to left if it has right-to-left
+  letters of its own, otherwise left to right if it has Latin letters, otherwise the way the values
+  inside it read; so "{zone} {act}" keeps its order inside a sentence.
   Graphemes and line
   breaks: `java.text.BreakIterator` (JDK 25: extended clusters incl. Indic conjuncts and emoji
   ZWJ; Thai dictionary breaks; CJK kinsoku). All `java.base`, no AWT.

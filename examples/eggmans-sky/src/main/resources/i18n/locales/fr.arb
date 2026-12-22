@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "Un jeu d'exploration à la No Man's Sky avec le Dr. Eggman. Pilotez l'Egg Mobile à travers une galaxie procédurale de planètes remixées à partir des zones de chaque ROM Sonic que vous possédez, scannez des badniks et une flore extraterrestres, minez et raffinez des ressources, améliorez votre vaisseau, semez les patrouilles de Sonic et sautez vers le noyau galactique. Nécessite Sonic 3 & Knuckles ; Sonic 1 et Sonic 2 ajoutent d'autres mondes.",
+  "mod.description": "Un jeu d'exploration à la No Man's Sky avec le Dr. Eggman. Pilotez l'Egg Mobile à travers une galaxie procédurale de planètes remixées à partir des zones de chaque ROM Sonic que vous possédez, scannez des badniks et une flore extraterrestres, minez et raffinez des ressources, améliorez votre vaisseau, semez les patrouilles de Sonic et sautez vers le noyau galactique. Nécessite Sonic 3 & Knuckles ; Sonic 1 et Sonic 2 ajoutent d'autres mondes.",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "8b483f57dc7cf87f4dc8b0f88ea47cb2b99595acdb70cefbf074f70f0a66e5d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -29,11 +29,11 @@
       "reviewed": false
     }
   },
-  "notice.save_unreadable": "Sauvegarde illisible : Nouvelle expédition la remplace",
+  "notice.save_unreadable": "Sauvegarde illisible : Nouvelle expédition la remplace",
   "@notice.save_unreadable": {
     "x-openggf": {
       "sourceHash": "844b003d8bfcc3937047e6bb7ac72a25334418f0414b18e467d066e7f9155f2f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -85,11 +85,11 @@
       "reviewed": false
     }
   },
-  "title.confirm_overwrite": "Écraser la sauvegarde ? Confirmez encore",
+  "title.confirm_overwrite": "Écraser la sauvegarde ? Confirmez encore",
   "@title.confirm_overwrite": {
     "x-openggf": {
       "sourceHash": "c464f9f50e42b2b01acdbf5687298273927c40df04865510f646f597d575ec59",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -101,11 +101,11 @@
       "reviewed": false
     }
   },
-  "title.help.0.body": "Flèches/WASD pilotent l'Egg Mobile, qui plane au-dessus du sol. Space/Z (ou souris) tire le laser de minage. Surveillez la chaleur. X envoie une impulsion de scan. Maintenez X pour la visière d'analyse : cataloguer créatures, plantes et roches rapporte des anneaux. C active le turbo. Maintenez Haut + C pour décoller (nécessite du carburant). Les touches 1-4 rechargent survie, protection, carburant et coque. Enter ouvre le menu : raffiner, fabriquer, recharger, journal.",
+  "title.help.0.body": "Flèches/WASD pilotent l'Egg Mobile, qui plane au-dessus du sol. Space/Z (ou souris) tire le laser de minage. Surveillez la chaleur. X envoie une impulsion de scan. Maintenez X pour la visière d'analyse : cataloguer créatures, plantes et roches rapporte des anneaux. C active le turbo. Maintenez Haut + C pour décoller (nécessite du carburant). Les touches 1-4 rechargent survie, protection, carburant et coque. Enter ouvre le menu : raffiner, fabriquer, recharger, journal.",
   "@title.help.0.body": {
     "x-openggf": {
       "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "La survie diminue partout ; les mondes brûlants, gelés, toxiques et irradiés épuisent la protection. Les grottes protègent. Miner trop avidement ou blesser la faune augmente votre niveau de recherche : Flickies, Tails, Sonic, Knuckles... puis Super Sonic. Touchez-les au laser pour faire tomber leurs anneaux, ou cachez-vous sous terre jusqu'à ce qu'ils abandonnent. Moniteurs, Egg Capsules et Starposts vous aident.",
+  "title.help.1.body": "La survie diminue partout ; les mondes brûlants, gelés, toxiques et irradiés épuisent la protection. Les grottes protègent. Miner trop avidement ou blesser la faune augmente votre niveau de recherche : Flickies, Tails, Sonic, Knuckles... puis Super Sonic. Touchez-les au laser pour faire tomber leurs anneaux, ou cachez-vous sous terre jusqu'à ce qu'ils abandonnent. Moniteurs, Egg Capsules et Starposts vous aident.",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -133,11 +133,11 @@
       "reviewed": false
     }
   },
-  "title.help.2.body": "Dirigez avec les flèches ou la souris. Space tire. Maintenez C pour accélérer, puis continuez pour enclencher le moteur à impulsion. Plongez vers une planète pour atterrir. Entrez dans l'Egg Station pour commercer, améliorer et prendre des missions. Fabriquez des cellules de distorsion et sautez depuis la carte galactique (menu). Les ruines échidnées révèlent les sanctuaires des Chaos Emeralds. Apportez les sept au noyau galactique. Gloire à l'Empire Eggman !",
+  "title.help.2.body": "Dirigez avec les flèches ou la souris. Space tire. Maintenez C pour accélérer, puis continuez pour enclencher le moteur à impulsion. Plongez vers une planète pour atterrir. Entrez dans l'Egg Station pour commercer, améliorer et prendre des missions. Fabriquez des cellules de distorsion et sautez depuis la carte galactique (menu). Les ruines échidnées révèlent les sanctuaires des Chaos Emeralds. Apportez les sept au noyau galactique. Gloire à l'Empire Eggman !",
   "@title.help.2.body": {
     "x-openggf": {
       "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -213,43 +213,43 @@
       "reviewed": false
     }
   },
-  "ending.quote": "« Hohoho ! La galaxie est à moi ! »",
+  "ending.quote": "« Hohoho ! La galaxie est à moi ! »",
   "@ending.quote": {
     "x-openggf": {
       "sourceHash": "31b0a26c7971f1b0027960b3912a8fe274cfa3909ecc63d669a9e782aafac977",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ending.stats.discovery": "Espèces cataloguées : {species}    Planètes : {planets}",
+  "ending.stats.discovery": "Espèces cataloguées : {species}    Planètes : {planets}",
   "@ending.stats.discovery": {
     "x-openggf": {
       "sourceHash": "fb8e005f7359053f663402dbacfd54846c4e81eae9a2009f061f0f5e378ac97e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ending.stats.combat": "Sauts : {warps}    Héros repoussés : {heroes}",
+  "ending.stats.combat": "Sauts : {warps}    Héros repoussés : {heroes}",
   "@ending.stats.combat": {
     "x-openggf": {
       "sourceHash": "a4637b0ca33e4f640bfc8217cef9b4fda5ddc3866cabd69f317e5e318c2fa160",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ending.stats.rings": "Anneaux gagnés : {rings}",
+  "ending.stats.rings": "Anneaux gagnés : {rings}",
   "@ending.stats.rings": {
     "x-openggf": {
       "sourceHash": "27d4d834efcd9bf81fc1c285147c94d75805e4504850b8186638733ba9082104",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "ending.continue": "Confirmer : conquérir la galaxie suivante",
+  "ending.continue": "Confirmer : conquérir la galaxie suivante",
   "@ending.continue": {
     "x-openggf": {
       "sourceHash": "cfea9fdb3b7d3262076eeacbf68f541e0e32c7934c5783f4b48039a94d42cbae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -629,27 +629,27 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "CHAL",
+  "hazard.short.hot": "CHALEUR",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.cold": "FROI",
+  "hazard.short.cold": "FROID",
   "@hazard.short.cold": {
     "x-openggf": {
       "sourceHash": "ad5d2c5d5404551a314b4c5d4018cca122c43b5ab70712f8363733477d698496",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "TOXN",
+  "hazard.short.toxic": "TOXINES",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2301,11 +2301,11 @@
       "reviewed": false
     }
   },
-  "pinned.upgrade": "Amélioration : {tech}",
+  "pinned.upgrade": "Amélioration : {tech}",
   "@pinned.upgrade": {
     "x-openggf": {
       "sourceHash": "0d3920cc9762ca977a6719f4a32a70fb70759da7b70d2f3220d11b0557cab7b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2373,11 +2373,11 @@
       "reviewed": false
     }
   },
-  "surface.wildlife_harmed": "Vous avez blessé la faune !",
+  "surface.wildlife_harmed": "Vous avez blessé la faune !",
   "@surface.wildlife_harmed": {
     "x-openggf": {
       "sourceHash": "b8faa6f61c50dcc9d688164a4957a3e8bedfd38f56baf45ac5b3f0773eb0ca50",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2413,11 +2413,11 @@
       "reviewed": false
     }
   },
-  "surface.life_depleted": "Survie épuisée !",
+  "surface.life_depleted": "Survie épuisée !",
   "@surface.life_depleted": {
     "x-openggf": {
       "sourceHash": "bf67c9fe8d9b0cd54ba1caca7cc03cbb2dab9f663a17d6f248a1438feb3748fb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2493,11 +2493,11 @@
       "reviewed": false
     }
   },
-  "surface.hero_repelled": "{hero} repoussé !",
+  "surface.hero_repelled": "{hero} repoussé !",
   "@surface.hero_repelled": {
     "x-openggf": {
       "sourceHash": "998c061587cc7df4e3ac7a21dd5952ce452efce8faeea743b566062318e486f4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2533,19 +2533,19 @@
       "reviewed": false
     }
   },
-  "surface.monitor.fire_barrier": "Barrière de feu !",
+  "surface.monitor.fire_barrier": "Barrière de feu !",
   "@surface.monitor.fire_barrier": {
     "x-openggf": {
       "sourceHash": "82ef0a3843cb7710ca8bceac2cdaedae2d441f53bbb978173e30b172324ac1ca",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.monitor.thunder_barrier": "Barrière de foudre !",
+  "surface.monitor.thunder_barrier": "Barrière de foudre !",
   "@surface.monitor.thunder_barrier": {
     "x-openggf": {
       "sourceHash": "973ae76e0b861fc999f0b0ba7e8c6d45c2e1dd60038b5c95f6ee2bc7803affc4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2557,19 +2557,19 @@
       "reviewed": false
     }
   },
-  "surface.monitor.trap": "C'est un piège !",
+  "surface.monitor.trap": "C'est un piège !",
   "@surface.monitor.trap": {
     "x-openggf": {
       "sourceHash": "6e4b6dce2005f2e44095e62e0b90ed6d06df91b34c7cce4c14e86707fcc26ce3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.monitor.eggman": "Moniteur Eggman ! Éclats du Chaos !",
+  "surface.monitor.eggman": "Moniteur Eggman ! Éclats du Chaos !",
   "@surface.monitor.eggman": {
     "x-openggf": {
       "sourceHash": "e5f845dbba11f448f48529b4c0724497777cf34138db26f01d9fe7053027c6b3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2621,11 +2621,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.signal_where": "Signal : {system}, planète {planet}",
+  "surface.ruins.signal_where": "Signal : {system}, planète {planet}",
   "@surface.ruins.signal_where": {
     "x-openggf": {
       "sourceHash": "50719e0a917113e7893681d8620108a6eda9a61359bbf2000c32aa2ff62786b4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2701,11 +2701,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.6": "Tablette d'inventaire : 7 Emeralds, 1 maître, 0 hérisson bienvenu.",
+  "surface.ruins.lore.6": "Tablette d'inventaire : 7 Emeralds, 1 maître, 0 hérisson bienvenu.",
   "@surface.ruins.lore.6": {
     "x-openggf": {
       "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,27 +2901,27 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "COQ",
+  "hud.vital.hull": "COQUE",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "BOUC",
+  "hud.vital.shld": "BOUCLIER",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.life": "SURV",
+  "hud.vital.life": "VIE",
   "@hud.vital.life": {
     "x-openggf": {
       "sourceHash": "a0f9d3399a74c56b4572dc0a05469b760fb86ca7baf2ed59f37afb7264f0dce0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,19 +2933,19 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "CARB",
+  "hud.vital.fuel": "CARBU",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.pulse": "IMPLS",
+  "hud.vital.pulse": "IMPULS",
   "@hud.vital.pulse": {
     "x-openggf": {
       "sourceHash": "072772dcb430959c1812728ac4132cda0b7934907dadaff17d6e08da21f86d79",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3037,35 +3037,35 @@
       "reviewed": false
     }
   },
-  "hud.visor.temper": "Tempérament : {temper}",
+  "hud.visor.temper": "Tempérament : {temper}",
   "@hud.visor.temper": {
     "x-openggf": {
       "sourceHash": "96e087f5fc9540c6bde0ff9e34fd75abfc054353eb96b3b739dec92a7253c47a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.visor.temper_unknown": "Tempérament : ???",
+  "hud.visor.temper_unknown": "Tempérament : ???",
   "@hud.visor.temper_unknown": {
     "x-openggf": {
       "sourceHash": "33d21be35558067e9104bdf2f6d0de3917006049c31e97412f872c2ad688cc02",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.visor.diet": "Régime : {diet}",
+  "hud.visor.diet": "Régime : {diet}",
   "@hud.visor.diet": {
     "x-openggf": {
       "sourceHash": "3e79451b5ecbb18c555a59605f021685ec44ee4d648d573b3b3d973d98718484",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.visor.diet_unknown": "Régime : ???",
+  "hud.visor.diet_unknown": "Régime : ???",
   "@hud.visor.diet_unknown": {
     "x-openggf": {
       "sourceHash": "17c1d5502a990fb7474c19629666be4eae26af8d521b0285b9ea03a003d93c93",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3229,19 +3229,19 @@
       "reviewed": false
     }
   },
-  "menu.cargo.unreserve": "C : libérer {count}",
+  "menu.cargo.unreserve": "C : libérer {count}",
   "@menu.cargo.unreserve": {
     "x-openggf": {
       "sourceHash": "d5839668a521b5878abe14a4fb8550cb30266ca50e5ff81a860c9ebc4f322f49",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.cargo.reserve": "C : réserver le stock",
+  "menu.cargo.reserve": "C : réserver le stock",
   "@menu.cargo.reserve": {
     "x-openggf": {
       "sourceHash": "710b005df4a1bef59b1b9c69ee612b6e5f13a00e4a7bf6a0c4c31ccf02da4d6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3365,11 +3365,11 @@
       "reviewed": false
     }
   },
-  "menu.craft.hint": "A/Enter : quantité / épingler",
+  "menu.craft.hint": "A/Enter : quantité / épingler",
   "@menu.craft.hint": {
     "x-openggf": {
       "sourceHash": "3533db0a09d55edf7ded015cf4cf935b9b29b9526b470be266deb0d876b7fb61",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3405,11 +3405,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.title": "Technologie - A/Enter : épingler le niveau suivant",
+  "menu.tech.title": "Technologie - A/Enter : épingler le niveau suivant",
   "@menu.tech.title": {
     "x-openggf": {
       "sourceHash": "831f806560a9d281cad0b1ca8dc70640f1c024864da5f8dee0eba7b0de78f282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3429,11 +3429,11 @@
       "reviewed": false
     }
   },
-  "menu.log.title": "A/Enter : Journal de découverte - Galaxie {number}",
+  "menu.log.title": "A/Enter : Journal de découverte - Galaxie {number}",
   "@menu.log.title": {
     "x-openggf": {
       "sourceHash": "6e5ab9111dcd078da8039c2310302d71b4a353806ae3188585887e20bf2ef368",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3445,19 +3445,19 @@
       "reviewed": false
     }
   },
-  "menu.log.signal_none": "Signal d'Emerald : Aucun. Lisez des ruines échidnées.",
+  "menu.log.signal_none": "Signal d'Emerald : Aucun. Lisez des ruines échidnées.",
   "@menu.log.signal_none": {
     "x-openggf": {
       "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_where": "Signal d'Emerald : {system}, planète {planet}",
+  "menu.log.signal_where": "Signal d'Emerald : {system}, planète {planet}",
   "@menu.log.signal_where": {
     "x-openggf": {
       "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3669,11 +3669,11 @@
       "reviewed": false
     }
   },
-  "batch.reserved_note": "La cargaison réservée est exclue des ingrédients.",
+  "batch.reserved_note": "Le fret réservé n'est pas utilisé.",
   "@batch.reserved_note": {
     "x-openggf": {
       "sourceHash": "ded008fd10f8e79d309946a5cdbeacd0d2e432089980b0460b8d81392bb82137",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3725,19 +3725,19 @@
       "reviewed": false
     }
   },
-  "batch.crafted": "Fabriqué : {count} {item}",
+  "batch.crafted": "Fabriqué : {count} {item}",
   "@batch.crafted": {
     "x-openggf": {
       "sourceHash": "2f5bcc9181dacb2eae488a34ed814b91ce5673b151c1246ad4c296f1701bddeb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "batch.refined": "Raffiné : {count} {item}",
+  "batch.refined": "Raffiné : {count} {item}",
   "@batch.refined": {
     "x-openggf": {
       "sourceHash": "f83204d854f0f55f00b513754f224ea6cf3fd6d47c744987a7e551abac677796",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3861,11 +3861,11 @@
       "reviewed": false
     }
   },
-  "journal.footer_species": "Gauche/Droite : catégorie   B/X : planètes",
+  "journal.footer_species": "Gauche/Droite : catégorie   B/X : planètes",
   "@journal.footer_species": {
     "x-openggf": {
       "sourceHash": "d1c4639fa52a2797fd8567e2f945ef1fb3155945daf5c51c41f9a3f89b91d21f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3917,11 +3917,11 @@
       "reviewed": false
     }
   },
-  "space.pulse_jammed": "Impulsion brouillée : ennemis proches",
+  "space.pulse_jammed": "Impulsion brouillée : ennemis proches",
   "@space.pulse_jammed": {
     "x-openggf": {
       "sourceHash": "d920649a858d66ed1ad24114b022f4c0dce1ba9edffde7dc0ce5940ffd5321ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4109,11 +4109,11 @@
       "reviewed": false
     }
   },
-  "galaxy.out_of_range_core": "Hors de portée : améliorez l'hyperpropulseur",
+  "galaxy.out_of_range_core": "Hors de portée : améliorez l'hyperpropulseur",
   "@galaxy.out_of_range_core": {
     "x-openggf": {
       "sourceHash": "3594425cd0b62ac05b21d0c5255fb20d49cb57663535587121bdc6f6f99a91b1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4125,11 +4125,11 @@
       "reviewed": false
     }
   },
-  "galaxy.needs_drive": "Cette étoile requiert : {drive}",
+  "galaxy.needs_drive": "Cette étoile requiert : {drive}",
   "@galaxy.needs_drive": {
     "x-openggf": {
       "sourceHash": "9f38e578bddbbeb0fa16a803fd67588b5000ffe3b90534ccd55a8f5acbc0f086",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4189,11 +4189,11 @@
       "reviewed": false
     }
   },
-  "galaxy.warp_cells": "Cellules de distorsion : {count}",
+  "galaxy.warp_cells": "Cellules : {count}",
   "@galaxy.warp_cells": {
     "x-openggf": {
       "sourceHash": "5e8feb9bf561bed572d406a40ef6d2276f4dc627e165a62b77de438e74429cfa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4269,11 +4269,11 @@
       "reviewed": false
     }
   },
-  "station.economy": "Économie : {wealth}",
+  "station.economy": "Économie : {wealth}",
   "@station.economy": {
     "x-openggf": {
       "sourceHash": "84cac27df7c1ef68b90cc1ad25e874d70ac7bee04b14478c5cdd430c70d495b6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4365,11 +4365,11 @@
       "reviewed": false
     }
   },
-  "station.greeting.1": "L'Egg Station est à votre service, monsieur !",
+  "station.greeting.1": "L'Egg Station est à votre service, monsieur !",
   "@station.greeting.1": {
     "x-openggf": {
       "sourceHash": "2c09ff651cc8de2c364a5c4b868d4e93708f45e9b3d59905e71bb5c142528b93",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4381,19 +4381,19 @@
       "reviewed": false
     }
   },
-  "station.greeting.3": "Nous avons des cellules de distorsion ! Très légales !",
+  "station.greeting.3": "Nous avons des cellules de distorsion ! Très légales !",
   "@station.greeting.3": {
     "x-openggf": {
       "sourceHash": "f71a40e45fa62c3c6a9983cd99167a425492241d872452e684ea521654053e7f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.greeting.4": "Sonic est passé demander après vous. On n'a rien dit !",
+  "station.greeting.4": "Sonic est passé demander après vous. On n'a rien dit !",
   "@station.greeting.4": {
     "x-openggf": {
       "sourceHash": "3b74fb922cb95e9446a34232be0e5a2d631fd08f6b44d1bd976cab7328e8064b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4421,11 +4421,11 @@
       "reviewed": false
     }
   },
-  "station.quip.installed": "Installé ! Ça n'a explosé que deux fois en test.",
+  "station.quip.installed": "Installé ! Ça n'a explosé que deux fois en test.",
   "@station.quip.installed": {
     "x-openggf": {
       "sourceHash": "e6dfabd086555c67da6e7655222dc786b6eddcb5a6591bf5ae31078cbdf038eb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4445,11 +4445,11 @@
       "reviewed": false
     }
   },
-  "station.sell.hint": "Confirmer : vendre le stock non réservé",
+  "station.sell.hint": "Confirmer : vendre le stock non réservé",
   "@station.sell.hint": {
     "x-openggf": {
       "sourceHash": "d9b8220c099e9d8ebcf6869a727dd344b051b43b8bed2d21e929de7d6c32201f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4485,11 +4485,11 @@
       "reviewed": false
     }
   },
-  "station.buy.bought": "Acheté : {count} {item}",
+  "station.buy.bought": "Acheté : {count} {item}",
   "@station.buy.bought": {
     "x-openggf": {
       "sourceHash": "b0b6ae48befac79028cb1ae72594f19faf18235d8bfbd0c6be449dfff49d48aa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4501,11 +4501,11 @@
       "reviewed": false
     }
   },
-  "station.tech.need": "Requis : {shards} éclats + {count} {item}",
+  "station.tech.need": "Requis : {shards} éclats + {count} {item}",
   "@station.tech.need": {
     "x-openggf": {
       "sourceHash": "5e8833221a67e6d365a47ebe069faf283980344686f343adef4f36ddf48ba68a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,27 +4605,27 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Plein de décollage",
+  "station.service.fill_launch": "Faire le plein",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.shield_life": "Bouclier et survie",
+  "station.service.shield_life": "Bouclier & vie",
   "@station.service.shield_life": {
     "x-openggf": {
       "sourceHash": "19ccaeb44b75f6e678b321fbd58f18a3d9f49830147516c509830514da38441e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "station.service.sell_valuables": "Vendre les objets rares",
+  "station.service.sell_valuables": "Vendre les raretés",
   "@station.service.sell_valuables": {
     "x-openggf": {
       "sourceHash": "65c9c61469b72fae8e10bf7b8b71a79931d7371aee6c5a002954b0038568f4bb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4717,11 +4717,11 @@
       "reviewed": false
     }
   },
-  "station.leave.confirm": "Confirmer : décoller",
+  "station.leave.confirm": "Confirmer : décoller",
   "@station.leave.confirm": {
     "x-openggf": {
       "sourceHash": "4fd37eb46ddec5dea2f6df81aa58c0e77a17a807d3796edf4c1b0f987384f2db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

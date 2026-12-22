@@ -427,7 +427,10 @@ Player-facing UI, HUD, settings, career and story strings live in
 `src/main/resources/i18n/source/sitar-hero.arb` (English) and
 `src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
 `SceneContext.messages()`. `NativeType` and `SitarUi` fall back to `SceneCanvas.text` whenever a
-translated string falls outside ROM lettering or the 5x7 bitmap font. Check or stamp edits with:
+translated string falls outside ROM lettering or the 5x7 bitmap font. A line too wide for its
+place takes `NameFont`'s narrow letters before it is cut; Arabic, Urdu, Hindi, Bengali and Thai
+have none, so keep those short and look at the results page in a 320-pixel window. Check or
+stamp edits with:
 
 ```bash
 python3 tools/i18n/catalogs.py --root examples/sitar-hero/src/main/resources/i18n status

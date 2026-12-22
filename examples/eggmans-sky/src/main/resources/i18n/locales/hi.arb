@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "विकि",
+  "hazard.short.radioactive": "विकिरण",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2565,11 +2565,11 @@
       "reviewed": false
     }
   },
-  "surface.monitor.eggman": "Eggman मॉनिटर! केऑस शार्ड!",
+  "surface.monitor.eggman": "Eggman मॉनिटर! कैओस शार्ड!",
   "@surface.monitor.eggman": {
     "x-openggf": {
       "sourceHash": "e5f845dbba11f448f48529b4c0724497777cf34138db26f01d9fe7053027c6b3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2597,11 +2597,11 @@
       "reviewed": false
     }
   },
-  "surface.capsule.salvaged.sub": "+{shards} केऑस शार्ड",
+  "surface.capsule.salvaged.sub": "+{shards} कैओस शार्ड",
   "@surface.capsule.salvaged.sub": {
     "x-openggf": {
       "sourceHash": "b5fcd13c21e43b4dd8752ca74f2cf0dea8e9e81432d5305299b51d585c90cb81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,11 +2637,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.shards": "नक्काशी से केऑस ऊर्जा फूट पड़ी।",
+  "surface.ruins.shards": "नक्काशी से कैओस ऊर्जा फूट पड़ी।",
   "@surface.ruins.shards": {
     "x-openggf": {
       "sourceHash": "4fe94cc7f68ca4d83dc9f7289ac8ec6b90330814905a401652ab562234c98de8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2693,11 +2693,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.5": "केऑस शक्ति है, हृदय से समृद्ध शक्ति। सात केऑस इसके सेवक हैं।",
+  "surface.ruins.lore.5": "कैओस शक्ति है, हृदय से समृद्ध शक्ति। सात कैओस इसके सेवक हैं।",
   "@surface.ruins.lore.5": {
     "x-openggf": {
       "sourceHash": "602040ee78c9ab484615e6806fe5d4c44c1d542a4b9a72e3383818c1dbc77523",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2725,11 +2725,11 @@
       "reviewed": false
     }
   },
-  "surface.giant_ring.line1": "रिंग चुराई गई केऑस ऊर्जा से गूँज रही है।",
+  "surface.giant_ring.line1": "रिंग चुराई गई कैओस ऊर्जा से गूँज रही है।",
   "@surface.giant_ring.line1": {
     "x-openggf": {
       "sourceHash": "1f8918a6c5b915802a285a16a37f01122bad8628afc825511e5700519a816c6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3621,11 +3621,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.save_quit": "सहेजें और शीर्षक पर जाएँ",
+  "menu.sys.save_quit": "सहेजें और टाइटल पर जाएँ",
   "@menu.sys.save_quit": {
     "x-openggf": {
       "sourceHash": "29307b02880dfabaf2df2f63a42505c754b669e1138d4f8a7a90c70bf89aade9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4005,11 +4005,11 @@
       "reviewed": false
     }
   },
-  "space.loot_shards": "+{shards} केऑस शार्ड",
+  "space.loot_shards": "+{shards} कैओस शार्ड",
   "@space.loot_shards": {
     "x-openggf": {
       "sourceHash": "f02f7d8fd146ff18eefb82ff8c00d918038662e85898517d5997062cb19005cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -40,6 +40,15 @@ public final class SitarMessages {
         return m.text("tour." + tour.id() + ".title");
     }
 
+    /** The tour's game alone, for a list too narrow for the tour's title. */
+    public static String tourGame(CareerTour tour) {
+        return switch (tour.game()) {
+            case "s1" -> "Sonic 1";
+            case "s2" -> "Sonic 2";
+            default -> "Sonic 3 & Knuckles";
+        };
+    }
+
     public static String tourSubtitle(ModMessages m, CareerTour tour) {
         return m.text("tour." + tour.id() + ".subtitle");
     }
@@ -116,8 +125,11 @@ public final class SitarMessages {
             breaker.setText(paragraph);
             StringBuilder line = new StringBuilder();
             int start = breaker.first();
-            for (int end = breaker.next(); end != BreakIterator.DONE; start = end, end = breaker.next()) {
+            for (int end = breaker.next(); end != BreakIterator.DONE; end = breaker.next()) {
+                // These marks never start a line: French sets a space before them, and a slash parts two halves.
+                if (end < paragraph.length() && "!?;:\u00BB/".indexOf(paragraph.charAt(end)) >= 0) continue;
                 String token = paragraph.substring(start, end);
+                start = end;
                 String candidate = line.toString() + token;
                 if (line.isEmpty() || width.applyAsInt(candidate.stripTrailing()) <= maxWidth) {
                     line.append(token);

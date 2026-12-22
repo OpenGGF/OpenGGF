@@ -340,7 +340,7 @@
   "hud.banner.shield": "¡ESCUDO!",
   "hud.banner.slow_motion": "¡CÁMARA LENTA!",
   "hud.banner.invincible": "¡INVENCIBLE!",
-  "hud.banner.super_ring": "¡SÚPER ANILLO!",
+  "hud.banner.super_ring": "¡SUPERANILLO!",
   "hud.banner.extra_life": "¡1-UP!",
   "hud.banner.shield_lost": "ESCUDO PERDIDO",
   "hud.banner.ouch": "¡AY!",
@@ -2709,8 +2709,8 @@
   },
   "@hud.banner.super_ring": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b84cbe88c25805d29f04f4796fd590582f3a4a9f42278eec6c37b6ff4893b11",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

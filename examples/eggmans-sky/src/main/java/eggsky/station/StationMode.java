@@ -573,6 +573,19 @@ public final class StationMode implements Mode {
         }
     }
 
+    /** Where the panel's lettering ends. */
+    private static final int BOTTOM = 212;
+
+    /** Text at the foot of the panel, ending at {@code bottom} and wrapped to the panel; returns its top. */
+    private static int drawFoot(Game g, SceneCanvas c, String text, int px, int bottom, int pw, int colour) {
+        Font f = g.font;
+        List<String> lines = Ui.wrap(f, text, pw - 12, g.langTag());
+        int lh = f.lineHeight(lines);
+        int y = bottom - lines.size() * lh;
+        drawLines(f, c, lines, px + 8, y, lh, colour);
+        return y;
+    }
+
     private void drawSell(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         List<Integer> list = sellable(g);
@@ -586,8 +599,9 @@ public final class StationMode implements Mode {
             f.endBlock();
             return;
         }
-        int step = Math.max(11, f.lineHeight(g.catalog.name(g.messages(), list.get(0))));
-        int maxVis = Math.max(1, (192 - y) / step);
+        int foot = drawFoot(g, c, g.t("station.sell.hint"), px, BOTTOM, pw, Ui.DIM);
+        int step = f.rowHeight(g.catalog.name(g.messages(), list.get(0)));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, list.size() - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
         for (int i = start; i < Math.min(list.size(), start + maxVis); i++) {
@@ -597,18 +611,18 @@ public final class StationMode implements Mode {
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
             String offer = g.player.available(id) + "x" + price(g, id, true);
-            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(offer) - 6 - 16), px + 16, ry,
-                    id == system.demand ? 0xFF80FF80 : Ui.WHITE);
+            String name = Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(offer) - 6 - 16);
+            f.draw(c, name, px + 16, f.level(name, ry), id == system.demand ? 0xFF80FF80 : Ui.WHITE);
             f.right(c, offer, px + pw - 6, ry, Ui.GOLD);
         }
-        String hint = g.t("station.sell.hint");
-        f.draw(c, hint, px + 8, 212 - f.lineHeight(hint), Ui.DIM);
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < list.size());
     }
 
     private void drawBuy(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
-        int step = Math.max(11, f.lineHeight(g.catalog.name(g.messages(), stock.get(0))));
-        int maxVis = Math.max(1, (192 - y) / step);
+        int foot = drawFoot(g, c, g.t("station.buy.hint"), px, BOTTOM, pw, Ui.DIM);
+        int step = f.rowHeight(g.catalog.name(g.messages(), stock.get(0)));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, stock.size() - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
         for (int i = start; i < Math.min(stock.size(), start + maxVis); i++) {
@@ -618,19 +632,37 @@ public final class StationMode implements Mode {
             Catalog.Item item = g.catalog.item(id);
             c.fill(px + 8, ry + 1, 5, 5, item.colour());
             String cost = Ui.num(price(g, id, false));
-            f.draw(c, Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(cost) - 6 - 16), px + 16, ry, Ui.WHITE);
+            String name = Ui.clip(f, g.catalog.name(g.messages(), id), pw - 6 - f.width(cost) - 6 - 16);
+            f.draw(c, name, px + 16, f.level(name, ry), Ui.WHITE);
             f.right(c, cost, px + pw - 6, ry, Ui.GOLD);
         }
-        String hint = g.t("station.buy.hint");
-        f.draw(c, hint, px + 8, 212 - f.lineHeight(hint), Ui.DIM);
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < stock.size());
     }
 
     private void drawTech(Game g, SceneCanvas c, int px, int y, int pw) {
         Font f = g.font;
         Player p = g.player;
         var m = g.messages();
-        int step = Math.max(11, f.lineHeight(g.catalog.techName(m, 0)));
-        int maxVis = Math.max(1, (176 - y) / step);
+        Catalog.Tech chosen = g.catalog.tech(row);
+        int level = p.level(row);
+        String costLine;
+        int costCol;
+        if (level < chosen.max()) {
+            int next = level + 1;
+            boolean ok = p.shards >= chosen.shards() * next && p.cargo.has(chosen.material(), chosen.count() * next);
+            costLine = g.t("station.tech.cost", Map.of(
+                    "shards", chosen.shards() * next,
+                    "count", chosen.count() * next,
+                    "code", g.catalog.item(chosen.material()).code()));
+            costCol = ok ? 0xFF80FF80 : 0xFFFF8080;
+        } else {
+            costLine = g.t("station.tech.max_level");
+            costCol = Ui.CYAN;
+        }
+        int foot = drawFoot(g, c, costLine, px, BOTTOM, pw, costCol);
+        foot = drawFoot(g, c, g.catalog.techInfo(m, row), px, foot, pw, Ui.GREY);
+        int step = f.rowHeight(g.catalog.techName(m, 0));
+        int maxVis = Math.max(1, (foot - 4 - y) / step);
         int start = Math.max(0, Math.min(scroll, Math.max(0, Catalog.TECH_COUNT - maxVis)));
         if (row >= start + maxVis) start = row - maxVis + 1;
         for (int i = start; i < Math.min(Catalog.TECH_COUNT, start + maxVis); i++) {
@@ -638,33 +670,13 @@ public final class StationMode implements Mode {
             int ry = y + (i - start) * step;
             cursor(g, c, i, px + 4, ry, pw - 8, step - 1);
             int lvl = p.level(i);
-            f.draw(c, Ui.clip(f, g.catalog.techName(m, i), pw - 8 - t.max() * 6 - 6 - 8), px + 8, ry, lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
+            String name = Ui.clip(f, g.catalog.techName(m, i), pw - 8 - t.max() * 6 - 6 - 8);
+            f.draw(c, name, px + 8, f.level(name, ry), lvl >= t.max() ? Ui.CYAN : Ui.WHITE);
             for (int k = 0; k < t.max(); k++) {
                 c.fill(px + pw - 8 - (t.max() - k) * 6, ry + 1, 4, 5, k < lvl ? Ui.CYAN : 0xFF303850);
             }
         }
-        Catalog.Tech t = g.catalog.tech(row);
-        int lvl = p.level(row);
-        String info = g.catalog.techInfo(m, row);
-        String costLine;
-        int costCol;
-        if (lvl < t.max()) {
-            int next = lvl + 1;
-            boolean ok = p.shards >= t.shards() * next && p.cargo.has(t.material(), t.count() * next);
-            costLine = g.t("station.tech.cost", Map.of(
-                    "shards", t.shards() * next,
-                    "count", t.count() * next,
-                    "code", g.catalog.item(t.material()).code()));
-            costCol = ok ? 0xFF80FF80 : 0xFFFF8080;
-        } else {
-            costLine = g.t("station.tech.max_level");
-            costCol = Ui.CYAN;
-        }
-        int costH = Math.max(10, f.lineHeight(costLine));
-        int infoH = Math.max(10, f.lineHeight(info));
-        int by = 212 - costH - infoH;
-        f.draw(c, info, px + 8, by, Ui.GREY);
-        f.draw(c, costLine, px + 8, by + infoH, costCol);
+        Ui.more(c, px + pw - 1, y - 4, foot - 2, start > 0, start + maxVis < Catalog.TECH_COUNT);
     }
 
     private void drawMissions(Game g, SceneCanvas c, int px, int y, int pw) {
@@ -686,20 +698,45 @@ public final class StationMode implements Mode {
         cursor(g, c, 0, px + 4, y, pw - 8, actH);
         f.draw(c, activeText, px + 8, y, activeCol);
         int ly = y + actH + 4;
+        // Offers that do not all fit scroll by whole offers, far enough to show the chosen one.
+        List<List<String>> jobs = new ArrayList<>();
+        List<List<String>> pay = new ArrayList<>();
+        int[] heights = new int[offers.size()];
         for (int i = 0; i < offers.size(); i++) {
-            long[] m = offers.get(i);
-            List<String> descLines = Ui.wrap(f, Missions.describe(g, m), pw - 16, g.langTag());
-            int lh = Math.max(9, f.lineHeight(descLines));
-            cursor(g, c, i + 1, px + 4, ly, pw - 8, lh);
-            int line = ly;
-            for (String s : descLines) {
-                f.draw(c, s, px + 8, line, Ui.WHITE);
-                line += lh;
-            }
-            String rew = Missions.reward(g, m);
-            f.draw(c, rew, px + 8, line, Ui.GOLD);
-            ly = line + Math.max(12, f.lineHeight(rew) + 3);
+            jobs.add(Ui.wrap(f, Missions.describe(g, offers.get(i)), pw - 16, g.langTag()));
+            pay.add(Ui.wrap(f, Missions.reward(g, offers.get(i)), pw - 12, g.langTag()));
+            heights[i] = jobs.get(i).size() * Math.max(9, f.lineHeight(jobs.get(i)))
+                    + pay.get(i).size() * f.lineHeight(pay.get(i));
         }
+        int first = 0;
+        for (int need = 0, i = row - 1; i >= 0; i--) {
+            need += heights[i] + 3;
+            if (ly + need - 3 > BOTTOM && i < row - 1) {
+                first = i + 1;
+                break;
+            }
+        }
+        int top = ly;
+        int last = first;
+        while (last < offers.size() && (last == first || ly + heights[last] <= BOTTOM + 2)) {
+            int lh = Math.max(9, f.lineHeight(jobs.get(last)));
+            cursor(g, c, last + 1, px + 4, ly, pw - 8, lh);
+            ly = drawLines(f, c, jobs.get(last), px + 8, ly, lh, Ui.WHITE);
+            ly = drawLines(f, c, pay.get(last), px + 8, ly, f.lineHeight(pay.get(last)), Ui.GOLD) + 3;
+            last++;
+        }
+        Ui.more(c, px + pw - 1, top - 4, BOTTOM + 2, first > 0, last < offers.size());
+    }
+
+    /** Draws one block of lines in one lettering; returns the y below it. */
+    private static int drawLines(Font f, SceneCanvas c, List<String> lines, int x, int y, int pitch, int colour) {
+        f.beginBlock(lines);
+        for (String line : lines) {
+            f.draw(c, line, x, y, colour);
+            y += pitch;
+        }
+        f.endBlock();
+        return y;
     }
 
     private void drawServices(Game g, SceneCanvas c, int px, int y, int pw) {
@@ -717,19 +754,34 @@ public final class StationMode implements Mode {
                 g.t("station.service.free"),
                 ""
         };
+        String[] bars = {g.t("station.service.bar_hull"), g.t("station.service.bar_launch")};
+        float[] full = {p.hull / p.maxHull(), p.launchFuel / 100f};
+        int[] colours = {0xFFFF6040, 0xFFFF9020};
         int step = Math.max(14, f.lineHeight(names[0]) + 3);
+        int barStep = 8 + Math.max(10, f.lineHeight(bars[0]));
+        // A script too tall for four rows and two labelled bars puts each bar beside its label.
+        boolean beside = y + names.length * step + 2 * barStep > BOTTOM + 6;
+        if (beside) {
+            step = Math.min(step, (BOTTOM - y) / (names.length + bars.length));
+        }
         for (int i = 0; i < names.length; i++) {
             int ry = y + i * step;
             cursor(g, c, i, px + 4, ry, pw - 8, step - 2);
-            f.draw(c, names[i], px + 8, ry, Ui.WHITE);
+            f.draw(c, Ui.clip(f, names[i], pw - 20 - f.width(costs[i])), px + 8, ry, Ui.WHITE);
             f.right(c, costs[i], px + pw - 6, ry, Ui.GOLD);
         }
-        int barY = y + names.length * step + 8;
-        Ui.bar(c, px + 8, barY, pw - 16, 4, p.hull / p.maxHull(), 0xFFFF6040, false);
-        String hullLbl = g.t("station.service.bar_hull");
-        f.draw(c, hullLbl, px + 8, barY + 6, Ui.GREY);
-        int barY2 = barY + 8 + Math.max(10, f.lineHeight(hullLbl));
-        Ui.bar(c, px + 8, barY2, pw - 16, 4, p.launchFuel / 100f, 0xFFFF9020, false);
-        f.draw(c, g.t("station.service.bar_launch"), px + 8, barY2 + 6, Ui.GREY);
+        int barY = y + names.length * step;
+        if (beside) {
+            int labels = Math.max(f.width(bars[0]), f.width(bars[1])) + 8;
+            for (int i = 0; i < bars.length; i++) {
+                f.draw(c, bars[i], px + 8, barY + i * step, Ui.GREY);
+                Ui.bar(c, px + 8 + labels, barY + i * step + step / 2 - 2, pw - 16 - labels, 4, full[i], colours[i], false);
+            }
+            return;
+        }
+        for (int i = 0; i < bars.length; i++) {
+            Ui.bar(c, px + 8, barY + 8 + i * barStep, pw - 16, 4, full[i], colours[i], false);
+            f.draw(c, bars[i], px + 8, barY + 14 + i * barStep, Ui.GREY);
+        }
     }
 }

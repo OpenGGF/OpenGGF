@@ -138,8 +138,17 @@
   "sidegame.score.snake": "แหวน {score}",
   "sidegame.score.stack": "แถว {score}",
   "sidegame.score.rhythm": "จังหวะ {score}",
-  "sidegame.score.defence": "สกัด {score}  สปริง {springs}",
+  "sidegame.score.defence": "สกัด {score}",
   "sidegame.quit_hint": "START หรือ ESC: ออก (ไม่เสียโทษ)",
+  "sidegame.result.cancelled": "ยกเลิกแล้ว รอบนี้ไม่มีรางวัล",
+  "sidegame.result.no_score": "รอบนี้ไม่ได้คะแนน กลับไปลุยเคออสกันต่อ!",
+  "sidegame.result.pong_won": "ตีกลับได้สามครั้ง! แหวนห้าวงกำลังมา",
+  "sidegame.result.pong": "{score, plural, other {ตีกลับ # ครั้ง}} จึงไม่ได้แหวน",
+  "sidegame.result.snake": "{score, plural, other {กินแหวนได้ # วง}}",
+  "sidegame.result.stack": "{score, plural, other {ลบได้ # แถว}}",
+  "sidegame.result.rhythm": "{score, plural, other {ตรงจังหวะ # ครั้ง}}",
+  "sidegame.result.defence": "{score, plural, other {สกัดแบดนิกได้ # ตัว}}",
+  "sidegame.result.breather": "{result} พักจากเคออส {seconds} วินาที",
   "effect.bobble-head.name": "หัวโต",
   "effect.bobble-head.description": "โหมดหัวโต! โซนิกหรือทั้งทีมจะได้หัวใหญ่ขึ้น 150-200% เป็นภาพล้วนๆ",
   "effect.pulse-head.name": "หัวเต้นตุบๆ",
@@ -351,9 +360,9 @@
   "effect.badnik-defence.name": "ป้องกันแบดนิก",
   "effect.badnik-defence.description": "ยิงสปริงตามเลนก่อนแบดนิกมาถึงเพื่อรับช่วงพักจากเคออส",
   "mutator.head.title": "เคออส: ขนาดหัว",
-  "mutator.head.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.head.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.head.kind.label": "รูปแบบ",
-  "mutator.head.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.head.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.head.kind.choice.fixed": "คงที่",
   "mutator.head.kind.choice.pulse": "เป็นจังหวะ",
   "mutator.head.percent.label": "ความแรง",
@@ -365,18 +374,18 @@
   "mutator.head.period.label": "รอบเวลา",
   "mutator.head.period.help": "จำนวนเฟรมตรรกะที่เข้าเงื่อนไข",
   "mutator.stealth.title": "เคออส: ล่องหน",
-  "mutator.stealth.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.stealth.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.stealth.kind.label": "รูปแบบ",
-  "mutator.stealth.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.stealth.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.stealth.kind.choice.hide": "ซ่อน",
   "mutator.stealth.target.label": "เป้าหมาย",
   "mutator.stealth.target.help": "ผู้เล่นดั้งเดิมหรือวัตถุที่เข้าเงื่อนไข",
   "mutator.stealth.target.choice.leader": "ตัวหลัก",
   "mutator.stealth.target.choice.all-team": "ทั้งทีม",
   "mutator.sprite-presentation.title": "เคออส: ภาพสไปรต์",
-  "mutator.sprite-presentation.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.sprite-presentation.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.sprite-presentation.kind.label": "รูปแบบ",
-  "mutator.sprite-presentation.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.sprite-presentation.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.sprite-presentation.kind.choice.tint": "สีรุ้ง",
   "mutator.sprite-presentation.kind.choice.trail": "ภาพติดตา",
   "mutator.sprite-presentation.kind.choice.scale": "ย่อขยาย",
@@ -393,9 +402,9 @@
   "mutator.sprite-presentation.period.label": "รอบเวลา",
   "mutator.sprite-presentation.period.help": "จำนวนเฟรมตรรกะที่เข้าเงื่อนไข",
   "mutator.scene-presentation.title": "เคออส: ภาพฉาก",
-  "mutator.scene-presentation.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.scene-presentation.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.scene-presentation.kind.label": "รูปแบบ",
-  "mutator.scene-presentation.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.scene-presentation.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.scene-presentation.kind.choice.negative": "เนกาทีฟ",
   "mutator.scene-presentation.kind.choice.mirror": "กระจก",
   "mutator.scene-presentation.kind.choice.upside-down": "กลับหัว",
@@ -411,17 +420,17 @@
   "mutator.scene-presentation.scenery.label": "แหล่งฉากหลัง",
   "mutator.scene-presentation.scenery.help": "คลังฉากหลัง ROM ดั้งเดิมที่เตรียมไว้",
   "mutator.dry-gravity.title": "เคออส: แรงโน้มถ่วงบนบก",
-  "mutator.dry-gravity.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.dry-gravity.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.dry-gravity.kind.label": "รูปแบบ",
-  "mutator.dry-gravity.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.dry-gravity.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.dry-gravity.kind.choice.low": "ต่ำ",
   "mutator.dry-gravity.kind.choice.high": "สูง",
   "mutator.dry-gravity.percent.label": "ความแรง",
   "mutator.dry-gravity.percent.help": "จำกัดตามรูปแบบที่เลือก",
   "mutator.player-motion.title": "เคออส: การเคลื่อนที่",
-  "mutator.player-motion.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.player-motion.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.player-motion.kind.label": "รูปแบบ",
-  "mutator.player-motion.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.player-motion.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.player-motion.kind.choice.jump": "เสริมกระโดด",
   "mutator.player-motion.kind.choice.traction": "แรงเสียดทาน",
   "mutator.player-motion.kind.choice.wind": "ลมกระโชก",
@@ -436,9 +445,9 @@
   "mutator.player-motion.side.choice.ahead": "ข้างหน้า",
   "mutator.player-motion.side.choice.behind": "ข้างหลัง",
   "mutator.pacing.title": "เคออส: ความเร็วเกม",
-  "mutator.pacing.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.pacing.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.pacing.kind.label": "รูปแบบ",
-  "mutator.pacing.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.pacing.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.pacing.kind.choice.fast": "กรอเร็ว",
   "mutator.pacing.kind.choice.slow": "สโลว์โมชัน",
   "mutator.pacing.kind.choice.motion": "เดินตามโซนิก",
@@ -447,9 +456,9 @@
   "mutator.pacing.audio.label": "เสียงตามความเร็ว",
   "mutator.pacing.audio.help": "เฉพาะการปรับความเร็วเกมดั้งเดิม",
   "mutator.input-control.title": "เคออส: การคุมปุ่ม",
-  "mutator.input-control.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.input-control.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.input-control.kind.label": "รูปแบบ",
-  "mutator.input-control.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.input-control.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.input-control.kind.choice.reverse": "กลับด้าน",
   "mutator.input-control.kind.choice.auto-jump": "กระโดดอัตโนมัติ",
   "mutator.input-control.kind.choice.delay": "ปุ่มดีเลย์",
@@ -457,23 +466,23 @@
   "mutator.input-control.delay.label": "ความหน่วงปุ่ม",
   "mutator.input-control.delay.help": "จำนวนทิกดั้งเดิมที่อนุญาต",
   "mutator.hurt-scatter.title": "เคออส: แหวนกระเด็น",
-  "mutator.hurt-scatter.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.hurt-scatter.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.hurt-scatter.kind.label": "รูปแบบ",
-  "mutator.hurt-scatter.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.hurt-scatter.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.hurt-scatter.kind.choice.full": "หล่นหมด",
   "mutator.defeat-rebound.title": "เคออส: แรงเด้งศัตรู",
-  "mutator.defeat-rebound.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.defeat-rebound.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.defeat-rebound.kind.label": "รูปแบบ",
-  "mutator.defeat-rebound.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.defeat-rebound.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.defeat-rebound.kind.choice.boost": "เด้งแรงขึ้น",
   "mutator.defeat-rebound.percent.label": "ความแรง",
   "mutator.defeat-rebound.percent.help": "จำกัดตามรูปแบบที่เลือก",
   "mutator.defeat-rebound.cap.label": "เพดานแรงเด้ง",
   "mutator.defeat-rebound.cap.help": "ขีดจำกัดความเร็วแนวตั้งดั้งเดิม (พิกเซล/ทิก)",
   "mutator.signed-gravity.title": "เคออส: กลับแรงโน้มถ่วง",
-  "mutator.signed-gravity.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.signed-gravity.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.signed-gravity.kind.label": "รูปแบบ",
-  "mutator.signed-gravity.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.signed-gravity.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.signed-gravity.kind.choice.reverse": "กลับด้าน",
   "mutator.signed-gravity.kind.choice.pulse": "เป็นจังหวะ",
   "mutator.signed-gravity.duration.label": "ระยะเวลาดั้งเดิม",
@@ -481,9 +490,9 @@
   "mutator.signed-gravity.sequence.label": "ลำดับแรงโน้มถ่วง",
   "mutator.signed-gravity.sequence.help": "มาสก์กลับทิศสี่จังหวะที่บันทึกไว้",
   "mutator.relocation.title": "เคออส: ย้ายตำแหน่ง",
-  "mutator.relocation.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.relocation.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.relocation.kind.label": "รูปแบบ",
-  "mutator.relocation.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.relocation.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.relocation.kind.choice.random-checkpoint": "เสาดาวสุ่ม",
   "mutator.relocation.kind.choice.last-checkpoint": "เสาดาวล่าสุด",
   "mutator.relocation.kind.choice.blink": "วาร์ปพริบตา",
@@ -491,9 +500,9 @@
   "mutator.relocation.kind.choice.delayed-return": "หนังยาง",
   "mutator.relocation.kind.choice.steps": "ก้าวแล็ก",
   "mutator.hud-presentation.title": "เคออส: ภาพ HUD",
-  "mutator.hud-presentation.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.hud-presentation.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.hud-presentation.kind.label": "รูปแบบ",
-  "mutator.hud-presentation.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.hud-presentation.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.hud-presentation.kind.choice.bounce": "เด้ง DVD",
   "mutator.hud-presentation.kind.choice.orbit": "โคจร",
   "mutator.hud-presentation.kind.choice.evade": "HUD ขี้อาย",
@@ -505,9 +514,9 @@
   "mutator.hud-presentation.seed.label": "ซี้ดจัดวาง",
   "mutator.hud-presentation.seed.help": "ซี้ดภาพที่บันทึกไว้ไม่กระทบเกมเพลย์",
   "mutator.object-field.title": "เคออส: สนามแรงวัตถุ",
-  "mutator.object-field.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.object-field.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.object-field.kind.label": "รูปแบบ",
-  "mutator.object-field.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.object-field.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.object-field.kind.choice.ring-attract": "แม่เหล็กแหวน",
   "mutator.object-field.kind.choice.ring-repel": "ผลักแหวน",
   "mutator.object-field.kind.choice.badnik-attract": "แม่เหล็กแบดนิก",
@@ -516,25 +525,25 @@
   "mutator.object-field.kind.choice.projectile-attract": "แม่เหล็กกระสุน",
   "mutator.object-field.kind.choice.projectile-repel": "กันกระสุน",
   "mutator.spring-response.title": "เคออส: แรงสปริง",
-  "mutator.spring-response.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.spring-response.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.spring-response.kind.label": "รูปแบบ",
-  "mutator.spring-response.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.spring-response.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.spring-response.kind.choice.strong": "สปริงแรง",
   "mutator.spring-response.kind.choice.weak": "สปริงเบา",
   "mutator.spring-response.percent.label": "ความแรง",
   "mutator.spring-response.percent.help": "จำกัดตามรูปแบบที่เลือก",
   "mutator.economy.title": "เคออส: เศรษฐกิจแหวน",
-  "mutator.economy.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.economy.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.economy.kind.label": "รูปแบบ",
-  "mutator.economy.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.economy.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.economy.kind.choice.rain": "ฝนแหวน",
   "mutator.economy.kind.choice.bounty": "ค่าหัวแบดนิก",
   "mutator.economy.kind.choice.leak": "แหวนรั่ว",
   "mutator.economy.kind.choice.balance": "รูเล็ตแหวน",
   "mutator.encounter.title": "เคออส: เหตุการณ์เฉพาะหน้า",
-  "mutator.encounter.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.encounter.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.encounter.kind.label": "รูปแบบ",
-  "mutator.encounter.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.encounter.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.encounter.kind.choice.bumper": "กันชน",
   "mutator.encounter.kind.choice.ghost": "ผี Sandopolis",
   "mutator.encounter.kind.choice.gust": "ลมกระโชก",
@@ -550,9 +559,9 @@
   "mutator.encounter.side.choice.ahead": "ข้างหน้า",
   "mutator.encounter.side.choice.behind": "ข้างหลัง",
   "mutator.enemy-rule.title": "เคออส: กฎศัตรู",
-  "mutator.enemy-rule.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.enemy-rule.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.enemy-rule.kind.label": "รูปแบบ",
-  "mutator.enemy-rule.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.enemy-rule.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.enemy-rule.kind.choice.fire-cadence": "ยิงรัว",
   "mutator.enemy-rule.kind.choice.stasis": "หยุดนิ่งแบดนิก",
   "mutator.enemy-rule.kind.choice.budding": "แบดนิกแตกตัว",
@@ -561,18 +570,18 @@
   "mutator.enemy-rule.kind.choice.chain-reaction": "ระเบิดลูกโซ่",
   "mutator.enemy-rule.kind.choice.truce": "พักรบแบดนิก",
   "mutator.challenge.title": "เคออส: ภารกิจท้าทาย",
-  "mutator.challenge.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.challenge.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.challenge.kind.label": "รูปแบบ",
-  "mutator.challenge.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.challenge.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.challenge.kind.choice.task": "โซนิกสั่งลุย",
   "mutator.challenge.kind.choice.keep-moving": "วิ่งต่อไป",
   "mutator.challenge.kind.choice.amnesty": "งดตีแบดนิก",
   "mutator.challenge.kind.choice.landmark": "ล่ามอนิเตอร์เป้า",
   "mutator.challenge.kind.choice.skill-chain": "คอมโบสกิล",
   "mutator.power-up.title": "เคออส: พาวเวอร์อัป",
-  "mutator.power-up.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.power-up.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.power-up.kind.label": "รูปแบบ",
-  "mutator.power-up.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.power-up.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.power-up.kind.choice.shield": "โล่สุ่ม",
   "mutator.power-up.kind.choice.speed-shoes": "รองเท้าสปีด",
   "mutator.power-up.kind.choice.invincibility": "อมตะ",
@@ -580,50 +589,50 @@
   "mutator.power-up.duration.label": "ระยะเวลาดั้งเดิม",
   "mutator.power-up.duration.help": "จำกัดโดยเอฟเฟกต์และระบบดั้งเดิม",
   "mutator.projectile.title": "เคออส: กระสุน",
-  "mutator.projectile.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.projectile.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.projectile.kind.label": "รูปแบบ",
-  "mutator.projectile.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.projectile.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.projectile.kind.choice.short-range": "กระสุนระยะสั้น",
   "mutator.projectile.kind.choice.player-fire": "ปืนเอ็กก์แมน",
   "mutator.projectile.kind.choice.impact-blast": "กระสุนดอกไม้ไฟ",
   "mutator.transport.title": "เคออส: การเดินทาง",
-  "mutator.transport.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.transport.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.transport.kind.label": "รูปแบบ",
-  "mutator.transport.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.transport.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.transport.kind.choice.carry": "แท็กซี่เทลส์",
   "mutator.transport.kind.choice.companion": "คู่หูกู้ภัย",
   "mutator.transport.kind.choice.ride": "ติดแท่นเลื่อน",
   "mutator.fluid.title": "เคออส: ของเหลว",
-  "mutator.fluid.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.fluid.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.fluid.kind.label": "รูปแบบ",
-  "mutator.fluid.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.fluid.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.fluid.kind.choice.flood": "น้ำท่วมฉับพลัน",
   "mutator.audio.title": "เคออส: เสียง",
-  "mutator.audio.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.audio.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.audio.kind.label": "รูปแบบ",
-  "mutator.audio.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.audio.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.audio.kind.choice.music": "ตู้เพลงเซอร์ไพรส์",
   "mutator.audio.kind.choice.clang": "ลงพื้นเสียงเหล็ก",
   "mutator.audio.cue.label": "เสียงดั้งเดิม",
   "mutator.audio.cue.help": "รหัสเพลงหรือเสียง ROM S3K ที่เตรียมไว้",
   "mutator.chat.title": "เคออส: แชตจำลอง",
-  "mutator.chat.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.chat.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.chat.kind.label": "รูปแบบ",
-  "mutator.chat.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.chat.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.chat.kind.choice.simulated": "แชตจำลอง",
   "mutator.pong.title": "เคออส: ริงปอง",
-  "mutator.pong.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.pong.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.pong.kind.label": "รูปแบบ",
-  "mutator.pong.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.pong.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.pong.kind.choice.pong": "ริงปอง",
   "mutator.pong.seed.label": "ซี้ดจัดวาง",
   "mutator.pong.seed.help": "ซี้ดภาพที่บันทึกไว้ไม่กระทบเกมเพลย์",
   "mutator.pong.duration.label": "ระยะเวลาดั้งเดิม",
   "mutator.pong.duration.help": "จำกัดโดยเอฟเฟกต์และระบบดั้งเดิม",
   "mutator.sidegame.title": "เคออส: มินิเกม",
-  "mutator.sidegame.description": "ตระกูลพารามิเตอร์ของเคออส การเลือกพูลแยกจากสวิตช์เปิดถาวร",
+  "mutator.sidegame.description": "ชุดเอฟเฟกต์ของเคออสที่ปรับค่าได้ การเลือกพูลแยกจากสวิตช์เปิดถาวร",
   "mutator.sidegame.kind.label": "รูปแบบ",
-  "mutator.sidegame.kind.help": "โหมดความหมายที่ผ่านการตรวจสอบ",
+  "mutator.sidegame.kind.help": "โหมดที่ผ่านการตรวจสอบแล้ว",
   "mutator.sidegame.kind.choice.snake": "งูกินแหวน",
   "mutator.sidegame.kind.choice.stack": "เรียงมอนิเตอร์",
   "mutator.sidegame.kind.choice.rhythm": "จังหวะโล่",
@@ -1565,8 +1574,8 @@
   },
   "@sidegame.score.defence": {
     "x-openggf": {
+      "sourceHash": "b0e7f810fcd3601e996055cd28aa6a940ae7d8875a4416db12fd1b91bff82396",
       "origin": "gemini-4-neon",
-      "sourceHash": "42de22750a761f379c48707fc6e86db269ad778fb613ddaa609d8367fbfc9535",
       "reviewed": false
     }
   },
@@ -1574,6 +1583,69 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "8353c4c34c6335a969af8ec694c005b6245b9347ed20ad310fdca2051e41f4ca",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.cancelled": {
+    "x-openggf": {
+      "sourceHash": "f79401e1230c91f15c0eb9520ab9c7c7fedeb8efff7a48e62032c9ae3be0c5c7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.no_score": {
+    "x-openggf": {
+      "sourceHash": "746515a96dc01ba66de29ee00015b5452250bdb86c8296f16d2dfd3bff589fe6",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong_won": {
+    "x-openggf": {
+      "sourceHash": "08b1833315182c12bd12f608083f81b967be0b1e29e5c8189c8afb3b228c75ff",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.pong": {
+    "x-openggf": {
+      "sourceHash": "4f5bb1bbb71defdf4855c4609da9a9ef241063ac0f813ea35e6ec638a2168fec",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.snake": {
+    "x-openggf": {
+      "sourceHash": "436bb14ed9a252ee33454e93796e328b469f2298d118116a309888b887cbc28f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.stack": {
+    "x-openggf": {
+      "sourceHash": "36456ae141efba15f2435f14ce4e886c4822c28d240af6c5227fa85671ebc5d1",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.rhythm": {
+    "x-openggf": {
+      "sourceHash": "f87cfdf32363d5ffa0ca8fca9abff958c1494ac71a97a7f64d6f0abfa8f75a2e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.defence": {
+    "x-openggf": {
+      "sourceHash": "5bf5261b95b2889acf55afefb584f2f9b9b3c0ea21be56008e1ee6730de9d870",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@sidegame.result.breather": {
+    "x-openggf": {
+      "sourceHash": "decb7ffbc0d0a22135a0829ce6499ee2d05fc8711bbebb26b6837f705c5a10a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3056,8 +3128,8 @@
   },
   "@mutator.head.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9108362142b7c2679ab0c50ac6d445f227882e9c07e03a266e149830f5bc94c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3070,8 +3142,8 @@
   },
   "@mutator.head.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "657d95529634155c0ee5abc06876996687eeb40778c4a53da7b47637603256fa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3154,8 +3226,8 @@
   },
   "@mutator.stealth.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "77c99ec33fc462fc8c51b4c9fd196fb91a1dce471ccfb80129483bbe3b57cdfc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3168,8 +3240,8 @@
   },
   "@mutator.stealth.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "59fc27819027b048be7e619772f97ebb4c022ec46ef1f7a3dfb893b5c6707b47",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3217,8 +3289,8 @@
   },
   "@mutator.sprite-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b24063e847432924db7f9ccaa63b6b2048fb627f391185ee0ef6d0986106e990",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3231,8 +3303,8 @@
   },
   "@mutator.sprite-presentation.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58e0cefb12a06de689658dc43b980deeba909feaf1b3294d9060752c7fadf0f1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3350,8 +3422,8 @@
   },
   "@mutator.scene-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "14001b0699803aa02b557bda468d49ad991c7c6a82aa606f8c32751cff1bdc80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3364,8 +3436,8 @@
   },
   "@mutator.scene-presentation.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6dacc84752d9fabd591f65be3088e7bcbd547196c00b0454dd57a64e1a8121ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3476,8 +3548,8 @@
   },
   "@mutator.dry-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6cf7f433ccf80cf8fefb47c49a612db5d45af78e31be1972d64634f1690b06ed",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3490,8 +3562,8 @@
   },
   "@mutator.dry-gravity.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "442300209ff350bcf3f532e7438ccfe95144f138c1f8c7c3e9c978bba262d098",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3532,8 +3604,8 @@
   },
   "@mutator.player-motion.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81bc7900878373fd901c1c39435785b6ec9247b6cf56a4f8d3f2056623c32c30",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3546,8 +3618,8 @@
   },
   "@mutator.player-motion.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8de2833761d85cfd0d6d0f6bf8023ce0e69a7feb6ce47f800fe60ccd95a93a91",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3651,8 +3723,8 @@
   },
   "@mutator.pacing.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf5e68aece7dd5dce02ff097e7898cb2945d6086d00ad7cd2e23168f543bdf72",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3665,8 +3737,8 @@
   },
   "@mutator.pacing.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "58e6aa4d7bdae52a4e844ed34c3c688037bd2c67bf279dbdeb14c9f58bf236c8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3728,8 +3800,8 @@
   },
   "@mutator.input-control.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bce8dcc3d126697d94b78b2c45da579303cdbe5ad99b7b197775844b674bd179",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3742,8 +3814,8 @@
   },
   "@mutator.input-control.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d70b0b88ad87fb49f9a18ce33e1962d07c96c19560d09280180370a1bb4bb553",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3798,8 +3870,8 @@
   },
   "@mutator.hurt-scatter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e7242ce3dfa207e48cfb3e62735414ecdc35745ab02838e5489f2280728e12fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3812,8 +3884,8 @@
   },
   "@mutator.hurt-scatter.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32505b615700b225ae390bcb757f34ddb330e895236b80512265d6d7be0051bf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3833,8 +3905,8 @@
   },
   "@mutator.defeat-rebound.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f3d245db2459270757fd806a92de0fa1a55e49714a0472e8de2cece6c266c4a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3847,8 +3919,8 @@
   },
   "@mutator.defeat-rebound.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e76379e25819617002fb50403238c692c7135a576c7749b6fdb5d49e90a687ab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3896,8 +3968,8 @@
   },
   "@mutator.signed-gravity.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "84a9e23af853c85ae4d1ade23b5e622b09222b3a0a1ed73932a9e2846069f243",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3910,8 +3982,8 @@
   },
   "@mutator.signed-gravity.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca5bc053bd095b049adbaa78bca9c5485c4ff1805a35abcd9fd00606552df59a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3966,8 +4038,8 @@
   },
   "@mutator.relocation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e1995742d373d60936587a418880b14b269ba719813cbb31f59390c90271f86",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3980,8 +4052,8 @@
   },
   "@mutator.relocation.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "81c888d0277c49b855e46b5d1f48d4a6959ef87a91d08a4aee9269e27bce49e7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4036,8 +4108,8 @@
   },
   "@mutator.hud-presentation.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "61d341c92e273572debe37590e660882c8950f7e475b13e5cf8bde35fe7a22c5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4050,8 +4122,8 @@
   },
   "@mutator.hud-presentation.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b835b0175651caf897cde088508317a5db34031e0db6cd4e4631f0da411b97cd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4134,8 +4206,8 @@
   },
   "@mutator.object-field.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "90d81707d6ace62514a8b96caf4125262b159cab03b48df845e0bcdbffb0da8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4148,8 +4220,8 @@
   },
   "@mutator.object-field.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0623e3434f7bc65d257fe806f32b065da5879b7614b50ff9d8f617aa1ad1b57f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4211,8 +4283,8 @@
   },
   "@mutator.spring-response.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "737fabc56beda74f940b47a402be444901e288fa309fd515dd02fc316fc5aeb2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4225,8 +4297,8 @@
   },
   "@mutator.spring-response.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8f9b9b8ac0a57e5989401862348ef645d6feb5303c9bf93a051ce9b91771b8d9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4267,8 +4339,8 @@
   },
   "@mutator.economy.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a732e93a998e667102109e6c0590d12bf45ce2076cae49f1cf215a6633838bc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4281,8 +4353,8 @@
   },
   "@mutator.economy.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "af8c76d3472cec1af46a01fabd7fa305707a7e7ff74242a0ba8afff07b11a45c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4323,8 +4395,8 @@
   },
   "@mutator.encounter.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c3281f5a4ea2722e0527f8e7f31d9b9f01d03ed638adc72e81845638ffcecd8b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4337,8 +4409,8 @@
   },
   "@mutator.encounter.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0309db6f8a0398e6c5bcebd2f3277b7610bcb5ff07200edff035521d304c03a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4449,8 +4521,8 @@
   },
   "@mutator.enemy-rule.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6ce8b841259076518f0ad20b2b57531e45c4511cbdeb978ea257f08903861ba3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4463,8 +4535,8 @@
   },
   "@mutator.enemy-rule.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aaf5d2ad0a4798aefc043c2ec407a4caf0b3c246684acc42f59ae0d6b3bd1e93",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4526,8 +4598,8 @@
   },
   "@mutator.challenge.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8cf36562941bb76d13829f8be6c544cef787da0f48bd65cddc50e8b2f0b812b7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4540,8 +4612,8 @@
   },
   "@mutator.challenge.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c7d807608dc1bd43e4ad37a32e6cdbbdee3b2adb7bdc73819e049f0991c6bdbd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4589,8 +4661,8 @@
   },
   "@mutator.power-up.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "282b95f481e3c13dfee3f0d5617854c719dbf8f448e39615a302d927f11c3385",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4603,8 +4675,8 @@
   },
   "@mutator.power-up.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "edfb29917d68945b3dc942acd57a255cc084b171dc4089ff08585cc132fb4581",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4659,8 +4731,8 @@
   },
   "@mutator.projectile.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9deb5cd0e8db7799248a0ac2774c6dc354b22a2c0668a9f76bba586972450dd9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4673,8 +4745,8 @@
   },
   "@mutator.projectile.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9b011eef6e18d06ee6daa2d6062b26cedfef03e3784e8a898d3e7352a2709e3e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4708,8 +4780,8 @@
   },
   "@mutator.transport.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8c2321599cc6d163a41eb9750fa5a240645de73222ca7320e8449e79453939d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4722,8 +4794,8 @@
   },
   "@mutator.transport.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e237f97d76b1adb2eb9a6b9c2fb38f4aa08cdc28b41b287927dbcb3ee5e2cec7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4757,8 +4829,8 @@
   },
   "@mutator.fluid.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cb2a5da3ac1e11e71ed81bfcd308064dac80020eec17afd3cc0f2a56e9fedd3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4771,8 +4843,8 @@
   },
   "@mutator.fluid.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1854943025f7574b7741d1aec6c188db1f8a72803c2d1e74bb18642d57a93495",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4792,8 +4864,8 @@
   },
   "@mutator.audio.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcf625b0050c34b0f687e8d5668a4c8dd60e9548f1d8ae34d850d1ad11d626f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4806,8 +4878,8 @@
   },
   "@mutator.audio.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "08dc1810cc793fb5f032f4a13b69764a398fdf0fa04c83aad6a8a83a95231bfa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4848,8 +4920,8 @@
   },
   "@mutator.chat.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27a89b1ec39eae578b16348fa2507cd296aecc9769bfcd53616e586629d3517b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4862,8 +4934,8 @@
   },
   "@mutator.chat.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9dacf496f9ffa06d5acdb6c90d95f75ae3bb4217ff6159d10e466874a03eb80e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4883,8 +4955,8 @@
   },
   "@mutator.pong.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a00f1822640c809187ed60496190dc22ebf8fb7774472d2ad780631f59bf4eb1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4897,8 +4969,8 @@
   },
   "@mutator.pong.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3c78fccdcc9565a04a9304359e53d6e58a5d13b7afab1d1d058790193a5789e0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4946,8 +5018,8 @@
   },
   "@mutator.sidegame.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "00ddfa930a202992cb8e0350bb1dc2a08c744ee262849d996cc1833f2b3d7c3a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4960,8 +5032,8 @@
   },
   "@mutator.sidegame.kind.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ab0f90f80907db8f9685052f1d4fd1aeab409698b0c3a6e6945203eddbebbb60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

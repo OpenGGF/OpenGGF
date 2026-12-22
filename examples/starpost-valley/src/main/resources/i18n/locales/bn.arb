@@ -221,11 +221,11 @@
       "reviewed": false
     }
   },
-  "ui.rings_count": "{count, plural, one {1 রিং} other {# রিং}}",
+  "ui.rings_count": "{count, plural, one {# রিং} other {# রিং}}",
   "@ui.rings_count": {
     "x-openggf": {
       "sourceHash": "49b7fef820eb4d66402455a7a3b5444bf349de9aebfd687af1260a3f56562c18",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -509,27 +509,27 @@
       "reviewed": false
     }
   },
-  "inv.valley_animals": "{count, plural, one {উপত্যকা: 1 প্রাণী} other {উপত্যকা: # প্রাণী}}",
+  "inv.valley_animals": "{count, plural, one {উপত্যকা: # প্রাণী} other {উপত্যকা: # প্রাণী}}",
   "@inv.valley_animals": {
     "x-openggf": {
       "sourceHash": "f5ab430077169a171b319060b95266cc20d49710a4905053b228465d84a0c9d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash": "{count, plural, one {{name}: ড্যাশ 1 সারি চাষ করে} other {{name}: ড্যাশ # সারি চাষ করে}}",
+  "inv.sneakers_dash": "{count, plural, one {{name}: ড্যাশ # সারি চাষ করে} other {{name}: ড্যাশ # সারি চাষ করে}}",
   "@inv.sneakers_dash": {
     "x-openggf": {
       "sourceHash": "33f73b274ed02b7aa7a78aa36aa139e5b33b671611ae969141a6092413ebd922",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "inv.sneakers_dash_water": "{count, plural, one {{name}: ড্যাশ 1 সারি চাষ করে ও জলে দৌড়ায়} other {{name}: ড্যাশ # সারি চাষ করে ও জলে দৌড়ায়}}",
+  "inv.sneakers_dash_water": "{count, plural, one {{name}: ড্যাশ # সারি চাষ করে ও জলে দৌড়ায়} other {{name}: ড্যাশ # সারি চাষ করে ও জলে দৌড়ায়}}",
   "@inv.sneakers_dash_water": {
     "x-openggf": {
       "sourceHash": "57562fb99f01b58f43e00a2f78397399b2442896a9e37aabccff38dfcb878398",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -733,11 +733,11 @@
       "reviewed": false
     }
   },
-  "ship.footer": "{rings, plural, one {সাইনপোস্টে: 1 রিং} other {সাইনপোস্টে: # রিং}}",
+  "ship.footer": "{rings, plural, one {সাইনপোস্টে: # রিং} other {সাইনপোস্টে: # রিং}}",
   "@ship.footer": {
     "x-openggf": {
       "sourceHash": "38c4939708bd6b7c200acae3d830df622f0002bf15fbcc37e9c3d274ba0caacb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -885,11 +885,11 @@
       "reviewed": false
     }
   },
-  "workshop.geode_inside": "{count, plural, one {ভেতরে: {item}} other {ভেতরে: # {item}}}",
+  "workshop.geode_inside": "{count, plural, =1 {ভেতরে: {item}} one {ভেতরে: # {item}} other {ভেতরে: # {item}}}",
   "@workshop.geode_inside": {
     "x-openggf": {
       "sourceHash": "18fa12c9c0dac0387db7d1491fb24c640320cd648306a4ecdb1c5a1161395e94",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1037,19 +1037,19 @@
       "reviewed": false
     }
   },
-  "robomart.form.big_coop": "রোবো খাঁচা",
+  "robomart.form.big_coop": "রোবো খোপ",
   "@robomart.form.big_coop": {
     "x-openggf": {
       "sourceHash": "caf19a11ea83220c8efabef04a2aac9004dcb0477cf89d0a5bb07de82db072e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "robomart.form.big_coop.desc": "ব্যাডনিকদের বানানো বড় খাঁচা ও খোঁয়াড়।",
+  "robomart.form.big_coop.desc": "ব্যাডনিকদের বানানো বড় খোপ ও খোঁয়াড়।",
   "@robomart.form.big_coop.desc": {
     "x-openggf": {
       "sourceHash": "cfd1a2b77104064e326e2650d6eb6e8ec2c028ffaa0cd93ab2c034a6949bcd74",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1301,11 +1301,11 @@
       "reviewed": false
     }
   },
-  "dayend.dropped_rings": "{rings, plural, one {1 রিং পড়েছে। অর্ধেক গতিবেগ} other {# রিং পড়েছে। অর্ধেক গতিবেগ}}",
+  "dayend.dropped_rings": "{rings, plural, one {# রিং পড়েছে। অর্ধেক গতিবেগ} other {# রিং পড়েছে। অর্ধেক গতিবেগ}}",
   "@dayend.dropped_rings": {
     "x-openggf": {
       "sourceHash": "be0a083943433800e01593725ebd357db8de81982e7be0bdd4188043b257cf6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {নিশ্চিত: পরের চিঠি (1 বাকি)} other {নিশ্চিত: পরের চিঠি (# বাকি)}}",
+  "mail.next_letter": "{count, plural, one {নিশ্চিত: পরের চিঠি (# বাকি)} other {নিশ্চিত: পরের চিঠি (# বাকি)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1933,11 +1933,11 @@
       "reviewed": false
     }
   },
-  "barn.species.cucky": "কাকি",
+  "barn.species.cucky": "কুক্কি",
   "@barn.species.cucky": {
     "x-openggf": {
       "sourceHash": "b8d01e68312d7ad0227daf0cde07d069ce938c35e63c5044ea09f17af1d9761d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1973,27 +1973,27 @@
       "reviewed": false
     }
   },
-  "barn.building.coop": "কাকি খাঁচা",
+  "barn.building.coop": "কুক্কির খোপ",
   "@barn.building.coop": {
     "x-openggf": {
       "sourceHash": "0407e687834848018f35c48e3bf22439401d56230a9c9c59b2b5dbbbcce38cc4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.building.coop.desc": "পেছনের দেয়ালে পাখির ঘর: ৪টি কাকি বা পেকি।",
+  "barn.building.coop.desc": "পেছনের দেয়ালে পাখির ঘর: ৪টি কুক্কি বা পেকি।",
   "@barn.building.coop.desc": {
     "x-openggf": {
       "sourceHash": "f71234b4e1267156519ace108e2b97d37994f9898d3ebf52e300092a668c36b8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.building.big_coop": "বড় খাঁচা",
+  "barn.building.big_coop": "বড় খোপ",
   "@barn.building.big_coop": {
     "x-openggf": {
       "sourceHash": "b6f1a31238d2c48ac0f70fc3d1291f423b11ff298861989234874968b2847a23",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2045,11 +2045,11 @@
       "reviewed": false
     }
   },
-  "barn.err.build_coop": "আগে কাকি খাঁচা তৈরি করুন",
+  "barn.err.build_coop": "আগে কুক্কির খোপ তৈরি করুন",
   "@barn.err.build_coop": {
     "x-openggf": {
       "sourceHash": "3152bff4f5efced07d58d4e8e46da4123d0d6cb035c104391690f7c5d875b14e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2197,35 +2197,35 @@
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_petted": "{days, plural, one {{species}, 1 দিন। আজ খেয়েছে। আদর পেয়েছে।} other {{species}, # দিন। আজ খেয়েছে। আদর পেয়েছে।}}",
+  "barn.animal_note.fed_petted": "{days, plural, one {{species}, # দিন। আজ খেয়েছে। আদর পেয়েছে।} other {{species}, # দিন। আজ খেয়েছে। আদর পেয়েছে।}}",
   "@barn.animal_note.fed_petted": {
     "x-openggf": {
       "sourceHash": "fabca873e1e8a258b42ea6b4cb46b304baeb28c1e02973ccc33650b2aaa179a5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.fed_wants": "{days, plural, one {{species}, 1 দিন। আজ খেয়েছে। আদর চায়।} other {{species}, # দিন। আজ খেয়েছে। আদর চায়।}}",
+  "barn.animal_note.fed_wants": "{days, plural, one {{species}, # দিন। আজ খেয়েছে। আদর চায়।} other {{species}, # দিন। আজ খেয়েছে। আদর চায়।}}",
   "@barn.animal_note.fed_wants": {
     "x-openggf": {
       "sourceHash": "6d1722fc92f482c692e949780041c7e5e740ad32335c46c0671a78d2fa7bc1f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, 1 দিন। ক্ষুধার্ত! আদর পেয়েছে।} other {{species}, # দিন। ক্ষুধার্ত! আদর পেয়েছে।}}",
+  "barn.animal_note.hungry_petted": "{days, plural, one {{species}, # দিন। ক্ষুধার্ত! আদর পেয়েছে।} other {{species}, # দিন। ক্ষুধার্ত! আদর পেয়েছে।}}",
   "@barn.animal_note.hungry_petted": {
     "x-openggf": {
       "sourceHash": "bc7092ed50d7203d5340eb90396b287b4cc051098e67f7cfd0387ee065a64641",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, 1 দিন। ক্ষুধার্ত! আদর চায়।} other {{species}, # দিন। ক্ষুধার্ত! আদর চায়।}}",
+  "barn.animal_note.hungry_wants": "{days, plural, one {{species}, # দিন। ক্ষুধার্ত! আদর চায়।} other {{species}, # দিন। ক্ষুধার্ত! আদর চায়।}}",
   "@barn.animal_note.hungry_wants": {
     "x-openggf": {
       "sourceHash": "ce187acd28fbc1b900e529d781848b15e42811bd4c880b7d26f9653e1233efe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2317,11 +2317,11 @@
       "reviewed": false
     }
   },
-  "artisan.got": "{count, plural, one {{item} পাওয়া গেছে!} other {# {item} পাওয়া গেছে!}}",
+  "artisan.got": "{count, plural, =1 {{item} পাওয়া গেছে!} one {# {item} পাওয়া গেছে!} other {# {item} পাওয়া গেছে!}}",
   "@artisan.got": {
     "x-openggf": {
       "sourceHash": "06a5a5a9bf14f681f34d7dd213951d801b1defc847d50698ef40d6ce850fc648",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2429,11 +2429,11 @@
       "reviewed": false
     }
   },
-  "fish.contest_over": "{points, plural, one {প্রতিযোগিতা শেষ: 1 পয়েন্ট} other {প্রতিযোগিতা শেষ: # পয়েন্ট}}",
+  "fish.contest_over": "{points, plural, one {প্রতিযোগিতা শেষ: # পয়েন্ট} other {প্রতিযোগিতা শেষ: # পয়েন্ট}}",
   "@fish.contest_over": {
     "x-openggf": {
       "sourceHash": "229d1acbd28efd662eb55935c76a2bea14161d3b4582db52ded0e3c6fef43654",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2621,11 +2621,11 @@
       "reviewed": false
     }
   },
-  "orchard.days_to_grow": "{days, plural, one {{tree}: বড় হতে 1 দিন} other {{tree}: বড় হতে # দিন}}",
+  "orchard.days_to_grow": "{days, plural, one {{tree}: বড় হতে # দিন} other {{tree}: বড় হতে # দিন}}",
   "@orchard.days_to_grow": {
     "x-openggf": {
       "sourceHash": "637870113f0daf4d0dc508088a7f60e011e54dd36b96b6cbb75505d848a5686e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "museum.sound.note": "ল্যাম্পপোস্ট সরাইয়ের জুকবক্সই উপত্যকার সাউন্ড টেস্ট: প্রতিটি রেকর্ড নিজের গান বাজায়, আর একটি বসালে বোনাস ট্র্যাক খোলে।",
+  "museum.sound.note": "ল্যাম্পপোস্ট সরাইয়ের জুকবক্সই উপত্যকার সাউন্ড টেস্ট: প্রতিটি রেকর্ড নিজের গান বাজায়, একটি বসালে বোনাস ট্র্যাক খোলে।",
   "@museum.sound.note": {
     "x-openggf": {
       "sourceHash": "e9c80e0065997d9f34c87032f7f37a6d8c50f33aef492785762c009bf5516d11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,27 +2853,27 @@
       "reviewed": false
     }
   },
-  "museum.dug_up": "{count, plural, one {খুঁড়ে পাওয়া গেল: {item}} other {খুঁড়ে পাওয়া গেল: # {item}}}",
+  "museum.dug_up": "{count, plural, =1 {খুঁড়ে পাওয়া গেল: {item}} one {খুঁড়ে পাওয়া গেল: # {item}} other {খুঁড়ে পাওয়া গেল: # {item}}}",
   "@museum.dug_up": {
     "x-openggf": {
       "sourceHash": "8959e4e866b8cab44461623c2325b5828c7f194bd229e134b0e93f3e6d72e1d4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.hazel_palm_toast": "হেজেল তোমাকে একটি তাল চারা দিয়েছে",
+  "museum.hazel_palm_toast": "হেজেল তোমাকে একটি নারকেল চারা দিয়েছে",
   "@museum.hazel_palm_toast": {
     "x-openggf": {
       "sourceHash": "6c1aa6dbb98997b49620616c09f98a09801ef02062988dded0895308e88724dd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.hint.cap_missing": "হেজেল শহরের পূর্বের তালগাছের নিচে জিনিস পুঁতে রাখে। আর ভুলে যায়।",
+  "museum.hint.cap_missing": "হেজেল শহরের পূর্বের নারকেল গাছের নিচে জিনিস পুঁতে রাখে। আর ভুলে যায়।",
   "@museum.hint.cap_missing": {
     "x-openggf": {
       "sourceHash": "6ad4a9c699bbf82ef5579310e25d4a2fb7a134f10129b7751e4e9632b39af153",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3029,11 +3029,11 @@
       "reviewed": false
     }
   },
-  "event.hazel_cap.step.1": "তুমি পূর্ব দিকের তালগাছগুলোর দিকে ইঙ্গিত করো। যেসব তালগাছের নিচে হেজেল নারকেল পোঁতে।",
+  "event.hazel_cap.step.1": "তুমি পূর্ব দিকের নারকেল গাছগুলোর দিকে ইঙ্গিত করো। যেসব গাছের নিচে হেজেল নারকেল পোঁতে।",
   "@event.hazel_cap.step.1": {
     "x-openggf": {
       "sourceHash": "e3c2ef9080e1c834edca6d50f01d12bf47dac5d102db233a4dad94773f8a3d33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3333,11 +3333,11 @@
       "reviewed": false
     }
   },
-  "board.req.pop": "{count, plural, one {1টি ব্যাডনিক ভাঙুন} other {#টি ব্যাডনিক ভাঙুন}}",
+  "board.req.pop": "{count, plural, one {#টি ব্যাডনিক ভাঙুন} other {#টি ব্যাডনিক ভাঙুন}}",
   "@board.req.pop": {
     "x-openggf": {
       "sourceHash": "6860f3767b686b7505f476811d045e9428f0b29c0676b166b30dcce73b45b4a9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3357,19 +3357,19 @@
       "reviewed": false
     }
   },
-  "board.req.sub": "{days, plural, one {{name}-এর জন্য, 1 দিন বাকি} other {{name}-এর জন্য, # দিন বাকি}}",
+  "board.req.sub": "{days, plural, one {{name}-এর জন্য, # দিন বাকি} other {{name}-এর জন্য, # দিন বাকি}}",
   "@board.req.sub": {
     "x-openggf": {
       "sourceHash": "4cf3ed109b7dfaa3a6c00d8b492702a394b1884c05e1898bc83cf0db1e9a1fe1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "board.req.sub_active": "{days, plural, one {{name}-এর জন্য, 1 দিন বাকি - {progress}} other {{name}-এর জন্য, # দিন বাকি - {progress}}}",
+  "board.req.sub_active": "{days, plural, one {{name}-এর জন্য, # দিন বাকি - {progress}} other {{name}-এর জন্য, # দিন বাকি - {progress}}}",
   "@board.req.sub_active": {
     "x-openggf": {
       "sourceHash": "2ad9f1a13f506b1cfd94474a25c8398af9805b86de284f0f9e30a4c9e1fa1a3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3637,11 +3637,11 @@
       "reviewed": false
     }
   },
-  "fest.points_count": "{count, plural, one {1 পয়েন্ট} other {# পয়েন্ট}}",
+  "fest.points_count": "{count, plural, one {# পয়েন্ট} other {# পয়েন্ট}}",
   "@fest.points_count": {
     "x-openggf": {
       "sourceHash": "6b56f23b310008603fd46511233c737d53665e252d4bfca9adbc0b183ee78a8a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3789,11 +3789,11 @@
       "reviewed": false
     }
   },
-  "fest.best.flocks": "{count, plural, one {1 ঝাঁক সাড়া দিয়েছে} other {# ঝাঁক সাড়া দিয়েছে}}",
+  "fest.best.flocks": "{count, plural, one {# ঝাঁক সাড়া দিয়েছে} other {# ঝাঁক সাড়া দিয়েছে}}",
   "@fest.best.flocks": {
     "x-openggf": {
       "sourceHash": "6bfe08d9be1236dfe0e15ada966d5634a515ffb36843be3370505745bf5f3351",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4325,11 +4325,11 @@
       "reviewed": false
     }
   },
-  "fest.grange.kinds": "{count, plural, one {1 ধরন} other {# ধরন}}",
+  "fest.grange.kinds": "{count, plural, one {# ধরন} other {# ধরন}}",
   "@fest.grange.kinds": {
     "x-openggf": {
       "sourceHash": "9ef5b69ebc8c72a3518363a3646da404c6c04421720f8f7944bd97b23c206454",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4941,11 +4941,11 @@
       "reviewed": false
     }
   },
-  "item.sunflower.text": "আবার জন্মায়। এর বীজ কাকিদের খাবার।",
+  "item.sunflower.text": "আবার জন্মায়। এর বীজ কুক্কিদের খাবার।",
   "@item.sunflower.text": {
     "x-openggf": {
       "sourceHash": "b24b958de7c16170e55cf72e8e54e782dfd96e973ee1b434060cf54fe32b76ee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5541,19 +5541,19 @@
       "reviewed": false
     }
   },
-  "item.palm_coconut.name": "তাল নারকেল",
+  "item.palm_coconut.name": "নারকেল",
   "@item.palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "ead1f6150f38556d47bb71567a3bf5d082fc8fc044171b399a918ffc9e0ea881",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.palm_coconut.text": "গ্রিন হিলের তালগাছ থেকে পড়ে।",
+  "item.palm_coconut.text": "গ্রিন হিলের নারকেল গাছ থেকে পড়ে।",
   "@item.palm_coconut.text": {
     "x-openggf": {
       "sourceHash": "bb60d47581b91c844736cbded5fd679f93331db4f2841cfd5a69556b9eeba93a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5589,11 +5589,11 @@
       "reviewed": false
     }
   },
-  "item.palm_wood.name": "তাল কাঠ",
+  "item.palm_wood.name": "নারকেল কাঠ",
   "@item.palm_wood.name": {
     "x-openggf": {
       "sourceHash": "10103133fa2919d81d54df7fab68116b837bbb2d8eaf76c2ed5f1394ac3180cb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6405,11 +6405,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.name": "গ্রিন হিল তাল চারা",
+  "item.palm_sapling.name": "গ্রিন হিল নারকেল চারা",
   "@item.palm_sapling.name": {
     "x-openggf": {
       "sourceHash": "330e69a3953b9a0c4cd59a93cf2925118e21a1961051a79ac30ecf775f956e11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6533,19 +6533,19 @@
       "reviewed": false
     }
   },
-  "item.cucky_egg.name": "কাকি ডিম",
+  "item.cucky_egg.name": "কুক্কির ডিম",
   "@item.cucky_egg.name": {
     "x-openggf": {
       "sourceHash": "56a7561ac3cfce15a9f88265ae631e3f39ee20b748eb1c27cd4cdc98690732df",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "item.cucky_egg.text": "তৃপ্ত, খুশি কাকির তাজা ডিম। প্রতিদিন।",
+  "item.cucky_egg.text": "তৃপ্ত, খুশি কুক্কির তাজা ডিম। প্রতিদিন।",
   "@item.cucky_egg.text": {
     "x-openggf": {
       "sourceHash": "49ba737f495914c3bacb3a9576f3ba3193c7e155569fa0a1420c15ad91b6e3c7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7045,11 +7045,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_coconut.name": "তাল নারকেল বয়াম",
+  "item.jar_palm_coconut.name": "নারকেল বয়াম",
   "@item.jar_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "d0dd71f70c3e6b09b3b75b660303a73ed77255126dadb9607086264ad4724352",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7061,11 +7061,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_palm_coconut.name": "তাল নারকেল ফিজ়",
+  "item.fizz_palm_coconut.name": "নারকেল ফিজ়",
   "@item.fizz_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "1466bcaf663cfb084f6adfd6c7f9e2d8c0e8d1a07f73d2aa7ff2252c145ccb77",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7149,11 +7149,11 @@
       "reviewed": false
     }
   },
-  "item.hill_cloth.text": "পশম থেকে বোনা। টেইলস এটি দিয়ে বড় খাঁচা বানায়।",
+  "item.hill_cloth.text": "পশম থেকে বোনা। টেইলস এটি দিয়ে বড় খোপ বানায়।",
   "@item.hill_cloth.text": {
     "x-openggf": {
       "sourceHash": "5bdc197a7bd0afba3b8fa5a70a501067c1a8c797c698826fb3828f2a7ce7d8de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7957,11 +7957,11 @@
       "reviewed": false
     }
   },
-  "prof.forester.desc": "২৫% বেশি তাল কাঠ।",
+  "prof.forester.desc": "২৫% বেশি নারকেল কাঠ।",
   "@prof.forester.desc": {
     "x-openggf": {
       "sourceHash": "ba48941df7c6dfbccf126fc909d0546ac45d0ba219b7607a74f37fb9903f2c45",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8357,11 +8357,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.hatchery.reward": "বড় খাঁচা ও খোঁয়াড়",
+  "capsule.chamber.hatchery.reward": "বড় খোপ ও খোঁয়াড়",
   "@capsule.chamber.hatchery.reward": {
     "x-openggf": {
       "sourceHash": "b175b97a228ceb8c14101ddd4b5dfdd64b90d8b1693afae2315048ae2cec57f3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10749,11 +10749,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.about": "কাকি। ল্যাম্পপোস্ট সরাইয়ের রাঁধুনি। সবাইকে খাওয়ায়।",
+  "people.clementine.about": "কুক্কি। ল্যাম্পপোস্ট সরাইয়ের রাঁধুনি। সবাইকে খাওয়ায়।",
   "@people.clementine.about": {
     "x-openggf": {
       "sourceHash": "c0d9eaed3593653c22f938270f4c6a3b9b487d16467399cde4327077d1792d4b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10949,11 +10949,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.23": "জन्मদিন? আমার? আচ্ছা, অন্য কেউ রাঁধুক। না। আমিই রাঁধব।",
+  "people.clementine.line.23": "জন্মদিন? আমার? আচ্ছা, অন্য কেউ রাঁধুক। না। আমিই রাঁধব।",
   "@people.clementine.line.23": {
     "x-openggf": {
       "sourceHash": "2b4d0a57df6e14a18b809120c0d4892b764285193d27e99c8447b84d50912bae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12061,11 +12061,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.10": "শরৎ! শীতের জন্য নারকেল পুঁতছি। কোথায় ভুলে যাই। তাই এত তালগাছ।",
+  "people.hazel.line.10": "শরৎ! শীতের জন্য নারকেল পুঁতছি। কোথায় ভুলে যাই। তাই এত নারকেল গাছ।",
   "@people.hazel.line.10": {
     "x-openggf": {
       "sourceHash": "6b16f4a40a8d15eb727d75b5584a1646572f076f0059d80ebe18a0ab64dd8b7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12125,11 +12125,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.18": "এখনো স্টার পোস্ট ক্যাপ নেই। সব তালগাছের নিচে দেখেছি। প্রায় সব। পূর্বেরগুলো দূরে।",
+  "people.hazel.line.18": "এখনো স্টার পোস্ট ক্যাপ নেই। সব নারকেল গাছের নিচে দেখেছি। প্রায় সব। পূর্বেরগুলো দূরে।",
   "@people.hazel.line.18": {
     "x-openggf": {
       "sourceHash": "bf9be178597aa9034eec6b1a3043098d99a9370706768e156ca1e86b5b30f1d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12877,11 +12877,11 @@
       "reviewed": false
     }
   },
-  "event.sonic_2s.step.1": "ঝরনা, তাল, শহর, টোটেম কার্নিশ, লুপ, ধ্বংসাবশেষ, হ্রদ। শেষ। ব্যস।",
+  "event.sonic_2s.step.1": "ঝরনা, নারকেল গাছ, শহর, টোটেম কার্নিশ, লুপ, ধ্বংসাবশেষ, হ্রদ। শেষ। ব্যস।",
   "@event.sonic_2s.step.1": {
     "x-openggf": {
       "sourceHash": "3cfec09568f7357c6a76cd99bd62077e4efdd53a620c1de8e24484801a9b1cf0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "চেরি চারা ও রেসিপি",
+  "museum.milestone.minerals.1": "চেরি চারা+রেসিপি",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -15061,11 +15061,11 @@
       "reviewed": false
     }
   },
-  "orchard.tree.palm_sapling": "গ্রিন হিল তালগাছ",
+  "orchard.tree.palm_sapling": "গ্রিন হিল নারকেল গাছ",
   "@orchard.tree.palm_sapling": {
     "x-openggf": {
       "sourceHash": "29a12e0735ee905ae02e339c2ccf29a182695f009051376da8321ec44df9b7ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

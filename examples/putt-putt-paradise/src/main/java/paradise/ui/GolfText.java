@@ -34,6 +34,34 @@ public final class GolfText {
         return true;
     }
 
+    /**
+     * True when {@code text} has letters that join, stack or run from right to left (Arabic, Urdu, Hindi,
+     * Bengali, Thai), which only the host's shaped text can draw.
+     */
+    public static boolean needsShaping(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); ) {
+            int c = text.codePointAt(i);
+            i += Character.charCount(c);
+            switch (Character.UnicodeScript.of(c)) {
+                case COMMON, LATIN, GREEK, CYRILLIC, HAN, HIRAGANA, KATAKANA, HANGUL, BOPOMOFO -> { }
+                default -> { return true; }
+            }
+        }
+        return false;
+    }
+
+    /** {@code text} without invisible characters such as direction marks, for which bitmap fonts draw a box. */
+    public static String visible(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (Character.getType(text.charAt(i)) != Character.FORMAT) continue;
+            var kept = new StringBuilder(text.length());
+            text.codePoints().filter(c -> Character.getType(c) != Character.FORMAT).forEach(kept::appendCodePoint);
+            return kept.toString();
+        }
+        return text;
+    }
+
     /** Immutable queued screen rectangle; always executes with camera origin zero. */
     public record Rect(int x, int y, int width, int height, int rgb, float alpha) implements GLCommandable {
         public Rect {

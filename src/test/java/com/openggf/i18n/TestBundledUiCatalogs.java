@@ -113,6 +113,27 @@ class TestBundledUiCatalogs {
     }
 
     @Test
+    void pluralBranchesThatServeSeveralNumbersPrintTheNumber() throws Exception {
+        String hidden = "{count, plural, one {un anneau} other {# anneaux}}";
+        assertEquals(java.util.List.of("\"one\" of count serves [0, 1] but prints no number"),
+                PluralNumbers.hidden("fr", hidden));
+        assertEquals(java.util.List.of(), PluralNumbers.hidden("de", hidden), "German one is only 1");
+        for (String shown : java.util.List.of("{count, plural, one {# anneau} other {# anneaux}}",
+                "{count, plural, =1 {un anneau} one {# anneau} other {# anneaux}}",
+                "{count, plural, =0 {aucun anneau} one {un anneau} other {# anneaux}}",
+                "{count, plural, one {l\u2019anneau} other {les anneaux}}"))
+            assertEquals(java.util.List.of(), PluralNumbers.hidden("fr", shown), shown);
+        assertEquals(1, PluralNumbers.hidden("fr",
+                "{a, plural, one {vide {b, plural, one {#} other {#}}} other {#}}").size(),
+                "A nested plural prints its own number, not the outer one");
+
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        for (var module : TestUiCatalogUsageGuard.catalogModules())
+            problems.addAll(PluralNumbers.hidden(module.resolve("src/main/resources/i18n")));
+        assertTrue(problems.isEmpty(), () -> String.join("\n", problems));
+    }
+
+    @Test
     void everyResolvedMessageFormatsAndShapesWithoutMissingGlyphs() {
         var repository = CatalogRepository.bundled();
         var text = com.openggf.graphics.text.HostText.shared();

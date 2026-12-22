@@ -9,6 +9,7 @@ import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.ui.NativeLettering;
 import com.openggf.mods.ui.NativeLettering.Face;
+import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import java.util.Locale;
 import java.util.Optional;
@@ -75,7 +76,19 @@ public final class NativeType {
         return text + "\u2060";
     }
 
-    /** A styled text string: {@code face} is M(enu), T(itle card), D(igits), L(abels) or H(ost). */
+    /** {@code text} in {@link NameFont}'s narrow letters, which {@link SitarUi} draws on any canvas. */
+    static String narrowed(String text) { return styled('N', 1, text); }
+    static boolean narrow(String text) { return text.length() > 3 && text.charAt(0) == STYLE && text.charAt(1) == 'N'; }
+    /** The words of a {@link #narrowed} line. */
+    static String words(String narrowed) { return narrowed.substring(3); }
+
+    /** Narrow letters on the baseline the usual ones would have, {@code top} rows from the line box's top. */
+    static void drawNarrow(SceneCanvas target, String words, int x, int top, int colour, int shadow) {
+        NameFont.glyphs(words, x + 1, top + 1, (rx, ry, w, h) -> target.fill(rx, ry, w, h, shadow));
+        NameFont.glyphs(words, x, top, (rx, ry, w, h) -> target.fill(rx, ry, w, h, colour));
+    }
+
+    /** A styled text string: {@code face} is M(enu), T(itle card), D(igits), L(abels), H(ost) or N(arrow). */
     static String styled(char face, int scale, String text) {
         return STYLE + "" + face + (char) ('0' + Math.max(1, Math.min(8, scale))) + text;
     }
@@ -112,7 +125,8 @@ public final class NativeType {
 
     /**
      * The menu font's charset is A-Z, 0-9 and {@code * : .}: a semicolon ends a clause with a
-     * full stop, a percent sign is spelt out, and other signs become spaces or go.
+     * full stop, a percent sign is spelt out, and other signs become spaces or go. Only the slash
+     * between two numbers stays, which {@link #slashes} draws.
      */
     static String menuText(String text) {
         if (!asciiMenu(text)) return text;
@@ -121,11 +135,28 @@ public final class NativeType {
         for (int i = 0; i < t.length(); i++) {
             char c = t.charAt(i);
             if (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == ' ' || c == '*' || c == ':' || c == '.') out.append(c);
+            else if (c == '/' && divides(t, i)) out.append(c);
             else if (c == '/' || c == '-' || c == '_' || c == ',') out.append(' ');
             else if (c == ';') out.append('.');
             else if (c == '%') out.append(" PERCENT");
         }
         return out.toString().replaceAll(" {3,}", "  ").strip();
+    }
+
+    /** Whether the slash at {@code i} stands between two numbers: in "0/2", or in a line that is just "1 / 14". */
+    private static boolean divides(String text, int i) {
+        return i > 0 && i + 1 < text.length() && Character.isDigit(text.charAt(i - 1)) && Character.isDigit(text.charAt(i + 1))
+                || text.matches("\\d+ / \\d+");
+    }
+
+    /** Draws the slashes of a menu-font line, which the ROM's font has no letter for. */
+    private void slashes(SceneCanvas target, String words, int x, int y, int scale, int[] colours) {
+        for (int i = words.indexOf('/'); i >= 0; i = words.indexOf('/', i + 1)) {
+            int left = x + menu.width(words.substring(0, i)) * scale;
+            for (int row = 0; row < 7; row++) for (int shadow = 1; shadow >= 0; shadow--)
+                target.fill(left + (5 - row * 5 / 7 + shadow) * scale, y + row * scale, (2 - shadow) * scale, scale,
+                        colours[shadow == 1 ? SHADOW : FACE]);
+        }
     }
 
     private NativeLettering face(char face) {
@@ -193,6 +224,11 @@ public final class NativeType {
             face = text.charAt(1); scale = text.charAt(2) - '0'; raw = text.substring(3);
         }
         if (argb >>> 24 == 0) return;
+        if (face == 'N') {
+            int alpha = argb & 0xFF000000;
+            drawNarrow(target, raw, x, y - (asciiMenu(raw) ? 3 : 1), alpha | gameColour(argb) & 0xFFFFFF, alpha);
+            return;
+        }
         if (!canDraw(face, raw)) {
             int alpha = argb & 0xFF000000;
             String shaped = face == 'H' ? hostText(raw) : raw;
@@ -204,7 +240,10 @@ public final class NativeType {
             @Override public int height() { return target.height(); }
             @Override public void fill(int fx, int fy, int w, int h, int colour) { target.fill(fx, fy, w, h, colour); }
         };
-        face(face).draw(pixels, filter(face, raw), x, y, scale, colours(face, argb));
+        String words = filter(face, raw);
+        int[] colours = colours(face, argb);
+        face(face).draw(pixels, words, x, y, scale, colours);
+        if (face == 'M') slashes(target, words, x, y, scale, colours);
     }
 
     int measure(SceneCanvas target, String text) {
@@ -213,6 +252,7 @@ public final class NativeType {
             char face = text.charAt(1);
             int scale = text.charAt(2) - '0';
             String raw = text.substring(3);
+            if (face == 'N') return NameFont.width(raw);
             return canDraw(face, raw) ? width(face, scale, raw) : target.textWidth(face == 'H' ? hostText(raw) : raw);
         }
         return canDraw('M', text) ? menu.width(menuText(text)) : target.textWidth(text);
@@ -223,6 +263,7 @@ public final class NativeType {
             char face = text.charAt(1);
             int scale = text.charAt(2) - '0';
             String raw = text.substring(3);
+            if (face == 'N') return height(target, raw);
             return canDraw(face, raw) ? (face == 'M' ? 8 : 16) * scale : target.textHeight(face == 'H' ? hostText(raw) : raw);
         }
         return canDraw('M', text) ? 8 : target.textHeight(text);

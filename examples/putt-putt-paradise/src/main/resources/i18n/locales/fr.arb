@@ -39,7 +39,7 @@
   "setup.error.launch": "VÉRIFIEZ ADRESSE ET PORT",
   "setup.help.editing": "TAPER REMPLACE  RETOUR ARRIÈRE EFFACE",
   "setup.help.rewinds": "* ILLIMITÉ  QUOTA PAR GOLFEUR",
-  "setup.help.online": "MÊME ROM, AFFICHAGE + RÈGLES DE RETOUR",
+  "setup.help.online": "MÊMES ROM, AFFICHAGE, REMBOBINAGE",
   "setup.help.options": "GAUCHE/DROITE MODIFIE LES OPTIONS",
   "hud.hole": "EMERALD HILL {hole}",
   "hud.mode.practice": "ENTRAÎNEMENT",
@@ -92,7 +92,7 @@
   "hint.missed_power": "FORCE MANQUÉE – COUP DOUX",
   "hint.full_power": "PLEINE FORCE – LANCEMENT",
   "hint.committed": "COUP VALIDÉ – LANCEMENT",
-  "hint.survey": "OBSERVER : FLÈCHES DÉPLACER  C RETOUR",
+  "hint.survey": "OBSERVER : FLÈCHES DÉPLACER  C RETOUR",
   "hint.rewind_menu": "MENU START POUR REMBOBINER",
   "hint.rewind_menu_left": "{count, plural, one {MENU START POUR REMBOBINER (# RESTANT)} other {MENU START POUR REMBOBINER (# RESTANTS)}}",
   "hint.rewind_menu_unlimited": "MENU START POUR REMBOBINER (ILLIMITÉ)",
@@ -113,15 +113,15 @@
   "card.handoff.next_turn": "TOUR SUIVANT",
   "card.handoff.turn": "{name, select, TAILS {TOUR DE TAILS} other {TOUR DE {name}}}",
   "card.handoff.waiting": "EN ATTENTE DE J{player} {name}",
-  "card.handoff.requested": "PRÊT ! EN ATTENTE DE L'HÔTE",
+  "card.handoff.requested": "PRÊT ! EN ATTENTE DE L'HÔTE",
   "card.handoff.press_ready": "APPUYEZ SUR {button} QUAND PRÊT",
-  "toast.tee_off": "DÉPART !",
+  "toast.tee_off": "DÉPART !",
   "toast.penalty.title": "PÉNALITÉ +1",
-  "toast.penalty.damage": "AÏE ! RETOUR À LA POSITION INITIALE",
+  "toast.penalty.damage": "AÏE ! RETOUR À LA POSITION INITIALE",
   "toast.penalty.lost": "HORS LIMITES – RETOUR DE LA BALLE",
   "toast.penalty.time": "TEMPS ÉCOULÉ – RETOUR DE LA BALLE",
   "toast.penalty.generic": "COUP DE PÉNALITÉ – RETOUR DE LA BALLE",
-  "toast.finish.hole_complete": "TROU TERMINÉ !",
+  "toast.finish.hole_complete": "TROU TERMINÉ !",
   "toast.finish.in_the_hole": "DANS LE TROU !",
   "toast.finish.solo_summary": "{name} – {strokes, plural, one {# COUP} other {# COUPS}}",
   "toast.finish.next_plays": "{name} – {strokes, plural, one {# COUP} other {# COUPS}} – J{next} CONTINUE",
@@ -143,15 +143,15 @@
   "results.col.pen": "PÉN",
   "results.col.total": "TOTAL",
   "results.verdict.conceded": "ABANDONNÉ",
-  "results.verdict.solo": "{strokes, plural, one {# COUP – BIEN JOUÉ !} other {# COUPS – BIEN JOUÉ !}}",
-  "results.verdict.draw": "ÉGALITÉ !",
+  "results.verdict.solo": "{strokes, plural, one {# COUP – BIEN JOUÉ !} other {# COUPS – BIEN JOUÉ !}}",
+  "results.verdict.draw": "ÉGALITÉ !",
   "results.verdict.winner": "J{player} {name} GAGNE !",
   "results.prompt.menu": "APPUYEZ SUR START POUR LE MENU",
   "results.message.dnf": "FORFAIT – START POUR LE MENU",
   "results.message.room_ended": "SALON FERMÉ – START POUR LE MENU",
   "online.lan.header": "HÔTE LAN – PORT {port}",
   "online.lan.invite": "CODE {code}",
-  "online.lan.join_hint": "REJOINDRE : IP#CODE + MÊME PORT",
+  "online.lan.join_hint": "REJOINDRE : IP#CODE + MÊME PORT",
   "online.lan.warning": "PARTAGE PRIVÉ – LAN EN CLAIR",
   "online.paused": "PAUSE – START POUR REPRENDRE",
   "online.status.waiting_for_peer": "EN ATTENTE D'UN JOUEUR",
@@ -163,14 +163,14 @@
   "online.status.fingerprints_mismatch": "RÈGLES OU VERSION DIFFÉRENTES",
   "online.status.room_occupied": "SALON OCCUPÉ",
   "online.status.reconnect_character_mismatch": "PERSONNAGE DIFFÉRENT À LA RECONNEXION",
-  "online.status.invalid_handshake": "POIGNÉE DE MAIN INVALIDE",
+  "online.status.invalid_handshake": "CONNEXION AU SALON INVALIDE",
   "online.status.reconnect_expired": "DÉLAI DE RECONNEXION EXPIRÉ",
   "online.status.guest_left": "L'INVITÉ EST PARTI",
   "online.status.host_left": "L'HÔTE EST PARTI",
   "online.status.conceded": "ABANDONNÉ",
   "online.status.room_held": "SALON EN ATTENTE",
   "online.status.not_ready": "PAS PRÊT",
-  "online.status.host_closed": "HÔTE FERMÉ – VÉRIFIEZ LES VERSIONS",
+  "online.status.host_closed": "L'HÔTE A COUPÉ – VÉRIFIEZ LES VERSIONS",
   "online.status.connect_failed": "ÉCHEC DE CONNEXION",
   "online.status.remote_closed": "PAIR DÉCONNECTÉ",
   "error.spawn_unsettled": "POSITION DE DÉPART INSTABLE",
@@ -417,8 +417,8 @@
   },
   "@setup.help.online": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd2b41c080535b8ba8e10c9c9236afff50539792fe109c9a644a7bc195b22514",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -788,8 +788,8 @@
   },
   "@hint.survey": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728d5c7d07cfb942fba9d75e5941b7c8dca6f9f126c728c259b51b6e1814308",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -935,8 +935,8 @@
   },
   "@card.handoff.requested": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "30b4262783ef2b44c12f3ab7080a670b42df237c8faee8558a065d4581dc6e98",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -949,8 +949,8 @@
   },
   "@toast.tee_off": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "519e1bbe48ee60e8f64577cc5b5885e13302228eddfb4c5d27375c5709b7f030",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -963,8 +963,8 @@
   },
   "@toast.penalty.damage": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bcd2253045fe15dc2e948f5f71c29f267cda3d812081b8ac58d9cdc27c9bd5fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -991,8 +991,8 @@
   },
   "@toast.finish.hole_complete": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79fe6961da2b5dd753ae3553c942e4a0ae1d088f2e935a801182d802abb2ee88",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1145,15 +1145,15 @@
   },
   "@results.verdict.solo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b78f05da9a1030394fbeedda66ea3d6dae47a6421b99a13e12680dd7fcf61a58",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.verdict.draw": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ce0618a8167588ed10ac31875a9ec1b219ef04dd95d20f9b5587028391a1dec4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1188,7 +1188,7 @@
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1201,8 +1201,8 @@
   },
   "@online.lan.join_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d1f694a3467b4247773bcaa25d91a032aa1ea33a72a0db624d3f96f0afcbbf7e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1285,8 +1285,8 @@
   },
   "@online.status.invalid_handshake": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cecc861950cd65ff86f18957abcb3729a323c2bbb2bc2a359427c870594624f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1334,8 +1334,8 @@
   },
   "@online.status.host_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

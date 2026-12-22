@@ -10,7 +10,7 @@
   "title.heading": "포스트 투 매복",
   "title.zone": "MUSHROOM HILL ZONE  액트 1",
   "title.retry_hint": "플레이 중 {start}: 재시도 메뉴",
-  "lesson.heading": "보고. 기다리고. 피하라.",
+  "lesson.heading": "살펴라. 기다려라. 움직여라.",
   "lesson.step1": "1 스타포스트에 닿기",
   "lesson.step2": "2 조준선이 좁혀져 온다",
   "lesson.step3": "3 깜빡이며 고정되면: 이동!",
@@ -54,6 +54,8 @@
   "result.abort.checkpoint": "지정된 체크포인트를 사용할 수 없습니다",
   "result.abort.unavailable": "전투를 사용할 수 없습니다",
   "result.abort.closed": "전투가 종료되었습니다",
+  "result.abort.spores": "포자가 너무 많습니다. 전투를 다시 시도하세요",
+  "result.abort.start": "매복을 안전하게 시작하지 못했습니다. 다시 시도하세요",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -91,8 +93,8 @@
   },
   "@lesson.heading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94bdac7e84f153f421bd108466ff6ff9b26fb309e8f1d7a1ef2544e712d75f14",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -394,6 +396,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

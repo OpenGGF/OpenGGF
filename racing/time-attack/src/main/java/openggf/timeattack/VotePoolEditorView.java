@@ -35,7 +35,6 @@ import java.util.function.Consumer;
  * pool check then explains why that pool cannot host Time Attack.
  */
 public final class VotePoolEditorView {
-    private static final int FIRST_ROW_Y = MenuPage.BODY_TOP - 2;
     private static final int VISIBLE_ROWS = 11;
 
     private final TimeAttackSettings settings;
@@ -51,6 +50,8 @@ public final class VotePoolEditorView {
     private int focus;
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private int scroll;
+    /** Rows of the current list the last drawn page showed; fewer in a taller script. */
+    private int visibleRows = VISIBLE_ROWS;
     private LocalizedText.Message status = LocalizedText.Message.empty();
     private MenuPage.Tone statusTone = MenuPage.Tone.WARNING;
     private final FullTextReader reader;
@@ -363,7 +364,7 @@ public final class VotePoolEditorView {
         // A group's first row brings its caption into view.
         int top = focus > 0 && focus - 1 < rows.size() && rows.get(focus - 1).startsWith("cap:") ? focus - 1 : focus;
         if (top < scroll) scroll = top;
-        if (focus >= scroll + VISIBLE_ROWS) scroll = focus - VISIBLE_ROWS + 1;
+        if (focus >= scroll + visibleRows) scroll = focus - visibleRows + 1;
     }
 
     /** True once after the player leaves the editor. */
@@ -412,11 +413,10 @@ public final class VotePoolEditorView {
         List<String> rows = listRows();
         String chosen = settings.votePoolChoice(gameId);
         String hostingTag = t("pools.tag.hosting", "Hosting");
-        int rowH = Math.max(MenuPage.ROW_H, Math.max(
-                MenuPage.rowHeight(canvas, t("pools.action.new", "New pool")),
-                MenuPage.rowHeight(canvas, t("common.back", "Back"))));
-        int firstRowY = MenuPage.bodyTop(canvas, subtitle) - 2;
+        int rowH = MenuPage.rowHeight(t("pools.action.new", "New pool"), t("common.back", "Back"));
+        int firstRowY = MenuPage.bodyTop(subtitle) - 2;
         int visible = Math.max(1, Math.min(VISIBLE_ROWS, (MenuPage.FOOTER_Y - 2 - firstRowY - rowH - 10) / rowH));
+        visibleRows = visible;
         int listScroll = MenuPage.scrollFirst(scroll, focus, rows.size(), visible);
         int y = firstRowY;
         for (int i = listScroll; i < rows.size() && i < listScroll + visible; i++) {
@@ -438,12 +438,10 @@ public final class VotePoolEditorView {
                     int actsW = LocalizedText.bodyWidth(canvas, acts);
                     String shownName = LocalizedText.fitBody(canvas, name,
                             right - MenuPage.MARGIN - 20 - tagWidth - actsW - 8, lang());
-                    int textY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, shownName)) / 2);
-                    int actsY = y + Math.max(0, (rowH - LocalizedText.bodyHeight(canvas, acts)) / 2);
-                    LocalizedText.drawBody(canvas, shownName, MenuPage.MARGIN + 14, textY,
+                    LocalizedText.drawBodyInRow(canvas, shownName, MenuPage.MARGIN + 14, y, rowH,
                             focused ? MenuPage.TEXT : MenuPage.MUTED);
-                    LocalizedText.drawBody(canvas, acts, right - tagWidth - actsW, actsY, MenuPage.DIM);
-                    if (hosting) MenuPage.tag(canvas, right - tagWidth + 6, y + 1, hostingTag, MenuPage.GREEN);
+                    LocalizedText.drawBodyInRow(canvas, acts, right - tagWidth - actsW, y, rowH, MenuPage.DIM);
+                    if (hosting) MenuPage.tagInRow(canvas, right - tagWidth + 6, y, rowH, hostingTag, MenuPage.GREEN);
                 }
             }
             y += rowH;
@@ -451,13 +449,10 @@ public final class VotePoolEditorView {
         MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, firstRowY,
                 Math.min(rows.size(), visible) * rowH, listScroll, visible, rows.size());
         String statusText = status.resolve(messages);
-        if (statusText.isEmpty()) {
-            MenuPage.notice(canvas, MenuPage.Tone.INFO, t("pools.list.note",
-                    "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host."),
-                    MenuPage.MARGIN + 6, y + 4, width - 28, lang());
-        } else {
-            MenuPage.notice(canvas, statusTone, statusText, MenuPage.MARGIN + 6, y + 4, width - 28, lang());
-        }
+        String note = !statusText.isEmpty() ? statusText : t("pools.list.note",
+                "A new pool starts as a copy of the default pool. The menu's Vote pool row picks the one your rooms host.");
+        MenuPage.notice(canvas, statusText.isEmpty() ? MenuPage.Tone.INFO : statusTone, note, MenuPage.MARGIN + 6, y + 4,
+                width - 28, lang(), Math.max(2, (MenuPage.FOOTER_Y - 2 - y - 4) / LocalizedText.bodyHeight(note)));
         String open = rows.get(focus).equals("BACK") ? t("common.back", "Back")
                 : rows.get(focus).equals("NEW") ? t("pools.hint.create", "Create")
                 : t("common.edit", "Edit");
@@ -487,34 +482,40 @@ public final class VotePoolEditorView {
         if (!note.isEmpty()) {
             int x = MenuPage.MARGIN + 13 + LocalizedText.bodyWidth(canvas, count);
             MenuPage.Tone tone = statusText.isEmpty() ? MenuPage.Tone.WARNING : statusTone;
-            MenuPage.icon(canvas, tone, x, countY + 3);
+            MenuPage.icon(canvas, tone, x, MenuPage.iconTop(count, countY));
             String fittedNote = LocalizedText.fitBody(canvas, note, width - MenuPage.MARGIN - x - 10, lang());
             LocalizedText.drawBody(canvas, fittedNote, x + 10, countY, MenuPage.colour(tone));
         }
         List<String> rows = editRows();
         String nameLabel = t("settings.row.name", "Name");
+        String saveLabel = t("pools.action.save", "Save pool");
+        String deleteLabel = t("pools.action.delete", "Delete pool");
+        String cancelLabel = t("common.cancel", "Cancel");
         int nameCol = MenuPage.MARGIN + 6 + MenuPage.labelColumn(canvas, List.of(nameLabel));
-        int firstRowY = LocalizedText.needsShaping(count)
-                ? Math.max(FIRST_ROW_Y, countY + LocalizedText.bodyHeight(canvas, count) + 2)
-                : FIRST_ROW_Y;
-        int visible = Math.max(1, Math.min(VISIBLE_ROWS, (MenuPage.FOOTER_Y - 2 - firstRowY) / MenuPage.ROW_H));
+        int rowH = MenuPage.rowHeight(nameLabel, saveLabel, deleteLabel, cancelLabel);
+        int firstRowY = MenuPage.bodyTop(count) - 2;
+        int visible = Math.max(1, Math.min(VISIBLE_ROWS, (MenuPage.FOOTER_Y - 2 - firstRowY) / rowH));
+        visibleRows = visible;
         int editScroll = MenuPage.scrollFirst(scroll, focus, rows.size(), visible);
+        // Rows from a row's top to where a row of NameFont's own height starts in its middle.
+        int inset = LocalizedText.rowInset(rowH, MenuPage.ROW_H);
         int y = firstRowY;
         int right = width - MenuPage.MARGIN - 8;
         for (int i = editScroll; i < rows.size() && i < editScroll + visible; i++) {
             String row = rows.get(i);
             boolean focused = i == focus;
             if (row.equals("NAME")) {
-                MenuPage.field(canvas, y, nameCol, nameLabel, "", MenuPage.TEXT, focused, false);
-                NameFont.draw(canvas, NameFont.fit(draftName, Math.max(0, right - nameCol)), nameCol, y, MenuPage.TEXT);
+                MenuPage.field(canvas, y, rowH, nameCol, nameLabel, "", MenuPage.TEXT, focused, false);
+                LocalizedText.drawBodyInRow(canvas, LocalizedText.fitBody(canvas, draftName, Math.max(0, right - nameCol),
+                        lang()), nameCol, y, rowH, MenuPage.TEXT);
             } else if (row.startsWith("cap:")) {
-                MenuPage.section(canvas, row.substring("cap:".length()), MenuPage.MARGIN + 6, y + 4,
+                MenuPage.section(canvas, row.substring("cap:".length()), MenuPage.MARGIN + 6, y + inset + 4,
                         width - 2 * MenuPage.MARGIN - 12);
             } else if (row.startsWith("act:")) {
                 TimeAttackTrackCatalog.Track track = track(row.substring("act:".length()));
                 boolean on = draftActs.contains(poolText(track));
-                if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y, width - 2 * MenuPage.MARGIN, MenuPage.ROW_H);
-                MenuPage.checkbox(canvas, MenuPage.MARGIN + 6, y + 3, on, on ? MenuPage.CYAN : MenuPage.FAINT);
+                if (focused) MenuPage.focus(canvas, MenuPage.MARGIN, y, width - 2 * MenuPage.MARGIN, rowH);
+                MenuPage.checkbox(canvas, MenuPage.MARGIN + 6, y + inset + 3, on, on ? MenuPage.CYAN : MenuPage.FAINT);
                 String only = characterNote(track);
                 List<String> tags = new ArrayList<>(focused ? TrackBadges.of(track, messages) : List.of());
                 if (!only.isEmpty()) tags.add(only);
@@ -527,26 +528,21 @@ public final class VotePoolEditorView {
                     tagsWidth = only.isEmpty() ? 0 : MenuPage.tagWidth(canvas, only) + 3;
                     labelRoom = right - MenuPage.MARGIN - 20 - tagsWidth - 3;
                 }
-                NameFont.draw(canvas, NameFont.fit(label, labelRoom), MenuPage.MARGIN + 20, y,
+                NameFont.draw(canvas, NameFont.fit(label, labelRoom), MenuPage.MARGIN + 20, y + inset,
                         on ? MenuPage.TEXT : MenuPage.DIM);
                 int tagX = right + 3 - tagsWidth;
                 for (int tIdx = 0; tIdx < tags.size(); tIdx++) {
                     String tag = tags.get(tIdx);
-                    tagX += MenuPage.tag(canvas, tagX, y + 1, tag, focused && tIdx == 0 && !tag.equals(only)
+                    tagX += MenuPage.tagInRow(canvas, tagX, y, rowH, tag, focused && tIdx == 0 && !tag.equals(only)
                             ? MenuPage.CYAN : MenuPage.DIM) + 3;
                 }
             } else {
-                String label = switch (row) {
-                    case "SAVE" -> t("pools.action.save", "Save pool");
-                    case "DELETE" -> t("pools.action.delete", "Delete pool");
-                    default -> t("common.cancel", "Cancel");
-                };
-                MenuPage.action(canvas, y, label, focused, true);
+                String label = row.equals("SAVE") ? saveLabel : row.equals("DELETE") ? deleteLabel : cancelLabel;
+                MenuPage.action(canvas, y, rowH, label, focused, true);
             }
-            y += MenuPage.ROW_H;
+            y += rowH;
         }
-        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, FIRST_ROW_Y, VISIBLE_ROWS * MenuPage.ROW_H, scroll,
-                VISIBLE_ROWS, rows.size());
+        MenuPage.scrollbar(canvas, width - MenuPage.MARGIN - 3, firstRowY, visible * rowH, editScroll, visible, rows.size());
         String row = rows.get(focus);
         String action = row.startsWith("act:") ? t("pools.hint.toggle", "Toggle")
                 : row.equals("NAME") ? t("pools.hint.rename", "Rename")

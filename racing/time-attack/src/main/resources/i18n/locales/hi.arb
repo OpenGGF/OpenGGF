@@ -66,7 +66,7 @@
   "ready_rule.by_size": "आकार के अनुसार",
   "ready_rule.caps.required": "अनिवार्य",
   "ready_rule.caps.auto": "स्वतः",
-  "ready_rule.caps.by_size": "आकार अनुसार",
+  "ready_rule.caps.by_size": "आकारानुसार",
   "routing.relay": "रिले",
   "routing.direct": "सीधा",
   "routing.caps.relay": "रिले",
@@ -107,7 +107,7 @@
   "menu.subtitle.browse": "मास्टर सर्वर पर रूम खोजें",
   "menu.connecting": "कनेक्ट हो रहा है",
   "menu.empty.heading": "अभी रेस के लिए कोई गेम नहीं",
-  "menu.empty.body": "शीर्षक स्क्रीन से अपने गेम जोड़ें और वापस आएँ।",
+  "menu.empty.body": "टाइटल स्क्रीन से अपने गेम जोड़ें और वापस आएँ।",
   "menu.empty.details": "कोई गेम ROM उपलब्ध नहीं है।",
   "menu.row.game": "गेम",
   "menu.row.zone": "ज़ोन",
@@ -144,7 +144,7 @@
   "menu.hint.create": "बनाएँ",
   "menu.hint.join": "जुड़ें",
   "menu.hint.browse": "खोजें",
-  "menu.hint.title": "शीर्षक",
+  "menu.hint.title": "टाइटल",
   "menu.hint.lobby_menu": "लॉबी मेनू",
   "menu.ghost.summary_saved": "सर्वश्रेष्ठ घोस्ट सहेजा गया   आयातित घोस्ट: {count}",
   "menu.ghost.summary_none": "अभी कोई सर्वश्रेष्ठ घोस्ट नहीं   आयातित घोस्ट: {count}",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "रीट्राई कुंजी",
   "settings.row.room_chat": "रूम चैट",
   "settings.value.name_not_set": "सेट नहीं (पहचान उपसर्ग)",
-  "settings.value.tls_insecure": "सभी पर भरोसा करें (स्थानीय जाँच)",
+  "settings.value.tls_insecure": "हर प्रमाणपत्र पर भरोसा करें (स्थानीय जाँच)",
   "settings.value.tls_verify": "प्रमाणपत्र सत्यापित करें",
   "settings.value.master_default_none": "बिल्ड डिफ़ॉल्ट (कोई नहीं)",
   "settings.value.master_default": "बिल्ड डिफ़ॉल्ट ({address})",
@@ -1059,8 +1059,8 @@
   },
   "@ready_rule.caps.by_size": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "80e6d218897c0bc44351635c971102456e2cba931f7fdc59013e76460840744f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1346,8 +1346,8 @@
   },
   "@menu.empty.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d98cff109ea8003c17a49a782dc30bf11900d28b806668319182ae73c7cfa3e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1605,8 +1605,8 @@
   },
   "@menu.hint.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3203269d4e890c03cf759d09bc76e2f4b58d6a7da68c7e5cd75f2f185a4385fb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

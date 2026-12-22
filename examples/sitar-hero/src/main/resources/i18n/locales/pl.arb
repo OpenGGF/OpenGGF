@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Sitar Hero",
-  "mod.description": "Gra rytmiczna z nawet 79 pełnymi utworami z Twoich ROM-ów Sonic 1, Sonic 2 i Sonic 3 & Knuckles. Zwiedź każdy świat w karierze, ćwicz lub graj lokalnie i bezpośrednio w sieci w kooperacji i pojedynkach na sitarze, bongosach, syntezatorze lub harfie z siedmioma natywnymi muzykami.",
+  "mod.description": "Gra rytmiczna z nawet 79 pełnymi utworami z Twoich ROM-ów Sonic 1, Sonic 2 i Sonic 3 & Knuckles. Zwiedź każdy świat w karierze, ćwicz lub graj lokalnie i bezpośrednio w sieci w kooperacji i pojedynkach na sitarze, bongosach, syntezatorze lub harfie z siedmioma muzykami prosto z ROM-u.",
   "header.tour": "TRASA",
   "header.arcade": "ARCADE",
   "header.loading": "ŁADOWANIE",
@@ -42,7 +42,7 @@
   "title.hint.help": "Progi, kostkowanie, bongosy, Star Power i wskaźnik Rock",
   "title.hint.settings": "Zmiana klawiszy, kalibracja rytmu, ograniczenie błysków",
   "title.hint.stock_sonic": "Opuść Sitar Hero i wróć do ekranu tytułowego gry",
-  "title.keys": "STRZAŁKI / MYSZ: WYBIERZ   ENTER / A: ZATWIERDŹ   ESC / B: WYJDŹ",
+  "title.keys": "STRZAŁKI: WYBÓR   ENTER / A: OK   ESC / B: WYJDŹ",
   "title.keys_native": "ENTER  A: WYBIERZ      ESC  B: WYJDŹ",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodia",
@@ -76,7 +76,7 @@
   "career.world_detail": "{index} / {cleared}/{required} GŁÓWNYCH{complete, select, yes { / ZAL.} other {}}",
   "career.worlds_counter": "{current}/{total} ŚWIATÓW",
   "career.tour_route": "TRASA KONCERTÓW",
-  "career.side_gigs": "{count, plural, one {# WYSTĘP DODATKOWY} few {# WYSTĘPY DODATKOWE} many {# WYSTĘPÓW DODATKOWYCH} other {# WYSTĘPU DODATKOWEGO}}",
+  "career.side_gigs": "{count, plural, one {# WYSTĘP EKSTRA} few {# WYSTĘPY EKSTRA} many {# WYSTĘPÓW EKSTRA} other {# WYSTĘPU EKSTRA}}",
   "career.replay_scene": "POWTÓRZ SCENĘ",
   "career.tour_finale": "FINAŁ TRASY",
   "career.keys_tours": "ENTER / A: TRASA / ESC / B: POZIOM",
@@ -94,10 +94,11 @@
   "world.s2-encore": "Bis West Side Island",
   "world.s3k-finale": "Ostateczna Bitwa / Doomsday",
   "world.s3k-encore": "Bis Angel Island",
+  "world.encore": "Bis",
   "story.backstage": "ZA KULISAMI",
   "story.stage_business": "{speaker} / RUCH SCENICZNY",
   "story.footer_status": "Trasa Robotnika / {performer} ({role})",
-  "story.footer_keys": "ENTER / A / KLIK: DALEJ / ESC / B: POMIŃ / R: POWTÓRZ",
+  "story.footer_keys": "ENTER / A / KLIK: DALEJ / ESC / B: POMIŃ / R NA MAPIE: POWTÓRZ",
   "loading.soundcheck": "PRÓBA DŹWIĘKU",
   "loading.next_up": "NASTĘPNY UTWÓR",
   "loading.tap_calibration": "Kalibracja rytmu",
@@ -159,7 +160,7 @@
   "results.item.choose_song": "Wybierz utwór",
   "results.item.continue_tour": "Kontynuuj trasę",
   "results.item.choose_performer": "Wybierz muzyka",
-  "results.item.title": "Tytuł",
+  "results.item.title": "Ekran tytułowy",
   "results.p2_score": "G2 WYNIK {score}",
   "results.p2_stats": "{percent}% / {stars, plural, one {# GWIAZDKA} few {# GWIAZDKI} many {# GWIAZDEK} other {# GWIAZDKI}}",
   "results.try_again": "SPRÓBUJ ZNOWU!",
@@ -198,7 +199,7 @@
   "online.item.host_duel": "Hostuj pojedynek",
   "online.item.join": "Dołącz do hosta",
   "online.item.address": "Adres / {address}",
-  "online.item.title": "Tytuł",
+  "online.item.title": "Ekran tytułowy",
   "online.status_default": "ADRES IP:PORT / LAN LUB PRZEKIEROWANY PORT TCP",
   "online.keys_editing": "PISZ / BACKSPACE / ; JAKO DWUKROPEK / ENTER: ZAPISZ",
   "online.keys_default": "ENTER / A: WYBIERZ / ESC / B: TYTUŁ",
@@ -212,7 +213,7 @@
   "online.match.host_chooses": "Połączono / host wybiera utwór",
   "online.match.count_in": "Zsynchronizowane odliczanie",
   "online.match.waiting_ready": "Oczekiwanie na gotowość partnera",
-  "online.err.disconnected": "Partner rozłączony. Wróć do tytułu i połącz ponownie.",
+  "online.err.disconnected": "Partner rozłączony. Wróć do ekranu tytułowego i połącz ponownie.",
   "online.err.invalid_message": "Nieprawidłowa wiadomość; mecz przerwany",
   "online.err.handshake_timeout": "Przekroczono czas powitania; mecz przerwany",
   "online.err.peer_timeout": "Przekroczono czas odpowiedzi; mecz przerwany",
@@ -576,7 +577,7 @@
   "story.scene.s2_finale_intro.p.tails": "Jest miejsce na twoje wielkie solo i mój mały mostek. Dam znak przejęcia.",
   "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic gasi wyświetlacz idealnego tempa i zamiast niego obserwuje dłonie dyrygenta.",
   "story.scene.s2_finale_intro.p.knuckles": "Drzwi działają. Zespół działa. Wystarczy maszyn na dziś wieczór.",
-  "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic składa nieużywany pulpit sterowniczy i robi miejsce muzykom na żywo.",
+  "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic składa nieużywany pulpit sterowniczy i robi miejsce muzykom grającym na żywo.",
   "story.scene.s2_finale_intro.p.egg_robo": "Egg Robo odwraca ogromną tarczę odliczania, odsłaniając ręcznie napisaną tabliczkę GOTOWI.",
   "story.scene.s2_finale_intro.l.0": "Zamierzasz zaryzykować mój finał dla nieplanowanej ciszy?",
   "story.scene.s2_finale_intro.l.1": "Oddech. Spojrzymy na siebie i wrócimy razem.",
@@ -809,7 +810,7 @@
   "story.scene.s3k_encore_intro.l.4": "Mała kolumna też jest moja. Przyjmuję wasz entuzjazm dla niej.",
   "story.scene.s3k_encore_intro.l.5": "Świetnie. Możesz ją nieść.",
   "story.scene.s3k_outro.title": "Muzyka dostaje bis",
-  "story.scene.s3k_outro.p.sonic": "Przy następnej wizycie zapytamy, gdzie stoi scena, zanim ją wtoczymy.",
+  "story.scene.s3k_outro.p.sonic": "Przy następnej wizycie zapytamy, gdzie ma stać scena, zanim ją wtoczymy.",
   "story.scene.s3k_outro.p.robotnik": "Owacja była za koncert. Moje nieudane przejęcie nie dostanie bisu.",
   "story.scene.s3k_outro.p.tails": "Zostawiłem cichą odpowiedź w partyturze. Nie musimy wypełniać każdej przestrzeni.",
   "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic kłania się tłumowi, po czym odwraca się i składa ten sam staranny ukłon zespołowi.",
@@ -831,8 +832,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "27ec81c77f735ea9c78ab8db8c437018b68da5860fa09cc9a8983d132f323cdd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1321,8 +1322,8 @@
   },
   "@career.side_gigs": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "72fa3b3839e293b2cdd2f9757cb0f2dce31dcaa815c3fa9b2fe782df9f66b1e3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1902,8 +1910,8 @@
   },
   "@results.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f87eaf78de24f1945f44f51f8e48800d831577c77d19f50e9de4252e1e3ad9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2175,8 +2183,8 @@
   },
   "@online.item.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "316ab670a5084839071197e690a8ddf126cd25cf08cdb5fa996026715e10b768",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2273,8 +2281,8 @@
   },
   "@online.err.disconnected": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "16f0a2c806231e0e7c71aa96552c228a74acb63aa3c9d559a33d7761016553fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4821,8 +4829,8 @@
   },
   "@story.scene.s2_finale_intro.p.mecha_sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3f99634469be24a9ddefb032280174b97f76a0ce8681edba526330d6501727",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6452,8 +6460,8 @@
   },
   "@story.scene.s3k_outro.p.sonic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a9dcd62c5a09cfda56cd2a3671fc3db2c0f543785b44155d2dbbeb45990008a3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

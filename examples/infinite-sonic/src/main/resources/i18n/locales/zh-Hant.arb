@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Infinite Sonic",
-  "mod.description": "基於《Sonic 1》Final Zone 之前任意區域產生的加速自動捲軸生存模式：包含金環、深坑、高低分岔路、機械兵、區域陷阱、殘機與續關、護盾與金環監視器、速度計分，以及每個區域保存的前 10 排行榜。",
+  "mod.description": "基於《Sonic 1》Final Zone 之前任意區域產生的加速自動捲軸生存模式：包含金環、深坑、高低分岔路、機械兵、區域陷阱、殘機與續關、護盾與金環道具箱、速度計分，以及每個區域儲存的前 10 排行榜。",
   "hud.top": "最高 {score}",
   "hud.score": "得分 {score}",
   "hud.speed": "速度 {speed}X",
@@ -41,8 +41,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c754ecfa112435000ecb17ade2aad57df9615921a6c92c816392be1c4dfa279e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

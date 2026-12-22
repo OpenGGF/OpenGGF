@@ -361,7 +361,7 @@ public final class Game {
      * {@code then}. Scenes already seen are not repeated; missing scenes are skipped.
      */
     public void playStory(String scene, Screen background, Runnable then) {
-        boolean cutscene = cutscenes.has(scene);
+        boolean cutscene = hasCutscene(scene);
         if ((!cutscene && !story.has(scene)) || progress.seen(scene)) {
             then.run();
             return;
@@ -371,9 +371,12 @@ public final class Game {
         else swap(new StoryScreen(this, story.scene(scene), background == null ? screen : background, then));
     }
 
-    /** True when {@code scene} is performed as a Stageplay cutscene rather than written dialogue. */
+    /**
+     * True when {@code scene} is performed as a Stageplay cutscene rather than written dialogue. The
+     * cutscenes speak English only, so players in any other language get the translated written scene.
+     */
     public boolean hasCutscene(String scene) {
-        return cutscenes.has(scene);
+        return cutscenes.has(scene) && (!story.has(scene) || messages.languageTag().startsWith("en"));
     }
 
     /**
@@ -503,7 +506,7 @@ public final class Game {
      * only holds the first turn while the fighters take their places, as it does after dialogue.
      */
     public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group, String intro) {
-        if (intro != null && cutscenes.has(intro) && !progress.seen(intro)) {
+        if (intro != null && hasCutscene(intro) && !progress.seen(intro)) {
             playStory(intro, field, () -> swap(new BattleScreen(this, field, spot, group, intro)));
             return;
         }

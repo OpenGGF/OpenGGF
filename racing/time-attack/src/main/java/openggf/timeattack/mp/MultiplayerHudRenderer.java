@@ -7,6 +7,7 @@ import openggf.timeattack.CompetitionHudState;
 import openggf.timeattack.TimeAttackTimeFormat;
 import openggf.timeattack.TimeAttackTrackCatalog;
 import openggf.timeattack.ui.LapTimeFormat;
+import openggf.timeattack.ui.LocalizedText;
 import com.openggf.net.client.RemoteGhostRegistry;
 
 import java.util.ArrayList;
@@ -137,18 +138,20 @@ public final class MultiplayerHudRenderer {
             lines.add(new HudTextLayout.Line(msg, 0xFFFF8E83));
             accent = 0xFFFF8E83;
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("ROUND_END".equals(state.phase())) {
             String res = result(state, messages);
             lines.add(new HudTextLayout.Line(messages == null ? "ROUND OVER  " + res
                     : messages.text("hud.mp.round_over", Map.of("result", res)), HudTextLayout.GOLD));
             state.podiumRows().stream().limit(3).forEach(row -> lines.add(standing(state, row)));
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("VOTE".equals(state.phase())) {
             String clock = HudTextLayout.clock(state.voteRemainingMillis());
-            lines.add(new HudTextLayout.Line(messages == null ? "VOTE 1-3  " + clock
-                    : messages.text("hud.mp.vote_header", Map.of("clock", clock)), HudTextLayout.GOLD));
+            String header = messages == null ? "VOTE 1-3  " + clock
+                    : messages.text("hud.mp.vote_header", Map.of("clock", clock));
+            lines.add(new HudTextLayout.Line(header, HudTextLayout.GOLD));
+            boolean names = !LocalizedText.compactCovers(header);
             int available = Math.min(220, width - 104) - 12;
             for (int index = 0; index < Math.min(3, state.voteOptions().size()); index++) {
                 String key = state.voteOptions().get(index);
@@ -156,12 +159,12 @@ public final class MultiplayerHudRenderer {
                         .mapToInt(ControlMessage.VoteCount::votes).findFirst().orElse(0);
                 String prefix = (index + 1) + " ";
                 String suffix = " [" + votes + "]";
-                String label = CompactFont.fit(trackLabel(key),
-                        available - CompactFont.width(prefix + suffix, 1) - 1, 1);
+                String label = HudTextLayout.fitCompact(trackLabel(key),
+                        available - HudTextLayout.compactWidth(prefix + suffix, names) - 1, names);
                 lines.add(new HudTextLayout.Line(prefix + label + suffix, HudTextLayout.WHITE));
             }
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if (localFinished) {
             String res = result(state, messages);
             String clock = HudTextLayout.clock(state.remainingWindowMillis());
@@ -169,7 +172,7 @@ public final class MultiplayerHudRenderer {
                     : messages.text("hud.mp.result_room_clock", Map.of("result", res, "clock", clock)),
                     HudTextLayout.WHITE));
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("RUNNING".equals(state.phase())) {
             String clock = HudTextLayout.clock(state.remainingWindowMillis());
             lines.add(new HudTextLayout.Line(messages == null ? "ROOM " + clock
@@ -235,7 +238,7 @@ public final class MultiplayerHudRenderer {
             displayOrder(competition.placements()).stream()
                     .filter(row -> roundEnd || row.outcome() == CompetitionHudState.Outcome.FINISHED)
                     .limit(3).forEach(row -> lines.add(placement(state, row, messages)));
-            return HudTextLayout.panel(width, HudTextLayout.aboveFinishStrip(height, lines), HudTextLayout.PANEL_WIDTH,
+            return HudTextLayout.panel(width, HudTextLayout.aboveFinishStrip(height, lines, messages), HudTextLayout.PANEL_WIDTH,
                     lines, roundEnd ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
         }
         lines.add(verified(positionLabel(competition, messages), HudTextLayout.MUTED, competition, messages));

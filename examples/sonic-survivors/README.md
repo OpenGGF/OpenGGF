@@ -186,7 +186,9 @@ old piles indefinitely.
 The screen speaks Sonic 2. The HUD uses the game's own yellow TIME and RINGS labels and counter
 digits; the level, Fever and revive lines use the level-select font, and banners and menu headings
 use the title-card letters. All of it is decoded from the ROM through the Mod API's
-`NativeLettering`. In play the HUD keeps to the clock, rings, the level and Fever meters, KOs and
+`NativeLettering`. Those letters are English only, so other languages keep the ROM's labels, digits
+and colours and set their words in the Mod API's `NameFont`, or in the host's shaped text where
+letters join or stack. In play the HUD keeps to the clock, rings, the level and Fever meters, KOs and
 the live combo. Elites alone show a health bar, and a boss's bar sits top centre. Announcements
 appear one at a time in a fixed slot under the HUD and clear within a second and a half. Hits show
 no damage numbers; stock badnik score popups are hidden. Weapon effects (shockwave and pound
@@ -405,7 +407,8 @@ seconds and `sonic-survivors.bossHp=N` sets every boss's hitpoints.
   and menus. The captured `FrameControl` admits menus before world stepping and resolves the
   current Stage on each row, including after rewind recreation. Modal rows hold native timers,
   power-up duration, physics, animation and object lifetimes; active rows retain normal player
-  input. Menu reveal/input clocks advance separately. `Hud` draws everything with Sonic 2's ROM lettering (`Text`, over `NativeLettering`).
+  input. Menu reveal/input clocks advance separately. `Hud` draws everything with Sonic 2's ROM lettering (`Text`, over `NativeLettering`)
+  and spaces its pages by the letters of the player's language (`Text.Letters`).
 - `Enemy` (one class, seven AI archetypes over `Species`), `Boss`, `Shot` and `Pickup` are mod
   objects drawn with the ROM art the zone already loads; frames were picked with the
   `ObjectArtContactSheetProbe`. `Guard` turns hits into ring tolls.
@@ -468,6 +471,7 @@ when rebuilding against matching engine/SDK artifacts.
 ## Translations
 
 Player-visible strings live in `src/main/resources/i18n/source/sonic-survivors.arb` with
-translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Text outside
-Sonic 2's native ROM lettering and the title bitmap font falls back to `PixelCanvas.text`. See
-the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. English uses Sonic 2's
+ROM lettering and the title bitmap font. Latin, Cyrillic, Chinese, Japanese and Korean use `NameFont`, at double
+size for headings; Arabic, Urdu, Hindi, Bengali and Thai use `PixelCanvas.text`. `Text` places every line by the
+top of its capitals, whichever letters it has. See the [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

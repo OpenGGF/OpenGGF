@@ -42,7 +42,7 @@
   "title.hint.help": "Bünde, Anschlagen, Bongos, Star Power und Rock-Meter",
   "title.hint.settings": "Steuerung belegen, Timing kalibrieren, Blitze reduzieren",
   "title.hint.stock_sonic": "Sitar Hero verlassen und zum Spiel-Titelbild wechseln",
-  "title.keys": "PFEILE / MAUS: WÄHLEN   ENTER / A: START   ESC / B: BEENDEN",
+  "title.keys": "PFEILE: WÄHLEN   ENTER / A: START   ESC / B: ENDE",
   "title.keys_native": "ENTER  A: WÄHLEN      ESC  B: BEENDEN",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodie",
@@ -65,7 +65,7 @@
   "choose.career_song_detail": "{kind, select, main {HAUPTAKT} other {NEBENGIG}}{cleared, select, yes { / GESCHAFFT} other {}} / {seconds} SEK",
   "choose.list_count": "{current} VON {total}",
   "choose.pads_kick": "4 PADS + KICK",
-  "choose.frets_strum": "{lanes, plural, one {# BUND + ANSCHLAG} other {# BÜNDE + ANSCHLAG}}",
+  "choose.frets_strum": "{lanes, plural, one {# BUND+SCHLAG} other {# BÜNDE+SCHLAG}}",
   "choose.part_and_level": "PART & STUFE",
   "choose.keys_career": "ENTER / A: SPIELEN / I / X: PART & STUFE / ESC / B: WELTKARTE",
   "choose.keys_default": "ENTER / A: WÄHLEN / TAB: OPTIONEN / ESC / B: ZURÜCK",
@@ -94,10 +94,11 @@
   "world.s2-encore": "West Side Island Zugabe",
   "world.s3k-finale": "Endkampf / Doomsday",
   "world.s3k-encore": "Angel Island Zugabe",
+  "world.encore": "Zugabe",
   "story.backstage": "HINTER DER BÜHNE",
   "story.stage_business": "{speaker} / BÜHNENAKTION",
   "story.footer_status": "Robotniks Welttournee / {performer} an {role}",
-  "story.footer_keys": "ENTER: WEITER / ESC: ÜBERSPRINGEN / R: NEU",
+  "story.footer_keys": "ENTER/A: WEITER / ESC/B: ÜBERSPRINGEN / R (KARTE): ERNEUT",
   "loading.soundcheck": "SOUNDCHECK",
   "loading.next_up": "ALS NÄCHSTES",
   "loading.tap_calibration": "Takt-Kalibrierung",
@@ -129,7 +130,7 @@
   "hud.keys_practice": "ÜBEN / KEINE REKORDE / ESC: PAUSE",
   "hud.keys_two_drums": "S1: ASDF + SPACE / S2: JKL; + P / ESC: PAUSE",
   "hud.keys_two_frets": "S1: ASDFG / S2: JKL;' / ESC: PAUSE",
-  "hud.keys_solo": "ESC / START: PAUSE / STAR POWER VERDOPPELT PUNKTE",
+  "hud.keys_solo": "ESC / START: PAUSE / STAR POWER: 2X PUNKTE",
   "hud.go": "LOS!",
   "highway.hit": "TREFFER!",
   "highway.miss": "DANEBEN",
@@ -199,7 +200,7 @@
   "online.item.join": "Host beitreten",
   "online.item.address": "Adresse / {address}",
   "online.item.title": "Titel",
-  "online.status_default": "IP-ADRESSE:PORT / LAN ODER WEITERGELEITETER TCP-PORT",
+  "online.status_default": "IP-ADRESSE:PORT / LAN ODER TCP-PORTFREIGABE",
   "online.keys_editing": "TIPPEN / RÜCKTASTE / ; FÜR DOPPELPUNKT / ENTER: SPEICHERN",
   "online.keys_default": "ENTER / A: WÄHLEN / ESC / B: TITEL",
   "online.state.connecting": "Verbinde...",
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1244,8 +1245,8 @@
   },
   "@choose.frets_strum": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e2cd4ebbd0ba0bc11c7b954863bd3cf82bb13329042ae4bbc35b5f5bd8759229",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1692,8 +1700,8 @@
   },
   "@hud.keys_solo": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9a5896b3086682c7dc7e0b53945cfad65916be594662f1a2ed9704acbf9a3f74",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2182,8 +2190,8 @@
   },
   "@online.status_default": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "10f78def6e7a101d6f41ec3c387b4feb3e86788bfd655abdc3e9adadde55032a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

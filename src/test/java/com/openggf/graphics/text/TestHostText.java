@@ -236,6 +236,9 @@ class TestHostText {
                 new Case("D-pad 2026 تحريك المؤشر، A اختيار، X مفتاح، Y عرض الممثل، Start الأوامر والخط الزمني", ar, true, true),
                 // An English interface keeps a Latin-first paragraph left to right.
                 new Case("OpenGGF ROM Sonic the Hedgehog Sega Mega Drive 2026 حفظ الإعدادات الآن من فضلك قبل الخروج", EN, false, true),
+                // An English fallback message stays left to right in Arabic, also where a line starts inside the
+                // Arabic name inserted into it.
+                new Case("\u2068مشروع كبير طويل جدا\u2069 could not be loaded today", ar, false, true),
                 // Text with no right-to-left letters stays left to right in Arabic.
                 new Case("Sonic the Hedgehog 2 for the Sega Mega Drive / Genesis, 1992 ROM", ar, false, false)};
         for (Case test : cases) {
@@ -253,8 +256,8 @@ class TestHostText {
                     assertEquals(test.rightToLeft(), shaped.rightToLeft(), width + " px: " + visible);
                     assertTrue(shaped.complete(), width + " px: " + shaped.missing());
                     assertTrue(shaped.width() <= width, width + " px: " + visible);
-                    assertTrue(line.equals(visible) || line.length() == visible.length() + 1,
-                            "At most one leading mark: " + line);
+                    assertTrue(line.equals(visible) || line.equals("\u200E\u200E" + visible)
+                            || line.equals("\u200F\u200F" + visible), "Marks stand only at the start: " + line);
                     joined.append(visible);
                 }
                 assertEquals(test.text().replace(" ", ""), joined.toString().replace(" ", ""),
@@ -262,7 +265,7 @@ class TestHostText {
                 String rejoined = HostText.joinWrapped(lines);
                 assertTrue(rejoined.startsWith(lines.getFirst()), rejoined);
                 String rest = rejoined.substring(lines.getFirst().length());
-                assertFalse(rest.contains("\u200E") || rest.contains("\u200F"), "Only the first line keeps its mark");
+                assertFalse(rest.contains("\u200E") || rest.contains("\u200F"), "Only the first line keeps its marks");
                 assertEquals(test.rightToLeft(), TEXT.shape(rejoined, TextFace.COMPACT, test.language()).rightToLeft(),
                         "Rejoined lines keep the paragraph's direction: " + rejoined);
             }
@@ -271,6 +274,55 @@ class TestHostText {
         }
         for (String line : TEXT.wrap("Sonic the Hedgehog and friends run through the zone", 80, TextFace.COMPACT, EN))
             assertFalse(line.contains("\u200E") || line.contains("\u200F"), "Unmixed text gets no marks: " + line);
+    }
+
+    @Test
+    void arabicAndUrduKeepANumberInOnePiece() {
+        for (String tag : List.of("ar", "ur")) {
+            for (String number : List.of("+5", "-5", "+25%", "\u00B13", "1'23\"45", "0:12.34", "-\u206812\u2069", "+\u06F5", "\u206845\u2069\u00B0")) {
+                for (String text : List.of(number, "سرعت " + number + " ہے", "Sonic سرعت " + number)) {
+                    String visible = number.replace("\u2068", "").replace("\u2069", "");
+                    assertEquals(visible, drawn(text, tag, visible.chars().mapToObj(Character::toString).toList()),
+                            tag + ": " + text);
+                }
+            }
+        }
+        assertEquals("3-5", drawn("3-5", "ar", List.of("3", "-", "5")), "A range is not a negative number");
+    }
+
+    @Test
+    void arabicAndUrduLinesTakeTheirDirectionFromTheirOwnLettersAndThenFromTheValuesInThem() {
+        record Case(String tag, String text, boolean rightToLeft, String drawn) { }
+        for (Case test : List.of(
+                new Case("ur", "Stageplay محفوظ کریں", true, "کمS"),
+                new Case("ar", "Sonic 3 & Knuckles", false, "S3K"),
+                new Case("ar", "\u2068مشروع\u2069 in this library", false, "مil"),
+                new Case("ar", "\u2068Motobug\u2069 \u2068B\u2069", false, "MB"),
+                new Case("ur", "\u2068موٹو بگ\u2069 \u2068B\u2069", true, "Bم"),
+                // A stage name made of values, inside a sentence and inside a value of an English message.
+                new Case("ur", "\u2068\u2068کوارٹز\u2069 \u20682 / \u2068حال\u2069\u2069\u2069 مکمل", true, "مح/2و"),
+                new Case("ar", "Loading \u2068\u2068کوارٹز\u2069 \u20682 / \u2068حال\u2069\u2069\u2069", false, "Lح/2و"))) {
+            assertEquals(test.rightToLeft(), TEXT.shape(test.text(), TextFace.COMPACT, TextLanguage.of(test.tag())).rightToLeft(),
+                    test.text());
+            assertEquals(test.drawn(), drawn(test.text(), test.tag(),
+                    test.drawn().chars().mapToObj(Character::toString).toList()), test.text());
+        }
+    }
+
+    @Test
+    void arabicTextMayHoldAVeryLongNumberOrOpenWithAMarkOfItsOwn() {
+        TextLanguage ar = TextLanguage.of("ar");
+        // A mod's description can hold anything, and the Mods screen measures all of it at once.
+        assertTrue(TEXT.shape("1".repeat(4_000) + " سرعت", TextFace.COMPACT, ar).rightToLeft());
+        assertTrue(TEXT.shape("\u200E.bk2\u200E سرعت", TextFace.COMPACT, ar).rightToLeft());
+    }
+
+    /** The given characters, each once in the text, in the order they are drawn from left to right. */
+    private static String drawn(String text, String tag, List<String> characters) {
+        ShapedLine line = TEXT.shape(text, TextFace.COMPACT, TextLanguage.of(tag));
+        return characters.stream().sorted(java.util.Comparator.comparingInt(character -> line.glyphs().stream()
+                .filter(glyph -> glyph.cluster() == text.indexOf(character)).findFirst().orElseThrow().x()))
+                .collect(Collectors.joining());
     }
 
     @Test

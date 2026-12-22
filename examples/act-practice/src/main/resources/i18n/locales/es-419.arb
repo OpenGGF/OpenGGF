@@ -5,13 +5,13 @@
   "@@parents": [
     "es"
   ],
-  "mod.description": "Practica un acto original contra tu intento anterior. Agrega Práctica de actos al título principal; cada carrera juega el acto tal como se lanzó, muestra un cronómetro y compite contra el fantasma de tu último intento.",
+  "mod.description": "Practica un acto original contra tu intento anterior. Agrega Práctica de actos al título principal; cada partida usa el acto tal como se lanzó, muestra un cronómetro y compite contra el fantasma de tu último intento.",
   "empty.body": "Agrega tus juegos desde la pantalla de título y regresa después.",
   "intro.body": "Juega el primer acto de un juego tal como se lanzó. Las etapas especiales y el rebobinado siguen activos, y tu intento anterior corre a tu lado.",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "200522cad5201df36caf226fc3457463869262bd151a5f211b11cef18c37af13",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

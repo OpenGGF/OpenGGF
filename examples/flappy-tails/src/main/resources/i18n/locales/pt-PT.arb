@@ -25,11 +25,11 @@
   "toast.gates": "{count} PORTÕES",
   "popup.ouch": "AI!",
   "popup.whisker": "POR UM TRIZ!",
-  "popup.close": "PERTO!",
+  "popup.close": "POR POUCO!",
   "banner.super_tails": "SUPER TAILS",
   "save.preserved": "RECORDES EXISTENTES PRESERVADOS",
   "save.preserved_visit": "RECORDES PRESERVADOS / APENAS NESTA VISITA",
-  "save.retrying": "RECORDES NÃO GUARDADOS - A TENTAR",
+  "save.retrying": "RECORDES NÃO GUARDADOS - A TENTAR DE NOVO",
   "pause.heading": "PAUSA",
   "pause.controls": "START: CONTINUAR    B: VOLTAR AO TÍTULO",
   "hud.flight": "VOO",
@@ -42,7 +42,7 @@
   "menu.practice": "TREINO   < {zone} >",
   "menu.records": "RECORDES",
   "menu.exit": "SAIR",
-  "menu.hint.practice": "TREINA DE QUALQUER ZONA ALCANÇADA. SEM RECORDES",
+  "menu.hint.practice": "TREINA EM ZONAS JÁ ALCANÇADAS. SEM RECORDES",
   "menu.hint.records": "RECORDES, MEDALHAS E TOTAIS",
   "menu.hint.exit": "VOLTAR A SONIC 3 & KNUCKLES",
   "title.tagline": "O VOO ORIGINAL DA ROM. UM BOTÃO. SEM PIEDADE.",
@@ -206,8 +206,8 @@
   },
   "@popup.close": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "19cab4433b64e967d5d50b4fa24e939cabc6d1006b07d193b551c54867e12a68",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -234,8 +234,8 @@
   },
   "@save.retrying": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f2f1e50c0f61b348dd9e90fb3c24d087ba6f25cfb7c4eff23d00ec80615e4d0d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -325,8 +325,8 @@
   },
   "@menu.hint.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "94b1839f3de603921a209608e68c34d1e524ef2a2a418ef6bbaa8d7fe656e044",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

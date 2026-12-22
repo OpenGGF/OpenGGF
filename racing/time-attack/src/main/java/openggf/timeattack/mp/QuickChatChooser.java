@@ -172,8 +172,7 @@ public final class QuickChatChooser {
             lines.add(HudTextLayout.Line.named((i + 1) + " ",
                     TimeAttackQuickChat.text(phrases[i], zoneName, messages), HudTextLayout.WHITE, "", key));
         }
-        int panelHeight = 4 + lines.stream().mapToInt(HudTextLayout.Line::height).sum();
-        return HudTextLayout.panelAt(4, Math.max(4, (height - panelHeight) / 2), width - 8,
+        return HudTextLayout.panelAt(4, Math.max(4, (height - HudTextLayout.panelHeight(lines)) / 2), width - 8,
                 lines, HudTextLayout.ACCENT);
     }
 
@@ -206,13 +205,9 @@ public final class QuickChatChooser {
 
     private void draw(PixelCanvas canvas, HudTextLayout.Panel panel) {
         HudTextLayout.drawPanel(canvas, panel);
-        int rowTop = panel.y() + 2;
-        for (int i = 0; i < Math.min(HEADER_LINES + selected, panel.lines().size()); i++) {
-            rowTop += panel.lines().get(i).height();
-        }
-        int rowHeight = HEADER_LINES + selected < panel.lines().size()
-                ? panel.lines().get(HEADER_LINES + selected).height() : HudTextLayout.NAME_LINE_HEIGHT;
+        int rowTop = panel.rowTop(HEADER_LINES + selected);
+        int rowHeight = panel.rowTop(HEADER_LINES + selected + 1) - rowTop;
         canvas.fill(panel.x(), rowTop, 2, rowHeight, HudTextLayout.GOLD);
-        canvas.fill(panel.x() + 3, rowTop + 4, 1, 5, HudTextLayout.GOLD);
+        canvas.fill(panel.x() + 3, rowTop + (rowHeight - 5) / 2, 1, 5, HudTextLayout.GOLD);
     }
 }

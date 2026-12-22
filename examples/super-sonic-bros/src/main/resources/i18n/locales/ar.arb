@@ -40,7 +40,7 @@
   "stage.subtitle.aiz": "حافة الأدغال",
   "stage.subtitle.hcz": "شرفة الأطلال",
   "stage.subtitle.mgz": "معبد القمة",
-  "stage.subtitle.cnz": "سطح الصدامات",
+  "stage.subtitle.cnz": "سطح المصدات",
   "stage.subtitle.icz": "رف الكريستال",
   "stage.subtitle.lbz": "جسر الإطلاق",
   "stage.subtitle.mhz": "فسحة الفطر",
@@ -58,7 +58,7 @@
   "rules.row.friendly_fire": "نيران صديقة",
   "rules.row.up_to_jump": "أعلى للقفز",
   "rules.row.damage_ratio": "مضاعف الضرر",
-  "rules.row.stage_hazards": "مخاطر الساحة",
+  "rules.row.stage_hazards": "مخاطر الحلبة",
   "rules.row.fighter_voices": "أصوات المقاتلين",
   "rules.row.announcer_voice": "صوت المعلق",
   "rules.mode.stock": "أرواح",
@@ -92,10 +92,10 @@
   "item.fire_shield.name": "درع اللهب",
   "item.bubble_shield.name": "درع الفقاعة",
   "item.lightning_shield.name": "درع الرعد",
-  "item.invincibility.name": "حصانة",
+  "item.invincibility.name": "مناعة",
   "item.speed_shoes.name": "حذاء السرعة",
   "item.eggman.name": "EGGMAN",
-  "item.super_emerald.name": "SUPER EMERALD",
+  "item.super_emerald.name": "زمردة فائقة",
   "item.super_ring.help": "يشفي 15%",
   "item.fire_shield.help": "يصد ضربة واحدة، +15% قوة هجوم",
   "item.bubble_shield.help": "يصد ضربة واحدة، يصعب إطاحتك",
@@ -168,7 +168,7 @@
   "results.team_wins": "{team, select, red {فاز الفريق الأحمر!} blue {فاز الفريق الأزرق!} green {فاز الفريق الأخضر!} other {فاز الفريق!}}",
   "results.col.ko": "إقصاء",
   "results.col.fall": "سقوط",
-  "results.col.sd": "انتحار",
+  "results.col.sd": "ذاتي",
   "results.col.dmg": "ضرر",
   "results.place.1": "الأول",
   "results.place.2": "الثاني",
@@ -222,10 +222,10 @@
   "howto.technique.heading": "التقنية",
   "howto.technique.body": "انقر اتجاهاً مع الهجوم لضربة ساحقة (استمر للشحن). درع + هجوم للإمساك. درع + اتجاه للتدحرج والمراوغة.",
   "howto.monitors.heading": "الشاشات",
-  "howto.monitors.body": "اكسر الشاشة بأي هجوم: الحلقة تشفي، الدروع تصد ضربة، الحذاء يسرّعك، النجوم تحصّنك، حرف «S» يمنح الطور الخارق، وشاشة EGGMAN تنفجر. احذر!",
+  "howto.monitors.body": "اكسر الشاشة بأي هجوم لتأخذ ما بداخلها: الحلقة الخارقة تشفي، الدروع تصد ضربة، الحذاء يسرّعك، النجوم تمنحك المناعة، حرف «S» يمنح الطور الخارق، وشاشة EGGMAN تنفجر. احذر!",
   "howto.defence.heading": "الدفاع",
   "howto.defence.body": "يتقلص الدرع مع الضربات وإن انكسر تصاب بالدوار. اضغط درع لحظة ملامسة الأرض للثبات، ووجّه بعيداً عن الخطر عند الطيران.",
-  "fighter.sonic.blurb": "سريع وخفيف ومراوغ. اندفع بـ SPIN DASH، تابع بهجوم موجه، والدرع الفوري يعكس الطلقات.",
+  "fighter.sonic.blurb": "سريع وخفيف ومراوغ. انطلق بالاندفاع الدوراني، تابع بهجوم موجه، والدرع الفوري يعكس الطلقات.",
   "fighter.tails.blurb": "طيار خفيف الوزن: ثلاث قفزات، عودة طويلة بالطيران، وقنابل حلقات وهمية.",
   "fighter.knuckles.blurb": "ضارب ثقيل. ينزلق للعودة للحلبة ويشحن الحرارة القصوى وسط الضربات.",
   "fighter.robotnik.blurb": "أثقل مقاتل. يحوم في EGG MOBILE بالقنابل والصواريخ وكرة الهدم.",
@@ -247,14 +247,14 @@
   "move.sonic.uair": "التفاف صاعد",
   "move.sonic.dair": "دهسة",
   "move.sonic.homing": "هجوم موجه",
-  "move.sonic.spindash": "اندفاع دوار",
+  "move.sonic.spindash": "اندفاع دوراني",
   "move.sonic.spring": "قفزة نابض",
   "move.sonic.insta": "درع فوري",
   "move.tails.jab": "صفعة ذيل",
   "move.tails.ftilt": "لسعة ذيل",
   "move.tails.utilt": "ذيل مروحي",
   "move.tails.dtilt": "كسح منخفض",
-  "move.tails.dash": "اندفاع ذيل دوار",
+  "move.tails.dash": "اندفاع دوراني بالذيل",
   "move.tails.fsmash": "ضربة ذيل مزدوجة",
   "move.tails.usmash": "لكمة مروحية صاعدة",
   "move.tails.dsmash": "إعصار صغير",
@@ -299,7 +299,7 @@
   "move.robotnik.dair": "إسقاط قنبلة",
   "move.robotnik.bomb": "قنبلة بيضوية",
   "move.robotnik.missile": "صاروخ بيضوي",
-  "move.robotnik.thrusters": "دوافع قصوى",
+  "move.robotnik.thrusters": "دافعات قصوى",
   "move.robotnik.mine": "لغم شائك",
   "move.robotnik.grab": "إمساك بالمخلب",
   "move.mecha.jab": "وخزة مخلب",
@@ -324,7 +324,7 @@
   "move.robo.ftilt": "ركلة آلية",
   "move.robo.utilt": "صعقة الهوائي",
   "move.robo.dtilt": "كسح الساق",
-  "move.robo.dash": "شحنة نفاثة",
+  "move.robo.dash": "اندفاع نفاث",
   "move.robo.fsmash": "انفجار قريب",
   "move.robo.usmash": "اندفاع علوي",
   "move.robo.dsmash": "سحق أرضي",
@@ -350,7 +350,7 @@
   "move.rhino.bair": "ركلة بغل",
   "move.rhino.uair": "شقلبة القرن",
   "move.rhino.dair": "سقوط بطني",
-  "move.rhino.charge": "شحنة القرن",
+  "move.rhino.charge": "اندفاع بالقرن",
   "move.rhino.zigzag": "اندفاع متعرج",
   "move.rhino.leap": "قرن نابض",
   "move.rhino.dig": "ركلة غبار",
@@ -602,8 +602,8 @@
   },
   "@stage.subtitle.cnz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d168128f31ec3abfd9732672265e45565a1fae26fec5527fd8931060566cb5d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -952,8 +952,8 @@
   },
   "@item.invincibility.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b3e462b6263b62a38ca8b5102810d1ad30f42f636ac59d7ecfe00a3c158c7eb6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -973,8 +973,8 @@
   },
   "@item.super_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "87ee58f5a6732a2e8429c521f8a9c2325633f78a18e407c0a5690b7bb1fe56c4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1484,8 +1484,8 @@
   },
   "@results.col.sd": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0cfc34fc8b00bfb2adadf1b16b981980de0db15f93640c40779519dfee1209be",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1862,8 +1862,8 @@
   },
   "@howto.monitors.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4519dfc95661d44bf6da2b44ea3af6d795eb7dac145d7f5b9f68865f7eb67180",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1883,8 +1883,8 @@
   },
   "@fighter.sonic.blurb": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a1ce5d69740d33222fddd0d0ae506caeee2521911588b5ebd29d65814f278239",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2037,8 +2037,8 @@
   },
   "@move.sonic.spindash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d3ffd6f46d24825ad490cfe9aac8017894a3afb689c22157e65474ec140e204",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2086,8 +2086,8 @@
   },
   "@move.tails.dash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "38de9873d4332b02f067a2376e20efe08ac46ebce0291d578adda95c50d95bb8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2401,8 +2401,8 @@
   },
   "@move.robotnik.thrusters": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c4ba0200fd6edc676e4fccd6ddf8c5f8afebc9581108ed9c22bac61de603257b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2576,8 +2576,8 @@
   },
   "@move.robo.dash": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a19b8d590c41c37e2db2d4c921b4251ccd2efaec21fbf18a6c8ad312ba7fd1b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2758,8 +2758,8 @@
   },
   "@move.rhino.charge": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1193701c9b8f1d189a2c50cc8814b0e9795dde05bb12cafc1099fa6a13636bde",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2793,8 +2793,8 @@
   },
   "@rules.row.stage_hazards": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "33f90eeb6f60a1d6edc350e4b6f070064ef2fd0a56ff472127207879a0efde16",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

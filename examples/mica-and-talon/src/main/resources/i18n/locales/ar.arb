@@ -11,12 +11,12 @@
   "screen.title": "إعدادات MICA",
   "mutator.gilded.title": "إعدادات الهيئة المذهَّبة",
   "mutator.gilded.description": "تعديل قواعد هيئة MICA المعزَّزة عند التحميل الكامل التالي.",
-  "mutator.gilded.s1.label": "هيئة Sonic 1 المذهَّبة",
-  "mutator.gilded.s1.help": "هيئة معرَّفة في المود؛ لا حاجة إلى ROM مانح.",
-  "mutator.gilded.s2.label": "هيئة Sonic 2 المذهَّبة",
+  "mutator.gilded.s1.label": "الهيئة المذهَّبة في Sonic 1",
+  "mutator.gilded.s1.help": "هيئة معرَّفة في المود؛ لا حاجة إلى ملف ROM المصدر.",
+  "mutator.gilded.s2.label": "الهيئة المذهَّبة في Sonic 2",
   "mutator.gilded.s2.help": "شرط الزمردات السبع الأصلي.",
-  "mutator.gilded.s3k.label": "هيئة Sonic 3K المذهَّبة",
-  "mutator.gilded.s3k.help": "شروط زمردات Chaos وSuper الأصلية.",
+  "mutator.gilded.s3k.label": "الهيئة المذهَّبة في Sonic 3K",
+  "mutator.gilded.s3k.help": "شروط زمردات الفوضى والزمردات الفائقة الأصلية.",
   "mutator.gilded.emeralds.label": "شرط زمردات S1",
   "mutator.gilded.emeralds.help": "يغيّر قاعدة S1 المعرَّفة في المود فقط.",
   "mutator.gilded.rings.label": "شرط الحلقات",
@@ -69,22 +69,22 @@
   },
   "@mutator.gilded.s1.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c40281163fe60ac7a0386e8f5d820ff3e9bcc1611097314e0b404b8cb0e75b09",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s1.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "708b856db1cbaf7f69f3e1f0b5f23245e8a5757da28d9ef68fbbf34fa822121a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s2.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "fce22cc4a261557e37dd282a96f43611682416e2ad8f3062bd30b3b7f96e22da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -97,15 +97,15 @@
   },
   "@mutator.gilded.s3k.label": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c985432dcf01941ee5dc7db6bd69f82953d2406071f8ca676e8505d2c449efb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@mutator.gilded.s3k.help": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c03d3d42020c7fbb1cbad82e232eb75fc6906312eb001e7cfe0f1981a085b36",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

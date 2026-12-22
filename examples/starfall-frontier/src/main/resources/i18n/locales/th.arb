@@ -43,7 +43,7 @@
   "craft.missing": "ขาดวัตถุดิบหรือโต๊ะงาน",
   "craft.hint": "ลูกศร / ล้อเมาส์: สูตร   + = พร้อมคราฟต์",
   "inventory.title": "เป้นักสำรวจ",
-  "inventory.slot": "ช่อง {slot}  Q / R / Pad C: เปลี่ยนช่อง",
+  "inventory.slot": "ช่อง {slot}  Q / R / Pad C: เปลี่ยน",
   "inventory.use_food": "H: ใช้อาหารหรือหินหัวใจ",
   "inventory.assign": "Enter / A: ใส่แถบด่วน",
   "journal.title": "บันทึก Starfall",
@@ -455,8 +455,8 @@
   },
   "@inventory.slot": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1b6ccde88ed29cb658ff4a7fba71f68fb360d2a45996c6920b692fed092bec27",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

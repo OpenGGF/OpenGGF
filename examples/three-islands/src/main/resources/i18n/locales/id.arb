@@ -3797,35 +3797,35 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.clue": "Saluran air terendam. Ketiga pengukur masuk harus sejajar agar air surut.",
+  "puzzle.ext.hcz.clue": "Saluran air terendam. Ketiga pengukur saluran masuk harus sejajar agar air surut.",
   "@puzzle.ext.hcz.clue": {
     "x-openggf": {
       "sourceHash": "513541511eb123d8fb38065c6c42c5a7729594d503adb8b0863c06dffccacb8c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.0": "Masukan utara",
+  "puzzle.ext.hcz.label.0": "Saluran masuk utara",
   "@puzzle.ext.hcz.label.0": {
     "x-openggf": {
       "sourceHash": "d2dcc89ec5076055cd949de047ea7183913e868f0e06b20f10098974116e2930",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.1": "Masukan selatan",
+  "puzzle.ext.hcz.label.1": "Saluran masuk selatan",
   "@puzzle.ext.hcz.label.1": {
     "x-openggf": {
       "sourceHash": "39fe25d67da89458531149515a8e3cbfe88b110b03a165ea41d4fb6b9a3382e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.2": "Masukan balik",
+  "puzzle.ext.hcz.label.2": "Saluran masuk balik",
   "@puzzle.ext.hcz.label.2": {
     "x-openggf": {
       "sourceHash": "fadb92f5a30006016d52b53ea6c5889d58aa1dc57955db816c7c9d4919c18845",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

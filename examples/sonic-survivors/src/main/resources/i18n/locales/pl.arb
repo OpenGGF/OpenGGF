@@ -18,6 +18,9 @@
   "boss.arz": "Królowa Whisp",
   "boss.wfz": "As Balkiry",
   "boss.ooz": "Strażnik ropy",
+  "boss.silver_sonic": "Silver Sonic",
+  "boss.eggman": "Eggman",
+  "boss.dive": "Nurkuje",
   "event.0": "Deszcz kokosów",
   "event.1": "Chemiczna ulewa",
   "event.2": "Burza Whispów",
@@ -56,7 +59,7 @@
   "intro.defeat_silver_sonic": "Pokonaj Silver Sonica",
   "intro.survive": "Przetrwaj",
   "intro.survive_time": "Przetrwaj {time}",
-  "intro.hint_endless": "Wstecz odkłada pierścienie i kończy bieg",
+  "intro.hint_endless": "„Wstecz” odkłada pierścienie i kończy podejście",
   "intro.hint_bounce": "Odbijaj się od badników",
   "levelup.title": "Awans",
   "levelup.more": "Jeszcze {count}",
@@ -78,8 +81,14 @@
   "chest.ring_hoard": "Skarbiec pierścieni",
   "chest.rings_count": "{count} pierścieni",
   "chest.continue": "Start: Dalej",
+  "monitor.super_ring": "Super Pierścień",
+  "monitor.speed_shoes": "Buty szybkości",
+  "monitor.shield": "Tarcza",
+  "monitor.invincible": "Niezniszczalność",
+  "monitor.eggman_bomb": "Bomba Eggmana",
+  "monitor.ring_magnet": "Magnes pierścieni",
   "camp.zone_header": "Obóz  {zone}",
-  "camp.start": "Rozpocznij bieg",
+  "camp.start": "Rozpocznij podejście",
   "camp.tails_perk": "Lot  Szeroki magnes",
   "camp.sonic_perk": "Szybka Gorączka  Wielkie kombo",
   "camp.shop": "Sklep pierścieni",
@@ -94,7 +103,7 @@
   "camp.upgrades_unlocked": "{count}/{total} ulepszeń",
   "camp.back_title": "Powrót do tytułu",
   "camp.emeralds": "Szmaragdy Chaosu {count}/{total}",
-  "camp.stats": "Biegi {runs}  Wygrane {wins}  Kombo {combo}",
+  "camp.stats": "Podejścia {runs}  Wygrane {wins}  Kombo {combo}",
   "camp.footer": "Góra/Dół: Wybierz   Start: Zatwierdź",
   "mode.0": "5 minut",
   "mode.1": "10 minut",
@@ -102,7 +111,7 @@
   "mode.boss_finale": "Finał bossa",
   "common.back_to_camp": "Powrót do obozu",
   "shop.title": "Sklep pierścieni",
-  "shop.kept": "Zostaje na każdy bieg",
+  "shop.kept": "Zostaje na każdy podejście",
   "shop.level_of": "{level}/{max}",
   "shop.max": "Maks",
   "shop.footer": "Start kupuje poziom  Ceny rosną co zakup",
@@ -141,10 +150,10 @@
   "emerald.5.name": "Szary",
   "emerald.5.effect": "Tarcza na starcie każdej strefy",
   "emerald.6.name": "Błękitny",
-  "emerald.6.effect": "Dodatkowe wskrzeszenie na bieg",
+  "emerald.6.effect": "Dodatkowe wskrzeszenie na podejście",
   "rules.title": "Zasady Eggmana",
-  "rules.subtitle_none": "Trudniejsze biegi dają więcej pierścieni",
-  "rules.subtitle_bonus": "Trudniejsze biegi dają +{bonus} % pierścieni",
+  "rules.subtitle_none": "Trudniejsze podejścia dają więcej pierścieni",
+  "rules.subtitle_bonus": "Trudniejsze podejścia dają +{bonus} % pierścieni",
   "rules.on": "Wł.  +{bonus} %",
   "rules.off": "Wył.  +{bonus} %",
   "rule.0.name": "Ciężkie myto",
@@ -163,12 +172,12 @@
   "tab.1": "Ulepszenia",
   "tab.2": "Ewolucje",
   "tab.3": "Bestiariusz",
-  "records.runs": "Biegi",
+  "records.runs": "Podejścia",
   "records.wins": "Wygrane",
   "records.best_zones": "Najwięcej stref",
   "records.best_combo": "Najlepsze kombo",
   "records.best_level": "Najwyższy poziom",
-  "records.best_kills": "Rekord badników/bieg",
+  "records.best_kills": "Rekord badników w podejściu",
   "records.total_kills": "Badniki łącznie",
   "records.elites": "Pokonane elity",
   "records.banked_total": "Odłożone pierścienie",
@@ -376,6 +385,27 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "reviewed": false
+    }
+  },
+  "@boss.silver_sonic": {
+    "x-openggf": {
+      "sourceHash": "7181072c0a07f3b22bc34f20cc64d41cdd7ce4f9e5e38b5a1196852b24970fbb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.eggman": {
+    "x-openggf": {
+      "sourceHash": "504bb455c1172c3f9d9228c26f56f7b66cd5f4d6d0b34e52622a80ec2d444cbc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -647,8 +677,8 @@
   },
   "@intro.hint_endless": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d20da18648b01c55fc48ec30e4772eec0e40e8d30e208a5b3758e034da500fa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -799,6 +829,48 @@
       "reviewed": false
     }
   },
+  "@monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "b3591381103749cacdbaa04b81f36a9b1470a28a72682fbc4f05a6cdc0452e79",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "7ebda75b5d5782e138766cd295fd9b5d2d5f8caef2102567c62a6e99325e29f2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.shield": {
+    "x-openggf": {
+      "sourceHash": "7b88cce79ad7e890df088f31ebc548e7569678929e17e562559e60c1404f6394",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "9e690975f56ab4dda2e39e7cd75e99e7c97113ea6cd22f6382bca59f9958cfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.eggman_bomb": {
+    "x-openggf": {
+      "sourceHash": "783a7ace955aafed28f6efbe1fc143ed6f808a536a73e40f08ec1395cf4968ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.ring_magnet": {
+    "x-openggf": {
+      "sourceHash": "96ae256a8ec55beafb6cf13c2933fdc56cfe339e033a434610e80cd9101654cf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@camp.zone_header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -808,8 +880,8 @@
   },
   "@camp.start": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3808619ee4687935bf950c09d15bae5392fb1823f89555fb80ec0e44811c0d4f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -913,8 +985,8 @@
   },
   "@camp.stats": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3f0f7e066b9e6064dc6055585c116f2d0374b656ebe9c8f7978633cf65c9e8ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -969,8 +1041,8 @@
   },
   "@shop.kept": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "7eba5974c65fdc830cc2b80e53b343e759f7586dfcb4dd7f7a2369b8825489d8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1242,8 +1314,8 @@
   },
   "@emerald.6.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "baf8318ec595c00e0045e59b71b397bab186e994ad66124bcc2d2e542942ed76",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1256,15 +1328,15 @@
   },
   "@rules.subtitle_none": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51d24777fa741acef2ae2a265d77707fb64c34aff3d3cace8cb50111935d0343",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@rules.subtitle_bonus": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f4871f36c35169ac68869ec475559a5292754c045cf008c408118f58b5a63f4c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1396,8 +1468,8 @@
   },
   "@records.runs": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e18eaef88ee9a44b4c090004a4915482e12696189aa319573e671cfdeae8932a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1431,8 +1503,8 @@
   },
   "@records.best_kills": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "06fd4fdab1307ad709ee05d31fed558cb29fa0f2f81d20a9e7ad72a08a34e25f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

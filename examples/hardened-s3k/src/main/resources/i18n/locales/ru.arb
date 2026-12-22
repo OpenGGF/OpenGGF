@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Засада у второго столба",
-  "mod.description": "Короткая схватка с чёткими сигналами у второго настоящего чекпоинта Mushroom Hill. Исходный Соник соло, 320px, без донора и сохранений. Прототип JVM, не полная кампания.",
+  "mod.description": "Короткая схватка с чёткими сигналами у второго настоящего чекпоинта Mushroom Hill. Соник соло, оригинальные 320px, без донора и сохранений. Прототип JVM, не полная кампания.",
   "title.heading": "ЗАСАДА У СТОЛБА 2",
   "title.zone": "MUSHROOM HILL ZONE  АКТ 1",
   "title.retry_hint": "{start} В ИГРЕ: МЕНЮ ПОВТОРА",
@@ -17,7 +17,7 @@
   "lesson.step4": "4 УЙДИ ОТ 2 ЗАЛПОВ И ВЫХОДИ",
   "lesson.tip": "КОЛЬЦО У СТОЛБА СПАСЁТ ТЕБЯ",
   "lesson.controls": "{confirm} СТАРТ   {back} НАЗАД",
-  "menu.subtitle": "СОЛО SONIC  /  БЕЗ СОХРАНЕНИЙ",
+  "menu.subtitle": "СОЛО СОНИК  /  БЕЗ СОХРАНЕНИЙ",
   "menu.begin": "НАЧАТЬ ЗАСАДУ",
   "menu.how_to_play": "КАК ИГРАТЬ",
   "menu.controls": "{direction} ВЫБОР   {confirm} ОК",
@@ -53,7 +53,9 @@
   "result.option.start_fresh": "НАЧАТЬ СНАЧАЛА",
   "result.abort.checkpoint": "Указанный чекпоинт недоступен",
   "result.abort.unavailable": "Схватка недоступна",
-  "result.abort.closed": "Схватка закрыта",
+  "result.abort.closed": "Схватка прервана",
+  "result.abort.spores": "Слишком много спор; начни схватку заново",
+  "result.abort.start": "Не удалось безопасно начать засаду; попробуй ещё раз",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -63,8 +65,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "149f96c8819e888cdfc2a3814dea30cb63b48b3c8c00b701834a800eff0816b5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -140,8 +142,8 @@
   },
   "@menu.subtitle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dad86aab6beb42a5f43a713b6ba9d2772d80923bdf51842638c5329c97aa267e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -392,8 +394,22 @@
   },
   "@result.abort.closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2be38c426d33806e38f34c5b7c36520b849b1ff1015c82b6efd681bb996c0404",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.spores": {
+    "x-openggf": {
+      "sourceHash": "df621429147eaa43f82e4a2378b65fdd0141be668e2bed2bf91f8e44cdb377bf",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@result.abort.start": {
+    "x-openggf": {
+      "sourceHash": "e290963524fe375da30b2bb3c64aefbf2ff9ca16c625313197e8d1bf9b1e503b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

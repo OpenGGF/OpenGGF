@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "মিউটেটর ল্যাব",
-  "mod.description": "Sonic 1, Sonic 2 ও Sonic 3 & Knuckles-এর মূল মিউটেটর ল্যাব ক্যাটালগ, যাতে বিকল্পভিত্তিক জীবনচক্র, মূল ROM শিরোনাম/গ্রাফিক্স/শব্দ, বিরতি/পুনরারম্ভ ও সেশন রিওয়াইন্ড রয়েছে।",
+  "mod.description": "Sonic 1, Sonic 2 ও Sonic 3 & Knuckles-এর মূল মিউটেটর ল্যাব ক্যাটালগ, যাতে বিকল্পভিত্তিক জীবনচক্র, মূল ROM টাইটেল/গ্রাফিক্স/শব্দ, বিরতি/পুনরারম্ভ ও সেশন রিওয়াইন্ড রয়েছে।",
   "lab.patch.display_name": "মিউটেটর ল্যাব / {game}",
   "lab.screen.title": "মিউটেটর ল্যাব",
   "lab.start_zone": "{zone} শুরু করুন",
@@ -163,8 +163,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc71b913942f97fdc3b3e9113dbf7b15902310cafbf411247506059eea1a5234",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

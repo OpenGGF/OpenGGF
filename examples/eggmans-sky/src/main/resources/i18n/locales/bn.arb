@@ -141,11 +141,11 @@
       "reviewed": false
     }
   },
-  "title.help.footer": "{page}/3  নিশ্চিত: পরবর্তী",
+  "title.help.footer": "{page}/৩  নিশ্চিত: পরবর্তী",
   "@title.help.footer": {
     "x-openggf": {
       "sourceHash": "c42dd988b8ed73b49d628c20e6273664014f7ed33440b5144c9c48d970402234",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.radioactive": "বিকির",
+  "hazard.short.radioactive": "বিকিরণ",
   "@hazard.short.radioactive": {
     "x-openggf": {
       "sourceHash": "2549884172057bbfdb665958f28b839d66c5c293aae493ead91e0a4d68baff24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2565,11 +2565,11 @@
       "reviewed": false
     }
   },
-  "surface.monitor.eggman": "Eggman মনিটর! কেওস শার্ড!",
+  "surface.monitor.eggman": "Eggman মনিটর! ক্যাওস শার্ড!",
   "@surface.monitor.eggman": {
     "x-openggf": {
       "sourceHash": "e5f845dbba11f448f48529b4c0724497777cf34138db26f01d9fe7053027c6b3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2597,11 +2597,11 @@
       "reviewed": false
     }
   },
-  "surface.capsule.salvaged.sub": "+{shards} কেওস শার্ড",
+  "surface.capsule.salvaged.sub": "+{shards} ক্যাওস শার্ড",
   "@surface.capsule.salvaged.sub": {
     "x-openggf": {
       "sourceHash": "b5fcd13c21e43b4dd8752ca74f2cf0dea8e9e81432d5305299b51d585c90cb81",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,11 +2637,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.shards": "খোদাই থেকে কেওস শক্তি ছিটকে বেরোল।",
+  "surface.ruins.shards": "খোদাই থেকে ক্যাওস শক্তি ছিটকে বেরোল।",
   "@surface.ruins.shards": {
     "x-openggf": {
       "sourceHash": "4fe94cc7f68ca4d83dc9f7289ac8ec6b90330814905a401652ab562234c98de8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2693,11 +2693,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.5": "কেওস হলো শক্তি, হৃদয়ে সমৃদ্ধ শক্তি। সাতটি কেওস এর সেবক।",
+  "surface.ruins.lore.5": "ক্যাওস হলো শক্তি, হৃদয়ে সমৃদ্ধ শক্তি। সাতটি ক্যাওস এর সেবক।",
   "@surface.ruins.lore.5": {
     "x-openggf": {
       "sourceHash": "602040ee78c9ab484615e6806fe5d4c44c1d542a4b9a72e3383818c1dbc77523",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2725,11 +2725,11 @@
       "reviewed": false
     }
   },
-  "surface.giant_ring.line1": "চুরি করা কেওস শক্তিতে রিং গুনগুন করছে।",
+  "surface.giant_ring.line1": "চুরি করা ক্যাওস শক্তিতে রিং গুনগুন করছে।",
   "@surface.giant_ring.line1": {
     "x-openggf": {
       "sourceHash": "1f8918a6c5b915802a285a16a37f01122bad8628afc825511e5700519a816c6d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.found.title": "Chaos Emerald {count} / 7",
+  "surface.emerald.found.title": "Chaos Emerald {count} / ৭",
   "@surface.emerald.found.title": {
     "x-openggf": {
       "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2901,11 +2901,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.hull": "কাঠা",
+  "hud.vital.hull": "কাঠামো",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "জ্বালা",
+  "hud.vital.fuel": "জ্বালানি",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3173,11 +3173,11 @@
       "reviewed": false
     }
   },
-  "menu.back_hint": "পেছনে: B/X",
+  "menu.back_hint": "ফিরুন: B/X",
   "@menu.back_hint": {
     "x-openggf": {
       "sourceHash": "1b0ea4494bb88e6a65153ea97fa04e9c78b4298d68a992b3fd1b7cb1b65acc64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3621,11 +3621,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.save_quit": "সংরক্ষণ করে শিরোনামে ফিরুন",
+  "menu.sys.save_quit": "সংরক্ষণ করে টাইটেলে ফিরুন",
   "@menu.sys.save_quit": {
     "x-openggf": {
       "sourceHash": "29307b02880dfabaf2df2f63a42505c754b669e1138d4f8a7a90c70bf89aade9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3749,11 +3749,11 @@
       "reviewed": false
     }
   },
-  "batch.footer": "A/Enter: বাছুন   B/X: পেছনে",
+  "batch.footer": "A/Enter: বাছুন   B/X: ফিরুন",
   "@batch.footer": {
     "x-openggf": {
       "sourceHash": "2e442644803c6cac89136754900bba5aa33759d0b297f8332f505c70fe65ce34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3853,11 +3853,11 @@
       "reviewed": false
     }
   },
-  "journal.footer_planets": "A/Enter: দেখুন   B/X: পেছনে",
+  "journal.footer_planets": "A/Enter: দেখুন   B/X: ফিরুন",
   "@journal.footer_planets": {
     "x-openggf": {
       "sourceHash": "0dac665a09b623a3ac44f13d933738f8e799ec4106312b5fea969444efc7c58b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4005,11 +4005,11 @@
       "reviewed": false
     }
   },
-  "space.loot_shards": "+{shards} কেওস শার্ড",
+  "space.loot_shards": "+{shards} ক্যাওস শার্ড",
   "@space.loot_shards": {
     "x-openggf": {
       "sourceHash": "f02f7d8fd146ff18eefb82ff8c00d918038662e85898517d5997062cb19005cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4205,11 +4205,11 @@
       "reviewed": false
     }
   },
-  "galaxy.footer": "তীর বাছুন  Enter ওয়ার্প  চাকা/+- জুম  X পেছনে",
+  "galaxy.footer": "তীর বাছুন  Enter ওয়ার্প  চাকা/+- জুম  X ফিরুন",
   "@galaxy.footer": {
     "x-openggf": {
       "sourceHash": "80f32bf412af63ce917424e7025a41831670a6e02afca988a76a0e6752eb4a5e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4317,11 +4317,11 @@
       "reviewed": false
     }
   },
-  "station.tab.fix": "মেরা",
+  "station.tab.fix": "মেরামত",
   "@station.tab.fix": {
     "x-openggf": {
       "sourceHash": "540c325ef29b20c061f1214beca8b743acf688c7701ae0d980d767f0ebec2502",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4725,11 +4725,11 @@
       "reviewed": false
     }
   },
-  "station.leave.back_hint": "পেছনেও উড্ডয়ন নির্বাচন করে",
+  "station.leave.back_hint": "“ফিরুন” চাপলেও উড্ডয়ন নির্বাচিত হয়",
   "@station.leave.back_hint": {
     "x-openggf": {
       "sourceHash": "c50b9c95a279db4804c540a9531483f1f6d766e61acafdb8c552f6b4d020349f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

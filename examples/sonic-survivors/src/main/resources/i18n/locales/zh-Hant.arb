@@ -5,7 +5,7 @@
   "@@parents": [
     "en"
   ],
-  "mod.description": "面向《索尼克 2》的彈跳驅動倖存者肉鴿模式。在從各關截取的封閉競技場中迎戰帶血量的區域機械敵人潮，連鎖踩踏積攢連擊傷害與狂熱，升級解鎖彈跳武器與增益，用寶箱進化滿級武器，挺過區域事件、守衛小隊與各關頭目直搗死亡蛋。將金環存入銀行購買永久強化，完成里程碑解鎖新升級，開啟蛋頭規則獲取更高收益，支援 5 分鐘、10 分鐘與無盡模式。",
+  "mod.description": "為《索尼克 2》打造的彈跳驅動倖存者 Roguelike 模式。在從各關截取的封閉競技場中迎戰帶血量的區域機械敵人潮，連鎖踩踏積攢連擊傷害與狂熱，升級解鎖彈跳武器與增益，用寶箱進化滿級武器，挺過區域事件、守衛小隊與各關頭目直搗死亡蛋。將金環存入銀行購買永久強化，完成里程碑解鎖新升級，開啟蛋頭規則獲取更高收益，支援 5 分鐘、10 分鐘與無盡模式。",
   "title.start_zone": "起點：{zone}",
   "title.bank_emeralds": "金環庫 {bank}   翡翠 {emeralds}/7",
   "title.bank_emeralds_levels": "金環庫 {bank}   翡翠 {emeralds}/7   +{levels} 級",
@@ -18,6 +18,9 @@
   "boss.arz": "威斯普女王",
   "boss.wfz": "巴爾基里王牌",
   "boss.ooz": "石油守衛",
+  "boss.silver_sonic": "銀色索尼克",
+  "boss.eggman": "蛋頭博士",
+  "boss.dive": "俯衝",
   "event.0": "椰子雨",
   "event.1": "化學暴雨",
   "event.2": "威斯普風暴",
@@ -78,6 +81,12 @@
   "chest.ring_hoard": "金環寶堆",
   "chest.rings_count": "{count}枚金環",
   "chest.continue": "Start：繼續",
+  "monitor.super_ring": "超級金環",
+  "monitor.speed_shoes": "加速鞋",
+  "monitor.shield": "護盾",
+  "monitor.invincible": "無敵",
+  "monitor.eggman_bomb": "蛋頭炸彈",
+  "monitor.ring_magnet": "金環磁鐵",
   "camp.zone_header": "營地  {zone}",
   "camp.start": "開始挑戰",
   "camp.tails_perk": "懸停  廣域磁鐵",
@@ -156,7 +165,7 @@
   "rule.3.name": "堅硬外殼",
   "rule.3.effect": "機械敵人與頭目更加耐打",
   "rule.4.name": "禁用磁鐵",
-  "rule.4.effect": "僅監視器可吸取金環",
+  "rule.4.effect": "僅道具箱可吸取金環",
   "rule.5.name": "脆弱金環",
   "rule.5.effect": "掉落的金環不會散落",
   "tab.0": "記錄",
@@ -290,8 +299,8 @@
   "evo.11.effect": "無敵三連震盪波",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dcb6075195f8d8668ef7ed0862b2d9139be35fdcd2846dea47d8d074bb7a8295",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -376,6 +385,27 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "529def6f3605d6a6841034adf3a757574863699d20a1542c3ffdc0a7fbec81b5",
+      "reviewed": false
+    }
+  },
+  "@boss.silver_sonic": {
+    "x-openggf": {
+      "sourceHash": "7181072c0a07f3b22bc34f20cc64d41cdd7ce4f9e5e38b5a1196852b24970fbb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.eggman": {
+    "x-openggf": {
+      "sourceHash": "504bb455c1172c3f9d9228c26f56f7b66cd5f4d6d0b34e52622a80ec2d444cbc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@boss.dive": {
+    "x-openggf": {
+      "sourceHash": "3b43bb191c63b63c4de8ed41c2b46f1508c4d6a52ddefd01296a447342361b31",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -796,6 +826,48 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "3691319b52fa2238607c53e8f87ec93e92d9bec3f17b9abfb2ebc52e6b197bc0",
+      "reviewed": false
+    }
+  },
+  "@monitor.super_ring": {
+    "x-openggf": {
+      "sourceHash": "b3591381103749cacdbaa04b81f36a9b1470a28a72682fbc4f05a6cdc0452e79",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.speed_shoes": {
+    "x-openggf": {
+      "sourceHash": "7ebda75b5d5782e138766cd295fd9b5d2d5f8caef2102567c62a6e99325e29f2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.shield": {
+    "x-openggf": {
+      "sourceHash": "7b88cce79ad7e890df088f31ebc548e7569678929e17e562559e60c1404f6394",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.invincible": {
+    "x-openggf": {
+      "sourceHash": "9e690975f56ab4dda2e39e7cd75e99e7c97113ea6cd22f6382bca59f9958cfde",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.eggman_bomb": {
+    "x-openggf": {
+      "sourceHash": "783a7ace955aafed28f6efbe1fc143ed6f808a536a73e40f08ec1395cf4968ca",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@monitor.ring_magnet": {
+    "x-openggf": {
+      "sourceHash": "96ae256a8ec55beafb6cf13c2933fdc56cfe339e033a434610e80cd9101654cf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1347,8 +1419,8 @@
   },
   "@rule.4.effect": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a7d422cf4dcc7d6f360dd311cd222f35510d47248c1f4323a0e86c50907f2fab",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

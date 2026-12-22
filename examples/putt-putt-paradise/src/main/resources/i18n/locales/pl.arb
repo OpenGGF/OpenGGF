@@ -49,17 +49,17 @@
   "hud.player_chip": "G{player} {name}",
   "hud.player_short": "G{player}",
   "hud.status.done": "KONIEC",
-  "hud.status.dnf": "PODAŁ",
+  "hud.status.dnf": "PODDANIE",
   "hud.strokes_unit": "{count, plural, one {UDERZ.} few {UDERZ.} many {UDERZ.} other {UDERZ.}}",
   "hud.penalty_short": "+{count} KAR",
   "hud.penalty_done": "+{count} KAR FIN",
-  "hud.penalty_dnf": "+{count} KAR DNF",
+  "hud.penalty_dnf": "+{count} KAR PODD.",
   "hud.score_label": "G{player} {total}",
   "hud.score_label.pen": "G{player} {total} (+{penalties} KAR)",
   "hud.score_label.done": "G{player} {total} KONIEC",
   "hud.score_label.pen_done": "G{player} {total} (+{penalties} KAR) KONIEC",
-  "hud.score_label.dnf": "G{player} {total} DNF",
-  "hud.score_label.pen_dnf": "G{player} {total} (+{penalties} KAR) DNF",
+  "hud.score_label.dnf": "G{player} {total} PODDANIE",
+  "hud.score_label.pen_dnf": "G{player} {total} (+{penalties} KAR) PODDANIE",
   "stage.aim": "CELUJ",
   "stage.spin": "ROTACJA",
   "stage.power": "SIŁA",
@@ -142,13 +142,13 @@
   "results.col.strokes": "UDERZ.",
   "results.col.pen": "KARY",
   "results.col.total": "SUMA",
-  "results.verdict.conceded": "PODDANY",
+  "results.verdict.conceded": "PODDANIE",
   "results.verdict.solo": "{strokes, plural, one {# UDERZENIE – ŚWIETNA GRA!} few {# UDERZENIA – ŚWIETNA GRA!} many {# UDERZEŃ – ŚWIETNA GRA!} other {# UDERZENIA – ŚWIETNA GRA!}}",
   "results.verdict.draw": "REMIS!",
   "results.verdict.winner": "WYGRYWA G{player} {name}!",
-  "results.prompt.menu": "NACIŚNIJ START DLA MENU",
-  "results.message.dnf": "PODDANY – START DLA MENU",
-  "results.message.room_ended": "POKÓJ ZAKOŃCZONY – START DLA MENU",
+  "results.prompt.menu": "START – POWRÓT DO MENU",
+  "results.message.dnf": "PODDANIE – START: MENU",
+  "results.message.room_ended": "POKÓJ ZAMKNIĘTY – START: MENU",
   "online.lan.header": "HOST LAN – PORT {port}",
   "online.lan.invite": "KOD {code}",
   "online.lan.join_hint": "DOŁĄCZ: IP#KOD + TEN SAM PORT",
@@ -167,7 +167,7 @@
   "online.status.reconnect_expired": "CZAS POWROTU MINĄŁ",
   "online.status.guest_left": "GOŚĆ OPUŚCIŁ POKÓJ",
   "online.status.host_left": "HOST OPUŚCIŁ POKÓJ",
-  "online.status.conceded": "PODDANY",
+  "online.status.conceded": "PODDANIE",
   "online.status.room_held": "POKÓJ WSTRZYMANY",
   "online.status.not_ready": "NIEGOTÓW",
   "online.status.host_closed": "HOST ZAMKNĄŁ – SPRAWDŹ WERSJE",
@@ -487,8 +487,8 @@
   },
   "@hud.status.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc6ec23ab4ca9aa1fbd791fbf58ad6196fc6dadff8dde283156b8c5383a639e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -515,8 +515,8 @@
   },
   "@hud.penalty_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0e925c36156eee01e16f7d38207c8288d48e395d269760f8f751e03f4cbee5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -550,15 +550,15 @@
   },
   "@hud.score_label.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9dfafd41580a439e24472e554fce1ac1ed6ebd1e5ff94787e8cd7b59246a37c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.score_label.pen_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d28eea14a38808144f1b44cdb821c5c1954a8d8b054953c501a223ec752a7aba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1138,8 +1138,8 @@
   },
   "@results.verdict.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e00c58eb2dfbf2ddc6b82e166292bf6f674aa7f194d82407bad95e0a3cbb529",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1166,29 +1166,29 @@
   },
   "@results.prompt.menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dbae068a14c70d2a071cba1b42e6f47f2bcf89840c67d38f077fe0c4ec335afc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.message.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0994a1ff2e6a860cf1863046c6653fa4f91e45b6d2ee6551e5e0998f9a6a52a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@results.message.room_ended": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e5c93f07ed518c3e8550a1165117532c22c869da9d46559cd83bba7b71afa01",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1313,8 +1313,8 @@
   },
   "@online.status.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "497497c67d76cac8f4b536d92f9fad4188a2c7e28ece7bfcfa5e92fc72d8d1fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1335,7 +1335,7 @@
   "@online.status.host_closed": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
       "reviewed": false
     }
   },

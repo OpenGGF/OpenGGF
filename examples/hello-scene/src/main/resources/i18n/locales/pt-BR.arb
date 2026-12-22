@@ -9,7 +9,7 @@
   "mod.description": "A menor cena de mod útil. Sonic corre e pula sobre o cenário de Angel Island coletando anéis, desenhado e jogado a partir da sua ROM de Sonic 3 & Knuckles. Um ponto de partida para o seu próprio mod de cena.",
   "hud.rings": "ANÉIS {count}",
   "hud.best": "RECORDE {score}",
-  "help.controls": "SETAS OU CLIQUE: CORRER   A: PULAR",
+  "help.controls": "SETAS/CLIQUE: CORRER  A: PULAR",
   "help.exit": "START: TELA DE TÍTULO ORIGINAL",
   "save.preserved": "RECORDE ANTERIOR MANTIDO",
   "save.retrying": "RECORDE NÃO SALVO - TENTANDO DE NOVO",
@@ -43,8 +43,8 @@
   },
   "@help.controls": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "112f281935159b26a21ee05ca57cdaa09bdd65d11374d08a43aa363cb815e022",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -42,7 +42,7 @@
   "title.hint.help": "Trastes, rasgueo, bongós, Star Power y medidor de rock",
   "title.hint.settings": "Reasignar controles, calibrar sincronía y reducir destellos",
   "title.hint.stock_sonic": "Salir de Sitar Hero hacia la pantalla de título del juego",
-  "title.keys": "FLECHAS / RATÓN: ELEGIR   ENTER / A: ACEPTAR   ESC / B: SALIR",
+  "title.keys": "FLECHAS: ELEGIR   ENTER / A: OK   ESC / B: SALIR",
   "title.keys_native": "ENTER  A: ELEGIR      ESC  B: SALIR",
   "role.sitar.name": "Sitar",
   "role.sitar.label": "Sitar / Melodía",
@@ -94,10 +94,11 @@
   "world.s2-encore": "Bis de West Side Island",
   "world.s3k-finale": "Batalla Final / Doomsday",
   "world.s3k-encore": "Bis de Angel Island",
+  "world.encore": "Bis",
   "story.backstage": "ENTRE BAMBALINAS",
   "story.stage_business": "{speaker} / ACCIÓN ESCÉNICA",
   "story.footer_status": "Gira mundial de Robotnik / {performer} con {role}",
-  "story.footer_keys": "ENTER / A / CLIC: SIGUIENTE / ESC / B: SALTAR / R: REPETIR",
+  "story.footer_keys": "ENTER / A / CLIC: SIGUIENTE / ESC / B: SALTAR / R EN EL MAPA: REPETIR",
   "loading.soundcheck": "PRUEBA DE SONIDO",
   "loading.next_up": "A CONTINUACIÓN",
   "loading.tap_calibration": "Calibración de pulso",
@@ -148,7 +149,7 @@
   "results.draw": "¡EMPATE!",
   "results.player_wins": "¡GANA JUGADOR {player}!",
   "results.waiting_peer": "ESPERANDO RESULTADO DEL RIVAL",
-  "results.you_win": "¡GANASTE!",
+  "results.you_win": "¡HAS GANADO!",
   "results.peer_wins": "¡GANA EL RIVAL!",
   "results.score_value": "PUNTOS {score}",
   "results.new_best": "¡NUEVO RÉCORD!",
@@ -168,7 +169,7 @@
   "results.save_failed": "ERROR AL GUARDAR / RÉCORDS EN MEMORIA",
   "results.demo_unsaved": "DEMO / RÉCORD NO GUARDADO",
   "results.record_saved": "RÉCORD GUARDADO / {clears, plural, one {# SUPERADO} other {# SUPERADOS}}",
-  "results.no_solo_record": "PRÁCTICA / MULTIJUGADOR / FALLO: SIN RÉCORD INDIVIDUAL",
+  "results.no_solo_record": "PRÁCTICA / MULTI / FALLO: SIN RÉCORD INDIVIDUAL",
   "results.keys": "ENTER / A: ELEGIR / ESC / B: ELEGIR TEMA",
   "records.heading": "RÉCORDS / {role} / {difficulty}",
   "records.none": "AÚN SIN SUPERAR / JUEGA CARRERA O PARTIDA RÁPIDA",
@@ -258,7 +259,7 @@
   "calibration.keep_tapping": "SIGUE MARCANDO EL PULSO",
   "calibration.status": "{key} / TU PAD A: MARCA CON LA BATERÍA",
   "calibration.keys": "ENTER: GUARDAR TRAS 8 TOQUES    ESC / B: CANCELAR",
-  "notice.save_preserved": "Guardado antiguo o dañado conservado; solo para esta sesión",
+  "notice.save_preserved": "Guardado incompatible o dañado conservado; solo esta sesión",
   "notice.save_failed": "El progreso sigue en memoria; no se pudo guardar",
   "notice.host_chooses_song": "El anfitrión elige el siguiente tema",
   "notice.tour_progress_follows": "El progreso de gira se mantiene en todos los instrumentos",
@@ -1083,8 +1084,8 @@
   },
   "@title.keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1825,8 +1833,8 @@
   },
   "@results.you_win": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e8b255daa99e671a554f2b66724d31234101a38eb9c26e7d6e7ba51ad12f9dfb",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1965,8 +1973,8 @@
   },
   "@results.no_solo_record": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "20145d7e765c6cdd5ccddd5af3ff07fc4eb7092f976cbe9ece7f0f8a0e3a2be0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2595,8 +2603,8 @@
   },
   "@notice.save_preserved": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c28f422dde5a80d2d23826d5495ebec6fa1a47a665223dfca3d5661dd57ca07",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

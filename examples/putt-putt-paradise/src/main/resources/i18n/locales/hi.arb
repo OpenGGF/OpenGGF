@@ -25,8 +25,8 @@
   "setup.address": "होस्ट/IP#कोड",
   "setup.port": "पोर्ट",
   "setup.host_access": "होस्ट पहुँच",
-  "setup.rewinds_hole": "रिवाइंड / होल",
-  "setup.rewinds_turn": "रिवाइंड / बारी",
+  "setup.rewinds_hole": "रीवाइंड / होल",
+  "setup.rewinds_turn": "रीवाइंड / बारी",
   "setup.start": "तैयार – शुरू करें",
   "setup.back": "मोड पर लौटें",
   "setup.value.act": "EHZ {act}",
@@ -39,7 +39,7 @@
   "setup.error.launch": "पता और पोर्ट जाँचें",
   "setup.help.editing": "बदलने को टाइप करें  BACKSPACE संपादन",
   "setup.help.rewinds": "* असीमित  प्रति खिलाड़ी सीमा",
-  "setup.help.online": "ROM, स्क्रीन और रिवाइंड नियम मिलाएँ",
+  "setup.help.online": "ROM, स्क्रीन और रीवाइंड नियम मिलाएँ",
   "setup.help.options": "बाएँ/दाएँ विकल्प बदलें",
   "hud.hole": "EMERALD HILL {hole}",
   "hud.mode.practice": "अभ्यास",
@@ -66,7 +66,7 @@
   "stage.charging": "चार्ज हो रहा",
   "stage.ready": "तैयार",
   "stage.watch": "शॉट देखें",
-  "stage.rewind": "रिवाइंड",
+  "stage.rewind": "रीवाइंड",
   "stage.waiting": "प्रतीक्षा",
   "stage.handoff": "तैयार रहें",
   "hud.shot.putt_left": "< पट",
@@ -81,7 +81,7 @@
   "hud.spin.back": "बैक",
   "hud.guide.putt": "गाइड: पूरी शक्ति पट",
   "hud.guide.chip": "गाइड: पूरी शक्ति + स्पिन",
-  "hint.rewinding": "शॉट को शुरुआत पर रिवाइंड किया जा रहा है",
+  "hint.rewinding": "शॉट को शुरुआत पर रीवाइंड किया जा रहा है",
   "hint.other_turn": "दूसरे खिलाड़ी की बारी – START पॉज़",
   "hint.other_turn_short": "दूसरे खिलाड़ी की बारी",
   "hint.watch": "गेंद देखें – START पॉज़",
@@ -93,15 +93,15 @@
   "hint.full_power": "पूरी शक्ति – रिलीज़",
   "hint.committed": "शॉट तय – रिलीज़",
   "hint.survey": "कोर्स देखें: तीर चलाएँ  C वापस",
-  "hint.rewind_menu": "रिवाइंड के लिए START मेनू",
-  "hint.rewind_menu_left": "{count, plural, one {रिवाइंड के लिए START मेनू (# शेष)} other {रिवाइंड के लिए START मेनू (# शेष)}}",
-  "hint.rewind_menu_unlimited": "रिवाइंड के लिए START मेनू (असीमित)",
-  "hint.rewind_control": "{control} रिवाइंड  START पॉज़",
-  "hint.rewind_control_short": "{control} रिवाइंड",
-  "hint.rewind_control_left": "{count, plural, one {{control} रिवाइंड (# शेष)  START पॉज़} other {{control} रिवाइंड (# शेष)  START पॉज़}}",
-  "hint.rewind_control_left_short": "{count, plural, one {{control} रिवाइंड (# शेष)} other {{control} रिवाइंड (# शेष)}}",
-  "hint.rewind_control_unlimited": "{control} रिवाइंड (असीमित)  START पॉज़",
-  "hint.rewind_control_unlimited_short": "{control} रिवाइंड (असीमित)",
+  "hint.rewind_menu": "रीवाइंड के लिए START मेनू",
+  "hint.rewind_menu_left": "{count, plural, one {रीवाइंड के लिए START मेनू (# शेष)} other {रीवाइंड के लिए START मेनू (# शेष)}}",
+  "hint.rewind_menu_unlimited": "रीवाइंड के लिए START मेनू (असीमित)",
+  "hint.rewind_control": "{control} रीवाइंड  START पॉज़",
+  "hint.rewind_control_short": "{control} रीवाइंड",
+  "hint.rewind_control_left": "{count, plural, one {{control} रीवाइंड (# शेष)  START पॉज़} other {{control} रीवाइंड (# शेष)  START पॉज़}}",
+  "hint.rewind_control_left_short": "{count, plural, one {{control} रीवाइंड (# शेष)} other {{control} रीवाइंड (# शेष)}}",
+  "hint.rewind_control_unlimited": "{control} रीवाइंड (असीमित)  START पॉज़",
+  "hint.rewind_control_unlimited_short": "{control} रीवाइंड (असीमित)",
   "hint.handoff_waiting": "P{player} {name} की प्रतीक्षा – START पॉज़",
   "hint.handoff_waiting_short": "P{player} {name} की प्रतीक्षा",
   "hint.handoff_requested": "तैयार – होस्ट की प्रतीक्षा",
@@ -125,15 +125,15 @@
   "toast.finish.in_the_hole": "होल में!",
   "toast.finish.solo_summary": "{name} – {strokes, plural, one {# स्ट्रोक} other {# स्ट्रोक}}",
   "toast.finish.next_plays": "{name} – {strokes, plural, one {# स्ट्रोक} other {# स्ट्रोक}} – P{next} खेलेगा",
-  "toast.refund.unlimited": "स्ट्रोक वापस – असीमित रिवाइंड",
-  "toast.refund.limited": "स्ट्रोक वापस – {count, plural, one {# रिवाइंड शेष} other {# रिवाइंड शेष}}",
+  "toast.refund.unlimited": "स्ट्रोक वापस – असीमित रीवाइंड",
+  "toast.refund.limited": "स्ट्रोक वापस – {count, plural, one {# रीवाइंड शेष} other {# रीवाइंड शेष}}",
   "pause.title": "रुका हुआ",
   "pause.resume": "जारी रखें",
-  "pause.rewind": "शॉट रिवाइंड करें",
-  "pause.rewind_unavailable": "रिवाइंड उपलब्ध नहीं",
+  "pause.rewind": "शॉट रीवाइंड करें",
+  "pause.rewind_unavailable": "रीवाइंड उपलब्ध नहीं",
   "pause.concede": "हार मानें",
   "pause.main_menu": "मुख्य मेनू",
-  "pause.rewinds_left": "शेष रिवाइंड  होल {hole}  बारी {turn}",
+  "pause.rewinds_left": "शेष रीवाइंड  होल {hole}  बारी {turn}",
   "pause.hint": "तीर चुनें  A पुष्टि  START जारी",
   "results.title.over": "मैच समाप्त",
   "results.title.match": "मैच परिणाम",
@@ -319,15 +319,15 @@
   },
   "@setup.rewinds_hole": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4067a361d3c878f91b8f97b34d6eeab5955dbe6feef0137b61aded1d861398a7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@setup.rewinds_turn": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "05dd9c658e4853d45275a366b1d065b9fcf662cdf63b250338d0d08c25e2cf4a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -417,8 +417,8 @@
   },
   "@setup.help.online": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dd2b41c080535b8ba8e10c9c9236afff50539792fe109c9a644a7bc195b22514",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -606,8 +606,8 @@
   },
   "@stage.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3b6976791f886239a105085c75ef0384a295767b4c0739124e70b7ef3d45d790",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -711,8 +711,8 @@
   },
   "@hint.rewinding": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b4abc9eccab9dc2f152b51beaa9d3c785e03e30470dec5168310ccd74f92b96b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -795,64 +795,64 @@
   },
   "@hint.rewind_menu": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98dcf4750aab73b737b25852b4cb9bd1a7d5c0f713d3cb5e38074c69b8710190",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1266a417ccffc0d23b65692c0e63820f1193f147a4f02bcbf896951ca9ccfd60",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_menu_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bbfa6ddf232a898cef6ea606131b34ad95253b3a70502e3f5f3fa3be4c5d8402",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8dd62a88d898b57c65e3a4f802f3734413cfd898edd0a29d7c6bfb88deb5a37f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f83140ff649a204432866118953092584f3a70ddf2a8bd9db5676877c2c42c48",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "04372bb1fe3ab8a7577b6db503e0822ac2926f25afe51451361728d69e9696ac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_left_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8bdc8d6bc8ff84d2bf249f038ec69250d4d6d933fbab45f2bc9a5dafbaf4f9dd",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5e18671d4648112aeb29742ec35e77eff72ab9016676e9e7980094faac626ac4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.rewind_control_unlimited_short": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d315e4a8651815b853d9336e946d9298d75d11a054a8527136349962f711fc6e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1019,15 +1019,15 @@
   },
   "@toast.refund.unlimited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ed36b05e2c2b93aef2171be5a8fda41c2458bf040223e0cc3af674454fa22012",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@toast.refund.limited": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "590e7531ee5de095fee24eae1e8cf947053effde8b2c120fc0316a6a5fbb6489",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1047,15 +1047,15 @@
   },
   "@pause.rewind": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4d36f247b110b5eb62685cbbcfb18484c2fad437c3c0eaa91bec66e1c12889a2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@pause.rewind_unavailable": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c5e83ead0c85b213f9a61a58d6e4e3864d15fb8142fedd64ac9be70e32bb2f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1075,8 +1075,8 @@
   },
   "@pause.rewinds_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "98c7f39f511fe1d696930b3b5bf7bb2fda6e19bd10fb27f52cc3ae4757a75453",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1188,7 +1188,7 @@
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1335,7 +1335,7 @@
   "@online.status.host_closed": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
       "reviewed": false
     }
   },

@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Tecla de reintento",
   "settings.row.room_chat": "Chat de sala",
   "settings.value.name_not_set": "Sin definir (prefijo de identidad)",
-  "settings.value.tls_insecure": "Confiar en cualquiera (pruebas locales)",
+  "settings.value.tls_insecure": "Confiar en cualquier certificado (pruebas locales)",
   "settings.value.tls_verify": "Verificar certificado",
   "settings.value.master_default_none": "Predeterminado (ninguno)",
   "settings.value.master_default": "Predeterminado ({address})",
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

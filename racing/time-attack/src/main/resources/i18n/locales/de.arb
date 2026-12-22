@@ -74,7 +74,7 @@
   "badge.act": "AKT",
   "badge.any_mode": "ALLE MODI",
   "badge.comp_only": "NUR WETTK.",
-  "badge.ta_only": "NUR ZEIT.",
+  "badge.ta_only": "ZEITANGRIFF",
   "badge.solo_only": "NUR SOLO",
   "badge.official": "OFFIZIELL",
   "badge.host": "HOST",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Neustart-Taste",
   "settings.row.room_chat": "Raumchat",
   "settings.value.name_not_set": "Nicht gesetzt (Identitätspräfix)",
-  "settings.value.tls_insecure": "Allen vertrauen (lokaler Test)",
+  "settings.value.tls_insecure": "Allen Zertifikaten vertrauen (lokaler Test)",
   "settings.value.tls_verify": "Zertifikat prüfen",
   "settings.value.master_default_none": "Build-Standard (keiner)",
   "settings.value.master_default": "Build-Standard ({address})",
@@ -205,7 +205,7 @@
   "settings.pub.unconfirmed": "Speichern nicht bestätigt",
   "profile.title": "SPIELERPROFIL",
   "profile.subtitle.name_only": "Dein Name und seine Farbe",
-  "profile.subtitle.character": "Dein Name und {character}s Farben",
+  "profile.subtitle.character": "Dein Name und die Farben von {character}",
   "profile.no_name": "Noch kein Name",
   "profile.preview": "VORSCHAU",
   "profile.row.name": "Name",
@@ -351,7 +351,7 @@
   "invite.subtitle.allowed": "Freunde treten diesem Raum mit dem Code unten bei",
   "invite.subtitle.disabled": "Einladungen sind für Mitglieder deaktiviert",
   "invite.manual.help": "Ersetze HOST_IP durch deine LAN-Adresse und teile die gesamte Einladung.",
-  "invite.hidden_until_show": "Verborgen, bis du Anzeigen wählst",
+  "invite.hidden_until_show": "Verborgen, bis du Zeigen wählst",
   "invite.host_only": "Nur der Host kann einladen",
   "invite.action.copy_lan": "LAN-Einladung kopieren",
   "invite.action.copy_code": "Code kopieren",
@@ -572,7 +572,7 @@
   "close.operator_closed": "Der Server hat diesen Raum geschlossen",
   "close.host_left": "Der Host hat verlassen und der Raum wurde geschlossen",
   "close.connection_lost": "Verbindung zum Raum verloren",
-  "session.room_name": "{name}s Raum",
+  "session.room_name": "Raum von {name}",
   "session.password.lan": "Privater LAN-Raum",
   "session.password.room": "Privater Raum",
   "session.status.starting_lan": "LAN-Raum wird gestartet...",
@@ -1115,8 +1115,8 @@
   },
   "@badge.ta_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae5993b915e05017f0c7ca254d92eccf17a0af6ee4669dbc92c3dee44de4f4fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2032,8 +2032,8 @@
   },
   "@profile.subtitle.character": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "462cda73d304120941fc54c35fd586e2e310bb56fcf9acf3afb8026f1d28bb9d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3054,8 +3054,8 @@
   },
   "@invite.hidden_until_show": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "62832728a80d87705a3a90a003e27df888de30c7b7cad879b46d732d53d0974d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4601,8 +4601,8 @@
   },
   "@session.room_name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9fd0a39f81aa8e1f4b538c2f24e94e3330df607a1c8e2e8589d583a50125dcd8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

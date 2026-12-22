@@ -40,7 +40,7 @@
   "stage.subtitle.aiz": "정글 절벽",
   "stage.subtitle.hcz": "유적 테라스",
   "stage.subtitle.mgz": "언덕 신전",
-  "stage.subtitle.cnz": "범퍼 갑판",
+  "stage.subtitle.cnz": "범퍼 덱",
   "stage.subtitle.icz": "수정 선반",
   "stage.subtitle.lbz": "발사 통로",
   "stage.subtitle.mhz": "버섯 빈터",
@@ -602,8 +602,8 @@
   },
   "@stage.subtitle.cnz": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d168128f31ec3abfd9732672265e45565a1fae26fec5527fd8931060566cb5d3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

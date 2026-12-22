@@ -13,11 +13,11 @@
       "reviewed": false
     }
   },
-  "mod.description": "تین جزیروں پر پھیلا ایک کہانی پر مبنی، مکمل باری وار JRPG۔ ROM سے بنے میدانوں اور تہہ خانوں میں South Island، West Side Island اور Angel Island کی کھوج کریں، Tails اور Knuckles کو شامل کریں، دوہری اور تہری تکنیکیں جوڑیں، Chaos Emeralds جمع کریں اور Death Egg پر Dr. Eggman کے انضمام انجن کو روکیں۔ آپ کے اپنے Sonic 1، Sonic 2 اور Sonic 3 & Knuckles ROM کا آرٹ اور موسیقی استعمال کرتا ہے؛ Sonic 3 & Knuckles ضروری ہے اور غیر موجود ROM کے ابواب چھوڑ دیے جاتے ہیں۔",
+  "mod.description": "تین جزیروں پر پھیلا ایک کہانی پر مبنی، مکمل باری وار JRPG۔ ROM سے بنے میدانوں اور تہہ خانوں میں South Island، West Side Island اور Angel Island کی کھوج کریں، Tails اور Knuckles کو شامل کریں، دوہری اور تہری تکنیکیں جوڑیں، Chaos Emeralds جمع کریں اور Death Egg پر Dr. Eggman کے انضمام انجن کو روکیں۔ آپ کی اپنی Sonic 1، Sonic 2 اور Sonic 3 & Knuckles ROM کا آرٹ اور موسیقی استعمال کرتا ہے؛ Sonic 3 & Knuckles ضروری ہے اور غیر موجود ROM کے ابواب چھوڑ دیے جاتے ہیں۔",
   "@mod.description": {
     "x-openggf": {
       "sourceHash": "ae3b54015a588d6c6ed8a7063539ce876384e4cf7de5ca31df4c73692abf8834",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -37,11 +37,11 @@
       "reviewed": false
     }
   },
-  "notice.rom_missing": "{game} ROM نہیں ملا: {island} کو چھوڑ دیا جائے گا۔",
+  "notice.rom_missing": "{game} ROM نہیں ملی: {island} کو چھوڑ دیا جائے گا۔",
   "@notice.rom_missing": {
     "x-openggf": {
       "sourceHash": "766ec054339484b7193a93e87ec44ecbd69fd7c0d5760759284ad34237e2690c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -93,11 +93,11 @@
       "reviewed": false
     }
   },
-  "title.panel.angel": "اینجل",
+  "title.panel.angel": "Angel",
   "@title.panel.angel": {
     "x-openggf": {
       "sourceHash": "7027603b42bb1b1a3a4a2e0fd0b70d1b78eafecf8a3fa3d52266d4fb3a2d475b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -197,11 +197,11 @@
       "reviewed": false
     }
   },
-  "dungeon.slz.name": "رصدگاہ تہہ خانہ",
+  "dungeon.slz.name": "رصدگاہ کا تہہ خانہ",
   "@dungeon.slz.name": {
     "x-openggf": {
       "sourceHash": "6a0eee9dbb8c13b9dc2c590aaa5330171794f9fcf4a87081dcf5f33067d6904c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -221,27 +221,27 @@
       "reviewed": false
     }
   },
-  "dungeon.syz.goal": "مال برداری ریکارڈ",
+  "dungeon.syz.goal": "مال برداری کا ریکارڈ",
   "@dungeon.syz.goal": {
     "x-openggf": {
       "sourceHash": "cbabc8da36814c9b04e33d16e6c4d8a3b52788b4a7f251eb0dff58a1f32e9436",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.ehz.name": "ورکشاپ غاریں",
+  "dungeon.ehz.name": "ورکشاپ کی غاریں",
   "@dungeon.ehz.name": {
     "x-openggf": {
       "sourceHash": "581461c5b0ff2bf2839e56791a289f034000f8d60353a35be1f957e66799a519",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.ehz.goal": "قطب نما نوٹس",
+  "dungeon.ehz.goal": "قطب نما کے نوٹس",
   "@dungeon.ehz.goal": {
     "x-openggf": {
       "sourceHash": "37717e8fbc94eed5d2549bbce96eeefdddfec838b5ec60c07f9d98cb177121a7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -261,11 +261,11 @@
       "reviewed": false
     }
   },
-  "dungeon.mcz.name": "لالٹین معبد",
+  "dungeon.mcz.name": "لالٹین کا معبد",
   "@dungeon.mcz.name": {
     "x-openggf": {
       "sourceHash": "fa0bab443daf6b5fd549a9cb850ddaf522288e6437255077587e09c6b5f025fb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -277,51 +277,51 @@
       "reviewed": false
     }
   },
-  "dungeon.aiz.name": "محافظ معبد",
+  "dungeon.aiz.name": "محافظ کا معبد",
   "@dungeon.aiz.name": {
     "x-openggf": {
       "sourceHash": "61d6ae8efee9c06f7683a60344d2a7384640fbda6046bb64f7067c2438e0b136",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.aiz.goal": "محافظ یادگار",
+  "dungeon.aiz.goal": "محافظ کی یادگار",
   "@dungeon.aiz.goal": {
     "x-openggf": {
       "sourceHash": "d21627ef90fab2e073afc088f5c4e1528fa5ae01ec664361c1d0577f786bdba1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.hcz.name": "مدوجزر پناہ گاہ",
+  "dungeon.hcz.name": "مدوجزر کی پناہ گاہ",
   "@dungeon.hcz.name": {
     "x-openggf": {
       "sourceHash": "df5944d1bb083c58b28bbc2e37fa2e006a919a55f75366e5be90c89614109faf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.hcz.goal": "قدیم دیوار تصویر",
+  "dungeon.hcz.goal": "قدیم دیواری تصویر",
   "@dungeon.hcz.goal": {
     "x-openggf": {
       "sourceHash": "2186f0fd93ec2fb6235f1a3821b02738970d24ef24396a0572371ea1307290c3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.lbz.name": "لنگر گاہ کمرہ",
+  "dungeon.lbz.name": "لنگر گاہ کا تہہ خانہ",
   "@dungeon.lbz.name": {
     "x-openggf": {
       "sourceHash": "242605b26ee20fd2719e32c9af69b6a87dcd4c69a52ac4120e79fb580172db74",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "dungeon.lbz.goal": "پرواز ریکارڈ",
+  "dungeon.lbz.goal": "پرواز کا ریکارڈ",
   "@dungeon.lbz.goal": {
     "x-openggf": {
       "sourceHash": "df986f401b1f351b7a6c9b90e00301a3fe3f0a45c1133f3bb2533a2f5e7c9dbc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -333,11 +333,11 @@
       "reviewed": false
     }
   },
-  "dungeon.dez.goal": "انضمام جدول",
+  "dungeon.dez.goal": "انضمام کا جدول",
   "@dungeon.dez.goal": {
     "x-openggf": {
       "sourceHash": "c02d85b88f9c6bb1db0f6d406feca1a1684a1e06f60fef2febc47eb291382c80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -549,11 +549,11 @@
       "reviewed": false
     }
   },
-  "skill.patch_up.desc": "Tails کا اوزار خانہ ایک ساتھی کی HP بحال کرتا ہے۔",
+  "skill.patch_up.desc": "Tails کی ٹول کٹ ایک ساتھی کی HP بحال کرتی ہے۔",
   "@skill.patch_up.desc": {
     "x-openggf": {
       "sourceHash": "649b5e3204ccb7c4662f80ac592bc87d43b0b0e36fbea0d76a8b3cbc726230b3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -589,11 +589,11 @@
       "reviewed": false
     }
   },
-  "skill.energy_ball.name": "توانائی گولا",
+  "skill.energy_ball.name": "توانائی کا گولا",
   "@skill.energy_ball.name": {
     "x-openggf": {
       "sourceHash": "31d839d5cce8cdc35514df43721131b96ba04fa009ff2438a05eeb43ce1e9a95",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -605,19 +605,19 @@
       "reviewed": false
     }
   },
-  "skill.ring_shower.name": "رنگ بارش",
+  "skill.ring_shower.name": "رِنگز کی بارش",
   "@skill.ring_shower.name": {
     "x-openggf": {
       "sourceHash": "f404e295910549cffe5cad91c93f5b1de175a45ba131d10ca09271ca11e94df3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "skill.ring_shower.desc": "رنگ بکھیر کر پوری ٹیم کو شفا دیں۔",
+  "skill.ring_shower.desc": "رِنگز بکھیر کر پوری ٹیم کو شفا دیں۔",
   "@skill.ring_shower.desc": {
     "x-openggf": {
       "sourceHash": "386abfd537e0732227cb3aa4eb98e7310667ed742c5de7c7dab78dafce792d32",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -653,11 +653,11 @@
       "reviewed": false
     }
   },
-  "skill.glide_smash.name": "گلائیڈ سمیش",
+  "skill.glide_smash.name": "گلائیڈ اسمیش",
   "@skill.glide_smash.name": {
     "x-openggf": {
       "sourceHash": "be6ed61001bdd101e4c9aecc0749d30fec495de1043d609c5a14b4747b1c52b2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -765,11 +765,11 @@
       "reviewed": false
     }
   },
-  "item.super_ring.name": "سپر رنگ",
+  "item.super_ring.name": "سپر رِنگ",
   "@item.super_ring.name": {
     "x-openggf": {
       "sourceHash": "f193fae7676d128773632ab01bb674cbd4e3134a56751545de94b91bc0e0adf7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -781,11 +781,11 @@
       "reviewed": false
     }
   },
-  "item.ring_bundle.name": "رنگ گٹھا",
+  "item.ring_bundle.name": "رِنگز کا گٹھا",
   "@item.ring_bundle.name": {
     "x-openggf": {
       "sourceHash": "05c0dd5041c92e2b35aac0ef6d16f5cac98ce6b78aa05bb1010f6ce3974d9650",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -813,11 +813,11 @@
       "reviewed": false
     }
   },
-  "item.speed_shoes.name": "تیز جوتے",
+  "item.speed_shoes.name": "اسپیڈ شوز",
   "@item.speed_shoes.name": {
     "x-openggf": {
       "sourceHash": "098eb5ed9f2495d29705fedd470fafaecc0e5bc69766e2ca837977f801ec4cc8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -949,19 +949,19 @@
       "reviewed": false
     }
   },
-  "gear.power_gloves.desc": "ATK +4۔ مضبوط جوڑوں والی پلیٹیں۔",
+  "gear.power_gloves.desc": "ATK +4۔ انگلیوں کے جوڑوں پر مضبوط پلیٹیں۔",
   "@gear.power_gloves.desc": {
     "x-openggf": {
       "sourceHash": "b7a77543471159db42a3d3c83dba7eebf3c200f11d41cd92dfc9e88eb5475774",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "gear.life_charm.name": "حیات تعویذ",
+  "gear.life_charm.name": "زندگی کا تعویذ",
   "@gear.life_charm.name": {
     "x-openggf": {
       "sourceHash": "8df76d37c53ce2b6d3ca2bd45d04f8c977bc45a57513dae4d81bcb196fd1b3bb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -973,19 +973,19 @@
       "reviewed": false
     }
   },
-  "gear.ring_locket.name": "رنگ لاکٹ",
+  "gear.ring_locket.name": "رِنگ لاکٹ",
   "@gear.ring_locket.name": {
     "x-openggf": {
       "sourceHash": "f053759f9e3de6de7672b7331d37199a85d2bff6d45a580710ba80b1c9623294",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "gear.ring_locket.desc": "زیادہ سے زیادہ EP +8۔ ہلکی گنگناہٹ والا رنگ۔",
+  "gear.ring_locket.desc": "زیادہ سے زیادہ EP +8۔ ہلکی گنگناہٹ والا رِنگ۔",
   "@gear.ring_locket.desc": {
     "x-openggf": {
       "sourceHash": "ec86598373fff4af694d6cd451c6eca95b26c2f49486788865904d1651e8bd7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1005,11 +1005,11 @@
       "reviewed": false
     }
   },
-  "gear.flicky_feather.name": "Flicky پر",
+  "gear.flicky_feather.name": "Flicky کا پر",
   "@gear.flicky_feather.name": {
     "x-openggf": {
       "sourceHash": "e8a3ec2643a05f3a4325d19c2016e2eda5bd1fbc92b26bfb132e56aa21490238",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1085,11 +1085,11 @@
       "reviewed": false
     }
   },
-  "gear.miner_lamp.name": "کان کن چراغ",
+  "gear.miner_lamp.name": "کان کن کا چراغ",
   "@gear.miner_lamp.name": {
     "x-openggf": {
       "sourceHash": "b36403df75989b5ee1a5c864861d5587aee238ef1b9b909f5be352b8ebfdb352",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1101,11 +1101,11 @@
       "reviewed": false
     }
   },
-  "gear.flame_charm.name": "شعلہ تعویذ",
+  "gear.flame_charm.name": "شعلے کا تعویذ",
   "@gear.flame_charm.name": {
     "x-openggf": {
       "sourceHash": "3fda99d527662b5f2111bcec252688c4cb6bf8a41e62f9b8520b8bfe9f23d338",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1117,11 +1117,11 @@
       "reviewed": false
     }
   },
-  "gear.tide_amulet.name": "مدوجزر تعویذ",
+  "gear.tide_amulet.name": "مدوجزر کا تعویذ",
   "@gear.tide_amulet.name": {
     "x-openggf": {
       "sourceHash": "b8510060af93deae2404bb4bdd01515f025eb003b949f324c5c7ebbc1e485f24",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1149,11 +1149,11 @@
       "reviewed": false
     }
   },
-  "gear.chaos_ring.name": "کیوس رنگ",
+  "gear.chaos_ring.name": "کیوس رِنگ",
   "@gear.chaos_ring.name": {
     "x-openggf": {
       "sourceHash": "fb42f51b5f1440af31907ce2d6de6fb80fe7648fe200024ae6868668b78411dc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1181,11 +1181,11 @@
       "reviewed": false
     }
   },
-  "gear.heart_pendant.name": "دل لاکٹ",
+  "gear.heart_pendant.name": "دل والا لاکٹ",
   "@gear.heart_pendant.name": {
     "x-openggf": {
       "sourceHash": "81139209c928d0bd1ad42b7d42ad6c926019d7f4c1fc06fc278d21fc37086e9b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1229,11 +1229,11 @@
       "reviewed": false
     }
   },
-  "gear.rift_mantle.name": "شگاف چغہ",
+  "gear.rift_mantle.name": "شگاف کا چغہ",
   "@gear.rift_mantle.name": {
     "x-openggf": {
       "sourceHash": "171af1fedbb3a61e2a988257ae2ab723479a1c38beca90c4993ff1b05b9f2bf4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1245,11 +1245,11 @@
       "reviewed": false
     }
   },
-  "gear.hyper_ring.name": "ہائپر رنگ",
+  "gear.hyper_ring.name": "ہائپر رِنگ",
   "@gear.hyper_ring.name": {
     "x-openggf": {
       "sourceHash": "218b71c8cf2e740681b17253bffd75435c4a0858290ec8822cfa0bd05390304a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1325,11 +1325,11 @@
       "reviewed": false
     }
   },
-  "enemy.attack.caterkiller": "{enemy} نے {target} کو چبھویا!",
+  "enemy.attack.caterkiller": "{enemy} نے {target} کو کانٹے چبھوئے!",
   "@enemy.attack.caterkiller": {
     "x-openggf": {
       "sourceHash": "44f80f43c5400a96338c098b3b2490f9df5d0b7421dabe42dee036806c4a936d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1725,19 +1725,19 @@
       "reviewed": false
     }
   },
-  "enemy.attack.screw_mobile": "{enemy} نے {target} پر گہرائی بم گرائے!",
+  "enemy.attack.screw_mobile": "{enemy} نے {target} پر ڈیپتھ چارج گرائے!",
   "@enemy.attack.screw_mobile": {
     "x-openggf": {
       "sourceHash": "9322450e4dc9b86b13357b3ae9907c538687eff58f84099508a3ae9bba568b72",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "enemy.sweep.screw_mobile": "{enemy} نے پوری ٹیم پر گہرائی بم گرائے!",
+  "enemy.sweep.screw_mobile": "{enemy} نے پوری ٹیم پر ڈیپتھ چارج گرائے!",
   "@enemy.sweep.screw_mobile": {
     "x-openggf": {
       "sourceHash": "d5e1bab42507749d34934e4f757793ff93c4d50ec1c409af97bd2d884055dfcf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1869,11 +1869,11 @@
       "reviewed": false
     }
   },
-  "battle.unusable.not_learned": "سیکھا نہیں گیا۔",
+  "battle.unusable.not_learned": "سیکھی نہیں گئی۔",
   "@battle.unusable.not_learned": {
     "x-openggf": {
       "sourceHash": "823af65173ccb05dcbd93ce0eb2f55809114525a812a711d8bd3a89d3c671dd5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1909,11 +1909,11 @@
       "reviewed": false
     }
   },
-  "battle.unusable.already_acted": "{hero} پہلے ہی چل چکا ہے۔",
+  "battle.unusable.already_acted": "{hero} اپنی باری لے چکا ہے۔",
   "@battle.unusable.already_acted": {
     "x-openggf": {
       "sourceHash": "b946aaed18df264418a1a674cd5b088aedc0ec0f59e59c56f81efabcc1f26d73",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2061,11 +2061,11 @@
       "reviewed": false
     }
   },
-  "battle.enemy.depth_charge": "{enemy} نے {target} کے پاس گہرائی بم گرایا! دفاع کریں!",
+  "battle.enemy.depth_charge": "{enemy} نے {target} کے پاس ڈیپتھ چارج گرایا! دفاع کریں!",
   "@battle.enemy.depth_charge": {
     "x-openggf": {
       "sourceHash": "234bab6b73c1ae08173d1b8220361a34075ae9a35d1d5be4d3f4ad126dd993ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2205,19 +2205,19 @@
       "reviewed": false
     }
   },
-  "battle.enemy.depth_braced": "گہرائی بم پھٹتے ہی {target} دفاع میں ڈٹ گیا!",
+  "battle.enemy.depth_braced": "ڈیپتھ چارج پھٹتے ہی {target} دفاع میں ڈٹ گیا!",
   "@battle.enemy.depth_braced": {
     "x-openggf": {
       "sourceHash": "f9af1a798276a6e928f585c54d8eee25b2afa7de34b14d2e871e6e26b4ca0120",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "battle.enemy.depth_boom": "{target} کے نیچے گہرائی بم پھٹ پڑا!",
+  "battle.enemy.depth_boom": "{target} کے نیچے ڈیپتھ چارج پھٹ پڑا!",
   "@battle.enemy.depth_boom": {
     "x-openggf": {
       "sourceHash": "1510495ac05f5a887281468d3eb073bed2bc1870ce88f1e58309980caf3127e8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2453,11 +2453,11 @@
       "reviewed": false
     }
   },
-  "battle.turn": "{superForm, select, yes {{hero} کی باری۔ (سپر: فی باری -{drain} رنگ)} other {{hero} کی باری۔}}",
+  "battle.turn": "{superForm, select, yes {{hero} کی باری۔ (سپر: فی باری -{drain} رِنگ)} other {{hero} کی باری۔}}",
   "@battle.turn": {
     "x-openggf": {
       "sourceHash": "becdde82de0fbb8211db8880c86460454d10edb0fb45c924967cef7301ff5f55",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2549,11 +2549,11 @@
       "reviewed": false
     }
   },
-  "battle.popup.charge": "تیاری!",
+  "battle.popup.charge": "چارج!",
   "@battle.popup.charge": {
     "x-openggf": {
       "sourceHash": "c432298e7819800382081994a3819368b55704c0af3521729186afeda17ef400",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "battle.results.defeated": "شکست",
+  "battle.results.defeated": "شکست کھا گیا",
   "@battle.results.defeated": {
     "x-openggf": {
       "sourceHash": "56c3fd8e68a65b711b34d76ad2bd378cf5439835f5f60454f8b43af4e9fc2f9c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "battle.results.ring_bonus": "رنگ بونس",
+  "battle.results.ring_bonus": "رِنگ بونس",
   "@battle.results.ring_bonus": {
     "x-openggf": {
       "sourceHash": "f6475fa965eb56db07fbeedeab11100406540a2098a4d07079cbf5932d8e7b7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2805,11 +2805,11 @@
       "reviewed": false
     }
   },
-  "spot.refuge_starpost": "پناہ گاہ Starpost",
+  "spot.refuge_starpost": "پناہ گاہ کا اسٹار پوسٹ",
   "@spot.refuge_starpost": {
     "x-openggf": {
       "sourceHash": "7230f857ece0406f124cf8dafbc0ac71aadc29c5941bae10ddfa3e7aa6f110af",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2821,27 +2821,27 @@
       "reviewed": false
     }
   },
-  "spot.vault_sentries": "تہہ خانہ پہرے دار",
+  "spot.vault_sentries": "تہہ خانے کے پہرے دار",
   "@spot.vault_sentries": {
     "x-openggf": {
       "sourceHash": "f182cd9f1438f699566433590267e0ed4991f50d0bf971f126697be882a83619",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.chamber_patrol": "کمرہ گشت",
+  "spot.chamber_patrol": "کمرے کا گشتی دستہ",
   "@spot.chamber_patrol": {
     "x-openggf": {
       "sourceHash": "9f6c5120ed8083d85245c6bf350e41dade6120daa922fdab1782c354a3ff2c13",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.wing_patrol": "بازو گشت",
+  "spot.wing_patrol": "بغلی گشتی دستہ",
   "@spot.wing_patrol": {
     "x-openggf": {
       "sourceHash": "0481ad7342e69475d9f97d1121f940e8c243660260ed8aac725bfe36e51d1718",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,19 +2853,19 @@
       "reviewed": false
     }
   },
-  "spot.treasure_monitor": "خزانہ مانیٹر",
+  "spot.treasure_monitor": "خزانے کا مانیٹر",
   "@spot.treasure_monitor": {
     "x-openggf": {
       "sourceHash": "6098c8e2054c53db137b97bf90197e8f278e535b485deb77154ef81f0f1a3be0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.trail_notice": "راستہ مرمت اطلاع",
+  "spot.trail_notice": "راستے کی مرمت کا نوٹس",
   "@spot.trail_notice": {
     "x-openggf": {
       "sourceHash": "fffac525de87080bfe747b7c59bbc41777407f9c4cf79e2804d91dff5ae149da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2917,35 +2917,35 @@
       "reviewed": false
     }
   },
-  "spot.shrine_starpost": "معبد Starpost",
+  "spot.shrine_starpost": "معبد کا اسٹار پوسٹ",
   "@spot.shrine_starpost": {
     "x-openggf": {
       "sourceHash": "f4c45eaac593624cae1e480e4dfe656f99b926c7868de99e7cca0241fce07a36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.skywalk_starpost": "اسکائی واک Starpost",
+  "spot.skywalk_starpost": "اسکائی واک اسٹار پوسٹ",
   "@spot.skywalk_starpost": {
     "x-openggf": {
       "sourceHash": "8e4dda2e4592ff2eb61564ae4bfd1c9266fffaecc59922ce6db961bd5dd69262",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.badnik_patrol": "Badnik گشت",
+  "spot.badnik_patrol": "بیڈنک گشتی دستہ",
   "@spot.badnik_patrol": {
     "x-openggf": {
       "sourceHash": "61bf335b339778509f6bc59b40d309d578c1d1dda31dc595b13c5e4d0263072b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.badnik_blocker": "راستے میں Badnik",
+  "spot.badnik_blocker": "راستے میں بیڈنک",
   "@spot.badnik_blocker": {
     "x-openggf": {
       "sourceHash": "9052f56e8ea55b29de620a6e09a2927c17f1fe838bb9b31edea332d97b8532ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2989,19 +2989,19 @@
       "reviewed": false
     }
   },
-  "spot.anchor_guardian": "اینکر محافظ",
+  "spot.anchor_guardian": "اینکر کا محافظ",
   "@spot.anchor_guardian": {
     "x-openggf": {
       "sourceHash": "1cacfb29a81886d64ba72c7bbd70cc6666a8b155a1d2405d4063097807f008ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.rift_anchor": "شگاف اینکر",
+  "spot.rift_anchor": "شگاف کا اینکر",
   "@spot.rift_anchor": {
     "x-openggf": {
       "sourceHash": "9f315d16fcfc1de0f26f0dc11367abde3a7ba9c1e50942fa7fd175c036ec0f20",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3021,27 +3021,27 @@
       "reviewed": false
     }
   },
-  "spot.bell_dawn": "طلوعِ آفتاب گھنٹی",
+  "spot.bell_dawn": "طلوعِ آفتاب کی گھنٹی",
   "@spot.bell_dawn": {
     "x-openggf": {
       "sourceHash": "6f1c994686ca128c43a9ea9f43ffb581e68e6e63ddfb9b15d283fb3e5de01b23",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.bell_noon": "دوپہر گھنٹی",
+  "spot.bell_noon": "دوپہر کی گھنٹی",
   "@spot.bell_noon": {
     "x-openggf": {
       "sourceHash": "c5f6ef614e724408cb9c63a039d93ce936aa76c6c55570c35f9821cb7186a548",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "spot.bell_dusk": "غروبِ آفتاب گھنٹی",
+  "spot.bell_dusk": "غروبِ آفتاب کی گھنٹی",
   "@spot.bell_dusk": {
     "x-openggf": {
       "sourceHash": "6d12b5c0f900933d2a0bb89f81dd3576c76bf524bdc882797b57d9a2864007d9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3093,19 +3093,19 @@
       "reviewed": false
     }
   },
-  "field.exit_dungeon": "< باہر",
+  "field.exit_dungeon": "باہر ‎<‎",
   "@field.exit_dungeon": {
     "x-openggf": {
       "sourceHash": "d7ac8bd4089844a60a4ad9f99382353d29684a40992382627426f71ceafc1182",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "field.to_zone": "{zone} کی طرف ->",
+  "field.to_zone": "‎->‎ {zone} کی طرف",
   "@field.to_zone": {
     "x-openggf": {
       "sourceHash": "f2a4f1db8780f4a90d853d502a49220669207fa86ef68a04c4fac29911a2ed03",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3437,11 +3437,11 @@
       "reviewed": false
     }
   },
-  "puzzle.bells.first": "نیچی گھنٹی بجی۔ پتھر کے خانے میں ایک کنڈی سرکی۔",
+  "puzzle.bells.first": "گہری آواز والی گھنٹی بجی۔ پتھر کے خانے میں ایک کنڈی سرکی۔",
   "@puzzle.bells.first": {
     "x-openggf": {
       "sourceHash": "db6d0e78ad7fc5e71175802b2be6a6881637f1237dd316f7b61d9499d81cea76",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3541,19 +3541,19 @@
       "reviewed": false
     }
   },
-  "puzzle.seq.restart_one": "پہلی دھن ٹھہر گئی۔ نیا سلسلہ شروع ہو گیا۔",
+  "puzzle.seq.restart_one": "پہلا سُر برقرار ہے۔ نیا سلسلہ شروع ہو گیا۔",
   "@puzzle.seq.restart_one": {
     "x-openggf": {
       "sourceHash": "a03fae8e177a45027bcd3699ff048bb25c44590520c8aec68191c08e17c9d334",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.seq.reset": "دھنیں مدھم پڑ گئیں۔ سلسلہ دوبارہ شروع ہوتا ہے؛ کچھ ضائع نہیں ہوا۔",
+  "puzzle.seq.reset": "سُر مدھم پڑ گئے۔ سلسلہ دوبارہ شروع ہوتا ہے؛ کچھ ضائع نہیں ہوا۔",
   "@puzzle.seq.reset": {
     "x-openggf": {
       "sourceHash": "88e2e8822612cf616b058c4a97cab2255ce7b2b880ee930a13a942b1ff32b75c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3565,11 +3565,11 @@
       "reviewed": false
     }
   },
-  "puzzle.seq.step": "دھن ٹھہر گئی۔ {total} میں سے {done} نشان روشن ہیں۔",
+  "puzzle.seq.step": "سُر برقرار ہے۔ {total} میں سے {done} نشان روشن ہیں۔",
   "@puzzle.seq.step": {
     "x-openggf": {
       "sourceHash": "50f9953ea2e8a406c2b4920aa036ef403211904496cae975ce57d80eb2cc42a3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3605,11 +3605,11 @@
       "reviewed": false
     }
   },
-  "puzzle.inst.sequence": "{clue} اگلی کوشش سے پہلے ہر دھن پوری ہونے دیں۔ غلط دھن سلسلہ دوبارہ شروع کر دیتی ہے۔",
+  "puzzle.inst.sequence": "{clue} اگلا سُر آزمانے سے پہلے ہر سُر پورا ہونے دیں۔ غلط سُر سلسلہ دوبارہ شروع کر دیتا ہے۔",
   "@puzzle.inst.sequence": {
     "x-openggf": {
       "sourceHash": "040593fe7be61a6528efc356fa53c958a4f20484e8e9d1b02fe70c27e0b975da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3661,11 +3661,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.syz.label.1": "واپسی بریک",
+  "puzzle.ext.syz.label.1": "واپسی کا بریک",
   "@puzzle.ext.syz.label.1": {
     "x-openggf": {
       "sourceHash": "177abee3d98aa063f261731a682a4f7ca8c36a670f10d8b764a182c4c344bd29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3677,11 +3677,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.ehz.label.0": "باغ رسی",
+  "puzzle.ext.ehz.label.0": "باغ کی رسی",
   "@puzzle.ext.ehz.label.0": {
     "x-openggf": {
       "sourceHash": "90ba7c072e2b04dd5e10a378283ac55c41cc743e69569e3e390a7917b505c282",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3693,19 +3693,19 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.ehz.label.2": "ورکشاپ رسی",
+  "puzzle.ext.ehz.label.2": "ورکشاپ کی رسی",
   "@puzzle.ext.ehz.label.2": {
     "x-openggf": {
       "sourceHash": "fed0d801da2ee9e9a4c8d14c0a1c9d13d8fca76940f6cea1db8aeabcfe876a64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.cpz.clue": "اوپری پائپ لائن ڈوبی ہوئی ہے۔ مرمت تختی پر لکھا ہے: 'بہاؤ کے ساتھ بند کریں: پہلے انٹیک، پھر فیڈ، پھر ریٹرن۔'",
+  "puzzle.ext.cpz.clue": "اوپری پائپ لائن ڈوبی ہوئی ہے۔ مرمت کی تختی پر لکھا ہے: 'بہاؤ کے ساتھ بند کریں: پہلے انٹیک، پھر فیڈ، پھر ریٹرن۔'",
   "@puzzle.ext.cpz.clue": {
     "x-openggf": {
       "sourceHash": "f410d4f871ceb64a5cf75462a75b7ebe7aad1c24c8b315e94f5f6cdceaee32d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3733,11 +3733,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.clue": "کان کا پل گر چکا ہے۔ بغلی سرنگوں میں تینوں سہارا چرخیاں کسیں۔",
+  "puzzle.ext.mcz.clue": "کان کا پل گر چکا ہے۔ بغلی سرنگوں میں سہارے کی تینوں چرخیاں کسیں۔",
   "@puzzle.ext.mcz.clue": {
     "x-openggf": {
       "sourceHash": "09bc391cb72430894dec39c7484c7bf1919ebbb75b2b49884725cd2ae6eb557f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3757,11 +3757,11 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.mcz.label.2": "پل چرخی",
+  "puzzle.ext.mcz.label.2": "پل کی چرخی",
   "@puzzle.ext.mcz.label.2": {
     "x-openggf": {
       "sourceHash": "899129d67f2455d1b86ba89be4aa97c22e7d810d54989b9dd5413f9e15e6a565",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3773,27 +3773,27 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.aiz.label.0": "جڑ محافظ",
+  "puzzle.ext.aiz.label.0": "جڑوں کا محافظ",
   "@puzzle.ext.aiz.label.0": {
     "x-openggf": {
       "sourceHash": "8eb017ca76fd2029b624c51eba2e7aad30dddf82a7163bf8a9a4f6bb2cf793de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.aiz.label.1": "راکھ محافظ",
+  "puzzle.ext.aiz.label.1": "راکھ کا محافظ",
   "@puzzle.ext.aiz.label.1": {
     "x-openggf": {
       "sourceHash": "77ec54893251a3e41d3f5ae0ef4385d86706aee078bfb79c4179bed2ddb59ddd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.aiz.label.2": "پتھر محافظ",
+  "puzzle.ext.aiz.label.2": "پتھر کا محافظ",
   "@puzzle.ext.aiz.label.2": {
     "x-openggf": {
       "sourceHash": "79a1add54d20b68fe8752c310078d047023f5f15579e124805286b9b59032bbd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3821,43 +3821,43 @@
       "reviewed": false
     }
   },
-  "puzzle.ext.hcz.label.2": "واپسی انٹیک",
+  "puzzle.ext.hcz.label.2": "واپسی کا انٹیک",
   "@puzzle.ext.hcz.label.2": {
     "x-openggf": {
       "sourceHash": "fadb92f5a30006016d52b53ea6c5889d58aa1dc57955db816c7c9d4919c18845",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.lbz.clue": "گینٹری گھوم نہیں سکتی۔ مرمت شاخوں میں تینوں لنگر آزاد کریں۔",
+  "puzzle.ext.lbz.clue": "گینٹری گھوم نہیں سکتی۔ مرمت والی شاخوں میں تینوں لنگر آزاد کریں۔",
   "@puzzle.ext.lbz.clue": {
     "x-openggf": {
       "sourceHash": "c3f282ed1384b8d25d4befc8495e3036e3f4b9a51652f3d3c7c129da2ab4d6b0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.lbz.label.0": "کارگو لنگر",
+  "puzzle.ext.lbz.label.0": "کارگو کا لنگر",
   "@puzzle.ext.lbz.label.0": {
     "x-openggf": {
       "sourceHash": "8c3508e6703d05e76fc55c3f3188626a509e55a3b2991949beef3eeadc97a88d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.lbz.label.1": "ایندھن لنگر",
+  "puzzle.ext.lbz.label.1": "ایندھن کا لنگر",
   "@puzzle.ext.lbz.label.1": {
     "x-openggf": {
       "sourceHash": "72280942a45790e667d45f129e7307384e21b37764f8ca5def32ef760e293422",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.ext.lbz.label.2": "ٹاور لنگر",
+  "puzzle.ext.lbz.label.2": "ٹاور کا لنگر",
   "@puzzle.ext.lbz.label.2": {
     "x-openggf": {
       "sourceHash": "c6f3cd974db59c71e49f8a9b79482c29aa6499a5a4969965c4f83792200edda1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3909,11 +3909,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.ghz.label.0": "پھاٹک چرخی",
+  "puzzle.int.ghz.label.0": "پھاٹک کی چرخی",
   "@puzzle.int.ghz.label.0": {
     "x-openggf": {
       "sourceHash": "844c886c33acaaf419ffd6691efbfdf9d9774c97f60a3289a5ab941fdfc2183d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3925,43 +3925,43 @@
       "reviewed": false
     }
   },
-  "puzzle.int.slz.label.0": "چاند عدسہ",
+  "puzzle.int.slz.label.0": "چاند کا عدسہ",
   "@puzzle.int.slz.label.0": {
     "x-openggf": {
       "sourceHash": "13b7ade19618cb5e453ac1b172772d05bcc26ccc5fcc5925919c4c541f900474",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.slz.label.1": "ستارہ عدسہ",
+  "puzzle.int.slz.label.1": "ستارے کا عدسہ",
   "@puzzle.int.slz.label.1": {
     "x-openggf": {
       "sourceHash": "8910ad4e4ded2e7a9913ba9a51edf2f0c15701e7813a1014b0d36f6798734487",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.syz.clue": "مال برداری نقشہ لفٹ کے تین بجلی چراغ دکھاتا ہے۔",
+  "puzzle.int.syz.clue": "مال برداری کا نقشہ لفٹ کے بجلی کے تین چراغ دکھاتا ہے۔",
   "@puzzle.int.syz.clue": {
     "x-openggf": {
       "sourceHash": "3f5c16ab909c0d94f4246c3be5618ff18d0e3140be8062928c4c4d3bd8e83944",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.syz.label.0": "مال سوئچ",
+  "puzzle.int.syz.label.0": "مال برداری کا سوئچ",
   "@puzzle.int.syz.label.0": {
     "x-openggf": {
       "sourceHash": "adafbbccf4cbc1edc142e2e875f3fbacdcf14591ba86666053d0c1201b431aec",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.syz.label.1": "پٹری سوئچ",
+  "puzzle.int.syz.label.1": "پٹری کا سوئچ",
   "@puzzle.int.syz.label.1": {
     "x-openggf": {
       "sourceHash": "08e862b97839f8e970cd214f02ad2172ae236af9dfc7ccfadd7eb71bb88c0939",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3973,11 +3973,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.ehz.clue": "Tails کے سروے نوٹس: 'ورکشاپ سے باغ کی فیری مشرق میں، پہاڑی مینار شمال میں اور پرانا گھاٹ مغرب میں ہے۔' ویران کمروں میں تین سمتی ڈائل ہیں۔",
+  "puzzle.int.ehz.clue": "Tails کے سروے نوٹس: 'ورکشاپ سے باغ کی فیری مشرق میں، پہاڑی مینار شمال میں اور پرانا گھاٹ مغرب میں ہے۔' ویران کمروں میں سمت بتانے والے تین ڈائل ہیں۔",
   "@puzzle.int.ehz.clue": {
     "x-openggf": {
       "sourceHash": "c42d7c9ec5960a4a424896fb1bcc9dc5939145f1cf4784cc2d9b78e4f0759a88",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3989,27 +3989,27 @@
       "reviewed": false
     }
   },
-  "puzzle.int.ehz.label.1": "مینار ڈائل",
+  "puzzle.int.ehz.label.1": "مینار کا ڈائل",
   "@puzzle.int.ehz.label.1": {
     "x-openggf": {
       "sourceHash": "041a3f82faf0b3d51707ebace1a18ed82f6ac1811bf28fbe59d68449ebd5be36",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.ehz.label.2": "گھاٹ ڈائل",
+  "puzzle.int.ehz.label.2": "گھاٹ کا ڈائل",
   "@puzzle.int.ehz.label.2": {
     "x-openggf": {
       "sourceHash": "dd8f4e9c37074833ffa5fc3654b2a65ec73bda87cecd2b1e0ed8b761b3af3744",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.cpz.clue": "چارٹ ہر والو کو بند حوض کے اوپر لگے دباؤ چراغوں سے جوڑتا ہے۔",
+  "puzzle.int.cpz.clue": "چارٹ ہر والو کو بند حوض کے اوپر لگے دباؤ کے چراغوں سے جوڑتا ہے۔",
   "@puzzle.int.cpz.clue": {
     "x-openggf": {
       "sourceHash": "80cdd28934ca50c4f512d1d985f65b5c957f3285fc94b9e018b5b9207ab44da0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4029,11 +4029,11 @@
       "reviewed": false
     }
   },
-  "puzzle.int.cpz.label.2": "نکاس والو",
+  "puzzle.int.cpz.label.2": "نکاس کا والو",
   "@puzzle.int.cpz.label.2": {
     "x-openggf": {
       "sourceHash": "53403cc335f8d7df70d9c4afedb9727861a784430563b02bbe5e24cdbf3c30e6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4045,19 +4045,19 @@
       "reviewed": false
     }
   },
-  "puzzle.int.mcz.label.0": "چنگاری انگیٹھی",
+  "puzzle.int.mcz.label.0": "چنگاری کی انگیٹھی",
   "@puzzle.int.mcz.label.0": {
     "x-openggf": {
       "sourceHash": "bbd6ed2a45722b4e80d4e815404fa20c1041bd90061491a2c8e728f668e652ef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.mcz.label.1": "لالٹین انگیٹھی",
+  "puzzle.int.mcz.label.1": "لالٹین کی انگیٹھی",
   "@puzzle.int.mcz.label.1": {
     "x-openggf": {
       "sourceHash": "6baa33395afa4b4d0b3961e9aabcf29e5d8b51398adb14e670c07fbd51db047f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4077,35 +4077,35 @@
       "reviewed": false
     }
   },
-  "puzzle.int.aiz.label.0": "ہمت مہر",
+  "puzzle.int.aiz.label.0": "ہمت کی مہر",
   "@puzzle.int.aiz.label.0": {
     "x-openggf": {
       "sourceHash": "78480d6eaf03b330385315b5ac49028a0ea421e82dbea540e85a32802c3843a2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.aiz.label.1": "رحم مہر",
+  "puzzle.int.aiz.label.1": "رحم کی مہر",
   "@puzzle.int.aiz.label.1": {
     "x-openggf": {
       "sourceHash": "8e12d653b5a8a4209df169b54f683fedd9be7a0ac7a10f568b61c4f636cae939",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.aiz.label.2": "یاد مہر",
+  "puzzle.int.aiz.label.2": "یاد کی مہر",
   "@puzzle.int.aiz.label.2": {
     "x-openggf": {
       "sourceHash": "1b08009f4d40872ba28f6c51390de66a7ba9323d1dec531d8a0dd41cb382e883",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.hcz.clue": "مدوجزر انجن تین کمروں میں توازن رکھتا ہے۔ تصویر ہال صرف برابر دباؤ پر کھلتا ہے۔",
+  "puzzle.int.hcz.clue": "مدوجزر انجن تین کمروں میں توازن رکھتا ہے۔ دیواری تصویر والا ہال صرف برابر دباؤ پر کھلتا ہے۔",
   "@puzzle.int.hcz.clue": {
     "x-openggf": {
       "sourceHash": "d24222701025256b7d1c89665711405bb1381009f6449913a96b3547c06759ad",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4125,43 +4125,43 @@
       "reviewed": false
     }
   },
-  "puzzle.int.hcz.label.2": "توازن آبی دروازہ",
+  "puzzle.int.hcz.label.2": "توازن کا آبی دروازہ",
   "@puzzle.int.hcz.label.2": {
     "x-openggf": {
       "sourceHash": "4ea7db7dbea4107b33231456264e7cb2ee18d573d74045362dc3a7dc97cb7faa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.lbz.clue": "پرواز فہرست کہتی ہے: 'ایندھن، اشتعال، رہائی۔' پرانے ٹرمینل اب بھی جواب دیتے ہیں۔",
+  "puzzle.int.lbz.clue": "پرواز کی چیک لسٹ پر لکھا ہے: 'ایندھن، اشتعال، رہائی۔' پرانے ٹرمینل اب بھی جواب دیتے ہیں۔",
   "@puzzle.int.lbz.clue": {
     "x-openggf": {
       "sourceHash": "bd7146dfd56fdf1b1b01d3b626bf9a2777d1f3f04d6085e6ead786f0055a8931",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.lbz.label.0": "اشتعال ٹرمینل",
+  "puzzle.int.lbz.label.0": "اشتعال کا ٹرمینل",
   "@puzzle.int.lbz.label.0": {
     "x-openggf": {
       "sourceHash": "9e03031a4d20d2149b2bb04cf182a59893a83df37b903f8ddbf8c507abe31a25",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.lbz.label.1": "رہائی ٹرمینل",
+  "puzzle.int.lbz.label.1": "رہائی کا ٹرمینل",
   "@puzzle.int.lbz.label.1": {
     "x-openggf": {
       "sourceHash": "c5213411693d37706ad0489dba643571b93a6e7a00c54bdd556b1f6cb8136f8d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.lbz.label.2": "ایندھن ٹرمینل",
+  "puzzle.int.lbz.label.2": "ایندھن کا ٹرمینل",
   "@puzzle.int.lbz.label.2": {
     "x-openggf": {
       "sourceHash": "ab2d1091ad808c9a1a8270f1d8c916f60da2e37e33a5cb59e6908e0dd30d19ce",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,35 +4173,35 @@
       "reviewed": false
     }
   },
-  "puzzle.int.dez.label.0": "حال کلید",
+  "puzzle.int.dez.label.0": "حال کی کلید",
   "@puzzle.int.dez.label.0": {
     "x-openggf": {
       "sourceHash": "944922894274160c552adfdfc21896b5e054e17b7f5b98ffde05e6e68bbdc7f0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.dez.label.1": "خاموشی کلید",
+  "puzzle.int.dez.label.1": "خاموشی کی کلید",
   "@puzzle.int.dez.label.1": {
     "x-openggf": {
       "sourceHash": "a8b3d34133d5a263af48b01495ecc8de9806c4ac51adf7294867293ee7c753d1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.dez.label.2": "یاد کلید",
+  "puzzle.int.dez.label.2": "یاد کی کلید",
   "@puzzle.int.dez.label.2": {
     "x-openggf": {
       "sourceHash": "20fc9984d3c9ab69381d9695aed206d0af323796ec8a5cd3ee1d08e730fe588e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "puzzle.int.dez.label.3": "مستقبل کلید",
+  "puzzle.int.dez.label.3": "مستقبل کی کلید",
   "@puzzle.int.dez.label.3": {
     "x-openggf": {
       "sourceHash": "a2030b73b01f7469433580fa313783fc57f7f9b90255801e61d78caba7736fb9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4245,19 +4245,19 @@
       "reviewed": false
     }
   },
-  "menu.root.save_starposts": "محفوظ (Starpost پر)",
+  "menu.root.save_starposts": "اسٹار پوسٹ پر سیو",
   "@menu.root.save_starposts": {
     "x-openggf": {
       "sourceHash": "0c8f9ee5911fd539f003ab174e40eaf05107950a2d4548bbbeebf18e022d7006",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.root.quit": "عنوان پر لوٹیں",
+  "menu.root.quit": "ٹائٹل پر لوٹیں",
   "@menu.root.quit": {
     "x-openggf": {
       "sourceHash": "7736b8dd2350c444a9057798de9b7f855af56d70a7454631845c45d3997a4ca7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4277,11 +4277,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.no_gear": "ابھی کوئی آرائشی چیز نہیں۔ خزانہ تلاش کریں یا Pocky سے ملیں۔",
+  "menu.msg.no_gear": "ابھی کوئی ساز و سامان نہیں۔ خزانہ تلاش کریں یا Pocky سے ملیں۔",
   "@menu.msg.no_gear": {
     "x-openggf": {
       "sourceHash": "b5a701be44642a5847c2bfb20341e4d09c18a6f06f532a27f70f63e67aa04f6b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4301,19 +4301,19 @@
       "reviewed": false
     }
   },
-  "menu.msg.save_at_starpost": "آرام اور محفوظ کرنے کے لیے Starpost استعمال کریں۔",
+  "menu.msg.save_at_starpost": "آرام اور محفوظ کرنے کے لیے اسٹار پوسٹ استعمال کریں۔",
   "@menu.msg.save_at_starpost": {
     "x-openggf": {
       "sourceHash": "59ad822a5e18d668b89f981173017c4bc809a5ea851cbb40dd1aaaa49cd248d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.msg.journal_in_zone": "شگاف کی گونج جانچنے کے لیے کسی علاقے میں داخل ہوں۔",
+  "menu.msg.journal_in_zone": "شگاف کی گونج جانچنے کے لیے کسی زون میں داخل ہوں۔",
   "@menu.msg.journal_in_zone": {
     "x-openggf": {
       "sourceHash": "1e758a12ecae56d65556f72f35fe3f55090cb6496fb342f4b5e1c0fc15021baf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4341,11 +4341,11 @@
       "reviewed": false
     }
   },
-  "menu.msg.unequipped": "{hero} نے ساز اتار دیا۔",
+  "menu.msg.unequipped": "{hero} نے سامان اتار دیا۔",
   "@menu.msg.unequipped": {
     "x-openggf": {
       "sourceHash": "c10c1e0d336f1fb48914b71033596bc259826776e3ecd5b297f67bafa1478ca6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4381,19 +4381,19 @@
       "reviewed": false
     }
   },
-  "menu.stat.rings": "{count, plural, one {# رنگ} other {# رنگز}}",
+  "menu.stat.rings": "{count, plural, one {# رِنگ} other {# رنگز}}",
   "@menu.stat.rings": {
     "x-openggf": {
       "sourceHash": "d48a515da7503d1f6393df89ce422ed8ea4baa9eb0256b951ceb67013b0ad849",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.stat.emeralds": "ایمرالڈز {count}/7",
+  "menu.stat.emeralds": "ایمرلڈز {count}/7",
   "@menu.stat.emeralds": {
     "x-openggf": {
       "sourceHash": "c451e57407de4199e53cc4f2ddf58dc69c2626aa40d06d2d5b49940b7294c794",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4421,11 +4421,11 @@
       "reviewed": false
     }
   },
-  "menu.stat.no_accessory": "کوئی ساز نہیں",
+  "menu.stat.no_accessory": "کوئی سامان نہیں",
   "@menu.stat.no_accessory": {
     "x-openggf": {
       "sourceHash": "b605e185ad80ae6de8c8757fbb38d9ff2f6a04474d9c353ef5b70b9b5aaf40ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4445,11 +4445,11 @@
       "reviewed": false
     }
   },
-  "menu.equip.remove_preview": "ساز اتاریں۔ {stats}",
+  "menu.equip.remove_preview": "سامان اتاریں۔ {stats}",
   "@menu.equip.remove_preview": {
     "x-openggf": {
       "sourceHash": "110967cce1004d213e86e8d4dfaff7091a9d612a11d26f3ae47126c3c9db06aa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4469,11 +4469,11 @@
       "reviewed": false
     }
   },
-  "menu.confirm_quit": "عنوان اسکرین پر لوٹیں؟ غیر محفوظ پیش رفت ضائع ہو جائے گی۔",
+  "menu.confirm_quit": "ٹائٹل اسکرین پر لوٹیں؟ محفوظ نہ کی گئی پیش رفت ضائع ہو جائے گی۔",
   "@menu.confirm_quit": {
     "x-openggf": {
       "sourceHash": "f2deabf47e191cea0ab2c85c6baba27f1f2151d1dc79bf1d91d7cf51506fc5cf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4581,11 +4581,11 @@
       "reviewed": false
     }
   },
-  "loading.failed": "اس علاقے کا لیول ڈیٹا پڑھا نہ جا سکا۔",
+  "loading.failed": "اس زون کا لیول ڈیٹا پڑھا نہ جا سکا۔",
   "@loading.failed": {
     "x-openggf": {
       "sourceHash": "5cc81b1617ac531149b7b173286db7c0a49a2bfa94439050af27b40ea9802ede",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4629,11 +4629,11 @@
       "reviewed": false
     }
   },
-  "gameover.title": "عنوان پر لوٹیں",
+  "gameover.title": "ٹائٹل پر لوٹیں",
   "@gameover.title": {
     "x-openggf": {
       "sourceHash": "acb36f00694b5f70bbc309d16015ba2f19ebc072dd6fb2ebb92b3a47a92f6a91",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4725,11 +4725,11 @@
       "reviewed": false
     }
   },
-  "ending.legal_2": "یہ ایک غیر سرکاری مداح منصوبہ ہے۔",
+  "ending.legal_2": "یہ مداحوں کا ایک غیر سرکاری پروجیکٹ ہے۔",
   "@ending.legal_2": {
     "x-openggf": {
       "sourceHash": "747a4440d8d4300b01a20aa18dd4129787267a6675a4281f87a6eded440d5cc3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4797,11 +4797,11 @@
       "reviewed": false
     }
   },
-  "story.south_arrive.2": "کل رات، جب وہ مشینیں آئیں۔ سمندر کے اوپر بھی بڑے رنگ کھل رہے ہیں۔",
+  "story.south_arrive.2": "کل رات، جب وہ مشینیں آئیں۔ سمندر کے اوپر بھی بڑے رِنگز کھل رہے ہیں۔",
   "@story.south_arrive.2": {
     "x-openggf": {
       "sourceHash": "fd20029ed6e6af947c43d52d2c75509af66b45f3fd07515f5124aa6bfd424ceb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4885,11 +4885,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_clear.1": "اس مشین کی تختی پر لکھا ہے \"شگاف اینکر۔ Star Light تنصیب۔\"",
+  "story.ghz_clear.1": "اس مشین کی تختی پر لکھا ہے \"شگاف کا اینکر۔ Star Light کی تنصیب۔\"",
   "@story.ghz_clear.1": {
     "x-openggf": {
       "sourceHash": "02313b372494e01dab5a30cefaef6fbb521a44f849c572ae7b2f8949281ec13f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4925,11 +4925,11 @@
       "reviewed": false
     }
   },
-  "story.slz_enter.3": "ایک ایمرالڈ؟ تبھی اتنی طاقت ہے۔",
+  "story.slz_enter.3": "ایک ایمرلڈ؟ تبھی اتنی طاقت ہے۔",
   "@story.slz_enter.3": {
     "x-openggf": {
       "sourceHash": "65d40d690bf560c39e9e7e347e489dbcab907051722553bafcc4832fc4935d48",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4941,11 +4941,11 @@
       "reviewed": false
     }
   },
-  "story.slz_boss.0": "اس بتی سے ذرا سنبھل کر۔ مجھے وہ ایمرالڈ سلامت چاہیے۔",
+  "story.slz_boss.0": "اس بتی سے ذرا سنبھل کر۔ مجھے وہ ایمرلڈ سلامت چاہیے۔",
   "@story.slz_boss.0": {
     "x-openggf": {
       "sourceHash": "495faff010ff2377ed909f6fcc8d770cc6e9abd38acbc01e929003dc5ea0119d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4957,11 +4957,11 @@
       "reviewed": false
     }
   },
-  "story.slz_clear.0": "ایمرالڈ مل گیا۔ اینکر رک گیا ہے، اور Spring Yard کا راستہ صاف ہے۔",
+  "story.slz_clear.0": "ایمرلڈ مل گیا۔ اینکر رک گیا ہے، اور Spring Yard کا راستہ صاف ہے۔",
   "@story.slz_clear.0": {
     "x-openggf": {
       "sourceHash": "be62970278d4d1f32c0479e750a99ebca6c7de46fd3c5afb5885e4b4fb9b4afc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4989,27 +4989,27 @@
       "reviewed": false
     }
   },
-  "story.syz_enter.2": "ہاں۔ وہ اس بڑے رنگ سے پیٹیاں بھیجے جا رہا ہے۔ کسی کو کنٹرول کے پاس نہیں آنے دیتا۔",
+  "story.syz_enter.2": "ہاں۔ وہ اس بڑے رِنگ سے پیٹیاں بھیجے جا رہا ہے۔ کسی کو کنٹرول کے پاس نہیں آنے دیتا۔",
   "@story.syz_enter.2": {
     "x-openggf": {
       "sourceHash": "f6325dd16f57bf6e4544cdf0e662ee3c19cd65c18d34d78fdaed93f223a1dd4a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_enter.3": "شکریہ۔ اگر محفوظ جگہ چاہیے تو اب تم Green Hill لوٹ سکتے ہو۔",
+  "story.syz_enter.3": "شکریہ۔ اگر تمہیں کسی محفوظ جگہ کی ضرورت ہو تو اب تم Green Hill واپس جا سکتے ہو۔",
   "@story.syz_enter.3": {
     "x-openggf": {
       "sourceHash": "2c0c8476948441a3675ee515a6ca46339da790b36ddc08204b9959f8385a32fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_boss.0": "میں نے تمہارا مال برداری ریکارڈ دیکھ لیا ہے۔ تم صرف مال نہیں، پورے جزیرے کھسکا رہے ہو۔",
+  "story.syz_boss.0": "میں نے تمہارا مال برداری کا ریکارڈ دیکھ لیا ہے۔ تم صرف مال نہیں، پورے جزیرے کھسکا رہے ہو۔",
   "@story.syz_boss.0": {
     "x-openggf": {
       "sourceHash": "ea2ccef90dafc5e887352711bb4cd44a3ab6326422b9e0126a60f467eaafa5f8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5053,11 +5053,11 @@
       "reviewed": false
     }
   },
-  "story.syz_clear.0": "ایک اور ایمرالڈ۔ تمہارا اینکر ختم ہوا، Eggman۔",
+  "story.syz_clear.0": "ایک اور ایمرلڈ۔ تمہارا اینکر ختم ہوا، Eggman۔",
   "@story.syz_clear.0": {
     "x-openggf": {
       "sourceHash": "f8f33fdbff7968a12ea7cd1f11a0e245de05f8447f026da22769048edb298be7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5077,11 +5077,11 @@
       "reviewed": false
     }
   },
-  "story.syz_clear.3": "...وہ رنگ سے نکل گیا۔ ریلے پر آئی آواز نے کہا تھا دوسرا سرا محفوظ ہے۔ امید ہے وہ درست تھا۔",
+  "story.syz_clear.3": "...وہ رِنگ سے نکل گیا۔ ریلے پر آئی آواز نے کہا تھا دوسرا سرا محفوظ ہے۔ امید ہے وہ درست تھا۔",
   "@story.syz_clear.3": {
     "x-openggf": {
       "sourceHash": "be26abc78dc89534878e2dbbd464d3cd395ceb4e649816f6377c44f4cfe2169d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5093,11 +5093,11 @@
       "reviewed": false
     }
   },
-  "story.west_arrive.1": "صاف سنائی دیا۔ رنگ کھلا رکھنے کا شکریہ۔ میں Sonic ہوں۔",
+  "story.west_arrive.1": "صاف سنائی دیا۔ رِنگ کھلا رکھنے کا شکریہ۔ میں Sonic ہوں۔",
   "@story.west_arrive.1": {
     "x-openggf": {
       "sourceHash": "01a2eb1d6ed66f2d7f5f106ddb491826a04f8ed7e94a79ed6812d2d712006012",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5277,11 +5277,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_boss.0": "Grabber کے پاس ایمرالڈ ہے۔ اوپر نظر رکھنا۔",
+  "story.cpz_boss.0": "Grabber کے پاس ایمرلڈ ہے۔ اوپر نظر رکھنا۔",
   "@story.cpz_boss.0": {
     "x-openggf": {
       "sourceHash": "2f020b3c89f645ddc4b5b67df2da2318413a327f243822f87f6f5111c55e81f2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5373,11 +5373,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_boss.2": "وہ کانٹے تیز ہیں۔ اگر یہ سمٹ جائے تو سادہ وار پلٹ آئے گا۔ ڈھال یا میرا توانائی گولا استعمال کرو۔",
+  "story.mcz_boss.2": "وہ کانٹے تیز ہیں۔ اگر یہ سمٹ جائے تو سادہ وار پلٹ آئے گا۔ ڈھال یا میرا توانائی کا گولا استعمال کرو۔",
   "@story.mcz_boss.2": {
     "x-openggf": {
       "sourceHash": "6b77aa878d2561120024800ea89d6922d5440c04446cc42dfdb92b8f515c5ad8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5389,11 +5389,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_clear.1": "کیا ہم اس رنگ کے ذریعے وہاں پہنچ سکتے ہیں؟",
+  "story.mcz_clear.1": "کیا ہم اس رِنگ کے ذریعے وہاں پہنچ سکتے ہیں؟",
   "@story.mcz_clear.1": {
     "x-openggf": {
       "sourceHash": "acd3182c929ce9857add7661cf258cd967943acb835bb55981faf9fc91c97d4e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5453,11 +5453,11 @@
       "reviewed": false
     }
   },
-  "story.village_angel.1": "میرا خیال ہے اسے ڈر ہے کہ کوئی انہیں نقصان پہنچا دے گا۔",
+  "story.village_angel.1": "میرا خیال ہے اسے ڈر ہے کہ کوئی سامان کو نقصان پہنچا دے گا۔",
   "@story.village_angel.1": {
     "x-openggf": {
       "sourceHash": "cd1cf3e51e3cab6ebcb2debb89aafe49e0f0333641ac6c408c94d4e40054f152",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5685,11 +5685,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_boss.3": "اور گہرائی بموں سے بھی۔ اگر کوئی پاس گرے تو پھٹنے سے پہلے دفاع کرنا۔",
+  "story.hcz_boss.3": "اور ڈیپتھ چارج سے بھی۔ اگر کوئی پاس گرے تو پھٹنے سے پہلے دفاع کرنا۔",
   "@story.hcz_boss.3": {
     "x-openggf": {
       "sourceHash": "a8cc3c1d8d42994ba9ebfc34b5bbf249abdaa7e88493e2062e38091a4d8dd8c4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5749,11 +5749,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_enter.3": "ایک سروس رنگ ہے، مگر لانچ سسٹم نے اسے بند کر رکھا ہے۔",
+  "story.lbz_enter.3": "ایک سروس رِنگ ہے، مگر لانچ سسٹم نے اسے بند کر رکھا ہے۔",
   "@story.lbz_enter.3": {
     "x-openggf": {
       "sourceHash": "ce2e22846bb714d4d04b91b92e9a3a1016d6a801f6f0d765614fb84c2144ee90",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5789,11 +5789,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_clear.0": "شعاع راکٹ گر گیا۔ سروس رنگ کھل گیا ہے۔",
+  "story.lbz_clear.0": "شعاع راکٹ گر گیا۔ سروس رِنگ کھل گیا ہے۔",
   "@story.lbz_clear.0": {
     "x-openggf": {
       "sourceHash": "a07f5061cdfbb36e401b58fc1fc485ade9f0389ff8c99c3adfe0234977058ce1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5805,11 +5805,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_clear.2": "رنگ اپنے ڈوک سے جڑا رہتا ہے۔ ہم اب بھی سوار ہو سکتے ہیں۔",
+  "story.lbz_clear.2": "رِنگ اپنے ڈوک سے جڑا رہتا ہے۔ ہم اب بھی سوار ہو سکتے ہیں۔",
   "@story.lbz_clear.2": {
     "x-openggf": {
       "sourceHash": "52d96ac44baabc3e76dca82d3aa13dcc52832a85320a5d932b1480052ee6616f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5829,11 +5829,11 @@
       "reviewed": false
     }
   },
-  "story.death_egg_arrive.0": "ہم اندر آ گئے۔ جب تک انجن چل رہا ہے، سروس رنگ ہمیں واپس لے جا سکتا ہے۔",
+  "story.death_egg_arrive.0": "ہم اندر آ گئے۔ جب تک انجن چل رہا ہے، سروس رِنگ ہمیں واپس لے جا سکتا ہے۔",
   "@story.death_egg_arrive.0": {
     "x-openggf": {
       "sourceHash": "7cf9816334980b1a2d0ce60a7ed8347c7f2233480104964dd5ff3b566f63e76c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5845,11 +5845,11 @@
       "reviewed": false
     }
   },
-  "story.death_egg_arrive.2": "ڈوک پر فرار پوڈز ہیں۔ میں ان کے کنٹرول جانچتا ہوں۔",
+  "story.death_egg_arrive.2": "ڈوک پر فرار کے پوڈز ہیں۔ میں ان کے کنٹرول جانچتا ہوں۔",
   "@story.death_egg_arrive.2": {
     "x-openggf": {
       "sourceHash": "29781fc6e55d65180d168ef36d784fe60ecbd2e679e85c4718db3d2d1a599924",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5901,11 +5901,11 @@
       "reviewed": false
     }
   },
-  "story.dez_enter.3": "محافظ خانے میں آپریشن ریکارڈ ہونے چاہئیں۔ چلو وہاں دیکھتے ہیں۔",
+  "story.dez_enter.3": "محافظ خانے میں آپریشن کے ریکارڈ ہونے چاہئیں۔ چلو وہاں دیکھتے ہیں۔",
   "@story.dez_enter.3": {
     "x-openggf": {
       "sourceHash": "4468a10bc0731390cacf089e774077cd1fbbbc7929dafb737e35ac435b98e1ee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5917,19 +5917,19 @@
       "reviewed": false
     }
   },
-  "story.dez_mid.1": "کان والے سے زیادہ سخت لگتا ہے۔ اسے ہمارے بیچ مت آنے دینا۔",
+  "story.dez_mid.1": "کان میں ملنے والے پہرے دار سے زیادہ سخت لگتا ہے۔ اسے ہمارے بیچ مت آنے دینا۔",
   "@story.dez_mid.1": {
     "x-openggf": {
       "sourceHash": "526511bc5574de4852f2175c10d1b03eb07cba2a4198d11f799a0791072206de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.dez_boss.0": "پیچھے ہٹو! اس انجن کو الگ کیا تو پورا جہاز گر جائے گا!",
+  "story.dez_boss.0": "پیچھے ہٹو! اس انجن کو الگ کیا تو پورا جہاز نیچے گرا دو گے!",
   "@story.dez_boss.0": {
     "x-openggf": {
       "sourceHash": "d3ce5db3850819d1e7d0589b0e5be2cc62db24f50a97ee89c8eb4248dd906dde",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5941,11 +5941,11 @@
       "reviewed": false
     }
   },
-  "story.dez_boss.2": "ہم نے واپسی چینل کھول دیا ہے۔ اب جزیرے بحفاظت الگ ہو سکتے ہیں۔",
+  "story.dez_boss.2": "ہم نے واپسی کا چینل کھول دیا ہے۔ اب جزیرے بحفاظت الگ ہو سکتے ہیں۔",
   "@story.dez_boss.2": {
     "x-openggf": {
       "sourceHash": "ec7cc12f17e3790b14954b2a7584fc4129f64954c0c7239f9aacc5806538c826",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5981,11 +5981,11 @@
       "reviewed": false
     }
   },
-  "story.dez_clear.1": "واپسی چینل بقیہ طاقت لے جا رہا ہے۔ جزیرے ایک دوسرے سے دور ہٹ رہے ہیں۔",
+  "story.dez_clear.1": "واپسی کا چینل بقیہ طاقت لے جا رہا ہے۔ جزیرے ایک دوسرے سے دور ہٹ رہے ہیں۔",
   "@story.dez_clear.1": {
     "x-openggf": {
       "sourceHash": "6549c61f76dd4e52f096ce6f4d8771f63f6338c81f1d053686437ca173193eee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6005,11 +6005,11 @@
       "reviewed": false
     }
   },
-  "story.dez_clear.4": "ایمرالڈ میرے پاس ہے۔ چلو نکلیں!",
+  "story.dez_clear.4": "ایمرلڈ میرے پاس ہے۔ چلو نکلیں!",
   "@story.dez_clear.4": {
     "x-openggf": {
       "sourceHash": "28a04f0216e846b6ad5585cefd30f5b2039e18ad7f5a95a1e93a82222bbfac64",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6125,11 +6125,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_memory.2": "نہیں۔ جب میں نے انہیں ہمارا سامان لینے سے روکا تو انہوں نے مجھے اندر بند کر دیا۔",
+  "story.ghz_memory.2": "نہیں۔ جب میں نے انہیں ہمارا سامان لے جانے سے روکنے کی کوشش کی تو انہوں نے مجھے اندر بند کر دیا۔",
   "@story.ghz_memory.2": {
     "x-openggf": {
       "sourceHash": "a89fc9e0560c9216ddf5fafcbc95214cb8d0c42a9d5e7b7a5f597e7e3fb5b75a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6157,11 +6157,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_dungeon_enter.0": "ہیلو؟ کیا تم میری آواز سن سکتی ہو؟",
+  "story.ghz_dungeon_enter.0": "ہیلو؟ کیا تم میری آواز سن سکتے ہو؟",
   "@story.ghz_dungeon_enter.0": {
     "x-openggf": {
       "sourceHash": "493a5e913787f50bbe640f8eec4f0d7e1ae3f17f139b7f09c9dbb631ad173111",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6205,11 +6205,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_signal.0": "ہینڈل سرخ ساکٹ میں بیٹھ گیا۔ اس پر لکھا ہے \"ڈھال سپلائی۔\"",
+  "story.ghz_signal.0": "ہینڈل سرخ ساکٹ میں بیٹھ گیا۔ اس پر لکھا ہے \"ڈھال کی سپلائی۔\"",
   "@story.ghz_signal.0": {
     "x-openggf": {
       "sourceHash": "9f597df09180c62b48187c4cb61cf6af8818e82d4217f200657f5fb7296cee33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6277,19 +6277,19 @@
       "reviewed": false
     }
   },
-  "story.slz_memory.0": "یہ رہا مرمت کا لاگ۔ ریلے رصدگاہ کے پرانے ترتیب کنٹرول استعمال کرتا ہے۔",
+  "story.slz_memory.0": "یہ رہا مرمت کا لاگ۔ ریلے رصدگاہ کے پرانے سمت ملانے والے کنٹرول استعمال کرتا ہے۔",
   "@story.slz_memory.0": {
     "x-openggf": {
       "sourceHash": "9ef2f8269d7fa106e8ceaa9525b8176a9ad7976a9278acf3c04d3441663357d9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.slz_memory.1": "Rocky نے ریلیز سیٹنگ لکھ رکھی ہے۔ اس سے میں عدسے کو ڈھال ریسیور سے دور گھما سکوں گا۔",
+  "story.slz_memory.1": "Rocky نے ریلیز سیٹنگ لکھ رکھی ہے۔ اس سے میں عدسے کو ڈھال کے ریسیور سے دور گھما سکوں گا۔",
   "@story.slz_memory.1": {
     "x-openggf": {
       "sourceHash": "68a39c23690e4f66a6391ab8485f45233df2aeec54bfa390806697560b2c955e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6317,11 +6317,11 @@
       "reviewed": false
     }
   },
-  "story.slz_signal.3": "سگنل ٹوٹ گیا۔ کم از کم ڈھال ریسیور کو اب بجلی نہیں مل رہی۔",
+  "story.slz_signal.3": "سگنل ٹوٹ گیا۔ کم از کم ڈھال کے ریسیور کو اب بجلی نہیں مل رہی۔",
   "@story.slz_signal.3": {
     "x-openggf": {
       "sourceHash": "9003c2e131b5b3fab391dc56225a53a0aeda61087acdaf7b5b39892ed414fb96",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6373,11 +6373,11 @@
       "reviewed": false
     }
   },
-  "story.syz_memory.0": "یہ عام مال برداری ریکارڈ نہیں ہیں۔ نقشہ دکھاتا ہے کہ تینوں جزیرے Eggman کے اڈے کی طرف کھینچے جا رہے ہیں۔",
+  "story.syz_memory.0": "یہ مال برداری کے عام ریکارڈ نہیں ہیں۔ نقشہ دکھاتا ہے کہ تینوں جزیرے Eggman کے اڈے کی طرف کھینچے جا رہے ہیں۔",
   "@story.syz_memory.0": {
     "x-openggf": {
       "sourceHash": "95ef23bd77dcf1b02e575ae8ce08f97e568d74d7318d2b5e6eb5f2cd5a3a99ee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6389,27 +6389,27 @@
       "reviewed": false
     }
   },
-  "story.syz_memory.2": "اور مال برداری ٹرمینل کا رسائی کوڈ۔ میں یہ رکھ لیتا ہوں۔",
+  "story.syz_memory.2": "اور مال برداری کے ٹرمینل کا رسائی کوڈ۔ میں یہ رکھ لیتا ہوں۔",
   "@story.syz_memory.2": {
     "x-openggf": {
       "sourceHash": "38b60dc9b3008fc924a3895eb36e312b77f95010995cbc08f4ebb5abd74c934b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_signal.0": "ٹرمینل نے مال برداری کوڈ قبول کر لیا۔ ڈھال سپلائی منقطع ہو گئی۔",
+  "story.syz_signal.0": "ٹرمینل نے مال برداری کا کوڈ قبول کر لیا۔ ڈھال کی سپلائی منقطع ہو گئی۔",
   "@story.syz_signal.0": {
     "x-openggf": {
       "sourceHash": "d79aebbfc0fa9f6e5fed4cf411265e7aa0cfe61e78b25409ef50f10c4714f547",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.syz_signal.1": "میں Tails بول رہا ہوں، West Side Island سے۔ میں نے رنگ کا وصولی سرا محفوظ کر لیا ہے۔ کیا کوئی ہے؟",
+  "story.syz_signal.1": "میں Tails بول رہا ہوں، West Side Island سے۔ میں نے رِنگ کا وصولی والا سرا محفوظ کر لیا ہے۔ کیا کوئی ہے؟",
   "@story.syz_signal.1": {
     "x-openggf": {
       "sourceHash": "cad09d4d2edc0887898be22c92af468301b0cb3f7311dcee7eb5175975c869e3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6485,11 +6485,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_memory.0": "میرے آزمائشی نوٹس اب بھی یہاں ہیں۔ جب روبوٹ آئے تو میں ریلے کی ڈھال فریکوئنسی ناپ رہا تھا۔",
+  "story.ehz_memory.0": "میرے آزمائشی نوٹس اب بھی یہاں ہیں۔ جب روبوٹ آئے تو میں ریلے کی ڈھال کی فریکوئنسی ناپ رہا تھا۔",
   "@story.ehz_memory.0": {
     "x-openggf": {
       "sourceHash": "e5ba6fd883cca17349a9d6e7ecbea4fc5a14b859b6935afd24290ea70018a55e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6509,11 +6509,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_signal.0": "یہی ڈھال سرکٹ ہے۔ میں اسے بند کر رہا ہوں۔",
+  "story.ehz_signal.0": "یہی ڈھال کا سرکٹ ہے۔ میں اسے بند کر رہا ہوں۔",
   "@story.ehz_signal.0": {
     "x-openggf": {
       "sourceHash": "f29302c891808f7af36fdd597c8976e9e140321af41ee8fee2076f7e2baf4c0f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6525,11 +6525,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_signal.2": "ہاں۔ ورکشاپ میں بجلی ابھی ہے۔ پہاڑی کے کنٹرولر میں اپنا ایمرالڈ نہیں؛ اسے پلانٹ سے بجلی ملتی ہے۔",
+  "story.ehz_signal.2": "ہاں۔ ورکشاپ میں بجلی ابھی ہے۔ پہاڑی کے کنٹرولر کو اپنے ایمرلڈ کی ضرورت نہیں؛ اسے پلانٹ سے بجلی ملتی ہے۔",
   "@story.ehz_signal.2": {
     "x-openggf": {
       "sourceHash": "a9522d026a967ad21441488ee81a55f557b6deaebca858969aaf0fc650b54888",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6589,11 +6589,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_memory.0": "یہ چارٹ بتاتا ہے کیا ہوا۔ Eggman نے نکاسی پمپوں کی بجلی ڈھال جنریٹر کی طرف موڑ دی۔",
+  "story.cpz_memory.0": "یہ چارٹ بتاتا ہے کیا ہوا۔ Eggman نے نکاسی کے پمپوں کی بجلی ڈھال کے جنریٹر کی طرف موڑ دی۔",
   "@story.cpz_memory.0": {
     "x-openggf": {
       "sourceHash": "b7e31392a9100671e9ce8ef09ada80c010187506af6e6ca96093b9970043320b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6725,19 +6725,19 @@
       "reviewed": false
     }
   },
-  "story.mcz_memory.3": "کھاتے میں ریلے کی سروس فریکوئنسی بھی درج ہے۔ اس سے میں ڈھال کنٹرول تک پہنچ سکتا ہوں۔",
+  "story.mcz_memory.3": "کھاتے میں ریلے کی سروس فریکوئنسی بھی درج ہے۔ اس سے میں اس کی ڈھال کے کنٹرول تک پہنچ سکتا ہوں۔",
   "@story.mcz_memory.3": {
     "x-openggf": {
       "sourceHash": "d702e14d47953d9b92e8cf83722c1eb65ac30a1f318a01a16da4b965efc8f1d5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.mcz_signal.0": "سروس چینل جواب دے رہا ہے۔ ڈھال سپلائی بند ہے۔",
+  "story.mcz_signal.0": "سروس چینل جواب دے رہا ہے۔ ڈھال کی سپلائی بند ہے۔",
   "@story.mcz_signal.0": {
     "x-openggf": {
       "sourceHash": "c4f3fcc340d9c8c9c8f6186bdebf174b8e549e04ebaef62714a9f38701e166b5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6805,11 +6805,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_friend.3": "اسے لگتا ہو گا وہ مدد کر رہے ہیں۔",
+  "story.aiz_friend.3": "اسے لگتا ہو گا اس سے مدد مل رہی ہے۔",
   "@story.aiz_friend.3": {
     "x-openggf": {
       "sourceHash": "3e4731173436667d04401fbdc847203f5b8be063ef62b84de5297f1ee68220e2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6853,11 +6853,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_signal.0": "رسائی کوڈ منظور۔ جہاز اور اینکر کنٹرول کے گرد حفاظتی میدان بند ہو گیا۔",
+  "story.aiz_signal.0": "رسائی کوڈ منظور۔ جہاز اور اینکر کے کنٹرول کے گرد حفاظتی میدان بند ہو گیا۔",
   "@story.aiz_signal.0": {
     "x-openggf": {
       "sourceHash": "6ab5fd50815ebaf31c30c68e12f5660c85f141eebab093c1e228a5e421bfc23a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6925,11 +6925,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_memory.0": "اس دیوار تصویر میں انٹیک، ذخیرہ کمرے اور اخراجی راستے دکھائے گئے ہیں۔ سب جزیرے کے اندر ہیں۔",
+  "story.hcz_memory.0": "اس دیواری تصویر میں انٹیک، ذخیرے کے کمرے اور اخراجی راستے دکھائے گئے ہیں۔ سب جزیرے کے اندر ہیں۔",
   "@story.hcz_memory.0": {
     "x-openggf": {
       "sourceHash": "19653f485c4cb5ac60e199325a9c38887ca5d4c6ad4bc5c7a53e7bed532887cd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6965,11 +6965,11 @@
       "reviewed": false
     }
   },
-  "story.hcz_signal.2": "بائی پاس کھل گیا۔ اب پانی ڈھال ٹربائن گھمائے بغیر نکل سکتا ہے۔",
+  "story.hcz_signal.2": "بائی پاس کھل گیا۔ اب پانی ڈھال کا ٹربائن گھمائے بغیر نکل سکتا ہے۔",
   "@story.hcz_signal.2": {
     "x-openggf": {
       "sourceHash": "9b9511ec3b1ecd05528bed1e58e7ad9d619e1438440cdd96e5264d246189d6b7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7029,19 +7029,19 @@
       "reviewed": false
     }
   },
-  "story.lbz_friend.2": "ایک سروس رنگ ہے۔ لفٹ بند ہونے پر کارکن اسے استعمال کرتے ہیں۔",
+  "story.lbz_friend.2": "ایک سروس رِنگ ہے۔ لفٹ بند ہونے پر کارکن اسے استعمال کرتے ہیں۔",
   "@story.lbz_friend.2": {
     "x-openggf": {
       "sourceHash": "b018a2c6bb5b3cc0dacbbf33a80eca60308544ea5f7724c9972003f0a29ef9a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_memory.0": "ان پرواز ریکارڈز میں انجن بند کرنے کا طریقہ درج ہے۔ کور رکنے سے پہلے منظم اخراج ضروری ہے۔",
+  "story.lbz_memory.0": "پرواز کے ان ریکارڈز میں انجن بند کرنے کا طریقہ درج ہے۔ کور رکنے سے پہلے منظم اخراج ضروری ہے۔",
   "@story.lbz_memory.0": {
     "x-openggf": {
       "sourceHash": "14e2c63f2e9ca2b2a5c9c5ebe009a215ac769ffec5c8c099de183649854b1957",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7061,35 +7061,35 @@
       "reviewed": false
     }
   },
-  "story.lbz_memory.3": "یہاں لنگر رہائی کوڈ بھی ہے۔ لانچ ڈھال اور سروس رنگ کا تالا ایک ہی کنٹرولر استعمال کرتے ہیں۔",
+  "story.lbz_memory.3": "یہاں لنگر چھوڑنے کا کوڈ بھی ہے۔ لانچ کی ڈھال اور سروس رِنگ کا تالا ایک ہی کنٹرولر استعمال کرتے ہیں۔",
   "@story.lbz_memory.3": {
     "x-openggf": {
       "sourceHash": "fd7d5dd93c1662a4e04aa7f5d3915b03d13000da2e60423ae8fd594cd29cb9ff",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_signal.0": "لنگر رہائی منظور۔ سپلائی کیبلیں الگ ہو گئیں اور ڈھال بند ہے۔",
+  "story.lbz_signal.0": "لنگر چھوڑنے کا کوڈ منظور۔ سپلائی کیبلیں الگ ہو گئیں اور ڈھال بند ہے۔",
   "@story.lbz_signal.0": {
     "x-openggf": {
       "sourceHash": "ae6d096ec3b05bfe7cd1e16946b60ac3c04a70f517feb0f631b07cf0de0c9c7b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_signal.1": "اس سے جزیرے سے مزید طاقت کھنچنا رک گئی۔",
+  "story.lbz_signal.1": "اب یہ جزیرے سے مزید طاقت نہیں کھینچ سکے گا۔",
   "@story.lbz_signal.1": {
     "x-openggf": {
       "sourceHash": "b39bcdfba8d081f388aeed4c6877d2dc5d8fb7e1a95c82e80cf7a58339c6b679",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_signal.2": "شعاع راکٹ اب بھی سروس رنگ کو بند رکھے ہوئے ہے۔ وہ الگ تالا ہے۔",
+  "story.lbz_signal.2": "شعاع راکٹ اب بھی سروس رِنگ کو بند رکھے ہوئے ہے۔ وہ الگ تالا ہے۔",
   "@story.lbz_signal.2": {
     "x-openggf": {
       "sourceHash": "6729907770d7213184fe0c8e0052d9b482b37bf9777ab4a0d41024f8e26d8a34",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7141,11 +7141,11 @@
       "reviewed": false
     }
   },
-  "story.dez_friend.1": "ہم انجن بند کرنے آئے ہیں۔ فرار پوڈز اب بھی کام کر رہے ہیں۔",
+  "story.dez_friend.1": "ہم انجن بند کرنے آئے ہیں۔ فرار کے پوڈز اب بھی کام کر رہے ہیں۔",
   "@story.dez_friend.1": {
     "x-openggf": {
       "sourceHash": "dd1f85d3f7e6cd09e1ce3872f4e7af48e7827f133387edb0d6dffba0972cacb3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7157,11 +7157,11 @@
       "reviewed": false
     }
   },
-  "story.dez_memory.0": "انضمام جدول میں اصل سروے موجود ہے۔ اس میں درج ہے کہ انجن شروع ہونے سے پہلے ہر جزیرہ کہاں تھا۔",
+  "story.dez_memory.0": "انضمام کے جدول میں اصل سروے موجود ہے۔ اس میں درج ہے کہ انجن شروع ہونے سے پہلے ہر جزیرہ کہاں تھا۔",
   "@story.dez_memory.0": {
     "x-openggf": {
       "sourceHash": "d26079bfeb1deb5e0f545f9ebdeaaf2a20e5240dffd1830762b98f0b6f5e357d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7181,11 +7181,11 @@
       "reviewed": false
     }
   },
-  "story.dez_signal.0": "اصل مقامات لوڈ ہو گئے۔ واپسی چینل تیار ہے، مگر کور اب بھی جزیروں کو روکے ہوئے ہے۔",
+  "story.dez_signal.0": "اصل مقامات لوڈ ہو گئے۔ واپسی کا چینل تیار ہے، مگر کور اب بھی جزیروں کو روکے ہوئے ہے۔",
   "@story.dez_signal.0": {
     "x-openggf": {
       "sourceHash": "c135845c05cf7f66c8e777650042b0d51ed852749a414f99ab9fc7ef26c0d7f7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7221,11 +7221,11 @@
       "reviewed": false
     }
   },
-  "story.dez_camp.1": "ایمرالڈ کے لیے کافی جگہ ہے؟",
+  "story.dez_camp.1": "ایمرلڈ کے لیے کافی جگہ ہے؟",
   "@story.dez_camp.1": {
     "x-openggf": {
       "sourceHash": "0f288fccffb56b8491d5dc05656d213c44db0c6c35b9e604cae9722a8cf10d5d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7349,11 +7349,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_dungeon_enter.0": "کمرہ لانچ چبوترے کے نیچے ہے۔ کنٹرول کیبلیں یہیں سے گزرتی ہیں۔",
+  "story.lbz_dungeon_enter.0": "تہہ خانہ لانچ کے چبوترے کے نیچے ہے۔ کنٹرول کی کیبلیں یہیں سے گزرتی ہیں۔",
   "@story.lbz_dungeon_enter.0": {
     "x-openggf": {
       "sourceHash": "b24ce1c78d684f04431fa56ac74321188e6e1a1b784afd701a5093c5852be89a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7429,11 +7429,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_note.0": "مالی کا خاکہ باغ کے حوض میں آتی دو نالیاں اور پانی کے نیچے ایک پگڈنڈی پل دکھاتا ہے۔",
+  "story.ghz_orchard_note.0": "مالی کا خاکہ باغ کے حوض میں آتی دو نالیاں اور پانی کے نیچے پیدل چلنے والوں کا ایک پل دکھاتا ہے۔",
   "@story.ghz_orchard_note.0": {
     "x-openggf": {
       "sourceHash": "a0eab3f5e661a336dd883eca6580500f43a28295a994bc49d2eeac06cb05d00a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7445,11 +7445,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_letter.0": "ایک سربمہر ٹین میں 1-Up اور مالی کے نام خط ہے۔",
+  "story.ghz_orchard_letter.0": "ٹین کے ایک سربمہر ڈبے میں 1-Up اور مالی کے نام خط ہے۔",
   "@story.ghz_orchard_letter.0": {
     "x-openggf": {
       "sourceHash": "1d729295e5f9ece843b1745bef1f7f39441e07be64a4050d7a823ee9ec1f4780",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7461,11 +7461,11 @@
       "reviewed": false
     }
   },
-  "story.ghz_orchard_letter.2": "مہر سلامت رہی۔ یہ اب بھی ٹھیک ہونی چاہیے۔",
+  "story.ghz_orchard_letter.2": "مہر سلامت رہی۔ یہ چیزیں اب بھی ٹھیک ہونی چاہئیں۔",
   "@story.ghz_orchard_letter.2": {
     "x-openggf": {
       "sourceHash": "7513df7aed0324714e7ab9905cc8e9acb6a858df3dfe00821632031af0e056e9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7509,11 +7509,11 @@
       "reviewed": false
     }
   },
-  "story.death_egg_purpose.0": "جزیروں کی محفوظ واپسی تیار کریں، کور روکیں، پھر Master Emerald واپس لیں۔ فرار پوڈز ہمارا باہر نکلنے کا راستہ ہیں۔",
+  "story.death_egg_purpose.0": "ہمیں جزیروں کی محفوظ واپسی کا انتظام کرنا ہے، کور روکنا ہے، پھر Master Emerald واپس لینا ہے۔ باہر نکلنے کے لیے فرار کے پوڈز ہیں۔",
   "@story.death_egg_purpose.0": {
     "x-openggf": {
       "sourceHash": "96a6f01c28ff0c6a3b66c2e64927505f224fdb1eb37fc9307d91dc92062abc6e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7549,11 +7549,11 @@
       "reviewed": false
     }
   },
-  "story.syz_relay_sealed.0": "اسے مال برداری ٹرمینل کوڈ چاہیے۔ اس پینل پر اور کچھ کام نہیں کرتا۔",
+  "story.syz_relay_sealed.0": "اسے مال برداری کے ٹرمینل کا کوڈ چاہیے۔ اس پینل پر اور کچھ کام نہیں کرتا۔",
   "@story.syz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "b16786ad42bb710be88f54f3868654d9e21c66c58bfa0bfecd260ca0476531d8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7565,11 +7565,11 @@
       "reviewed": false
     }
   },
-  "story.ehz_relay_sealed.0": "مجھے یہاں کئی سگنل دکھائی دے رہے ہیں۔ کچھ بھی بند کرنے سے پہلے ڈھال سرکٹ پہچاننا ہو گا۔",
+  "story.ehz_relay_sealed.0": "مجھے یہاں کئی سگنل دکھائی دے رہے ہیں۔ کچھ بھی بند کرنے سے پہلے ڈھال کا سرکٹ پہچاننا ہو گا۔",
   "@story.ehz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "e80e36bafe7028261a3c6ac532922c2dd67525325010df42e35c5131532bd1c7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7589,11 +7589,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_friend_after.0": "پمپ کنٹرول دیکھنے کا شکریہ۔ میں پائپ کے پاس رہوں گا تاکہ میرے دوست مجھے سن سکیں۔",
+  "story.cpz_friend_after.0": "پمپ کے کنٹرول دیکھنے کا شکریہ۔ میں پائپ کے پاس رہوں گا تاکہ میرے دوست مجھے سن سکیں۔",
   "@story.cpz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "38e24d9cc7fbac3a598b4076943c8f6b46fc48c79f11f34920afc802d6917bb2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7613,11 +7613,11 @@
       "reviewed": false
     }
   },
-  "story.aiz_relay_sealed.0": "اسے مرمت کوڈ چاہیے۔ کنٹرول باکس پر وہی نشان ہیں جو معبد کے آلات پر ہیں۔",
+  "story.aiz_relay_sealed.0": "اسے مرمت کا کوڈ چاہیے۔ کنٹرول باکس پر وہی نشان ہیں جو معبد کے آلات پر ہیں۔",
   "@story.aiz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "d133fdbb4e413369be3777597c2392191341bfbe684252c6792fd2324a8e7dc6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7645,27 +7645,27 @@
       "reviewed": false
     }
   },
-  "story.lbz_relay_sealed.0": "رہائی کنٹرول بند ہیں۔ لانچ ریکارڈ میں سروس کوڈ ہونا چاہیے۔",
+  "story.lbz_relay_sealed.0": "لنگر چھوڑنے والے کنٹرول بند ہیں۔ لانچ کے ریکارڈ میں سروس کوڈ ہونا چاہیے۔",
   "@story.lbz_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "eae2363cea9ad4b357fab4fb6b32f374038cd24b273fdeaa5a115651b1daea99",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_friend_after.0": "اگر تم جہاز پر پہنچو تو کارکنوں سے کہنا فرار پوڈز کی طرف جائیں۔ آنے پر انہیں چلانا سکھایا گیا تھا۔",
+  "story.lbz_friend_after.0": "اگر تم جہاز پر پہنچو تو کارکنوں سے کہنا فرار کے پوڈز کی طرف جائیں۔ آنے پر انہیں چلانا سکھایا گیا تھا۔",
   "@story.lbz_friend_after.0": {
     "x-openggf": {
       "sourceHash": "c52d11089f2caf81e064248fe241a92961ce09f2dcf3e4f372967dfbfdaab332",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.dez_relay_sealed.0": "واپسی چینل کو اصل سروے چاہیے۔ یہ وہ مقامات ہیں جو Eggman چاہتا ہے، جہاں جزیرے ہونے چاہئیں وہ نہیں۔",
+  "story.dez_relay_sealed.0": "واپسی کے چینل کو اصل سروے چاہیے۔ یہ وہ مقامات ہیں جو Eggman چاہتا ہے، جہاں جزیرے ہونے چاہئیں وہ نہیں۔",
   "@story.dez_relay_sealed.0": {
     "x-openggf": {
       "sourceHash": "9af0bc33e7b3e90d10421b240e875c1bee921475dd4c34094abb9ef194810570",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7677,27 +7677,27 @@
       "reviewed": false
     }
   },
-  "story.gear_tutorial.0": "لگتا ہے کسی نے اس مانیٹر میں ساز رکھا تھا۔",
+  "story.gear_tutorial.0": "لگتا ہے کسی نے اس مانیٹر میں سامان رکھا تھا۔",
   "@story.gear_tutorial.0": {
     "x-openggf": {
       "sourceHash": "15284a0ed2178fa152e929cf0293f5e293745d290d797616d410027e5ae75a3b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.gear_tutorial.1": "ساز و سامان ہیرو کی طاقت، رفتار یا عنصر بدلتے ہیں۔ ہر ہیرو ایک پہن سکتا ہے۔ مینو چنیں، پھر ساز و سامان۔",
+  "story.gear_tutorial.1": "ساز و سامان ہیرو کی طاقت، رفتار یا عنصر بدلتا ہے۔ ہر ہیرو ایک چیز پہن سکتا ہے۔ \"مینو\" چنیں، پھر \"ساز و سامان\"۔",
   "@story.gear_tutorial.1": {
     "x-openggf": {
       "sourceHash": "f250d2135137c7bcce1fd6b8ecfc7dc3c48da40f1eb6d1ab8d98bbd99701e248",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.gear_tutorial.2": "عناصری تعویذ پہننے والے کو اس عنصر کے اثر سے بھی بچاتے ہیں: جلن، بھیگنا یا سن ہونا۔",
+  "story.gear_tutorial.2": "عنصری تعویذ پہننے والے کو اس عنصر کے اثر سے بھی بچاتے ہیں: جلن، بھیگنا یا سن ہونا۔",
   "@story.gear_tutorial.2": {
     "x-openggf": {
       "sourceHash": "9c419301936a9e968798fa32096671cbcc28be62677fa71759147815b6ce72bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7757,11 +7757,11 @@
       "reviewed": false
     }
   },
-  "story.syz_animal.0": "ایک گلہری خالی مال پیٹی سے جھانک رہی ہے۔",
+  "story.syz_animal.0": "ایک گلہری مال کی خالی پیٹی سے جھانک رہی ہے۔",
   "@story.syz_animal.0": {
     "x-openggf": {
       "sourceHash": "ec61719e1a13967b4616013497d40b88dc47482c4bfdbae4bbc47f9ae9fd4b55",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7813,11 +7813,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_animal.0": "ایک خرگوش ٹھنڈک پائپ کے پاس بالکل ساکت بیٹھا ہے۔",
+  "story.cpz_animal.0": "ایک خرگوش ٹھنڈا کرنے والے پائپ کے پاس بالکل ساکت بیٹھا ہے۔",
   "@story.cpz_animal.0": {
     "x-openggf": {
       "sourceHash": "b0da8fd04c54106f0b80f432ce0ec5a83b0725dde94debcb8d1ed7a71f6c3619",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7837,11 +7837,11 @@
       "reviewed": false
     }
   },
-  "story.cpz_animal.3": "خرگوش اچھلتا ہوا رنگ کی طرف بڑھ جاتا ہے۔",
+  "story.cpz_animal.3": "خرگوش اچھلتا ہوا رِنگ کی طرف بڑھ جاتا ہے۔",
   "@story.cpz_animal.3": {
     "x-openggf": {
       "sourceHash": "96a63db5759758c74db531d5d1c29293d2d86b422d5c0710ca54d3065b3837df",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7941,19 +7941,19 @@
       "reviewed": false
     }
   },
-  "story.lbz_animal.0": "ایک خرگوش خالی ایندھن ڈرم کے اندر چھپا ہے۔",
+  "story.lbz_animal.0": "ایک خرگوش ایندھن کے خالی ڈرم کے اندر چھپا ہے۔",
   "@story.lbz_animal.0": {
     "x-openggf": {
       "sourceHash": "011df88a45f72b1a724075e69f93e729e33b491a171db239115ffb5764ddac33",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "story.lbz_animal.1": "اس کارگو فہرست میں درجنوں خالی جانور پوڈز ہیں۔ اس نے انہیں Death Egg پر لاد دیا۔",
+  "story.lbz_animal.1": "اس کارگو فہرست میں جانوروں کے درجنوں خالی پوڈز ہیں۔ اس نے انہیں Death Egg پر لاد دیا۔",
   "@story.lbz_animal.1": {
     "x-openggf": {
       "sourceHash": "080289517afb64b4441843446ccc1f5536b54551bb8973ab4cd787fbbd20978d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7965,11 +7965,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_animal.3": "خرگوش سروس رنگ کی روشنی میں کودتا ہے اور غائب ہو جاتا ہے۔",
+  "story.lbz_animal.3": "خرگوش سروس رِنگ کی روشنی میں کودتا ہے اور غائب ہو جاتا ہے۔",
   "@story.lbz_animal.3": {
     "x-openggf": {
       "sourceHash": "1d2d0b824676186a58e0028b363a5096e52ae28b647c5596794072e692ad5456",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7989,11 +7989,11 @@
       "reviewed": false
     }
   },
-  "story.dez_animal.2": "فرار پوڈز میں ایک اور مسافر کی گنجائش ہے۔",
+  "story.dez_animal.2": "فرار کے پوڈز میں ایک اور مسافر کی گنجائش ہے۔",
   "@story.dez_animal.2": {
     "x-openggf": {
       "sourceHash": "d08bdf75a496190b6949d1a95b61ed00c08be62dd07b1eb3c565d734d8215ad0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8053,11 +8053,11 @@
       "reviewed": false
     }
   },
-  "story.animals_10.2": "\"یہ سب ہیں۔ ایک ایک۔ آپ سب کا شکریہ۔\"",
+  "story.animals_10.2": "\"یہ سب ہیں۔ ایک ایک۔ تم سب کا شکریہ۔\"",
   "@story.animals_10.2": {
     "x-openggf": {
       "sourceHash": "e634fbe5ae0fcdc22e33cba5bd9bea4361af5112adbac3354cfae03a01398968",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8101,11 +8101,11 @@
       "reviewed": false
     }
   },
-  "story.syz_echo.3": "ٹھیک ہے۔ اگر رنگ پرانی لڑائیاں ٹپکا رہا ہے تو میں اسے سخت طریقے سے بند کروں گا۔",
+  "story.syz_echo.3": "ٹھیک ہے۔ اگر رِنگ پرانی لڑائیاں ٹپکا رہا ہے تو میں اسے سخت طریقے سے بند کروں گا۔",
   "@story.syz_echo.3": {
     "x-openggf": {
       "sourceHash": "21d1528c985c4544602d3af329cc98b12754b7a55cf23996408061dd6ddf93f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8117,11 +8117,11 @@
       "reviewed": false
     }
   },
-  "story.mcz_echo.1": "یہ شگاف کی گونجیں ہیں! رنگ جزیروں کے حالیہ ماضی کی مشینوں کو دہرا رہا ہے۔",
+  "story.mcz_echo.1": "یہ شگاف کی گونجیں ہیں! رِنگ جزیروں کے حالیہ ماضی کی مشینوں کو دہرا رہا ہے۔",
   "@story.mcz_echo.1": {
     "x-openggf": {
       "sourceHash": "b5c377af8eea0c62590e450b49fe1ce14225d48f48dcfbc64809d20cf7db9e4a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8149,11 +8149,11 @@
       "reviewed": false
     }
   },
-  "story.lbz_echo.0": "سروس رنگ بھڑک اٹھتا ہے۔ بنفشی روشنی سے بنے شعلہ جہاز اور ڈرل گاڑی ہوا میں ساتھ منڈلاتے ہیں۔",
+  "story.lbz_echo.0": "سروس رِنگ بھڑک اٹھتا ہے۔ بنفشی روشنی سے بنے شعلہ جہاز اور ڈرل گاڑی ہوا میں ساتھ منڈلاتے ہیں۔",
   "@story.lbz_echo.0": {
     "x-openggf": {
       "sourceHash": "3ef923b99aa324f21a186c3b239ba01c70e991945fc11bd5bd1faeeeca99fbb8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

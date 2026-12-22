@@ -5,11 +5,11 @@
   "@@parents": [
     "es"
   ],
-  "mod.description": "Una capa experimental de modo difícil para Sonic 3 & Knuckles con enemigos cooperativos, rutas con pocos anillos y ataques originales remezclados. El contenido creado se enfoca en Angel Island y el comienzo de la campaña.",
+  "mod.description": "Una capa experimental de modo difícil para Sonic 3 & Knuckles con enemigos cooperativos, rutas con pocos anillos y ataques originales remezclados. El contenido propio se enfoca en Angel Island y el comienzo de la campaña.",
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

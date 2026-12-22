@@ -91,6 +91,18 @@
   "@boss.ooz": {
     "description": "Oil Ocean custom boss name."
   },
+  "boss.silver_sonic": "SILVER SONIC",
+  "@boss.silver_sonic": {
+    "description": "Death Egg boss name."
+  },
+  "boss.eggman": "EGGMAN",
+  "@boss.eggman": {
+    "description": "Boss name in the other zones and the finale, also the headline when he escapes."
+  },
+  "boss.dive": "DIVE",
+  "@boss.dive": {
+    "description": "Warning above a boss that is about to dive at the player."
+  },
   "event.0": "COCONUT RAIN",
   "@event.0": {
     "description": "Emerald Hill zone event."
@@ -413,6 +425,30 @@
   "chest.continue": "START CONTINUE",
   "@chest.continue": {
     "description": "Chest continue prompt."
+  },
+  "monitor.super_ring": "SUPER RING",
+  "@monitor.super_ring": {
+    "description": "Callout for a broken Super Ring monitor; the ring count stands below."
+  },
+  "monitor.speed_shoes": "SPEED SHOES",
+  "@monitor.speed_shoes": {
+    "description": "Callout for a broken speed shoes monitor."
+  },
+  "monitor.shield": "SHIELD",
+  "@monitor.shield": {
+    "description": "Callout for a broken shield monitor."
+  },
+  "monitor.invincible": "INVINCIBLE",
+  "@monitor.invincible": {
+    "description": "Callout for a broken invincibility monitor."
+  },
+  "monitor.eggman_bomb": "EGGMAN BOMB",
+  "@monitor.eggman_bomb": {
+    "description": "Callout for a broken Eggman monitor, which damages every enemy on screen."
+  },
+  "monitor.ring_magnet": "RING MAGNET",
+  "@monitor.ring_magnet": {
+    "description": "Callout for a broken magnet monitor, which pulls every ring to the player."
   },
   "camp.zone_header": "CAMP  {zone}",
   "@camp.zone_header": {

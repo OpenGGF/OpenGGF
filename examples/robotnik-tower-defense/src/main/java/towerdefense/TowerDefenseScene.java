@@ -62,9 +62,10 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
     }
 
     private void titleInput(SceneContext ctx) {
-        titleRegions.replace(List.of(new FocusRegions.Region("0",112,139,176,18,true),
-                new FocusRegions.Region("1",112,162,176,14,true),
-                new FocusRegions.Region("2",112,181,176,14,true)));
+        int menuW = view.titleMenuWidth(), menuX = 200 - menuW / 2;
+        titleRegions.replace(List.of(new FocusRegions.Region("0", menuX, 139, menuW, 18, true),
+                new FocusRegions.Region("1", menuX, 162, menuW, 14, true),
+                new FocusRegions.Region("2", menuX, 181, menuW, 14, true)));
         titleRegions.focus(Integer.toString(cursor));
         if (up(ctx)) cursor = Integer.parseInt(titleRegions.move(FocusRegions.Direction.PREVIOUS));
         if (down(ctx)) cursor = Integer.parseInt(titleRegions.move(FocusRegions.Direction.NEXT));

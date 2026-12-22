@@ -52,8 +52,8 @@ final class TitleShow {
     private boolean missing;
     private long shotStart;
 
-    /** Draws the backdrop at time {@code t} (title ticks since the screen opened). */
-    void draw(Shell shell, SceneCanvas c, long t) {
+    /** Draws the backdrop at time {@code t} (title ticks since the screen opened) above {@code footH} pixels of text. */
+    void draw(Shell shell, SceneCanvas c, long t, int footH) {
         int w = shell.width();
         int h = shell.height();
         int index = (int) ((t / SHOT_TICKS) % shots.length);
@@ -79,7 +79,8 @@ final class TitleShow {
         if (caption > 0f) {
             String name = shell.tr(nameKeys[index]);
             int nx = w - 10 - shell.font.width(c, name, 2) + Math.round((1f - caption) * 24);
-            shell.font.drawOutlined(c, name, nx, h - Math.max(30, shell.font.height(c, name, 2) + 16),
+            shell.font.drawOutlined(c, name, nx,
+                    h - Math.max(30, shell.font.height(c, name, 2) + Math.max(16, footH + 2)),
                     Colors.alpha(Colors.GOLD, caption), 2);
         }
         // Dip through black between shots.

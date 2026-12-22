@@ -74,7 +74,7 @@
   "badge.act": "ATO",
   "badge.any_mode": "QUALQ. MODO",
   "badge.comp_only": "SÓ COMP.",
-  "badge.ta_only": "SÓ TEMPO",
+  "badge.ta_only": "SÓ C. TEMPO",
   "badge.solo_only": "SÓ SOLO",
   "badge.official": "OFICIAL",
   "badge.host": "ANFITRIÃO",
@@ -181,7 +181,7 @@
   "settings.row.retry_key": "Tecla de reinício",
   "settings.row.room_chat": "Chat da sala",
   "settings.value.name_not_set": "Não definido (prefixo de identidade)",
-  "settings.value.tls_insecure": "Confiar em qualquer um (teste local)",
+  "settings.value.tls_insecure": "Confiar em qualquer certificado (teste local)",
   "settings.value.tls_verify": "Verificar certificado",
   "settings.value.master_default_none": "Padrão da compilação (nenhum)",
   "settings.value.master_default": "Padrão da compilação ({address})",
@@ -409,7 +409,7 @@
   "lobby.ready.waiting_one": "Aguardando {player}",
   "lobby.ready.waiting_many": "Aguardando {count} jogadores",
   "lobby.action.ready_up": "Estou pronto",
-  "lobby.action.cancel_ready": "Cancelar pronto",
+  "lobby.action.cancel_ready": "Desmarcar pronto",
   "lobby.action.start_round": "Iniciar rodada",
   "lobby.action.start_round_waiting": "Iniciar rodada (aguardando)",
   "lobby.action.waiting_for_round": "Aguardando a rodada",
@@ -597,7 +597,7 @@
   "session.notice.lobby_stopped": "A fase da sala parou",
   "session.notice.lobby_start_failed": "Não foi possível iniciar a fase da sala: {reason}",
   "session.notice.round_not_here": "Esta rodada não pôde começar aqui",
-  "session.notice.character_cannot_race": "{character} não pode correr este ato",
+  "session.notice.character_cannot_race": "{character} não pode correr neste ato",
   "session.notice.round_start_failed": "Não foi possível iniciar a rodada: {reason}",
   "session.notice.invalid_launch": "Abertura de sala inválida",
   "session.notice.invalid_master": "Endereço de servidor mestre inválido",
@@ -1115,8 +1115,8 @@
   },
   "@badge.ta_only": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ae5993b915e05017f0c7ca254d92eccf17a0af6ee4669dbc92c3dee44de4f4fc",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1864,8 +1864,8 @@
   },
   "@settings.value.tls_insecure": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6e4a3bc03877294cfd165527438ff9f0ce911c807d5a3333366f4ecfc217f05a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3460,8 +3460,8 @@
   },
   "@lobby.action.cancel_ready": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "51595903487d4e60674b8dbff2955bcbedbfef1587ed583aad9a11373ab6d825",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4776,8 +4776,8 @@
   },
   "@session.notice.character_cannot_race": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6bf6869e541701fe42cdedb10727b9ddde2079732b6b43542ca1f883e2f3ff45",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

@@ -130,14 +130,14 @@
   "pause.heading": "หยุดปฏิบัติการชั่วคราว",
   "pause.resume": "เล่นต่อ",
   "pause.restart": "เริ่มป้องกันใหม่",
-  "pause.title": "กลับหน้าชื่อเรื่อง",
+  "pause.title": "กลับหน้าไตเติล",
   "result.won.heading": "ฐานปลอดภัยแล้ว!",
   "result.lost.heading": "ประตูพังทลาย!",
   "result.won.quote": "ข้าจะส่งบันทึกตักเตือนที่รุนแรงที่สุด!",
   "result.lost.quote": "พวก Flicky ยึดครองปัจจัยการผลิตไปแล้ว",
   "result.score_wave": "คะแนน {score}   เวฟ {wave}/{total}",
   "result.repelled_door": "ขับไล่ {kills}   ประตู {hp}/200",
-  "result.controls": "A / คลิก: ลองใหม่    B / คลิกขวา: ชื่อเรื่อง",
+  "result.controls": "A / คลิก: ลองใหม่    B / คลิกขวา: หน้าไตเติล",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1015,8 +1015,8 @@
   },
   "@pause.title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0c1bc007fff851812bfb4cb7a676b3ebce535ad3d07c35bf44512eb4ee8f5639",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1064,8 +1064,8 @@
   },
   "@result.controls": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "777c3ea281299131400d06b2c8e5bd88daca61bd6b653343d313edb986c97775",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

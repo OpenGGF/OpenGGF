@@ -18,8 +18,8 @@
   "title.compendium": "संग्रह",
   "title.records": "रिकॉर्ड",
   "title.settings": "सेटिंग्स",
-  "title.play_s3k": "SONIC 3 & KNUCKLES खेलें",
-  "title.master_title": "मुख्य शीर्षक",
+  "title.play_s3k": "SONIC 3 & KNUCKLES",
+  "title.master_title": "मुख्य टाइटल",
   "title.footer": "प्रशंसक-निर्मित - आपके SONIC 3 & KNUCKLES ROM का उपयोग करता है - V0.1",
   "title.zone.aiz": "एंजेल आइलैंड ज़ोन",
   "title.zone.hcz": "हाइड्रोसिटी ज़ोन",
@@ -95,7 +95,7 @@
   "rest.title": "स्टारपोस्ट",
   "rest.healed_popup": "+{amount} HP",
   "rest.opt.rest": "विश्राम",
-  "rest.opt.rest.detail": "{amount} HP ठीक करें।",
+  "rest.opt.rest.detail": "{amount} HP बहाल करें।",
   "rest.opt.smith": "ट्यून अप",
   "rest.opt.smith.detail": "अपने डेक का एक कार्ड अपग्रेड करें।",
   "rest.opt.dig": "खोदें",
@@ -187,9 +187,9 @@
   "choice.add_to_deck": "अपने डेक में जोड़ने के लिए एक कार्ड चुनें।",
   "choice.offer": "अर्पित करने के लिए एक कार्ड चुनें।",
   "choice.copy": "प्रतिलिपि बनाने के लिए एक कार्ड चुनें।",
-  "choice.remove": "हटाने के लिए {count, plural, one {एक कार्ड} other {# कार्ड}} चुनें।",
-  "choice.upgrade": "अपग्रेड करने के लिए {count, plural, one {एक कार्ड} other {# कार्ड}} चुनें।",
-  "choice.transform": "रूपांतरित करने के लिए {count, plural, one {एक कार्ड} other {# कार्ड}} चुनें।",
+  "choice.remove": "हटाने के लिए {count, plural, =1 {एक कार्ड} one {# कार्ड} other {# कार्ड}} चुनें।",
+  "choice.upgrade": "अपग्रेड करने के लिए {count, plural, =1 {एक कार्ड} one {# कार्ड} other {# कार्ड}} चुनें।",
+  "choice.transform": "रूपांतरित करने के लिए {count, plural, =1 {एक कार्ड} one {# कार्ड} other {# कार्ड}} चुनें।",
   "choice.discard": "{count, plural, one {# कार्ड} other {# कार्ड}} त्यागें।",
   "choice.exhaust": "{count, plural, one {# कार्ड} other {# कार्ड}} समाप्त करें।",
   "choice.exhaust_any": "कितने भी कार्ड समाप्त करें।",
@@ -294,7 +294,7 @@
   "start.detail.transform_one": "एक कार्ड रूपांतरित करें।",
   "start.detail.common_relic": "एक यादृच्छिक सामान्य अवशेष प्राप्त करें।",
   "start.detail.potions": "{count} यादृच्छिक मॉनिटर प्राप्त करें।",
-  "start.detail.heal": "{amount} HP ठीक करें।",
+  "start.detail.heal": "{amount} HP बहाल करें।",
   "start.detail.trade_parts": "अपना प्रारंभिक अवशेष खो दें। एक यादृच्छिक बॉस अवशेष प्राप्त करें।",
   "start.reward.remove_two": "2 कार्ड हटाएँ।",
   "start.reward.transform_two": "2 कार्ड रूपांतरित करें।",
@@ -348,7 +348,7 @@
   "card.curse.tangled.name": "उलझा हुआ",
   "card.curse.tangled.text": "हर जगह जूते के फीते उलझे हैं।",
   "card.colorless.robo_arm.name": "रोबो आर्म",
-  "card.colorless.robo_arm.text": "{damage} क्षति दें। {magic} HP ठीक करें।",
+  "card.colorless.robo_arm.text": "{damage} क्षति दें। {magic} HP बहाल करें।",
   "card.colorless.speed_shoes.name": "स्पीड शूज़",
   "card.colorless.speed_shoes.text": "{magic, plural, one {# कार्ड} other {# कार्ड}} खींचें।",
   "card.colorless.flicky_flock.name": "फ़्लिकी झुंड",
@@ -366,7 +366,7 @@
   "card.colorless.master_plan.name": "मास्टर प्लान",
   "card.colorless.master_plan.text": "{magic, plural, one {# कार्ड} other {# कार्ड}} खींचें।",
   "card.colorless.chili_dog_combo.name": "चिली डॉग कॉम्बो",
-  "card.colorless.chili_dog_combo.text": "{magic} HP ठीक करें।",
+  "card.colorless.chili_dog_combo.text": "{magic} HP बहाल करें।",
   "card.colorless.banana_peel.name": "केले का छिलका",
   "card.colorless.banana_peel.text": "{magic} *असुरक्षित* लगाएँ।",
   "card.sonic.spin_attack.name": "स्पिन अटैक",
@@ -639,7 +639,7 @@
   "card.knuckles.hunters_trophy.name": "शिकारी की ट्रॉफ़ी",
   "card.knuckles.hunters_trophy.text": "{damage} क्षति दें। यदि इससे कोई गैर-अनुचर शत्रु मरता है, तो अधिकतम HP {magic} बढ़ाएँ।",
   "card.knuckles.ancestral_fury.name": "पूर्वजों का क्रोध",
-  "card.knuckles.ancestral_fury.text": "सभी शत्रुओं को {damage} क्षति दें। अवरुद्ध न हुई क्षति के बराबर HP ठीक करें।",
+  "card.knuckles.ancestral_fury.text": "सभी शत्रुओं को {damage} क्षति दें। अवरुद्ध न हुई क्षति के बराबर HP बहाल करें।",
   "card.knuckles.eternal_vigil.name": "शाश्वत पहरा",
   "card.knuckles.eternal_vigil.text": "आपकी बारी के आरंभ में ब्लॉक नहीं हटता।",
   "card.knuckles.unbreakable.name": "अटूट",
@@ -657,7 +657,7 @@
   "relic.relic.tinker_kit.desc": "प्रत्येक युद्ध के आरंभ में, अपने हाथ में 2 रिंग बम जोड़ें।",
   "relic.relic.tinker_kit.flavor": "पेंचकस, तार और संदिग्ध संख्या में रिंग।",
   "relic.relic.master_emerald_shard.name": "मास्टर एमराल्ड टुकड़ा",
-  "relic.relic.master_emerald_shard.desc": "युद्ध के अंत में, 6 HP ठीक करें।",
+  "relic.relic.master_emerald_shard.desc": "युद्ध के अंत में, 6 HP बहाल करें।",
   "relic.relic.master_emerald_shard.flavor": "महान रत्न का एक अंश। जब इसका रक्षक लड़ता है तो यह गुनगुनाता है।",
   "relic.relic.circlet.name": "स्वर्ण रिंग",
   "relic.relic.circlet.desc": "बस एक रिंग। बहुत ही ज़्यादा चमकदार रिंग।",
@@ -700,9 +700,9 @@
   "relic.relic.item_box.name": "आइटम बॉक्स",
   "relic.relic.item_box.desc": "2 मॉनिटर स्लॉट पाएँ।",
   "relic.relic.comfy_cushion.name": "आरामदेह गद्दी",
-  "relic.relic.comfy_cushion.desc": "स्टारपोस्ट पर विश्राम करने से 15 अतिरिक्त HP ठीक होते हैं।",
+  "relic.relic.comfy_cushion.desc": "स्टारपोस्ट पर विश्राम करने से 15 अतिरिक्त HP बहाल होते हैं।",
   "relic.relic.toy_tornado.name": "खिलौना टोर्नेडो",
-  "relic.relic.toy_tornado.desc": "जब भी आप कोई मॉनिटर उपयोग करें, 5 HP ठीक करें।",
+  "relic.relic.toy_tornado.desc": "जब भी आप कोई मॉनिटर उपयोग करें, 5 HP बहाल करें।",
   "relic.relic.ring_magnet.name": "रिंग चुंबक",
   "relic.relic.ring_magnet.desc": "जब भी आप अपने डेक में कार्ड जोड़ें, 9 रिंग पाएँ।",
   "relic.relic.tune_up_kit.name": "ट्यून-अप किट",
@@ -710,7 +710,7 @@
   "relic.relic.tool_belt.name": "औज़ार बेल्ट",
   "relic.relic.tool_belt.desc": "उठाने पर, 2 यादृच्छिक कौशल अपग्रेड करें।",
   "relic.relic.energy_drink.name": "ऊर्जा पेय",
-  "relic.relic.energy_drink.desc": "प्रत्येक युद्ध के आरंभ में, 2 HP ठीक करें।",
+  "relic.relic.energy_drink.desc": "प्रत्येक युद्ध के आरंभ में, 2 HP बहाल करें।",
   "relic.relic.power_sneakers.name": "शक्ति स्नीकर्स",
   "relic.relic.power_sneakers.desc": "हर बार जब आप एक ही बारी में 3 हमले खेलें, 1 शक्ति पाएँ।",
   "relic.relic.wrist_guards.name": "कलाई रक्षक",
@@ -722,7 +722,7 @@
   "relic.relic.flicky_rescue.name": "फ़्लिकी बचाव",
   "relic.relic.flicky_rescue.desc": "जब भी कोई शत्रु नष्ट हो, 1 ऊर्जा पाएँ और 1 कार्ड खींचें। एक फ़्लिकी आज़ाद उड़ती है।",
   "relic.relic.chili_dog_stand.name": "चिली डॉग ठेला",
-  "relic.relic.chili_dog_stand.desc": "यदि युद्ध के अंत में आपका HP 50% या उससे कम हो, तो 12 HP ठीक करें।",
+  "relic.relic.chili_dog_stand.desc": "यदि युद्ध के अंत में आपका HP 50% या उससे कम हो, तो 12 HP बहाल करें।",
   "relic.relic.turbo_ring.name": "टर्बो रिंग",
   "relic.relic.turbo_ring.desc": "आपकी दूसरी बारी के आरंभ में, 14 ब्लॉक पाएँ।",
   "relic.relic.magnifying_glass.name": "आवर्धक लेंस",
@@ -730,7 +730,7 @@
   "relic.relic.gadget_wrench.name": "गैजेट पाना",
   "relic.relic.gadget_wrench.desc": "हर बार जब आप एक ही बारी में 3 कौशल खेलें, सभी शत्रुओं को 5 क्षति दें।",
   "relic.relic.big_ring.name": "विशाल रिंग",
-  "relic.relic.big_ring.desc": "बॉस युद्धों के आरंभ में, 25 HP ठीक करें।",
+  "relic.relic.big_ring.desc": "बॉस युद्धों के आरंभ में, 25 HP बहाल करें।",
   "relic.relic.extra_life.name": "अतिरिक्त जीवन",
   "relic.relic.extra_life.desc": "जब आप मरने वाले हों, उसके बजाय अपने अधिकतम HP के 50% तक ठीक हो जाएँ (एक बार काम करता है)।",
   "relic.relic.spinning_top.name": "लट्टू",
@@ -743,7 +743,7 @@
   "relic.relic.shovel_claw.desc": "आप एक यादृच्छिक अवशेष पाने के लिए स्टारपोस्ट पर खुदाई कर सकते हैं।",
   "relic.relic.thermos.name": "थर्मस",
   "relic.relic.thermos.desc": "अब बारियों के बीच ऊर्जा सुरक्षित रहती है।",
-  "relic.relic.chaos_emerald.name": "केओस एमराल्ड",
+  "relic.relic.chaos_emerald.name": "कैओस एमराल्ड",
   "relic.relic.chaos_emerald.desc": "प्रत्येक बारी के आरंभ में 1 ऊर्जा पाएँ। सभी शत्रु 1 शक्ति के साथ शुरू करते हैं।",
   "relic.relic.overclocked_engine.name": "ओवरक्लॉक्ड इंजन",
   "relic.relic.overclocked_engine.desc": "प्रत्येक बारी के आरंभ में 1 ऊर्जा पाएँ। अब आप स्टारपोस्ट पर विश्राम नहीं कर सकते।",
@@ -760,7 +760,7 @@
   "relic.relic.workshop.name": "चलती कार्यशाला",
   "relic.relic.workshop.desc": "टिंकर किट की जगह लेता है। प्रत्येक युद्ध के आरंभ में, अपने हाथ में 3 अपग्रेड किए गए रिंग बम जोड़ें।",
   "relic.relic.master_emerald.name": "मास्टर एमराल्ड",
-  "relic.relic.master_emerald.desc": "मास्टर एमराल्ड टुकड़े की जगह लेता है। युद्ध के अंत में, 12 HP ठीक करें।",
+  "relic.relic.master_emerald.desc": "मास्टर एमराल्ड टुकड़े की जगह लेता है। युद्ध के अंत में, 12 HP बहाल करें।",
   "relic.relic.vip_card.name": "एग रोबो VIP कार्ड",
   "relic.relic.vip_card.desc": "एग रोबो के सभी सामान पर 50% छूट। \"रोबोटनिक को मत बताना, समझे?!\"",
   "relic.relic.clean_oil.name": "साफ़ तेल",
@@ -788,7 +788,7 @@
   "potion.potion.static_monitor.name": "स्थैतिक मॉनिटर",
   "potion.potion.static_monitor.desc": "{potency} कमज़ोर लगाएँ।",
   "potion.potion.health_monitor.name": "स्वास्थ्य मॉनिटर",
-  "potion.potion.health_monitor.desc": "अपने अधिकतम HP का {potency}% ठीक करें।",
+  "potion.potion.health_monitor.desc": "अपने अधिकतम HP का {potency}% बहाल करें।",
   "potion.potion.energy_capsule.name": "ऊर्जा कैप्सूल मॉनिटर",
   "potion.potion.energy_capsule.desc": "{potency} अधिकतम HP पाएँ।",
   "potion.potion.super_ring.name": "सुपर रिंग मॉनिटर",
@@ -820,7 +820,7 @@
   "power.PlatedArmor.name": "परतदार कवच",
   "power.PlatedArmor.desc": "अपनी बारी के अंत में, {amount} ब्लॉक पाता है। अवरुद्ध न हुई हमला क्षति मिलने पर यह 1 घटता है।",
   "power.Regen.name": "पुनर्जनन",
-  "power.Regen.desc": "अपनी बारी के अंत में, {amount} HP ठीक करता है और पुनर्जनन 1 घटता है।",
+  "power.Regen.desc": "अपनी बारी के अंत में, {amount} HP बहाल करता है और पुनर्जनन 1 घटता है।",
   "power.Intangible.name": "अमूर्त",
   "power.Intangible.desc": "अपनी अगली बारी के आरंभ तक ली गई सभी क्षति को 1 कर देता है।",
   "power.Barricade.name": "बैरिकेड",
@@ -872,7 +872,7 @@
   "power.tails.workbench.name": "वर्कबेंच",
   "power.tails.workbench.desc": "अपनी बारी के आरंभ में, {amount, plural, one {# कार्ड} other {# कार्ड}} खींचें और {amount, plural, one {# कार्ड} other {# कार्ड}} त्यागें।",
   "power.tails.lock_on.name": "लॉक-ऑन",
-  "power.tails.lock_on.desc": "{turns, plural, one {अगली बारी, आपके हमले दोगुनी क्षति देते हैं।} other {आपकी अगली # बारियों तक, आपके हमले दोगुनी क्षति देते हैं।}}",
+  "power.tails.lock_on.desc": "{turns, plural, =1 {अगली बारी, आपके हमले दोगुनी क्षति देते हैं।} one {आपकी अगली # बारी तक, आपके हमले दोगुनी क्षति देते हैं।} other {आपकी अगली # बारियों तक, आपके हमले दोगुनी क्षति देते हैं।}}",
   "power.tails.double_damage.name": "दोगुनी क्षति",
   "power.tails.double_damage.desc": "इस बारी, आपके हमले दोगुनी क्षति देते हैं।",
   "power.tails.recycler.name": "रीसाइकलर",
@@ -1117,7 +1117,7 @@
   "move.ssz.mecha_sonic.transform": "मास्टर एमराल्ड",
   "move.ssz.mecha_sonic.super_homing": "सुपर होमिंग",
   "move.ssz.mecha_sonic.super_spin": "सुपर स्पिन डैश",
-  "move.ssz.mecha_sonic.glare": "केओस दृष्टि",
+  "move.ssz.mecha_sonic.glare": "कैओस दृष्टि",
   "event.event.giant_ring.title": "विशाल रिंग",
   "event.event.starpost_medic.title": "भ्रमणशील चिकित्सक",
   "event.event.monitor_row.title": "मॉनिटर कतार",
@@ -1146,7 +1146,7 @@
   "event.lose_hp": "{amount} HP खोएँ।",
   "event.take_damage": "{amount} क्षति सहें।",
   "event.lose_max_hp": "{amount} अधिकतम HP खोएँ।",
-  "event.giant_ring.intro": "हवा में एक विशाल रिंग धीरे-धीरे घूम रहा है और केओस एमराल्ड की शक्ति से गुनगुना रहा है। दूसरी ओर कुछ चमक रहा है।",
+  "event.giant_ring.intro": "हवा में एक विशाल रिंग धीरे-धीरे घूम रहा है और कैओस एमराल्ड की शक्ति से गुनगुना रहा है। दूसरी ओर कुछ चमक रहा है।",
   "event.giant_ring.opt.jump": "अंदर कूदें",
   "event.giant_ring.opt.jump.detail": "8 HP खोएँ। एक यादृच्छिक अवशेष प्राप्त करें।",
   "event.giant_ring.jumping": "आप दौड़कर आते हैं और रिंग में छलाँग लगा देते हैं...",
@@ -1154,7 +1154,7 @@
   "event.giant_ring.result_none": "दुनिया नीले और सफ़ेद रंग में घूम उठती है। आप खाली हाथ बाहर गिरते हैं।",
   "event.starpost_medic.intro": "प्राथमिक चिकित्सा पेटी लिए एक खरगोश स्टारपोस्ट के पास से हाथ हिलाता है। \"मरहम-पट्टी करवाएँ? या मैं कुछ बोझ हल्का कर दूँ। सिर्फ़ रिंग चलेंगे, माफ़ करना!\"",
   "event.starpost_medic.opt.heal": "उपचार",
-  "event.starpost_medic.opt.heal.detail": "{cost} रिंग दें। अधिकतम HP का 25% ठीक करें।",
+  "event.starpost_medic.opt.heal.detail": "{cost} रिंग दें। अधिकतम HP का 25% बहाल करें।",
   "event.starpost_medic.healing": "खरगोश आपके रिंग गिनता है, फिर स्टारपोस्ट घुमाता है।",
   "event.starpost_medic.healed": "आप बहुत बेहतर महसूस करते हैं।",
   "event.starpost_medic.opt.purify": "शुद्ध करें",
@@ -1163,7 +1163,7 @@
   "event.starpost_medic.purified": "\"लो, अब सब हल्का हो गया!\"",
   "event.monitor_row.intro": "घास के किनारे तीन मॉनिटर करीने से कतार में रखे हैं, मानो किसी ने आपके लिए छोड़े हों। आपके पास केवल एक तोड़ने का समय है।",
   "event.monitor_row.opt.super_ring": "सुपर रिंग",
-  "event.monitor_row.opt.super_ring.detail": "{amount} HP ठीक करें।",
+  "event.monitor_row.opt.super_ring.detail": "{amount} HP बहाल करें।",
   "event.monitor_row.jumping_ring": "आप सुपर रिंग मॉनिटर पर स्पिन-जंप करते हैं...",
   "event.monitor_row.healed": "रिंग फूटकर आपके चारों ओर घूमते हैं। आप तरोताज़ा महसूस करते हैं।",
   "event.monitor_row.opt.one_up": "1-Up",
@@ -1231,7 +1231,7 @@
   "event.strange_mushrooms.opt.stomp.detail": "<r>बैडनिक्स को क्रोधित करें।</r> अवशेष के लिए युद्ध जीतें।",
   "event.strange_mushrooms.stomping": "आप सबसे बड़ी टोपी पर कूदते हैं। नीचे मौजूद किसी को यह पसंद नहीं आया।",
   "event.strange_mushrooms.opt.eat": "खाएँ",
-  "event.strange_mushrooms.opt.eat.detail": "{amount} HP ठीक करें। <r>शापित</r> हों: {card}।",
+  "event.strange_mushrooms.opt.eat.detail": "{amount} HP बहाल करें। <r>शापित</r> हों: {card}।",
   "event.strange_mushrooms.eating": "आप टोपी का एक टुकड़ा तोड़कर खाते हैं...",
   "event.strange_mushrooms.eaten": "स्वादिष्ट। हालाँकि आपके पैर अजीब लग रहे हैं।",
   "event.ring_shrine.intro": "एक शांत कोने में सुनहरे रिंग का मंदिर खड़ा है। चढ़ावे का कटोरा लबालब भरा है।",
@@ -1279,7 +1279,7 @@
   "event.flicky_campfire.result.curse_relic": "फ़्लिकियाँ शाप को चोंच मारकर टुकड़े-टुकड़े कर देती हैं और आपको एक उपहार देती हैं: {relic}।",
   "event.flicky_campfire.result.curse_none": "फ़्लिकियाँ शाप को चोंच मारकर टुकड़े-टुकड़े कर देती हैं और आपको एक उपहार देती हैं।",
   "event.flicky_campfire.result.basic": "फ़्लिकियाँ विनम्रता से निराश दिखती हैं।",
-  "event.flicky_campfire.result.common": "आग खुशी से चटकती है। 5 HP ठीक करें।",
+  "event.flicky_campfire.result.common": "आग खुशी से चटकती है। 5 HP बहाल करें।",
   "event.flicky_campfire.result.uncommon": "आग धधक उठती है। फ़्लिकियाँ गाती हैं और आप पूरी तरह ठीक हो जाते हैं।",
   "event.flicky_campfire.result.rare": "आग सुनहरी हो जाती है। आप 10 अधिकतम HP पाते हैं और पूरी तरह ठीक हो जाते हैं।",
   "event.archive_terminal.intro": "बेस के अभिलेख में एक टर्मिनल अभी भी चालू है। रोबोटनिक की फ़ाइलें चल रही हैं: युद्ध योजनाएँ, नक्शे और मूँछों की देखभाल के ढेरों नुस्खे।",
@@ -1288,7 +1288,7 @@
   "event.archive_terminal.downloading": "फ़ाइल डाउनलोड होना शुरू होती है...",
   "event.archive_terminal.downloaded": "आप फ़ाइल डाउनलोड करते हैं और टर्मिनल बंद कर देते हैं।",
   "event.archive_terminal.opt.rest": "विश्राम",
-  "event.archive_terminal.opt.rest.detail": "{amount} HP ठीक करें।",
+  "event.archive_terminal.opt.rest.detail": "{amount} HP बहाल करें।",
   "event.archive_terminal.resting": "आप गुनगुनाते गर्म सर्वरों के पास बैठते हैं। बस एक मिनट के लिए...",
   "event.archive_terminal.rested": "सर्वरों की गुनगुनाहट आपको नींद में सुला देती है।",
   "event.robotnik_lab.intro": "एक सुनसान प्रयोगशाला की दीवारों पर बुदबुदाती नलियाँ लगी हैं। ज़्यादातर पर 'मत पिएँ' लिखा है।",
@@ -1325,7 +1325,7 @@
   "event.echidna_tablets.opt.continue": "जारी रखें",
   "event.echidna_tablets.reading": "आप नक्काशी पढ़ते हैं...",
   "event.echidna_tablets.page1": "पहला शिलालेख उन इकिडनाओं की कथा कहता है जिन्होंने मास्टर एमराल्ड की रक्षा की।",
-  "event.echidna_tablets.page2": "दूसरा उनके लोभ और उसका उत्तर देने वाले केओस की कथा कहता है।",
+  "event.echidna_tablets.page2": "दूसरा उनके लोभ और उसका उत्तर देने वाले कैओस की कथा कहता है।",
   "event.echidna_tablets.last": "आखिरी शिलालेख ढीला है। यदि आप उसका सत्य सह सकें, तो इसे ले जा सकते हैं।",
   "event.echidna_tablets.opt.take": "लें",
   "event.echidna_tablets.opt.take.detail": "10 HP खोएँ। <g>{relic}</g> प्राप्त करें।",
@@ -1435,15 +1435,15 @@
   },
   "@title.play_s3k": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a6774c894c76754cb7890847089c0b07c5da6c6258a65f0d6ba4d13aa5c529de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@title.master_title": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d96ada8d1c1514f4a0f1ad67d3164c49903111f6df84a17f6a69f3e5d4505da1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1974,8 +1974,8 @@
   },
   "@rest.opt.rest.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2fd7b24f2f7d34ae3842e1a7ad46368546eaf86482ec8d608a40b01142b0d336",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2618,22 +2618,22 @@
   },
   "@choice.remove": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4038f7e3f29bada34a7ce9e700a9aefd6bd65be8319735c69deca99b277d1483",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.upgrade": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3542b9a5bf3b3ad771f26dd4a39591eddbb7cc9fe36199fab056928d49038144",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@choice.transform": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0f088ae876938f40f6ecd11389976a16057df118b8bf48b65dc79e386e29b01a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3367,8 +3367,8 @@
   },
   "@start.detail.heal": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d790ab77156ec9c1a44f0b067f9bf63eda46ef13dc136d0d0c71b88b36a7e1c6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3745,8 +3745,8 @@
   },
   "@card.colorless.robo_arm.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "580238eba1b1d4b542b41e592938626778a43cfe601736a1241290fa0459ad1b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3871,8 +3871,8 @@
   },
   "@card.colorless.chili_dog_combo.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a22deb0571fd2700096e156ed8aaa7b11491b630f2ffe82d60eca5c3fbd33991",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5782,8 +5782,8 @@
   },
   "@card.knuckles.ancestral_fury.text": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5cd7b588ce29145428b0e93f5aea71676852a4dc6f6ca391a25f48d555f47635",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5908,8 +5908,8 @@
   },
   "@relic.relic.master_emerald_shard.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2c33b8bbf88b0e0be657c0118ede015bc9e9e57211c0c1761571978f7f25dcd4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6209,8 +6209,8 @@
   },
   "@relic.relic.comfy_cushion.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5e7a52714027a65aba2a621b460713ffe2590850cecb68461eb44c98668d96c3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6223,8 +6223,8 @@
   },
   "@relic.relic.toy_tornado.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c5387dd54c50c76f1aa98adb4e44e8590dd41a5d371a05a842e4538561da26db",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6279,8 +6279,8 @@
   },
   "@relic.relic.energy_drink.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0a73ffe9321da429837fccc5e814c2797b01c4ad480e93a3213c1aecee26756f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6363,8 +6363,8 @@
   },
   "@relic.relic.chili_dog_stand.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "939307ede7af70d6e716fe4c5e86cbc4f7eeeae0aff0a648fa2efbd630fcbdf0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6419,8 +6419,8 @@
   },
   "@relic.relic.big_ring.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f33ecc9474bcf505aceeb4e712d14358aed7060e87a86c06dcf88d5b82134ecf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6510,8 +6510,8 @@
   },
   "@relic.relic.chaos_emerald.name": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "572ae826c7c7aadc8980bd894767e69c5762c02825d55273b401257205645caa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6629,8 +6629,8 @@
   },
   "@relic.relic.master_emerald.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3302cbe7f4ee87fae849d9ae985b2ad9d04c2fcf2bcc7b28edda286d08c8c2f8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6825,8 +6825,8 @@
   },
   "@potion.potion.health_monitor.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4b33de587fd995a41704bae811a3d695f5a0f6e2e38c322c0f9a6d61fb645e70",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7049,8 +7049,8 @@
   },
   "@power.Regen.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8d032bf4ac4fffe49acaa1844049c9394659dd67a660c89c95ac8c5c1388160f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7413,8 +7413,8 @@
   },
   "@power.tails.lock_on.desc": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f1f952678f4d81354a6b6a6878c599835b858a63bb275bc449be4b784daa928f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9128,8 +9128,8 @@
   },
   "@move.ssz.mecha_sonic.glare": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c59bfbe3247a65cb2c6c02c2779c12b1fde349750d6c542ce90f1a008bcdf21b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9331,8 +9331,8 @@
   },
   "@event.giant_ring.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "482d6c3af027e3a03f68f4a87204b62f4188e87d779708cfa0bd5b4d8c193cd8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9387,8 +9387,8 @@
   },
   "@event.starpost_medic.opt.heal.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "67fc072bf7b97823060e6a93f3caabad1a5c5216d2c04207e4cb45595d74c8ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9450,8 +9450,8 @@
   },
   "@event.monitor_row.opt.super_ring.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "035deba89c02492f216fc8dda961e4be2c5d381467dc742407bdb87922ec4405",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9926,8 +9926,8 @@
   },
   "@event.strange_mushrooms.opt.eat.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "53e2793d4f7a706a83df4673b67d4bee1ad85b577cdeb1abfcfb1bc4f4ceef44",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10262,8 +10262,8 @@
   },
   "@event.flicky_campfire.result.common": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "79db882417c04234791c6157375fd5ed920a924a047ec7e64862c35e873324ad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10325,8 +10325,8 @@
   },
   "@event.archive_terminal.opt.rest.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "def23665cc09f59570c06ad1d05068ef11e71cee70e799a9f94ecfc2fd65f9c9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10584,8 +10584,8 @@
   },
   "@event.echidna_tablets.page2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e3622bab6c8ed624941dbd1df6caafbff4944e724f6abc761c4878579c4e29df",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

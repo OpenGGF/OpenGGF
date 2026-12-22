@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "OpenGGF Stageplay デモ",
-  "mod.description": "再利用可能な Stageplay データとして制作された15秒のシーンです。最初のステージが一時停止して演出が再生され、終了後に再開します。",
+  "mod.description": "再利用可能な Stageplay データとして制作された15秒のシーンです。最初のアクトが一時停止して演出が再生され、終了後に再開します。",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -16,8 +16,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aaa7e37e66c90c51940c0f9c0672b30dfbffbb816e9eccbea2f46e4a5a25903f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

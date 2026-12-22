@@ -217,7 +217,7 @@
   "school.footer": "พิมพ์คำภาษาอังกฤษที่แสดง หรือใช้ลูกศร",
   "school.refuse.exam_locked": "ต้องได้เกรด C ทุกแบบฝึกก่อน",
   "school.refuse.no_words": "ไม่มีคำสำหรับแบบฝึกนี้",
-  "school.drill.home_row": "แถวเหย้า",
+  "school.drill.home_row": "แป้นเหย้า",
   "school.drill.top_row": "แถวบน",
   "school.drill.bottom_row": "แถวล่าง",
   "school.drill.numbers": "ตัวเลข",
@@ -278,11 +278,11 @@
   "school.result.hint": "ENTER: กลับเข้าชั้น   AGAIN: ลองอีกครั้ง",
   "tails.welcome.0": "หวัดดีโซนิค! ยินดีต้อนรับสู่โรงเรียนพิมพ์ดีดของฉัน!",
   "tails.welcome.1": "พร้อมเรียนหรือยัง? เลือกบทเรียนหรือแบบฝึกเลย!",
-  "tails.welcome.2": "วางนิ้วบนแถวเหย้าแล้วลุยกันเลย!",
+  "tails.welcome.2": "วางนิ้วบนแป้นเหย้าแล้วลุยกันเลย!",
   "tails.exam.locked": "ทำเกรด C ขึ้นไปทุกแบบฝึกเพื่อเปิดสอบปลายภาค!",
   "tails.exam.open": "นายพร้อมสอบปลายภาคแล้ว โชคดีนะ!",
   "tails.home_row": "วางนิ้วที่ {homeLeft} และ {homeRight} สัมผัสปุ่มนูนที่ {bumpLeft} และ {bumpRight}!",
-  "tails.top_row": "เอื้อมขึ้นจากแถวเหย้า แล้วดึงนิ้วกลับมาทันที!",
+  "tails.top_row": "เอื้อมขึ้นจากแป้นเหย้า แล้วดึงนิ้วกลับมาทันที!",
   "tails.bottom_row": "งอนิ้วลงมาเพื่อกด {bottom}",
   "tails.numbers": "ตัวเลขอยู่แถวบนสุด เอื้อมให้ถึงนะ!",
   "tails.capitals": "กด Shift ด้วยมืออีกข้างสำหรับตัวพิมพ์ใหญ่!",
@@ -1848,8 +1848,8 @@
   },
   "@school.drill.home_row": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "923368d4a4264e09322be913e9d39300f81178d1260718b0c5fcae570c1eeda7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2275,8 +2275,8 @@
   },
   "@tails.welcome.2": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e42b71e4077a1ec05001a2f27930eadd97b542dfbe17443c0c524d79841d69e1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2303,8 +2303,8 @@
   },
   "@tails.top_row": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "43975d389d867740d34602c7957f2248ff72357b83413492831c1dad26abd17e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

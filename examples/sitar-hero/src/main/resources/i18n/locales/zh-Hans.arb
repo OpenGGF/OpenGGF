@@ -63,7 +63,7 @@
   "choose.change_part_song": "切换声部 / {song}",
   "choose.song_detail": "{game} / {seconds} 秒",
   "choose.career_song_detail": "{kind, select, main {主线演出} other {支线演出}}{cleared, select, yes { / 已通关} other {}} / {seconds} 秒",
-  "choose.list_count": "第 {current} / {total} 首",
+  "choose.list_count": "第 {current} / {total} 项",
   "choose.pads_kick": "4 鼓面 + 底鼓",
   "choose.frets_strum": "{lanes, plural, other {# 品格 + 拨弦}}",
   "choose.part_and_level": "声部与难度",
@@ -94,10 +94,11 @@
   "world.s2-encore": "West Side Island 安可",
   "world.s3k-finale": "最终决战 / 末日",
   "world.s3k-encore": "Angel Island 安可",
+  "world.encore": "安可",
   "story.backstage": "后台",
   "story.stage_business": "{speaker} / 舞台动作",
   "story.footer_status": "Robotnik 的世界巡演 / {performer} 演奏{role}",
-  "story.footer_keys": "ENTER / A / 点击：继续 / ESC / B：跳过 / R：重播",
+  "story.footer_keys": "ENTER / A / 点击：继续 / ESC / B：跳过 / 世界地图按R：重播",
   "loading.soundcheck": "试音",
   "loading.next_up": "即将上演",
   "loading.tap_calibration": "节拍校准",
@@ -191,12 +192,12 @@
   "online.heading": "直连联机",
   "online.no_connection": "未连接",
   "online.lobby_host_hint": "ENTER：对方连接后选择曲目与乐手",
-  "online.lobby_guest_hint": "ENTER：选择乐手并确认主机提供的曲目以就绪",
+  "online.lobby_guest_hint": "ENTER：选择乐手并确认房主提供的曲目以就绪",
   "online.lobby_status": "双方需要各自匹配的 ROM 和相同的模组版本",
   "online.lobby_keys": "ENTER / A：就绪 / ESC / B：断开",
-  "online.item.host_coop": "创建合作主机",
-  "online.item.host_duel": "创建积分对决主机",
-  "online.item.join": "加入主机",
+  "online.item.host_coop": "创建合作房间",
+  "online.item.host_duel": "创建积分对决房间",
+  "online.item.join": "加入房间",
   "online.item.address": "地址 / {address}",
   "online.item.title": "返回标题",
   "online.status_default": "IP地址:端口 / 局域网或映射的 TCP 端口",
@@ -206,10 +207,10 @@
   "online.state.listening": "等待对手连接...",
   "online.state.closed": "连接已关闭",
   "online.state.failed": "连接失败",
-  "online.match.waiting_result": "等待对方结果 / 主机发起重赛",
+  "online.match.waiting_result": "等待对方结果 / 房主发起重赛",
   "online.match.paused": "比赛已暂停",
   "online.match.playing": "比赛进行中",
-  "online.match.host_chooses": "已连接 / 由主机选曲",
+  "online.match.host_chooses": "已连接 / 由房主选曲",
   "online.match.count_in": "同步倒计时中",
   "online.match.waiting_ready": "等待对方准备就绪",
   "online.err.disconnected": "对方已断开。请返回标题重新连接。",
@@ -260,7 +261,7 @@
   "calibration.keys": "ENTER：满 8 次后保存    ESC / B：取消",
   "notice.save_preserved": "已保留不支持或损坏的存档；仅限本次会话",
   "notice.save_failed": "进度保留在内存中；无法写入存档",
-  "notice.host_chooses_song": "下一首曲目由主机选择",
+  "notice.host_chooses_song": "下一首曲目由房主选择",
   "notice.tour_progress_follows": "巡演进度在所有乐器间通用",
   "notice.no_role_part": "这首 ROM 曲目没有{role}声部",
   "notice.clear_prev_world": "请先通关上一个世界的全部主线曲目",
@@ -270,7 +271,7 @@
   "notice.pause_requested": "已向双方请求暂停",
   "notice.pause_released": "已取消暂停；等待对方解除暂停",
   "notice.speaker_unavailable": "音频输出不可用；请恢复音频后重试",
-  "notice.wait_rematch": "请等待主机发起重赛",
+  "notice.wait_rematch": "请等待房主发起重赛",
   "notice.calibrate_interrupted": "输入已中断，请重新校准",
   "notice.calibration_saved": "校准已保存",
   "notice.calibration_unsaved": "校准已在内存生效，但无法保存设置",
@@ -1230,8 +1231,8 @@
   },
   "@choose.list_count": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "15703cab761b9de26b3113f2e2451a615bbdbd8ada8aa78dd43380597bbd2e64",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1445,6 +1446,13 @@
       "reviewed": false
     }
   },
+  "@world.encore": {
+    "x-openggf": {
+      "sourceHash": "105412b1fa3869520303ff912c62964fab68b8ec1dd85ca77982a2d0f3b47b52",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "@story.backstage": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -1468,8 +1476,8 @@
   },
   "@story.footer_keys": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f7b21570618ead1c1734273f81b6ffd85213f9b73cdc9212921c3a323b1e40f5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2126,8 +2134,8 @@
   },
   "@online.lobby_guest_hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f09388b0181588e518f974a160f88029fa0c0f0b68c0daebd908f7f0fdc6a54d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2147,22 +2155,22 @@
   },
   "@online.item.host_coop": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f6b4e774858f837eafd8fd7dfc7e304fde68f17530ab609a3c1b429175cac40",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.item.host_duel": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "a67fd0d3a2854c25d931b0da46975a66610f643edbf3804dfb369526c5349bc0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@online.item.join": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "41bb1b8f1d6cf4ae5739a62f9dd99e31968d58dd803119ba99466cfad9d5f244",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2231,8 +2239,8 @@
   },
   "@online.match.waiting_result": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b796bb6e2f807ac628d8b868186c3974da082e54c9729dade331d0e539a2548d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2252,8 +2260,8 @@
   },
   "@online.match.host_chooses": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ca2496aedb94dc814e2d375bb9ebab05581304277353a4796c95147a6343261d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2609,8 +2617,8 @@
   },
   "@notice.host_chooses_song": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6f82a4c308de8e841e029e1835ceada8b03f4a1f8a16297219efe930a8040bc9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2679,8 +2687,8 @@
   },
   "@notice.wait_rematch": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9c7e465ca1b33da4a18c21c3ccbe5da29372b5d35d6a4a833f9f50dfb2e7e680",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

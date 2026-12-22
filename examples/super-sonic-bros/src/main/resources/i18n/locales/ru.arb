@@ -27,12 +27,12 @@
   "menu.footer": "ВВЕРХ/ВНИЗ ВЫБОР   Z/A ПОДТВЕРДИТЬ   X/B НАЗАД",
   "select.heading": "ВЫБЕРИТЕ БОЙЦА",
   "select.ready": "ГОТОВЫ К БОЮ!  НАЖМИТЕ START",
-  "select.footer": "ВХОД: АТАКА НА ЛЮБОМ КОНТРОЛЛЕРЕ   TAB: ДОБАВИТЬ CPU",
+  "select.footer": "ВХОД: АТАКА НА КОНТРОЛЛЕРЕ   TAB: ДОБАВИТЬ CPU",
   "select.panel.empty": "ПУСТО",
   "select.panel.join": "НАЖМИТЕ АТАКУ ДЛЯ ВХОДА",
   "select.panel.add_cpu": "АТАКУЙТЕ ЗДЕСЬ ДЛЯ CPU",
   "select.panel.choose": "ВЫБЕРИТЕ!",
-  "select.panel.costume": "< {name} >",
+  "select.panel.costume": "<{name}>",
   "select.panel.cpu_level": "< УР. {level} >",
   "stage.heading": "ВЫБЕРИТЕ АРЕНУ",
   "stage.random_subtitle": "ПУСТЬ РЕШИТ СУДЬБА",
@@ -77,13 +77,13 @@
   "rules.summary.teams": "{base}  КОМАНДЫ",
   "rules.summary.no_items": "{base}  БЕЗ ПРЕДМ.",
   "rules.summary.teams_no_items": "{base}  КОМАНДЫ  БЕЗ ПРЕДМ.",
-  "rules.help.mode.stock": "ПОБЕЖДАЕТ ПОСЛЕДНИЙ БОЕЦ С ОСТАВШИМИСЯ ЖИЗНЯМИ",
+  "rules.help.mode.stock": "ПОБЕЖДАЕТ ПОСЛЕДНИЙ, У КОГО ОСТАЛИСЬ ЖИЗНИ",
   "rules.help.mode.time": "ПОБЕЖДАЕТ НАБРАВШИЙ БОЛЬШЕ НОКАУТОВ (ПАДЕНИЕ СНИМАЕТ ОЧКО)",
   "rules.help.mode.stamina": "ОЧКИ ЗДОРОВЬЯ ВМЕСТО УРОНА: ДОЙДИТЕ ДО НУЛЯ И ВЫ ВЫБЫЛИ",
   "rules.help.monitors": "КАК ЧАСТО МОНИТОРЫ ПАДАЮТ НА АРЕНУ",
-  "rules.help.team_battle": "КРАСНЫЕ VS СИНИЕ VS ЗЕЛЁНЫЕ: НАСТРОЙТЕ КОМАНДЫ НА ЭКРАНЕ БОЙЦОВ",
+  "rules.help.team_battle": "КОМАНДЫ ТРЁХ ЦВЕТОВ: ВЫБОР НА ЭКРАНЕ БОЙЦОВ",
   "rules.help.friendly_fire": "МОГУТ ЛИ СОЮЗНИКИ ПОПАДАТЬ ДРУГ ПО ДРУГУ",
-  "rules.help.up_to_jump": "НАЖАТИЕ ВВЕРХ ТАКЖЕ ВЫПОЛНЯЕТ ПРЫЖОК (CPU ЭТИМ НЕ ПОЛЬЗУЕТСЯ)",
+  "rules.help.up_to_jump": "ВВЕРХ — ТОЖЕ ПРЫЖОК (CPU ТАК НЕ ДЕЛАЮТ)",
   "rules.help.damage_ratio": "УМНОЖАЕТ ВЕСЬ НАНОСИМЫЙ УРОН",
   "rules.help.stage_hazards": "БАМПЕРЫ, ПРУЖИНЯЩИЕ ПЛАТФОРМЫ И ПРИБЫВАЮЩАЯ ВОДА",
   "rules.help.fighter_voices": "ПРИМЕРЫ ГОЛОСОВ ИИ: БОЙЦЫ ПРОИЗНОСЯТ ПОБЕДНУЮ ФРАЗУ",
@@ -104,14 +104,14 @@
   "item.speed_shoes.help": "ДЕСЯТЬ СЕКУНД ДОП. СКОРОСТИ",
   "item.eggman.help": "ЛОВУШКА: ВЗРЫВАЕТСЯ!",
   "item.super_emerald.help": "ДВЕНАДЦАТЬ СЕКУНД СУПЕР-ФОРМЫ",
-  "costume.classic": "КЛАССИКА",
+  "costume.classic": "ОБЫЧНЫЙ",
   "costume.emerald": "ИЗУМРУД",
   "costume.shadow": "ТЕНЬ",
   "costume.golden": "ЗОЛОТОЙ",
   "costume.silver": "СЕРЕБРО",
   "costume.sky": "НЕБО",
   "costume.rose": "РОЗА",
-  "costume.2p_green": "ЗЕЛЁНЫЙ 2И",
+  "costume.2p_green": "ЗЕЛ. 2И",
   "costume.amethyst": "АМЕТИСТ",
   "costume.midnight": "ПОЛНОЧЬ",
   "costume.verdant": "ЗЕЛЁНЫЙ",
@@ -511,8 +511,8 @@
   },
   "@select.footer": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "12df15bd5f5f337ddaa55157e87226aecffa0016032574efed5fd02d7890853a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -546,8 +546,8 @@
   },
   "@select.panel.costume": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d9f6d1a129660b4bf0b8cfc8aa5a7c49ae082773bba8383beaf0fc5c66a982ea",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -854,8 +854,8 @@
   },
   "@rules.help.mode.stock": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5c5ca6b51c1f50a3209615192465480f7340b68015f0c83d2e729fe2d8d1d820",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -882,8 +882,8 @@
   },
   "@rules.help.team_battle": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "dc3413c8e4976a829853e9243691a184533e3d58caf4450ed0fbfb9c5c14d5ef",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -896,8 +896,8 @@
   },
   "@rules.help.up_to_jump": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8e3e3c7c9d63df5c2186927ed8388fa72a82d6bcdb8bfdf01a9ab1e2883bc1f2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1036,8 +1036,8 @@
   },
   "@costume.classic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f364e40d08b1accd825acc7d340d2e53e8c7ff3ca565422b119afe8701482a56",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1085,8 +1085,8 @@
   },
   "@costume.2p_green": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2e14cf968151df0a88a48686a40c9e1897cab9f92bb14579afb1e75282fc13de",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

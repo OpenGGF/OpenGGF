@@ -11,7 +11,7 @@
   "scene.title": "關卡練習",
   "empty.heading": "尚無可練習的遊戲",
   "empty.body": "請先在標題畫面新增遊戲，然後再回來。",
-  "intro.body": "按原版規則遊玩遊戲的第一幕。特殊關卡與倒帶保持開啟，你上一次的嘗試會作為幽靈與你並肩競速。",
+  "intro.body": "按原版規則遊玩遊戲的第一幕。特殊關卡與回溯保持開啟，你上一次的嘗試會作為幽靈與你並肩競速。",
   "intro.retry": "遊玩關卡期間，按鍵盤上的 R 鍵即可重來。",
   "card.best": "第一幕，最佳 {time}",
   "card.no_best": "第一幕，尚無最佳成績",
@@ -69,8 +69,8 @@
   },
   "@intro.body": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "929665eea5a7a7c77ab07801eb46e82e0e16ce03a5b365fdd71098631bd6fcaa",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

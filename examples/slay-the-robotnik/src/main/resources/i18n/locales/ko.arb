@@ -270,7 +270,7 @@
   "start.zone_banner": "{zone} 존",
   "start.speech.sonic": "테일즈: \"저기야 소닉, {zone}! 화물칸에 장비를 챙겨뒀어. 골라 잡아!\"",
   "start.speech.tails": "소닉: \"이번엔 내 차례야! 꽉 잡아 테일즈, {zone} 정면이야. 화물칸에서 챙겨!\"",
-  "start.speech.knuckles": "테일즈: \"꽉 잡아 너클즈! {zone}가 바로 아래야. 뒤에서 필요한 걸 챙겨!\"",
+  "start.speech.knuckles": "테일즈: \"꽉 잡아 너클즈! 바로 아래가 {zone}. 뒤에서 필요한 걸 챙겨!\"",
   "start.speech.going_in": "\"꽉 잡으세요 — 내려갑니다!\"",
   "start.land": "착륙!",
   "start.opt.spare_gear": "예비 장비",
@@ -1150,7 +1150,7 @@
   "event.giant_ring.opt.jump": "뛰어들기",
   "event.giant_ring.opt.jump.detail": "HP 8 상실. 무작위 유물 획득.",
   "event.giant_ring.jumping": "도움닫기를 하고 링 속으로 뛰어듭니다...",
-  "event.giant_ring.result_relic": "세상이 파랑과 하양으로 소용돌이칩니다. {relic}을 쥔 채 굴러 나옵니다.",
+  "event.giant_ring.result_relic": "세상이 파랑과 하양으로 소용돌이칩니다. {relic}을(를) 쥔 채 굴러 나옵니다.",
   "event.giant_ring.result_none": "세상이 파랑과 하양으로 소용돌이칩니다. 빈손으로 굴러 나옵니다.",
   "event.starpost_medic.intro": "구급상자를 든 토끼가 스타포스트 옆에서 손을 흔듭니다. \"치료해 줄까? 짐을 덜어줄 수도 있어. 링만 받아, 미안!\"",
   "event.starpost_medic.opt.heal": "치료",
@@ -1220,11 +1220,11 @@
   "event.badnik_scrapyard.opt.search": "수색",
   "event.badnik_scrapyard.opt.search.detail": "전리품 찾기. <r>{chance}%</r> 확률로 {foe} 기상.",
   "event.badnik_scrapyard.ambush_wait": "더미를 파헤치자 무언가가 손을 붙잡습니다!",
-  "event.badnik_scrapyard.ambush": "더미가 터지며 고철 속에서 {foe}가 일어납니다!",
+  "event.badnik_scrapyard.ambush": "더미가 터지며 고철 속에서 {foe}이(가) 일어납니다!",
   "event.badnik_scrapyard.opt.fight": "전투",
   "event.badnik_scrapyard.digging": "더미를 뒤적입니다...",
   "event.badnik_scrapyard.found_rings": "{amount} 링을 찾았습니다. 더미가 불길하게 흔들립니다.",
-  "event.badnik_scrapyard.found_relic": "{relic}을 꺼냈습니다. 더미가 불길하게 흔들립니다.",
+  "event.badnik_scrapyard.found_relic": "{relic}을(를) 꺼냈습니다. 더미가 불길하게 흔들립니다.",
   "event.badnik_scrapyard.found_bolts": "볼트뿐입니다. 더미가 불길하게 흔들립니다.",
   "event.strange_mushrooms.intro": "공터에 자연스럽지 않게 탄력 넘치는 거대 버섯들이 흔들립니다. 갓 아래에서 바스락거리는 소리가 납니다.",
   "event.strange_mushrooms.opt.stomp": "밟기",
@@ -1269,13 +1269,13 @@
   "event.clogged_pipe.opt.reach": "손 넣기",
   "event.clogged_pipe.opt.reach.detail": "HP {damage} 상실. <g>{chance}%</g> 확률로 유물.",
   "event.clogged_pipe.reaching": "파이프 깊숙이 손을 뻗습니다...",
-  "event.clogged_pipe.prize_relic": "손끝에 무언가 잡혔습니다. {relic}을 꺼냈습니다!",
+  "event.clogged_pipe.prize_relic": "손끝에 무언가 잡혔습니다. {relic}을(를) 꺼냈습니다!",
   "event.clogged_pipe.prize_none": "손끝에 무언가 잡혔습니다. 젖은 링이 나왔습니다.",
   "event.clogged_pipe.cut": "아야! 고철뿐입니다. 그래도 더 가까워졌습니다...",
   "event.flicky_campfire.intro": "플리키 무리가 작은 모닥불 주위에 모여 있습니다. 짹짹대며 당신의 덱을 의미심장하게 바라봅니다.",
   "event.flicky_campfire.opt.offer": "바치기",
   "event.flicky_campfire.opt.offer.detail": "카드 1장을 불에 던집니다.",
-  "event.flicky_campfire.offering": "{card}을 불 위에 놓습니다...",
+  "event.flicky_campfire.offering": "{card}을(를) 불 위에 놓습니다...",
   "event.flicky_campfire.result.curse_relic": "플리키들이 저주를 쪼아 부수고 선물을 남깁니다: {relic}.",
   "event.flicky_campfire.result.curse_none": "플리키들이 저주를 쪼아 부수고 선물을 남깁니다.",
   "event.flicky_campfire.result.basic": "플리키들이 정중하게 실망한 표정을 짓습니다.",
@@ -1302,16 +1302,16 @@
   "event.chao_cart.paying": "카운터에 {cost} 링을 세어 놓습니다.",
   "event.chao_cart.done": "\"차오!\" 살짝 절을 하며 모니터를 건넵니다.",
   "event.collector.intro_none": "팔 많은 로봇이 잡동사니 더미에 앉아 있습니다. 당신을 훑어보더니 코웃음 치고 모니터를 마저 닦습니다.",
-  "event.collector.intro": "팔 많은 로봇이 잡동사니 더미에 앉아 있습니다. \"교환? 교환! 저거... 아니면 저거.\" {first}와 {second}을 가리킵니다.",
+  "event.collector.intro": "팔 많은 로봇이 잡동사니 더미에 앉아 있습니다. \"교환? 교환! 저거... 아니면 저거.\" {first}, {second}을(를) 가리킵니다.",
   "event.collector.opt.trade": "교환",
   "event.collector.opt.trade.detail": "{relic} 상실. <g>{badge}</g> 획득.",
-  "event.collector.trading": "{relic}을 내밉니다...",
+  "event.collector.trading": "{relic}을(를) 내밉니다...",
   "event.collector.traded": "\"오오, 반짝여. 이거 받아. 배지야. 이제 우린 친구라는 뜻이지.\"",
   "event.hyper_remote.intro": "숨겨진 통제실에서 로보트닉의 야심작인 HYPER 리모컨을 찾았습니다. 버튼이 세 개 있습니다.",
   "event.hyper_remote.opt.rematch": "재대결",
   "event.hyper_remote.opt.rematch.none": "아무 응답이 없습니다.",
-  "event.hyper_remote.opt.rematch.detail": "{boss}와 재대결. 희귀 유물 획득.",
-  "event.hyper_remote.rematching": "빨간 버튼을 누릅니다. 경보가 울리고 {boss}가 화면을 채웁니다.",
+  "event.hyper_remote.opt.rematch.detail": "{boss} 재대결. 희귀 유물 획득.",
+  "event.hyper_remote.rematching": "빨간 버튼을 누릅니다. 경보가 울리고 {boss}이(가) 화면을 채웁니다.",
   "event.hyper_remote.opt.jackpot": "잭팟",
   "event.hyper_remote.opt.jackpot.detail": "999 링 획득. <r>저주</r>: {card} 2장.",
   "event.hyper_remote.jackpot_wait": "노란 버튼을 누릅니다. 천장에서 우르릉 소리가 납니다...",
@@ -3199,8 +3199,8 @@
   },
   "@start.speech.knuckles": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4fb4bd8f7c04ae64eda7460088a1008feb565f3b8ee0e8ce6e7ea225d53f1d6e",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9359,8 +9359,8 @@
   },
   "@event.giant_ring.result_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "4166d72b1f524c5e09c124c971f74c57db6e9217d919e9afea73831279ee0612",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9849,8 +9849,8 @@
   },
   "@event.badnik_scrapyard.ambush": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e864d1299bd17c6451c49bb775d0c782d626ac6bfb7cca66da8814fcdf47b6b",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9877,8 +9877,8 @@
   },
   "@event.badnik_scrapyard.found_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c5a3d63fecf7248f1dab938a705f8fa6987f9e54e61483b9910126fdbc81d67",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10192,8 +10192,8 @@
   },
   "@event.clogged_pipe.prize_relic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "32e2d8bf5951e81005f4d29c8e548815396fac0c7272e9b7f4c3979ee716a06d",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10234,8 +10234,8 @@
   },
   "@event.flicky_campfire.offering": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c8346f0f3d0ab02cf40682a813ec2872702da117a1d3266c9ac294b3e7fd39d5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10423,8 +10423,8 @@
   },
   "@event.collector.intro": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9305dba2342767bd8d81e64292700187a55a2b23a8a386f0166b3498076b6dd3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10444,8 +10444,8 @@
   },
   "@event.collector.trading": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "8ef3c8a0473e86275fa27e7be3a78d8e18ea623303c2e1f2309d393ad8b34c80",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10479,15 +10479,15 @@
   },
   "@event.hyper_remote.opt.rematch.detail": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "66e9a128af212cf7e55f95cb3889c0a8ea12ca9677243fb407e41828296bcea3",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@event.hyper_remote.rematching": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "648ff4773e18cf92788ee67942c919da2a18ab8cde47bfb819a04c68eefb4eac",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

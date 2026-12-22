@@ -10,7 +10,7 @@
   "hud.rings": "ANELLI {count}",
   "hud.best": "RECORD {score}",
   "help.controls": "FRECCE O CLIC: CORRI   A: SALTA",
-  "help.exit": "START: SCHERMATA DEL TITOLO ORIGINALE",
+  "help.exit": "START: TITOLO ORIGINALE",
   "save.preserved": "RECORD ESISTENTE CONSERVATO",
   "save.retrying": "RECORD NON SALVATO - NUOVO TENTATIVO",
   "@mod.name": {
@@ -50,8 +50,8 @@
   },
   "@help.exit": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "fde736131144a10a4b909e6097cdcaa6e49c5fc2ea4c36bd6aee41d7f4c13c22",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

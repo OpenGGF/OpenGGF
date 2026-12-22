@@ -101,11 +101,11 @@
       "reviewed": false
     }
   },
-  "title.help.0.body": "Setas/WASD pilotam o Egg Mobile, que paira sobre o solo. Space/Z (ou rato) dispara o laser mineiro. Atenção ao calor. X emite um pulso de scanner. Mantenha X para o visor de análise: catalogue criaturas, plantas e rochas por anéis. C ativa o impulso. Mantenha Cima + C para descolar (precisa de combustível). As teclas 1-4 recarregam suporte vital, proteção, combustível e casco. Enter abre o menu: refinar, fabricar, recarregar, diário.",
+  "title.help.0.body": "Setas/WASD pilotam o Egg Mobile, que paira sobre o solo. Space/Z (ou rato) dispara o laser mineiro. Atenção ao calor. X emite um pulso de scanner. Mantenha X para o visor de análise: catalogue criaturas, plantas e rochas para ganhar anéis. C ativa o impulso. Mantenha Cima + C para descolar (precisa de combustível). As teclas 1-4 recarregam suporte vital, proteção, combustível e casco. Enter abre o menu: refinar, fabricar, recarregar, diário.",
   "@title.help.0.body": {
     "x-openggf": {
       "sourceHash": "7603419e46a93309add46884eb92ffd2f93d0bdc399bc0b87a65c2e466a10671",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -117,11 +117,11 @@
       "reviewed": false
     }
   },
-  "title.help.1.body": "O suporte vital baixa em todo o lado; mundos escaldantes, gelados, tóxicos e irradiados drenam a proteção. As grutas protegem. Extrair em demasia ou ferir animais aumenta o nível de procurado: Flickies, Tails, Sonic, Knuckles... depois Super Sonic. Dispare o laser para lhes derrubar os anéis ou esconda-se no subsolo até desistirem. Monitores, Egg Capsules e Starposts ajudam.",
+  "title.help.1.body": "O suporte vital baixa em todo o lado; mundos escaldantes, gelados, tóxicos e irradiados drenam a proteção. As grutas protegem. Extrair em demasia ou ferir animais aumenta o nível de procurado: Flickies, Tails, Sonic, Knuckles... depois Super Sonic. Atinja-os com o laser para que larguem os anéis ou esconda-se no subsolo até desistirem. Monitores, Egg Capsules e Starposts ajudam.",
   "@title.help.1.body": {
     "x-openggf": {
       "sourceHash": "4d9edb736df1fd5f4c950ae6924aa99570c033f553eefdf923ea22100055eeef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -133,11 +133,11 @@
       "reviewed": false
     }
   },
-  "title.help.2.body": "Dirija com setas ou rato. Space dispara. Mantenha C para acelerar e continue a manter para ativar o motor de pulso. Mergulhe num planeta para aterrar. Entre na Egg Station para negociar, melhorar e aceitar missões. Fabrique Células de Dobra e salte no mapa galáctico (menu). Ruínas equidnas revelam santuários de Chaos Emeralds. Leve as sete ao núcleo galáctico. Glória ao Império Eggman!",
+  "title.help.2.body": "Dirija com setas ou rato. Space dispara. Mantenha C para acelerar e continue a manter para ativar o motor de pulso. Mergulhe num planeta para aterrar. Entre na Egg Station para negociar, melhorar e aceitar missões. Fabrique Células de Dobra e salte no mapa galáctico (menu). Ruínas equidnas revelam santuários de Esmeraldas do Caos. Leve as sete ao núcleo galáctico. Glória ao Império Eggman!",
   "@title.help.2.body": {
     "x-openggf": {
       "sourceHash": "d0e28d0a73ce074911d8791bbc75d78dd1246babb3593bd03bdaa43c9066972b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -429,11 +429,11 @@
       "reviewed": false
     }
   },
-  "biome.overgrown_ruins": "Ruínas Invadidas",
+  "biome.overgrown_ruins": "Ruínas Verdejantes",
   "@biome.overgrown_ruins": {
     "x-openggf": {
       "sourceHash": "71677f8672fa260ed3d8511515a916a82a611673a3ed1aea6df76d2aae97387a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -629,11 +629,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.hot": "CALR",
+  "hazard.short.hot": "CALOR",
   "@hazard.short.hot": {
     "x-openggf": {
       "sourceHash": "19acc11cb6e6ce334a98e8da340ecf7126b5ee77662f336921847d0c270e6ac9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -645,11 +645,11 @@
       "reviewed": false
     }
   },
-  "hazard.short.toxic": "TOXN",
+  "hazard.short.toxic": "TOXINAS",
   "@hazard.short.toxic": {
     "x-openggf": {
       "sourceHash": "7fd301f1feda16346c5ed4c9fbee375d241aa30bdb74cfaa3d7a65923dc0dee7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -677,11 +677,11 @@
       "reviewed": false
     }
   },
-  "weather.snow": "Nevões",
+  "weather.snow": "Tempestades de neve",
   "@weather.snow": {
     "x-openggf": {
       "sourceHash": "d4e84800e4581c542b6760da54333ab20da8363447bbe6cf2a7174028177daef",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -709,11 +709,11 @@
       "reviewed": false
     }
   },
-  "weather.acid": "Chuva ácida",
+  "weather.acid": "Chuvas ácidas",
   "@weather.acid": {
     "x-openggf": {
       "sourceHash": "eb2205b4e2cab128d2370b05e299eb6214b5bc3267b874ad18e787ad8a194c67",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -917,11 +917,11 @@
       "reviewed": false
     }
   },
-  "system.wealth.2": "Próspero",
+  "system.wealth.2": "Próspera",
   "@system.wealth.2": {
     "x-openggf": {
       "sourceHash": "8bf2e0655a0c83a5ec9760b586db852ff17f48f153680abadc0e6cf37c8d148c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1197,11 +1197,11 @@
       "reviewed": false
     }
   },
-  "item.carbon.info": "Colhido de plantas. Refina em Carbono Condensado.",
+  "item.carbon.info": "Colhido de plantas. Refina-se em Carbono Condensado.",
   "@item.carbon.info": {
     "x-openggf": {
       "sourceHash": "8dfeb09ab66ad6293e43cbcedb6715b2a691fd8a9feab72e52183b55728a323f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1261,11 +1261,11 @@
       "reviewed": false
     }
   },
-  "item.magnetised_ferrite.info": "Metal de grau hiperpropulsor.",
+  "item.magnetised_ferrite.info": "Metal próprio para hiperpropulsores.",
   "@item.magnetised_ferrite.info": {
     "x-openggf": {
       "sourceHash": "17f67904c9756b6d7d26d1468c8d794d8f444ce45127e2310d7e7e0904995ce9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1389,11 +1389,11 @@
       "reviewed": false
     }
   },
-  "item.copper.info": "Metal de estrela amarela. Refina em Metal Cromático.",
+  "item.copper.info": "Metal de estrela amarela. Refina-se em Metal Cromático.",
   "@item.copper.info": {
     "x-openggf": {
       "sourceHash": "62c798c85eec9c2612ce2c98f7dd4ed8523cd66dfea4a1de69455445f8f997f6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2173,11 +2173,11 @@
       "reviewed": false
     }
   },
-  "vitals.nothing_for": "Nada para recarregar {system}",
+  "vitals.nothing_for": "Nada com que recarregar {system}",
   "@vitals.nothing_for": {
     "x-openggf": {
       "sourceHash": "e8441f63f7d9676b6e58c283362217046a70c146b7707c94bc738019569de957",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2261,11 +2261,11 @@
       "reviewed": false
     }
   },
-  "mission.explore": "{count, plural, one {Aterre num # novo planeta} other {Aterre em # novos planetas}}",
+  "mission.explore": "{count, plural, one {Aterre em # novo planeta} other {Aterre em # novos planetas}}",
   "@mission.explore": {
     "x-openggf": {
       "sourceHash": "dab751c950f37301f911430745ae4e1eec0e3edceccd2c57597e875abdd50b45",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2293,11 +2293,11 @@
       "reviewed": false
     }
   },
-  "pinned.complete": "{tech} concluído",
+  "pinned.complete": "Concluído: {tech}",
   "@pinned.complete": {
     "x-openggf": {
       "sourceHash": "d9616de0e8986ee1af2b05d5da0eb5a6b87ac6cc05bbb5f24c3c254bfd694136",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2429,11 +2429,11 @@
       "reviewed": false
     }
   },
-  "surface.hazard_failed": "Proteção falhou!",
+  "surface.hazard_failed": "A proteção falhou!",
   "@surface.hazard_failed": {
     "x-openggf": {
       "sourceHash": "e0998ce6b4f83faee8fab645f9f44ceae5738a2b419e0ed5bb15c47387a8bc55",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2613,11 +2613,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.signal_heading": "Os glifos pulsam a verde: um sinal de Chaos Emerald!",
+  "surface.ruins.signal_heading": "Os glifos pulsam a verde: um sinal de Esmeralda do Caos!",
   "@surface.ruins.signal_heading": {
     "x-openggf": {
       "sourceHash": "85d5d42cf96d0ed585521dbf9fd8ef749429602ce99282c283bcab643912ccee",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2637,11 +2637,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.shards": "Energia do Caos brota das gravações.",
+  "surface.ruins.shards": "A energia do Caos brota das gravuras.",
   "@surface.ruins.shards": {
     "x-openggf": {
       "sourceHash": "4fe94cc7f68ca4d83dc9f7289ac8ec6b90330814905a401652ab562234c98de8",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2661,11 +2661,11 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.1": "Aqui os guardiões selaram as Emeralds longe de um homem de bigode magnífico. Não resultou.",
+  "surface.ruins.lore.1": "Aqui os guardiões selaram as Esmeraldas longe de um homem de bigode magnífico. Não resultou.",
   "@surface.ruins.lore.1": {
     "x-openggf": {
       "sourceHash": "efb821be91aea2f3f9bcc8a5ad95823eb3b85fd6491384d17a97ebcec85e94de",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2693,19 +2693,19 @@
       "reviewed": false
     }
   },
-  "surface.ruins.lore.5": "Caos é poder, poder enriquecido pelo coração. Os servidores são os sete Chaos.",
+  "surface.ruins.lore.5": "Caos é poder, poder enriquecido pelo coração. Os servidores são os sete Caos.",
   "@surface.ruins.lore.5": {
     "x-openggf": {
       "sourceHash": "602040ee78c9ab484615e6806fe5d4c44c1d542a4b9a72e3383818c1dbc77523",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.ruins.lore.6": "Uma tábua de contas: 7 Emeralds, 1 mestre, 0 ouriços bem-vindos.",
+  "surface.ruins.lore.6": "Uma tábua de contas: 7 esmeraldas, 1 mestre, 0 ouriços bem-vindos.",
   "@surface.ruins.lore.6": {
     "x-openggf": {
       "sourceHash": "6f4c8b579fd60d98c7285a6a4f77539b099e67d958bd42ea084b13364730a775",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2765,11 +2765,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.all.title": "Todas as sete Chaos Emeralds!",
+  "surface.emerald.all.title": "Todas as sete Esmeraldas do Caos!",
   "@surface.emerald.all.title": {
     "x-openggf": {
       "sourceHash": "6618fc4c80cf57d9c9e8705a6d5dcb360e1de3e5d6818d06cf53a6ee1080627c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2781,11 +2781,11 @@
       "reviewed": false
     }
   },
-  "surface.emerald.found.title": "Chaos Emerald {count} de 7",
+  "surface.emerald.found.title": "Esmeralda do Caos {count} de 7",
   "@surface.emerald.found.title": {
     "x-openggf": {
       "sourceHash": "9333d6510ed83ea2210062dfaf9b738df2622af5d2d66dee334d1889b93207c0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2837,11 +2837,11 @@
       "reviewed": false
     }
   },
-  "surface.objective.shrine": "Sinal de Chaos Emerald: {where}",
+  "surface.objective.shrine": "Sinal de Esmeralda do Caos: {where}",
   "@surface.objective.shrine": {
     "x-openggf": {
       "sourceHash": "5623bdff0a377b2b1aba6606a17d4ef662538959778596c6d1c6e242bcae02da",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2853,11 +2853,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.pod": "CARGA",
+  "surface.scan.pod": "CÁPSULA",
   "@surface.scan.pod": {
     "x-openggf": {
       "sourceHash": "d6ad307a8c4b7dda627ce60522089c4c151112fd8126d2f99d3726853de268bc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2869,11 +2869,11 @@
       "reviewed": false
     }
   },
-  "surface.scan.save": "GUARD",
+  "surface.scan.save": "GUARDAR",
   "@surface.scan.save": {
     "x-openggf": {
       "sourceHash": "f04db858aa1be84247fef599bf5d95f668aaf164072eb3f72c389792b1f056ac",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2885,35 +2885,35 @@
       "reviewed": false
     }
   },
-  "surface.scan.emerald": "EMERALD",
+  "surface.scan.emerald": "ESMERALDA",
   "@surface.scan.emerald": {
     "x-openggf": {
       "sourceHash": "41c19909d474fb9cf2dca1ea7ff09e83a67aa297d02672330b736f780bcace1b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "surface.scan.wreck": "DESTR",
+  "surface.scan.wreck": "SUCATA",
   "@surface.scan.wreck": {
     "x-openggf": {
       "sourceHash": "6a833b403de762fa96d4525bfda6f525600a2785f2a7119c4d7c70c37c8a668b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.hull": "CASC",
+  "hud.vital.hull": "CASCO",
   "@hud.vital.hull": {
     "x-openggf": {
       "sourceHash": "12868aa073aaa4b86670445908f45b1e0f87fa6e17376f2e360d39a11be039fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "hud.vital.shld": "ESCD",
+  "hud.vital.shld": "ESCUDO",
   "@hud.vital.shld": {
     "x-openggf": {
       "sourceHash": "c8a75fc61ca7a47a9026a229bb8d16013346bea9ce0f4abf786f63fbfd039ec9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2933,11 +2933,11 @@
       "reviewed": false
     }
   },
-  "hud.vital.fuel": "COMB",
+  "hud.vital.fuel": "COMB.",
   "@hud.vital.fuel": {
     "x-openggf": {
       "sourceHash": "f72bad14d5bdc3def5dcd3d30f30844248fd4859b952ca4f7c26e1a642599e29",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3397,11 +3397,11 @@
       "reviewed": false
     }
   },
-  "menu.recharge.nothing": "Nada para recarregar",
+  "menu.recharge.nothing": "Nada com que recarregar",
   "@menu.recharge.nothing": {
     "x-openggf": {
       "sourceHash": "7f44ad80ffcb4b695150d564df27234c8ed9ca78a72b22d1c36bc6bd09ebfb58",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3421,11 +3421,11 @@
       "reviewed": false
     }
   },
-  "menu.tech.unpinned": "Objetivo solto",
+  "menu.tech.unpinned": "Objetivo desafixado",
   "@menu.tech.unpinned": {
     "x-openggf": {
       "sourceHash": "39933f937cc9e3a7b876dbc869d40c82628741dd8bb263acb3ace85de912f56f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3437,27 +3437,27 @@
       "reviewed": false
     }
   },
-  "menu.log.emeralds": "Chaos Emeralds",
+  "menu.log.emeralds": "Esmeraldas do Caos",
   "@menu.log.emeralds": {
     "x-openggf": {
       "sourceHash": "e9883d5386f8a6dc0ce5b9d4d67e3962a13e86a8ac98d6900b8b46b9159f45e7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_none": "Sinal Emerald: Nenhum. Leia ruínas equidnas.",
+  "menu.log.signal_none": "Sinal de Esmeralda: Nenhum. Leia ruínas equidnas para obter um.",
   "@menu.log.signal_none": {
     "x-openggf": {
       "sourceHash": "afcc442b8e7ea849efdf6fbfebab9dddba74865a087d456689165f66e49394a6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "menu.log.signal_where": "Sinal Emerald: {system}, planeta {planet}",
+  "menu.log.signal_where": "Sinal de Esmeralda: {system}, planeta {planet}",
   "@menu.log.signal_where": {
     "x-openggf": {
       "sourceHash": "35a8baca04034823c3d65d7715b4f3eeaadfbe1c8de3170323743daaa4b1ae97",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3581,11 +3581,11 @@
       "reviewed": false
     }
   },
-  "menu.sys.resume": "Continuar",
+  "menu.sys.resume": "Retomar",
   "@menu.sys.resume": {
     "x-openggf": {
       "sourceHash": "15399d6c38791ebf0239074daca8036c9873240e5ac9ba2443dbcf873e904a7a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3925,11 +3925,11 @@
       "reviewed": false
     }
   },
-  "space.pulse_too_close": "Perto demais para o pulso",
+  "space.pulse_too_close": "Demasiado perto para o pulso",
   "@space.pulse_too_close": {
     "x-openggf": {
       "sourceHash": "082827607e747b276e40f535e33ebe27ae1a250312569416238e0e3157848325",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4101,11 +4101,11 @@
       "reviewed": false
     }
   },
-  "galaxy.core_locked": "O núcleo repele-o. Traga todas as sete Chaos Emeralds.",
+  "galaxy.core_locked": "O núcleo repele-o. Traga todas as sete Esmeraldas do Caos.",
   "@galaxy.core_locked": {
     "x-openggf": {
       "sourceHash": "20b1aeeb713f1dcbba730dcc6302960c7e24ce9c789c0842701b21fa48dfce80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4173,19 +4173,19 @@
       "reviewed": false
     }
   },
-  "galaxy.emerald_signal": "Sinal Emerald!",
+  "galaxy.emerald_signal": "Sinal de Esmeralda!",
   "@galaxy.emerald_signal": {
     "x-openggf": {
       "sourceHash": "f98df5bdb383367146e311e8e396435c6a9501a953e2f5a29f3e9a750575dca4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "galaxy.needs_drive_short": "Precisa de melhoria de motor",
+  "galaxy.needs_drive_short": "Melhore o motor",
   "@galaxy.needs_drive_short": {
     "x-openggf": {
       "sourceHash": "f8a63b4acf8c8cee624db5c2452f0c97b1b1d4b9a61bdc483549a9af5f59c3d3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4349,11 +4349,11 @@
       "reviewed": false
     }
   },
-  "station.tutorial_hint": "Venda carga, compre tech e salte pelo mapa",
+  "station.tutorial_hint": "Venda carga, compre tecnologia e salte pelo mapa",
   "@station.tutorial_hint": {
     "x-openggf": {
       "sourceHash": "c941ab30958c33007ee328dfb4a8fcbb17e67121f978d1509314592641fc4c00",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4389,11 +4389,11 @@
       "reviewed": false
     }
   },
-  "station.greeting.4": "Sonic passou a perguntar por si. Não dissemos nada!",
+  "station.greeting.4": "Sonic passou por cá a perguntar por si. Não dissemos nada!",
   "@station.greeting.4": {
     "x-openggf": {
       "sourceHash": "3b74fb922cb95e9446a34232be0e5a2d631fd08f6b44d1bd976cab7328e8064b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -4605,11 +4605,11 @@
       "reviewed": false
     }
   },
-  "station.service.fill_launch": "Abastecer descolagem",
+  "station.service.fill_launch": "Atestar depósito",
   "@station.service.fill_launch": {
     "x-openggf": {
       "sourceHash": "251fc31c55a682ad7d87ce78cf3a476491fb1e3b45a90559b72108bf27050b5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

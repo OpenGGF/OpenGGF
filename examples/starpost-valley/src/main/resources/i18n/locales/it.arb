@@ -1629,11 +1629,11 @@
       "reviewed": false
     }
   },
-  "mail.next_letter": "{count, plural, one {CONFERMA: PROSSIMA LETTERA (1 RIMASTA)} other {CONFERMA: PROSSIMA LETTERA (# RIMASTE)}}",
+  "mail.next_letter": "{count, plural, one {CONFERMA: PROSSIMA (RESTA 1)} other {CONFERMA: PROSSIMA (RESTANO #)}}",
   "@mail.next_letter": {
     "x-openggf": {
       "sourceHash": "8bf1d7a73c86e41c6ab350f44709efd3e33c9d5e0cefe2bdbbeb8a862d82c18f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6413,11 +6413,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.text": "Cresce in 14 giorni. Noci di cocco in estate e autunno; i temporali ne fanno cadere di più.",
+  "item.palm_sapling.text": "Cresce in 14 giorni. Noci di cocco in estate e autunno, di più coi temporali.",
   "@item.palm_sapling.text": {
     "x-openggf": {
       "sourceHash": "2b600e1cbfb2af60274718dd53b0525dc61dcd0e5a687eb0fd0408253accdbf9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6445,11 +6445,11 @@
       "reviewed": false
     }
   },
-  "item.chaos_cherry_sapling.text": "Cresce in 21 giorni. Fruttifica anche d’inverno, di più più animali sono liberi.",
+  "item.chaos_cherry_sapling.text": "Cresce in 21 giorni. Fruttifica anche d’inverno: più animali liberi, più frutti.",
   "@item.chaos_cherry_sapling.text": {
     "x-openggf": {
       "sourceHash": "a123061e4d1d42b03aed1124cd1d36c53fcda42e65a6c91d748a1065dc7657f5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "SFASCIACARROZZE",
+  "capsule.chamber.scrapyard.name": "ROTTAMAIO",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "Germoglio di ciliegio e ricetta",
+  "museum.milestone.minerals.1": "Ciliegio e ricetta",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14997,11 +14997,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.scrap.0": "Un Irrigatore Caterkiller",
+  "museum.milestone.scrap.0": "Irrigatore Caterkiller",
   "@museum.milestone.scrap.0": {
     "x-openggf": {
       "sourceHash": "d9a8e69044459140bd099e4fabbabf8509b61323473460900aa2c224cd951b17",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

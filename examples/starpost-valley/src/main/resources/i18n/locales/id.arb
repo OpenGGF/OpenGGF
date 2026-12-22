@@ -693,11 +693,11 @@
       "reviewed": false
     }
   },
-  "shop.dandel.footer": "KONFIRMASI: BELI SATU   KEMBALI: KELUAR",
+  "shop.dandel.footer": "KONFIRMASI: BELI   KEMBALI: KELUAR",
   "@shop.dandel.footer": {
     "x-openggf": {
       "sourceHash": "9c74ce176431815061b35224279b1fc6096581d2b3fd62667a1fdd4f4a0ef3d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -2949,11 +2949,11 @@
       "reviewed": false
     }
   },
-  "museum.hint.jaws": "HANCURKAN SATU DI RUANG LABYRINTH, ATAU PANCING DI DANAU SAAT GUGUR DAN DINGIN.",
+  "museum.hint.jaws": "HANCURKAN SATU DI RUANG LABYRINTH, ATAU PANCING DI DANAU SAAT MUSIM GUGUR DAN DINGIN.",
   "@museum.hint.jaws": {
     "x-openggf": {
       "sourceHash": "930171d924b14a6a60b66c603aee5e44046e028b7b56882c7a401ec3e6fcc50e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -3101,11 +3101,11 @@
       "reviewed": false
     }
   },
-  "ruins.landmark.10": "BENTENG ATAS",
+  "ruins.landmark.10": "TEMBOK BENTENG",
   "@ruins.landmark.10": {
     "x-openggf": {
       "sourceHash": "436558e49f7387e7171e33c6c8daf49f40303c568bcd22f2943d0c2299957dd5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5229,11 +5229,11 @@
       "reviewed": false
     }
   },
-  "item.starpost_corn.text": "TUMBUH SEPANJANG PANAS DAN GUGUR.",
+  "item.starpost_corn.text": "TUMBUH SEPANJANG MUSIM PANAS DAN GUGUR.",
   "@item.starpost_corn.text": {
     "x-openggf": {
       "sourceHash": "4bd6bb13205e407d1e7c617e2c419c742c4f7c43b5babf910cb30e06e0970508",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5501,11 +5501,11 @@
       "reviewed": false
     }
   },
-  "item.totem_leek.text": "HASIL ALAM SEMI DI DEKAT TOTEM.",
+  "item.totem_leek.text": "HASIL ALAM MUSIM SEMI DI DEKAT TOTEM.",
   "@item.totem_leek.text": {
     "x-openggf": {
       "sourceHash": "9825983c6fe66eb14918da8b7c4eafc5db004768fdaa7aa50e3eddb32ec27f87",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5517,11 +5517,11 @@
       "reviewed": false
     }
   },
-  "item.hill_daffodil.text": "HASIL ALAM SEMI. HADIAH YANG BAGUS.",
+  "item.hill_daffodil.text": "HASIL ALAM MUSIM SEMI. HADIAH YANG BAGUS.",
   "@item.hill_daffodil.text": {
     "x-openggf": {
       "sourceHash": "3b6c2acef03e9e63a39681f234aed3d4f10913965ef45c9c5ff17f64bf3caa90",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5533,11 +5533,11 @@
       "reviewed": false
     }
   },
-  "item.loop_berry.text": "HASIL ALAM PANAS DI TEPI LINGKARAN.",
+  "item.loop_berry.text": "HASIL ALAM MUSIM PANAS DI TEPI LINGKARAN.",
   "@item.loop_berry.text": {
     "x-openggf": {
       "sourceHash": "ba9140b04292f5e6ff34d700f4af430c5dc9add8dbc69c70627bb4381c9311d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -5565,11 +5565,11 @@
       "reviewed": false
     }
   },
-  "item.snow_spud.text": "HASIL ALAM DINGIN DI BAWAH SALJU.",
+  "item.snow_spud.text": "HASIL ALAM MUSIM DINGIN DI BAWAH SALJU.",
   "@item.snow_spud.text": {
     "x-openggf": {
       "sourceHash": "fdb2fc642b29f2d94699ff2555bc65544cef16e118c8015b171ce5deb7bcfc05",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6413,11 +6413,11 @@
       "reviewed": false
     }
   },
-  "item.palm_sapling.text": "TUMBUH 14 HARI. KELAPA DI PANAS DAN GUGUR; BADAI MERONTOKKAN LEBIH BANYAK.",
+  "item.palm_sapling.text": "TUMBUH 14 HARI. KELAPA DI MUSIM PANAS DAN GUGUR; BADAI MERONTOKKAN LEBIH BANYAK.",
   "@item.palm_sapling.text": {
     "x-openggf": {
       "sourceHash": "2b600e1cbfb2af60274718dd53b0525dc61dcd0e5a687eb0fd0408253accdbf9",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6429,11 +6429,11 @@
       "reviewed": false
     }
   },
-  "item.ring_fruit_sapling.text": "TUMBUH 28 HARI, LALU 10 CINCIN SEHARI SEMI HINGGA GUGUR. GOYANG DAN TANGKAP.",
+  "item.ring_fruit_sapling.text": "TUMBUH 28 HARI, LALU 10 CINCIN SEHARI DARI MUSIM SEMI HINGGA GUGUR. GOYANG DAN TANGKAP.",
   "@item.ring_fruit_sapling.text": {
     "x-openggf": {
       "sourceHash": "430f7fc826eebf521467912de93367a67527116451eb9f3a10ae8bb4a6f91c5a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6597,11 +6597,11 @@
       "reviewed": false
     }
   },
-  "item.jar_ring_radish.name": "Stoples LOBAK CINCIN",
+  "item.jar_ring_radish.name": "STOPLES LOBAK CINCIN",
   "@item.jar_ring_radish.name": {
     "x-openggf": {
       "sourceHash": "12be5a9f2373ff1e824fb26f6c53b273b47f9e1f52ac1e399c59af044ab8922c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6613,11 +6613,11 @@
       "reviewed": false
     }
   },
-  "item.jar_sunflower.name": "Stoples BUNGA MATAHARI GREEN HILL",
+  "item.jar_sunflower.name": "STOPLES BUNGA MATAHARI GREEN HILL",
   "@item.jar_sunflower.name": {
     "x-openggf": {
       "sourceHash": "c62a7ef227632bff45e2ee81f582ffe84d401a0fc916a5ab0e0d2bcadfcd8557",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6629,11 +6629,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_bean.name": "Stoples KACANG PALEM",
+  "item.jar_palm_bean.name": "STOPLES KACANG PALEM",
   "@item.jar_palm_bean.name": {
     "x-openggf": {
       "sourceHash": "0d5a03b8133157d1a88df50318394241b8e363746111ed1af90fe88e6ed83f57",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6645,11 +6645,11 @@
       "reviewed": false
     }
   },
-  "item.jar_checker_cauliflower.name": "Stoples KEMBANG KOL KOTAK",
+  "item.jar_checker_cauliflower.name": "STOPLES KEMBANG KOL KOTAK",
   "@item.jar_checker_cauliflower.name": {
     "x-openggf": {
       "sourceHash": "67fbfd83ac2e459faeec79c2e76ff2b250498a26086d3bd70901731e770b307d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6661,11 +6661,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spring_tulip.name": "Stoples TULIP SEMI",
+  "item.jar_spring_tulip.name": "STOPLES TULIP SEMI",
   "@item.jar_spring_tulip.name": {
     "x-openggf": {
       "sourceHash": "158fa8c2d40f9c7034ddd7f1f7bc13a26295c4aba91fdc7a6c784d93b0cb39e4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6677,11 +6677,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spin_spud.name": "Stoples KENTANG PUTAR",
+  "item.jar_spin_spud.name": "STOPLES KENTANG PUTAR",
   "@item.jar_spin_spud.name": {
     "x-openggf": {
       "sourceHash": "e77acb9754e97340de5111931572835cf609beb7fe48a7d282164c60de697896",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6693,11 +6693,11 @@
       "reviewed": false
     }
   },
-  "item.jar_emerald_melon.name": "Stoples MELON ZAMRUD",
+  "item.jar_emerald_melon.name": "STOPLES MELON ZAMRUD",
   "@item.jar_emerald_melon.name": {
     "x-openggf": {
       "sourceHash": "132fa2455c8ff351123141f6598b43b48ca75674d11ab7810d12421e067fff8e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6709,11 +6709,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_emerald_melon.name": "Soda MELON ZAMRUD",
+  "item.fizz_emerald_melon.name": "SODA MELON ZAMRUD",
   "@item.fizz_emerald_melon.name": {
     "x-openggf": {
       "sourceHash": "4af5988712073078df5342c85edea64f220eb38783678808e326333a800accd1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6725,11 +6725,11 @@
       "reviewed": false
     }
   },
-  "item.jar_motobug_tomato.name": "Stoples TOMAT MOTOBUG",
+  "item.jar_motobug_tomato.name": "STOPLES TOMAT MOTOBUG",
   "@item.jar_motobug_tomato.name": {
     "x-openggf": {
       "sourceHash": "9f4976109e635eeeb96e7288a704e337e4cd95a284a1fc528241261fc624bd70",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6741,11 +6741,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_motobug_tomato.name": "Soda TOMAT MOTOBUG",
+  "item.fizz_motobug_tomato.name": "SODA TOMAT MOTOBUG",
   "@item.fizz_motobug_tomato.name": {
     "x-openggf": {
       "sourceHash": "53f1b7147303455e9c5e33e148f9956149af5a3418b6458642901d21e779a6eb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6757,11 +6757,11 @@
       "reviewed": false
     }
   },
-  "item.jar_fire_pepper.name": "Stoples CABAI PERISAI API",
+  "item.jar_fire_pepper.name": "STOPLES CABAI PERISAI API",
   "@item.jar_fire_pepper.name": {
     "x-openggf": {
       "sourceHash": "e7f791a5a4e4ac2a1d215cb6a1f170b40f5cd958396dd1c8299d05ac2c5a6d7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6773,11 +6773,11 @@
       "reviewed": false
     }
   },
-  "item.jar_bluesphere_berry.name": "Stoples BERI BOLA BIRU",
+  "item.jar_bluesphere_berry.name": "STOPLES BERI BOLA BIRU",
   "@item.jar_bluesphere_berry.name": {
     "x-openggf": {
       "sourceHash": "2c7bcd97876bbccece3e6f78145f2710f8942914154daba3db6ab4dd169f90cc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6789,11 +6789,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_bluesphere_berry.name": "Soda BERI BOLA BIRU",
+  "item.fizz_bluesphere_berry.name": "SODA BERI BOLA BIRU",
   "@item.fizz_bluesphere_berry.name": {
     "x-openggf": {
       "sourceHash": "15d1b198c612024361423a06ee73b9927abeffa342bf1912ccb30b9446cea764",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6805,11 +6805,11 @@
       "reviewed": false
     }
   },
-  "item.jar_starpost_corn.name": "Stoples JAGUNG STAR POST",
+  "item.jar_starpost_corn.name": "STOPLES JAGUNG STAR POST",
   "@item.jar_starpost_corn.name": {
     "x-openggf": {
       "sourceHash": "dcc62ae62c38b64c64bfbaab2ac112628491b60469261f4c06a29fe0810fa429",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6821,11 +6821,11 @@
       "reviewed": false
     }
   },
-  "item.jar_spring_yard_hops.name": "Stoples HOP SPRING YARD",
+  "item.jar_spring_yard_hops.name": "STOPLES HOP SPRING YARD",
   "@item.jar_spring_yard_hops.name": {
     "x-openggf": {
       "sourceHash": "b84f22627a086aae1634abc88eaa1caf05fe9df0806bc319763ca44faa3136ae",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6837,11 +6837,11 @@
       "reviewed": false
     }
   },
-  "item.jar_eggman_pumpkin.name": "Stoples LABU EGGMAN",
+  "item.jar_eggman_pumpkin.name": "STOPLES LABU EGGMAN",
   "@item.jar_eggman_pumpkin.name": {
     "x-openggf": {
       "sourceHash": "9fe3ea61080805a12a5ad230776b9a32c1b8b0ebe7787d6595c9555cb9a55400",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6853,11 +6853,11 @@
       "reviewed": false
     }
   },
-  "item.jar_egg_plant.name": "Stoples TERONG TELUR",
+  "item.jar_egg_plant.name": "STOPLES TERONG TELUR",
   "@item.jar_egg_plant.name": {
     "x-openggf": {
       "sourceHash": "61cbb4650d5a3b593a0c8e01bf0bb8d636b4939bff0d108d6228feb69657c972",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6869,11 +6869,11 @@
       "reviewed": false
     }
   },
-  "item.jar_marble_grape.name": "Stoples ANGGUR MARBLE",
+  "item.jar_marble_grape.name": "STOPLES ANGGUR MARBLE",
   "@item.jar_marble_grape.name": {
     "x-openggf": {
       "sourceHash": "88c8d2268fafbc17f493f363345a0e21cfe7ada61acf3095f0a7f538238cfcb4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6885,11 +6885,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_marble_grape.name": "Soda ANGGUR MARBLE",
+  "item.fizz_marble_grape.name": "SODA ANGGUR MARBLE",
   "@item.fizz_marble_grape.name": {
     "x-openggf": {
       "sourceHash": "7f035186bc65c484b845c87ddf06fd830f15098bb894fab3e03db654485ddd6f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6901,11 +6901,11 @@
       "reviewed": false
     }
   },
-  "item.jar_ruby_berry.name": "Stoples BERI RUBI",
+  "item.jar_ruby_berry.name": "STOPLES BERI RUBI",
   "@item.jar_ruby_berry.name": {
     "x-openggf": {
       "sourceHash": "3d6f0fa18a68a360ffcac31660ff783ece970369e797060f0afcc2ee8407f4ab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6917,11 +6917,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_ruby_berry.name": "Soda BERI RUBI",
+  "item.fizz_ruby_berry.name": "SODA BERI RUBI",
   "@item.fizz_ruby_berry.name": {
     "x-openggf": {
       "sourceHash": "bda489c867cd20d0f983b255a484c665ecb85202a12b62e830708d10aaae18db",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6933,11 +6933,11 @@
       "reviewed": false
     }
   },
-  "item.jar_totem_choke.name": "Stoples ARTICHOKE TOTEM",
+  "item.jar_totem_choke.name": "STOPLES ARTICHOKE TOTEM",
   "@item.jar_totem_choke.name": {
     "x-openggf": {
       "sourceHash": "341385802373901c377b61f0d190b9a0d9898118bb753133f4e30e902d0935a7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6949,11 +6949,11 @@
       "reviewed": false
     }
   },
-  "item.jar_scrap_amaranth.name": "Stoples BAYAM SCRAP BRAIN",
+  "item.jar_scrap_amaranth.name": "STOPLES BAYAM SCRAP BRAIN",
   "@item.jar_scrap_amaranth.name": {
     "x-openggf": {
       "sourceHash": "1518f5811caa34c756987048589fe7fee9e84aa9558bc1d4549441e94747e91a",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6965,11 +6965,11 @@
       "reviewed": false
     }
   },
-  "item.jar_super_sunflower.name": "Stoples BUNGA MATAHARI SUPER",
+  "item.jar_super_sunflower.name": "STOPLES BUNGA MATAHARI SUPER",
   "@item.jar_super_sunflower.name": {
     "x-openggf": {
       "sourceHash": "4e98689810c4e17a23c9a8e7a888c7249cd8b451d774e9cf3df90a90a8346f8c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6981,11 +6981,11 @@
       "reviewed": false
     }
   },
-  "item.jar_totem_leek.name": "Stoples BAWANG PREI TOTEM",
+  "item.jar_totem_leek.name": "STOPLES BAWANG PREI TOTEM",
   "@item.jar_totem_leek.name": {
     "x-openggf": {
       "sourceHash": "4f416ad504ce1cec3929a80ced322be2bef70adf4f6044d09799549b5528ed11",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -6997,11 +6997,11 @@
       "reviewed": false
     }
   },
-  "item.jar_hill_daffodil.name": "Stoples DAFFODIL BUKIT",
+  "item.jar_hill_daffodil.name": "STOPLES DAFFODIL BUKIT",
   "@item.jar_hill_daffodil.name": {
     "x-openggf": {
       "sourceHash": "ad998b15ea81972b3622ec5b12ed15011765b3d7a81fd07f62bc3360df9f6efd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7013,11 +7013,11 @@
       "reviewed": false
     }
   },
-  "item.jar_loop_berry.name": "Stoples BERI LINGKAR",
+  "item.jar_loop_berry.name": "STOPLES BERI LINGKAR",
   "@item.jar_loop_berry.name": {
     "x-openggf": {
       "sourceHash": "7d534a0694c65564704e0bd8eb859058b2dd1802c6427be90251763b1d065edf",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7029,11 +7029,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_loop_berry.name": "Soda BERI LINGKAR",
+  "item.fizz_loop_berry.name": "SODA BERI LINGKAR",
   "@item.fizz_loop_berry.name": {
     "x-openggf": {
       "sourceHash": "935d057b216c6a9f1262fca86447dc055652909f874bbc222f552f328edeeecd",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7045,11 +7045,11 @@
       "reviewed": false
     }
   },
-  "item.jar_palm_coconut.name": "Stoples KELAPA PALEM",
+  "item.jar_palm_coconut.name": "STOPLES KELAPA PALEM",
   "@item.jar_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "d0dd71f70c3e6b09b3b75b660303a73ed77255126dadb9607086264ad4724352",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7061,11 +7061,11 @@
       "reviewed": false
     }
   },
-  "item.fizz_palm_coconut.name": "Soda KELAPA PALEM",
+  "item.fizz_palm_coconut.name": "SODA KELAPA PALEM",
   "@item.fizz_palm_coconut.name": {
     "x-openggf": {
       "sourceHash": "1466bcaf663cfb084f6adfd6c7f9e2d8c0e8d1a07f73d2aa7ff2252c145ccb77",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7077,11 +7077,11 @@
       "reviewed": false
     }
   },
-  "item.jar_snow_spud.name": "Stoples KENTANG SALJU",
+  "item.jar_snow_spud.name": "STOPLES KENTANG SALJU",
   "@item.jar_snow_spud.name": {
     "x-openggf": {
       "sourceHash": "43f05165a5dde7a16148776fdd23a5708d528b811914287affa88c4a8b8ae249",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7093,11 +7093,11 @@
       "reviewed": false
     }
   },
-  "item.jar_frost_ring.name": "Stoples CINCIN BEKU",
+  "item.jar_frost_ring.name": "STOPLES CINCIN BEKU",
   "@item.jar_frost_ring.name": {
     "x-openggf": {
       "sourceHash": "9debe8ce5ca668efd5b2e09bc06ec7f1616e28694a636c95eb0b5b1045803beb",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -7109,11 +7109,11 @@
       "reviewed": false
     }
   },
-  "item.jar_chaos_cherry.name": "Stoples CERI CHAOS",
+  "item.jar_chaos_cherry.name": "STOPLES CERI CHAOS",
   "@item.jar_chaos_cherry.name": {
     "x-openggf": {
       "sourceHash": "e77045b65b9d157fd63ee7220fe51ae0f23677f93aa245d6d6ebc61263f1ccd1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8413,11 +8413,11 @@
       "reviewed": false
     }
   },
-  "capsule.chamber.scrapyard.name": "TEMPAT RONGSOKAN",
+  "capsule.chamber.scrapyard.name": "RONGSOKAN",
   "@capsule.chamber.scrapyard.name": {
     "x-openggf": {
       "sourceHash": "aad1cb424737c5d65ab4adf3f567d2d52cbac8bc9f0889302ff7b944daae1eab",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8605,11 +8605,11 @@
       "reviewed": false
     }
   },
-  "people.sonic.line.8": "SEMI CUACA BAGUS UNTUK LARI. PANAS JUGA. GUGUR JUGA. DINGIN CUACA BAGUS UNTUK MELUNCUR.",
+  "people.sonic.line.8": "MUSIM SEMI CUACANYA PAS UNTUK LARI. MUSIM PANAS JUGA. GUGUR JUGA. MUSIM DINGIN PAS UNTUK MELUNCUR.",
   "@people.sonic.line.8": {
     "x-openggf": {
       "sourceHash": "57c43004a355f447d067c45b04d2de549670f2ac6943ca1ece9a69afa10d90fe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -8933,11 +8933,11 @@
       "reviewed": false
     }
   },
-  "people.tails.line.8": "SEMI ARTINYA SERBUK SARI. SERBUK SARI ARTINYA BERSIN. AKU BERPUTAR SAAT BERSIN. JADI HEBOH.",
+  "people.tails.line.8": "MUSIM SEMI ARTINYA SERBUK SARI. SERBUK SARI ARTINYA BERSIN. AKU BERPUTAR SAAT BERSIN. JADI HEBOH.",
   "@people.tails.line.8": {
     "x-openggf": {
       "sourceHash": "767862d2e2890801af66e6ad74c8e913ff9284cc8f542df27cd87d67913f862d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9645,11 +9645,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.8": "SEMI. SEMUA HIJAU DAN PENUH HARAPAN. MENJIJIKKAN. AKU PESAN CAT ABU-ABU.",
+  "people.robotnik.line.8": "MUSIM SEMI. SEMUA HIJAU DAN PENUH HARAPAN. MENJIJIKKAN. AKU PESAN CAT ABU-ABU.",
   "@people.robotnik.line.8": {
     "x-openggf": {
       "sourceHash": "9abbdb0acb22c9811227f6dbc15ff234bf39817ebfad572d9631563ef994eab7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9677,11 +9677,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.12": "GUGUR! MUSIM LABU EGGMAN. AKHIRNYA SAYURAN YANG BERSELERA.",
+  "people.robotnik.line.12": "MUSIM GUGUR! MUSIMNYA LABU EGGMAN. AKHIRNYA, SAYURAN YANG PUNYA SELERA.",
   "@people.robotnik.line.12": {
     "x-openggf": {
       "sourceHash": "ae103da442e681c6eee539310af7cdd2659c89a977ae4a2d360fa437ceeb56d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9693,11 +9693,11 @@
       "reviewed": false
     }
   },
-  "people.robotnik.line.14": "DINGIN. WAKTU MERENUNG. AKU MERENUNGI KESUKSESANKU. MEMAKAN SEPANJANG MUSIM DINGIN.",
+  "people.robotnik.line.14": "MUSIM DINGIN. WAKTU MERENUNG. AKU MERENUNGI KESUKSESANKU. MEMAKAN SEPANJANG MUSIM DINGIN.",
   "@people.robotnik.line.14": {
     "x-openggf": {
       "sourceHash": "3a2a273baccfe74ea9d01b1b85a0c1fbd5eae4cb42d4fe9e0f009b9b3d36173e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9949,11 +9949,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.7": "SEMI. SENSOR MENDETEKSI SERBUK SARI. SAYA BERSIN. SAYA TIDAK TAHU SAYA BISA BERSIN.",
+  "people.rusty.line.7": "MUSIM SEMI. SENSOR MENDETEKSI SERBUK SARI. SAYA BERSIN. SAYA TIDAK TAHU SAYA BISA BERSIN.",
   "@people.rusty.line.7": {
     "x-openggf": {
       "sourceHash": "9bb5c2f79f12f792367ce72e31d90a16e9dc12eaa247c905acc7613824afec62",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9965,11 +9965,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.9": "PANAS. RANGKA SAYA CUKUP PANAS UNTUK MEMASAK TELUR. CLEMENTINE MEMINTA SAYA TIDAK MENGATAKAN ITU LAGI.",
+  "people.rusty.line.9": "MUSIM PANAS. RANGKA SAYA CUKUP PANAS UNTUK MEMASAK TELUR. CLEMENTINE MEMINTA SAYA TIDAK MENGATAKAN ITU LAGI.",
   "@people.rusty.line.9": {
     "x-openggf": {
       "sourceHash": "c0229f4f649281cd51988e37ec50191ba94e4f27dc4fbf3d1acbc217bb44f0f3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -9989,11 +9989,11 @@
       "reviewed": false
     }
   },
-  "people.rusty.line.12": "DINGIN. SENDI SAYA BERDERIT. KATANYA INI DISEBUT MENUA. UMUR SAYA EMPAT TAHUN.",
+  "people.rusty.line.12": "MUSIM DINGIN. SENDI SAYA BERDERIT. KATANYA INI DISEBUT MENUA. UMUR SAYA EMPAT TAHUN.",
   "@people.rusty.line.12": {
     "x-openggf": {
       "sourceHash": "d5cba125e9d66483abc71655de531481f35b7ec757628f8ea846014c89096cb0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10245,11 +10245,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.7": "BUNGA MEKAR! SELURUH LEMBAH WANGI SEPERTI ULANG TAHUN! ULANG TAHUN SIAPA? ULANG TAHUN SEMI!",
+  "people.pip.line.7": "BUNGA MEKAR! SELURUH LEMBAH WANGI SEPERTI ULANG TAHUN! ULANG TAHUN SIAPA? ULANG TAHUN MUSIM SEMI!",
   "@people.pip.line.7": {
     "x-openggf": {
       "sourceHash": "29b263224003007c80a0690803cfcd7a92235513e7ae2b9fb2b6577914a6a57e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10261,11 +10261,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.9": "PANAS! HARI PANJANG ARTINYA RUTE PANJANG. SAYAPKU LELAH TAPI BAHAGIA.",
+  "people.pip.line.9": "MUSIM PANAS! HARI PANJANG ARTINYA RUTE PANJANG. SAYAPKU LELAH TAPI BAHAGIA.",
   "@people.pip.line.9": {
     "x-openggf": {
       "sourceHash": "993320cdea3a288990f7df6cea6dbb9c139377865b0be81b1ed1198b251a68fa",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10285,11 +10285,11 @@
       "reviewed": false
     }
   },
-  "people.pip.line.12": "DINGIN. FLICKY TERBANG KE SELATAN SAAT DINGIN. AKU TERBANG KE TIANGMU. SELATANNYA PENGINAPAN.",
+  "people.pip.line.12": "DINGIN. FLICKY TERBANG KE SELATAN SAAT MUSIM DINGIN. AKU TERBANG KE TIANGMU. SELATANNYA PENGINAPAN.",
   "@people.pip.line.12": {
     "x-openggf": {
       "sourceHash": "e7289cfdf42256059e32e9c79fc8640e9f8d3a01dfc28fe260044429160ea493",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10525,11 +10525,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.7": "SEMI MUSIM TERSIBUK. SIBUK ITU BAGUS. SIBUK ITU MENAKUTKAN. SIBUK ITU BAGUS.",
+  "people.dandel.line.7": "MUSIM SEMI PALING SIBUK. SIBUK ITU BAGUS. SIBUK ITU MENAKUTKAN. SIBUK ITU BAGUS.",
   "@people.dandel.line.7": {
     "x-openggf": {
       "sourceHash": "2129d274ca6c30d957952bf83418eea90b41a8f9d5f83ee6cc824b499331534e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10541,11 +10541,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.9": "BENIH PANAS SUDAH DATANG! MELON! TOMAT! CABAI, YANG MENGERIKAN.",
+  "people.dandel.line.9": "BENIH MUSIM PANAS SUDAH DATANG! MELON! TOMAT! CABAI, YANG MENGERIKAN.",
   "@people.dandel.line.9": {
     "x-openggf": {
       "sourceHash": "ecce6ab729a6fd5c55cdafdaa45d4eaa6c217786954427fe7c4ff93404c17966",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10557,11 +10557,11 @@
       "reviewed": false
     }
   },
-  "people.dandel.line.11": "BENIH GUGUR! LABU! ANGGUR! TERONG TELUR... YANG TIDAK KUJUAL. PRINSIP.",
+  "people.dandel.line.11": "BENIH MUSIM GUGUR! LABU! ANGGUR! TERONG TELUR... YANG TIDAK KUJUAL. PRINSIP.",
   "@people.dandel.line.11": {
     "x-openggf": {
       "sourceHash": "bf7e24b4777288a0833c8e575b1089669b7bbf6fb52196b82bbf5d9daccee8e0",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10821,11 +10821,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.7": "SEMI! LOBAK! KUMASUKKAN LOBAK KE SEGALANYA. SEGALANYA.",
+  "people.clementine.line.7": "MUSIM SEMI! LOBAK! KUMASUKKAN LOBAK KE SEGALANYA. SEGALANYA.",
   "@people.clementine.line.7": {
     "x-openggf": {
       "sourceHash": "2bf02d32f0eb6688961c4f14f530363db084c1eb1d98f147bd14fe4b4beb7afe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10853,11 +10853,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.11": "GUGUR MUSIM SUP. SEMUA MUSIM ITU MUSIM SUP. GUGUR MUSIM SUP EKSTRA.",
+  "people.clementine.line.11": "MUSIM GUGUR ITU MUSIM SUP. SEMUA MUSIM ITU MUSIM SUP. MUSIM GUGUR ITU MUSIM SUP EKSTRA.",
   "@people.clementine.line.11": {
     "x-openggf": {
       "sourceHash": "20aa20fc615e8c3b966cb161f053598c6d07e2eebb5dc9e09710e14c45d2a20c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -10869,11 +10869,11 @@
       "reviewed": false
     }
   },
-  "people.clementine.line.13": "DINGIN. TAK ADA YANG TUMBUH. SEMUA LAPAR. MUSIM SIBUKKU.",
+  "people.clementine.line.13": "MUSIM DINGIN. TAK ADA YANG TUMBUH. SEMUA LAPAR. SAAT TERSIBUKKU.",
   "@people.clementine.line.13": {
     "x-openggf": {
       "sourceHash": "18113d14199178d4ebd8d1fc1e02546904f0fd19eece27390e33147f2aae8e67",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11109,11 +11109,11 @@
       "reviewed": false
     }
   },
-  "people.pud.line.7": "HUJAN SEMI MENGGELONTORKAN BATU BARU DARI TEBING. WAKTU TERBAIK CARI BATU.",
+  "people.pud.line.7": "HUJAN MUSIM SEMI MENGGELONTORKAN BATU BARU DARI TEBING. WAKTU TERBAIK CARI BATU.",
   "@people.pud.line.7": {
     "x-openggf": {
       "sourceHash": "8738c7e969b01818c7de71e9aa3a89a15b7d92d48b5d7915ad08d1ed1569ac84",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11405,11 +11405,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.6": "SEMI. IKAN MULAI BANGUN. AKU JUGA. PELAN-PELAN. KAMI BERDUA.",
+  "people.barnaby.line.6": "MUSIM SEMI. IKAN MULAI BANGUN. AKU JUGA. PELAN-PELAN. KAMI BERDUA.",
   "@people.barnaby.line.6": {
     "x-openggf": {
       "sourceHash": "09b55011393d4fa8faf6480b781bf07010b6a7ac12bd1925bdd0333343b1a480",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11437,11 +11437,11 @@
       "reviewed": false
     }
   },
-  "people.barnaby.line.10": "DINGIN! INI BARU CUACA MEMANCING. JARI DINGIN, HATI HANGAT, ADA YANG MENARIK SENAR.",
+  "people.barnaby.line.10": "MUSIM DINGIN! INI BARU CUACA MEMANCING. JARI DINGIN, HATI HANGAT, ADA YANG MENARIK SENAR.",
   "@people.barnaby.line.10": {
     "x-openggf": {
       "sourceHash": "9baab2e0e1df449113ba31a1582d89a9a71d3540bbc05bc93621fb55fae698d2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11725,11 +11725,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.5": "SEMI. SEMUA MENCAIR. TERMASUK AKU. SECARA EMOSIONAL.",
+  "people.frost.line.5": "MUSIM SEMI. SEMUA MENCAIR. TERMASUK AKU. SECARA EMOSIONAL.",
   "@people.frost.line.5": {
     "x-openggf": {
       "sourceHash": "c891347f3f9f4b63f530087c88aaff2f33eeb60d3a659141f082a6f215e23f3c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11741,11 +11741,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.7": "PANAS. AKU DI DALAM DENGAN KAKI DI EMBER AIR TERJUN.",
+  "people.frost.line.7": "MUSIM PANAS. AKU DI DALAM DENGAN KAKI DI EMBER AIR TERJUN.",
   "@people.frost.line.7": {
     "x-openggf": {
       "sourceHash": "700731956b81b7832b7f4a0d4a608ea246d9b63c25088aa147c25042b9b50404",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11765,11 +11765,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.10": "DINGIN! AKHIRNYA! LIHATLAH! LIHAT SEMUANYA! DI MANA-MANA!",
+  "people.frost.line.10": "MUSIM DINGIN! AKHIRNYA! LIHATLAH! LIHAT SEMUANYA! DI MANA-MANA!",
   "@people.frost.line.10": {
     "x-openggf": {
       "sourceHash": "357c9693f6eb49993c2d38fba6c1a57617e58d556d6377cdf66472c4e4ee5cc5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11821,11 +11821,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.17": "SEKARANG KAMU PAHAM! SEJAK SEMI TIAP HARI AKU BILANG TERLALU PANAS.",
+  "people.frost.line.17": "SEKARANG KAMU PAHAM! SEJAK MUSIM SEMI TIAP HARI AKU BILANG TERLALU PANAS.",
   "@people.frost.line.17": {
     "x-openggf": {
       "sourceHash": "905b3980eb89bfbc992caa96f32bd8627d3aed673aea1659175262984e75b5c3",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -11853,11 +11853,11 @@
       "reviewed": false
     }
   },
-  "people.frost.line.21": "KAMU LARI BEGITU CEPAT SAMPAI BIKIN ANGIN. BISA LARI LEWAT GUBUKKU? SAAT PANAS? SERING-SERING?",
+  "people.frost.line.21": "KAMU LARI BEGITU CEPAT SAMPAI BIKIN ANGIN. BISA LARI LEWAT GUBUKKU? SAAT MUSIM PANAS? SERING-SERING?",
   "@people.frost.line.21": {
     "x-openggf": {
       "sourceHash": "8e21233866411261be1574b4cace50cd4c7d3b7dcbdfd14c00d08e7ee2f3a5d7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12029,11 +12029,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.6": "SEMI! SEMUA BARU! AKU JUGA BARU. UMURKU TUJUH.",
+  "people.hazel.line.6": "MUSIM SEMI! SEMUA BARU! AKU JUGA BARU. UMURKU TUJUH.",
   "@people.hazel.line.6": {
     "x-openggf": {
       "sourceHash": "0b44e4862407e435eb551fdc37ed050701de83ac507c148c5d09e67bb57085c5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12045,11 +12045,11 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.8": "PANAS! SIANG PANJANG JADI BISA LARI LEBIH LAMA! MASIH BELUM CEPAT. TAPI LEBIH LAMA.",
+  "people.hazel.line.8": "MUSIM PANAS! SIANG PANJANG JADI BISA LARI LEBIH LAMA! MASIH BELUM CEPAT. TAPI LEBIH LAMA.",
   "@people.hazel.line.8": {
     "x-openggf": {
       "sourceHash": "33ee1e17aa78abc194e350509f3fcffd900e473b6f88bcecb145cc7fa77dcc87",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12061,19 +12061,19 @@
       "reviewed": false
     }
   },
-  "people.hazel.line.10": "GUGUR! KUKUBUR KELAPA UNTUK MUSIM DINGIN. LUPA DI MANA. ITU SEBABNYA BANYAK PALEM.",
+  "people.hazel.line.10": "MUSIM GUGUR! KUKUBUR KELAPA UNTUK MUSIM DINGIN. LUPA DI MANA. ITU SEBABNYA BANYAK PALEM.",
   "@people.hazel.line.10": {
     "x-openggf": {
       "sourceHash": "6b16f4a40a8d15eb727d75b5584a1646572f076f0059d80ebe18a0ab64dd8b7d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "people.hazel.line.11": "DINGIN! TERLALU DINGIN UNTUK LARI. TETAP LARI. BIAR HANGAT.",
+  "people.hazel.line.11": "MUSIM DINGIN! TERLALU DINGIN UNTUK LARI. TETAP LARI. BIAR HANGAT.",
   "@people.hazel.line.11": {
     "x-openggf": {
       "sourceHash": "c2e90e7b68b5af4368cff4231adebb110384005d5be896cde80b0276419c28d6",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12349,11 +12349,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.8": "SEMI. TANAH BANGUN SEBELUM BUNGA. TANAH SELALU YANG PERTAMA.",
+  "people.elder_totem.line.8": "MUSIM SEMI. TANAH BANGUN SEBELUM BUNGA. TANAH SELALU YANG PERTAMA.",
   "@people.elder_totem.line.8": {
     "x-openggf": {
       "sourceHash": "161af5764f64bcb0ff8cc879a89de70e57f280b7767327fd31abfe669d94d222",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12365,11 +12365,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.10": "PANAS. HARI TERPANJANG. NAMUN TETAP BERAKHIR. ITULAH MENGAPA IA INDAH.",
+  "people.elder_totem.line.10": "MUSIM PANAS. HARI TERPANJANG. NAMUN TETAP BERAKHIR. ITULAH MENGAPA IA INDAH.",
   "@people.elder_totem.line.10": {
     "x-openggf": {
       "sourceHash": "52a31364dde6a6924be875c8cc453913dbec4cb2153776337bb2960d851035c1",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12381,11 +12381,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.12": "GUGUR. LEMBAH MELEPASKAN DAUNNYA. MELEPASKAN JUGA SEBUAH PANEN.",
+  "people.elder_totem.line.12": "MUSIM GUGUR. LEMBAH MELEPASKAN DAUNNYA. MELEPASKAN JUGA SEBUAH PANEN.",
   "@people.elder_totem.line.12": {
     "x-openggf": {
       "sourceHash": "c1a56beebd65fa797b809d3db8707e25594ff00de4d920ee0da988b684d25dbe",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -12397,11 +12397,11 @@
       "reviewed": false
     }
   },
-  "people.elder_totem.line.14": "DINGIN. TAK ADA YANG TUMBUH. SEMUA MENGINGAT. INI MUSIM AKAR.",
+  "people.elder_totem.line.14": "MUSIM DINGIN. TAK ADA YANG TUMBUH. SEMUA MENGINGAT. INI MUSIM AKAR.",
   "@people.elder_totem.line.14": {
     "x-openggf": {
       "sourceHash": "158ce280150a6b0b27f0316f0975a0745ea9bc22b5e865bae2805ca11eeddc80",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14541,11 +14541,11 @@
       "reviewed": false
     }
   },
-  "mail.dandel_summer_seeds": "BENIH PANAS SUDAH DATANG! TOLONG DATANG. TOLONG. KUPESAN KEBANYAKAN. - DANDEL",
+  "mail.dandel_summer_seeds": "BENIH MUSIM PANAS SUDAH DATANG! TOLONG DATANG. TOLONG. KUPESAN KEBANYAKAN. - DANDEL",
   "@mail.dandel_summer_seeds": {
     "x-openggf": {
       "sourceHash": "ce87476b4dc355ca13432975d944e77e2332b5270727fc25a0ef90f356c97d5b",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -14965,11 +14965,11 @@
       "reviewed": false
     }
   },
-  "museum.milestone.minerals.1": "BIBIT CERI DAN RESEPNYA",
+  "museum.milestone.minerals.1": "BIBIT CERI + RESEP",
   "@museum.milestone.minerals.1": {
     "x-openggf": {
       "sourceHash": "c0f18d23fb466450cc5b98951cac70c43dbc789db5d588dba6430b83cddc70e5",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

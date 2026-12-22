@@ -23,7 +23,7 @@ final class CatalogRepository {
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());
     private record Source(String pattern, JsonNode metadata, String hash, CatalogPattern compiled) { }
     private record Pack(String tag, String name, String quality, List<String> parents,
-                        Map<String, CatalogPattern> messages, int stale) { }
+                        Map<String, CatalogPattern> messages, int translated, int stale) { }
     private final Map<String, Source> source;
     private final Map<String, Pack> packs;
     private final List<UiLanguage> languages;
@@ -34,7 +34,7 @@ final class CatalogRepository {
         List<UiLanguage> options = new ArrayList<>();
         options.add(new UiLanguage("en", "English", "source", source.size(), source.size(), 0));
         packs.values().stream().sorted(Comparator.comparing(Pack::tag)).forEach(pack ->
-                options.add(new UiLanguage(pack.tag(), pack.name(), pack.quality(), pack.messages().size(),
+                options.add(new UiLanguage(pack.tag(), pack.name(), pack.quality(), pack.translated(),
                         source.size(), pack.stale())));
         languages = List.copyOf(options);
     }
@@ -233,7 +233,7 @@ final class CatalogRepository {
         parentNode.forEach(parent -> parents.add(canonicalTag(parent.asText())));
         if (!parents.contains("en")) parents.add("en");
         Map<String, CatalogPattern> messages = new LinkedHashMap<>();
-        int[] stale = {0};
+        int[] stale = {0}, translated = {0};
         document.fields().forEachRemaining(entry -> {
             String id = entry.getKey();
             if (id.startsWith("@")) return;
@@ -248,14 +248,18 @@ final class CatalogRepository {
             catch (IllegalArgumentException e) { throw new IllegalArgumentException(path + ": " + id + ": " + e.getMessage(), e); }
             JsonNode stamp = document.path("@" + id).path("x-openggf");
             if (!original.hash().equals(stamp.path("sourceHash").asText())) { stale[0]++; return; }
-            if (pattern.equals(original.pattern())) return; // English copies do not inflate translated coverage.
             boolean critical = original.metadata().path("x-openggf").path("critical").asBoolean(false);
             boolean reviewed = stamp.path("reviewed").asBoolean(false)
                     && hash(pattern).equals(stamp.path("translationHash").asText());
-            if (!critical || reviewed) messages.put(id, compiled);
+            if (critical && !reviewed) return;
+            // The same words as in English ("{name} {level}") still take this language's number
+            // format and text direction, and win over a parent locale. They do not count as coverage.
+            messages.put(id, compiled);
+            if (!pattern.equals(original.pattern())) translated[0]++;
         });
         Pack pack = new Pack(tag, document.path("@@name").asText(tag),
-                document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages), stale[0]);
+                document.path("@@quality").asText("community draft"), List.copyOf(parents), Map.copyOf(messages),
+                translated[0], stale[0]);
         if (packs.putIfAbsent(tag, pack) != null) throw new IllegalArgumentException("Duplicate locale " + tag);
     }
 

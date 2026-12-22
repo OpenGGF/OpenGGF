@@ -6,11 +6,11 @@
     "en"
   ],
   "mod.name": "Putt Putt Paradise",
-  "mod.description": "Sonic 2 منی گالف۔ مقررہ اسپن ڈیش چارج اور باری باری موڑ کے ساتھ Emerald Hill میں Sonic اور Tails کے ساتھ پٹ اور چپ کھیلیں۔",
+  "mod.description": "Sonic 2 منی گالف۔ Emerald Hill میں Sonic اور Tails کے ساتھ پٹ اور چپ کھیلیں، اسپن ڈیش صحیح وقت پر چارج کریں اور باری باری کھیلیں۔",
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "SONIC 2 منی گالف",
-  "menu.controls.keyboard": "تیر / ماؤس  ENTER منتخب  ESC واپس",
-  "menu.controls.gamepad": "{directions}  {confirm} منتخب  {back} واپس",
+  "menu.controls.keyboard": "تیر / ماؤس  ENTER منتخب کریں  ESC واپس",
+  "menu.controls.gamepad": "{directions}  {confirm} منتخب کریں  {back} واپس",
   "menu.modes.heading": "مکمل EMERALD HILL ایکٹ 1 + 2",
   "menu.modes.tagline": "پٹ۔ چپ۔ ہدف تک لڑھکیں۔",
   "mode.practice": "مشق",
@@ -21,10 +21,10 @@
   "setup.player_one": "کھلاڑی 1",
   "setup.player_two": "کھلاڑی 2",
   "setup.practice_act": "مشق کا ایکٹ",
-  "setup.viewport": "اسکرین چوڑائی",
+  "setup.viewport": "اسکرین کی چوڑائی",
   "setup.address": "ہوسٹ/IP#کوڈ",
   "setup.port": "پورٹ",
-  "setup.host_access": "ہوسٹ رسائی",
+  "setup.host_access": "ہوسٹ تک رسائی",
   "setup.rewinds_hole": "ریوائنڈ / ہول",
   "setup.rewinds_turn": "ریوائنڈ / باری",
   "setup.start": "تیار – شروع کریں",
@@ -49,37 +49,37 @@
   "hud.player_chip": "P{player} {name}",
   "hud.player_short": "P{player}",
   "hud.status.done": "مکمل",
-  "hud.status.dnf": "دستبردار",
+  "hud.status.dnf": "ہار مانی",
   "hud.strokes_unit": "{count, plural, one {شاٹ} other {شاٹس}}",
   "hud.penalty_short": "+{count} جرمانہ",
-  "hud.penalty_done": "+{count} جرمانہ مکمل",
-  "hud.penalty_dnf": "+{count} جرمانہ DNF",
+  "hud.penalty_done": "+{count} مکمل",
+  "hud.penalty_dnf": "+{count} ہار مانی",
   "hud.score_label": "P{player} {total}",
   "hud.score_label.pen": "P{player} {total} (+{penalties} جرمانہ)",
   "hud.score_label.done": "P{player} {total} مکمل",
   "hud.score_label.pen_done": "P{player} {total} (+{penalties} جرمانہ) مکمل",
-  "hud.score_label.dnf": "P{player} {total} دستبردار",
-  "hud.score_label.pen_dnf": "P{player} {total} (+{penalties} جرمانہ) دستبردار",
+  "hud.score_label.dnf": "P{player} {total} ہار مانی",
+  "hud.score_label.pen_dnf": "P{player} {total} (+{penalties} جرمانہ) ہار مانی",
   "stage.aim": "نشانہ",
   "stage.spin": "ہٹ پوائنٹ",
   "stage.power": "طاقت طے کریں",
-  "stage.charging": "چارج ہو رہا",
+  "stage.charging": "چارج ہو رہا ہے",
   "stage.ready": "تیار",
   "stage.watch": "شاٹ دیکھیں",
   "stage.rewind": "ریوائنڈ",
   "stage.waiting": "انتظار",
   "stage.handoff": "تیار ہو جائیں",
-  "hud.shot.putt_left": "< پٹ",
-  "hud.shot.putt_right": "> پٹ",
-  "hud.shot.chip_left": "< چپ {degrees}°",
-  "hud.shot.chip_right": "> چپ {degrees}°",
+  "hud.shot.putt_left": "‎<‎ پٹ",
+  "hud.shot.putt_right": "‎>‎ پٹ",
+  "hud.shot.chip_left": "‎<‎ چپ {degrees}°",
+  "hud.shot.chip_right": "‎>‎ چپ {degrees}°",
   "hud.pill.putt": "پٹ {percent}%",
   "hud.pill.chip": "چپ {degrees}° {percent}%",
   "hud.meter.spin": "اسپن {value}",
   "hud.meter.power": "طاقت {percent}%",
   "hud.spin.top": "اوپر",
   "hud.spin.back": "پیچھے",
-  "hud.guide.putt": "رہنما: مکمل طاقت پٹ",
+  "hud.guide.putt": "رہنما: پوری طاقت کا پٹ",
   "hud.guide.chip": "رہنما: مکمل طاقت + اسپن",
   "hint.rewinding": "شاٹ کو آغاز پر واپس لایا جا رہا ہے",
   "hint.other_turn": "دوسرے کھلاڑی کی باری – START توقف",
@@ -90,9 +90,9 @@
   "hint.spin": "اوپر/نیچے اسپن  A نشان روکیں",
   "hint.power": "A طاقت روکیں – ایک اتار چڑھاؤ",
   "hint.missed_power": "طاقت چھوٹ گئی – ہلکا شاٹ",
-  "hint.full_power": "مکمل طاقت – آغاز",
-  "hint.committed": "شاٹ طے – آغاز",
-  "hint.survey": "میدان دیکھیں: تیر گھمائیں  C واپسی",
+  "hint.full_power": "مکمل طاقت – شاٹ روانہ",
+  "hint.committed": "شاٹ طے – روانہ",
+  "hint.survey": "میدان دیکھیں: تیر منظر ہلائیں  C واپسی",
   "hint.rewind_menu": "ریوائنڈ کے لیے START مینو",
   "hint.rewind_menu_left": "{count, plural, one {ریوائنڈ کے لیے START مینو (# باقی)} other {ریوائنڈ کے لیے START مینو (# باقی)}}",
   "hint.rewind_menu_unlimited": "ریوائنڈ کے لیے START مینو (لامحدود)",
@@ -108,7 +108,7 @@
   "hint.handoff_ready": "تیار ہونے پر {button}  START توقف",
   "hint.handoff_ready_short": "تیار ہونے پر {button}",
   "card.hole.title": "EMERALD HILL",
-  "card.hole.practice": "ہول {hole} – {name} مشق",
+  "card.hole.practice": "ہول {hole} – {name} کی مشق",
   "card.handoff.player": "کھلاڑی {player}",
   "card.handoff.next_turn": "اگلی باری",
   "card.handoff.turn": "{name, select, TAILS {TAILS کی باری} other {{name} کی باری}}",
@@ -120,7 +120,7 @@
   "toast.penalty.damage": "اف! گیند اپنی جگہ واپس آگئی",
   "toast.penalty.lost": "حد سے باہر – گیند واپس آگئی",
   "toast.penalty.time": "وقت ختم – گیند واپس آگئی",
-  "toast.penalty.generic": "جرمانہ شاٹ – گیند واپس آگئی",
+  "toast.penalty.generic": "جرمانے کا شاٹ – گیند واپس آگئی",
   "toast.finish.hole_complete": "ہول مکمل!",
   "toast.finish.in_the_hole": "ہول میں!",
   "toast.finish.solo_summary": "{name} – {strokes, plural, one {# شاٹ} other {# شاٹس}}",
@@ -134,7 +134,7 @@
   "pause.concede": "ہار مانیں",
   "pause.main_menu": "مین مینو",
   "pause.rewinds_left": "باقی ریوائنڈ  ہول {hole}  باری {turn}",
-  "pause.hint": "تیر منتخب  A تصدیق  START جاری",
+  "pause.hint": "تیر چنیں  A تصدیق  START جاری رکھیں",
   "results.title.over": "میچ ختم",
   "results.title.match": "میچ کا نتیجہ",
   "results.title.hole": "ہول مکمل",
@@ -142,12 +142,12 @@
   "results.col.strokes": "شاٹس",
   "results.col.pen": "جرمانہ",
   "results.col.total": "کل",
-  "results.verdict.conceded": "دستبردار",
+  "results.verdict.conceded": "ہار مانی",
   "results.verdict.solo": "{strokes, plural, one {# شاٹ – شاندار کھیل!} other {# شاٹس – شاندار کھیل!}}",
   "results.verdict.draw": "برابر!",
   "results.verdict.winner": "P{player} {name} جیت گیا!",
   "results.prompt.menu": "مینو کے لیے START دبائیں",
-  "results.message.dnf": "نامکمل – مینو کے لیے START",
+  "results.message.dnf": "ہار مانی – مینو کے لیے START",
   "results.message.room_ended": "روم ختم – مینو کے لیے START",
   "online.lan.header": "LAN ہوسٹ – پورٹ {port}",
   "online.lan.invite": "دعوت نامہ {code}",
@@ -167,16 +167,16 @@
   "online.status.reconnect_expired": "دوبارہ جڑنے کی مدت ختم",
   "online.status.guest_left": "مہمان چلا گیا",
   "online.status.host_left": "ہوسٹ چلا گیا",
-  "online.status.conceded": "دستبردار",
+  "online.status.conceded": "ہار مانی",
   "online.status.room_held": "روم رکا ہوا ہے",
   "online.status.not_ready": "تیار نہیں",
-  "online.status.host_closed": "ہوسٹ بند – ورژن چیک کریں",
+  "online.status.host_closed": "ہوسٹ نے کنکشن بند کر دیا – ورژن ملا کر دیکھیں",
   "online.status.connect_failed": "کنکشن ناکام",
   "online.status.remote_closed": "دوسرا فریق منقطع",
   "error.spawn_unsettled": "آغاز کا مقام مستحکم نہ ہوا",
   "error.room": "روم: {detail}",
-  "error.invalid_view": "غلط کورس منظر",
-  "error.view_too_large": "کورس منظر بہت بڑا ہے",
+  "error.invalid_view": "کورس کا منظر غلط ہے",
+  "error.view_too_large": "کورس کا منظر بہت بڑا ہے",
   "@mod.name": {
     "x-openggf": {
       "origin": "gemini-4-neon",
@@ -186,8 +186,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "be17f7e158438100b7e52b48d2799a5d2612b6f1b9b0023e79f069af0a0558e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -207,15 +207,15 @@
   },
   "@menu.controls.keyboard": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "ef2c64283b3af30efff7057b27600eca3bd7db874dc12e457b2c7c7fbea22995",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@menu.controls.gamepad": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9e6e5d3808e736620fa5bed753943b036582da8a5c274e15e71a104212a26ebe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -291,8 +291,8 @@
   },
   "@setup.viewport": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "75f6af2364c1ffbc4c0c9dbfc2f4419290c72352797949e46306f00662417539",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -312,8 +312,8 @@
   },
   "@setup.host_access": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "2cbea005e591da13f16f8952d17ad40f1baf48a15525ce22e607affa92624ea2",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -487,8 +487,8 @@
   },
   "@hud.status.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "bc6ec23ab4ca9aa1fbd791fbf58ad6196fc6dadff8dde283156b8c5383a639e9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -508,15 +508,15 @@
   },
   "@hud.penalty_done": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "0acb6865e3493602b63a55da0d9b0dbeb8804767b8d1972abbd61559f76407bf",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.penalty_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9f0e925c36156eee01e16f7d38207c8288d48e395d269760f8f751e03f4cbee5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -550,15 +550,15 @@
   },
   "@hud.score_label.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b9dfafd41580a439e24472e554fce1ac1ed6ebd1e5ff94787e8cd7b59246a37c",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.score_label.pen_dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "d28eea14a38808144f1b44cdb821c5c1954a8d8b054953c501a223ec752a7aba",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -585,8 +585,8 @@
   },
   "@stage.charging": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3cfa573da64e25f433c45cb9fc38b6af2e27c29b8031cdbdeabf8a40f9f2cbe4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -627,29 +627,29 @@
   },
   "@hud.shot.putt_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "1008b13cb2fcbaddc6f59f03f956184af5331a7db9eb30bd0eb21bf46df92aad",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.putt_right": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "aeeb2cb2b78977675b3ba448f8427303bb4e34ce66d55523c908cdc3706285a0",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.chip_left": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "b5856e4b51432e8f9fe051e447b1f7f8bcbadc7ca5163cdee0dd8ed254d8c9d6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hud.shot.chip_right": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "18eae7becec5cb0ddfb52f1ece8e86615cd91c620a8f468a04a0e84708793875",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -697,8 +697,8 @@
   },
   "@hud.guide.putt": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e5d6dde468491187dd8de4cbd4c8ec8059761f16a3304424c3d9a4d7ad4858ec",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -774,22 +774,22 @@
   },
   "@hint.full_power": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f517cd9964ed03e04f8c48665ac68c0ed92d790a3f2d4652a9bb43288cc000a1",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.committed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "6c61a9f819f7afef5c503770dfc5967fc6dd4abae170e114ff9e2579d8a8bdbe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@hint.survey": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "9728d5c7d07cfb942fba9d75e5941b7c8dca6f9f126c728c259b51b6e1814308",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -900,8 +900,8 @@
   },
   "@card.hole.practice": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "cf0fb52be368dbbadfd73335dc917dd551b592c3b4f41f6fc859d23bf7a5bfa9",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -984,8 +984,8 @@
   },
   "@toast.penalty.generic": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "e0f83d90b0bda2a383ac080b070340bec61e0d499160eab808cc28dfea9b648f",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1082,8 +1082,8 @@
   },
   "@pause.hint": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "c6ca155099f473eb7b23908c2b7d01cfe85a42f35c40e79c3391a1ed03cffef5",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1138,8 +1138,8 @@
   },
   "@results.verdict.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3e00c58eb2dfbf2ddc6b82e166292bf6f674aa7f194d82407bad95e0a3cbb529",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1173,8 +1173,8 @@
   },
   "@results.message.dnf": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "f0994a1ff2e6a860cf1863046c6653fa4f91e45b6d2ee6551e5e0998f9a6a52a",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1188,7 +1188,7 @@
   "@online.lan.header": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ac7de1985806f57f165d31e04de76876989ad42f9a138731f813c9328682331c",
+      "sourceHash": "85384eebedbee805b8991d459b3776260c3d79cdecfb1969b56afe27f6f591b0",
       "reviewed": false
     }
   },
@@ -1313,8 +1313,8 @@
   },
   "@online.status.conceded": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "497497c67d76cac8f4b536d92f9fad4188a2c7e28ece7bfcfa5e92fc72d8d1fe",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1334,8 +1334,8 @@
   },
   "@online.status.host_closed": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "662784dd9d3ab9f79e9b2c54df987ae754f3fa4bd493274d2b72b4c3c3eeafe3",
+      "sourceHash": "4136ea61139dae9cc7e0c0c0c63da6dcbb527ec45d72f80993cc7855ae5683e8",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -1369,15 +1369,15 @@
   },
   "@error.invalid_view": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "3bd84f924b6b40efff70f9b3e649a2ac8fa608a7ade07e758deac33e114213a4",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
   "@error.view_too_large": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

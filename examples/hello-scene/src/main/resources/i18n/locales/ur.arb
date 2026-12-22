@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "ہیلو سین",
-  "mod.description": "سب سے چھوٹا کارآمد موڈ سین۔ سونک اینجل آئی لینڈ کے پس منظر پر دوڑتا اور چھلانگ لگاتا ہوا رنگز جمع کرتا ہے، اور تصویریں اور آوازیں آپ کے Sonic 3 & Knuckles ROM سے آتی ہیں۔ اپنا سین موڈ بنانے کے لیے ایک نقطۂ آغاز۔",
+  "mod.description": "سب سے چھوٹا کارآمد mod سین۔ سونک اینجل آئی لینڈ کے پس منظر پر دوڑتا اور چھلانگ لگاتا ہوا رِنگز جمع کرتا ہے، اور تصویریں اور آوازیں آپ کے Sonic 3 & Knuckles ROM سے آتی ہیں۔ اپنا mod سین بنانے کے لیے ایک نقطۂ آغاز۔",
   "hud.rings": "رنگز {count}",
   "hud.best": "بہترین {score}",
   "help.controls": "تیر یا کلک: دوڑیں   A: چھلانگ",
@@ -22,8 +22,8 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "origin": "claude-opus-5-5",
       "sourceHash": "7e3fefa85ddae6a8b3ed24b8c5fdca24ffd744b25f636c9c8cc25ee4a4776e57",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
