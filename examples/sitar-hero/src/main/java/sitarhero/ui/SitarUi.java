@@ -10,8 +10,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.ToIntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Creator-side pixel UI. On a canvas from {@link NativeType#wrap} ASCII text uses the running
@@ -565,15 +563,34 @@ public final class SitarUi {
     /** The separate hints of a keys line: "ENTER / A: SELECT / ESC / B: BACK" holds two. */
     static List<String> hints(String line) {
         List<String> out = new ArrayList<>();
-        Matcher gap = Pattern.compile(" / | {3,}").matcher(line);
         int start = 0, colon = line.indexOf(':');
-        while (colon >= 0 && gap.find(colon)) {
-            out.add(line.substring(start, gap.start()));
-            start = gap.end();
+        while (colon >= 0) {
+            int gap = gapAt(line, colon);
+            if (gap < 0) break;
+            out.add(line.substring(start, gap));
+            start = gapEnd(line, gap);
             colon = line.indexOf(':', start);
         }
         out.add(line.substring(start));
         return out;
+    }
+
+    /**
+     * The first gap between hints at or after {@code from}: " / ", or a run of three or more spaces.
+     * Plain scanning, no regular expressions, so a separately installed mod needs nothing the host's
+     * native image may have left out.
+     */
+    private static int gapAt(String line, int from) {
+        for (int p = from; p < line.length(); p++) if (gapEnd(line, p) > p) return p;
+        return -1;
+    }
+
+    /** Where the gap starting at {@code at} ends, or {@code at} itself when no gap starts there. */
+    private static int gapEnd(String line, int at) {
+        if (line.startsWith(" / ", at)) return at + 3;
+        int end = at;
+        while (end < line.length() && line.charAt(end) == ' ') end++;
+        return end - at >= 3 ? end : at;
     }
 
     /** A keys line without the hints {@code room} is too narrow for: in a menu, Enter's and Escape's stay longest. */
