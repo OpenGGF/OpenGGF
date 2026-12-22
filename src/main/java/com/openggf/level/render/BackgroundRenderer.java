@@ -68,7 +68,7 @@ public class BackgroundRenderer {
     private com.openggf.game.internal.BackgroundColumnRemap.Columns uploadedColumns;
     private com.openggf.game.internal.BackgroundColumnRemap.Columns preparedColumns;
     private int remapEnabledLocation, remapXLocation, remapYLocation, remapEndYLocation;
-    private int priorityMetadataLocation, priorityMaskLocation;
+    private int priorityMetadataLocation, priorityMaskLocation, allocationHeightLocation;
     private ParallaxShaderProgram parallaxShader;
     private final QuadRenderer quadRenderer = new QuadRenderer();
     private final GraphicsManager graphicsManager;
@@ -162,6 +162,7 @@ public class BackgroundRenderer {
         remapEndYLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "ColumnRemapEndY");
         priorityMetadataLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMetadata");
         priorityMaskLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "PriorityMaskOutput");
+        allocationHeightLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(parallaxShader.getProgramId(), "FBOAllocationHeight");
         quadRenderer.init();
 
         // Create FBO for background tile rendering.
@@ -579,6 +580,8 @@ public class BackgroundRenderer {
                 : (float) GameServices.configuration().getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
         parallaxShader.setBGTextureDimensions(renderWidth, renderHeight);
         parallaxShader.setFBOAllocationWidth(fboAllocWidth);
+        // The allocation only grows: a split-screen visit or a taller plane can leave it taller than this raster.
+        org.lwjgl.opengl.GL20.glUniform1f(allocationHeightLocation, fboAllocHeight);
 
         // Pass scroll midpoint and extra buffer to shader
         parallaxShader.setScrollMidpoint(scrollMidpoint);

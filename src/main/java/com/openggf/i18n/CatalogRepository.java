@@ -9,6 +9,7 @@ import com.ibm.icu.util.ULocale;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +19,7 @@ import java.util.*;
 
 /** Strict catalog boundary, independent of configuration, graphics and network services. */
 final class CatalogRepository {
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());
     private record Source(String pattern, JsonNode metadata, String hash, CatalogPattern compiled) { }
     private record Pack(String tag, String name, String quality, List<String> parents,
@@ -44,66 +45,104 @@ final class CatalogRepository {
 
     /** Host-only resource that marks the root of OpenGGF's own catalog; mods never ship it. */
     static final String HOST_MARKER = "openggf-host-catalog.list";
+    static final String RAW_INDEX = "catalogs.list";
+    static final String COMPACT_CATALOG = "catalogs.json";
 
     /**
      * Reads the host catalog only from the {@code i18n/} directory that holds {@link #HOST_MARKER}.
      * A mod project's {@code i18n/} tree (same layout, other messages) can come earlier on a
      * creator test, IDE or split classes/resources classpath, and must never shadow the host
      * catalog by name. The marker is a resource, not a class file, so DEX and native-image hosts
-     * find it too. With no marked root the host catalog is missing, which is an error.
+     * find it too. Prefers {@link #RAW_INDEX} when present for development builds, then
+     * {@link #COMPACT_CATALOG} for distribution builds, then an unindexed {@code file:} directory
+     * for IDE runs. With no marked root the host catalog is missing, which is an error.
      */
     static CatalogRepository bundled(ClassLoader loader) {
+        return bundled(loader, false);
+    }
+
+    static CatalogRepository bundled(ClassLoader loader, boolean requirePacked) {
         try {
             java.net.URL marker = loader.getResource("i18n/" + HOST_MARKER);
             if (marker == null) throw new IOException("No OpenGGF host catalog (i18n/" + HOST_MARKER + ") on the classpath");
-            String text = marker.toString();
+            String text = marker.toExternalForm();
             String base = text.substring(0, text.length() - HOST_MARKER.length());
-            java.net.URL index = java.net.URI.create(base + "catalogs.list").toURL();
-            InputStream opened;
-            try { opened = index.openStream(); }
-            catch (java.io.FileNotFoundException unindexed) { return unindexedDirectory(marker); }
-            try (InputStream ignored = opened) { return indexed(index); }
+            try (InputStream index = sibling(loader, base, RAW_INDEX)) {
+                if (index != null) {
+                    if (requirePacked) throw new IllegalStateException("Editable catalog index found in distribution");
+                    return indexed(base, index);
+                }
+            }
+            try (InputStream compact = sibling(loader, base, COMPACT_CATALOG)) {
+                if (compact != null) return fromCompactJson(decodeUtf8(compact.readAllBytes()));
+            }
+            if (requirePacked) throw new IllegalStateException("Missing packaged i18n/" + COMPACT_CATALOG);
+            return unindexedDirectory(marker);
         } catch (IOException e) { throw new UncheckedIOException("Unable to load UI catalogs", e); }
     }
 
-    private static CatalogRepository indexed(java.net.URL indexUrl) throws IOException {
-        String base = indexUrl.toString();
-        base = base.substring(0, base.length() - "catalogs.list".length());
-        try (InputStream index = indexUrl.openStream()) {
-            Map<String, String> documents = new TreeMap<>();
-            for (String item : new String(index.readAllBytes(), StandardCharsets.UTF_8).lines().toList()) {
-                String name = item.strip().replace('\\', '/');
-                if (name.isEmpty()) continue;
-                if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
-                    throw new IOException("Invalid catalog index entry: " + name);
-                InputStream opened;
-                try { opened = java.net.URI.create(base + name).toURL().openStream(); }
-                catch (java.io.FileNotFoundException missing) { throw new IOException("Missing catalog: " + name, missing); }
-                try (InputStream resource = opened) {
-                    documents.put(name, StandardCharsets.UTF_8.newDecoder().decode(
-                            java.nio.ByteBuffer.wrap(resource.readAllBytes())).toString());
-                }
-            }
-            return fromDocuments(documents);
+    private static InputStream sibling(ClassLoader loader, String base, String name) throws IOException {
+        String url = base + name;
+        // File and jar roots can be opened directly even on marker-only class loaders.
+        // For other protocols (native image, DEX), use the loader's own URL handler.
+        if (url.startsWith("file:") || url.startsWith("jar:")) {
+            try { return java.net.URI.create(url).toURL().openStream(); }
+            catch (java.io.FileNotFoundException | java.nio.file.NoSuchFileException absent) { return null; }
         }
+        for (var resources = loader.getResources("i18n/" + name); resources.hasMoreElements();) {
+            var resource = resources.nextElement();
+            if (url.equals(resource.toExternalForm())) return resource.openStream();
+        }
+        return null;
+    }
+
+    private static CatalogRepository indexed(String base, InputStream index) throws IOException {
+        Map<String, String> documents = new TreeMap<>();
+        for (String item : decodeUtf8(index.readAllBytes()).lines().toList()) {
+            String name = item.strip().replace('\\', '/');
+            if (name.isEmpty()) continue;
+            if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
+                throw new IOException("Invalid catalog index entry: " + name);
+            InputStream opened;
+            try { opened = java.net.URI.create(base + name).toURL().openStream(); }
+            catch (java.io.FileNotFoundException | java.nio.file.NoSuchFileException missing) {
+                throw new IOException("Missing catalog: " + name, missing);
+            }
+            try (InputStream resource = opened) {
+                documents.put(name, decodeUtf8(resource.readAllBytes()));
+            }
+        }
+        return fromDocuments(documents);
+    }
+
+    static CatalogRepository fromCompactJson(String json) {
+        return fromParsedDocuments(CompactCatalog.decode(json), null);
+    }
+
+    private static String decodeUtf8(byte[] bytes) throws IOException {
+        return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
     }
 
     /** IDE launches skip Maven's generate-resources step, so read the marked catalog tree directly. */
     private static CatalogRepository unindexedDirectory(java.net.URL marker) throws IOException {
         if (!"file".equals(marker.getProtocol()))
-            throw new IOException("Missing generated i18n/catalogs.list; run Maven compile");
+            throw new IOException("Missing generated i18n/" + RAW_INDEX + " or i18n/" + COMPACT_CATALOG + "; run Maven compile");
         try {
             return directory(Path.of(marker.toURI()).getParent());
         } catch (java.net.URISyntaxException e) { throw new IOException(e); }
     }
 
     static CatalogRepository directory(Path root) throws IOException {
+        return fromDocuments(readDirectoryDocuments(root));
+    }
+
+    static Map<String, String> readDirectoryDocuments(Path root) throws IOException {
         Map<String, String> documents = new TreeMap<>();
         try (var files = Files.walk(root)) {
-            for (Path path : files.filter(p -> p.toString().endsWith(".arb")).sorted().toList())
+            for (Path path : files.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".arb")).sorted().toList())
                 documents.put(root.relativize(path).toString().replace('\\', '/'), Files.readString(path));
         }
-        return fromDocuments(documents);
+        return documents;
     }
 
     static CatalogRepository fromDocuments(Map<String, String> documents) {
@@ -117,6 +156,11 @@ final class CatalogRepository {
      */
     static CatalogRepository fromDocuments(Map<String, String> documents,
                                            java.util.function.Consumer<String> rejected) {
+        return fromParsedDocuments(parseDocuments(documents, rejected), rejected);
+    }
+
+    static Map<String, JsonNode> parseDocuments(Map<String, String> documents,
+                                                java.util.function.Consumer<String> rejected) {
         Map<String, JsonNode> parsed = new TreeMap<>();
         documents.forEach((path, document) -> {
             try {
@@ -130,6 +174,11 @@ final class CatalogRepository {
                 rejected.accept(failure.getMessage());
             }
         });
+        return parsed;
+    }
+
+    static CatalogRepository fromParsedDocuments(Map<String, JsonNode> parsed,
+                                                 java.util.function.Consumer<String> rejected) {
         Map<String, Source> source = new LinkedHashMap<>();
         parsed.forEach((path, document) -> {
             if (!path.startsWith("source/")) return;

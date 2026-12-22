@@ -82,6 +82,10 @@ under the matching area heading; see the
   PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one.
+- Sonic 2's title cards cover the whole picture on wide screens. The level used
+  to show through on both sides.
+- Keep widescreen backgrounds in place after a taller scene. Emerald Hill could
+  lose its clouds and horizon after Sonic 2's two-player demo.
 - **Extras > Boss Rush** lets you pick Sonic 1, Sonic 2, Sonic 3 &
   Knuckles, any combination you have installed, or **Custom**. The menu
   starts on the longest available run and shows its fight count. In
@@ -1736,6 +1740,9 @@ under the matching area heading; see the
   Arabic and Urdu. Replacing an existing Stageplay scene with Save As asks for
   confirmation again instead of failing. The translation checks now catch counts that
   hide their number, wrong message arguments and mods without any language files.
+  Downloads now share repeated translation data across languages and omit
+  unused ICU dictionaries. All languages, fonts and translation review
+  records stay in the package. Mod authors can keep using the same ARB files.
 
 - **Arabic and Urdu wrapped text keeps its reading order:** when a long message
   wrapped onto a line that began with a Latin name, such as Sonic the Hedgehog,

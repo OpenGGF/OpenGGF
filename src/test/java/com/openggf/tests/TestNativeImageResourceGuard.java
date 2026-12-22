@@ -46,6 +46,9 @@ class TestNativeImageResourceGuard {
             files.filter(Files::isRegularFile)
                     .map(path -> RESOURCE_ROOT.relativize(path).toString().replace('\\', '/'))
                     .filter(name -> !name.startsWith(NATIVE_IMAGE_METADATA_PREFIX))
+                    // Host ARBs become one runtime resource during prepare-package.
+                    .map(name -> name.startsWith("i18n/") && name.endsWith(".arb") ? "i18n/catalogs.json" : name)
+                    .distinct()
                     .sorted()
                     .forEach(name -> {
                         if (includes.stream().noneMatch(pattern -> pattern.matcher(name).matches())) {

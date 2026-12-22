@@ -24,7 +24,10 @@ public final class NativeEngine {
             NativeModMemberAudit.verify(Path.of(args[1]));
             return;
         }
-        if (args.length == 1 && args[0].equals("--audit")) return;
+        if (args.length == 1 && args[0].equals("--audit")) {
+            com.openggf.i18n.CatalogTool.checkPackaged();
+            return;
+        }
         if (args.length >= 1 && args[0].equals("--benchmark-gameplay")) {
             GameplayBenchmark.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
