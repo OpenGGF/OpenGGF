@@ -100,6 +100,33 @@ class TestTitleCardManagerRenderOrder {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {320, 528, 800})
+    void sonic2PiecesSlideInFromTheRightEdgeOfAnyWidth(int width) throws Exception {
+        graphics.setProjectionWidth(width);
+        for (int frame : new int[]{TitleCardMappings.FRAME_EHZ, TitleCardMappings.FRAME_STH}) {
+            var leading = TitleCardMappings.getFrame(frame)[0];
+            int pattern = PatternAtlasRange.TITLE_CARDS.base() + leading.tileIndex() - 0x580;
+            int top = frame == TitleCardMappings.FRAME_EHZ ? 0xB8 - 128 : 0x120 - 128;
+            var manager = new TitleCardManager();
+            stageArt(manager, "combinedPatterns");
+            manager.beginCompetitionArrival(0, 0);
+            var edges = new java.util.ArrayList<Integer>();
+            for (int step = 0; step < 80 && edges.size() < 2; step++) {
+                manager.stepCompetitionArrival();
+                graphics.submissions.clear();
+                manager.draw();
+                graphics.submissions.stream().filter(p -> p.patternId() == pattern && p.y() == top)
+                        .mapToInt(TestTitleCardSpriteRenderer.Submission::x).min().ifPresent(edges::add);
+            }
+            assertEquals(2, edges.size());
+            int shownAtOnce = width - edges.get(0);
+            int perFrame = edges.get(0) - edges.get(1);
+            assertTrue(shownAtOnce <= perFrame,
+                    () -> "frame " + frame + " pops in " + shownAtOnce + " pixels, moving " + perFrame);
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {320, 424})
     void sonic3kDrawsPublishedElementOrderWithReverseMappingPiecesAndHiddenActOmitted(int width) throws Exception {
         graphics.setProjectionWidth(width);

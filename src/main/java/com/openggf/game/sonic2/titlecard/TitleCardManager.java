@@ -1113,11 +1113,14 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
 
     /**
      * Extra distance that starts a piece outside a wider view's edge and shrinks to zero at its
-     * native resting place. The red panel's edge piece stays with the plane columns it borders.
+     * native resting place. Pieces entering from the right are hidden beyond
+     * {@link Obj34#DISPLAY_LIMIT}, so they must clear the edge there, not at their source.
+     * The red panel's edge piece stays with the plane columns it borders.
      */
     private int edgeTravel(int slot, Obj34.PartState part) {
         if (slot == Obj34.LEFT || part.source() == part.target()) return 0;
-        return xOffset() * (part.x() - part.target()) / Math.abs(part.source() - part.target());
+        int entry = Math.min(part.source(), Obj34.DISPLAY_LIMIT);
+        return xOffset() * (part.x() - part.target()) / Math.abs(entry - part.target());
     }
 
     /**

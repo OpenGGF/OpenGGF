@@ -9,6 +9,8 @@ import java.util.List;
  */
 final class Obj34 {
     static final int NAME=0, ZONE=1, ACT=2, BACKGROUND=3, BOTTOM=4, LEFT=5;
+    /** Biased X beyond which moving pieces are not displayed; "cmpi.w #$200,x_pixel" in loc_13EC4. */
+    static final int DISPLAY_LIMIT=0x200;
     final Part[] parts = new Part[6];
     /** One native destination field, translated to either plane cells or reveal rows. */
     record Target(TitleCardNativeDisplayAccess.Destination destination, Integer revealY) {
@@ -99,7 +101,7 @@ final class Obj34 {
         }
         void move(int destination,int speed) {
             if(x!=destination) x=(x+(Integer.compare(destination,x)*speed))&65535;
-            displayed=x<=0x200;
+            displayed=x<=DISPLAY_LIMIT;
         }
     }
     void init(int zoneFrame,int actFrame,boolean twoPlayer) {
