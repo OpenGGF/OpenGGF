@@ -61,6 +61,11 @@ every preserved member through JNI (`-H:-PreserveIncludesJNI`). Real JNI uses,
 including LWJGL callbacks, retain their normal reachability metadata. Custom JNI
 libraries still need appropriate JNI metadata; blanket exports are not provided.
 
+The explicit `--audit` command also checks the [packed UI catalogs](../../docs/guide/contributing/translations.md#how-translations-ship)
+and formats mod messages with the ICU data embedded in the executable. Run the
+Maven package phase before standalone image preparation so that
+`target/classes/i18n/catalogs.json` is current.
+
 The launcher audits the embedded member contract before creator execution. It
 uses the same Engine boot, trust prompts, immutable snapshots, validation and
 fault boundaries as the JVM. First-party jars remain separate, under `bundled/`

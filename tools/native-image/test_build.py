@@ -2,7 +2,8 @@
 import tempfile
 from pathlib import Path
 import unittest
-from build import check_toolchain, compile_prepared, native_dependencies, compiler_options, VERSION
+from zipfile import ZipFile
+from build import check_toolchain, compile_prepared, native_dependencies, compiler_options, write_engine_jar, VERSION
 from build import image_modules, reflection_metadata, verify_master_discovery, DNS_PROVIDER_MODULE, DNS_CONTEXT_FACTORY
 import json
 from unittest.mock import patch
@@ -10,6 +11,21 @@ import os
 from toolchain import ASSETS
 
 class NativeBuildTests(unittest.TestCase):
+    def test_image_input_keeps_only_packed_host_catalogs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            classes, engine = Path(temp) / 'classes', Path(temp) / 'engine.jar'
+            kept = {'i18n/openggf-host-catalog.list', 'other/source/example.arb', 'com/openggf/Engine.class'}
+            for name in kept | {'i18n/catalogs.list', 'i18n/source/ui.arb', 'i18n/locales/ja.arb'}:
+                (classes / name).parent.mkdir(parents=True, exist_ok=True)
+                (classes / name).write_bytes(b'test')
+            with self.assertRaisesRegex(ValueError, 'packed host catalogs'):
+                write_engine_jar(classes, engine)
+            (classes / 'i18n/catalogs.json').write_bytes(b'{"packed":true}')
+            write_engine_jar(classes, engine)
+            with ZipFile(engine) as jar:
+                self.assertEqual(kept | {'i18n/catalogs.json'}, set(jar.namelist()))
+                self.assertEqual(b'{"packed":true}', jar.read('i18n/catalogs.json'))
+
     def test_platform_recipes_and_heap_override(self):
         for system in ('Darwin', 'Linux', 'Windows', 'FreeBSD'):
             with self.subTest(system=system), patch('build.platform.system', return_value=system):
