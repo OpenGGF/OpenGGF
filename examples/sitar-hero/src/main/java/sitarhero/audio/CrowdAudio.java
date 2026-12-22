@@ -13,7 +13,7 @@ public final class CrowdAudio {
      * manifest declares every clip at every rank's level ({@code crowd-r<rank>-<clip>}), so the
      * level stays with the rank.
      */
-    static final String CLIPS_BY_RANK = "dpcm-s1-kick dpcm-s2-clap generated-arcade native-victory generated-grandstand";
+    static final String CLIPS_BY_RANK = "native-victory generated-grandstand generated-arcade dpcm-s1-kick dpcm-s2-clap";
     /** Two cheers never start closer than this; each clip runs three seconds. */
     static final int SPACING_SECONDS = 3;
 
