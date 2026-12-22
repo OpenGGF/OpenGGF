@@ -76,7 +76,14 @@ final class StageplayMenuPresentation {
         String hint=UiMessages.text("editor.stageplay_menu_presentation.choose_the_values_then_apply_the_change_1sriiw");
         List<String> advanced=new ArrayList<>();
         boolean worldPosition=false, floor=false, snap=true;
-        if(keys.contains("nodes")) {
+        if(keys.contains("picture")&&keys.contains("frameWidth")) {
+            hint=UiMessages.text("editor.stageplay_props.picture_help");
+            menu.setGroup(UiMessages.text("editor.stageplay_props.picture_group"),"name","picture");
+            menu.setGroup(UiMessages.text("editor.stageplay_menu_presentation.placement_1qskvyd"),"x","y");worldPosition=true;
+            add(advanced,keys,"frameWidth","frameHeight","originX","originY");
+        } else if(keys.contains("holder")&&keys.contains("layer")) {
+            hint=UiMessages.text("editor.stageplay_props.hold_help");
+        } else if(keys.contains("nodes")) {
             menu.setTitle((keys.contains("startingAction") ? (UiMessages.text("editor.stageplay_menu_presentation.plan_route_fkwmnm")) : (UiMessages.text("editor.stageplay_menu_presentation.plan_object_route_19r7w67"))));hint=UiMessages.text("editor.stageplay_menu_presentation.find_a_playable_path_to_a_destination_mivqhh");
             menu.setGroup(UiMessages.text("editor.stageplay_menu_presentation.destination_3xpmni"),"x","y");worldPosition=true;floor=true;snap=true;
             if(keys.contains("startingAction"))menu.setGroup(UiMessages.text("editor.stageplay_menu_presentation.motion_127mdau"),"startingAction","travelSpeed","endingAction","endingFacing");

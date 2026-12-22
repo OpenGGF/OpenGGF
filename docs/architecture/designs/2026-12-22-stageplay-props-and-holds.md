@@ -160,9 +160,9 @@ screenplay round trips with and without props, and undo/redo.
   survive every document edit, undo/redo and save, a props-only edit marks the
   scene dirty, and the preview cache is keyed on the props too. Removing a
   holder or shortening the scene drops what it strands, and undo restores it.
-  Authoring props in the editor UI (*Add picture prop*, *Hold / hand over*,
-  *Drop here*) is a follow-up PR; until then props are written in the
-  screenplay.
+  The **Props and holds** command authors them (*Add picture prop*, *Hold or
+  hand over here*, *Drop here*, a holds list), each apply one undo step
+  checked against the whole scene.
 - Tool and skill: `stageplay-authoring` skill, the reference and the
   directing guide.
 - Example: `examples/stageplay-demo` sitar prop and a short scene. The clip
@@ -183,5 +183,5 @@ table on a hold from the holder's mapping frame to a dx/dy correction, about
 the runtime already reads the live sprite each frame. Slope tilt; masks that
 draw the holder's hands over the item; multi-line (≤4 × 15 colour) pictures;
 scaled props; holds on cast players (Tails carrying Sonic is native already);
-desktop-editor panel wiring; in-engine editor UI for props and holds; the
+desktop-editor panel wiring; the
 optional Java API above.
