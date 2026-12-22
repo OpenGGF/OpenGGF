@@ -20,12 +20,13 @@ public final class PerformanceAudio {
     private final long[] lastCue = {Long.MIN_VALUE,Long.MIN_VALUE};
     private boolean bandAudible = true;
     /**
-     * Star Power's arena echo: dotted-eighth repeats (three quarters of a beat, the classic
-     * stadium-guitar spacing) that fall in time with the song. Full send with half feedback was
-     * measured on Casino Night's sitar part: above 300 Hz (a phone speaker) the part rises about
-     * 2 dB and the whole mix about 1 dB, far from clipping; each repeat is 6 dB under the last.
+     * Star Power's arena echo: soft dotted-eighth repeats (three quarters of a beat) that fall in
+     * time with the song and sit under the tune as atmosphere. Measured on Casino Night's sitar
+     * part: the echo runs about 9 dB under the part, each repeat about 9 dB under the last, and
+     * above 300 Hz (a phone speaker) the part rises about 0.6 dB and the mix about 0.3 dB, with
+     * no clamped samples. Tune all three here; the host bounds them.
      */
-    static final double ECHO_FEEDBACK = .5, ECHO_SEND = 1;
+    static final double ECHO_BEATS = .75, ECHO_FEEDBACK = .35, ECHO_SEND = .5;
     private final int echoDelay;
     private boolean echoing;
 
@@ -49,9 +50,9 @@ public final class PerformanceAudio {
         sections = List.copyOf(selected);
         echoDelay = echoDelay(chart.samplesPerBeat(), music.sampleRate());
     }
-    /** Three quarters of a beat, kept between an eighth of a second and the host's one-second line. */
+    /** {@link #ECHO_BEATS} of a beat, kept between a tenth of a second and the host's one-second line. */
     static int echoDelay(long samplesPerBeat, int sampleRate) {
-        return (int) Math.max(Math.max(1, sampleRate / 8), Math.min(sampleRate, samplesPerBeat * 3 / 4));
+        return (int) Math.max(Math.max(1, sampleRate / 10), Math.min(sampleRate, Math.round(samplesPerBeat * ECHO_BEATS)));
     }
     public void update(RhythmSession first, RhythmSession second, OnlineMatch peer, long now) {
         var events=first.drainFeedback();
