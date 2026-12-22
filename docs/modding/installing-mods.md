@@ -1,43 +1,49 @@
 # Install, update and remove mods
 
-A mod is a `.jar`; keep it intact. Native packages and the JVM jar both load
-code mods, music packs and object reskins. Code mods use the same trust prompts,
-validation and fault handling on either build.
+[Creator handbook](index.md) · [Help with a blocked mod](troubleshooting.md)
+
+**If you received a mod**, keep the `.jar` intact and follow the steps below.
+Both the native package and the Java version of OpenGGF load music, reskins
+and code mods. You don't need the creator kit to play.
+
+**If you're making a mod**, use [the development launcher](getting-started.md#first-project)
+while you edit. Come back here to try the final JAR the way a player will.
 
 ## Install
 
-1. Use its distribution directory as the **working directory**.
-   Launch the JVM jar with `cd /path/to/OpenGGF` followed by
-   `java -jar /path/to/OpenGGF/engine.jar` (or the supplied universal jar).
-2. Choose **Advanced → Import content** on the master title, then drop the mod or
-   mutator `.jar` onto the window. **Browse files** uses the same importer. Review
-   the package name/type and confirm **Install disabled**. A ZIP can contain a
-   packed mod or one JAR at its root or inside one enclosing folder. Mutators
-   are distributed as mods; they use the same install and trust flow.
-   The importer creates `mods/` in the working directory and refreshes the title
-   catalog. It preserves existing files and refuses conflicting mod IDs or saved
-   preferences. Use the update procedure below for an existing mod.
-   You can also copy a JAR directly into `mods/`, then open **MODS** and choose
-   Apply to rescan. Nested directories and exploded source projects are not
-   installed mods.
-3. In **MODS**, which opens after import, select the mod and accept
-   to enable it. Code mods ask you to review and trust the exact jar hash; accept
-   again to grant trust. Validation is structural; code runs with full permissions.
-4. Install the named compatible dependencies first and trust each code dependency
-   individually. Enable cascades never grant unseen dependencies code trust.
-5. Use Order to arrange independent mods. Dependencies load before their dependents;
-   later applicable art/music/startup-scene overrides win. Details/Notices explain
-   blocked entries and conflicts. Apply saves pending settings and reloads mods at the title.
+1. Start OpenGGF from its own folder. If you're using the Java version, open a
+   terminal there and run `java -jar engine.jar`, substituting the name of your
+   JAR. This folder is where OpenGGF looks for `mods/`.
+2. On the title screen, open **Advanced** (**More** on narrow screens) and
+   choose **Import content**. Drop the mod onto the window or use **Browse files**.
+   Check the name and type, then choose **Install disabled**.
+3. **Mods** opens. Install any required mods first. Select each one and confirm
+   to enable it. For a code mod, review the author and exact JAR hash before
+   confirming again. **Code runs with your permissions.** Only trust a file
+   from a source you trust. Each code dependency needs its own decision.
+4. Choose **Apply**. This saves your choices and reloads mods at the title.
+   Choose the game the mod is for, or look for a new entry for a standalone game.
 
-If no mod appears, check working directory, `.jar` extension, manifest compatibility
-and whether deterministic test/trace/time-attack mode excludes external mods.
-If a mod is blocked, read Details and the [finding catalogue](troubleshooting.md).
-An incompatible or missing dependency is not fixed by changing the load order.
+**Did it work?** Open **Mods** again. Your mod should be listed and enabled.
+If it's blocked, open **Details** and read the [finding](troubleshooting.md).
+If the list is empty, check the folder, file extension and game build. Test,
+trace and time-attack modes can exclude external mods.
 
-Dropping a package only inspects it; it does not enable or trust code. Imports
-of mods run at the master title. While editing, save or close the project and
-return to the title to install a mod or mutator. Deterministic launches exclude
-external content as before.
+### Other ways to install
+
+- You can import a ZIP with a packed mod or one JAR at the root or inside
+  one enclosing folder. Mutators install the same way. Dropping a package
+  only inspects it. If you're in the editor, save or close your project and
+  return to the title.
+- The importer creates `mods/` if needed. It preserves existing files and
+  refuses conflicting IDs or saved preferences. See the update steps below
+  if you've installed the same mod before.
+- You can also put a JAR directly in `mods/`, then choose **Mods → Apply**
+  to scan the folder. The scanner skips nested folders and source projects.
+- Use **Order** for independent mods. Required mods load before the ones
+  that need them. If two mods change the same picture, song or startup scene,
+  the later applicable one wins. Changing the order can't fix a missing or
+  incompatible dependency.
 
 ## Compatibility evidence
 

@@ -1,16 +1,23 @@
 # Playable character mods
 
-The Mod API lets a code-bearing patch contribute playable characters to a stock
-game. A character has an owner-tagged identity, a factory, a ROM-routing archetype,
-a physics profile, baked playable art, and an optional airborne ability hook. The
-engine carries that identity through launch selection, saves, rewind, art loading,
-and sidekick creation.
+[Make a first character](quickstarts/character.md) · [Follow the MICA and TALON course](guides/original-character/README.md) · [Troubleshooting](troubleshooting.md)
 
-Use the checked-in
-[`sample-character-src`](../../src/test/resources/mods/sample-character-src/README.md)
-project as the executable reference. It targets Sonic 2, builds real `.ggfp` art,
-registers a distinct physics profile, packages the mod, and is exercised by the
-headless Phase 3 acceptance test.
+First get a character moving in one game. A square is enough to test the jump.
+Wait until that feels right before drawing every pose. Use this page as a reference
+for the steps that follow.
+
+| What you're working on | Where to look |
+| --- | --- |
+| My character doesn't appear | [Manifest and identity](#manifest-and-identity), then [registration](#character-definition) |
+| Movement or an extra jump | [Sprite and physics](#sprite-and-physics), [ground abilities](#native-ground-abilities) and [super forms](#ability-and-super-form-rules) |
+| A sprite sheet | [Baking the art](#baked-playable-art), [pose names](#canonical-vocabulary) and [animation timing](#authoring-the-animation-table) |
+| Menus, icons and cutscenes | [Presentation](#presentation-contract), [title mascots](#native-title-mascots) and [special cases](#current-limits) |
+| A move behaves differently after rewind | [What to capture and how to test](#failure-rewind-and-acceptance-checklist) |
+
+The engine uses your mod ID and a local character name to keep track of the player
+through selection, saving, rewind and sidekick creation. The [character example](../../src/test/resources/mods/sample-character-src/README.md)
+shows the factory that creates the player, the [archetype](concepts/character-archetypes.md)
+that chooses stock behaviour, the movement settings and a converted `.ggfp` sheet.
 
 ## Manifest and identity
 

@@ -1,21 +1,34 @@
-# Part 4: flight
+# Part 4, flight
 
-*[Flappy Tails tutorial](README.md), scene path. Checkpoint:
-[`tutorial/part-4-flight`](../../../../examples/flappy-tails/tutorial/part-4-flight).*
+*[Flappy Tails tutorial](README.md), scene path. Source-checkout checkpoint at [`tutorial/part-4-flight`](../../../../examples/flappy-tails/tutorial/part-4-flight).*
 
-One button now flies Tails. Not a Flappy Bird hop: his real flight, ported from the
-Sonic 3 & Knuckles routine that flies him in the game, so a native player's hands already know
-it. This part is about porting a ROM routine faithfully, and it adds
-[`Flight`](../../../../examples/flappy-tails/src/main/java/flappytails/Flight.java).
+Now one button flies Tails. Instead of a snappy Flappy Bird hop, this part ports Sonic 3 & Knuckles' real flight routine into [`Flight`](../../../../examples/flappy-tails/src/main/java/flappytails/Flight.java), so anyone who has played S3K already recognises the feel in their hands.
+
+## Fly the checkpoint first
+
+From the repository root, launch part 4 and feel how Tails handles before reading the routine.
 
 ```bash
-python3 examples/build_example.py flappy-tails/tutorial/part-4-flight --run
+python3 examples/build_example.py flappy-tails/tutorial/part-4-flight --run --skip-engine
 ```
 
-## Read the routine first
+Choose **Sonic 3 & Knuckles**. Press **A**, **B**, **C**, **Space** or click the **left mouse button** to start flying and flap.
 
-The disassembly's `Tails_FlyingSwimming` runs every frame while Tails flies. Its core is
-`Tails_Move_FlySwim`. Reduced to what matters out of water and not carrying anyone:
+**How you know it worked.** Tails bobs until your first press, then climbs gently with his familiar flying buzz sound. Notice that tapping rapidly does not rocket him upwards, and hitting the top of the screen stops him smoothly instead of hurting him. Let him fall into the grass and the death sound plays, his hurt pose holds for a second, and he resets back to bobbing.
+
+**If something goes wrong.** If Tails never leaves the hover, click inside the game window first so it has keyboard focus, or tap **Space** once rather than holding it down (flight responds to a fresh press, not a held key).
+
+## Three rules that make Tails feel like Tails
+
+Before looking at the Mega Drive code, keep three facts in mind. Every quirky moment you just felt comes straight from these three rules in the ROM.
+
+1. **A flap is a gradual push, not an instant jump.** Rather than setting an upward velocity in one frame, a flap shaves a small amount off Tails' speed every frame until he is rising faster than one pixel per frame (or thirty frames have passed). Turning round from a fast fall takes a moment.
+2. **Mashing mid-flap does nothing.** A new flap can only begin while Tails is gliding, and only when he is not already rising fast.
+3. **Gravity while gliding is tiny.** Tails sinks slowly and picks up downward speed slowly, with less than a sixth of Sonic's normal gravity.
+
+## Read the ROM routine
+
+In the disassembly, `Tails_FlyingSwimming` runs each frame while Tails flies, and its vertical physics live in `Tails_Move_FlySwim`. Leaving out the underwater and carrying-a-partner branches, here is the core routine.
 
 ```text
 Tails_Move_FlySwim:
@@ -39,22 +52,11 @@ ceiling:
 ; then MoveSprite2 adds y_vel to y_pos, with no further gravity
 ```
 
-`Tails_Test_For_Flight`, which starts flight, sets the flag to 1 and the timer to
-`(8*60)/2`: 240, counted down every other frame, eight seconds.
+When flight begins, `Tails_Test_For_Flight` sets `double_jump_flag` to `1` (gliding) and the flight timer (`double_jump_property`) to `(8 * 60) / 2`, which is `240`. Because it counts down only on odd frames, that gives Tails eight seconds of flight.
 
-Three things fall out of reading it, and all three shape the game:
+## Port it in the ROM's own units
 
-1. **A flap is a push, not a jump.** It subtracts `$20` a frame until Tails rises faster than
-   `$100` (one pixel a frame) or thirty frames pass. From a fall it takes a while to turn round.
-2. **Presses during a flap do nothing.** A new flap can only start while gliding, and not
-   while already rising fast. Mashing is not faster.
-3. **Gravity is tiny.** Eight 256ths of a pixel per frame per frame, against Sonic's `$38`.
-   Tails sinks slowly and speeds up slowly.
-
-## Port it in its own units
-
-Keep the ROM's units and the port reads like the routine. `y_vel` is a signed word in 1/256
-pixel; `y_pos` here is also kept in 1/256 pixel:
+The Mega Drive has no floating-point numbers, so it stores velocity in **1/256 of a pixel per frame** (fixed-point integers). In those units, `0x100` is 1 pixel per frame, `0x20` is 1/8 of a pixel, and gliding gravity `8` is 8/256 of a pixel (compared to Sonic's normal gravity `0x38`). Keeping `yPos` and `yVel` in those exact units makes the Java port line up one-for-one with the assembly.
 
 ```java
 boolean tick(boolean pressed, boolean oddFrame, int ceilingY) {
@@ -81,20 +83,13 @@ boolean tick(boolean pressed, boolean oddFrame, int ceilingY) {
 }
 ```
 
-`word` wraps to sixteen bits as the 68000 would. The underwater and carrying checks are left
-out, with a comment saying so: the scene has neither. Name what you leave out; the next
-reader will look for it.
+The `word` helper casts to a signed 16-bit `short` so overflow matches the 68000 CPU. `Flight.java` leaves a comment noting that the underwater and carrying checks are omitted because this scene has neither. Writing down what you left out saves the next reader from guessing.
 
-The animation comes from the same place. `Tails_Set_Flying_Animation` picks `$24` (tired)
-when the timer is zero, otherwise `$21` while rising and `$20` otherwise; and every sixteen
-frames, `(Level_frame_counter + 8) & $F == 0`, it plays `sfx_Flying` (or `sfx_FlyTired`).
-That buzz is the sound of Tails flying. `Flight.animation()` and `Flight.buzzDue()` port both.
+The animation and sound cues come from `Tails_Set_Flying_Animation` in the same routine. It picks `$24` (tired) when the timer hits zero, `$21` while rising and `$20` otherwise. Every sixteen frames, when `(Level_frame_counter + 8) & $F == 0`, it triggers `sfx_Flying` (or `sfx_FlyTired`). `Flight.animation()` and `Flight.buzzDue()` port both rules.
 
-## One button
+## Wiring up one button
 
-The scene reads A, B, C, Space and the left mouse button as one flap. Until the first press
-Tails bobs; the first press starts flight with that press as the first flap, as Flappy Bird
-does:
+The scene treats A, B, C, Space and a left mouse click as the same flap input. Tails bobs until the first press, and that first press both starts flight and triggers the first flap.
 
 ```java
 boolean pressed = ctx.buttonPressed(SceneButtons.ACTIONS) || ctx.keyPressed(SceneKeys.SPACE)
@@ -109,25 +104,17 @@ flight.refill(Flight.FULL_TIMER);   // never tires, as in the native sample (par
 if (Flight.buzzDue(ticks)) ctx.audio().playSfx(SFX_FLYING);
 ```
 
-The camera's minimum Y is the top of the screen, so the ROM's ceiling sits 16 pixels down:
-fly into it and Tails simply stops rising. The ground is a crash: when his feet (centre plus
-`y_radius`, `$F`) reach the ground line, the death sound plays, he shows the hurt pose for a
-second, and the scene resets.
+Because the screen starts at row `0`, the ROM's ceiling sits 16 pixels (`0x10`) down from the top edge. Flying into it simply zeroes upward speed. The grass at the bottom is a crash. As soon as Tails' feet (his centre plus his standing `y_radius`, `0x0F`) reach `GROUND_Y`, the death sound plays, his hurt pose shows for a second, and the scene resets.
 
-## Prove the port
+## Prove the port with unit tests
 
-A port is a claim about a routine. The finished example's
-[`FlightTest`](../../../../examples/flappy-tails/src/test/java/flappytails/FlightTest.java)
-checks the claims one by one against the routine's text: gliding adds 8; a flap from rest
-pushes ten frames and leaves `y_vel` at `-$118`; presses mid-flap or while rising fast are
-ignored; a flap ends after thirty frames; the ceiling stops a climb; the timer counts on odd
-frames only and a tired Tails cannot flap; the buzz comes every sixteen frames. Write tests
-like these whenever you port: each one is a line of the routine you can point at.
+A port is a set of claims about a ROM routine, and plain Java makes those claims easy to verify. The finished game keeps [`FlightTest`](../../../../examples/flappy-tails/src/test/java/flappytails/FlightTest.java) alongside its source, checking one rule per test. Gliding adds 8 per frame, a flap from rest pushes for ten frames and ends at `-$118`, mid-flap or fast-rising presses are ignored, a flap caps at thirty frames, the ceiling stops climbing, the timer ticks only on odd frames, a tired Tails cannot flap, and the buzz fires every sixteen frames. Part 9 shows how to run the whole test suite.
 
-## Try it
+## Try changing it
 
-- Delete the `refill` line. After eight seconds Tails tires and cannot climb: the ROM's rule.
-  Part 6 turns that into a game mode.
-- Make `LIFT` `$40`. It feels like Flappy Bird now, and nothing like Tails.
+Edit [`examples/flappy-tails/tutorial/part-4-flight/src/main/java/flappytails/FlappyScene.java`](../../../../examples/flappy-tails/tutorial/part-4-flight/src/main/java/flappytails/FlappyScene.java) or [`Flight.java`](../../../../examples/flappy-tails/tutorial/part-4-flight/src/main/java/flappytails/Flight.java) and re-run with `--skip-engine`.
 
-**Next: [part 5, pillars](05-pillars.md).**
+- Delete the `flight.refill(Flight.FULL_TIMER)` line in `FlappyScene.java`. After eight seconds Tails tires and drops out of the sky under the ROM's real timer. Part 6 turns that into a game mode.
+- Double `LIFT` in `Flight.java` from `0x20` to `0x40`. It feels much closer to Flappy Bird, and stops feeling like Tails.
+
+Next up is **[Part 5, pillars](05-pillars.md)**, where obstacles, scoring and a saved best turn this flight sandbox into a playable game.

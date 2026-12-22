@@ -1,6 +1,6 @@
 # Super Sonic Bros. — a platform fighter for Sonic 3 & Knuckles
 
-A code mod for OpenGGF's JVM build: a Smash-style platform fighter for one to four players
+A code mod for OpenGGF: a Smash-style platform fighter for one to four players
 (people or CPUs), played as a full-screen mod scene. Every fighter, stage, monitor, sound and
 song comes from the player's own **Sonic 3 & Knuckles** ROM.
 
@@ -228,7 +228,7 @@ python3 examples/super-sonic-bros/build.py --run  # ...then launch the engine wi
 
 Install the jar through the Mod Manager like any trusted code mod, then pick Sonic 3 &
 Knuckles on the master title. The mod lays out for the 400-pixel 16:9 view and switches to it
-while it runs. Native builds cannot load code mods.
+while it runs.
 
 Debug commands for tests and the capture tool (`BrosScene.debugJump`): `title`, `menu`,
 `rules`, `records`, `howto`, `select`, `stage`, `classic`, `moves:<fighter>[:<move>]`, and

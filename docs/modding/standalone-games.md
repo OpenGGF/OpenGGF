@@ -1,16 +1,24 @@
 # Standalone games
 
-The Mod API lets a trusted mod jar provide a complete no-ROM game. A standalone mod
-registers one `GameModule`, opens all authored assets from its immutable mod asset
-root, appears beside the three stock games on the master title, and uses a save
-namespace equal to its manifest id.
+A standalone game supplies its own art, sound and levels. Players can select it
+beside the Sonic games, even if they have no ROMs.
+
+1. **First time here?** [Play the starter and move the starting point](getting-started.md).
+2. **Ready to experiment?** [Change the jump and music](quickstarts/standalone.md).
+3. **Building a full level?** [Follow Bolt Plains](guides/standalone-platformer.md)
+   for Tiled maps, sprites, springs and a double jump.
+
+Use the reference below when you need to register the game. A trusted standalone
+JAR registers one `GameModule`. It reads its own assets and keeps saves under its
+manifest ID.
 
 The checked-in
 [`sample-standalone-src`](../../src/test/resources/mods/sample-standalone-src/README.md)
 is the executable reference. It packages one baked level, an owner-tagged main and
-sidekick, literal physics, one badnik, streamed music, and a one-shot SFX. Its
-acceptance test launches through the real master-title route with no ROMs, completes
-the terminal act, saves slot 1, returns to title, and continues the saved team.
+sidekick, movement settings, one badnik, streamed music and a sound effect.
+[Try launching it](getting-started.md#find-your-game) with an empty ROM
+folder. Use the [save rules below](#master-title-and-saves) to check when
+a saved game should offer Continue.
 
 ## Manifest and registration
 
