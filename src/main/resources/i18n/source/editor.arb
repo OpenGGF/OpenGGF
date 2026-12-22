@@ -8541,11 +8541,11 @@
   "@editor.stageplay_props.title": {
     "description": "Title of the Stageplay props menu"
   },
-  "editor.stageplay_props.subtitle": "Choose a prop to hold, hand over or drop it at the playhead",
+  "editor.stageplay_props.subtitle": "Choose a prop to hold, pass or drop at the playhead",
   "@editor.stageplay_props.subtitle": {
     "description": "Hint under the Stageplay props menu title"
   },
-  "editor.stageplay_props.empty": "Add a PNG from the scene folder; a character can then hold it",
+  "editor.stageplay_props.empty": "Choose a PNG from the scene folder to add your first prop",
   "@editor.stageplay_props.empty": {
     "description": "Hint when the scene has no props yet"
   },
@@ -8581,7 +8581,7 @@
       }
     }
   },
-  "editor.stageplay_props.holds_help": "Choose a hold to remove it",
+  "editor.stageplay_props.holds_help": "Select a hold or drop to remove it",
   "@editor.stageplay_props.holds_help": {
     "description": "Hint on the list of holds"
   },
@@ -8603,7 +8603,7 @@
       }
     }
   },
-  "editor.stageplay_props.remove_hold_note": "Removes this hold",
+  "editor.stageplay_props.remove_hold_note": "Remove this event",
   "@editor.stageplay_props.remove_hold_note": {
     "description": "Second line of a hold row"
   },
@@ -8615,7 +8615,7 @@
   "@editor.stageplay_props.drop": {
     "description": "Action: the prop is let go at the playhead and stays where it was"
   },
-  "editor.stageplay_props.drop_note": "Lets go at frame {frame}; it stays where it was",
+  "editor.stageplay_props.drop_note": "The prop stays where it is at frame {frame}",
   "@editor.stageplay_props.drop_note": {
     "description": "Second line of Drop here",
     "placeholders": {
@@ -8671,19 +8671,19 @@
   "@editor.stageplay_props.picture": {
     "description": "Form field: path of the prop's PNG, relative to the scene folder"
   },
-  "editor.stageplay_props.frame_width": "Frame width (blank: whole)",
+  "editor.stageplay_props.frame_width": "Frame width",
   "@editor.stageplay_props.frame_width": {
     "description": "Form field: width in pixels of one picture frame"
   },
-  "editor.stageplay_props.frame_height": "Frame height (blank: whole)",
+  "editor.stageplay_props.frame_height": "Frame height",
   "@editor.stageplay_props.frame_height": {
     "description": "Form field: height in pixels of one picture frame"
   },
-  "editor.stageplay_props.origin_x": "Origin X (blank: centre)",
+  "editor.stageplay_props.origin_x": "Origin X",
   "@editor.stageplay_props.origin_x": {
     "description": "Form field: horizontal pixel in the frame that sits on the prop's position"
   },
-  "editor.stageplay_props.origin_y": "Origin Y (blank: centre)",
+  "editor.stageplay_props.origin_y": "Origin Y",
   "@editor.stageplay_props.origin_y": {
     "description": "Form field: vertical pixel in the frame that sits on the prop's position"
   },
@@ -8703,11 +8703,11 @@
   "@editor.stageplay_props.apply": {
     "description": "Submit label of the prop edit form"
   },
-  "editor.stageplay_props.picture_help": "A PNG beside the scene, 15 colours at most",
+  "editor.stageplay_props.picture_help": "Use a PNG in the scene folder with up to 15 colours",
   "@editor.stageplay_props.picture_help": {
     "description": "Hint on the prop picture form"
   },
-  "editor.stageplay_props.picture_missing": "Picture {picture} was not found in the scene folder",
+  "editor.stageplay_props.picture_missing": "Not found in the scene folder: {picture}",
   "@editor.stageplay_props.picture_missing": {
     "description": "Error: the PNG path does not name a file beside the scene",
     "placeholders": {
@@ -8759,11 +8759,11 @@
   "@editor.stageplay_props.apply_hold": {
     "description": "Submit label of the hold form"
   },
-  "editor.stageplay_props.hold_help": "Offsets mirror when the holder faces left",
+  "editor.stageplay_props.hold_help": "The X offset flips when the holder faces left",
   "@editor.stageplay_props.hold_help": {
     "description": "Hint on the hold form"
   },
-  "editor.stageplay_props.no_holders": "Add a character or object first; it can then hold the prop",
+  "editor.stageplay_props.no_holders": "Add a character or object to hold the prop",
   "@editor.stageplay_props.no_holders": {
     "description": "Error: the scene has no cast to hold a prop"
   },
@@ -8804,5 +8804,17 @@
         "example": "3"
       }
     }
+  },
+  "editor.stageplay_props.default_name": "Prop",
+  "@editor.stageplay_props.default_name": {
+    "description": "Initial editable display name of a new prop"
+  },
+  "editor.stageplay_props.full_picture": "Full picture",
+  "@editor.stageplay_props.full_picture": {
+    "description": "Shown for a blank frame dimension. Use the full width or height of the PNG."
+  },
+  "editor.stageplay_props.centre": "Frame centre",
+  "@editor.stageplay_props.centre": {
+    "description": "Shown for a blank origin coordinate. Use the centre of one picture frame."
   }
 }
