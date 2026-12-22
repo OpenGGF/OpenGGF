@@ -3,9 +3,14 @@ package com.openggf.level;
 import com.openggf.game.session.WorldSession;
 import com.openggf.graphics.PaletteUploadPresentation;
 
-/** Selects the editor's render source and retires native presentation latches without gameplay ticks. */
-final class LevelEditorViewPreparation {
+/** Prepares the native editor's level and retires presentation latches without gameplay ticks. */
+public final class LevelEditorViewPreparation {
     private LevelEditorViewPreparation() { }
+
+    /** Detach from the outgoing world without making its saved edits the new baseline. */
+    public static MutableLevel detach(MutableLevel loaded) {
+        return MutableLevel.snapshot(loaded, true);
+    }
 
     static void restoreSourceContext(LevelManager manager, WorldSession world) {
         manager.currentZone = world.getCurrentZone();

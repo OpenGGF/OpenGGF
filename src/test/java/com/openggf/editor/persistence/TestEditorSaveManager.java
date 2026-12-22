@@ -11,6 +11,7 @@ import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.ChunkDesc;
+import com.openggf.level.LevelEditorViewPreparation;
 import com.openggf.level.Map;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
@@ -132,6 +133,49 @@ class TestEditorSaveManager {
         assertEquals(1, envelope.payload().blocks().get(0).state()[0]);
         assertEquals(1, envelope.payload().chunks().size());
         assertEquals(7, envelope.payload().chunks().get(0).state()[0]);
+    }
+
+    @Test
+    void detachedEditorRetainsSavedTerrainAndCanRevertItIndependentlyOfTheWorld() throws Exception {
+        var manager = new EditorSaveManager(tempDir);
+        var encoding = new CommonObjectPlacementEncoding();
+        var first = createMutableLevel();
+        first.setChunkInBlock(1, 0, 0, new ChunkDesc(1));
+        first.setPatternDescInChunk(2, 0, 0, new PatternDesc(7));
+        first.setBlockInMap(0, 1, 1, 1);
+        manager.save(GameId.S2, encoding, 4, 0, first);
+        var loaded = createMutableLevel();
+        assertEquals(EditorSaveManager.ApplyResult.APPLIED,
+                manager.tryApplyEdits(GameId.S2, encoding, 4, 0, loaded));
+
+        var runtime = LevelMutationSurface.forLevel(loaded);
+        runtime.restoreBlockState(1, new int[] { 2 });
+        runtime.restoreChunkState(2, chunkState(8));
+        runtime.setBlockInMap(0, 1, 1, 2);
+        var editor = LevelEditorViewPreparation.detach(loaded);
+        assertFalse(editor.isModifiedSinceLastSave());
+        editor.setBlockInMap(0, 2, 1, 2);
+        manager.save(GameId.S2, encoding, 4, 0, editor);
+        var reopened = createMutableLevel();
+        assertEquals(EditorSaveManager.ApplyResult.APPLIED,
+                manager.tryApplyEdits(GameId.S2, encoding, 4, 0, reopened));
+        assertEquals(1, reopened.getBlock(1).getChunkDesc(0, 0).getChunkIndex());
+        assertEquals(7, reopened.getChunk(2).getPatternDesc(0, 0).getPatternIndex());
+        assertEquals(1, reopened.getMap().getValue(0, 1, 1));
+        assertEquals(2, reopened.getMap().getValue(0, 2, 1));
+
+        editor.setChunkInBlock(1, 0, 0, new ChunkDesc(0));
+        editor.setPatternDescInChunk(2, 0, 0, new PatternDesc(0));
+        editor.setBlockInMap(0, 1, 1, 0);
+        var save = manager.save(GameId.S2, encoding, 4, 0, editor);
+        var payload = MAPPER.readValue(save.file().toFile(), EditorSaveEnvelope.class).payload();
+        assertTrue(payload.blocks().isEmpty());
+        assertTrue(payload.chunks().isEmpty());
+        assertEquals(List.of(new EditorSavePayload.MapCell(0, 2, 1, 2)), payload.mapCells());
+        assertEquals(1, loaded.editorSaveBlockState(1)[0]);
+        assertEquals(7, loaded.editorSaveChunkState(2)[0]);
+        assertEquals(1, loaded.editorSaveMapCellValue(loaded.getMap().getWidth() + 1));
+        assertTrue(MutableLevel.snapshot(loaded).modifiedMapCellsSinceBaseline().isEmpty());
     }
 
     @Test

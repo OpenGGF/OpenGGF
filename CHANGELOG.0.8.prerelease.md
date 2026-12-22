@@ -3085,6 +3085,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **The level editor keeps your terrain edits when you save again.** After reopening
+  a stage, pressing `Ctrl+S` could erase changes you had saved earlier. The editor
+  now keeps those changes until you restore the original blocks, chunks or map cells.
+
 - **The creator handbook starts with a game you can play without a ROM.**
   Move the player's starting point, then try a music swap, a signpost redraw or
   your first enemy. The kit and generated project READMEs use the same build and
