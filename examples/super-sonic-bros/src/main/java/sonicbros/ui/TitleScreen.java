@@ -84,7 +84,8 @@ public final class TitleScreen implements Screen {
         }
         int curY = tagY;
         for (String line : tagLines) {
-            BrosMessages.drawBlockCentered(c, g.font, line, w / 2, curY, 0x80FFFFFF, tagHost);
+            // Opaque pale blue-grey: at half alpha the outlined letters washed out over the island.
+            BrosMessages.drawBlockCentered(c, g.font, line, w / 2, curY, 0xFFC8D0E8, tagHost);
             curY += Math.max(10, BrosMessages.heightBlock(c, g.font, line, tagHost));
         }
     }
