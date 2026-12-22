@@ -87,12 +87,38 @@ public final class PerformerArt {
     }
 
     /**
-     * In the Eggmobile the harp stands clear of his face on the right; the synth and bongos sit
-     * {@link #seatDrop} rows below the bottom of his chest, showing his mouth and collar above
-     * them, and the sitar lower still so its neck passes under his moustache.
+     * In the Eggmobile the harp stands clear of his face on the right, low enough that its top
+     * is level with the dome's, so it reaches no higher than the ship into a portrait's caption;
+     * the synth and bongos sit {@link #seatDrop} rows below the bottom of his chest, showing his
+     * mouth and collar above them, and the sitar lower still so its neck passes under his moustache.
      */
     static final int HARP_DX = 10;
-    static int seatDrop(Role role) { return role == Role.SITAR ? 6 : role == Role.HARP ? 0 : 4; }
+    static int seatDrop(Role role) { return role == Role.SITAR ? 6 : role == Role.HARP ? 8 : 4; }
+
+    /** Clear columns left between the hovering ship's harp and the right edge of its area. */
+    static final int EDGE_SPARE = 3;
+
+    /**
+     * The rightmost column this performer and {@code role}'s prop draw, relative to the native origin
+     * (key flashes and rings stay inside the prop).
+     */
+    public int rightExtent(Role role) {
+        SceneImage body = rig().pixels.body().image();
+        int right = -1;
+        for (int col = body.width() - 1; col >= 0 && right < 0; col--)
+            for (int row = 0; row < body.height(); row++) if (body.pixel(col, row) >>> 24 != 0) { right = col; break; }
+        int prop = switch (role) { case BONGOS -> 22; case SYNTH -> 29; case HARP -> 32; case SITAR -> 16; };
+        return Math.max(right - rig().pixels.body().originX(), prop + (hovers() && role == Role.HARP ? HARP_DX : 0));
+    }
+
+    /**
+     * The origin column to draw at so the hovering ship's harp, pushed {@link #HARP_DX} right of its
+     * pilot, ends {@link #EDGE_SPARE} columns inside {@code edge} (the first column past the area):
+     * {@code x} itself when it already fits. Standing performers keep their place.
+     */
+    public int fitLeftOf(int x, int edge, Role role) {
+        return hovers() ? Math.min(x, edge - 1 - EDGE_SPARE - rightExtent(role)) : x;
+    }
 
     /** The Eggmobile's mapping origin below the performer's, and Robotnik's seat above the ship's. */
     static final int SHIP_Y = 8, SEAT_DY = -0x1C;

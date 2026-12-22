@@ -14,7 +14,8 @@ public final class PerformerChecks {
         hitsHaveFiniteEnvelopes(); drumsAndChordsRemainIndependent(); pauseAndClockResetCancelHits();
         drawRequiresActualHitsAndPlacesHandsAfterProps(); feetRestOnTheLowestNativePixel(); kickPedalRestsOnTheFloorRow();
         synthKeysReadAsAnOctave(); shipSynthIsMountedAndStandingSynthHasLegs(); robotnikSitsInsideTheDome();
-        System.out.println("12 external performer checks passed");
+        hoveringHarpStaysInsideItsArea();
+        System.out.println("13 external performer checks passed");
     }
 
     private static void compositeMasksLeaveBackingLayersIntact() {
@@ -310,6 +311,55 @@ public final class PerformerChecks {
         fillColours.clear();
         new PerformerArt(blockRom(), "sonic").draw(canvas, 100, 100, 60, Role.BONGOS, false);
         yes(fillColours.contains(0xFF555575), "a standing drummer keeps the kick pedal");
+    }
+
+    /**
+     * The Eggmobile's harp stands right of the ship, so in a narrow area (a split-screen half, the
+     * title band's last place) the ship and harp move left together until everything drawn ends
+     * EDGE_SPARE columns inside the area, and no further; standing performers never move.
+     */
+    private static void hoveringHarpStaysInsideItsArea() {
+        int[] hull = new int[54 * 60]; Arrays.fill(hull, 0xFF202020);
+        var frames = new SceneSpriteSet() {
+            public int frameCount() { return 8; }
+            public SceneSprite frame(int frame) { return new SceneSprite(new SceneImage(54, 60, hull), 26, 40); }
+            public int[] animationFrames(int id) { return new int[] {0}; }
+            public int animationDelay(int id) { return 8; }
+        };
+        var rom = (SceneRomArt) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "gameId" -> "s3k";
+                    case "sprites" -> frames;
+                    case "palette" -> new int[(int) values[1]];
+                    default -> null;
+                });
+        var robotnik = new PerformerArt(rom, "robotnik");
+        int edge = 240, last = edge - 1 - PerformerArt.EDGE_SPARE;
+        int[] right = {Integer.MIN_VALUE};
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(PerformerChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> {
+                    if (method.getName().equals("fill")) right[0] = Math.max(right[0], (int) values[0] + (int) values[2] - 1);
+                    if (method.getName().equals("draw") && values[0] instanceof SceneSprite sprite)
+                        right[0] = Math.max(right[0], Math.round((Float) values[1]) - sprite.originX() + sprite.width() - 1);
+                    return null;
+                });
+        for (Role role : Role.values()) {
+            int x = robotnik.fitLeftOf(edge - 30, edge, role);
+            for (long tick : new long[] {0, 60}) {
+                robotnik.notePlayed(role, 31, tick);
+                for (long age = 0; age < 20; age++) {
+                    right[0] = Integer.MIN_VALUE;
+                    robotnik.draw(canvas, x, 100, tick + age, role, true);
+                    yes(right[0] <= last, role + " stays inside the area with its spare columns");
+                    eq(x + robotnik.rightExtent(role), Math.max(right[0], x + robotnik.rightExtent(role)));
+                }
+            }
+            if (role == Role.HARP) eq(last, x + robotnik.rightExtent(role)); // moved only as far as needed
+        }
+        yes(robotnik.rightExtent(Role.HARP) > 26 + PerformerArt.HARP_DX, "the harp stands right of the hull");
+        eq(100, robotnik.fitLeftOf(100, edge, Role.HARP));
+        var standing = new PerformerArt(blockRom(), "sonic");
+        eq(edge - 30, standing.fitLeftOf(edge - 30, edge, Role.HARP));
     }
 
     private static int pixel(SceneSprite sprite, int x, int y) {
