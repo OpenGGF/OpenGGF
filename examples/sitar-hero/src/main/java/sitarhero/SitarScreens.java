@@ -570,7 +570,7 @@ final class SitarScreens {
             }
         }
         // The crowd's stars use the top bar's right rows, clear of the title (fitted 130 short) and the mode below.
-        s.crowdView.draw(c, c.width() - 8, 2, now, s.reducedFlashes());
+        s.crowdView.draw(c, c.width() - 8, 1, now, s.reducedFlashes());
         countIn(c, position, rate);
         if (s.autoplay) SitarUi.text(c, m().text("hud.demo"), 14, 185, CYAN);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
