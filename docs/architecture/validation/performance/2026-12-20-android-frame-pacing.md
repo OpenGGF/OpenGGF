@@ -585,3 +585,33 @@ Watch service rate and picture rate through the three titles, Green Hill
 and the Angel Island intro. Compare picture gaps with the diagnostic
 **Auto recovered services** count. A normal service rate can coexist
 with visible jumps when a draw still takes several display periods.
+
+### Rejected: probe the display clock again after loading
+
+On the constrained Android 12 emulator, slow swaps while Angel Island loads
+refuse the display lock within a few updates. Auto then stays on the host
+clock for the whole opening. We tried probing again after two quiet seconds,
+doubling the wait after each refusal.
+
+A first run looked promising: six launches with the retry had 2 display gaps
+over 25 ms, against 37 in six without. One very slow launch supplied 36 of
+those 37. A second run of 24 paired launches did not confirm the gain:
+
+| Title card, updates 1100 to 1237 | Launches without a gap or shared update | Gaps over 25 ms |
+| --- | ---: | ---: |
+| Current clock | 9 of 12 | 19 of 1,627 |
+| Clock with retry | 8 of 12 | 13 of 1,635 |
+
+Both groups had slow launches, where the median game update and draw took
+10 to 17 ms rather than about 8 ms. Across the two runs, which also tried
+starting one period early or late, 8 of 48 launches were slow and held 91 of
+the 101 gaps. The retry lost its lock as `OUT_OF_BAND` before or during the
+card in both of its slow launches. Of 98 gaps with a measured previous
+picture, 94 began with none waiting in Android's queue. The host spent more
+time stalled on memory during the slow launches (medians of 26 and 41 ms per
+second, against 10 and 5). That is an association, not a proven cause.
+
+Requesting presentation times through `eglPresentationTimeANDROID` was worse:
+58 gaps in six launches, against none in six without a requested time. The
+retry was never tested on a physical phone. Repeat this there before
+reconsidering it, and include launches where frames are slow.
