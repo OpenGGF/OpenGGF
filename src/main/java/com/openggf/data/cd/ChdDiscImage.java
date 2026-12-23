@@ -408,7 +408,6 @@ public final class ChdDiscImage implements DiscImage {
         }
     }
 
-    /** Unverified raw-data SHA-1 declared by the CHD v5 header. */
     /** The header's overall SHA-1 (raw data plus checksummed metadata), checked at open; zeros when absent. */
     public String overallSha1Hex() {
         return HexBytes.format(overallSha1);
@@ -419,6 +418,7 @@ public final class ChdDiscImage implements DiscImage {
         return decoder.checksummed();
     }
 
+    /** Unverified raw-data SHA-1 declared by the CHD v5 header. */
     public String rawDataSha1Hex() {
         return HexBytes.format(rawSha1);
     }
