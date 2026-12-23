@@ -10,6 +10,15 @@ import java.util.regex.Pattern;
 record MusicStarterTarget(String game, Track track) {
     private static final Pattern SEPARATORS = Pattern.compile("[-_\\s]+");
 
+    String lesson() {
+        if (!track.equals(StockMusicDomains.defaultTrack(game))) return "music-packs.md";
+        return switch (game) {
+            case "s2" -> "quickstarts/emerald-hill-music.md";
+            case "s3k" -> "quickstarts/music-pack.md";
+            default -> "music-packs.md";
+        };
+    }
+
     static MusicStarterTarget resolve(String gameCode, String selector) {
         String game = gameCode == null ? "s2" : gameCode;
         if (selector == null) {

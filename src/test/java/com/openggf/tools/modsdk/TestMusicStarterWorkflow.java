@@ -46,7 +46,17 @@ class TestMusicStarterWorkflow {
         var manifest = new ModManifestParser().parse(Files.readAllBytes(resources.resolve(MANIFEST)));
         assertEquals(expectedGame, manifest.baseGame());
         assertEquals(Map.of(expectedId, "theme"), manifest.audioOverrides());
-        assertTrue(Files.readString(project.resolve("README.md")).contains(title));
+        String readme = Files.readString(project.resolve("README.md"));
+        assertTrue(readme.contains(title));
+        assertFalse(readme.contains(temp.toString()), "Don't put a local absolute path in a shared project");
+        String lesson = switch (title) {
+            case "Emerald Hill Zone" -> "quickstarts/emerald-hill-music.md";
+            case "Angel Island Zone Act 1" -> "quickstarts/music-pack.md";
+            default -> "music-packs.md";
+        };
+        assertTrue(readme.contains("`handbook/" + lesson + "`"), lesson);
+        assertTrue(readme.contains("ggfmod package --input \"path/to/project/src/main/resources\""
+                + " --out song.jar --warnings error"));
         cli(0, "package", "--input", resources.toString(), "--out", temp.resolve("song.jar").toString(),
                 "--warnings", "error");
     }

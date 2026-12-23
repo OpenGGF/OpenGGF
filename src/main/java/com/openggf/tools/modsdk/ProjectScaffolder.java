@@ -60,7 +60,7 @@ public final class ProjectScaffolder {
             writeTestSupport(staging, modId, javaPackage);
             writeStarterCatalog(staging, kind.equals("scene")
                     ? Map.of("scene.ticks", "MY SCENE {ticks}") : Map.of());
-            writeStarterReadme(staging, kind, modId, musicTarget);
+            writeStarterReadme(staging, outputDirectory, kind, modId, musicTarget);
             Files.move(staging, output);
             return output;
         } catch (IOException | RuntimeException failure) { deleteTree(staging, failure); throw failure; }
@@ -121,7 +121,7 @@ public final class ProjectScaffolder {
         try {
             Map<String, String> files = new LinkedHashMap<>();
             files.put("pom.xml", "pom.xml.template");
-            writeStarterReadme(staging, kind, modId, null);
+            writeStarterReadme(staging, outputDirectory, kind, modId, null);
             String packagePath = javaPackage.replace('.', '/');
             files.put("src/main/java/" + packagePath + "/" + prefix + "Mod.java", "Mod.java.template");
             files.put("src/main/java/" + packagePath + "/SampleBadnik.java", "SampleBadnik.java.template");
@@ -148,20 +148,33 @@ public final class ProjectScaffolder {
         }
     }
 
-    private static void writeStarterReadme(Path root, String kind, String id,
+    private static void writeStarterReadme(Path root, Path outputDirectory, String kind, String id,
                                            MusicStarterTarget musicTarget) throws IOException {
+        // Keep absolute machine paths and shell syntax out of a README the author may share.
+        String relative = outputDirectory.normalize().toString().replace(java.io.File.separatorChar, '/');
+        String project = !outputDirectory.isAbsolute() && relative.matches("[a-zA-Z0-9_.][a-zA-Z0-9_./ -]*")
+                ? relative : "path/to/project";
         String firstStep = switch (kind) {
             case "music" -> """
                     The starter replaces **%s** (`%s`, decimal ID `%d`) in `%s` with a short test tone.
                     Replace `src/main/resources/audio/theme.wav` with your recording. If the name or
                     format changes, update `assetPath` in `src/main/resources/audio/audio-manifest.yaml`.
 
-                    From the unpacked kit, try `sh ggfmod preview audio --project ../%s` while you edit.
-                    For a different tune, run `sh ggfmod music-tracks --game %s` and change the number
+                    ## Preview and package with Java 25
+
+                    Save while the preview plays. Press `q` and Enter to stop, then run the second
+                    command to make a shareable JAR. Pick a fresh output name for each build.
+                    In PowerShell, replace `sh ./ggfmod` with `.\\ggfmod.ps1`.
+
+                    ```sh
+                    sh ./ggfmod preview audio --project "%s"
+                    sh ./ggfmod package --input "%s/src/main/resources" --out %s.jar --warnings error
+                    ```
+
+                    For a different tune, run `sh ./ggfmod music-tracks --game %s` and change the number
                     in `audioOverrides` in `src/main/resources/META-INF/openggf-mod.yaml`.
-                    On Windows, use `.\\ggfmod.ps1` in place of `sh ggfmod`.
                     """.formatted(musicTarget.track().label(), musicTarget.track().key(), musicTarget.track().id(),
-                            musicTarget.game(), id, musicTarget.game()).strip();
+                            musicTarget.game(), project, project, id, musicTarget.game()).strip();
             case "reskin" -> "Finish an act to see the signpost. Edit `src/main/mod/sample.png` and rebuild.";
             case "character" -> "Try the new character, then change the jump in `SampleCharacter.java`.";
             case "object" -> "Edit `SampleBadnik.java`. The starter places one in its own Sonic 2 level.";
@@ -172,14 +185,13 @@ public final class ProjectScaffolder {
             default -> throw new IllegalArgumentException("Unknown starter kind: " + kind);
         };
         String lesson = switch (kind) {
-            case "music" -> "s2".equals(musicTarget.game())
-                    ? "quickstarts/emerald-hill-music.md" : "quickstarts/music-pack.md";
+            case "music" -> musicTarget.lesson();
             case "scene" -> "guides/mod-scenes.md";
             default -> "quickstarts/" + kind + ".md";
         };
         writeText(root.resolve("README.md"), render("README.md.template", Map.of(
                 "{{DISPLAY_NAME}}", displayName(id),
-                "{{MOD_ID}}", id,
+                "{{PROJECT_PATH}}", project,
                 "{{MOD_API}}", ModApiVersion.CURRENT.toString(),
                 "{{MEDIA}}", switch (kind) {
                     case "standalone" -> "This game needs no ROM.";
