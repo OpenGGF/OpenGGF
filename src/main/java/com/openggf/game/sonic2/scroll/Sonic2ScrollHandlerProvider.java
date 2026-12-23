@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.ScrollHandlerProvider;
+import com.openggf.game.session.EngineTiming;
 import com.openggf.game.sonic2.DynamicHtz;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
@@ -91,7 +92,9 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
 
             arzHandler = detached ? new SwScrlArz(tables, () -> false) : new SwScrlArz(tables);
             cnzHandler = new SwScrlCnz(tables);
-            cpzHandler = new SwScrlCpz(tables);
+            cpzHandler = detached ? new SwScrlCpz(tables)
+                    : new SwScrlCpz(tables, tick -> GameServices.hasRuntime()
+                            ? (int) EngineTiming.vIntRunCounter().value() : tick);
             dezHandler = new SwScrlDez(tables, bgCamera);
             ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines);
             htzHandler = new SwScrlHtz(tables, bgCamera, detached);

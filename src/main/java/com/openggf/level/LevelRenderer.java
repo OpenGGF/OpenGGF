@@ -1013,11 +1013,17 @@ public final class LevelRenderer {
             };
         });
     }
+
+    private boolean usesPublishedPicture() {
+        return LevelSpritePresentation.enabled(lm) || (spriteTables.publishedScroll() != null
+                && LevelSpritePresentation.usesServicePicture(lm));
+    }
+
     void observeMotionService(SpriteManager sprites, boolean active) {
         if (!active || !supportsMotion()) { invalidateMotion(); return; }
         motionPackets.active = true;
         LevelMotionPackets.Picture picture;
-        if (LevelSpritePresentation.enabled(lm)) {
+        if (usesPublishedPicture()) {
             picture = motionPackets.forFrame(spriteTables.published());
             if (picture == null || picture.sample().scroll() != spriteTables.publishedScroll()) {
                 motionHistory.invalidate();
@@ -1058,7 +1064,7 @@ public final class LevelRenderer {
                 motionOutcome = MotionOutcome.STALE;
             return;
         }
-        if (LevelSpritePresentation.enabled(lm) && spriteTables.published() != motionOffer.frame()) {
+        if (usesPublishedPicture() && spriteTables.published() != motionOffer.frame()) {
             if (motionRequestedBlend) motionOutcome = MotionOutcome.STALE;
             return;
         }
@@ -1080,15 +1086,21 @@ public final class LevelRenderer {
     }
     private void drawPresentedSprites(SpritePresentation.Frame frame, int cameraX, int cameraY,
                                       java.util.function.Predicate<SpritePresentation.Layer> visible) {
-        int inset = CameraPresentationAccess.inset(lm.camera, lm.camera.getX()
+        int flushInset = CameraPresentationAccess.inset(lm.camera, lm.camera.getX()
                 + com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(lm.graphicsManager).x());
+        // At a bound the last completed picture can have a different margin
+        // from the live camera that GraphicsManager.flush will subtract.
+        var picture = motionAdopted ? motionOffer.scroll() : scrollForDraw();
+        int inset = picture != null && !cinematicDraw && CameraPresentationAccess.hasMargin(lm.camera)
+                ? CameraPresentationAccess.inset(lm.camera, picture.registers().cameraX()) : flushInset;
+        int originX = cameraX + inset - flushInset;
         if (motionSpriteProjection == null) {
             com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
-                    cameraX, cameraY, visible, presentationRuntime(), inset);
+                    originX, cameraY, visible, presentationRuntime(), inset);
         } else {
             com.openggf.graphics.SpriteMotionInternalAccess.withProjection(lm.graphicsManager, motionSpriteProjection,
                     () -> com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
-                            cameraX, cameraY, visible, presentationRuntime(), inset));
+                            originX, cameraY, visible, presentationRuntime(), inset));
         }
     }
 
@@ -1333,7 +1345,7 @@ public final class LevelRenderer {
         if (cinematicDraw) return cinematicScroll;
         var held = paletteWaitPicture();
         if (held != null) return held.scroll();
-        return LevelSpritePresentation.enabled(lm) ? spriteTables.publishedScroll() : null;
+        return usesPublishedPicture() ? spriteTables.publishedScroll() : null;
     }
 
     private LevelSpritePresentation.HeldPicture paletteWaitPicture() {
@@ -1344,6 +1356,7 @@ public final class LevelRenderer {
 
     private SpritePresentation.Frame liveSpriteTableForDraw(SpriteManager sprites) {
         var held = paletteWaitPicture();
+        if (held == null && !cinematicDraw && usesPublishedPicture()) return spriteTables.published();
         return held == null ? captureSceneSpriteTable(sprites) : held.sprites();
     }
 
@@ -1407,13 +1420,23 @@ public final class LevelRenderer {
                 : currentScrollPresentation.registers().backgroundY();
     }
 
+    LevelScrollPresentation captureLevelScroll() {
+        if (lm.camera == null || lm.parallaxManager == null) return null;
+        resolveAdvancedRenderFrameState(lm.frameCounter);
+        return LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
+    }
+
     void prepareSpritePresentation(SpriteManager sprites) {
         if (lm.graphicsManager == null || lm.camera == null) return;
+        prepareSpritePresentation(sprites, captureLevelScroll());
+    }
+
+    void prepareSpritePresentation(SpriteManager sprites, LevelScrollPresentation scroll) {
+        if (lm.graphicsManager == null || lm.camera == null) return;
+        currentTraceVisibility = lm.configService == null
+                ? TraceRenderVisibility.defaults() : TraceRenderVisibility.fromConfig(lm.configService);
         preparingSpritePresentation = true;
         try {
-            resolveAdvancedRenderFrameState(lm.frameCounter);
-            var scroll = lm.parallaxManager == null ? null
-                    : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
             SpritePresentation.Frame frame;
             if (motionPackets.active) {
                 var capture = com.openggf.graphics.SpriteMotionInternalAccess.collect(lm.graphicsManager,

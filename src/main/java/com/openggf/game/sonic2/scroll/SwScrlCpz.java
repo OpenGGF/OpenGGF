@@ -1,11 +1,15 @@
 package com.openggf.game.sonic2.scroll;
 
+import com.openggf.level.LevelConstants;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
 import com.openggf.level.scroll.M68KMath;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
+
+import java.util.function.IntUnaryOperator;
 
 /**
  * ROM-accurate implementation of SwScrl_CPZ (Chemical Plant Zone scroll
@@ -36,7 +40,7 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
  * - lineBlockIndex == 18: Seam block with ripple effect
  *
  * Key ROM data loaded:
- * - SwScrl_RippleData at $C682 (66 bytes): Small offsets (0..3) for wavy seam
+ * - SwScrl_RippleData at $C682 (66 bytes): Signed offsets for wavy seam
  * - CPZ_CameraSections at $DDD0 (65 bytes): Camera selection map per block row
  *
  * Fixed-point camera model (16.16 format):
@@ -44,14 +48,19 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
  * - bg2X_16_16 += (cameraXDiff_subpx << 7) -> effective 1/2 ratio
  * - bgY_16_16 += (cameraYDiff_subpx << 6) -> effective 1/4 ratio
  *
- * Ripple phase advances every 8 frames (matching EHZ behavior).
+ * The ripple steps on every eighth V-int that runs deformation.
  */
-public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
+    // Level_CPZ1 and Level_CPZ2 (s2.asm:90415-90417) repeat six layout
+    // columns per populated background row, including the boss preview.
+    public static final int BACKGROUND_PERIOD = 6 * LevelConstants.BLOCK_WIDTH;
     private static final int LINES_PER_BLOCK = 16;
     private static final int SEAM_BLOCK_INDEX = 18; // The water boundary block
 
     private final ParallaxTables tables;
+    private final IntUnaryOperator vIntClock;
+    private int lastVInt = -1;
 
     // 16.16 fixed-point background camera accumulators
     // These track the cumulative BG position across frames
@@ -64,19 +73,25 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
     private int lastCameraY;
     private boolean initialized;
 
-    // Ripple phase counter - decrements once every 8 frames
-    // Equivalent to TempArray_LayerDef ripple counter in original.
-    // Derived from the frame counter each update() (see update()) rather than a
-    // running per-call decrement, so it rewinds correctly. Retained as a field
-    // only to back getRipplePhase().
+    // TempArray_LayerDef counts executed deformations at qualifying services.
     private int ripplePhase;
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
     public SwScrlCpz(ParallaxTables tables) {
+        this(tables, IntUnaryOperator.identity());
+    }
+
+    SwScrlCpz(ParallaxTables tables, IntUnaryOperator vIntClock) {
         this.tables = tables;
-        this.initialized = false;
-        this.ripplePhase = 0;
+        this.vIntClock = vIntClock;
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        // Draw_BG3_CPZ (s2.asm:19129-19166) replaces columns separately for both
+        // cameras. The 512px plane is a window into the longer layout.
+        return BACKGROUND_PERIOD;
     }
 
     /**
@@ -84,7 +99,7 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
      * Matches InitCam_CPZ at ROM $C372:
      * - Camera_BG_Y_pos = Camera_Y_pos >> 2
      * - Camera_BG2_X_pos = Camera_X_pos >> 1
-     * - Camera_BG_X_pos = Camera_X_pos >> 2 (but we use 1/8 for BG1)
+     * - Camera_BG_X_pos = Camera_BG2_X_pos >> 2 (one eighth of camera X)
      *
      * Note: The implementation uses 16.16 fixed point for subpixel accuracy.
      */
@@ -102,6 +117,7 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
         initialized = true;
 
         ripplePhase = 0;
+        lastVInt = -1;
     }
 
     @Override
@@ -114,9 +130,6 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
         if (!initialized) {
             init(cameraX, cameraY);
         }
-
-        resetScrollTracking();
-        composer.reset();
 
         // ==================== Step 1: Calculate Camera Diffs ====================
         // Diffs in subpixels (1/256 pixel units, which is camera diff << 8)
@@ -147,18 +160,24 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
         bgY_16_16 += (cameraYDiff_subpx << 6);
         // Note: BG2 Y is same as BG1 Y (bgY_16_16), no separate tracking needed
 
-        // ==================== Step 3: Update Ripple Phase ====================
-        // Ripple phase advances (decrements) once every 8 frames. SwScrl_CPZ:
-        // move.b (Vint_runcount+3).w,d1 / andi.w #7,d1 / bne.s + /
-        // subq.w #1,(TempArray_LayerDef).w reads the counter's low byte, so the
-        // decrement lands on frames 8, 16, 24, ... as in EHZ. Derived from the
-        // frame counter instead of a running per-call decrement, so held-rewind
-        // re-derivation reproduces the exact phase for any frame instead of
-        // drifting off the update-call count.
-        ripplePhase = -Math.floorDiv(frameCounter, 8);
+        // SwScrl_CPZ (s2.asm:17311-17316) only decrements on an executed
+        // deformation at Vint_runcount mod 8 == 0. Paused waits can skip that
+        // service, and a refresh or a second draw must not count it twice.
+        int vInt = vIntClock.applyAsInt(frameCounter);
+        if (vInt != lastVInt && (vInt & 7) == 0) ripplePhase = (short) (ripplePhase - 1);
+        lastVInt = vInt;
+        rebuildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, actId);
+    }
 
-        compose(composer, cameraX, bg1X_16_16, bg2X_16_16, bgY_16_16, ripplePhase,
-                tables == null ? null : tables::getRippleByte);
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
+        resetScrollTracking();
+        composer.reset();
+        int x1 = initialized ? bg1X_16_16 : (cameraX >> 3) << 16;
+        int x2 = initialized ? bg2X_16_16 : (cameraX >> 1) << 16;
+        int y = initialized ? bgY_16_16 : (cameraY >> 2) << 16;
+        compose(composer, cameraX, x1, x2, y, ripplePhase,
+                tables == null ? null : tables::getRippleSigned);
 
         composer.copyPackedScrollWordsTo(horizScrollBuf);
         vscrollFactorBG = composer.getVscrollFactorBG();
@@ -177,9 +196,31 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
         lastCameraX = 0;
         lastCameraY = 0;
         ripplePhase = 0;
+        lastVInt = -1;
     }
 
-    // ==================== Test Access Methods ====================
+    private record State(boolean initialized, int x1, int x2, int y, int cameraX, int cameraY,
+                         int ripple, int lastVInt) { }
+
+    @Override
+    public Object captureRewindState() {
+        return new State(initialized, bg1X_16_16, bg2X_16_16, bgY_16_16,
+                lastCameraX, lastCameraY, ripplePhase, lastVInt);
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof State s) {
+            initialized = s.initialized;
+            bg1X_16_16 = s.x1;
+            bg2X_16_16 = s.x2;
+            bgY_16_16 = s.y;
+            lastCameraX = s.cameraX;
+            lastCameraY = s.cameraY;
+            ripplePhase = s.ripple;
+            lastVInt = s.lastVInt;
+        }
+    }
 
     /**
      * Get BG1 X position in pixels for testing.
@@ -208,9 +249,10 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
     public int getRipplePhase() {
         return ripplePhase;
     }
+
     private static void compose(ScrollEffectComposer composer, int cameraX, int bg1X_16_16,
                                 int bg2X_16_16, int bgY_16_16, int ripplePhase,
-                                java.util.function.IntUnaryOperator rippleReader) {
+                                IntUnaryOperator rippleReader) {
         // ==================== Step 4: Extract Integer Pixel Values
         // ====================
         int bg1Xpx = bg1X_16_16 >> 16;
@@ -256,20 +298,13 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
                 composer.fillPackedScrollWords(screenLine, linesToFill, fgScroll, bgScroll);
                 screenLine += linesToFill;
             } else {
-                // Seam block (blockIdx == 18): Apply ripple effect
-                int baseBg1Xpx = bg1Xpx;
-                int rippleStart = ripplePhase & 0x1F; // 0..31 index into ripple data
-
-                int posInBlock = LINES_PER_BLOCK - remainingInBlock;
-
+                // SwScrl_CPZ.doPartialSpecialLineBlock and .doLine
+                // (s2.asm:17395-17420) shorten a clipped first block but still
+                // start at the phase byte. Add its signed value to -BG1 X.
+                int rippleStart = ripplePhase & 0x1F;
                 for (int i = 0; i < linesToFill; i++) {
-                    int ripple = 0;
-                    if (rippleReader != null) {
-                        int rippleIdx = (rippleStart + posInBlock + i) & 0x3F;
-                        ripple = rippleReader.applyAsInt(rippleIdx) & 0xFF;
-                    }
-
-                    bgScroll = M68KMath.negWord(baseBg1Xpx + ripple);
+                    int ripple = rippleReader == null ? 0 : rippleReader.applyAsInt(rippleStart + i);
+                    bgScroll = (short) (ripple - bg1Xpx);
                     composer.writePackedScrollWord(screenLine++, fgScroll, bgScroll);
                 }
             }
@@ -290,6 +325,6 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
             var output = new ScrollEffectComposer(view.height());
             compose(output, view.cameraX(), x1 + (dx << 13), x2 + (dx << 15), y + (dy << 14), phase, ripple);
             return Sonic2ProjectionOutput.finish(context, view, output);
-    };
+        };
     }
 }
