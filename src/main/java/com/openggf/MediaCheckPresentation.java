@@ -12,14 +12,21 @@ import java.util.function.LongSupplier;
  * that fills with the check's real progress. The check runs synchronously on the render thread, so
  * the listener paints and presents from its own progress calls. Nothing appears for a check that
  * ends within {@link #SHOW_AFTER_NANOS}, frames are presented at most {@link #FRAMES_PER_SECOND}
- * times a second, and a check that completes after the screen appeared ends on a full meter. The
- * screen never waits: when the check returns, the game's own frames follow at once.
+ * times a second, and a check that completes after the screen appeared ends on a full meter. Drawing
+ * takes time from the check, so frames are spaced by {@link #WAIT_PER_PAINT_COST} times their average
+ * cost, about 2% of the check, but never more than {@link #MAX_FRAME_NANOS} apart. A phone's GPU still
+ * reaches the frame cap; software rendering (an emulator) draws fewer, larger steps. The screen never waits: when the check returns,
+ * the game's own frames follow at once.
  */
 final class MediaCheckPresentation implements MediaCheckProgress, AutoCloseable {
     /** A check shorter than this shows nothing, so fast machines see no flash. */
     static final long SHOW_AFTER_NANOS = 250_000_000L;
     static final int FRAMES_PER_SECOND = 30;
     private static final long FRAME_NANOS = 1_000_000_000L / FRAMES_PER_SECOND;
+    /** Time between frames per unit of a frame's own cost: 49 keeps drawing to 1/50 of the check. */
+    static final int WAIT_PER_PAINT_COST = 49;
+    /** The meter moves at least four times a second, however slow drawing is. */
+    static final long MAX_FRAME_NANOS = 250_000_000L;
 
     static final int BAR_MAX_WIDTH = 160;
     static final int BAR_MARGIN = 32;
@@ -36,7 +43,9 @@ final class MediaCheckPresentation implements MediaCheckProgress, AutoCloseable 
     private final Painter painter;
     private String name = "";
     private long started;
-    private long lastPainted;
+    private long nextPaint;
+    private long paintNanos;
+    private int paints;
     private boolean begun;
     private boolean shown;
     private boolean closed;
@@ -62,10 +71,14 @@ final class MediaCheckPresentation implements MediaCheckProgress, AutoCloseable 
         long now = clock.getAsLong();
         if (!shown && now - started < SHOW_AFTER_NANOS) return;
         boolean finished = fraction >= 1;
-        if (shown && !finished && now - lastPainted < FRAME_NANOS) return;
+        if (shown && !finished && now < nextPaint) return;
         shown = true;
-        lastPainted = now;
         painter.paint(name, fraction);
+        // The average, so one slow frame (the first loads the font) does not stall the meter.
+        paintNanos += Math.max(0, clock.getAsLong() - now);
+        paints++;
+        long spacing = paintNanos / paints * WAIT_PER_PAINT_COST;
+        nextPaint = now + Math.max(FRAME_NANOS, Math.min(MAX_FRAME_NANOS, spacing));
     }
 
     /** Whether any picture was presented. */
