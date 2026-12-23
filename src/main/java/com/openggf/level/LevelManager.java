@@ -1324,7 +1324,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void initWater() throws IOException {
         // CheckLevelForWater reads the retained apparent identity on returns too.
-        waterCoordinator.initialize(currentAct != apparentAct);
+        initWater(currentAct != apparentAct);
     }
 
     /**
@@ -1337,6 +1337,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     void initWater(boolean seamlessTransition) throws IOException {
         waterCoordinator.initialize(seamlessTransition);
+        playableArtInitializer.bindTeamWater();
     }
 
     /**

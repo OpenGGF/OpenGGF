@@ -5,6 +5,11 @@ import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** Original team position, independent of the current Heroes leader. Scripted bodies have no slot. */
+    public static int launchTeamSlot(AbstractPlayableSprite player) {
+        return player.launchTeamSlot;
+    }
+
     /** Run an uncounted CPU slot without converting epoch zero to an object ordinal. */
     public static void updateCpuAtLevelEpoch(SidekickCpuController controller, int levelEpoch) {
         controller.updateAtLevelEpoch(levelEpoch);

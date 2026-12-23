@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.i18n.UiMessages;
 import com.openggf.configuration.ConfigCatalog;
 import com.openggf.configuration.ConfigType;
@@ -784,6 +785,11 @@ public final class EngineSettingsScreen {
     }
 
     private boolean saveDraft() {
+        if (!directTeamValid(draft)) {
+            flash(EngineSettingLabels.description(SonicConfiguration.CROSS_GAME_DONATIONS));
+            MenuFeedback.emit(ERROR);
+            return false;
+        }
         try {
             boolean changed = draft.dirty();
             UiLanguageSettings.apply(draft);
@@ -798,6 +804,27 @@ public final class EngineSettingsScreen {
             MenuFeedback.emit(ERROR);
         }
         return false;
+    }
+
+    /** A direct-launch team spans several rows. Validate the complete edit together on save. */
+    static boolean directTeamValid(EngineSettingsDraft draft) {
+        if (!Boolean.parseBoolean(draft.text(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED))
+                || !DonationPlan.CUSTOM.equals(draft.text(SonicConfiguration.CROSS_GAME_SOURCE)))
+            return true;
+        if (!draft.changed(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                && !draft.changed(SonicConfiguration.CROSS_GAME_SOURCE)
+                && !draft.changed(SonicConfiguration.CROSS_GAME_DONATIONS)
+                && !draft.changed(SonicConfiguration.MAIN_CHARACTER_CODE)
+                && !draft.changed(SonicConfiguration.SIDEKICK_CHARACTER_CODE)
+                && !draft.changed(SonicConfiguration.DEFAULT_ROM)) return true;
+        try {
+            DonationPlan.parse(GameId.fromCode(draft.text(SonicConfiguration.DEFAULT_ROM)),
+                    draft.text(SonicConfiguration.MAIN_CHARACTER_CODE), draft.text(SonicConfiguration.SIDEKICK_CHARACTER_CODE),
+                    draft.text(SonicConfiguration.CROSS_GAME_DONATIONS));
+            return true;
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
     }
 
     private void openTextEditor() {

@@ -20,7 +20,15 @@ public final class PlayerResidentBanks {
     /** The visible pose can lag the requested mapping until the bank receives its tiles. */
     public static SpritePieceRenderer.FrameBounds displayedBounds(
             PlayerSpriteRenderer renderer, int requested, boolean hFlip, boolean vFlip) {
-        return renderer.getFrameBounds(renderer.frameForDraw(requested), hFlip, vFlip);
+        var pose = renderer.poseForDraw(requested, hFlip, vFlip);
+        return renderer.getFrameBounds(pose.frame(), pose.hFlip(), pose.vFlip());
+    }
+
+    /** A sprite table entry needs the mapping and its two orientation bits together. */
+    public record Pose(int frame, boolean hFlip, boolean vFlip) { }
+
+    public static void publishPose(PlayerSpriteRenderer renderer, Pose pose) {
+        renderer.residentPose = pose;
     }
 
     /** Semantic world capability, independent of game identity and art addresses. */

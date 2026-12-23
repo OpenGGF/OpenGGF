@@ -69,6 +69,11 @@ For downloads, upgrade instructions and known limits, see the
 
 ## Gameplay and presentation
 
+- Mix characters from different games in **Game Setup → Team**. Try Sonic 2
+  Tails with Sonic 3&K Knuckles, or switch between four versions of Sonic in
+  Heroes mode. Pick a game for each player, then adjust sprites, moves and
+  sounds in **Advanced**. **Gameplay** sets shared movement rules and the
+  save screen. The existing **Borrow from** presets still work.
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.
@@ -95,6 +100,13 @@ For downloads, upgrade instructions and known limits, see the
   once. The check itself is unchanged. The setup guide counts a found Sonic CD disc
   among the games ready, as its row's check mark already did.
 
+- Start Sonic CD without re-checking an unchanged disc. After a CHD passes the
+  whole-disc check, the app keeps a machine-local note of the file's path, size,
+  modification time, file key and header hashes, and the player's later starts,
+  title preview and menu music reuse the result while every field still matches.
+  Each hunk is still checked against its own CRC as it is read. CUE/BIN sets,
+  uncompressed CHDs, tools, tests and replays always check the whole disc.
+
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution
   and reuse matching tiles to hide sprites. Scaling that picture takes less
@@ -105,9 +117,14 @@ For downloads, upgrade instructions and known limits, see the
   Levels with an input overlay now use the same checks for the window framebuffer
   as other levels. This reduces graphics state queries in Sonic 3 & Knuckles.
   Ordinary levels keep the cheaper drawing path after Sonic 2's two-player demo.
+- Keep Sonic 2's scenery in step with the player on slopes. Chemical Plant's
+  steel towers are visible again and the skyline continues past the first
+  screen of buildings. The ripples keep their rhythm from Emerald Hill
+  through the title screen into Chemical Plant, including after a rewind.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
-  could briefly show pieces of the previous one. The optional Player Bounds
-  outline follows the displayed pose.
+  could briefly show pieces of the previous one, or Sonic could flip upside
+  down for a frame as the slope changed. The optional Player Bounds outline
+  follows the displayed pose.
 - Reduce stage-entry stalls in Native widescreen by comparing dormant sprite
   poses directly and finding their animation periods in a single pass.
 - Lower generated record methods to direct bytecode in the Android package.
@@ -184,8 +201,6 @@ For downloads, upgrade instructions and known limits, see the
   artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
   takes effect next time you start a game and leaves your menu language and
   PAL or NTSC timing alone.
-- Keep Sonic 2's player sprites intact when the animation changes. A new pose
-  could briefly show pieces of the previous one.
 - Sonic 2's title cards cover the whole picture on wide screens. The level used
   to show through on both sides.
 - Keep widescreen backgrounds in place after a taller scene. Emerald Hill could

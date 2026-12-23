@@ -214,16 +214,23 @@ so it does not replace suspended gameplay audio. With the master title turned
 off, `roms.default: scd` starts it directly. A `roms.soniccd` path that is not
 the USA disc is refused, not replaced by the folder search.
 
-When you start it, the engine checks every track against the USA release
-(Redump 29188) before the title appears. A CHD passes exactly when its decoded
-tracks equal the Redump set, so a CHD made from the Redump BIN/CUE is accepted
-and one made from another dump is refused like that dump. OpenGGF reads CHD
-version 5 with the `cdzl`, `cdlz`, `cdfl` and `cdzs` codecs (any of chdman's
-CD defaults) or uncompressed; a delta CHD that needs a parent, an older CHD
-version, and a non-CD CHD are refused with a message saying which. Another release, a missing track or a
-damaged or re-encoded track is refused with a message that says which, as a
-wrong cartridge ROM is. If no disc is found, the card reads DISC MISSING and
-Start shows where the engine looked.
+The first time you play, OpenGGF checks every track against the USA release
+(Redump 29188). The title preview can start this check in the background.
+If you press Start while the check is running, you can see its progress.
+
+OpenGGF accepts CHD version 5 images whose decoded tracks match the Redump
+set. You can convert the matching BIN/CUE set with chdman using its default
+CD codecs (`cdzl`, `cdlz`, `cdfl` and `cdzs`) or leave it uncompressed.
+The engine explains why it rejects an older CHD, a delta CHD that needs a
+parent, a non-CD image, a different release or a mismatched track. If no
+disc is found, the card reads DISC MISSING and Start shows where the engine
+looked.
+
+For a compressed CHD with checksums, OpenGGF saves the result on this
+device. The player, title preview and menu music reuse it while the file
+and its location are unchanged. Moving or replacing the file prompts another
+check. CUE/BIN sets and uncompressed CHDs get a full check each time.
+Tests, replays and capture tools always check the whole disc.
 
 For tests and the capture tools, the JVM property
 `-Dsoniccd.media.root=<parent>` names a folder whose `USA` sub-folder holds

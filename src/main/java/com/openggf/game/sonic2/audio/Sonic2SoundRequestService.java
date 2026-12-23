@@ -450,8 +450,10 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
             return null;
         }
         AudioCommand command = dispatch.payload().command();
+        // Only the driver's own substitution (the alternating ring) rewrites
+        // the payload. A donor sound can have a different ID from its request.
         if (command instanceof AudioCommand.PlaySfx sfx
-                && dispatch.selectedRequestByte() != sfx.sfxId()) {
+                && dispatch.selectedRequestByte() != dispatch.originalRequestByte()) {
             return new AudioCommand.PlaySfx(dispatch.selectedRequestByte(), sfx.sfxName(),
                     sfx.route(), sfx.pitch(), sfx.donorGameId());
         }

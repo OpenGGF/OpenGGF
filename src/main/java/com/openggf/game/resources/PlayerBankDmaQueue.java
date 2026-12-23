@@ -1,6 +1,7 @@
 package com.openggf.game.resources;
 
 import com.openggf.sprites.render.PlayerResidentBanks;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.ArrayList;
@@ -14,21 +15,22 @@ final class PlayerBankDmaQueue {
     // same character. Only the slot and its art owner survive that change.
     record Bank(String slot, String owner) { }
 
-    record Transfer(Bank bank, int frame) { }
+    record Transfer(Bank bank, Pose pose) { }
 
-    record BankState(PlayerResidentBanks.Snapshot initial, PlayerResidentBanks.Snapshot resident) { }
+    record BankState(PlayerResidentBanks.Snapshot initial, PlayerResidentBanks.Snapshot resident,
+                     Pose pose) { }
 
-    record State(Map<Bank, Integer> requestedFrames, Map<Bank, BankState> residentBanks,
+    record State(Map<Bank, Pose> requestedPoses, Map<Bank, BankState> residentBanks,
                  List<Transfer> pending) {
         State {
-            requestedFrames = Map.copyOf(requestedFrames);
+            requestedPoses = Map.copyOf(requestedPoses);
             residentBanks = Map.copyOf(residentBanks);
             pending = List.copyOf(pending);
         }
     }
 
     private final Map<Bank, PlayerSpriteRenderer> bindings = new HashMap<>();
-    private final Map<Bank, Integer> requestedFrames = new HashMap<>();
+    private final Map<Bank, Pose> requestedPoses = new HashMap<>();
     private final Map<Bank, BankState> residentBanks = new HashMap<>();
     private final List<Transfer> pending = new ArrayList<>();
 
@@ -39,45 +41,62 @@ final class PlayerBankDmaQueue {
         if (renderer != previous && state != null) {
             // A mid-level art refresh keeps the resident tiles. The pending
             // mapping still waits for the next DMA service.
-            PlayerResidentBanks.restore(renderer, state.resident());
+            restoreBank(renderer, state);
         }
         return bank;
     }
 
-    void submit(Bank bank, int frame) {
-        if (frame < 0) {
-            return;
-        }
-        // LoadSonicDynPLC / LoadTailsDynPLC update the last-requested word
-        // before queueing, including mapping entries that request no tiles.
-        Integer previous = requestedFrames.put(bank, frame);
-        if (previous != null && previous == frame) {
-            return;
-        }
+    void submit(Bank bank, Pose pose) {
+        if (pose.frame() < 0) return;
+        Pose previous = requestedPoses.put(bank, pose);
+        if (pose.equals(previous)) return;
+
         var renderer = bindings.get(bank);
-        var cues = renderer.dplcFrame(frame);
+        var state = residentBanks.get(bank);
+        // A turn without a tile change still changes the pose to hold on the next load.
+        if (state != null && state.resident().lastFrame() == pose.frame() && !pose.equals(state.pose())) {
+            publish(bank, state.initial(), state.resident(), pose);
+        }
+        // LoadSonicDynPLC / LoadTailsDynPLC deduplicate on mapping alone, even for empty cues.
+        if (previous != null && previous.frame() == pose.frame()) return;
+        var cues = renderer.dplcFrame(pose.frame());
         if (cues != null && !cues.requests().isEmpty()) {
             residentBanks.computeIfAbsent(bank, key -> {
                 var initial = PlayerResidentBanks.capture(renderer);
-                return new BankState(initial, initial);
+                return new BankState(initial, initial, null);
             });
-            pending.add(new Transfer(bank, frame));
+            pending.add(new Transfer(bank, pose));
         }
     }
 
     void drain() {
         for (var transfer : pending) {
-            var renderer = bindings.get(transfer.bank());
-            PlayerResidentBanks.applyQueuedFrame(renderer, transfer.frame());
-            var initial = residentBanks.get(transfer.bank()).initial();
-            residentBanks.put(transfer.bank(), new BankState(initial, PlayerResidentBanks.capture(renderer)));
+            var bank = transfer.bank();
+            var renderer = bindings.get(bank);
+            var pose = transfer.pose();
+            PlayerResidentBanks.applyQueuedFrame(renderer, pose.frame());
+            // A held transfer can have a newer facing without a second tile request.
+            var latest = requestedPoses.get(bank);
+            if (latest.frame() == pose.frame()) pose = latest;
+            publish(bank, residentBanks.get(bank).initial(), PlayerResidentBanks.capture(renderer), pose);
         }
         pending.clear();
     }
 
+    private void publish(Bank bank, PlayerResidentBanks.Snapshot initial,
+                         PlayerResidentBanks.Snapshot resident, Pose pose) {
+        residentBanks.put(bank, new BankState(initial, resident, pose));
+        PlayerResidentBanks.publishPose(bindings.get(bank), pose);
+    }
+
+    private static void restoreBank(PlayerSpriteRenderer renderer, BankState state) {
+        PlayerResidentBanks.restore(renderer, state.resident());
+        PlayerResidentBanks.publishPose(renderer, state.pose());
+    }
+
     void resetForLevelLoad() {
         discardPending();
-        requestedFrames.clear();
+        requestedPoses.clear();
         residentBanks.clear();
     }
 
@@ -86,7 +105,7 @@ final class PlayerBankDmaQueue {
     }
 
     State capture() {
-        return new State(requestedFrames, residentBanks, pending);
+        return new State(requestedPoses, residentBanks, pending);
     }
 
     void restore(State state) {
@@ -94,12 +113,13 @@ final class PlayerBankDmaQueue {
         residentBanks.forEach((bank, tiles) -> {
             if (!state.residentBanks().containsKey(bank)) {
                 PlayerResidentBanks.restore(bindings.get(bank), tiles.initial());
+                PlayerResidentBanks.publishPose(bindings.get(bank), null);
             }
         });
         resetForLevelLoad();
-        requestedFrames.putAll(state.requestedFrames());
+        requestedPoses.putAll(state.requestedPoses());
         residentBanks.putAll(state.residentBanks());
         pending.addAll(state.pending());
-        residentBanks.forEach((bank, tiles) -> PlayerResidentBanks.restore(bindings.get(bank), tiles.resident()));
+        residentBanks.forEach((bank, tiles) -> restoreBank(bindings.get(bank), tiles));
     }
 }

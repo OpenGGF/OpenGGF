@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /**
  * Captures and restores live palette COLOR words for the normal and
- * underwater surfaces and shared donor palettes, and re-caches GPU palette textures on restore.
+ * underwater surfaces, shared donors and private team palettes, and re-caches GPU palette textures on restore.
  *
  * <p>{@link PaletteOwnershipRegistry} snapshots ownership metadata only;
  * the colors themselves are mutated in place on {@code Level} palettes and
@@ -95,10 +95,10 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
                 UUID lifetime = donorLifetimes.get(context);
                 for (var donor : snapshot.donors()) {
                     if (!donor.lifetime().equals(lifetime)) continue;
-                    for (int line = 0; line < RenderContext.LINES_PER_CONTEXT; line++) {
-                        Palette row = context.getPalette(line);
-                        if ((donor.presentLines() & (1 << line)) != 0 && row != null)
-                            unpackLine(row, donor.rgb(), line * BYTES_PER_LINE);
+                    Palette[] rows = donorRows(context);
+                    for (int line = 0; line < rows.length; line++) {
+                        if ((donor.presentLines() & (1 << line)) != 0 && rows[line] != null)
+                            unpackLine(rows[line], donor.rgb(), line * BYTES_PER_LINE);
                     }
                     restoredDonors.put(context, donor.presentLines());
                 }
@@ -127,8 +127,17 @@ public final class PaletteColorStateAdapter implements RewindSnapshottable<Palet
     }
 
     private static Palette[] donorRows(RenderContext context) {
-        Palette[] rows = new Palette[RenderContext.LINES_PER_CONTEXT];
-        for (int line = 0; line < rows.length; line++) rows[line] = context.getPalette(line);
+        // Bits 0–3 describe the surface. Append mutable water rows at bits 4–7
+        // in the same bank lifetime. Derived, read-only views follow their sources.
+        int lines = RenderContext.LINES_PER_CONTEXT;
+        Palette[] rows = new Palette[lines];
+        for (int line = 0; line < lines; line++) {
+            rows[line] = context.getPalette(line);
+            if (context.getUnderwaterPalette(line) instanceof Palette water) {
+                rows = java.util.Arrays.copyOf(rows, lines + line + 1);
+                rows[lines + line] = water;
+            }
+        }
         return rows;
     }
 

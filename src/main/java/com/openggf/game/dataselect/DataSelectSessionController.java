@@ -75,6 +75,14 @@ public class DataSelectSessionController {
         syncSelectedTeamIndexToCurrentRow();
     }
 
+    /** Fresh slots and No Save use the team whose individual sources were picked in Game Setup. */
+    void useConfiguredTeam(SelectedTeam team) {
+        availableTeams = List.of(team);
+        noSaveTeamIndex = 0;
+        java.util.Arrays.fill(newSlotTeamIndices, 0);
+        syncSelectedTeamIndexToCurrentRow();
+    }
+
     public void loadSlotSummaries(List<SaveSlotSummary> summaries) {
         slotSummaries.clear();
         for (int slot = 1; slot <= hostProfile.slotCount(); slot++) {

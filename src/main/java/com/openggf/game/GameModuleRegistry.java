@@ -102,6 +102,16 @@ public final class GameModuleRegistry {
                 () -> gameId + " registers no hosted media service");
     }
 
+    static com.openggf.game.internal.TeamPreview stockTeamPreview(GameId game) {
+        return switch (game) {
+            case S1 -> com.openggf.game.sonic1.Sonic1GameModule.teamPreview();
+            case S2 -> Sonic2GameModule.teamPreview();
+            case S3K -> com.openggf.game.sonic3k.Sonic3kGameModule.teamPreview();
+            case SCD -> com.openggf.game.soniccd.SonicCdGameModule.teamPreview();
+            case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock players");
+        };
+    }
+
     /** Resolve the card's stock presentation without consulting or replacing a live session. */
     static com.openggf.game.preview.TitlePreviewProvider createStockTitlePreview(GameId gameId) {
         // Full modules construct live title/level-select collaborators and may register donors.

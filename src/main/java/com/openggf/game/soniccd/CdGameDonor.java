@@ -15,7 +15,6 @@ import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.player.CdAnimationIds;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
-import com.openggf.level.Palette;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 
 import java.io.IOException;
@@ -31,15 +30,24 @@ final class CdGameDonor implements HostedGameDonor.Source {
         return CAPABILITIES;
     }
 
+    static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
+        try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
+            var image = new CdStageLoader(disc).readStage(ART_SOURCE);
+            var palette = CdPlayerArt.normalPalette(image, CdStageCatalogue.entry(ART_SOURCE));
+            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(ART_SOURCE).lifeIconArt();
+            int zone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(ART_SOURCE.stage().period());
+            return new com.openggf.game.internal.DonorLifeArt.Portrait(
+                    com.openggf.util.PatternDecompressor.fromBytes(image.slice(icons + zone * 128, 128)), palette);
+        }
+    }
+
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
         try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
             var entry = CdStageCatalogue.entry(ART_SOURCE);
             var art = CdPlayerArt.load(image, entry);
-            var palette = new Palette();
-            // LevelStart loads Sonic's line from palette entry 3 (Level/Main.asm:240-243).
-            palette.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 3));
+            var palette = CdPlayerArt.normalPalette(image, entry);
             var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
             PlayerSpriteArtProvider playerArt = character ->
                     character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;

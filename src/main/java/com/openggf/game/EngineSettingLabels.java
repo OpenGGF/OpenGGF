@@ -84,6 +84,7 @@ final class EngineSettingLabels {
             case REWIND_AUDIO_HISTORY_SECONDS, REWIND_AUDIO_HISTORY_SIZE_MB -> SonicConfiguration.REWIND_AUDIO_HISTORY_LIMIT_TYPE;
             case DISCORD_RICH_PRESENCE_SHOW_TIMER, DISCORD_RICH_PRESENCE_SHOW_ZONE -> SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED;
             case CROSS_GAME_SOURCE -> SonicConfiguration.CROSS_GAME_FEATURES_ENABLED;
+            case CROSS_GAME_DONATIONS -> SonicConfiguration.CROSS_GAME_SOURCE;
             default -> null;
         };
     }
@@ -95,6 +96,7 @@ final class EngineSettingLabels {
                     REWIND_SPECIAL_STAGES -> !"off".equals(parentText);
             // LiveRewindBudget.lifeLost ignores the refill under scope Never.
             case REWIND_REFILL_ON_LIFE_LOSS -> !"off".equals(parentText) && !"never".equals(parentText);
+            case CROSS_GAME_DONATIONS -> com.openggf.game.launch.DonationPlan.CUSTOM.equals(parentText);
             case REWIND_AUDIO_HISTORY_SECONDS -> !"size".equalsIgnoreCase(parentText);
             case REWIND_AUDIO_HISTORY_SIZE_MB -> "size".equalsIgnoreCase(parentText);
             default -> parent(key) == null || Boolean.parseBoolean(parentText);
@@ -109,6 +111,8 @@ final class EngineSettingLabels {
         SonicConfiguration parent = parent(key);
         if (key == SonicConfiguration.REWIND_REFILL_ON_LIFE_LOSS && "never".equals(parentText))
             return UiMessages.text("settings.rewind.never_refills_help");
+        if (parent == SonicConfiguration.CROSS_GAME_SOURCE)
+            return label(parent) + " · " + UiMessages.text("settings.value.custom");
         if (parent == SonicConfiguration.REWIND_BUDGET_SCOPE)
             return UiMessages.text("settings.rewind.enabled_help");
         if (parent == SonicConfiguration.REWIND_AUDIO_HISTORY_LIMIT_TYPE)

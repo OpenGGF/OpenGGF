@@ -20,6 +20,9 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
     private static final java.util.Set<Integer> QUALIFIED_ZONES = java.util.Set.of(0, 11, 12);
     private final com.openggf.game.nativemenu.NativeMenuScreen optionsVisit;
 
+    // VintRet (s2.asm:507-510) also runs after title, options, level-select and fade waits.
+    @Override public boolean countsRetainedMenuWaits() { return true; }
+
     public Sonic2NativeModeProvider() {
         // Bootstrap modules can exist before the engine installs the launch settings.
         this(() -> Sonic2TailsName.from(GameServices.configuration()) == Sonic2TailsName.TAILS,

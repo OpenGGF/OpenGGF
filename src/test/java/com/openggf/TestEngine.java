@@ -668,9 +668,10 @@ class TestEngine {
         SuspensionTestAccess.set(SuspensionTestAccess.visit(engine), "suspendedGame", new SuspendedGame(GameMode.LEVEL,
                 new SuspendedGame.Pending(null, card), null, settings, null));
         var input = new com.openggf.control.InputHandler();
+        // Game Setup opens on Borrow from. Move past Team to Aspect ratio.
         for (int key : new int[] {org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
                 org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN,
-                org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT, org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
+                org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT, org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
                 org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER}) {
             input.handleKeyEvent(key, org.lwjgl.glfw.GLFW.GLFW_PRESS);
             screen.update(input);

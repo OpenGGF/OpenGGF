@@ -52,6 +52,7 @@ import com.openggf.level.SeamlessTransitionResourceHandoffRegistry;
 import com.openggf.game.timing.RecordedCompletionAuthority;
 import com.openggf.game.zone.ZoneRuntimeRegistry;
 import com.openggf.graphics.FadeManager;
+import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelLostRingSpawnRewindAccess;
@@ -70,6 +71,7 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.timer.TimerManager;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -488,7 +490,7 @@ public final class GameplayModeContext implements ModeContext {
                     () -> levelPalettesOrNull(levelManager),
                     () -> underwaterPalettesOrNull(waterSystem, levelManager),
                     GameServices::graphics,
-                    com.openggf.graphics.RenderContext::getDonorContexts));
+                    GameplayModeContext::rewindPaletteContexts));
             rewindRegistry.registerPostRestoreCallback(
                     "parallax-derived-state",
                     levelManager::recomputeParallaxAfterRewindRestore);
@@ -517,6 +519,14 @@ public final class GameplayModeContext implements ModeContext {
         });
     }
 
+    private static Collection<RenderContext> rewindPaletteContexts() {
+        var donors = RenderContext.getDonorContexts();
+        if (com.openggf.game.CrossGameFeatureInternalAccess.customTeam() == null) return donors;
+        var team = new ArrayList<>(donors);
+        team.addAll(RenderContext.getSidekickContexts());
+        return team;
+    }
+
     private static Palette[] levelPalettesOrNull(LevelManager levelManager) {
         Level level = levelManager.getCurrentLevel();
         if (level == null) {
@@ -530,11 +540,10 @@ public final class GameplayModeContext implements ModeContext {
     }
 
     private static Palette[] underwaterPalettesOrNull(WaterSystem waterSystem, LevelManager levelManager) {
-        Level level = levelManager.getCurrentLevel();
-        if (level == null) {
+        if (levelManager.getCurrentLevel() == null) {
             return null;
         }
-        return waterSystem.getUnderwaterPalette(level.getZoneIndex(), levelManager.getCurrentAct());
+        return waterSystem.getUnderwaterPalette(levelManager.getFeatureZoneId(), levelManager.getFeatureActId());
     }
 
     /**

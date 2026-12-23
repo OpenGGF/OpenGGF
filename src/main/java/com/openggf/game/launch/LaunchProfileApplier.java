@@ -37,6 +37,8 @@ public class LaunchProfileApplier {
                     && "off".equals(configService.getString(SonicConfiguration.REWIND_BUDGET_SCOPE)))
                 configService.setSessionOverride(SonicConfiguration.REWIND_BUDGET_SCOPE, "act");
         }
+        configService.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS,
+                sanitized.donations() == null ? "" : sanitized.donations().encode());
         if ("off".equals(sanitized.crossGameSource())) {
             configService.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             configService.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE,

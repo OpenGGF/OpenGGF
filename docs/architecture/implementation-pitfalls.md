@@ -82,6 +82,12 @@ step execute admission. The MHZ2 rendering witness checks the admitted palette
 against the ROM and stages its camera without an extra object pass.
 
 
+**Check the clock and the route into the level.** Two Sonic 2 routes can
+show the same level counter and camera but different water ripples. Pausing
+can cross an eighth interrupt without scrolling. Compare the starting phase,
+the low three bits of the interrupt counter and the table actually displayed.
+See the [Chemical Plant check](validation/levels/s2-cpz.md#ripple-timing).
+
 **A handler capture is not proof of a stored world checkpoint.** Cold headless
 loading can leave parallax's active selection uninitialized even when a zone
 handler is available directly. Initialize through the ordinary production entry

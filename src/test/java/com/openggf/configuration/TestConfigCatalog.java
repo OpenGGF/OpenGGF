@@ -200,7 +200,7 @@ class TestConfigCatalog {
     void launchProfileEnumKeysHaveExactAllowedValues() {
         Set<String> aspectValues = Set.of("global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9",
                 "ULTRA_21_9", "SUPER_32_9");
-        Set<String> crossGameValues = Set.of("off", "s1", "s2", "s3k", "scd");
+        Set<String> crossGameValues = Set.of("off", "custom", "s1", "s2", "s3k", "scd");
 
         assertLaunchEnum("soundtrack", Set.of("s3k", "s3"), SonicConfiguration.LAUNCH_S3K_SOUNDTRACK);
         assertLaunchEnum("aspect", aspectValues,
