@@ -33295,7 +33295,7 @@
       "reviewed": false
     }
   },
-  "launch.team.sprites": "Sprites",
+  "launch.team.sprites": "Aussehen",
   "@launch.team.sprites": {
     "x-openggf": {
       "sourceHash": "85ebfcccc7c4a3de3a4824ab665c215217bb763bd8d2870ade551f0a6ab0b33e",
@@ -33359,7 +33359,7 @@
       "reviewed": false
     }
   },
-  "settings.key.cross_game_donations.label": "Team",
+  "settings.key.cross_game_donations.label": "Spiel pro Figur",
   "@settings.key.cross_game_donations.label": {
     "x-openggf": {
       "sourceHash": "d95360f2ee2183ee36456b9d84c7d9255552d4d6c86ca569174598e71883757e",
@@ -33375,7 +33375,7 @@
       "reviewed": false
     }
   },
-  "settings.key.launch_s1_donations.label": "S1 · Team",
+  "settings.key.launch_s1_donations.label": "S1 · Spiel pro Figur",
   "@settings.key.launch_s1_donations.label": {
     "x-openggf": {
       "sourceHash": "0f55502c46e74b6892a68c764533b73c9d9fbcf4e57d653599b2d389f3e4b3ab",
@@ -33391,7 +33391,7 @@
       "reviewed": false
     }
   },
-  "settings.key.launch_s2_donations.label": "S2 · Team",
+  "settings.key.launch_s2_donations.label": "S2 · Spiel pro Figur",
   "@settings.key.launch_s2_donations.label": {
     "x-openggf": {
       "sourceHash": "129635ab1845c2382fb52cb8cc8e9dc5c65e62fc71633413225d97e19f7a2a69",
@@ -33407,7 +33407,7 @@
       "reviewed": false
     }
   },
-  "settings.key.launch_s3k_donations.label": "S3K · Team",
+  "settings.key.launch_s3k_donations.label": "S3K · Spiel pro Figur",
   "@settings.key.launch_s3k_donations.label": {
     "x-openggf": {
       "sourceHash": "f467eff8b269f3a7a80c58d3eab019dfd469ebadc6dfb682395fa4ebff348edd",
@@ -33423,7 +33423,7 @@
       "reviewed": false
     }
   },
-  "settings.key.launch_cd_donations.label": "SCD · Team",
+  "settings.key.launch_cd_donations.label": "SCD · Spiel pro Figur",
   "@settings.key.launch_cd_donations.label": {
     "x-openggf": {
       "sourceHash": "fd5a896cd2a4d6df1e498be8ccbabead5e71318239df0ba037050b852cf5d9c6",

@@ -33295,7 +33295,7 @@
       "reviewed": false
     }
   },
-  "launch.team.sprites": "Sprites",
+  "launch.team.sprites": "Apparence",
   "@launch.team.sprites": {
     "x-openggf": {
       "sourceHash": "85ebfcccc7c4a3de3a4824ab665c215217bb763bd8d2870ade551f0a6ab0b33e",
