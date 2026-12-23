@@ -9,10 +9,12 @@ source. The adjacent [WebZone packs](../../../docs/modding/formats/catalogue.md)
 browser uses a separate signed index and public key. Configuring either
 source leaves the other independent.
 
-No catalog endpoints or signing keys are hardcoded in OpenGGF. When no distribution
-configuration is packaged, `SessionCatalog.configured()` returns `false`, no network
-requests are ever issued, and locally installed isolated packages continue to list, play,
-uninstall, and roll back normally.
+The [OpenGGF distribution](../../../src/main/resources/META-INF/openggf/isolated-catalog.properties)
+pins the [Marketplace envelope](https://openggf-mods.pages.dev/marketplace/catalog.signed.json),
+its HTTPS origin and a public key distinct from WebZone's. If a distributor
+omits this file, `SessionCatalog.configured()` returns `false`. The Marketplace
+makes no requests. Locally installed isolated packages continue to list,
+play, uninstall and roll back normally.
 
 For a local test of the real downloader and worker, run the
 [loopback catalogue check](../README.md#test-a-signed-catalogue-through-to-playback).
@@ -20,14 +22,14 @@ It uses temporary credentials and leaves installed trust settings alone.
 
 ## Distribution Configuration (`META-INF/openggf/isolated-catalog.properties`)
 
-A distributor enables remote catalog refreshes by bundling a UTF-8 `.properties` file at
-the fixed classpath path:
+To use a different Marketplace, replace the UTF-8 settings file at this
+classpath location before building.
 
 ```text
 META-INF/openggf/isolated-catalog.properties
 ```
 
-Place it under `src/main/resources/` before building. The desktop player,
+The file lives under `src/main/resources/`. The desktop player,
 native image and Android session builds include it. Use the separate
 [`webzone-catalogue.properties`](../../../CONFIGURATION.md#optional-mod-catalogue)
 for WebZone. Removing either file and rebuilding removes that source's

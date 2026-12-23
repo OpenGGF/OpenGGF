@@ -72,8 +72,8 @@ future updates.
 ## Build with a data pack catalogue
 
 The standard release has no internet permission and omits both feeds.
-Session builds can use the same [packaged settings](../CONFIGURATION.md#optional-mod-catalogue)
-as desktop. To override [WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack),
+Session builds use the same [packaged settings](../CONFIGURATION.md#optional-mod-catalogue)
+as desktop by default. To override [WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack),
 set both variables before building. Obtain the public key
 independently from the operator. Use the HTTPS directory for the signed
 assets and the Base64 Ed25519 public key (X.509 SPKI DER).

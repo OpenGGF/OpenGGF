@@ -1592,14 +1592,20 @@ stored in `config.yaml`.
 
 ### Optional mod catalogue
 
-**Mods → Discover → Online mods** lists two independent sources on builds
-that support external mods. Choosing a source requests its signed metadata.
-Browsing bundled mods works offline. A distributor can include either
-source or both by placing the public settings below in
-`src/main/resources/META-INF/openggf/` before building. Keep signing keys
-out of the checkout. A missing source shows **Not set up**.
+Desktop and Android session builds include two signed sources under
+**Mods → Discover → Online mods**. Choosing a source requests its metadata.
+Browsing bundled mods works offline. The standard Android release stays offline.
 
-For **WebZone packs**, supply a [signed catalogue](docs/modding/formats/catalogue.md)
+| Source | Public metadata | Packaged settings |
+| --- | --- | --- |
+| [WebZone packs](https://openggf.com/mods/) | [Index](https://openggf-mods.pages.dev/webzone/catalogue.json) and [signature](https://openggf-mods.pages.dev/webzone/catalogue.sig) | [webzone-catalogue.properties](src/main/resources/META-INF/openggf/webzone-catalogue.properties) |
+| Marketplace | [Signed envelope](https://openggf-mods.pages.dev/marketplace/catalog.signed.json) | [isolated-catalog.properties](src/main/resources/META-INF/openggf/isolated-catalog.properties) |
+
+Each file pins a different Ed25519 public key. Distributors can replace
+or omit either file before building. Keep private signing keys outside
+the checkout. A missing source shows **Not set up**.
+
+To override **WebZone packs**, supply a [signed catalogue](docs/modding/formats/catalogue.md)
 and an independently obtained public key. Desktop accepts these JVM properties.
 
 | Property | Value |
@@ -1628,8 +1634,7 @@ For **Marketplace**, the distributor supplies a separate
 [`META-INF/openggf/isolated-catalog.properties`](tools/mod-isolation/catalog/README.md)
 with the exact signed envelope URL, allowed HTTPS origins and trusted keys.
 The player keeps this catalogue and its packages in `isolated-packages/`.
-Use a different signing key from WebZone's. The standard Android release
-omits both sources. The desktop worker also omits both settings files.
+Use a different signing key from WebZone's. The desktop worker omits both settings files.
 Both sources require a matching [isolated runtime](tools/mod-isolation/README.md)
 for play. WebZone also uses that runtime to validate downloaded packs.
 

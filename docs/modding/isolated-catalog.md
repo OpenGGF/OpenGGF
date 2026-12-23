@@ -11,9 +11,10 @@ For legacy in-process executable-mod trust rules, see [Executable-mod trust](con
 1. **No host JAR parsing or classloading:** The package manager treats every mod artifact strictly
    as an opaque byte stream. It never opens `ZipFile`, `JarFile`, `JarInputStream`, `URLClassLoader`,
    or bytecode analyzers in the host process.
-2. **Caller-supplied Ed25519 trust anchors:** OpenGGF ships no hardcoded distribution keys, live
-   download URLs, or credentials in `com.openggf.mods.marketplace`. Callers supply pinned Ed25519
-   public keys through `CatalogTrustPolicy`.
+2. **Caller-supplied Ed25519 trust anchors:** The player reads its Marketplace URL and public key
+   from the [distribution settings](../../src/main/resources/META-INF/openggf/isolated-catalog.properties).
+   It passes pinned keys to the verifier through `CatalogTrustPolicy`. The feed cannot supply
+   its own trust anchor.
 3. **Exact raw-byte signatures:** Signatures are verified over
    `"openggf-isolated-catalog-v1\0" || exactPayloadBytes` using the JCA Ed25519
    provider on desktop or Bouncy Castle in Android sideload builds. Each ID must pin a distinct

@@ -208,9 +208,10 @@ controller's buttons. Games without a ROM stay on the shelf and name the file to
 **Mods** opens the isolated mod library, including **Included** first-party modes
 such as Time Attack, imported files, desktop files in `mods/` and installed
 downloads. Open **Discover → Online mods** and select **WebZone packs** or
-**Marketplace** to check that source for signed listings. **Not set up**
-means the build has no settings for that source. A connected gallery can
-be empty, and Marketplace only lists compatible releases.
+**Marketplace** to check that source for signed listings. Desktop and
+Android session builds include both sources. [WebZone](https://openggf.com/mods/)
+shows the same data packs in a browser. A connected gallery can be empty,
+and Marketplace only lists compatible releases.
 Choosing a package or group starts a separate isolated game
 session with explicit cartridge grants. Selecting **Open game menu** inside a mod
 session shows mod-added items in **Extras**. See

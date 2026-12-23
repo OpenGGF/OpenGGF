@@ -4,13 +4,13 @@ Open **Mods** on the game shelf. On a supported installation, a fresh game proce
 
 ## Online mods
 
-Choose **Mods → Discover → Online mods**. On desktop and Android builds
-with external packages, each source shows whether it is set up. Opening
-Mods, Discover or the source list works offline. Selecting a source checks
-its signed listings. No package downloads until you choose to install,
-update or start a trial.
+Choose **Mods → Discover → Online mods**. Desktop and Android session
+builds include both sources. Opening Mods, Discover or the source list
+works offline. Selecting a source checks its signed listings. No package
+downloads until you choose to install, update or start a trial.
 
-- **WebZone packs** has reviewed music, reskins and campaigns. See
+- **WebZone packs** shares the [public gallery](https://openggf.com/mods/)
+  of reviewed music, reskins and campaigns. See
   [Discover a data pack](#discover-a-data-pack) below.
 - **Marketplace** has [isolated packages](isolated-catalog.md). Browse by
   content type and open a listing for its summary, version and total size

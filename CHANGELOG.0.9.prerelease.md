@@ -146,7 +146,7 @@ matching area heading; see the
   to choose a signed source. **WebZone packs** offers data packs, screenshots
   and one-version rollback. **Marketplace** offers isolated trials, installs
   and updates with pinned dependencies. Desktop and Android session builds
-  can include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
+  include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
   The player only contacts the source you choose.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
