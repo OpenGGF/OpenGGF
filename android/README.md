@@ -127,6 +127,13 @@ For Java packages, authors should run the ordinary SDK packaging and validation 
 python3 tools/android/package_mod_dex.py path/to/mod.jar path/to/mod-android.jar
 ```
 
+Repackage older hybrids that use native DEX record annotations. Android 14
+refuses them because its collector can crash when a scene opens. Conversion
+keeps the original desktop classes and stores the component names on each
+Android record for Jackson and rewind. The converter handles `Class.isRecord()`.
+Direct `Class.getRecordComponents()` reflection on the converted class is
+unavailable. The new JAR needs a fresh catalogue digest and signature.
+
 The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. The standard release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
 
 ### Check session isolation
@@ -145,7 +152,9 @@ adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exam
 adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
 ```
 
-Look for `SESSION_ISOLATION_OK`. Each service must see a distinct isolated UID,
+Look for `SESSION_ISOLATION_OK`. The player and each isolated worker must
+agree on the APK version before the player sends any packages.
+Each service must see a distinct isolated UID,
 no internet permission and no read, write or directory traversal access to
 the player's data directory. The check confirms that the player itself
 has those permissions and refuses mod code, exercises malformed DEX, starts independent workers, closes a stalled pipe, relaunches and checks real game frames and the save handshake. The test also verifies a signed catalogue, rejects an invalid signature,
@@ -172,7 +181,9 @@ rebuild and reinstall the instrumentation APK, and pass both
 in a fresh service and checks both imported fixtures against the device
 policy. No cartridges are transferred. The checks cover registration,
 the first 30 pictures at the game shelf, shutdown and the save exchange.
-Each mod's own scene and gameplay need separate play tests.
+With `requireHybrid` on Android 14 or later, the check also selects Boss
+Rush in Extras and waits for 60 more pictures with scene controls.
+Cartridge gameplay needs separate play tests.
 
 Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR through a document provider and check that file URIs are refused. The player transfers opaque bytes. The worker checks what kind of package it received before loading any code.
 

@@ -588,12 +588,39 @@ class ModDexPackagingTest(unittest.TestCase):
                 package_mod(reserved, work / "out.jar", work)
             self.assertFalse((work / "out.jar").exists())
 
-    def test_converts_a_mod_with_engine_rewrites_native_records_and_synthetics(self):
+    def test_converts_a_mod_with_engine_rewrites_indexed_records_and_synthetics(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             engine_classes = work / "engine"
+            platform = ROOT / "src/main/java/com/openggf/platform"
+            probe = work / "RecordProbe.java"
+            probe.write_text("""
+                package com.openggf.platform;
+                import java.net.URL;
+                import java.net.URLClassLoader;
+                import java.nio.file.Path;
+                import java.util.List;
+                public class RecordProbe {
+                    public static void main(String[] args) throws Exception {
+                        var records = new IndexedRecords();
+                        var path = Path.of(args[0]).toUri().toURL();
+                        try (var loader = new URLClassLoader(new URL[]{path})) {
+                            var point = loader.loadClass("example.Mod$Point");
+                            var shape = records.shape(point);
+                            if (point.isRecord() || point.getSuperclass() != Record.class
+                                    || !shape.components().stream().map(Records.Component::name).toList()
+                                            .equals(List.of("x", "label", "weights"))
+                                    || shape.canonicalConstructor().getDeclaringClass() != point
+                                    || !records.shape(loader.loadClass("example.Mod$Empty")).components().isEmpty()) {
+                                throw new AssertionError("Creator record order or ownership changed");
+                            }
+                        }
+                    }
+                }
+                """)
             subprocess.run([jdk("javac"), "--release", "17", "-d", str(engine_classes),
-                            str(HERE / "AndroidCompat.java")], check=True)
+                            str(HERE / "AndroidCompat.java"), str(platform / "Records.java"),
+                            str(platform / "IndexedRecords.java"), str(platform / "JdkRecords.java"), str(probe)], check=True)
             api = work / "Api.java"
             api.write_text("package com.openggf.api; public class Api { public static int base() { return 40; } }")
             missing = work / "Gone.java"
@@ -601,6 +628,7 @@ class ModDexPackagingTest(unittest.TestCase):
             subprocess.run([jdk("javac"), "-d", str(engine_classes), str(api), str(missing)], check=True)
             engine = work / "engine.jar"
             with ZipFile(engine, "w") as archive:
+                archive.writestr("META-INF/openggf/records-v1.bin", bytes(4))
                 for path in sorted(engine_classes.rglob("*.class")):
                     name = path.relative_to(engine_classes).as_posix()
                     if name != "com/openggf/tools/Gone.class":
@@ -612,6 +640,8 @@ class ModDexPackagingTest(unittest.TestCase):
                 import java.util.function.*;
                 public class Mod {
                     record Point(int x, String label, double[] weights) {}
+                    record Empty() {}
+                    static boolean recordType(Class<?> type) { return type.isRecord(); }
                     private static int secret() { return 2; }
                     static class Nested { int read() { return secret(); } }
                     public static void main(String[] args) {
@@ -647,7 +677,9 @@ class ModDexPackagingTest(unittest.TestCase):
             self.assertTrue(all(synthetic_context(name, expected) for name in synthetics))
             references = set(dex_references(dex))
             self.assertIn(("type", "java/lang/Record"), references)
-            self.assertIn(b"Ldalvik/annotation/Record;", dex)
+            self.assertNotIn(("type", "dalvik/annotation/Record"), references)
+            self.assertIn(("type", "com/openggf/platform/IndexedRecords$Components"), references)
+            self.assertIn(("method", "com/openggf/platform/Records", "isRecord", "(Ljava/lang/Class;)Z"), references)
             self.assertNotIn(b"com/android/tools/r8/RecordTag", dex)
             self.assertNotIn(("method", "java/util/List", "getFirst", "()Ljava/lang/Object;"), references)
             self.assertFalse(any(ref[1] == "java/lang/runtime/ObjectMethods" for ref in references))
@@ -655,6 +687,8 @@ class ModDexPackagingTest(unittest.TestCase):
             classpath = os.pathsep.join(map(str, (convert / "rewritten.jar", engine)))
             self.assertEqual(subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", classpath, "example.Mod"],
                                                      text=True), "converted 49\n")
+            subprocess.run([jdk("java"), "-Xverify:all", "-cp", str(engine), "com.openggf.platform.RecordProbe",
+                            str(convert / "rewritten.jar")], check=True)
 
             desktop = work / "Desktop.java"
             desktop.write_text("package example; public class Desktop { int run() { return com.openggf.tools.Gone.value(); } }")

@@ -109,7 +109,7 @@ final class AndroidWorkerPlatform implements WorkerPlatform, IsolatedModLoader {
         byte[] dex = archive.readBounded(DEX_ENTRY, MAX_DEX_BYTES);
         Set<String> defined;
         try {
-            defined = withoutPackageInfo(DexClassNames.read(dex));
+            defined = withoutPackageInfo(DexClassNames.read(dex, Build.VERSION.SDK_INT == 34));
         } catch (IOException malformed) {
             throw new Rejected("Invalid Android bytecode");
         }

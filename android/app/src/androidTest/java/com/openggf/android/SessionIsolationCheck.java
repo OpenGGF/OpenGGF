@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import com.openggf.io.ModInputLimits;
+import com.openggf.isolation.CreatorSceneCheck;
 import com.openggf.isolation.PackInspectionCheck;
 import com.openggf.isolation.SessionClient;
 import com.openggf.isolation.SessionPlan;
@@ -60,6 +61,9 @@ public final class SessionIsolationCheck extends Instrumentation {
         Bundle result = new Bundle();
         try {
             app = (Application) getTargetContext().getApplicationContext();
+            // The player and the isolated service must use the APK variant for their handshake.
+            assertThat(BuildConfig.VERSION_NAME.equals(com.openggf.version.AppVersion.identity().baseVersion()),
+                    "Player did not use the APK version");
             root = Files.createTempDirectory(app.getCacheDir().toPath(), "isolated-sessions");
             assertThat(!android.os.Process.isIsolated(), "Check must run in the player");
             // Positive controls for the three negative preconditions on every service bind.
@@ -175,7 +179,7 @@ public final class SessionIsolationCheck extends Instrumentation {
                 if (!entry.getName().matches("classes[0-9]*\\.dex")) continue;
                 try (var input = apk.getInputStream(entry)) {
                     byte[] dex = AndroidCompat.readAllBytes(input);
-                    names.addAll(DexClassNames.read(dex));
+                    names.addAll(DexClassNames.read(dex, true));
                     if (sample == null) sample = dex;
                 }
             }
@@ -260,7 +264,7 @@ public final class SessionIsolationCheck extends Instrumentation {
         }
         var artifact = SessionPlan.Artifact.local(hybrid);
         if (host.acceptsCreatorCode()) {
-            runGame(artifact);
+            runGame(artifact, requireHybrid && "creator.jar".equals(file));
             Log.i(TAG, "Creator DEX session passed");
         } else {
             // Bypass the normal menu gate in this test only. The service must independently refuse it.
@@ -279,6 +283,10 @@ public final class SessionIsolationCheck extends Instrumentation {
     }
 
     private void runGame(SessionPlan.Artifact packageFile) throws Exception {
+        runGame(packageFile, false);
+    }
+
+    private void runGame(SessionPlan.Artifact packageFile, boolean bossRush) throws Exception {
         var launcher = new AndroidHost(null, app).sessionLauncher();
         var plan = new SessionPlan(List.of(packageFile), List.of(), true);
         long start = SystemClock.elapsedRealtime();
@@ -316,6 +324,10 @@ public final class SessionIsolationCheck extends Instrumentation {
                         + " pictures=" + pictures + " samples=" + samples
                         + " median_us=" + (intervals[samples / 2] / 1_000)
                         + " p95_us=" + (intervals[samples * 95 / 100] / 1_000));
+            }
+            if (bossRush) {
+                CreatorSceneCheck.enterBossRush(game);
+                Log.i(TAG, "Creator Boss Rush scene passed");
             }
             game.finish();
             long stop = SystemClock.elapsedRealtime() + 15_000;
@@ -388,7 +400,7 @@ public final class SessionIsolationCheck extends Instrumentation {
 
     private static void expectInvalid(byte[] dex) {
         try {
-            DexClassNames.read(dex);
+            DexClassNames.read(dex, true);
             throw new AssertionError("Malformed DEX accepted");
         } catch (IOException expected) {
             // Refused before ART sees the bytes.

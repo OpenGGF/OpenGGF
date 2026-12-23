@@ -10,7 +10,7 @@ import java.util.zip.Adler32;
 /**
  * Reads the binary names of the classes one DEX file defines, so a package's Android
  * bytecode can be bound to the class names its owner was trusted for. Every offset is
- * bounds-checked; anything malformed is rejected before ART sees the bytes.
+ * bounds-checked. ART still verifies the bytecode inside the isolated process.
  */
 final class DexClassNames {
     static final int MAX_CLASSES = 65_536;
@@ -18,7 +18,7 @@ final class DexClassNames {
 
     private DexClassNames() { }
 
-    static Set<String> read(byte[] dex) throws IOException {
+    static Set<String> read(byte[] dex, boolean rejectNativeRecords) throws IOException {
         if (dex.length < HEADER) throw invalid();
         ByteBuffer data = ByteBuffer.wrap(dex).order(ByteOrder.LITTLE_ENDIAN);
         // DEX 035-039 are the single-file formats that API 34 loads. 041 containers are refused.
@@ -34,7 +34,16 @@ final class DexClassNames {
         int typeIds = offset(data, 68, types, 4);
         int classes = count(data, 96);
         int classDefs = offset(data, 100, classes, 32);
-        if (classes > MAX_CLASSES) throw invalid();
+        if (classes > MAX_CLASSES || types > 65_536) throw invalid();
+        // Older creator packages can crash the Android 14 collector after entering a
+        // scene. Check type IDs, so a string literal alone cannot disqualify a package.
+        if (rejectNativeRecords) {
+            for (int i = 0; i < types; i++) {
+                int descriptor = index(data, typeIds + 4 * i, strings);
+                int position = index(data, stringIds + 4 * descriptor, dex.length);
+                if ("Ldalvik/annotation/Record;".equals(string(dex, position))) throw invalid();
+            }
+        }
         var names = new LinkedHashSet<String>();
         for (int i = 0; i < classes; i++) {
             int type = index(data, classDefs + 32 * i, types);

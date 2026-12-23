@@ -134,7 +134,9 @@ matching area heading; see the
   supports sideloaded mods and has its own app ID and saves.
   Choose any pair of cartridges for two-game routes. Try a mod without
   sharing existing saves, or keep a separate save for each selection.
-  Android sessions can check and play Ogg Vorbis music packs.
+  Android sessions can check and play Ogg Vorbis music packs. Repackage
+  older Android JARs with [the converter](android/README.md#import-a-mod)
+  if they use native record annotations that can crash Android 14.
   See [installation and recovery](docs/modding/installing-mods.md).
 - Desktop players can pair two controllers without giving a mod network access.
   Each player keeps a separate save even when both run from the same folder.

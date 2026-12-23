@@ -22,7 +22,7 @@ Credentials, user-selected files, display authorities and signing material stay 
 
 * The [three-scene prototype](../validation/performance/2026-12-21-android-isolated-scenes.md) at `a95c8abda4` made startup scenes portable but still ran 19 example entrypoints in the player. Extending the drawing API would leave live callbacks, patches, registration and assets in the player. Move the whole engine into the worker and present a fixed raster instead. Keep the old results separate from the figures below.
 * Do not treat a Java class loader, caller check, API allowlist, hash or signature as a sandbox. A hybrid archive can carry different implementations in JVM and DEX bytecode. Even an included mod gets the same process restrictions. Validation and packaging catch compatibility problems. The player takes its launch policy from the installation.
-* Convert Java packages when publishing. The Android build runs the engine rewrites before D8. A strict one-to-one class count rejected legitimate compiler helpers for lambdas and private access. Check that every original class is present, assign generated names to their owner and check collisions. Preserve native records on API 34 and later. Refuse unsupported code on older devices.
+* Convert Java packages when publishing. The Android build runs the engine rewrites before D8. A strict one-to-one class count rejected legitimate compiler helpers for lambdas and private access. Check that every original class is present, assign generated names to their owner and check collisions. Preserve record component order on the defining class. Refuse unsupported code on older devices.
 * Grant the selected packages one game and one save domain. This preserves Java object identity, direct dependencies and synchronous callbacks. A group can affect its own progress. Run unrelated packages separately when they should not share a save or a cartridge. Changing the selected bytes, order or games starts a new profile. Carrying progress across that boundary requires an explicit copy.
 * A controller service can share input without providing an arbitrary network channel. Time Attack retains solo bests in mod storage. Multiplayer services that take sockets, identities, chat, uploads or server addresses from game code remain unavailable in an isolated game.
 
@@ -267,3 +267,22 @@ rejected [Android's own storage alias](https://android.googlesource.com/platform
 from `/data/user/0` to `/data/data`. Resolve the package directory when
 constructing the host. Keep checking for links from `files` down through
 the stores, even on an installation without a configured feed.
+
+The next menu check at `a297836fd2` exposed a build mismatch on Android
+10 and 14. Starting an activity set the APK release name in the player
+alone. The instrumentation skipped the activity, so both processes
+used the same engine JAR version. Set the name in the application
+before either process caches its identity. Check the APK name in the
+instrumentation and retain the version comparison on the wire.
+
+The imported Boss Rush package survived the first 30 pictures in Extras.
+Entering the scene twice on Android 14 stopped the worker in the
+[ART collector](../validation/2026-12-04-android-art-feasibility.md#android-14-crash-investigation).
+The player returned to Mods. Sending Start in the automated check reproduced
+the failure at picture 61. A diagnostic package converted all 13 records to
+ordinary classes and passed. A second kept `java.lang.Record` as the parent
+and removed only the native record metadata. It also passed. Store the
+ordered names on each creator class and check that the scene keeps
+producing pictures after switching controls. Refuse older native record
+DEX on API 34. This evidence is from the x86-64 emulator with ART build
+`b6dc79e02101ea00827a35a55ab6597a`.
