@@ -87,8 +87,8 @@ discovery for that invocation.
   USA disc header for the [private fixture runner](../../docs/project/release-publishing.md#media-on-the-private-fixture-runner).
   Use the queued launcher for local test runs.
 - The [exact-candidate route pilot](../../docs/project/release-publishing.md#local-exact-candidate-rom-qualification)
-  runs 26 Sonic and Tails route, rewind and reload checks with the original
-  locked-on cartridge. Only `--run --expected-candidate <full-sha>` with
+  runs 27 Sonic and Tails route, restart, rewind and reload checks with the
+  original locked-on cartridge. Only `--run --expected-candidate <full-sha>` with
   `--rom "s3k=$S3K_ROM_PATH"` binds the result to a reviewed commit.
 - `tools/testing/assert_release_trace_coverage.py` and `compare_release_traces.py`
   require canonical replays, reject errors and unexpected skips and compare
