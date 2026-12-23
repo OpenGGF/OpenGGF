@@ -1,8 +1,14 @@
 # Add controls to Settings → Mods
 
-To try it, enable [Hello Scene](../../examples/hello-scene/README.md),
-open **Settings → Mods**, change **Rings per wave** and save. Start the
-scene again to see the new count.
+To try it, select [Hello Scene](../../examples/hello-scene/README.md)
+in **Mods**. Choose **Play**, grant **Sonic 3 & Knuckles** and choose
+**Open game menu**. Inside the session, open **Settings → Mods → Hello
+Scene**, change **Rings per wave** and save. Start Sonic 3 & Knuckles
+from the game shelf to see the new count.
+
+Use **Save and exit** in the player's pause menu to finish. The player
+keeps saves for the same packages, order and cartridge selection.
+**Try once** discards them when you leave.
 
 A mod declares controls in YAML and reads the saved values in its own
 code. The game provides the menu, input handling, validation, defaults and
@@ -125,8 +131,9 @@ shows the complete example.
 
 Select a mod with the keyboard, a controller or the pointer. Left and Right
 adjust a value. Confirm toggles a switch or opens the list of choices.
-**Details** shows the help, default and timing. **Reset defaults** changes
-the draft. When there are unsaved changes, **Back** offers **Save**,
+**Details** (F1 or the controller's north button) shows the help, default
+and timing. **Reset defaults** changes the draft. When there are unsaved
+changes, **Back** offers **Save**,
 **Discard** and **Keep editing**.
 
 Each mod has a separate file under the active save root at

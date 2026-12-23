@@ -1771,9 +1771,10 @@ to change a switch, choice or slider. Each setting says when the mod uses it.
 Closing without saving leaves the file untouched. The page flags unreadable
 values and offers the defaults until you save a repair.
 
-These settings are separate from `config.yaml` and the enablement, trust
-and order recorded in `mods/modstate.json`. For a working example see
-[Hello Scene](examples/hello-scene/README.md).
+In the player, choose **Play**, grant the cartridge and select **Open
+game menu**. Change the settings inside that session. The player keeps
+them with the selection's saves, separate from `config.yaml`. **Try once**
+discards them on exit. See [Hello Scene](examples/hello-scene/README.md).
 
 ## Prepared mutator settings
 

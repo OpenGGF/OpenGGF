@@ -91,7 +91,8 @@ public final class SessionClient implements AutoCloseable {
         // Preserve a brief tap while a presentation is in flight. Never retain a queue of events.
         current = Objects.requireNonNull(next);
         pending = unread ? new SessionInput(pending.first() | next.first(), pending.second() | next.second(),
-                pending.rewind() || next.rewind(), pending.back() || next.back(), next.x(), next.y(),
+                pending.rewind() || next.rewind(), pending.back() || next.back(),
+                pending.details() || next.details(), next.x(), next.y(),
                 pending.pressed() || next.pressed(), pending.wheel() + next.wheel(),
                 pending.typing().append(next.typing())) : next;
         unread = true;
@@ -100,7 +101,7 @@ public final class SessionClient implements AutoCloseable {
     private synchronized SessionInput takeInput() {
         if (System.nanoTime() - lastUpdated > 250_000_000L) return SessionInput.NONE;
         if (!unread) return new SessionInput(current.first(), current.second(), current.rewind(),
-                false, current.x(), current.y(), false, 0, current.typing().repeat());
+                false, false, current.x(), current.y(), false, 0, current.typing().repeat());
         unread = false;
         return pending;
     }

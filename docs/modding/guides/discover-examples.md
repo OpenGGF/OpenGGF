@@ -1,6 +1,6 @@
 # Edit a bundled mod from Discover
 
-Choose **Mods → Discover**. On a card with a **SOURCE** badge, open
+Choose **Mods → Discover → Bundled with OpenGGF**. On a card with a **SOURCE** badge, open
 Details and scroll to **Edit in Creator Kit**. Press Details again to jump
 there. You'll see the authors, the kit to use, a file to edit and the build
 command. You can read the lesson without installing or enabling anything.
@@ -47,11 +47,13 @@ kit. You'll need a Java 25 JDK and Python 3.
    python3 tools/build_project.py ../my-scene --run --s3k /path/to/game.gen
    ```
 
-5. Share `my-scene-mod.jar` with its `LICENSE`. Ask the player to
-   [install the JAR](../installing-mods.md#install-a-local-jar), leave the
-   original Hello Scene disabled and start your copy. Follow the permission
-   prompts for this build. Under **Settings → Mods**, change the number
-   of rings, save, and start the scene again to see the new count.
+5. Share `my-scene-mod.jar` with its `LICENSE`. To try the settings,
+   [install the JAR](../installing-mods.md#install-a-local-jar) and select
+   your copy on its own. Choose **Play**, grant **Sonic 3 & Knuckles**
+   and choose **Open game menu**. In that session, open **Settings → Mods**,
+   select your copy, change **Rings per wave** and save. Launch Sonic 3 &
+   Knuckles from the game shelf to see the new count. **Try once** discards
+   the session's saves when you leave.
 
 Copying and building work offline with an unpacked kit and the tools above.
 To [run tests](../testing.md), add `--test --testkit /path/to/kit/mod-testkit.jar`

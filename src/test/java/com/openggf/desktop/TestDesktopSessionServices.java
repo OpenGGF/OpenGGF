@@ -1,6 +1,7 @@
 package com.openggf.desktop;
 
 import com.openggf.isolation.SessionInput;
+import com.openggf.isolation.SessionKeyboard;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,10 +55,13 @@ class TestDesktopSessionServices {
             connecting.get(3, TimeUnit.SECONDS);
             await(() -> host.connected() && guest.connected());
             var one = new SessionInput(16, 0, false, false, -1, -1, false, 0);
-            var two = new SessionInput(32, 0, true, true, 45, 35, true, 3);
+            var two = new SessionInput(32, 0, true, true, true, 45, 35, true, 3, new SessionKeyboard(0, "a"));
             guest.sample(two);
             await(() -> host.sample(one).second() == 32 && guest.sample(two).first() == 16);
             assertEquals(new SessionInput(16, 32, false, false, -1, -1, false, 0), host.sample(one));
+            var local = guest.sample(two);
+            assertTrue(local.details());
+            assertEquals(new SessionKeyboard(0, ""), local.typing());
         } finally {
             if (previous == null) System.clearProperty("openggf.modPairAddress");
             else System.setProperty("openggf.modPairAddress", previous);

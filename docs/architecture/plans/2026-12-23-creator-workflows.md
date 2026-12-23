@@ -14,8 +14,8 @@ pins, publication versions and the release candidate alone.
 
 Discover already has a bundled shelf and a signed data catalogue on this base.
 [The Marketplace integration](https://github.com/OpenGGF/OpenGGF/pull/1106)
-at `edb73eda58` adds [isolated play](https://github.com/OpenGGF/OpenGGF/pull/1059)
-and configures both signed feeds. It is a separate change against `next`.
+landed on `next` at `f8d0ce11da` with [isolated play](https://github.com/OpenGGF/OpenGGF/pull/1059)
+and both signed feeds.
 Keep WebZone and Marketplace as the existing online sources. Their installers,
 trust decisions, trials, receipts, save ownership and cartridge grants are
 independent of the lessons here. Reading a listing must never open an archive,
@@ -130,8 +130,20 @@ permissions from an installed mod to the editable copy.
    relevant Python tooling checks and the documentation checks. Compare any
    failures with the same selection on the starting branch. Record coverage
    limits, including anything only checked headlessly, in the handoff.
-4. Stage the verified work for review against `next`. Leave the branch open
-   for review and keep the release branches untouched.
+4. Open the pull request against `next` and merge once review and CI pass.
+
+## Integrating with the player
+
+After #1106, the player builds Discover from bundled index cards and signed
+offers. Only a bundled card can show a lesson. The package actions and
+catalogue identity still come from the player. The settings menu belongs
+to the game session. Choose **Open game menu** to reach it before play.
+
+The combined tree at `93ad6352c9` dropped the Details shortcut between
+player and game. The regression test sends a tap through the session
+protocol. The game needs the menu action even when typing is off, so the
+player sends a single Details flag while the game menu is open. Only the
+pad masks cross a controller pairing.
 
 For a usability follow-up, give new creators a kit and ask them to change one
 song and one pose. Record whether they finish unaided, time to first and

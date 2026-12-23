@@ -23,8 +23,10 @@ and a ROM sprite by address, the controller and the mouse, music and sound effec
 ## Standard mod settings
 
 `META-INF/openggf-settings.yaml` declares three controls (`ring-count`, `sky-theme`, and
-`high-jump`) with no custom menu code. Open **Settings → Mods → Hello Scene** from the master
-title to adjust, reset, or save them. OpenGGF validates the schema, renders standard switches,
+`high-jump`) with no custom menu code. Choose **Play**, grant **Sonic 3 & Knuckles** and
+choose **Open game menu**. In that session, open **Settings → Mods → Hello Scene** to adjust,
+reset or save the controls. Start Sonic 3 & Knuckles from the game shelf to try the change.
+OpenGGF validates the schema, renders standard switches,
 choices, and bounded sliders, and writes the saved values to this mod's owner-scoped
 `settings.txt`. `HelloScene.loadSettings` reads that file from `ctx.storage()` with
 `VersionedSettings.parse(...)` whenever the scene loads. See [mod settings](../../docs/modding/settings.md).

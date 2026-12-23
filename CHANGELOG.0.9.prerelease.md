@@ -170,8 +170,9 @@ matching area heading; see the
   without writing Java. Make a blank template from your cartridge ROM,
   add `--id` to generate the manifest and package just the new art.
 - Mods can add [switches, choices and sliders](docs/modding/settings.md)
-  to **Settings → Mods**. Try the ring count, colours and jump height in
-  [Hello Scene](examples/hello-scene/README.md). Each mod saves its own choices.
+  to **Settings → Mods**. Select **Open game menu** when starting a session.
+  Use **Details** to read the help for each option. Try the ring count,
+  colours and jump height in [Hello Scene](examples/hello-scene/README.md).
 - In **Mods → Discover**, look for **SOURCE** on bundled examples.
   The [lesson](docs/modding/guides/discover-examples.md) gives you the
   credits, matching kit, a file to change and the command to build it.

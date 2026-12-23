@@ -251,10 +251,10 @@ To try editing a mod, open Details on a **SOURCE** card in Discover.
 The [example guide](../../modding/guides/discover-examples.md) shows how
 to make and test a copy from the Creator Kit.
 
-If an enabled mod provides controls, open **Settings → Mods** and choose
-its name. Each option tells you when it takes effect. Try changing the ring
-count in **Hello Scene**, save and start the scene again. The mod keeps
-its choices separately from the engine settings.
+To change a mod's settings, select **Play** in **Mods**, choose the
+cartridge and select **Open game menu**. Open **Settings → Mods** inside
+that session. The tab appears when a selected mod provides controls.
+Try [changing the ring count in Hello Scene](../../modding/settings.md).
 
 <details>
 <summary>Navigating Settings and its editors</summary>

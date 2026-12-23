@@ -628,13 +628,9 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                     pause();
                     return true;
                 }
-                boolean pressed = p.click() || input.isMouseButtonDown(0);
                 boolean focused = PlatformRuntime.window().focused();
                 if (!focused) typing = false;
-                SessionInput pad = new SessionInput(SessionInput.mask(input.logical().player1()),
-                        SessionInput.mask(input.logical().player2()), input.isRewindHeld(), false,
-                        p.x(), p.y(), pressed, p.wheel(),
-                        typing ? SessionKeyboard.sample(input) : SessionKeyboard.OFF);
+                SessionInput pad = gameInput(input, p, game.controls(), typing);
                 if (pulse != null) { pad = pulse; pulse = null; }
                 if (!focused) pad = SessionInput.NONE;
                 game.update(pair == null ? pad : pair.sample(pad));
@@ -642,6 +638,14 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             }
             default -> throw new IllegalStateException();
         }
+    }
+
+    static SessionInput gameInput(InputHandler input, Pointer p, SessionWire.Controls controls, boolean typing) {
+        return new SessionInput(SessionInput.mask(input.logical().player1()),
+                SessionInput.mask(input.logical().player2()), input.isRewindHeld(), false,
+                controls == SessionWire.Controls.MENU && MenuInput.details(input),
+                p.x(), p.y(), p.click() || input.isMouseButtonDown(0), p.wheel(),
+                typing ? SessionKeyboard.sample(input) : SessionKeyboard.OFF);
     }
 
     private void cleanupGame() {

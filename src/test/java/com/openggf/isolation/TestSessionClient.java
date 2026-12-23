@@ -1,5 +1,13 @@
 package com.openggf.isolation;
 
+import com.openggf.InputBindingFactory;
+import com.openggf.ModManagerScreenHost.Pointer;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.MenuInput;
+import com.openggf.mods.scene.SceneKeys;
+import com.openggf.platform.HostWindow;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,15 +23,56 @@ import java.io.PipedOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_Y;
 
 @Timeout(12)
 class TestSessionClient {
     @TempDir Path root;
+
+    @Test void detailsReachesTheWorkerMenuWithoutEnablingTypingOrSendingGameplayKeys() throws Exception {
+        var player = new InputHandler();
+        var worker = new InputHandler();
+        var dispatch = new SessionInput.Dispatch(SonicConfigurationService.createStandalone(root));
+        var events = new HostWindow.Events() {
+            @Override public void key(int key, int action, int modifiers) { worker.handleKeyEvent(key, action); }
+        };
+        player.handleKeyEvent(SceneKeys.F1, 1);
+        assertTrue(MenuInput.details(player));
+        assertEquals(SessionInput.NONE, SessionScreen.gameInput(player, Pointer.NONE, SessionWire.Controls.BUTTONS, false));
+        var input = SessionScreen.gameInput(player, Pointer.NONE, SessionWire.Controls.MENU, false);
+        boolean[] buttons = new boolean[15];
+        var controller = new InputHandler(InputBindingFactory.standaloneSupplier(), () -> List.of(
+                GamepadStateSource.DeviceState.connected(0, "Xbox Wireless Controller", buttons, 0f, 0f)));
+        controller.refreshLogicalSnapshot();
+        controller.update();
+        buttons[GLFW_GAMEPAD_BUTTON_Y] = true;
+        controller.refreshLogicalSnapshot();
+        assertEquals(input, SessionScreen.gameInput(controller, Pointer.NONE, SessionWire.Controls.MENU, false));
+
+        var pipes = new Pipes();
+        try (var client = new SessionClient(() -> pipes, TestSessionBoundaries.plan(root), null, null);
+             var payload = pipes.selection(root)) {
+            assertTrue(payload.hub());
+            // A brief tap can be released before the next frame request.
+            client.update(input);
+            client.update(SessionInput.NONE);
+            pipes.out.writeInt(SessionWire.READY);
+            pipes.out.flush();
+            var received = pipes.frame(0);
+            assertEquals(SessionKeyboard.OFF, received.typing());
+            dispatch.deliver(events, received);
+            assertTrue(MenuInput.details(worker), "The settings help shortcut must reach the isolated game");
+            worker.update();
+            dispatch.deliver(events, pipes.frame(1));
+            assertFalse(worker.isKeyDown(SceneKeys.F1));
+        }
+    }
 
     /** A peer at the exact wire boundary. Closing its end wakes both blocked directions. */
     static final class Pipes implements SessionTransport {
@@ -52,13 +101,14 @@ class TestSessionClient {
             stopped.countDown();
         }
 
-        void frame(int sequence) throws IOException {
+        SessionInput frame(int sequence) throws IOException {
             assertEquals(SessionWire.STEP, in.readUnsignedByte());
             assertEquals(sequence, in.readInt());
-            SessionInput.read(in);
+            var input = SessionInput.read(in);
             var picture = new SessionWire.Picture();
             picture.rgba[0] = (byte) (42 + sequence);
             picture.write(out, sequence);
+            return input;
         }
     }
 

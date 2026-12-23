@@ -130,8 +130,8 @@ The [troubleshooting guide](../troubleshooting.md) covers every other message.
 Your finished mod is `my-music/target/my-music-mod.jar`. A **jar** is one file that holds
 the whole mod. Send that file, not the project folder and never your ROM. Say which
 version of the engine you built it with, and credit whoever made the music. The
-[installing guide](../installing-mods.md) explains what the other person has to do. Music
-packs contain no code, so the engine won't ask them to trust any.
+[installing guide](../installing-mods.md) explains how to play the pack in a separate
+session. Choose **Play**, grant **Sonic 2** and select **Start game**.
 
 ## Where to go next
 
