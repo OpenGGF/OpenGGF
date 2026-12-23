@@ -26,6 +26,8 @@ public final class HighwayView {
     private long burstAt = Long.MIN_VALUE / 2, milestoneAt = Long.MIN_VALUE / 2;
     private boolean starWasActive;
     private long starAt = Long.MIN_VALUE / 2;
+    /** Columns a split screen gives this highway's callouts; left past right means the whole screen. */
+    private int areaLeft = 0, areaRight = -1;
     /** Per-lane tick of the last struck note, for the ROM ring sparkle. */
     private final long[] struckAt = new long[5];
     private sitarhero.stage.StageEffects effects;
@@ -81,6 +83,14 @@ public final class HighwayView {
         java.util.Arrays.fill(struckAt, Long.MIN_VALUE / 2);
         java.util.Arrays.fill(echoAt, Long.MIN_VALUE / 2);
     }
+
+    /**
+     * Keeps this highway's callouts inside the columns {@code left} to {@code right} (exclusive),
+     * one player's half in split play; {@link #wholeScreen()} lifts it.
+     */
+    public void area(int left, int right) { areaLeft = left; areaRight = right; }
+
+    public void wholeScreen() { areaLeft = 0; areaRight = -1; }
 
     public void draw(SceneCanvas c, RhythmSession session, long position, int rate,
                      ControlSettings settings, boolean drums, int lanes, int x, int top,
@@ -170,9 +180,9 @@ public final class HighwayView {
             // Callouts on title-card bands: a streak milestone, or Star Power switching on.
             long star = ticks - starAt;
             if (star >= 0 && star < MILESTONE_TICKS)
-                SitarUi.callout(c, "", m.text("hud.star_power"), mid, CALLOUT_Y, Math.min(1, (star + 1) / 6.0), false);
+                callout(c, "", m.text("hud.star_power"), mid, Math.min(1, (star + 1) / 6.0));
             else if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS)
-                SitarUi.callout(c, Integer.toString(milestone), m.text("highway.note_streak"), mid, CALLOUT_Y, Math.min(1, (shown + 1) / 6.0), false);
+                callout(c, Integer.toString(milestone), m.text("highway.note_streak"), mid, Math.min(1, (shown + 1) / 6.0));
             if (ticks < feedbackUntil && !good) {
                 // Just above the targets, rimmed against the highway and the venue.
                 String miss = m.text("highway.miss");
@@ -184,8 +194,16 @@ public final class HighwayView {
         if (milestone > 0 && shown >= 0 && shown < MILESTONE_TICKS) {
             double fade = shown < MILESTONE_TICKS - 20 ? 1 : (MILESTONE_TICKS - shown) / 20.0;
             try (var view = new com.openggf.mods.ui.SceneCanvasTransform(c, 0, 0, (float)fade)) {
-                SitarUi.center(view, m.text("highway.streak_milestone", Map.of("count", milestone)),
-                        x, top + 24 - (int) (shown / 10), width, SitarUi.GOLD);
+                String text = m.text("highway.streak_milestone", Map.of("count", milestone));
+                int ty = top + 24 - (int) (shown / 10);
+                if (areaRight < areaLeft) SitarUi.center(view, text, x, ty, width, SitarUi.GOLD);
+                else {
+                    // In split play the line fits its player's half and slides off the highway's middle only as far as it must.
+                    text = SitarUi.fit(view, text, areaRight - areaLeft - 4);
+                    int w = SitarUi.width(view, text);
+                    int tx = Math.max(areaLeft + 2, Math.min(areaRight - 2 - w, x + (width - w) / 2));
+                    SitarUi.text(view, text, tx, ty, SitarUi.GOLD);
+                }
             }
         }
         if (ticks < feedbackUntil) {
@@ -193,6 +211,11 @@ public final class HighwayView {
             if (!settings.reducedFlashes()) c.fill(x + 8, bottom - 3, width - 16, 2, good ? SitarUi.CYAN : 0xFFFF5969);
         }
     }
+    private void callout(SceneCanvas c, String number, String words, int mid, double open) {
+        if (areaRight < areaLeft) SitarUi.callout(c, number, words, mid, CALLOUT_Y, open, false);
+        else SitarUi.callout(c, number, words, mid, CALLOUT_Y, open, false, areaLeft, areaRight);
+    }
+
     /** The first column of a highway centred on {@code mid}, at row {@code y}: what a HUD beside it must stay clear of. */
     public static int left(int mid, int y, int top, int height, int width) {
         return mid - highwayWidth(y, top, height, width) / 2 - 1;

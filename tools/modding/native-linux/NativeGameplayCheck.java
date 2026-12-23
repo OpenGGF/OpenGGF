@@ -23,7 +23,7 @@ import static org.lwjgl.opengl.GL11.*;
 /** Bounded native gameplay qualification using prebuilt immutable mod jars,
  * production loaders/fault boundaries, a real GLFW/OpenGL context and original
  * user ROM paths. No compiler, JDK fallback, user trust/save edits or ROM copies.
- * Inputs: slug, owned output directory, S1/S2/S3K paths and optional scene debug
+ * Inputs: slug, owned output directory, S1/S2/S3K paths, optional base game and scene debug
  * commands. Origin: 2026-10-09 Linux friends ZIP. This is a smoke check, not a
  * certification of every route, multiplayer peer or graphics driver.
  */
@@ -39,7 +39,7 @@ public final class NativeGameplayCheck {
     private static com.openggf.SessionExternalContentView audioView;
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 5) throw new IllegalArgumentException("slug output s1-rom s2-rom s3k-rom [debug-command ...]");
+        if (args.length < 5) throw new IllegalArgumentException("slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [debug-command ...]");
         String slug = args[0];
         if (!slug.matches("[a-z0-9-]+")) throw new IllegalArgumentException("Unsafe slug");
         Path output = Path.of(args[1]).toAbsolutePath();
@@ -50,6 +50,17 @@ public final class NativeGameplayCheck {
             try (var stream = zip.getInputStream(zip.getEntry("META-INF/openggf-mod.yaml"))) {
                 manifest = new ModManifestParser().parse(stream.readAllBytes());
             }
+        }
+        int firstCommand = 5;
+        boolean anyGame = "any".equals(manifest.baseGame());
+        String game = anyGame ? "s3k" : manifest.baseGame();
+        if (args.length > 5 && args[5].equals("--game")) {
+            if (args.length < 7 || !List.of("s1", "s2", "s3k").contains(args[6]))
+                throw new IllegalArgumentException("--game requires s1, s2 or s3k");
+            if (!anyGame && !args[6].equals(game))
+                throw new IllegalArgumentException("Incompatible base game for " + manifest.id() + ": " + args[6]);
+            game = args[6];
+            firstCommand = 7;
         }
         Path repository = Files.createDirectory(output.resolve("repository"));
         Files.copy(jar, repository.resolve(jar.getFileName()));
@@ -74,7 +85,7 @@ public final class NativeGameplayCheck {
               try {
                 GameLoop loop;
                 GameModule module;
-                if (manifest.type().name().equals("STANDALONE")) {
+                if (manifest.type() == ModType.STANDALONE) {
                     module = kit.standalone(manifest.id());
                     String character = module.getPlayableCharacterRegistry().definitions().keySet().stream()
                             .filter(key -> !key.isBuiltin()).map(CharacterKey::persisted).sorted().findFirst().orElseThrow();
@@ -103,14 +114,22 @@ public final class NativeGameplayCheck {
                         exerciseLevel(kit, loop, output);
                     }
                 } else {
-                    String game = manifest.baseGame().equals("any") ? "s3k" : manifest.baseGame();
                     String character = slug.equals("character") ? "phase3-character:runner" : "sonic";
                     config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, character);
                     ownedRom=new com.openggf.data.Rom();
-                    if (!ownedRom.open(args[switch (game) {case "s1" -> 2; case "s2" -> 3; default -> 4;}]))
+                    int romIndex = switch (game) {
+                        case "s1" -> 2;
+                        case "s2" -> 3;
+                        case "s3k" -> 4;
+                        default -> throw new IllegalArgumentException("Unsupported gameplay check base: " + game);
+                    };
+                    if (!ownedRom.open(args[romIndex]))
                         throw new IllegalStateException("Cannot open original ROM");
                     EngineServices.current().roms().setRom(ownedRom);
                     GameModule root=EngineServices.current().romDetection().detectAndCreateModule(ownedRom).orElseThrow();
+                    if (!root.getGameCode().equals(game))
+                        throw new IllegalArgumentException("Expected " + game + " ROM, found " + root.getGameCode());
+                    System.out.println("Gameplay base: " + root.getGameCode());
                     module=kit.launch(root,new GameplayLaunchRequest(game,character,List.of()));
                     // A startup scene owns admission to its authored acts. An
                     // arbitrary first owned zone may require a retained scene
@@ -146,12 +165,13 @@ public final class NativeGameplayCheck {
                         SceneServices services=sceneServices(module,output);
                         openScene(kit,module,manifest.id(),loop,services);
                         sceneFrame(kit, output.resolve("00-title.png"));
-                        if (args.length == 5) press(kit, org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
-                        for (int i = 5; i < args.length; i++) {
+                        if (args.length == firstCommand) press(kit, org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+                        for (int i = firstCommand; i < args.length; i++) {
                             if (!kit.sceneHost().debugJump(args[i])) throw new AssertionError("Unsupported scene command: " + args[i]);
-                            if (slug.equals("sitar-hero") && args[i].startsWith("perform:")) awaitPerformance(kit);
+                            if (manifest.id().equals("sitar-hero") && (args[i].startsWith("perform:")
+                                    || args[i].startsWith("local:") || args[i].startsWith("practice:"))) awaitPerformance(kit);
                             for (int tick = 0; tick < 120; tick++) sceneTick(kit);
-                            sceneFrame(kit, output.resolve(String.format("%02d-phase.png", i-4)));
+                            sceneFrame(kit, output.resolve(String.format("%02d-phase.png", i - firstCommand + 1)));
                             healthy(kit);
                         }
                         for (int tick = 0; tick < 360; tick++) {
@@ -167,7 +187,7 @@ public final class NativeGameplayCheck {
                         openScene(kit,module,manifest.id(),loop,sceneServices(module,output));
                         kit.tick();
                         sceneFrame(kit, output.resolve("reopen.png"));
-                        if (slug.equals("sitar-hero") && audioPeak==0) throw new AssertionError("Sitar performance produced no PCM");
+                        if (manifest.id().equals("sitar-hero") && audioPeak==0) throw new AssertionError("Sitar performance produced no PCM");
                         Files.writeString(output.resolve("audio.txt"),"offline PCM peak="+audioPeak+"\n");
                         audioCapture.close();
                     } else {

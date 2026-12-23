@@ -39,7 +39,8 @@ class PublishChecks(unittest.TestCase):
                        'github.event.deleted == false', '!cancelled()',
                        "needs.policy.result == 'success'", "needs.test.result == 'success'",
                        "needs.build.result == 'success'", "needs.universal-jar.result == 'success'",
-                       "(needs.build-macos.result == 'success' || needs.build-macos.result == 'failure')"]:
+                       "(needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' "
+                       "|| needs.build-macos.result == 'cancelled')"]:
             self.assertIn(clause, clauses)
         required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
         optional = optional.split('\n  universal-jar:', 1)[0]
@@ -53,6 +54,20 @@ class PublishChecks(unittest.TestCase):
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
+
+    def test_optional_macos_uses_the_completed_upload_and_download(self):
+        mac = WORKFLOW.split('\n  build-macos:\n', 1)[1].split('\n  universal-jar:', 1)[0]
+        self.assertIn('id: native-upload\n        uses: actions/upload-artifact@', WORKFLOW)
+        self.assertIn('artifact-id: ${{ steps.native-upload.outputs.artifact-id }}', mac)
+        download = PUBLISH.split('        id: macos\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn("if: needs.build-macos.result == 'success' && "
+                      "needs.build-macos.outputs.artifact-id != ''", download)
+        self.assertIn('artifact-ids: ${{ needs.build-macos.outputs.artifact-id }}', download)
+        self.assertIn('digest-mismatch: error', download)
+        self.assertIn('continue-on-error: true', download)
+        self.assertIn('MACOS_OUTCOME: ${{ steps.macos.outcome }}', PUBLISH)
+        notify = WORKFLOW.split('\n  notify-website:\n', 1)[1]
+        self.assertIn("if: ${{ !cancelled() && needs.release.result == 'success' }}", notify)
 
     def test_tag_check_accepts_only_a_confirmed_no_match(self):
         block = PUBLISH.split('      - name: Check release tag ', 1)[1].split('      - name:', 1)[0]
@@ -108,6 +123,29 @@ class PublishChecks(unittest.TestCase):
             archive.writestr('OpenGGF/' + release_artifacts.NOTICE, b'MIT-0')
         with self.assertRaisesRegex(ValueError, 'incorrect'):
             self.files()
+
+    def test_publisher_ignores_leftover_macos_bytes_after_an_incomplete_download(self):
+        self.packages()
+        required = self.files()
+        mac = self.root / 'artifacts/openggf-macos/OpenGGF-macos.zip'
+        mac.parent.mkdir()
+        output = self.root / 'outputs'
+        for outcome in ['skipped', 'failure', 'cancelled', 'success']:
+            with self.subTest(outcome=outcome):
+                if outcome in ('skipped', 'success'):
+                    with zipfile.ZipFile(mac, 'w') as archive:
+                        archive.write(self.root / release_artifacts.NOTICE, release_artifacts.NOTICE)
+                else:
+                    mac.write_bytes(b'PK partial download')
+                output.write_text('')
+                env = dict(os.environ, MACOS_OUTCOME=outcome, GITHUB_OUTPUT=str(output),
+                           VERSION='0.8.123', GITHUB_SHA='f' * 40)
+                subprocess.run([sys.executable, release_artifacts.__file__], cwd=self.root,
+                               env=env, check=True, capture_output=True)
+                names = output.read_text().splitlines()
+                self.assertEqual(('list<<EOF', 'EOF'), (names[0], names[-1]))
+                expected = required + ([mac] if outcome == 'success' else [])
+                self.assertCountEqual([self.root / p for p in names[1:-1]], expected)
 
     def test_notices_cover_every_first_party_source(self):
         expected = (ROOT / release_artifacts.NOTICE).read_text().strip()

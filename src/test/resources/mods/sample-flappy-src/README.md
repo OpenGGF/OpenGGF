@@ -1,4 +1,6 @@
-# Sample Flappy mod source
+# Native Tails Flappy
+
+[Follow the walkthrough](../../../../../docs/modding/guides/native-tails-flappy.md) · [See all nine samples](../../../../../docs/modding/samples/index.md)
 
 `project/` is the checked-in output of `ggfmod init --id sample-flappy --package
 example.flappysample`, adapted into a Mod API 0.7 Sonic 3 & Knuckles patch. It
@@ -17,16 +19,20 @@ The scripts take three positional arguments: an OpenGGF engine jar, the matching
 `openggf-mod-sdk` classifier jar, and a new output directory. They copy `project/`,
 decode the checked-in base64 level binaries, then run Maven.
 
-PowerShell:
+Use a Java 25 JDK, Maven and a matching [creator kit](../../../../../docs/modding/getting-started.md).
+Run these commands from this README's folder. Substitute your own paths and
+choose an output folder that doesn't exist yet.
+
+**Windows PowerShell**
 
 ```powershell
-./build.ps1 C:\path\OpenGGF-0.7.prerelease.jar C:\path\OpenGGF-0.7.prerelease-openggf-mod-sdk.jar C:\temp\sample-flappy
+./build.ps1 "C:/path/to/kit/engine.jar" "C:/path/to/kit/sdk.jar" "C:/work/sample-flappy"
 ```
 
-POSIX shell:
+**POSIX shell**
 
 ```sh
-./build.sh /path/OpenGGF-0.7.prerelease.jar /path/OpenGGF-0.7.prerelease-openggf-mod-sdk.jar /tmp/sample-flappy
+sh ./build.sh /absolute/kit/engine.jar /absolute/kit/sdk.jar "$HOME/sample-flappy"
 ```
 
 The packed output is:
@@ -39,12 +45,9 @@ The Maven lifecycle runs the real `ggfmod convert art` and `ggfmod convert level
 commands during `generate-resources`, then packages `target/classes` with
 `ggfmod package` during `prepare-package`.
 
-## What acceptance proves
+## Playtest
 
-The ROM-gated integration test launches the contribution through a real S3K module
-and owner class loader. It verifies that native Tails starts visibly at the fixed
-screen position with flight active, horizontal velocity suppressed, flight energy
-refilled to `0xF0`, and both camera axes pinned. The registration, source-format,
-and package tests separately enforce the S3K/Mod API 0.7 manifest, anchorless game-start
-contribution, Tails-only launch team, input/HUD policies, strict v2 level shape, and
-zero validator findings. No built jar is checked in.
+`TestSampleModsPackage` builds and validates this project. For the
+[flight checks](../../../../../docs/modding/guides/native-tails-flappy.md#8-verification),
+use your own Sonic 3 & Knuckles ROM and start a new game.
+Check the fixed camera, flight, scoring, collisions and rewind. No built JAR is checked in.

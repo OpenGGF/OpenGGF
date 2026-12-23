@@ -1,64 +1,86 @@
-# MICA and TALON: an original character in nine parts
+# MICA and TALON, an original character in nine parts
 
-This tutorial teaches you to put a character of your own into Sonic 1, Sonic 2 and
-Sonic 3 & Knuckles. The characters are drawn in each game's style, play on the game's
-own physics, and appear on every screen the game shows. It follows the official example,
-[`examples/mica-and-talon`](../../../../examples/mica-and-talon/README.md):
+This course teaches you how to put an original character into Sonic 1, Sonic 2 and Sonic 3 & Knuckles. Your character runs on the games' own physics, is drawn to match each game's style, and can appear on every screen the games show. Everything follows the official example, [`examples/mica-and-talon`](../../../../examples/mica-and-talon/README.md).
 
-- **MICA** is a jade pangolin who stands in for Sonic. She has a homing attack and a
-  gold Gilded form.
-- **TALON** is a slate falcon who stands in for Tails. He can fly, carry MICA, divebomb,
-  and turn Solar.
+- **MICA** is a jade pangolin who stands in for Sonic. She has a homing attack and a gold Gilded form.
+- **TALON** is a slate falcon who stands in for Tails. He can fly, carry MICA, divebomb and turn Solar.
 
-![The Sonic 3 & Knuckles title screen twice: stock, Sonic points out of the gold ring; modded, MICA the jade pangolin points out of it in the same baked-3D style.](images/title-s3k.png)
+![The Sonic 3 & Knuckles title screen shown twice. On the left, stock Sonic points out of the gold ring. On the right, modded MICA the jade pangolin points out of it in the same baked-3D style.](images/title-s3k.png)
 
-You start with nothing and build a playable MICA in part 2. The later parts walk
-through the finished example. By the end you can make your own character in one game,
-and you know how to take it to every screen of all three.
+If you have never built an OpenGGF mod before, finish [Make your first game](../../getting-started.md) first. That guide walks you through a no-ROM standalone starter from an unpacked creator kit so the build commands already feel familiar.
 
-The example demonstrates the Mod API. All its art is original. It never ships a pixel taken from a ROM.
+Every pixel in `examples/mica-and-talon` is original art. A character mod never ships pixels taken from a ROM.
 
-## What you need
+## Before you start
 
-- Java 25 (a JDK), Maven, and Python 3 with Pillow.
-- An OpenGGF source checkout, built once as the [getting started guide](../../../guide/playing/getting-started.md#option-b-build-from-source) describes.
-- Your own ROMs, set up for the engine, for each game you want to play. Drawing,
-  reducing and assembling art needs no ROM.
-- For part 3, an image model that takes reference images. The example used GPT Image.
-- For the optional [music exercise in part 6](06-every-screen.md#how-we-made-the-music-in-opensmps-deck),
-  OpenSMPS-Deck and your Sonic 3 & Knuckles ROM. The mod already includes the music.
+You need the following tools.
 
-Run every command from the repository root.
+- **Java 25 (a JDK) and Python 3** (with Pillow installed if you want to assemble or check sprite sheets from source).
+- **Your own ROMs** for each game you want to playtest (Sonic 1, Sonic 2 or Sonic 3 & Knuckles). Designing, drawing, reducing and assembling art need no ROM at all.
+- **An unpacked creator kit or an OpenGGF source checkout**, depending on how far you want to go.
+- **Optional for part 3.** An image model that accepts reference images (the example used GPT Image). You can also draw every frame by hand in a pixel editor using the exact same sizing and palette rules.
+- **Optional for the music section in part 6.** [OpenSMPS-Deck](https://github.com/raiscan/open-smps-deck) and your Sonic 3 & Knuckles ROM. The example mod already ships with its finished music, so you can skip the Deck exercise and come back to it later.
 
-## The parts
+### Creator kit vs source checkout
 
-| Part | You build | You learn | Checkpoint |
-| --- | --- | --- | --- |
-| [1. The design contract](01-design-contract.md) | A one-page design for your character | What the engine gives you and what you must draw | none |
-| [2. A first playable](02-first-playable.md) | MICA running and rolling in Sonic 2 | Registration, `CharacterDefinition`, physics, a minimal sheet | [`tutorial/part-2-first-playable`](../../../../examples/mica-and-talon/tutorial/part-2-first-playable) |
-| [3. Drawing in the game's style](03-drawing-in-style.md) | One frame, from native pose to indexed sprite | The native-pose method, the size check, style per surface | the finished example |
-| [4. The full sheet](04-full-sheet.md) | Every animation, slopes included | Canonical animations, families, `assemble.py`, the coverage audit | the finished example |
-| [5. Moves and the duo](05-moves-and-duo.md) | MICA's homing attack, TALON's flight, carry and divebomb | `onAbilityActivate`, `HomingAttack`, default sidekick | the finished example |
-| [6. Every screen](06-every-screen.md) | HUD, signs, results, titles, special stages | `CharacterPresentation`, native rendering rules and arranging title music in OpenSMPS-Deck | the finished example |
-| [7. Powered forms](07-powered-forms.md) | Gilded and Solar | `SuperFormProfile` and palette cycles | the finished example |
-| [8. Competition, reels and endings](08-competition-reels-endings.md) | The last surfaces | Miniatures, slot symbols, ending actors | the finished example |
-| [9. Proving it](09-proving-it.md) | Evidence that it all works | Stock-vs-mod captures, focused tests, the audit, filming | the finished example |
+An unpacked **creator kit** exports the finished `examples/mica-and-talon` project with its `.ggfp` sprite sheets and screen art already baked under `src/main/resources/`, plus `run-into-the-sunshine.smps.zip` for OpenSMPS-Deck. From the kit root, you can build, test and play the finished mod right away, or generate a clean blank character starter of your own.
 
-Part 2 comes with a complete checkpoint mod. A test keeps its frames identical to the
-finished sheet's, so the checkpoint never drifts from the example. From part 3 on,
-the finished example is the checkpoint, and each part points into its source.
+Run these two commands from the kit folder. When OpenGGF opens, set up your own
+Sonic 2 ROM if prompted, choose **Sonic 2** and look for MICA in character selection.
+
+```sh
+python3 tools/build_project.py examples/mica-and-talon
+sh ./ggfmod run examples/mica-and-talon/target/classes
+```
+
+In Windows PowerShell, use
+
+```powershell
+py -3 tools/build_project.py examples/mica-and-talon
+.\ggfmod.ps1 run examples/mica-and-talon/target/classes
+```
+
+To start drawing your own character, [make a separate project](../../quickstarts/character.md) and leave this one as a reference.
+
+An **OpenGGF source checkout** (built once following [Build from source](../../../guide/playing/getting-started.md#option-b-build-from-source), with Maven) adds the minimal **part 2 checkpoint** (`examples/mica-and-talon/tutorial/part-2-first-playable`), the raw frame folders under `examples/mica-and-talon/art/`, the Python art pipeline under `tools/modding/playable_art/`, and `examples/mica-and-talon/build.py`. Run all source-checkout commands from the repository root.
 
 ```bash
-# Part 2's checkpoint
+# Part 2's minimal playable checkpoint (source checkout)
 python3 examples/build_example.py mica-and-talon/tutorial/part-2-first-playable --run
-# The finished example
+
+# The finished example rebuilt from raw art (source checkout)
 python3 examples/mica-and-talon/build.py --run
 ```
 
+If your ROMs are not yet listed in `config.yaml`, pass `--s2 /absolute/path/to/your/sonic2.gen` to `examples/build_example.py`.
+
+## How to follow and resume
+
+Nine parts look big, so break the course into three stopping points. You get a working character long before part 9.
+
+- **Milestone 1, first playable (parts 1 and 2).** Sketch a one-page design, then run `tutorial/part-2-first-playable` to see MICA walking, running and rolling in Emerald Hill with only two Java classes and 26 frames. If you are impatient to see something move on screen first, jump straight to [Part 2's Try it first](02-first-playable.md#try-it-first) and come back to part 1 when you design your own character.
+- **Milestone 2, full gameplay character (parts 3 to 5).** Draw frames in the game's style, grow the sheet to cover slopes and rarer poses, and wire up custom moves and a partner.
+- **Milestone 3, every screen and polish (parts 6 to 9).** Replace HUDs, signposts, titles, special stages, powered forms, Competition, slot reels and endings, then verify your work with lockstep captures and tests. Every screen slot in parts 6 to 8 is optional, because anything you leave out safely falls back to the game's own art.
+
+From part 3 onwards, the finished `examples/mica-and-talon` mod is the working reference. Once you have a basic playable sheet working from part 2, you can jump straight to whichever chapter covers the feature you want to add next.
+
+## The nine parts
+
+| Part | What you build | What you learn | Checkpoint |
+| --- | --- | --- | --- |
+| [1. The design contract](01-design-contract.md) | A one-page plan for your character | Archetypes, palette limits, and what the engine keeps vs what you draw | None (planning page) |
+| [2. A first playable](02-first-playable.md) | MICA running and rolling in Sonic 2 | Registration, `CharacterDefinition`, physics and a minimal 4-animation sheet | [`tutorial/part-2-first-playable`](../../../../examples/mica-and-talon/tutorial/part-2-first-playable) (checkout) |
+| [3. Drawing in the game's style](03-drawing-in-style.md) | One frame, from native pose reference to indexed sprite | The native-pose method, the size check and style rules per screen | `examples/mica-and-talon` |
+| [4. The full sheet](04-full-sheet.md) | Every gameplay animation, including slopes | Canonical animations, scripts, shared families, `assemble.py` and fallbacks | `examples/mica-and-talon` |
+| [5. Moves and the duo](05-moves-and-duo.md) | MICA's homing attack, TALON's flight, carry and divebomb | `onAbilityActivate`, `HomingAttack`, Tails archetype and default sidekicks | `examples/mica-and-talon` |
+| [6. Every screen](06-every-screen.md) | HUD, signposts, results, titles, special stages and title music | `CharacterPresentation`, frame tables, native rules and OpenSMPS-Deck | `examples/mica-and-talon` |
+| [7. Powered forms](07-powered-forms.md) | Gilded MICA and Solar TALON | `SuperFormProfile`, palette cycles, powered sheets and particle effects | `examples/mica-and-talon` |
+| [8. Competition, reels and endings](08-competition-reels-endings.md) | The remaining optional screens | Miniatures, slot symbols, ending actors and seat ownership | `examples/mica-and-talon` |
+| [9. Proving it](09-proving-it.md) | Visual and automated evidence that everything works | Stock-vs-mod lockstep captures, Python/kit tests and filming | `examples/mica-and-talon` |
+
 ## Where everything lives
 
-Each screen the game shows is a *surface*. Every surface has one Java class that binds
-it, and one art folder that holds its drawings:
+Each place the game draws your character (gameplay, HUD, title screen, special stage, ending) is called a **surface**. Each surface pairs one Java class with one art folder under `art/mica/` or `art/talon/`.
 
 ```mermaid
 flowchart LR
@@ -106,13 +128,11 @@ flowchart LR
     R --> RP --> A9
 ```
 
-The example's [class map](../../../../examples/mica-and-talon/README.md#class-map) lists
-every class, and each character's art README ([MICA](../../../../examples/mica-and-talon/art/mica/README.md),
-[TALON](../../../../examples/mica-and-talon/art/talon/README.md)) lists every folder.
+The example's [class map](../../../../examples/mica-and-talon/README.md#class-map) lists every Java class, and each character's art README ([MICA](../../../../examples/mica-and-talon/art/mica/README.md) and [TALON](../../../../examples/mica-and-talon/art/talon/README.md)) lists every art folder.
 
-## How the build works
+## How the build turns art into a mod jar
 
-Art becomes a mod jar in four steps. Parts 2 to 4 cover them in order.
+Your playable animations are packed into a single binary container called a **`.ggfp` file**, while the other surfaces stay as indexed PNGs read by your presentation classes at startup. Parts 2 to 4 walk through these four build steps in order.
 
 ```mermaid
 flowchart TD
@@ -124,18 +144,11 @@ flowchart TD
     E -->|ggfmod package runs the validator| G[Mod jar]
 ```
 
-The playable sheet is baked into a `.ggfp` file. The other surfaces stay as indexed
-PNGs, which the presentation classes read at registration.
-
 ## Reading alongside
 
-- The [character reference](../../characters.md) is the API contract. This tutorial
-  links into it and does not repeat it.
-- The [playable-art pipeline notes](../../../../tools/modding/playable_art/README.md)
-  record every art tool and review.
-- The [design audit](../../../architecture/designs/2026-11-08-original-character-mod.md)
-  records every decision the owner approved.
-- [Flappy Tails](../flappy-tails/README.md) is the other multi-part tutorial. It builds
-  a game from ROM parts instead of a character.
+- The [character reference](../../characters.md) is the full API contract. This course links into it rather than repeating every method signature.
+- The [playable-art pipeline notes](../../../../tools/modding/playable_art/README.md) document every art helper script in detail.
+- The [design audit](../../../architecture/designs/2026-11-08-original-character-mod.md) records the engineering and art decisions behind MICA and TALON.
+- [Flappy Tails](../flappy-tails/README.md) is the other nine-part course, building a standalone scene game from S3K ROM art instead of a playable character.
 
-**Start: [part 1, the design contract](01-design-contract.md).**
+Start with **[Part 1, the design contract](01-design-contract.md)** (or jump straight into **[Part 2, a first playable](02-first-playable.md)** to see MICA running on screen right away).

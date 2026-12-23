@@ -8,12 +8,25 @@ Windows x64, Linux x64 and macOS ARM64 archives and SHA-256 digests are pinned i
 `toolchain.py`, from the [official Community release](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.4.4.1.1).
 Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 
-The shared recipe selects `-Os` and a 5 GiB compiler heap on macOS, keeping
-its standard `macos-15` runner. Linux and Windows use the default optimization
-level (`-O2`) and an 8 GiB compiler heap on their 16 GiB standard runners.
+The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
+`-Os`, a 5.5 GiB compiler heap (`-J-Xmx5632m`) and compact object headers
+on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
+allows 150 minutes for this step. The game keeps its existing runtime settings
+and the same mod retention policy as Linux and Windows.
+
+In the [Apple Silicon build at `07585bdb45`](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542),
+GraalVM spent 35.5% of its 76m16s compile time collecting garbage.
+The Mac job took 82m27s from runner assignment to completion.
+The compiler reported 3.21 GiB peak resident memory. macOS can compress
+pages, so sizing the Java heap from that number would leave too little
+room. Check the heap setting and the last completed compiler stage in
+the build log when investigating a timeout.
+
+Linux and Windows use the default optimisation level (`-O2`) and an 8 GiB
+compiler heap on their 16 GiB standard runners.
 All platforms use G1, three active processors and two compiler workers to bound
 compiler and collection overhead. The Linux comparison peaked at 9.14 GiB RSS
-with `-O2`; macOS ARM64 and Windows memory peaks remain unverified locally.
+with `-O2`.
 Keep native builds in the exclusive lane, including their non-heap overhead.
 The outer `exec:exec` queues the complete build, including its native compiler;
 a skipped-test package command by itself bypasses test admission:
@@ -31,8 +44,6 @@ on each target and audits the finished image. It prepares with
 `-Dnative.stage=prepare -Dmaven.test.skip=true -Dnative.macos.package.skip=true`,
 then runs `python tools/native-image/build.py --stage compile` after Maven exits,
 so the two heaps do not overlap. The upstream release test job remains mandatory.
-The standard `macos-15` runner stays selected; its actual ARM64 memory peak is
-unverified locally. No paid runner or older-toolchain fallback is selected.
 `OPENGGF_NATIVE_IMAGE_HEAP` overrides the platform heap limit (for example,
 `OPENGGF_NATIVE_IMAGE_HEAP=10g` for a larger reference set). The audit itself needs no ROMs. Release preparation retains its separate full-suite gates.
 
@@ -44,6 +55,26 @@ as whole jars, including methods not reachable from engine code (for example,
 Jackson calls made directly by Time Attack). Creator jars stay off the image classpath.
 The image retains original engine class resources and JDK bootstrap, reflection,
 charset, stream and file helpers for external code.
+
+The three bundled mods don't call everything a separately installed mod might use.
+For example, on Sonic 2, Sitar Hero used `Pattern.compile` to split its translated
+control hints. That call could abort the process after a successful registration.
+Preserving `java.util` doesn't cover `java.util.regex`.
+
+During preparation, [the external test mod](../modding/native-linux/BootstrapControl.java)
+contributes direct references to the same scan as the bundled mods. Its bytecode
+stays off the image classpath and out of the release archive. The release job then
+loads it from disk and calls the methods in the finished executable. To repeat
+that check from the checkout after a native build, run
+
+```bash
+target/OpenGGF "-Dggfmod.dev.modDir=$PWD/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
+```
+
+This checks specific operations, including pattern matching, decimal arithmetic,
+buffer byte order, calendar units and gzip streams. It doesn't guarantee every
+JDK call will work. When adding a case, exercise the operation in the test mod.
+Doing it in the launcher would let the compiler see the call ahead of time.
 
 The validator checks compiler-generated switch tables against the original enum
 class files. For example, Time Attack switches on `Character.UnicodeScript` to
@@ -62,7 +93,16 @@ including LWJGL callbacks, retain their normal reachability metadata. Custom JNI
 libraries still need appropriate JNI metadata; blanket exports are not provided.
 
 The explicit `--audit` command also checks the [packed UI catalogs](../../docs/guide/contributing/translations.md#how-translations-ship)
-and formats mod messages with the ICU data embedded in the executable. Run the
+and formats mod messages with the ICU data embedded in the executable.
+It compares the reflection metadata for rewind and JSON records against
+the build JVM, including the codec selected for each rewind field and
+the constructors for per-player state inside collections. It writes
+and reopens a cartridge slot and CD backup RAM in
+a new temporary directory, and checks editor save formats 1–3 and a
+multiplayer greeting. The JVM and native sample files must match. Normal
+startup never runs these write tests. When a new private record is used
+as a JSON root, add it to `NativeJsonMetadata`. Records inside its
+components, arrays, lists and maps are picked up automatically. Run the
 Maven package phase before standalone image preparation so that
 `target/classes/i18n/catalogs.json` is current. A subsequent Maven compile
 removes that file. You can still compile an already prepared image. Run
@@ -98,10 +138,23 @@ public key.
 
 Code-mod qualification commands on the actual image are `--check-mods [owner-id]`,
 `--check-engine owner-id` (normal boot, or a selected development directory), and
-`--check-gameplay slug output s1-rom s2-rom s3k-rom [scene-command ...]`.
+`--check-gameplay slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [scene-command ...]`.
 They explicitly execute trusted local mods; use disposable working/save directories.
 `--check-mods` reads `mods/` beside the executable; `--check-gameplay` reads it from
 the working directory. The latter uses the existing friends probe and original ROMs, with no-device audio.
+For a patch with `baseGame: any`, run each supported cartridge separately.
+Omitting `--game` preserves the S3K default. A patch with a fixed game must match
+that game, and a standalone game takes no `--game`. The probe checks the detected
+ROM before launching a patch. For example, with a trusted `mods/sitar-hero.jar`
+in a disposable working directory and fresh output paths, run
+
+```bash
+"$ENGINE" -Dopenggf.headless.gl=surfaceless-egl --check-gameplay sitar-hero "$OUT" "$S1" "$S2" "$S3K" --game s2 local:casino-night:bongos:knuckles:hard:coop autoplay
+```
+
+Sitar Hero's `perform:`, `practice:` and `local:` commands wait for the song to
+reach PLAY before the probe sends the next command.
+
 Title-entry mods exercise their menu callbacks and reopen through the production
 scene host and launcher; their hosted gameplay runs are outside this bounded check.
 On Linux unset DISPLAY/WAYLAND_DISPLAY and pass
@@ -127,6 +180,33 @@ Registration alone misses failures at the first checkpoint or after a seek.
 The native preparation step generates reflection metadata for the engine's
 rewind fields, state snapshots, palette timers and object recreation methods. These internal
 types do not enter the Mod API pin.
+
+### Live rewind in a packaged build
+
+The hosted builders have no game media. After extracting the archive, use
+your own verified media and the repository's input movies. Run each command
+in a clean, disposable working directory with no external mods. Set `ENGINE`
+to the absolute executable path and `REPO` to the checkout. On Linux use
+an isolated display or add `-Dopenggf.headless.gl=surfaceless-egl` before
+`--check-rewind`. Use the same arguments with `OpenGGF.exe` on Windows.
+
+```sh
+"$ENGINE" --check-rewind s1 "$REPO/s1.gen" "$REPO/src/test/resources/traces/s1/ghz1_fullrun/ghz1_fullrun.bk2"
+"$ENGINE" --check-rewind s2 "$REPO/s2.gen"
+"$ENGINE" --check-rewind s3k "$REPO/s3k.gen" "$REPO/src/test/resources/routes/s3k/fbz1-team-cold-released-fbz2-320.bk2"
+"$ENGINE" --check-rewind scd "$REPO/Sonic CD (USA).chd"
+```
+
+Only controller input comes from the movies. The check holds the rewind
+key for 60 ticks, checks player and camera state on every backward and
+replayed frame, and requires the live clock to move. Green Hill, Emerald
+Hill and Flying Battery must enter Act 2. A separately loaded Palmtree
+Panic act has no campaign caller, so the check requires a signpost and
+the results payout. The S3K command also checks the Angel Island intro.
+This is a gameplay check without audio. Test the ordinary menu, a real
+profile restart and earlier save files separately on disposable copies.
+
+### Stageplay playback and previews
 
 After building, set `OPEN_GGF` to the extracted executable and supply paths to
 your own cartridges. From the checkout root, run the JDK 25 probe against that

@@ -12,8 +12,10 @@ import com.openggf.level.objects.ObjectAnimationState;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.util.AnimationTimer;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -93,6 +95,15 @@ public final class NativeRewindMetadata {
             value(field.getType());
             int flags = field.getModifiers();
             if (Modifier.isStatic(flags) || Modifier.isTransient(flags) || field.isSynthetic()) continue;
+            // A tube or launcher keeps a separate state object for each rider. The erased
+            // Map class says nothing about the fields and constructor needed to restore it.
+            if ((Collection.class.isAssignableFrom(field.getType()) || Map.class.isAssignableFrom(field.getType()))
+                    && field.getGenericType() instanceof ParameterizedType container
+                    && RewindCodecs.codecFor(field).isPresent()) {
+                for (var argument : container.getActualTypeArguments()) {
+                    if (argument instanceof Class<?> typeArgument) value(typeArgument);
+                }
+            }
             entry(type).withArray("fields").addObject().put("name", field.getName());
         }
     }

@@ -69,6 +69,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Saving and rewind now work in the Linux and Windows downloads. Starting
+  Sonic CD could close the game on its first save, and cartridge slots
+  and editor changes could fail to reach disk without an on-screen warning.
 - **Older graphics drivers** on Windows and Linux can run OpenGGF with
   OpenGL 3.3 or 4.0 core. macOS and drivers that support 4.1 keep the
   existing shaders, including GLSL 4.10 display presets. Sonic 2 special
@@ -80,8 +83,13 @@ under the matching area heading; see the
   artwork and Japanese logos in Sonic 2 and Sonic 3 & Knuckles. The setting
   takes effect next time you start a game and leaves your menu language and
   PAL or NTSC timing alone.
+- Keep Sonic 2's scenery in step with the player on slopes. Chemical Plant's
+  steel towers are visible again and the skyline continues past the first
+  screen of buildings. The ripples keep their rhythm from Emerald Hill
+  through the title screen into Chemical Plant, including after a rewind.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
-  could briefly show pieces of the previous one.
+  could briefly show pieces of the previous one, or Sonic could flip upside
+  down for a frame as the slope changed.
 - Sonic 2's title cards cover the whole picture on wide screens. The level used
   to show through on both sides.
 - Keep widescreen backgrounds in place after a taller scene. Emerald Hill could
@@ -487,6 +495,8 @@ under the matching area heading; see the
   back, backs up and restores it. `racing-server rehearse` drives two real
   clients through create, browse, join, race, leave, rejoin, private
   passwords, a stopped service, LAN and solo play against a staging master.
+  The guest follows the host's room ID when official rooms appear first
+  and checks that the private room stays off the public list.
   The server distribution no longer ships JUnit, Mockito, ArchUnit or Byte
   Buddy, and its build refuses a runtime library that contains them.
   Verification workers are now admitted one at a time. The shared
@@ -512,8 +522,9 @@ under the matching area heading; see the
   after the first player readies. The browser lists official rooms first with
   an OFFICIAL tag and shows the track a room races next as soon as its lobby
   announces it, and the lobby shows when the next round starts in place of a
-  Start button. They are casual, unverified Quick Chat relay rooms and NEW
-  players join them under the usual rules. A finish there counts towards
+  Start button. Each room on the launch list holds 256 players. They are
+  casual, unverified Quick Chat relay rooms and NEW players join them under
+  the usual rules. A finish there counts towards
   hosting only when at least two players finished that round, so racing alone
   cannot farm trust. `racing-server official-rooms` lists, closes and
   reopens them through the admin listener, with each change audited; players
@@ -3085,6 +3096,16 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **The level editor keeps your terrain edits when you save again.** After reopening
+  a stage, pressing `Ctrl+S` could erase changes you had saved earlier. The editor
+  now keeps those changes until you restore the original blocks, chunks or map cells.
+
+- **The creator handbook starts with a game you can play without a ROM.**
+  Move the player's starting point, then try a music swap, a signpost redraw or
+  your first enemy. The kit and generated project READMEs use the same build and
+  play commands. The lessons include checkpoints, fixes for common problems and
+  two longer courses on making a scene and an original character.
+
 - **Scene sound effects play over scene music.** A scene's own declared clips, played with
   `playSfx(String)`, were silent while its `SceneMusicPlayer` was live, because the player's
   PCM replaces the sound driver. They are now mixed over the song at the SFX volume, up to
@@ -3170,6 +3191,9 @@ under the matching area heading; see the
   checks a mod's catalog before packaging, and bundled mods such as Time Attack ship their
   `i18n/` catalog, with any catalog problem failing the build. Native builds also keep the Java
   enum definitions needed to validate Time Attack's text layout code at startup.
+  Separately installed mods can use Java regular expressions and gzip streams
+  in native builds. Opening Sitar Hero on Sonic 2 could previously close the
+  game as soon as it drew the control hints.
   A translation that matches the English spelling now counts as that language's own, so it
   shows that language's digits and is not replaced by a parent language's wording.
   Hello Scene, Time Attack, Boss Rush,
@@ -3258,8 +3282,12 @@ under the matching area heading; see the
   background, instead of on Chemical Plant. The song list opens on the running game's songs.
   A missed note greys its lane's target and calls MISS just above the targets, HUD labels
   carry a black rim so they read over bright skies, the results grade sits on a title-card
-  badge so S never reads as 5, the synth is a proper octave of white and black keys, and the
-  drum kit's kick pedal rests on the stage floor. After a versus duel the results picture the
+  badge so S never reads as 5, the synth is a proper octave of white and black keys, seen from
+  the audience's side of the keyboard, and the drum kit's kick pedal rests on the stage floor.
+  Robotnik in his Sonic 3 & Knuckles Eggmobile sits inside the glass dome as he does in the
+  game, with the rim across his chest; his native gloves rest on and play each instrument at
+  the rim, the synth is braced to the ship, and his moustache no longer swings as if it were
+  his arms. After a versus duel the results picture the
   winner, so PLAYER 2 WINS shows Player 2's performer, and both players' scores and stars are
   listed. With Sonic 1 or Sonic 3 & Knuckles running, the mod keeps its own font.
   Star Power now fills the arena: while it runs, your own part gains a big-venue echo, with
@@ -3269,6 +3297,16 @@ under the matching area heading; see the
   online, each player hears their own. On the highway, struck targets throw cyan rings that
   return with the echo, dim and still with reduced flashes. Mods get the same effect from
   `SceneMusicPlayer.setPartEcho(delaySamples, feedback, send)`.
+  A live crowd now rates how you are playing. About every eight bars it gives one to five
+  stars for the stretch just played, on the same bands as the results screen (50, 70, 85 and
+  95 percent of note heads), and cheers: a victory crowd at one star, a grandstand at two, an
+  arcade crowd at three, and at four and five a cheering crowd sampled the way Sonic 1 plays
+  its kick and Sonic 2 its clap, each a little louder and all well under the song. Below a quarter of
+  the heads it stays silent and shows no stars. Switching on Star Power cheers too. The stars
+  pop in at the top right, hold, then shrink to a small row. Co-op players count together, a
+  local duel takes the better player and online each machine rates its own player. The
+  **Crowd** setting turns the cheers off; the stars stay. Final stars, grades, scores and saved
+  records are unchanged.
 
 - **`NativeLettering` for mod scenes and Sonic 3 & Knuckles.** Mod scenes can now load the
   host game's own menu, title-card and HUD lettering with `NativeLettering.load(SceneRomArt, Face)`
@@ -4340,6 +4378,9 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- The Apple Silicon release build gives the native compiler more heap and
+  time to finish. It keeps the same mod support and runs on GitHub's free
+  Mac runner.
 - Native downloads include `config.yaml.example`. Extracting an update
   preserves your own `config.yaml`, including your Discord preference.
   When you run the native build from another folder, it looks for

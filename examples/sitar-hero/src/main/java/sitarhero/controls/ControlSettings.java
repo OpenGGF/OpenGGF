@@ -12,6 +12,8 @@ public final class ControlSettings {
     private int displayOffsetMs;
     private boolean lefty;
     private boolean reducedFlashes;
+    /** The crowd's cheers; off keeps the stars and mutes the sound. Absent in older files, so on. */
+    private boolean crowd = true;
     private int scrollSpeed = 100;
     private final int playerIndex;
 
@@ -44,7 +46,7 @@ public final class ControlSettings {
                 }
             }
         }
-        inputOffsetMs = 0; displayOffsetMs = 0; lefty = false; reducedFlashes = false; scrollSpeed = 100;
+        inputOffsetMs = 0; displayOffsetMs = 0; lefty = false; reducedFlashes = false; crowd = true; scrollSpeed = 100;
     }
     public PhysicalBinding binding(boolean drums, boolean pad, int action) {
         return (pad ? gamepad : keyboard)[drums ? 1 : 0][action];
@@ -60,11 +62,14 @@ public final class ControlSettings {
     public void lefty(boolean value) { lefty = value; }
     public boolean reducedFlashes() { return reducedFlashes; }
     public void reducedFlashes(boolean value) { reducedFlashes = value; }
+    public boolean crowd() { return crowd; }
+    public void crowd(boolean value) { crowd = value; }
     public int scrollSpeed() { return scrollSpeed; }
     public void scrollSpeed(int value) { scrollSpeed = Math.max(50, Math.min(150, value)); }
     public String encode() {
         StringBuilder text = new StringBuilder("sitar-settings=1\ninput=" + inputOffsetMs + "\ndisplay=" + displayOffsetMs + "\nlefty=" + lefty + "\n");
         text.append("flashes=").append(reducedFlashes).append("\nscroll=").append(scrollSpeed).append('\n');
+        text.append("crowd=").append(crowd).append('\n');
         for (int p = 0; p < 2; p++) for (int a = 0; a < 10; a++) {
             text.append("k").append(p).append('.').append(a).append('=').append(keyboard[p][a].encode()).append('\n');
             text.append("p").append(p).append('.').append(a).append('=').append(gamepad[p][a].encode()).append('\n');
@@ -91,6 +96,7 @@ public final class ControlSettings {
                 else if (key.equals("lefty")) candidate.lefty(flag(value));
                 else if (key.equals("flashes")) candidate.reducedFlashes(flag(value));
                 else if (key.equals("scroll")) candidate.scrollSpeed(Integer.parseInt(value));
+                else if (key.equals("crowd")) candidate.crowd(flag(value));
                 else if (key.matches("[kp][01]\\.[0-9]")) {
                     int profile = key.charAt(1) - '0', action = key.charAt(3) - '0';
                     (key.charAt(0) == 'k' ? candidate.keyboard : candidate.gamepad)[profile][action] = PhysicalBinding.decode(value);
@@ -103,7 +109,7 @@ public final class ControlSettings {
             System.arraycopy(candidate.gamepad[profile], 0, gamepad[profile], 0, 10);
         }
         inputOffsetMs = candidate.inputOffsetMs; displayOffsetMs = candidate.displayOffsetMs;
-        lefty = candidate.lefty; reducedFlashes = candidate.reducedFlashes; scrollSpeed = candidate.scrollSpeed;
+        lefty = candidate.lefty; reducedFlashes = candidate.reducedFlashes; crowd = candidate.crowd; scrollSpeed = candidate.scrollSpeed;
         disposition = LoadDisposition.VALID;
         return true;
     }

@@ -1,25 +1,38 @@
-# Part 5: moves and the duo
+# Part 5, moves and the duo
 
-*[MICA and TALON tutorial](README.md), part 5 of 9. Checkpoint: the finished example's
-[`MicaCharacter`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/MicaCharacter.java)
-and [`TalonCharacter`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/TalonCharacter.java).*
+*[MICA and TALON tutorial](README.md), part 5 of 9. Checkpoint is the finished example's [`MicaCharacter`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/MicaCharacter.java) and [`TalonCharacter`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/TalonCharacter.java).*
 
 | You build | You learn | Checkpoint |
 | --- | --- | --- |
-| MICA's homing attack; TALON's flight, carry and divebomb; TALON following MICA | `onAbilityActivate`, `onMovementTick`, `HomingAttack`, the Tails archetype, default sidekicks, carry contact | the finished example |
+| MICA's homing attack, TALON's flight, carry and divebomb, and TALON following MICA | `onMovementTick`, `onAbilityActivate`, `HomingAttack`, the Tails archetype, default sidekicks and carry alignment | `examples/mica-and-talon` |
 
-A defining action is a small piece of Java. The engine owns the hard parts (targets,
-contact, defeat, camera lag, rewind), so a character only decides *when* to act.
+Adding a signature move takes surprisingly little Java. OpenGGF already handles the messy parts (target scanning, hit detection, enemy defeat, camera lag and rewind), so your character class only decides *when* to trigger the move.
 
-![MICA, animated: she jumps, the reticle locks onto a Rhinobot, and she strikes it as a spinning shell with a jade after-image.](images/mica-homing.png)
+![MICA animated in a level, jumping so the target reticle locks onto a Rhinobot before she strikes it as a spinning shell with a jade after-image.](images/mica-homing.png)
+
+## Try the finished duo first
+
+Before reading the code, launch the finished example and try both moves yourself.
+
+From an unpacked **creator kit** root, run this command.
+
+```bash
+python3 tools/build_project.py examples/mica-and-talon --run --s3k /absolute/path/to/your/s3k.gen
+```
+
+From an OpenGGF **source checkout** root, run this command.
+
+```bash
+python3 examples/mica-and-talon/build.py --run
+```
+
+Choose **Sonic 3 & Knuckles**, open **Game Setup**, set **Players** to **MICA & TALON** (or **TALON** alone to fly immediately) and start Angel Island. Jump near a badnik and tap Jump a second time in mid-air to watch MICA home in on it.
 
 ## Steps
 
 ### 1. MICA's homing attack
 
-Two hooks do it. `onMovementTick` runs every live tick before movement input; MICA
-asks for the target reticle whenever she is airborne. `onAbilityActivate` runs when
-the player presses jump in the air; MICA starts the strike.
+Two short hooks on `AbstractPlayableSprite` wire up the homing attack. `onMovementTick` runs once every live gameplay tick before movement input, so MICA asks the engine to display a target reticle whenever she is airborne. `onAbilityActivate` fires when the player presses Jump again in mid-air, triggering the strike.
 
 ```java
 // MicaCharacter.java
@@ -45,22 +58,15 @@ public StrikeTrailStyle strikeTrailStyle() {
 }
 ```
 
-Returning `true` consumes the press. With a target, `start` strikes it and refreshes the
-air action so strikes can chain; with none, it dashes forward. Use
-`HomingAttack.startIfTarget` instead if a native air move should get the press when
-nothing is in range.
+Returning `true` tells the engine that your move consumed the button press. With a locked target, `HomingAttack.start` strikes it and refreshes the air-action latch so hits can chain together. With no target in range, it performs a short forward air-dash. If you only want to strike when a target is locked (letting a native air move handle empty air), call `HomingAttack.startIfTarget` instead.
 
-The strike's frames come from the sheet: `HOMING_DIVE` plus five directional keys from
-`HOMING_DIVE_FORWARD` to `HOMING_DIVE_DOWN`. The engine picks one by the strike's
-direction, as described in the
-[animation table](../../characters.md#authoring-the-animation-table).
+The strike animations come straight from MICA's sheet, using `HOMING_DIVE` plus five directional keys (`HOMING_DIVE_FORWARD` through `HOMING_DIVE_DOWN`). OpenGGF picks the matching direction automatically, as documented in the [animation table](../../characters.md#authoring-the-animation-table).
 
-**It worked if** in a level MICA jumps, a reticle appears on a nearby badnik, and a
-second press sends her into it.
+**How you know it worked.** In a level, MICA jumps, a target reticle snaps onto a nearby badnik, and pressing Jump again launches her straight into it with a jade trail.
 
-### 2. TALON: the Tails archetype does the flying
+### 2. TALON, letting the Tails archetype do the flying
 
-TALON's definition differs from MICA's in four places:
+TALON's `CharacterDefinition` differs from MICA's in four key arguments.
 
 ```java
 // TalonCharacter.java (excerpt)
@@ -73,15 +79,11 @@ Set.of(
         CharacterDefinition.MovementAbility.SUPER_FLIGHT_LIFT),  // stronger flaps when Solar
 ```
 
-Flight, fatigue, swimming and carrying are the engine's; TALON writes none of them.
-`CROSS_GAME_FLIGHT` is a mod-defined extension: Sonic 1 and 2 have no flying Tails,
-so the same model is switched on for them explicitly.
+Flight physics, fatigue, swimming and carrying are all engine-owned, so TALON writes none of them. Because Sonic 1 and Sonic 2 do not give Tails flight natively, `CROSS_GAME_FLIGHT` explicitly switches on the shared flight model in those games too.
 
 ### 3. TALON's divebomb
 
-TALON shows the reticle only while down is held in the air, and divebombs on
-down + jump. Jump alone still flaps, because returning `false` leaves the native move
-alone:
+TALON only requests the target reticle while **Down** is held in the air, and divebombs when the player presses **Down + Jump**. Pressing Jump on its own returns `false`, leaving his normal wing flap untouched.
 
 ```java
 @Override
@@ -92,63 +94,43 @@ protected boolean onAbilityActivate(boolean up, boolean down, boolean left, bool
 }
 ```
 
-With no target, the divebomb dives steeply forward and down.
+With no target locked, `divebomb` swoops steeply forward and downward.
 
-![TALON, animated, in Angel Island: he flaps his wings to fly, then folds them back and stoops onto a badnik.](images/talon-flight-divebomb.png)
+![TALON animated in Angel Island, flapping his wings to climb before folding them back and stooping onto a badnik.](images/talon-flight-divebomb.png)
 
-### 4. TALON follows MICA
+**How you know it worked.** Playing as TALON, tapping Jump mid-air flaps normally, while holding Down and tapping Jump folds his wings into a fast divebomb.
 
-The last argument of MICA's definition names her default sidekick:
+### 4. Pairing TALON behind MICA
+
+The final argument of `MicaCharacter.definition(...)` names her default sidekick.
 
 ```java
 // MicaCharacter.definition(...), last argument
 CharacterKey.mod(owner, "talon"));
 ```
 
-Choosing MICA in **Game Setup** now selects TALON as her partner, and players can still
-choose to play alone. A default sidekick must belong to the same mod and cannot follow
-a `SONIC_ALONE` leader. Sonic 1 has no sidekicks at all, so the example's game patch
-turns them on there (`supportsSidekick()` in
-[`GildedSettings.java`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/GildedSettings.java)).
+Selecting MICA in **Game Setup** now pairs TALON behind her by default, while players can still switch to playing solo if they prefer. Two rules apply. A default sidekick must belong to the same mod, and a `SONIC_ALONE` leader cannot declare one. Because Sonic 1 has no stock sidekick slot, the example's game patch turns sidekicks on there (`supportsSidekick()` in [`GildedSettings.java`](../../../../examples/mica-and-talon/src/main/java/micaandtalon/GildedSettings.java)).
 
-### 5. The carry
+### 5. Lining up the carry pose
 
-When TALON flies with MICA, he can carry her. The game holds the carried character
-28 pixels below the carrier's centre, so both drawings must meet at that distance:
-TALON's shoes grip MICA's raised gloves. TALON's `TAILS_FLY_CARRY` frames and MICA's
-`TAILS_CARRIED` family were drawn and checked together.
+When TALON flies beside MICA, MICA can jump into his grip to be carried through the air. The engine holds the carried player exactly **28 pixels** below the carrier's centre, so both sets of drawings must meet cleanly at that spacing, with TALON's shoes gripping MICA's raised gloves. TALON's `TAILS_FLY_CARRY` frames and MICA's `TAILS_CARRIED` family were drawn and verified together.
 
-![Angel Island, stock and modded: Tails carries Sonic by the hands; TALON carries MICA by her gloves, gripping with his shoes.](images/carry.png)
+![Angel Island shown stock and modded. On the left, Tails carries Sonic by the hands. On the right, TALON carries MICA by her raised gloves, gripping with his shoes.](images/carry.png)
 
-**It worked if** in every wingbeat the carrier's grip and the carried hands touch, with
-no gap and no overlap. The example's check is
-[`production/mica/carry-contact-check.json`](../../../../examples/mica-and-talon/production/mica/carry-contact-check.json):
-it measures the clearance for every pairing of carrier and carried frame.
+**How you know it worked.** On every wingbeat frame, the carrier's feet and the carried character's hands meet cleanly with neither a gap nor awkward overlap. In a source checkout, [`production/mica/carry-contact-check.json`](../../../../examples/mica-and-talon/production/mica/carry-contact-check.json) records the measured clearance across every pairing of carrier and carried frames.
 
 <details>
-<summary>Why TALON redirects his flight animation</summary>
+<summary>Why TALON redirects his flight animation scripts</summary>
 
-Native flight picks Tails' flight scripts by number. TALON's sheet has its own flight
-frames with their own timing, so `TalonCharacter` installs them as private animation
-scripts above the native and homing IDs (`0x200` and up) and redirects the flight
-pose there. It asks `TailsFlightController.selectAnimation(carrying)` which flight
-pose to show, so it never duplicates the fluid, fatigue or carry rules. Read
-`installFlightArt` for the details, including the 256-frame relocation for native
-pose aliases.
+Native flight picks Tails' stock flight scripts by ID. Because TALON's sheet uses his own integrated wing frames with his own timing, `TalonCharacter` installs them as private animation scripts starting at `0x200` (above native and homing IDs) and redirects active flight poses there. It asks `TailsFlightController.selectAnimation(carrying)` which flight state is active, so it never duplicates fatigue, swimming or carry rules. Read `installFlightArt` in `TalonCharacter.java` for the exact details, including the 256-frame relocation offset for native pose aliases.
 
 </details>
 
 <details>
 <summary>State, rewind and fault boundaries</summary>
 
-Targets, the strike, the air-action latch and their rewind snapshots belong to the
-world, not to the character, so neither class stores them. If your action keeps its
-own state, put it in instance fields and capture it with the subclass rewind hooks.
-Never keep game objects in static fields. Every hook runs inside the mod's fault
-boundary: an exception records a finding and disables the mod on the next launch. See
-the reference's
-[failure, rewind and acceptance checklist](../../characters.md#failure-rewind-and-acceptance-checklist).
+Targets, active strikes, air-action latches and their rewind snapshots all live in the engine world rather than on your sprite, so neither class stores them. If a custom action of your own keeps state, store it in instance fields and save/restore it through the subclass rewind hooks (never put gameplay objects in `static` fields). Every hook executes inside the mod's fault boundary, meaning an uncaught exception logs a finding and disables the mod on the next launch. See the [failure, rewind and acceptance checklist](../../characters.md#failure-rewind-and-acceptance-checklist).
 
 </details>
 
-**Next: [part 6, every screen](06-every-screen.md).**
+Next up is **[Part 6, every screen](06-every-screen.md)**, where MICA and TALON take over the HUD, signposts, results, title screens, title music and special stages.

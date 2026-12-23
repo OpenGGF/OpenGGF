@@ -1,4 +1,20 @@
-# `ggfmod` creator CLI
+# Using `ggfmod`
+
+[First project](getting-started.md) · [Build and test settings](tools/project-setup.md) · [Fix an error](troubleshooting.md)
+
+| To… | Use |
+| --- | --- |
+| Make a new project | [`init`](#create-a-project) |
+| Turn art, a level or a recording into game files | [`convert`](#convert-art-levels-and-sound) |
+| Build a JAR or inspect someone else's file | [`package` and `validate`](#package-and-validate) |
+| Find the name of a picture to replace | [`art-keys`](#look-up-an-art-key) |
+| Try your build without installing it | [`run`](#play-a-development-build) |
+| See a sprite from your own ROM | [`sprites`](#inspect-a-sprite) |
+
+For [Sonic CD](#sonic-cd-runtime-mods) and [campaigns made in the editor](#data-only-editor-campaigns),
+see the extra options at the end.
+
+## Create a project
 
 The creator CLI needs both jars from the same build. The engine provides the
 public API and runtime dependencies. The SDK supplies the CLI, converters,
@@ -12,7 +28,10 @@ from the kit root.
 .\ggfmod.ps1 init my-mod --id my-mod --package example.mymod
 ```
 
-On macOS or Linux, run `sh ggfmod` with the same arguments.
+On macOS or Linux, use `sh ./ggfmod`. In the commands below, replace
+`ggfmod` with that prefix or `.\ggfmod.ps1`. The example above creates
+a project inside the kit. The [first lesson](getting-started.md#first-project)
+uses `../first-game` to keep the project beside it.
 
 **From a source checkout**, build the universal jar and SDK as described in
 setup. The wrappers in `docs/modding` take both jar paths before the command.
@@ -45,7 +64,10 @@ art and sensors. Scene projects own the screen through a startup scene. Without
 `--kind`, `init` preserves the original object/zone starter. Existing outputs are
 never replaced; generate into a new directory.
 
-`convert art` has two distinct outputs:
+## Convert art, levels and sound
+
+Convert an [object sheet](quickstarts/reskin.md) or a
+[playable character](characters.md#baked-playable-art) with one of these commands.
 
 ```text
 ggfmod convert art --image object.png --sheet object-sheet.yaml --out object.ggfs
@@ -71,7 +93,19 @@ of the default `StockMusic(0)` placeholder. Standalone levels must carry a names
 by the declaring mod (see `ModZoneLoader#loadStandalone`), so any `--from-tmx` level feeding a
 standalone module needs this flag.
 
-`convert audio` validates and copies WAV/OGG bytes without transcoding. `package`
+`convert audio` validates and copies WAV/OGG bytes without transcoding.
+
+## Package and validate
+
+The [portable build](getting-started.md#verify-and-share) already packages
+and validates your project. To run those steps by hand, use a new output path.
+
+```text
+ggfmod package --input target/classes --out my-mod.jar
+ggfmod validate my-mod.jar --warnings error
+```
+
+`package`
 creates a deterministic jar and validates its staging jar before atomic publication.
 Use `ggfmod validate <mod.jar>` to print the sorted findings for an existing jar.
 
@@ -96,6 +130,8 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
+## Check and sign a catalogue
+
 `catalogue check` validates data packs and review folders without a signing key.
 `catalogue build` signs a local directory. Use `--listings` for gallery metadata
 and optional screenshots. `catalogue verify` checks the signature, revision,
@@ -110,12 +146,16 @@ ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der>
 ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
 ```
 
+## Look up an art key
+
 `art-keys [--game s1|s2|s3k|any]` lists the known stock object-art identifiers.
 Use the game's catalogue: Sonic 2 requests `signpost`, whereas Sonic 3&K also has
 `EndSign`. For the Sonic 2 reskin preserve its six consumer frames and the host
 palette indices. Keys outside the manifest's game inventory produce
 `UNKNOWN_ART_OVERRIDE_KEY` warnings. A known key can still be absent in the
 selected game/zone; this list is a catalogue of identifiers, not a loading promise.
+
+## Play a development build
 
 `run <build-output>` is the only development-directory entry point. It launches the
 engine with `-Dggfmod.dev.modDir=<absolute-build-output>`. The engine snapshots that
@@ -126,9 +166,11 @@ screen shows its details and notices in a read-only view; enable/disable, orderi
 and Apply remain available for normally installed mods. Development launches do
 not read or write installed-mod settings.
 
-A development run of a patch mod skips the game picker and opens the mod's `baseGame`
-directly (its startup scene, if it registers one); holding Escape still returns to the
-master title, and deterministic test mode keeps the configured startup.
+A patch may open its base game directly. If the game list appears after
+setup, choose the game's card. Hold Escape to return to the list. Deterministic
+test mode keeps its configured startup.
+
+## Inspect a sprite
 
 `sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [...]` draws every mapping frame
 of a ROM sprite into one numbered PNG grid, with each frame's origin marked, so you can check a
@@ -197,12 +239,10 @@ unavailable. CD hosts cartridge-donated S1 Sonic, S2 Sonic/Tails,
 and S3K Sonic/Tails/Knuckles through the same donor provider as cartridge hosts.
 The host supplies stage-owned animation scripts; all donated drawings and name
 lettering come from the donor ROM. Unsupported donor characters fail explicitly.
-The same donor roster applies to leaders and followers, including duplicate
-characters; all 14 roster pairs have disc-backed boot/CPU/art tests in
-`TestCdDonorTeams`. S1 Tails/Knuckles and S2 Knuckles refuse at admission with an
-explicit donor/character reason. Host-native followers elsewhere retain host art
-when the donor lacks that character. `TestCdDonorHosting` also exercises all three
-S3K elemental shield grants while retaining the CD movement policy. Donated life
+Leaders and followers use the same donor roster and can even use the same
+character. S1 Tails, S1 Knuckles and S2 Knuckles are rejected with a reason.
+Host-native followers elsewhere retain host art if the donor lacks that character.
+S3K elemental shields keep the CD movement rules. Donated life
 icons participate in the object provider's governed allocation; they never use
 CD's transparent foreground pattern zero.
 
