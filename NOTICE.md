@@ -271,3 +271,52 @@ The crash page draws its QR code of the issue form with Project Nayuki's QR Code
 generator library for Java (`io.nayuki:qrcodegen` 1.8.0), copyright (c) Project
 Nayuki, under the MIT License; the notice is in `LICENSES/MIT-qrcodegen.txt`.
 Source: https://www.nayuki.io/page/qr-code-generator-library
+
+## Configuration and data formats
+
+These libraries use the Apache License 2.0 (`LICENSES/Apache-2.0.txt`).
+
+- [Apache Commons Lang](https://commons.apache.org/proper/commons-lang/) 3.18.0
+  includes software developed at The Apache Software Foundation. Its notice
+  is in `LICENSES/Apache-Commons-Lang-NOTICE.txt`.
+- [Jackson](https://github.com/FasterXML/jackson) includes core, databind and
+  the YAML module 2.22.4, plus annotations 2.22. The modules share a notice
+  filename in their JARs. `LICENSES/Jackson-NOTICE.txt` preserves the distinct
+  notices together. Jackson Core also includes code covered by
+  `LICENSES/FastDoubleParser-LICENSE`, `LICENSES/FastDoubleParser-ThirdParty-LICENSE`
+  and `LICENSES/Schubfach-LICENSE`.
+- [SnakeYAML](https://bitbucket.org/snakeyaml/snakeyaml) 2.5, copyright (c)
+  2008, SnakeYAML, includes escaping utilities copyright (c) 2008 Google Inc.
+
+## Java bytecode
+
+OpenGGF uses [ASM](https://asm.ow2.io/) 9.9.1 to read Java class files.
+The BSD 3-Clause licence and copyright notice are in
+`LICENSES/ASM-BSD-3-Clause.txt`.
+
+## Graphics, input and native bindings
+
+[LWJGL](https://github.com/LWJGL/lwjgl3/tree/3.4.1) 3.4.1 supplies the Java
+bindings and platform libraries. Its BSD 3-Clause licence is in
+`LICENSES/LWJGL-BSD-3-Clause.txt`. The following notices cover the components
+used with those bindings.
+
+- The core library uses libffi (`LICENSES/libffi-MIT.txt`) and, on Linux,
+  liburing (`LICENSES/liburing-MIT.txt`). The io_uring header also credits
+  Jens Axboe and Christoph Hellwig, copyright (C) 2019.
+- OpenGL definitions carry the Khronos notice in `LICENSES/Khronos.txt`.
+  The stb headers carry Sean Barrett's terms in `LICENSES/stb.txt`.
+- GLFW provides window and input support (`LICENSES/GLFW.txt`). The
+  [SDL Game Controller DB](https://github.com/mdqinc/SDL_GameControllerDB)
+  mappings carry the notice in `LICENSES/SDL-GameControllerDB.txt`.
+- The FreeType binaries also include libpng 1.6.50 and zlib 1.3.1. Their
+  notices are in `LICENSES/libpng.txt` and `LICENSES/zlib.txt`.
+
+## OpenAL Soft
+
+LWJGL's OpenAL module supplies [OpenAL Soft 1.25.1](https://github.com/kcat/openal-soft/tree/1.25.1)
+as a shared library. OpenAL Soft is free software under the GNU Library
+General Public License version 2 or later (`LICENSES/LGPL-2.0.txt`). The
+OpenAL Soft source distribution includes PFFFT, {fmt} and the Microsoft
+Guidelines Support Library. Their notices are in
+`LICENSES/OpenAL-Soft-ThirdParty.txt`.
