@@ -151,11 +151,9 @@ unfinished example that isn't connected to anything. Start with
 
 ## Share it
 
-The finished mod is `my-object/target/my-object-mod.jar`. This one contains code, and mod code
-can do anything on the computer that the game can do. The engine asks people to review and
-**trust** that exact file before it runs, and it asks again if the file changes by a single byte.
-Tell people what your mod does, and read [how trust works](../concepts/trust.md) before you ask
-for it. The [installing guide](../installing-mods.md) covers their side.
+The finished mod is `my-object/target/my-object-mod.jar`. Tell players what the mod does
+and which game it needs. They can open the JAR from **Mods** to run it in an
+[isolated session](../concepts/trust.md). The [installing guide](../installing-mods.md) covers their side.
 
 ## Rules for bigger objects
 

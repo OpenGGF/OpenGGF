@@ -204,6 +204,13 @@ class TestRecords {
         }
         try (var loader = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             assertFalse(loader.loadClass(Fixture.All.class.getName()).isRecord());
+            // A native record with the same binary name arriving from a separate loader must
+            // resolve its own constructor and accessors, never those in the packaged index.
+            var bridge = loader.loadClass(Records.class.getName());
+            var external = bridge.getMethod("shape", Class.class).invoke(null, Fixture.All.class);
+            var constructor = (java.lang.reflect.Constructor<?>) external.getClass()
+                    .getMethod("canonicalConstructor").invoke(external);
+            org.junit.jupiter.api.Assertions.assertSame(Fixture.All.class, constructor.getDeclaringClass());
             return loader.loadClass(Fixture.class.getName()).getMethod(method).invoke(null);
         }
     }

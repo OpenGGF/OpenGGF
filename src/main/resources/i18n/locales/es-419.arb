@@ -229,6 +229,742 @@
       "reviewed": false
     }
   },
+  "menu.isolated.mods": "Mods",
+  "@menu.isolated.mods": {
+    "x-openggf": {
+      "sourceHash": "41367cfad88e01df6422a69e144252b4b0c6c834179e0ad8fc4e0c81711c356b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.local": "Archivo local",
+  "@menu.isolated.local": {
+    "x-openggf": {
+      "sourceHash": "654ca41ca824465e1a290a5bb2157ce873d301615df24d65d6e763e213c66baf",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.included": "Incluido",
+  "@menu.isolated.included": {
+    "x-openggf": {
+      "sourceHash": "f2d0b1cd0582c8b052125186d40ba675c4320307fa1118a3c6aba15701ab3e36",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.available": "Obtener mods",
+  "@menu.isolated.available": {
+    "x-openggf": {
+      "sourceHash": "c72a51b80d6f71bbfe4d0edbc1c953245004ad4a83f3bb24951cffc18fdc12b6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.installed": "Instalado",
+  "@menu.isolated.installed": {
+    "x-openggf": {
+      "sourceHash": "73c738b06c75ff7e2c89c842fdde85ec9b424c838897639f9a44b627cc763dcf",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.update_ready": "Actualización lista",
+  "@menu.isolated.update_ready": {
+    "x-openggf": {
+      "sourceHash": "d52cc72d0d16e1fd7bb911193c251aab257c0ebd79eb208ba9b02945bb213c7b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.unavailable": "No disponible",
+  "@menu.isolated.unavailable": {
+    "x-openggf": {
+      "sourceHash": "d3a8eb8bcecf3d5c5fcd29b146718a98a9f608373b4d378daa32cad6a07ec272",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.try_once": "Probar una vez",
+  "@menu.isolated.try_once": {
+    "x-openggf": {
+      "sourceHash": "8fc8ff5a5b8a9c99c0977ad54928022df8844f58aef06f6c97592bc5f071402f",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.play": "Jugar",
+  "@menu.isolated.play": {
+    "x-openggf": {
+      "sourceHash": "7ebac914fd576785b02c37c2f16469126073c3fab1dd773f2c20e4d1750de2e8",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.add": "Agregar al grupo",
+  "@menu.isolated.add": {
+    "x-openggf": {
+      "sourceHash": "68fac0a142dc3de0a07f096178ea03936c8c2e9c81b1b9380265eda9c6e14ea7",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.remove": "Quitar del grupo",
+  "@menu.isolated.remove": {
+    "x-openggf": {
+      "sourceHash": "faae858f05d0820cffa27905368f4500534f3f16e0fddcbc4588dc3cdab62fac",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.group": "Jugar grupo seleccionado",
+  "@menu.isolated.group": {
+    "x-openggf": {
+      "sourceHash": "07aa1bc7babde77badf2466a5843cc46a1955f714bbb25bebc99bc8f458c19f6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.clear": "Borrar selección",
+  "@menu.isolated.clear": {
+    "x-openggf": {
+      "sourceHash": "30e8367bad209eb1e22933cc4f0a5789d9233be5e77fa93590289275b7202fe1",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.import_file": "Importar un archivo",
+  "@menu.isolated.import_file": {
+    "x-openggf": {
+      "sourceHash": "ec0061a1d0d87dfc4135bf5d5f152f01840a428b55defc8c12609a432eaaaeba",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.choose": "Elige un archivo JAR o GGFMOD",
+  "@menu.isolated.choose": {
+    "x-openggf": {
+      "sourceHash": "b27f25e226aad9334210c878aac914874ff967636e5beb928571bf3464fab60b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.refresh": "Recargar catálogo",
+  "@menu.isolated.refresh": {
+    "x-openggf": {
+      "sourceHash": "a09b516e6fe2d989512fea9bae5c7d81c431ec2b3e9b618cf9170f25b08206bc",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.rollback": "Deshacer último cambio del catálogo",
+  "@menu.isolated.rollback": {
+    "x-openggf": {
+      "sourceHash": "1c85cfb8f19af0d550f21551332d3118c63741dd4d9a2a439d13e2ab013644a1",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.install": "Instalar",
+  "@menu.isolated.install": {
+    "x-openggf": {
+      "sourceHash": "6331568f534201fc1366f2230220e6a03496cdf546660f08e3c95debab8126f5",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.update": "Actualizar",
+  "@menu.isolated.update": {
+    "x-openggf": {
+      "sourceHash": "69ea77a914c1d303c29be8975a93f1ec80ce155c2c029bad16f6bba944cdbb2d",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.uninstall": "Desinstalar",
+  "@menu.isolated.uninstall": {
+    "x-openggf": {
+      "sourceHash": "d2fbc7db4a89c6172f4977b89ef612bfa5cdaa2c08f5ef3028d2254dd54511e6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.remove_confirm": "¿Desinstalar y conservar las partidas guardadas?",
+  "@menu.isolated.remove_confirm": {
+    "x-openggf": {
+      "sourceHash": "e1937d9530f726f08b025b8247b332cc9b4d899d9c547de16192458957567859",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.rollback_confirm": "¿Restaurar la instalación anterior?",
+  "@menu.isolated.rollback_confirm": {
+    "x-openggf": {
+      "sourceHash": "dad019e95df861d86af9282539584d8b03febb23f07be20e9ff0519d104b65f0",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.no": "Cancelar",
+  "@menu.isolated.no": {
+    "x-openggf": {
+      "sourceHash": "033a1f29deb8c69e0a8b82dd4de6d048fdc1933f71102c7748b2b544fff1c050",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.confirm": "Continuar",
+  "@menu.isolated.confirm": {
+    "x-openggf": {
+      "sourceHash": "3a53ca3472f08ffe9d2949b8372490dfda3dfac5b5dd4f76071e7acfb0b5a01e",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.choose_media": "Elegir juegos",
+  "@menu.isolated.choose_media": {
+    "x-openggf": {
+      "sourceHash": "c1096649d1591788a6b4aff759ad9d5779ca6d09235c5e0f630d1a11f6770b71",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.grant": "Solo se compartirán los juegos seleccionados.",
+  "@menu.isolated.grant": {
+    "x-openggf": {
+      "sourceHash": "d15e3c9242fc2bdaebfe2b1291dabdf7a0eda083a441e86a84a494af174772f2",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.all": "Los tres juegos",
+  "@menu.isolated.all": {
+    "x-openggf": {
+      "sourceHash": "de4da002cd20930376da9213e81fd97f0a216073ce72e72693297778bbfbdce4",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.none": "Ningún juego",
+  "@menu.isolated.none": {
+    "x-openggf": {
+      "sourceHash": "a2eb6a254ecbc7bffc5cda6db5679f6c0966e19c799fb680f1b67d49b21a9b2c",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.start": "Iniciar juego",
+  "@menu.isolated.start": {
+    "x-openggf": {
+      "sourceHash": "81f4f7629ff3ed97eb78bf0fe8892d233c7ee8f6b4b0fef54220c2cd9f751667",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.hub": "Abrir menú del juego",
+  "@menu.isolated.hub": {
+    "x-openggf": {
+      "sourceHash": "e2db00b2f66ad1f84d46070637252eb7d401cff354b3c6b108f22dc06082825a",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.trial": "Prueba. Se descartarán las partidas guardadas.",
+  "@menu.isolated.trial": {
+    "x-openggf": {
+      "sourceHash": "3213744f7928dfcc058389d3e91a9fe9e73d298a795e0234c0feab668d1818d4",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.normal": "Los cambios se guardan cada 15 segundos y al pausar.",
+  "@menu.isolated.normal": {
+    "x-openggf": {
+      "sourceHash": "1e378c8da3c9f8a65573e9b551b5210e216a0f582a39baa9a8034e984bdc2df9",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.access": "Acceso a juegos",
+  "@menu.isolated.access": {
+    "x-openggf": {
+      "sourceHash": "f6b7cbe7be65f91c085db7aefff7a276616d8148b4f5c3559c98a3cf7900f8ab",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.host": "Invitar a un segundo control",
+  "@menu.isolated.host": {
+    "x-openggf": {
+      "sourceHash": "5544cc02fdd471495887f3ecb94c2acd90c69722919a224907e7f84f9183a283",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.guest": "Pegar invitación del portapapeles",
+  "@menu.isolated.guest": {
+    "x-openggf": {
+      "sourceHash": "3726af527f31754349e81b7bf1d50d99b3e047eb877512cf61c432670fd17a9e",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.host_info": "Clave privada copiada. Compártela solo con el jugador 2.",
+  "@menu.isolated.host_info": {
+    "x-openggf": {
+      "sourceHash": "d150f2486d77bfd7864ab1fb098766c8c48d34128dfe941f3df579607159aa5d",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.guest_info": "¿Enviar la entrada del control a este dispositivo?",
+  "@menu.isolated.guest_info": {
+    "x-openggf": {
+      "sourceHash": "867ebc297ef1d6ef33f4d79eda8c2ff9a5a81bfc1d7b3506dc31a23430e2d8cd",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.guest_join": "Conectar",
+  "@menu.isolated.guest_join": {
+    "x-openggf": {
+      "sourceHash": "b9b39aa54e6d83a267a48aaabb70fab1beb9ff5d08b2cdbd16bcf507955ec33d",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.allow": "Permitir segundo control",
+  "@menu.isolated.allow": {
+    "x-openggf": {
+      "sourceHash": "0390068a6f0f060c0ce034292342b196b9c5efd13be735ab618422034e1e05b2",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.deny": "Rechazar",
+  "@menu.isolated.deny": {
+    "x-openggf": {
+      "sourceHash": "64846bb8dcea7e9ea55e58f4831fa69fc94a1d9b23046b4c55a2f795250111e0",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.pair_wait": "Esperando un control",
+  "@menu.isolated.pair_wait": {
+    "x-openggf": {
+      "sourceHash": "9f9c1b15f73fbb52aefda0c64e316e9b7adcbe3fce8d0c0aa29c7654e3371e5b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.pair_failed": "Falló la vinculación. Revisa la invitación y los mods.",
+  "@menu.isolated.pair_failed": {
+    "x-openggf": {
+      "sourceHash": "4ca3c0cdb64fdb70b7a6209a8f0c40c89fe78b832842b36b4ae2103b849955dc",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.peer": "Control conectado",
+  "@menu.isolated.peer": {
+    "x-openggf": {
+      "sourceHash": "841b448f2b4caa76c773436e58d99b3f4bdac78f73c448c7a492b282f08734f5",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.disconnect": "Control desconectado",
+  "@menu.isolated.disconnect": {
+    "x-openggf": {
+      "sourceHash": "9be7f7d473ae01ada3572b96e4e3151dba746b8fe13e3fa674021a3fbaa26f47",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.abort": "Salir con la última partida guardada",
+  "@menu.isolated.abort": {
+    "x-openggf": {
+      "sourceHash": "3d9cbcedb7185fb584be9fdd88cb6a5a8f8705f4fe7e3472612fdb43102c0e65",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.stop": "Terminar prueba",
+  "@menu.isolated.stop": {
+    "x-openggf": {
+      "sourceHash": "af4d06b77fbf9e9cba9be74e198440a544992675262a5ec76361f9030c4bf394",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.finish": "Guardar y salir",
+  "@menu.isolated.finish": {
+    "x-openggf": {
+      "sourceHash": "4ceb268436d528b37db9c93a93e4833e5bf8f0fff9a421885d8615a848c5ec6c",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.paused": "Sesión en pausa",
+  "@menu.isolated.paused": {
+    "x-openggf": {
+      "sourceHash": "e84833eced80522d4c2a0d91499c06f431d046643c3dd824832a7b51a729b676",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.resume": "Reanudar",
+  "@menu.isolated.resume": {
+    "x-openggf": {
+      "sourceHash": "47c794af295d6d5c8b7902a99c8aa16b978e7e3a57410113970e0a22896c9dd4",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.back_game": "Enviar “Atrás” al juego",
+  "@menu.isolated.back_game": {
+    "x-openggf": {
+      "sourceHash": "eab453632aea29b9a4bef280d1445155510117f310ee254208f12399e7c4cf4d",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.back": "Atrás",
+  "@menu.isolated.back": {
+    "x-openggf": {
+      "sourceHash": "e00de7a3d8d3d7c41bd02c6ab1e40a31f0c79d3e64869f905b24c3f5c98a0dfd",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.select": "Seleccionar",
+  "@menu.isolated.select": {
+    "x-openggf": {
+      "sourceHash": "1271dc47f8b70f96db54410ecd081f75bdc406c84328fd9d592b724d5f8a2c5a",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.empty": "No hay paquetes en esta biblioteca.",
+  "@menu.isolated.empty": {
+    "x-openggf": {
+      "sourceHash": "3de517e3e74d923d6f5ea9df69502d3642cc24103ed83849857405b0d2db00c4",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.progress": "Procesando...",
+  "@menu.isolated.progress": {
+    "x-openggf": {
+      "sourceHash": "4d0714be6ea87bfd16dde5b391ddf92391559e868ed612c293eb094974d88feb",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.loading": "Iniciando juego aislado...",
+  "@menu.isolated.loading": {
+    "x-openggf": {
+      "sourceHash": "501fbe15f2cae1ee5caf976b72fdc53b315b43b47c972f15cfc703ffa19f5a1b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.saving": "Guardando...",
+  "@menu.isolated.saving": {
+    "x-openggf": {
+      "sourceHash": "0d01d9f32855807c8fa13c5cdd8b37c20289779776761eafc196345ad1623825",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.failed": "El juego aislado se detuvo inesperadamente.",
+  "@menu.isolated.failed": {
+    "x-openggf": {
+      "sourceHash": "f124e12d8da25798463296da5cb2c434f0a21c96b1ad0f76ff9278f4fe0a84a6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.timeout": "El juego dejó de responder.",
+  "@menu.isolated.timeout": {
+    "x-openggf": {
+      "sourceHash": "588b79dcb7a17ff8eb8d2160f80c81db5b3bfb85fe678f56f7720b9c820383ec",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.missing": "Entorno aislado no disponible en esta versión.",
+  "@menu.isolated.missing": {
+    "x-openggf": {
+      "sourceHash": "53e8c9fec15d90e0f035bc4f468cc41b8bc2b9a08b755fdbdbd713e17bba4383",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.file_failed": "No se puede leer este paquete.",
+  "@menu.isolated.file_failed": {
+    "x-openggf": {
+      "sourceHash": "9d8fd253e9e2fcd0d91f4a4e3d3c117e34a009ccdc618ec5d3f40183bad467cb",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.media_failed": "Revisa los archivos del juego y la selección de paquetes.",
+  "@menu.isolated.media_failed": {
+    "x-openggf": {
+      "sourceHash": "d9c79e75a045c643bc241adcd943e312d8698ffb8fbce3ac4e26d2fb15c9a31b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.store_failed": "Falló el cambio en la biblioteca. Revisa el espacio disponible.",
+  "@menu.isolated.store_failed": {
+    "x-openggf": {
+      "sourceHash": "ea6387fc12703879c6a3cbfcb6223e4ed97dc729c6c47a56c4dbdb2e54c7d158",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.catalog_failed": "Catálogo no disponible o firma no válida.",
+  "@menu.isolated.catalog_failed": {
+    "x-openggf": {
+      "sourceHash": "18ff2b445f7b80019be098a00d73537957e6f1c941ee7e515e943ad426d693e9",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.saved": "Partida guardada.",
+  "@menu.isolated.saved": {
+    "x-openggf": {
+      "sourceHash": "a649b1a8979b047d78e8d76bf379636eddd9f5780685e4874e3eff831025255b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.group_info": "Los mods de un grupo comparten datos del juego.",
+  "@menu.isolated.group_info": {
+    "x-openggf": {
+      "sourceHash": "88a20b14cf308f7201ee5ca8752c8f2eec18e819e4f35b813e16db828cdc927b",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.discard": "¿Detener en la última partida guardada?",
+  "@menu.isolated.discard": {
+    "x-openggf": {
+      "sourceHash": "924e417bc5aafbbd3d32a009479d55e8e673a8bed3a147ada9265bed8ad23310",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.muted": "Sin dispositivo de sonido",
+  "@menu.isolated.muted": {
+    "x-openggf": {
+      "sourceHash": "e61e81eebdbec39ab7906f4420a604dacc2bd659d4e822328ac26a87e6ae2899",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.input": "Solo entrada del control. Sin datos del juego.",
+  "@menu.isolated.input": {
+    "x-openggf": {
+      "sourceHash": "b4c2d35135848d0abe6b97c66c5f01618c64f052d706328d1e3ff44ff2159450",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.multi_info": "Solo control. Las partidas pueden desincronizarse.",
+  "@menu.isolated.multi_info": {
+    "x-openggf": {
+      "sourceHash": "46e52aa65b2bebcfda28405e42a2d573c45a09dde69db480a646cf633bb8fd5f",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.rejected": "Paquete bloqueado. No ejecutes esta versión.",
+  "@menu.isolated.rejected": {
+    "x-openggf": {
+      "sourceHash": "2182a3745ed205f2a62997a684fcbb2c6518a14ec6aedc9b2d059eac82771456",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.entry": "Elige un paquete o selecciona un grupo.",
+  "@menu.isolated.entry": {
+    "x-openggf": {
+      "sourceHash": "51e41c4a13bb4d699f37f2d59a2ec2528efc532c0631589e5e2c5e9f2fa017d6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.reset_save": "Restablecer partidas de este grupo",
+  "@menu.isolated.reset_save": {
+    "x-openggf": {
+      "sourceHash": "a847e2491c5de0d3e700de3e2fab7f437115c8bbb66005ca39455eaa807c38c6",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.reset_confirm": "¿Borrar para siempre las partidas de este grupo?",
+  "@menu.isolated.reset_confirm": {
+    "x-openggf": {
+      "sourceHash": "e7d9124cc8b9c022c6d8c56c3880cc5b6259577275d23376aeef7489d05e02a8",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.clipboard_failed": "Portapapeles no disponible.",
+  "@menu.isolated.clipboard_failed": {
+    "x-openggf": {
+      "sourceHash": "5ae5f57066dc83773e1883814026db1a7509c824dc6fc90efffd21c29c05b370",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.saves": "Administrar partidas de sesión",
+  "@menu.isolated.saves": {
+    "x-openggf": {
+      "sourceHash": "b493407e90cad99a006425e4b3b53b43d15caf686b016297a40ef1054978aaf7",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.save_info": "Los perfiles se muestran por ID y fecha.",
+  "@menu.isolated.save_info": {
+    "x-openggf": {
+      "sourceHash": "88eb91e2e03b74dea9cb9659bbaedd515326ffa44c07f87d944fc7afcfc0cfbf",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.profile": "Perfil de guardado",
+  "@menu.isolated.profile": {
+    "x-openggf": {
+      "sourceHash": "b4579135b9f57a5ab2691c8908bbf263638d2e9dc01c18728a38a5fdd7a9372e",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.copy_save": "Usar una partida anterior",
+  "@menu.isolated.copy_save": {
+    "x-openggf": {
+      "sourceHash": "1d62b8373b1456049629e10fb041c3dff75a71e79388646d47372621a424f3f1",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.copy_confirm": "¿Compartir esta partida con los mods seleccionados?",
+  "@menu.isolated.copy_confirm": {
+    "x-openggf": {
+      "sourceHash": "f098455b325e0d2654a379dec034a7e05eb29997f1e2fea17cd2c6ba37c205eb",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.copy_warning": "Comparte solo una partida que confíes a estos mods.",
+  "@menu.isolated.copy_warning": {
+    "x-openggf": {
+      "sourceHash": "8b4dc27da126a7cc4b758af9de14df8424525d171904abeb9c37b3dd525711dd",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.save_full": "Partida no disponible. Revisa “Administrar partidas de sesión”.",
+  "@menu.isolated.save_full": {
+    "x-openggf": {
+      "sourceHash": "82d3bcba663cb37b8c58afe5d95f8773565a119d248c92703e2641ffb46c0461",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.bad_package": "No se pudo cargar este grupo. Revisa la compatibilidad.",
+  "@menu.isolated.bad_package": {
+    "x-openggf": {
+      "sourceHash": "7cf8d4db4af2778f628cc9f0d08fb30762cbb5621e63b96ec3e4cb1561e54567",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.bad_runtime": "No se pudo iniciar el proceso. Revisa la instalación.",
+  "@menu.isolated.bad_runtime": {
+    "x-openggf": {
+      "sourceHash": "da611e8c8671c368da80d9d1f6c2adb1770e91dd949520b217f235edafa5e06c",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.bad_save": "Error al guardar. Se conserva el punto de control anterior.",
+  "@menu.isolated.bad_save": {
+    "x-openggf": {
+      "sourceHash": "e9a4d5fa50f2caa853c445c6617457601f9ac2e7f356d3260dc72f189d2ed35c",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.invite_warning": "El historial del portapapeles puede guardar esta clave privada.",
+  "@menu.isolated.invite_warning": {
+    "x-openggf": {
+      "sourceHash": "45e25bb2f4dd6151efe22d12459feab3bf9bb5371494d816c8f42f03487867f9",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.copy_invite": "Copiar invitación privada",
+  "@menu.isolated.copy_invite": {
+    "x-openggf": {
+      "sourceHash": "a1d44d38ce8b9d0949afb06705654a0ce0244a36c4d591ff91fee4d4a4affd5d",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.typing": "Controles de escritura",
+  "@menu.isolated.typing": {
+    "x-openggf": {
+      "sourceHash": "15eb907fc62766b834a96986e7744a9e347c1b6ebaccd7d678b54d31b1b40e90",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.type_warning": "Este juego recibirá las letras que escribas.",
+  "@menu.isolated.type_warning": {
+    "x-openggf": {
+      "sourceHash": "46eee277234b0d3d88e393ba4608641431f13ae76da51c4a225ba0009c0b67c7",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.type_allow": "Permitir mientras esté activo",
+  "@menu.isolated.type_allow": {
+    "x-openggf": {
+      "sourceHash": "b805d177b397b7245ca59c69d46f093f769ab586bbabea52291af21b94786d87",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.stop_typing": "Desactivar escritura",
+  "@menu.isolated.stop_typing": {
+    "x-openggf": {
+      "sourceHash": "84bb9a65db4050e017642906212637682fde74b384fe46f54fe38bc5543d86c7",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.type_active": "Escritura activa",
+  "@menu.isolated.type_active": {
+    "x-openggf": {
+      "sourceHash": "f4ffcdd5ea00b91cb96c9e6923d60048f7dace9fd943cf7e6b8ef52448523913",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.data_only": "Las importaciones en este dispositivo solo admiten datos.",
+  "@menu.isolated.data_only": {
+    "x-openggf": {
+      "sourceHash": "a81a7c676a2b00dfe989d4c69671410dcb113ae077e18645fc78ed5eb5a1a2e2",
+      "origin": "claude-opus-5-5",
+      "reviewed": false
+    }
+  },
   "menu.mods.trust_question": "Este mod contiene código y se ejecuta con permisos completos. Presiona aceptar otra vez para confiar y activar: {mods}",
   "@menu.mods.trust_question": {
     "x-openggf": {

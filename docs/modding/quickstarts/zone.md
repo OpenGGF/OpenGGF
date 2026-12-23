@@ -168,10 +168,9 @@ Share only art and layouts that are yours to share.
 
 ## Share it
 
-The finished mod is `my-zone/target/my-zone-mod.jar`. This project contains code, so people will
-be asked to [trust it](../concepts/trust.md). A campaign exported without Java won't need that.
-Saved games remember which mod a level came from. If someone removes your mod, their save stays
-safe and starts from the beginning of the game instead. The
+The finished mod is `my-zone/target/my-zone-mod.jar`. Players open it from **Mods** in an
+[isolated session](../concepts/trust.md). The player keeps the session's saves separate
+from the original game. The
 [installing guide](../installing-mods.md) explains the rest.
 
 ## Where to go next

@@ -223,12 +223,16 @@ See [the translation guide](../../docs/guide/contributing/translations.md#transl
 
 ```bash
 python3 examples/super-sonic-bros/build.py        # compile and package target/super-sonic-bros/super-sonic-bros.jar
-python3 examples/super-sonic-bros/build.py --run  # ...then launch the engine with the mod (JVM build)
+python3 examples/super-sonic-bros/build.py --run  # ...then launch an unsandboxed dev session for trusted source
 ```
 
-Install the jar through the Mod Manager like any trusted code mod, then pick Sonic 3 &
-Knuckles on the master title. The mod lays out for the 400-pixel 16:9 view and switches to it
-while it runs.
+To play the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/super-sonic-bros/super-sonic-bros.jar` (or place it in `mods/` on
+desktop), grant **Sonic 3 & Knuckles**, choose **Play** or **Try once**, and
+choose **Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The mod lays out for the 400-pixel 16:9 view and switches to it while
+it runs. See [Installing mods](../../docs/modding/installing-mods.md).
 
 Debug commands for tests and the capture tool (`BrosScene.debugJump`): `title`, `menu`,
 `rules`, `records`, `howto`, `select`, `stage`, `classic`, `moves:<fighter>[:<move>]`, and

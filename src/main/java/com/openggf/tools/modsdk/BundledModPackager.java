@@ -185,11 +185,15 @@ public final class BundledModPackager {
             }
             byte[] bytes = Files.readAllBytes(jar);
             entries.add(new BundledModManifest.Entry(manifest.id(), manifest.version(),
-                    jar.getFileName().toString(), sha256(bytes), bytes.length, Boolean.parseBoolean(enabled)));
+                    jar.getFileName().toString(), sha256(bytes), bytes.length, Boolean.parseBoolean(enabled),
+                    new BundledModManifest.Listing(manifest.name(), String.join(", ", manifest.authors()),
+                            manifest.description(), manifest.baseGame())));
             log.println("Bundled " + manifest.id() + " " + manifest.version() + " from " + project);
         }
         BundledModManifest manifest = new BundledModManifest(entries);
-        writeAtomically(manifestOutput.toAbsolutePath().normalize(), manifest.toJson());
+        byte[] listing = manifest.toJson();
+        BundledModManifest.parse(listing); // Keep the shipped index within the player's input limits.
+        writeAtomically(manifestOutput.toAbsolutePath().normalize(), listing);
         deleteTree(work);
         return manifest;
     }

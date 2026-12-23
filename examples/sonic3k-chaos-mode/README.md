@@ -13,7 +13,16 @@ python3 examples/sonic3k-chaos-mode/build.py
 python3 examples/sonic3k-chaos-mode/build.py --run
 ```
 
-The build writes `target/sonic3k-chaos-mode/sonic3k-chaos-mode.jar`. Install that jar through the Mod Hub and grant its code trust, or use the development launcher above. The launcher uses its own settings root under `target/sonic3k-chaos-mode/player-settings`; pass `--save-root /absolute/path` to retain a different development settings directory. No ROM is copied or bundled.
+The build writes `target/sonic3k-chaos-mode/sonic3k-chaos-mode.jar`. To play it
+as a player, open **Mods** on the game shelf, import the JAR (or place it in
+`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../tools/mod-isolation/README.md), with no
+in-process fallback. The `--run` launcher executes trusted local source
+unsandboxed through `ggfmod run`. It uses its own settings root under
+`target/sonic3k-chaos-mode/player-settings`. Pass `--save-root /absolute/path`
+to retain a different development settings directory. No ROM is copied or
+bundled.
 
 ## Controls and settings
 

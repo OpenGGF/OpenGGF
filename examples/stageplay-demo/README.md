@@ -9,10 +9,14 @@ captions and audio; the mod and film renderer consume that same file.
 python3 examples/build_example.py stageplay-demo
 ```
 
-Install the resulting `target/examples/stageplay-demo/stageplay-demo.jar` in the
-JVM engine, enable it in the Mod Manager, and start Sonic 2. The first ready act
-pauses while the scene plays, then resumes its unchanged native world. This
-example uses detached cast members. It does not bind Sonic's native player.
+To play the resulting `target/examples/stageplay-demo/stageplay-demo.jar`, open
+**Mods** on the game shelf, import it (or place it in `mods/` on desktop), grant
+**Sonic 2**, choose **Play** or **Try once**, and choose **Start game**.
+Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The first ready act pauses while the scene plays, then resumes its
+unchanged native world. This example uses detached cast members. It does not
+bind Sonic's native player.
 
 To preview the scene, enter the level editor and press **F4**, choose **Open
 scene**, and open the `.stageplay` file above. **Export film** renders a new MKV

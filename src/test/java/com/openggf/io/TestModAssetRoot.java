@@ -3,11 +3,16 @@ package com.openggf.io;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +33,36 @@ class TestModAssetRoot {
 
     @TempDir
     Path temp;
+
+    @Test
+    void receivedJarHonoursFrameLengthAndPackedArchiveChecks() throws Exception {
+        byte[] asset = new byte[90_000];
+        new Random(1).nextBytes(asset);
+        byte[] jar = Files.readAllBytes(writeJar(temp.resolve("asset.jar"), Map.of("a.bin", asset)));
+        var digest = MessageDigest.getInstance("SHA-256");
+        String pin = HexFormat.of().formatHex(digest.digest(jar));
+        var frame = new DataInputStream(new ByteArrayInputStream(java.util.Arrays.copyOf(jar, jar.length + 1)));
+        var limits = ModInputLimits.production();
+        var smaller = ModInputLimits.loweringBuilder().maxJarBytes(jar.length - 1).build();
+        assertThrows(IOException.class, () -> ModAssetSnapshot.receiveJar(frame, jar.length, pin, smaller));
+        assertEquals(jar.length + 1, frame.available(), "reject oversized packages before reading");
+        try (var root = ModAssetSnapshot.receiveJar(frame, jar.length, pin, limits)) {
+            assertArrayEquals(asset, root.readBounded("a.bin", asset.length));
+            assertEquals(pin, root.immutableSha256());
+            assertEquals(1, frame.available(), "do not consume the following field");
+        }
+        assertThrows(EOFException.class, () -> ModAssetSnapshot.receiveJar(frame, jar.length, pin, limits));
+        byte[] unsafe = Files.readAllBytes(writeJar(temp.resolve("unsafe.jar"), Map.of("../out", asset)));
+        var bad = new DataInputStream(new ByteArrayInputStream(unsafe));
+        IOException mismatch = assertThrows(IOException.class,
+                () -> ModAssetSnapshot.receiveJar(bad, unsafe.length, pin, limits));
+        assertEquals("Bad package hash", mismatch.getMessage(), "reject mismatches before ZIP parsing");
+        bad.reset();
+        String unsafePin = HexFormat.of().formatHex(digest.digest(unsafe));
+        IOException traversal = assertThrows(IOException.class,
+                () -> ModAssetSnapshot.receiveJar(bad, unsafe.length, unsafePin, limits));
+        assertEquals("Invalid mod entry name: ../out", traversal.getMessage());
+    }
 
     @Test
     void packedIdentityIsPresentOnlyForJarRoots() throws Exception {

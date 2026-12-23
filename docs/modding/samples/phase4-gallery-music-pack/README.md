@@ -10,9 +10,12 @@ ggfmod package --input . --out ../openggf-gallery-music-sample.jar
 ggfmod validate ../openggf-gallery-music-sample.jar
 ```
 
-Copy the resulting JAR into OpenGGF's `mods/` directory, enable it in the Mod
-Manager, and choose Apply. It replaces Sonic 2 Emerald Hill (`0x81`, decimal
-`129`) with a quiet two-second looping tone.
+Open **Mods** on the game shelf, choose **Import a file** for the resulting JAR
+(or place it in `mods/` on desktop), grant **Sonic 2**, choose **Play** or
+**Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../../../tools/mod-isolation/README.md), with no
+in-process fallback. It replaces Sonic 2 Emerald Hill (`0x81`, decimal `129`)
+with a quiet two-second looping tone.
 
 ## Provenance and license
 

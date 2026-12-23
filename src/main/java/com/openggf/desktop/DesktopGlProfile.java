@@ -2,6 +2,7 @@ package com.openggf.desktop;
 
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.system.NativeResource;
 import org.lwjgl.system.Platform;
 
 import java.util.List;
@@ -35,6 +36,11 @@ public enum DesktopGlProfile {
     public int major() { return major; }
     public int minor() { return minor; }
     public int glslVersion() { return major * 100 + minor * 10; }
+
+    /** Creates a current, windowless context using the same core profile order as the desktop window. */
+    public static NativeResource createSurfacelessContext(int width, int height, boolean coreProfile, boolean embedded) {
+        return DesktopEglContext.create(width, height, coreProfile, embedded);
+    }
 
     /**
      * Keep the existing 4.1 request on capable drivers, including macOS. Retry only

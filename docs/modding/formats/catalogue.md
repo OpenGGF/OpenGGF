@@ -1,9 +1,8 @@
 # Signed mod catalogues
 
 The engine and WebZone can share a static, signed catalogue of reviewed
-music packs, object reskins and editor campaigns. The default game build
-has no remote source. Use [`ggfmod`](../ggfmod.md) to validate and sign a
-directory, check an isolated install and rehearse the player experience
+music packs, object reskins and editor campaigns. Use [`ggfmod`](../ggfmod.md)
+to validate and sign a directory, check an isolated install and rehearse the player experience
 locally. Only a player who confirms a download in Discover changes an
 installation.
 
@@ -81,7 +80,8 @@ screenshot descriptors. Provenance stays in the review repository.
 
 ### Open the gallery locally
 
-Use a disposable working directory and the matching JVM engine. Paste the
+Use a disposable working directory and a JVM installation with its matching
+[isolated worker](../../../tools/mod-isolation/README.md). Paste the
 public pin into the configuration separately from the gallery. Never put a
 signing key in the game directory, website, catalogue or app.
 
@@ -93,7 +93,7 @@ mkdir "$work/player"
   -Dopenggf.catalogue.key="$pin" -jar "$engine")
 ```
 
-Open [Mods → Discover](../installing-mods.md#discover-a-data-pack). The
+Open [Mods → Discover → Online mods → WebZone packs](../installing-mods.md#discover-a-data-pack). The
 sample needs a locally available Sonic 2 game to install. The game makes
 no network request for this directory. The local example has its own
 signing history. Use a fresh player profile if you start over with a new key.
@@ -104,8 +104,25 @@ HTTPS directory with the same layout and no redirects. Use independent
 public pin distribution for every client. WebZone uses
 `PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY` with the same values.
 Allow cross-origin GET from the site. Keep metadata short-lived and publish
-the immutable objects first. An unconfigured build opens bundled Discover
-only. No live service or release key ships with the engine.
+the immutable objects first. Put the same pair in the player's
+[`webzone-catalogue.properties`](../../../CONFIGURATION.md#optional-mod-catalogue).
+Desktop checks JVM properties and the public environment pair before
+using the packaged settings. The [Marketplace](../isolated-catalog.md)
+has its own feed and key policy.
+
+### Start with an empty gallery
+
+Use empty package and listing directories with `catalogue build`.
+Supply `--listings` even when there are no approved packs so the tool
+produces a format 2 index. Include the full withdrawal history with
+`--revoke-file`. Check the result with `catalogue verify` and WebZone's
+`scripts/check-mod-catalogue.mjs` before publishing. The gallery can
+show a verified empty list without any sample content.
+
+Publish both `catalogue.json` and `catalogue.sig` together. Set the two public
+values on WebZone and rebuild the site. The gallery can remain open while
+submissions are closed. Before expiry, sign and publish a higher revision
+even if the listings have not changed.
 
 ## Review submissions as a set
 

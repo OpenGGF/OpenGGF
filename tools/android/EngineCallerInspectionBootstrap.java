@@ -16,13 +16,40 @@ public final class EngineCallerInspectionBootstrap {
     private static final ClassLoader BOOT = Object.class.getClassLoader();
     private static final Walker WALKER = Walker.load();
     private static final ConcurrentHashMap<String, Class<?>> FRAME_TYPES = new ConcurrentHashMap<>();
+    private static final MethodHandle ISOLATED_LOADER = isolatedLoader();
 
     private EngineCallerInspectionBootstrap() { }
 
     public static boolean allowsExternalCode() {
-        // API 29 exposes stack frame names only. Identity checks are valid for the APK's
-        // prelinked code because the engine admits no dynamically loaded creator classes.
-        return false;
+        // API 29-33 expose stack frame names only. There, identity checks are valid for the
+        // APK's prelinked code because the engine admits no dynamically loaded creator classes.
+        // Only an isolated worker that links creator bytecode, with exact frame classes from
+        // StackWalker, enables the identity checks that external code requires.
+        return WALKER != null && ISOLATED_LOADER != null && isolatedWorkerAdmitsCode();
+    }
+
+    private static boolean isolatedWorkerAdmitsCode() {
+        try {
+            return (boolean) ISOLATED_LOADER.invokeExact();
+        } catch (Error error) {
+            throw error;
+        } catch (Throwable failure) {
+            throw new SecurityException("Unable to establish the isolated code policy", failure);
+        }
+    }
+
+    // Resolved by name so this bridge compiles without the engine. A missing engine policy
+    // means no worker can admit external code.
+    private static MethodHandle isolatedLoader() {
+        try {
+            Class<?> policy = Class.forName("com.openggf.mods.code.IsolatedModLoader", false, ENGINE);
+            return MethodHandles.publicLookup().findStatic(policy, "externalCodeAdmitted",
+                    MethodType.methodType(boolean.class));
+        } catch (ClassNotFoundException absent) {
+            return null;
+        } catch (ReflectiveOperationException failure) {
+            throw new ExceptionInInitializerError(failure);
+        }
     }
 
     public static Optional<Class<?>> callerOutside(Class<?> access, Class<?> boundary) {
@@ -45,11 +72,15 @@ public final class EngineCallerInspectionBootstrap {
                 return null;
             };
             try {
-                // Invoke from the bootstrap itself so no helper becomes the apparent caller.
-                return Optional.ofNullable((Class<?>) WALKER.walk.invokeExact(firstCaller));
-            } catch (Error error) {
-                throw error;
-            } catch (Throwable failure) {
+                // ART 34 can abort while materialising a proxy frame in a later batch.
+                // A bound, adapted MethodHandle adds seven frames ahead of the caller on
+                // that runtime, forcing a second, larger fetch. Invoke the cached Method
+                // directly here so an ordinary intake fits in the initial short batch.
+                return Optional.ofNullable((Class<?>) WALKER.walk.invoke(WALKER.instance, firstCaller));
+            } catch (java.lang.reflect.InvocationTargetException failed) {
+                if (failed.getCause() instanceof Error error) throw error;
+                throw new SecurityException("Unable to establish caller identity", failed.getCause());
+            } catch (IllegalAccessException failure) {
                 throw new SecurityException("Unable to establish caller identity", failure);
             }
         }
@@ -69,18 +100,18 @@ public final class EngineCallerInspectionBootstrap {
 
     // No API 34 types in DEX signatures. Resolve the two public methods once.
     private static final class Walker {
-        private final MethodHandle walk;
+        private final Object instance;
+        private final java.lang.reflect.Method walk;
         private final MethodHandle declaringClass;
 
         private Walker(Class<?> walker) throws ReflectiveOperationException {
             Class<?> option = Class.forName("java.lang.StackWalker$Option");
             Class<?> frame = Class.forName("java.lang.StackWalker$StackFrame");
-            Object instance = walker.getMethod("getInstance", Set.class).invoke(null, Set.of(
+            instance = walker.getMethod("getInstance", Set.class, int.class).invoke(null, Set.of(
                     option.getField("RETAIN_CLASS_REFERENCE").get(null),
-                    option.getField("SHOW_HIDDEN_FRAMES").get(null)));
+                    option.getField("SHOW_HIDDEN_FRAMES").get(null)), 8);
             var lookup = MethodHandles.lookup();
-            walk = lookup.unreflect(walker.getMethod("walk", Function.class)).bindTo(instance)
-                    .asType(MethodType.methodType(Class.class, Function.class));
+            walk = walker.getMethod("walk", Function.class);
             declaringClass = lookup.unreflect(frame.getMethod("getDeclaringClass"))
                     .asType(MethodType.methodType(Class.class, Object.class));
         }

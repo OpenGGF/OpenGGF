@@ -138,7 +138,7 @@ This opens the game's level select menu instead of starting from the first zone.
 For Sonic 2, open **Game Setup → Team**. Choose Tails on the first card,
 then select the second card and choose **Advanced → Remove** to play solo.
 For Sonic 3&K, select Tails on Data Select. Available characters depend on the
-game, donor and any installed character patches.
+game, donor and any character patches active in an isolated **Mods** session.
 
 For a direct Sonic 2 launch that bypasses the hub, set the main character:
 

@@ -136,7 +136,7 @@ you need.
 ## Share it
 
 The finished game is `my-standalone/target/my-standalone-mod.jar`. Players still need OpenGGF, but
-not a ROM. The game contains code, so they'll be asked to [trust it](../concepts/trust.md). Make
+not a ROM. They can open it in an [isolated session](../concepts/trust.md) from **Mods**. Make
 sure all the art, sound and level data is yours to share. Then follow the
 [installing guide](../installing-mods.md) on a fresh copy of the engine to see what your players
 will see.

@@ -20,12 +20,13 @@ class TestGgfModCliCommands {
         assertTrue(output.resolve("pom.xml").toFile().isFile());
     }
 
-    @Test void runCommandUsesExplicitAbsoluteDevPropertyAndCurrentClasspath() {
+    @Test void runCommandUsesDedicatedAuthorEntryAndCurrentClasspath() {
         var command = GgfModCli.engineCommand(temp);
         assertTrue(command.contains("--enable-native-access=ALL-UNNAMED"));
-        assertTrue(command.stream().anyMatch(s -> s.equals("-Dggfmod.dev.modDir=" + temp.toAbsolutePath().normalize())));
+        assertTrue(command.stream().noneMatch(s -> s.startsWith("-Dggfmod.dev.modDir=")));
         assertTrue(command.contains(System.getProperty("java.class.path")));
-        assertEquals("com.openggf.Engine", command.get(command.size()-1));
+        assertEquals("com.openggf.desktop.DesktopHost$AuthorRun", command.get(command.size()-2));
+        assertEquals(temp.toAbsolutePath().normalize().toString(), command.getLast());
     }
 
     @Test void malformedCommandsFailWithoutThrowing() {

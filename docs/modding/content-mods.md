@@ -103,8 +103,8 @@ available. Placing it tells the engine where to create it.
 - **Edit and replay.** Rebuild and restart. A development launch reads the specified
   directory once and trusts that code for the session. Run only code you trust.
 - **Install or share.** [Validate the JAR](getting-started.md#verify-and-share), then
-  [enable it and choose Apply](installing-mods.md). Both the JVM and native packages
-  check and prompt for trust before running installed code mods.
+  [open it from **Mods**](installing-mods.md). Both the JVM and native players
+  need a matching isolation runtime to start the session.
 - **Build by hand.** The [build guide](tools/project-setup.md) covers Maven and
   local paths. Manual `convert` and `package` commands require fresh output paths.
   The standard build recreates its own generated files.
@@ -453,18 +453,18 @@ filter unwanted directions, and use already-published character ability state.
 
 ## Make a data-only art reskin
 
-A reskin needs no Java entrypoint and no trust grant. Set `type: patch` and the
-appropriate `baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock
-art key in `artOverrides`:
+A reskin needs no Java entrypoint. Set `type: patch` and the appropriate
+`baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock art key
+in `artOverrides`.
 
 ```yaml
 artOverrides:
   signpost: art/reskin.ggfs
 ```
 
-Package the directory and validate the resulting jar with the same commands. With the
-mod disabled, the engine retains the original provider instance and behavior; with it
-enabled, only the named art lookup is decorated. Run `ggfmod art-keys` to list
+Package the directory and validate the resulting JAR with the same commands.
+Ordinary gameplay keeps the original provider instance and behaviour. Selecting
+the reskin in an isolated **Mods** session decorates only the named art lookup. Run `ggfmod art-keys` to list
 known exact stock provider keys; unknown keys produce `UNKNOWN_ART_OVERRIDE_KEY`.
 Availability still depends on the game/zone. Preserve every mapping frame consumed
 by the stock animation. Sonic 2 signpost uses frames 0–5: Sonic, Tails, Eggman and
@@ -653,7 +653,9 @@ tails and use the caller's presentation clock, without changing animation,
 physics or dynamic-art clocks in the playable world.
 [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) demonstrates
 independent golfer checkpoints and a host-authoritative direct TCP room. Its
-transport is separate from time-attack ghost races.
+transport is separate from time-attack ghost races. Direct network features are
+unavailable in the normal isolated player, where desktop multiplayer uses
+[controller pairing](installing-mods.md#pair-a-second-controller).
 
 
 Module title screens can read `MenuInput.pointer(input, width, height)`, an
@@ -810,12 +812,13 @@ Audio is reported separately by `PreparedModMusic.overrideReport()` after actual
 decoding and publication, with winner and shadowed track identities. Failed audio
 preparation excludes that owner's tracks and retains the previous healthy override.
 Stock data claim validity is checked in catalog eligibility before audio preparation;
-compiled claim validity is checked before registration publication. The Mod Manager
-combines declaration warnings with published contribution overlap, attributed
-callback evidence and verified preparation blockers. Blockers separately identify
-the content that cannot be prepared and other participants supplying context.
-See [compatibility evidence](installing-mods.md#compatibility-evidence) for the
-player-facing levels and their observation limits.
+compiled claim validity is checked before registration publication. The authoring tools and worker engine combine declaration warnings with published
+contribution overlap, attributed callback evidence and verified preparation
+blockers. Blockers separately identify the content that cannot be prepared and
+other participants supplying context. The normal player keeps creator-supplied
+findings inside the isolation boundary. See
+[compatibility evidence](installing-mods.md#compatibility-evidence) for the
+evidence levels and their observation limits.
 
 ## Advanced module session controls
 

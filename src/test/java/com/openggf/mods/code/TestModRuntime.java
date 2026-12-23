@@ -30,6 +30,7 @@ import java.util.jar.JarOutputStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +53,97 @@ class TestModRuntime {
             assertEquals("owner", runtime.owners().get(1));
             assertThrows(UnsupportedOperationException.class, () -> runtime.owners().add("later"));
             assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("missing", "example.shared.Same"));
+        }
+    }
+
+    @Test
+    void playerWithoutAnIsolatedLoaderNeverLinksTrustedCode() throws Exception {
+        ModDescriptor descriptor = descriptor("owner", List.of(), "example.owner.Entry");
+        var validations = new java.util.ArrayList<String>();
+        ModClassLoaderFactory player = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (ignored, snapshot) -> {
+                    validations.add(snapshot.toString());
+                    return new ModValidationReport(List.of());
+                }, ModInputLimits.production(), () -> false, () -> null);
+        try (ModRuntime runtime = player.create(new EffectiveModCatalog(List.of(descriptor)),
+                Set.of("owner"), com.openggf.mods.BundledModSource.EMPTY)) {
+            assertTrue(runtime.owners().isEmpty());
+            assertEquals(new ModRuntime.Rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                    ModClassLoaderFactory.ISOLATED_ONLY), runtime.rejectedOwners().get("owner"));
+            assertTrue(validations.isEmpty());
+            assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("owner", "example.owner.Entry"));
+        }
+    }
+
+    @Test
+    void isolatedWorkerLinksThroughItsPlatformWithExactlyItsDirectDependencies() throws Exception {
+        ModDescriptor dependency = descriptor("dependency", List.of(), "example.shared.Same");
+        ModDescriptor owner = descriptor("owner", List.of(new ModDependency("dependency", VersionRange.parse("*"))),
+                "example.owner.Entry");
+        var requests = new java.util.ArrayList<String>();
+        var linkedByOwner = new java.util.HashMap<String, IsolatedModLoader.Linked>();
+        IsolatedModLoader worker = new IsolatedModLoader() {
+            @Override public Linked link(ModDescriptor descriptor, com.openggf.io.SnapshotModAssetRoot archive,
+                                         List<Linked> dependencies) throws java.io.IOException {
+                String id = descriptor.manifest().id();
+                requests.add(id + dependencies.stream().map(linkedByOwner::containsValue).toList());
+                assertEquals(descriptor.sha256(), archive.immutableSha256());
+                if (id.equals("owner")) assertEquals(List.of(linkedByOwner.get("dependency")), dependencies);
+                var names = new java.util.HashSet<String>();
+                for (String entry : archive.validatedEntryNames()) {
+                    if (entry.endsWith(".class")) names.add(entry.substring(0, entry.length() - 6).replace('/', '.'));
+                }
+                var loader = new java.net.URLClassLoader(new java.net.URL[] {
+                        archive.immutableContentPath().toUri().toURL()}, getClass().getClassLoader());
+                Linked linked = new Linked(loader, names);
+                linkedByOwner.put(id, linked);
+                return linked;
+            }
+
+            @Override public boolean admitsExternalCode() { return true; }
+        };
+        ModClassLoaderFactory factory = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (ignored, snapshot) -> { throw new AssertionError("Workers never validate by host path"); },
+                ModInputLimits.production(), () -> true, () -> worker);
+        try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(dependency, owner)),
+                Set.of("dependency", "owner"), com.openggf.mods.BundledModSource.EMPTY)) {
+            assertEquals(List.of("dependency[]", "owner[true]"), requests);
+            assertEquals(List.of("dependency", "owner"), runtime.owners());
+            Class<?> shared = runtime.loadOwned("dependency", "example.shared.Same");
+            assertSame(linkedByOwner.get("dependency").loader(), shared.getClassLoader());
+            // A dependency's class never becomes another owner's class.
+            assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("owner", "example.shared.Same"));
+            assertSame(linkedByOwner.get("owner").loader(),
+                    runtime.loadOwned("owner", "example.owner.Entry").getClassLoader());
+        }
+    }
+
+    @Test
+    void isolatedRefusalIsOwnerLocalAndBlocksItsDependents() throws Exception {
+        ModDescriptor refused = descriptor("refused", List.of(), "example.refused.Entry");
+        ModDescriptor dependent = descriptor("dependent", List.of(new ModDependency("refused", VersionRange.parse("*"))),
+                "example.dependent.Entry");
+        var attempts = new java.util.ArrayList<String>();
+        IsolatedModLoader worker = new IsolatedModLoader() {
+            @Override public Linked link(ModDescriptor descriptor, com.openggf.io.SnapshotModAssetRoot archive,
+                                         List<Linked> dependencies) throws java.io.IOException {
+                attempts.add(descriptor.manifest().id());
+                throw new Rejected("Package does not match this build's bundled mod");
+            }
+
+            @Override public boolean admitsExternalCode() { return false; }
+        };
+        ModClassLoaderFactory factory = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (ignored, snapshot) -> new ModValidationReport(List.of()),
+                ModInputLimits.production(), () -> false, () -> worker);
+        try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(refused, dependent)),
+                Set.of("refused", "dependent"), com.openggf.mods.BundledModSource.EMPTY)) {
+            assertTrue(runtime.owners().isEmpty());
+            assertEquals(List.of("refused"), attempts);
+            assertEquals(new ModRuntime.Rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                    "Package does not match this build's bundled mod"), runtime.rejectedOwners().get("refused"));
+            assertEquals(ModRuntime.RejectionReason.DEPENDENCY_UNAVAILABLE,
+                    runtime.rejectedOwners().get("dependent").reason());
         }
     }
 

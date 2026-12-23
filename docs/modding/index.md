@@ -3,7 +3,62 @@
 **[Make your first game](getting-started.md)**. Get a little platform game running, move
 the starting point and play your change. You can do it without a ROM or any Java experience.
 
-Already have a mod someone else made? [Install it, update it or switch it off](installing-mods.md).
+Already have a mod? [Install it or browse Online mods](installing-mods.md).
+
+OpenGGF uses a source-first and reproducible workflow. Author your files, convert them
+with `ggfmod`, validate and package a JAR, then test your own source build with `ggfmod run`
+or launch the finished package in an isolated session from **Mods** on the game shelf.
+Choose the smallest quickstart that matches your goal; they are ordered by typical
+effort. The Mod API includes exclusive fresh-game insertion plus destination-scoped,
+launch-only teams, deterministic input filters, and row-only HUD profiles; the
+[content-mod reference](content-mods.md#choose-a-fresh-game-destination-and-presentation)
+defines their ordering, replay, persistence, width, stock-default, and owner-fault
+contracts.
+
+For a specific behavior change, use the [task decision guide](task-recipes.md):
+stock-act badniks, scoped movement, gameplay menus, persistent upgrades, native
+enemy recipes, and original campaigns. Agents can use the repository
+[mod-authoring skill](../../.agents/skills/mod-authoring/SKILL.md) to read only the
+relevant recipe and owning source.
+
+Your mod's licence is your choice. The engine is GPL-3.0-only, but the
+[OpenGGF Mod Exception](../../LICENSES/OpenGGF-Mod-Exception.txt) lets a mod that
+calls, implements or extends engine types be released under any terms, and `ggfmod init`
+adds no licence (its output is [MIT-0](../../LICENSES/MIT-0.txt)). Copying engine
+code into a mod is not covered by the exception. The example mods are MIT: copy one
+as a starting point and keep its `LICENSE` notice with the parts you reuse.
+
+## Native builds vs. the JVM jar
+
+The normal player disables in-process mod discovery and the old Trust and Apply
+flow for every package, including data-only packs and first-party mods bundled
+with the build such as Time Attack. Opening **Mods** starts a separate isolated
+game process using a matching [OS isolation runtime](../../tools/mod-isolation/README.md)
+for code mods, data packs and included packages alike. The packaged Java client
+needs its separate matching OS runtime beside the JAR, and unqualified platforms
+refuse to start mod sessions. Inside an isolated session, direct network access
+is unavailable, so Time Attack and other modes that require unrestricted
+networking cannot use direct network features in the player. Desktop multiplayer
+uses player-owned [controller pairing](installing-mods.md#pair-a-second-controller).
+`ggfmod run` and native author qualification builds run unsandboxed with your own
+privileges for source code you control.
+
+Default native builds use pinned GraalVM Community 25.4.4.1.1+1.1 runtime class
+loading with generated API and service retention. The VM feature is still
+experimental: arbitrary reflection, generated code or third-party/JDK facilities
+outside the retained contract need execution coverage. The
+[native mod feasibility study](../architecture/research/2026-10-08-graalvm-native-mod-feasibility.md)
+records the licence assessment, qualification limits and promotion decision.
+
+1. [Music pack](quickstarts/music-pack.md)
+2. [Data-only art reskin](quickstarts/reskin.md)
+3. [Object or badnik](quickstarts/object.md)
+4. [Sonic 2 zone](quickstarts/zone.md)
+5. [Playable character](quickstarts/character.md)
+6. [Standalone game](quickstarts/standalone.md)
+7. [Scene or non-platformer game](guides/mod-scenes.md)
+8. [Stageplay directing and cutscenes](../guide/creating/stageplay.md); to play a scene
+   in your mod, see [use a scene in a mod](../guide/creating/stageplay-directing.md#use-a-scene-in-a-mod)
 
 ## What you can build
 

@@ -36,88 +36,120 @@ public final class GhostFileCodec {
     }
 
     public static void write(GhostRecording r, Path path) throws IOException {
+        validateRecording(r);
+        if (path.getParent()!=null) Files.createDirectories(path.getParent());
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)))) {
+            writeTo(r, out);
+        }
+    }
+
+    /** The exact bytes {@link #write} puts in a file, for stores that hold whole files. */
+    public static byte[] encode(GhostRecording r) throws IOException {
+        validateRecording(r);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream(64 + r.frameData().length);
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            writeTo(r, out);
+        }
+        return bytes.toByteArray();
+    }
+
+    /** Reads {@link #encode}'s bytes with the same validation as {@link #read}. */
+    public static GhostRecording decode(byte[] encoded) throws IOException {
+        if (encoded == null || encoded.length > MAX_FILE_BYTES) throw new IOException("ghost exceeds ghost file byte limit");
+        try (DataInputStream in = new DataInputStream(new java.io.ByteArrayInputStream(encoded))) {
+            return readFrom(in, "ghost");
+        } catch (java.io.EOFException truncated) {
+            throw new IOException("ghost is truncated", truncated);
+        }
+    }
+
+    private static void validateRecording(GhostRecording r) throws IOException {
         if (r.frameCount() > MAX_FRAMES) {
             throw new IOException("recording has " + r.frameCount()
                     + " frames, exceeding MAX_FRAMES " + MAX_FRAMES);
         }
         validateHeader(r.header());
-        if (path.getParent()!=null) Files.createDirectories(path.getParent());
-        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)))) {
-            out.write(magic());
-            GhostHeader h = r.header();
-            out.writeShort(h.formatVersion());
-            out.writeUTF(h.gameId());
-            out.writeByte(h.zone());
-            out.writeByte(h.act());
-            out.writeUTF(h.character());
-            out.writeUTF(h.displayName());
-            out.writeUTF(h.trackKind().name());
-            out.writeUTF(h.mode().name());
-            out.writeUTF(h.monitors().name());
-            out.writeByte(h.lapFrames().length);
-            for (int lap : h.lapFrames()) out.writeInt(lap);
-            out.writeInt(h.firstInputFrame());
-            out.writeInt(h.finishFrame());
-            out.writeByte(h.splitFrames().length);
-            for (int split : h.splitFrames()) out.writeInt(split);
-            out.writeByte(h.inputRecordingHash().length);
-            out.write(h.inputRecordingHash());
-            out.writeInt(r.frameCount());
-            out.write(r.frameData());
-        }
+    }
+
+    private static void writeTo(GhostRecording r, DataOutputStream out) throws IOException {
+        out.write(magic());
+        GhostHeader h = r.header();
+        out.writeShort(h.formatVersion());
+        out.writeUTF(h.gameId());
+        out.writeByte(h.zone());
+        out.writeByte(h.act());
+        out.writeUTF(h.character());
+        out.writeUTF(h.displayName());
+        out.writeUTF(h.trackKind().name());
+        out.writeUTF(h.mode().name());
+        out.writeUTF(h.monitors().name());
+        out.writeByte(h.lapFrames().length);
+        for (int lap : h.lapFrames()) out.writeInt(lap);
+        out.writeInt(h.firstInputFrame());
+        out.writeInt(h.finishFrame());
+        out.writeByte(h.splitFrames().length);
+        for (int split : h.splitFrames()) out.writeInt(split);
+        out.writeByte(h.inputRecordingHash().length);
+        out.write(h.inputRecordingHash());
+        out.writeInt(r.frameCount());
+        out.write(r.frameData());
     }
 
     public static GhostRecording read(Path path) throws IOException {
         if (Files.size(path)>MAX_FILE_BYTES) throw new IOException(path+" exceeds ghost file byte limit");
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
-            byte[] magic = new byte[MAGIC_TEXT.length()];
-            in.readFully(magic);
-            if (!java.util.Arrays.equals(magic, magic())) {
-                throw new IOException(path + " is not a .ggfghost file");
-            }
-            int version = in.readUnsignedShort();
-            if (version != FORMAT_VERSION) {
-                throw new IOException(path + " has unsupported .ggfghost format version " + version);
-            }
-            String gameId = readText(in);
-            int zone = in.readUnsignedByte();
-            int act = in.readUnsignedByte();
-            String character = readText(in);
-            String displayName = readText(in);
-            com.openggf.mods.run.TrackKind kind;
-            openggf.timeattack.CompetitionRoomSettings.Mode mode;
-            com.openggf.game.arena.MonitorRule monitors;
-            try {
-                kind = com.openggf.mods.run.TrackKind.valueOf(readText(in));
-                mode = openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(readText(in));
-                monitors = com.openggf.game.arena.MonitorRule.valueOf(readText(in));
-            } catch (IllegalArgumentException invalid) { throw new IOException("Invalid ghost rules", invalid); }
-            int lapCount = in.readUnsignedByte();
-            if (lapCount > MAX_LAPS) throw new IOException("Too many ghost laps");
-            int[] laps = new int[lapCount];
-            for (int i = 0; i < lapCount; i++) laps[i] = in.readInt();
-            int firstInput = in.readInt();
-            int finish = in.readInt();
-            int[] splits = new int[in.readUnsignedByte()];
-            for (int i = 0; i < splits.length; i++) splits[i] = in.readInt();
-            int hashLength = in.readUnsignedByte();
-            if (hashLength != HASH_LENGTH) {
-                throw new IOException(path + " has invalid input-recording hash length " + hashLength);
-            }
-            byte[] hash = new byte[HASH_LENGTH];
-            in.readFully(hash);
-            int frameCount = in.readInt();
-            if (frameCount < 1 || frameCount > MAX_FRAMES) {
-                throw new IOException(path + " has invalid frame count " + frameCount);
-            }
-            byte[] frames = new byte[frameCount * GhostFrameCodec.BYTES];
-            in.readFully(frames);
-            if (in.read()!=-1) throw new IOException(path+" has trailing ghost bytes");
-            GhostHeader header=new GhostHeader(version, gameId, zone, act, character,
-                    displayName, firstInput, finish, splits, hash, kind, mode, monitors, laps);
-            validateHeader(header);
-            return new GhostRecording(header, frames);
+            return readFrom(in, path);
         }
+    }
+
+    private static GhostRecording readFrom(DataInputStream in, Object path) throws IOException {
+        byte[] magic = new byte[MAGIC_TEXT.length()];
+        in.readFully(magic);
+        if (!java.util.Arrays.equals(magic, magic())) {
+            throw new IOException(path + " is not a .ggfghost file");
+        }
+        int version = in.readUnsignedShort();
+        if (version != FORMAT_VERSION) {
+            throw new IOException(path + " has unsupported .ggfghost format version " + version);
+        }
+        String gameId = readText(in);
+        int zone = in.readUnsignedByte();
+        int act = in.readUnsignedByte();
+        String character = readText(in);
+        String displayName = readText(in);
+        com.openggf.mods.run.TrackKind kind;
+        openggf.timeattack.CompetitionRoomSettings.Mode mode;
+        com.openggf.game.arena.MonitorRule monitors;
+        try {
+            kind = com.openggf.mods.run.TrackKind.valueOf(readText(in));
+            mode = openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(readText(in));
+            monitors = com.openggf.game.arena.MonitorRule.valueOf(readText(in));
+        } catch (IllegalArgumentException invalid) { throw new IOException("Invalid ghost rules", invalid); }
+        int lapCount = in.readUnsignedByte();
+        if (lapCount > MAX_LAPS) throw new IOException("Too many ghost laps");
+        int[] laps = new int[lapCount];
+        for (int i = 0; i < lapCount; i++) laps[i] = in.readInt();
+        int firstInput = in.readInt();
+        int finish = in.readInt();
+        int[] splits = new int[in.readUnsignedByte()];
+        for (int i = 0; i < splits.length; i++) splits[i] = in.readInt();
+        int hashLength = in.readUnsignedByte();
+        if (hashLength != HASH_LENGTH) {
+            throw new IOException(path + " has invalid input-recording hash length " + hashLength);
+        }
+        byte[] hash = new byte[HASH_LENGTH];
+        in.readFully(hash);
+        int frameCount = in.readInt();
+        if (frameCount < 1 || frameCount > MAX_FRAMES) {
+            throw new IOException(path + " has invalid frame count " + frameCount);
+        }
+        byte[] frames = new byte[frameCount * GhostFrameCodec.BYTES];
+        in.readFully(frames);
+        if (in.read()!=-1) throw new IOException(path+" has trailing ghost bytes");
+        GhostHeader header=new GhostHeader(version, gameId, zone, act, character,
+                displayName, firstInput, finish, splits, hash, kind, mode, monitors, laps);
+        validateHeader(header);
+        return new GhostRecording(header, frames);
     }
 
     public static void validateRoute(String gameId,int zone,int act,String character) throws IOException {

@@ -46,7 +46,11 @@ public final class SaveManager {
 
     public SaveManager(Path root) {
         this.root = root;
-        this.reader = file -> mapper.readValue(file.toFile(), MAP_TYPE);
+        this.reader = file -> {
+            try (var input = Files.newInputStream(file)) {
+                return mapper.readValue(input, MAP_TYPE);
+            }
+        };
     }
 
     SaveManager(Path root, SaveFileReader reader) {

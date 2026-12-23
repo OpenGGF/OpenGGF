@@ -25,7 +25,7 @@ class TestUiCatalogUsageGuard {
     private static final Set<String> DYNAMIC_ADAPTERS = Set.of(
             "EngineSettingLabels.java", "EditorLabels.java", "EditorCommandPalette.java", "MasterTitleScreen.java",
             "StageplayWorkspace.java", "EngineSettingsScreen.java", "HubSetupChips.java", "LaunchConfigPanel.java",
-            "EditorLevelTeams.java", "ObjectPropertyText.java");
+            "EditorLevelTeams.java", "ObjectPropertyText.java", "SessionText.java");
 
     @Test
     void everyLiteralMessageAndNamedArgumentMatchesTheCanonicalCatalog() throws Exception {
@@ -52,6 +52,8 @@ class TestUiCatalogUsageGuard {
                         if (DYNAMIC_ADAPTERS.contains(owner) && literal.getValue() instanceof String id
                                 && id.matches("(editor|settings|menu|hub|launch|legal|language|mutator|mod)\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*")) {
                             if (!repository.ids().contains(id)) errors.add(owner + ": unknown adapter ID " + id);
+                            else if (owner.equals("SessionText.java") && !repository.contract(id).isEmpty())
+                                errors.add(owner + ": session labels take no arguments, got " + id);
                         }
                         return super.visitLiteral(literal, unused);
                     }

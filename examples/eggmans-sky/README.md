@@ -14,8 +14,9 @@ Players need no API key or network connection.
 
 ## Requirements
 
-- A matching OpenGGF build with `SceneRomArt.levelKit` and streaming
-  `SceneImage`s.
+- A matching OpenGGF installation with `SceneRomArt.levelKit`, streaming
+  `SceneImage`s and a qualified [isolation runtime](../../tools/mod-isolation/README.md)
+  (or a Java 25 checkout for unsandboxed development runs).
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. **Sonic 1** and **Sonic 2**
   are optional: when supplied, their zones join the galaxy as more biomes (55 in all).
 
@@ -26,10 +27,17 @@ python3 examples/build_example.py eggmans-sky          # compile, validate and p
 python3 examples/build_example.py eggmans-sky --run    # ...then launch the engine with it as a development mod
 ```
 
-To install it, copy the jar into `mods/` and enable and trust it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). Back (B, X,
-Backspace or a right click) on its title returns to the stock game; holding Escape returns to the
-master title.
+`--run` launches an unsandboxed development session with your own privileges for
+trusted local source. To play the packaged JAR as a player, open **Mods** on the
+game shelf, import `target/examples/eggmans-sky/eggmans-sky.jar` (or place it in
+`mods/` on desktop), grant **Sonic 3 & Knuckles** (or **All three games** when
+you have all three), choose **Play** or **Try once**, and choose **Start game**.
+Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. The mod plays at 16:9 (400×224). Back (B, X,
+Backspace or a right click) on its title returns to the stock game inside the
+session. Leave through the player's pause menu to return to the ordinary game.
+See [Installing mods](../../docs/modding/installing-mods.md).
 
 ## Controls
 

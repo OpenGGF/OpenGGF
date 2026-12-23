@@ -21,14 +21,20 @@ import java.util.Map;
 import static com.openggf.game.MenuStyle.COMPACT;
 import static com.openggf.mods.ui.ModManagerScreen.over;
 
-/** Read-only shelf of the current build's bundled mods. It has no editor, file or mod runtime access. */
+/** Read-only shelf of build or signed catalogue metadata. No file or mod runtime access. */
 final class ModDiscoverScreen {
     enum Result { NONE, CLOSE, MANAGE, LOCATE }
 
-    record Listing(int managerRow, ModManifest manifest, RowView row) {
+    record Listing(int managerRow, PlayerModBrowser.Card card, RowView row) {
+        Listing(int managerRow, ModManifest manifest, RowView row) {
+            this(managerRow, new PlayerModBrowser.Card(manifest.id(), manifest.name(), manifest.version().toString(),
+                    String.join(", ", manifest.authors()), manifest.description(), manifest.baseGame(), null), row);
+        }
+
         // Editorial grouping only. Unknown bundles are still browsable, and membership never grants trust.
         Category category() {
-            return switch (manifest.id()) {
+            if (card.offer() != null) return card.offer().includesCode() ? Category.CODE : Category.DATA;
+            return switch (card.id()) {
                 case "infinite-sonic", "flappy-tails", "putt-putt-paradise", "robotnik-tower-defense",
                         "sitar-hero", "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
                 case "eggmans-sky", "slay-the-robotnik", "starfall-frontier", "starpost-valley",
@@ -43,38 +49,46 @@ final class ModDiscoverScreen {
         }
 
         String byline() {
+            if (card.offer() != null) return UiMessages.text("menu.mods.catalogue.release", Map.of(
+                    "version", card.version(), "size", ModCatalogueScreen.size(card.offer().bytes())));
+            if (card.authors().isBlank()) return card.id() + "  " + card.version();
             return UiMessages.text("menu.mods.discover.byline", Map.of(
-                    "authors", String.join(", ", manifest.authors()), "version", manifest.version().toString()));
+                    "authors", card.authors(), "version", card.version()));
         }
 
         /** Short launch directions for the examples. The reader always includes the full credits. */
         String subtitle() {
-            return switch (manifest.id()) {
+            if (row == null) return byline();
+            return switch (card.id()) {
                 case "time-attack", "boss-rush", "act-practice" -> UiMessages.text("menu.mods.discover.extras");
                 case "mica-and-talon" -> UiMessages.text("menu.mods.discover.players");
-                default -> manifest.baseGame() == null || "any".equals(manifest.baseGame()) || category() == Category.OTHER
+                default -> card.baseGame() == null || "any".equals(card.baseGame()) || category() == Category.OTHER
                         ? byline() : UiMessages.text("menu.mods.discover.start", Map.of("game", MenuChrome.gameBadgeText(badge())));
             };
         }
 
         Boolean cartridge(Map<String, Boolean> availability) {
-            String game = manifest.baseGame();
+            String game = card.baseGame();
             return game == null ? null : availability.get(game);
         }
 
         String badge() {
-            return "any".equals(manifest.baseGame()) ? "all" : manifest.baseGame();
+            return "any".equals(card.baseGame()) ? "all" : card.baseGame();
         }
 
         Status status(Map<String, Boolean> availability) {
-            if (row.badges().contains("BLOCKED") || row.badges().contains("PLAY BLOCKED")) return Status.BLOCKED;
+            if (card.offer() != null) return card.offer().update() ? Status.UPDATE
+                    : card.offer().installed() ? Status.INSTALLED : Status.AVAILABLE;
+            if (row != null && (row.badges().contains("BLOCKED") || row.badges().contains("PLAY BLOCKED"))) return Status.BLOCKED;
             if (Boolean.FALSE.equals(cartridge(availability))) return Status.MISSING;
+            if (row == null) return Status.INCLUDED;
             return row.enabled() ? Status.ON : Status.OFF;
         }
     }
 
     private enum Status {
-        ON(Tone.GOOD), OFF(Tone.MUTED), MISSING(Tone.WARNING), BLOCKED(Tone.WARNING);
+        ON(Tone.GOOD), OFF(Tone.MUTED), MISSING(Tone.WARNING), BLOCKED(Tone.WARNING),
+        INCLUDED(Tone.INFO), AVAILABLE(Tone.INFO), INSTALLED(Tone.GOOD), UPDATE(Tone.WARNING);
 
         final Tone tone;
         Status(Tone tone) { this.tone = tone; }
@@ -85,6 +99,10 @@ final class ModDiscoverScreen {
                 case OFF -> UiMessages.text("launch.ui.off_caps");
                 case MISSING -> UiMessages.text("menu.mods.discover.missing_caps");
                 case BLOCKED -> UiMessages.text("menu.mods.ui.blocked_caps");
+                case INCLUDED -> UiMessages.text("menu.isolated.included");
+                case AVAILABLE -> UiMessages.text("menu.isolated.available");
+                case INSTALLED -> UiMessages.text("menu.isolated.installed");
+                case UPDATE -> UiMessages.text("menu.isolated.update_ready");
             };
         }
     }
@@ -92,7 +110,8 @@ final class ModDiscoverScreen {
     private enum Category {
         ALL(MenuChrome.Icon.FOLDER), ARCADE(MenuChrome.Icon.PLAY), ADVENTURES(MenuChrome.Icon.GLOBE),
         CHALLENGES(MenuChrome.Icon.REWIND), REMIXES(MenuChrome.Icon.GEAR), CHARACTERS(MenuChrome.Icon.PLAYERS),
-        DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE);
+        DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE),
+        CODE(MenuChrome.Icon.GEAR), DATA(MenuChrome.Icon.FOLDER);
 
         final MenuChrome.Icon icon;
         Category(MenuChrome.Icon icon) { this.icon = icon; }
@@ -107,6 +126,8 @@ final class ModDiscoverScreen {
                 case CHARACTERS -> UiMessages.text("menu.mods.discover.characters");
                 case DEMOS -> UiMessages.text("menu.mods.discover.demos");
                 case OTHER -> UiMessages.text("menu.mods.discover.other");
+                case CODE -> UiMessages.text("menu.mods.discover.code");
+                case DATA -> UiMessages.text("menu.mods.discover.data");
             };
         }
     }
@@ -124,13 +145,13 @@ final class ModDiscoverScreen {
     private List<String> lines;
 
     ModDiscoverScreen(List<Listing> bundled, String lastId) {
-        all = bundled.stream().sorted(Comparator.comparing(item -> item.manifest().name(),
+        all = bundled.stream().sorted(Comparator.comparing(item -> item.card().name(),
                 String.CASE_INSENSITIVE_ORDER)).toList();
         categories = Arrays.stream(Category.values()).filter(c -> c == Category.ALL
                 || all.stream().anyMatch(item -> item.category() == c)).toList();
         listings = all;
         int start = 0;
-        for (int i = 0; i < all.size(); i++) if (all.get(i).manifest().id().equals(lastId)) start = i;
+        for (int i = 0; i < all.size(); i++) if (all.get(i).card().id().equals(lastId)) start = i;
         select(start);
         language = HostTextContext.revision();
     }
@@ -155,8 +176,12 @@ final class ModDiscoverScreen {
         action = offset = 0;
         Listing item = selected();
         lines = new ArrayList<>();
-        for (String paragraph : List.of(item.manifest().name(), item.byline(), "", item.manifest().description())) {
+        for (String paragraph : List.of(item.card().name(), item.byline(), "", item.card().description())) {
             lines.addAll(MenuStyle.wrap(paragraph, DETAIL_W, COMPACT));
+        }
+        if (item.card().offer() != null) {
+            lines.addAll(MenuStyle.wrap(UiMessages.text("menu.mods.catalogue.packageId",
+                    Map.of("id", item.card().id())), DETAIL_W, COMPACT));
         }
     }
 
@@ -235,7 +260,9 @@ final class ModDiscoverScreen {
         String vertical = input.verticalKey();
         String horizontal = input.horizontalKey();
         List<Hint> hints = new ArrayList<>();
-        text.page(MenuStyle.pageText(UiMessages.text("menu.mods.discover.title"), 220, 1, ticks), "");
+        String title = selected().card().offer() == null ? UiMessages.text("menu.mods.discover.title")
+                : UiMessages.text("menu.mods.discover.marketplace");
+        text.page(MenuStyle.pageText(title, 220, 1, ticks), "");
         String position = (index + 1) + " / " + listings.size();
         text.tag(311 - text.tagWidth(position), 9, position, Tone.INFO);
         if (reading) {
@@ -255,7 +282,8 @@ final class ModDiscoverScreen {
 
     private void renderShelf(TextSink text, Map<String, Boolean> availability, int ticks) {
         int y = FILTER_Y + (filterHeight() - pitch()) / 2;
-        label(text, UiMessages.text("menu.mods.discover.bundled"), 9, y, 148, MenuChrome.MUTED, ticks);
+        label(text, selected().card().offer() == null ? UiMessages.text("menu.mods.discover.bundled")
+                : UiMessages.text("menu.mods.discover.online"), 9, y, 148, MenuChrome.MUTED, ticks);
         if (hasCategoryFilter()) {
             text.button(FILTER_X, FILTER_Y, FILTER_W, filterHeight(), MenuStyle.pageText(
                     categories.get(category).label(), FILTER_W - 36, COMPACT, ticks), false, false);
@@ -292,7 +320,8 @@ final class ModDiscoverScreen {
                 label(text, item.category().label(), column, rowY, right - column - 6, MenuChrome.MUTED, ticks);
                 right = column;
             }
-            label(text, item.manifest().name(), 45, rowY, right - 50, i == index ? MenuChrome.WHITE : MenuChrome.TEXT, ticks);
+            int left = item.badge() == null ? 14 : 45;
+            label(text, item.card().name(), left, rowY, right - left - 5, i == index ? MenuChrome.WHITE : MenuChrome.TEXT, ticks);
         }
         text.scrollbar(309, listY(), visible * rowHeight(), first, visible, listings.size());
     }
@@ -306,11 +335,11 @@ final class ModDiscoverScreen {
             int width = text.tagWidth(MenuChrome.gameBadgeText(item.badge()));
             text.gameBadge(31 - width / 2, cardY() + cardHeight() - pitch() - 8, item.badge());
         }
-        draw(text, MenuStyle.pageText(item.manifest().name(), COPY_W, 1, ticks), COPY_X, y, 1, MenuChrome.GOLD);
+        draw(text, MenuStyle.pageText(item.card().name(), COPY_W, 1, ticks), COPY_X, y, 1, MenuChrome.GOLD);
         y += MenuChrome.labelLineHeight() + 3;
         label(text, item.subtitle(), COPY_X, y, COPY_W, MenuChrome.CYAN, ticks);
         y += pitch() + 3;
-        var preview = MenuStyle.wrap(item.manifest().description(), COPY_W, COMPACT);
+        var preview = MenuStyle.wrap(item.card().description(), COPY_W, COMPACT);
         int count = (cardY() + cardHeight() - y - 4) / pitch();
         for (int i = 0; i < Math.min(count, preview.size()); i++) {
             String line = preview.get(i);
@@ -335,7 +364,7 @@ final class ModDiscoverScreen {
         Boolean present = item.cartridge(availability);
         boolean missing = Boolean.FALSE.equals(present);
         boolean locate = missing && StockGameCatalog.isCartridgeCode(item.badge());
-        String game = item.row().gameLabel().strip();
+        String game = item.row() == null ? item.status(availability).label() : item.row().gameLabel().strip();
         if (present != null) game = missing
                 ? UiMessages.text("menu.mods.discover.rom_missing", Map.of("game", MenuChrome.gameBadgeText(item.badge())))
                 : UiMessages.text("menu.mods.discover.rom_found", Map.of("game", MenuChrome.gameBadgeText(item.badge())));
@@ -351,7 +380,9 @@ final class ModDiscoverScreen {
         text.scrollbar(308, cardY() + 3, height - 6, offset, visibleLines(), lines.size());
         int count = locate ? 3 : 2;
         for (int i = 0; i < count; i++) {
-            String title = i == 0 ? UiMessages.text("menu.mods.discover.manage") : i == count - 1
+            String primary = item.row() == null ? UiMessages.text("menu.mods.discover.options")
+                    : UiMessages.text("menu.mods.discover.manage");
+            String title = i == 0 ? primary : i == count - 1
                     ? UiMessages.text("menu.mods.ui.back") : UiMessages.text("hub.ui.locate_rom");
             text.button(actionX(i, count), actionY(), actionWidth(count), actionHeight(),
                     MenuStyle.pageText(title, actionWidth(count) - 10, COMPACT, ticks), action == i, i == 0);

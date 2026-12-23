@@ -122,8 +122,8 @@ Do these together before you share a changed copy, or it will clash with the ori
 4. Build, then play the whole fight again, including losing and retrying.
 
 The jar contains code but nothing from the ROM, and it should stay that way. The art and sound come
-from the player's own ROM while the game is running. Players have to
-[trust the jar](../concepts/trust.md) before it runs.
+from the player's own ROM while the game is running. Players open **Mods** to run the JAR
+in an [isolated session](../concepts/trust.md).
 
 ## Where to go next
 

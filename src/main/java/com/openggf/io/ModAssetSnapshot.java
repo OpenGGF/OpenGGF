@@ -2,6 +2,7 @@ package com.openggf.io;
 
 import com.openggf.platform.HexBytes;
 
+import java.io.DataInput;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -44,7 +45,7 @@ interface SnapshotHook {
 }
 
 /** Engine-owned immutable temp-disk snapshot used by all file-backed mod roots. */
-final class ModAssetSnapshot implements AutoCloseable {
+public final class ModAssetSnapshot implements AutoCloseable {
     private static final String PREFIX = "openggf-mod-snapshot-";
     private static final String OWNER_MARKER = ".openggf-snapshot-owner";
 
@@ -66,6 +67,35 @@ final class ModAssetSnapshot implements AutoCloseable {
         return create(source, false, maxBytes, hook);
     }
 
+    /**
+     * Receive one length-delimited worker package straight into a fresh private
+     * snapshot. No source path is supplied. In particular, a Windows AppContainer
+     * can access its own scratch but cannot enumerate the parents of that directory.
+     * Verify the incoming bytes before opening the ZIP. The caller retains the
+     * stream and checks the on-disk snapshot again before reading the manifest.
+     */
+    public static PackedModAssetRoot receiveJar(DataInput input, int size, String expectedSha256, ModInputLimits limits)
+            throws IOException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(expectedSha256, "expectedSha256");
+        if (size < 1 || size > limits.maxJarBytes()) throw new IOException("Invalid package length");
+        ModAssetSnapshot received = writeSnapshot(createPrivateTempDirectory(), "asset.jar", content -> {
+            MessageDigest digest = sha256Digest();
+            try (var out = Files.newOutputStream(content, StandardOpenOption.CREATE_NEW)) {
+                byte[] buffer = new byte[Math.min(size, 65536)];
+                for (int left = size; left > 0;) {
+                    int count = Math.min(left, buffer.length);
+                    input.readFully(buffer, 0, count);
+                    digest.update(buffer, 0, count);
+                    out.write(buffer, 0, count);
+                    left -= count;
+                }
+            }
+            if (!expectedSha256.equals(HexBytes.format(digest.digest()))) throw new IOException("Bad package hash");
+        });
+        return new JarModAssetRoot("isolated package", limits, (long) size, received);
+    }
+
     static ModAssetSnapshot directory(Path source, ModInputLimits limits, SnapshotHook hook) throws IOException {
         return create(source, true, limits.maxAssetBytes(), limits, hook);
     }
@@ -79,12 +109,10 @@ final class ModAssetSnapshot implements AutoCloseable {
                                            ModInputLimits directoryLimits, SnapshotHook hook) throws IOException {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(hook, "hook");
-        Path root = createPrivateTempDirectory();
-        String token = UUID.randomUUID().toString();
-        try {
-            Files.writeString(root.resolve(OWNER_MARKER), token,
-                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-            Path content = root.resolve(directory ? "tree" : "asset.jar");
+        // Existing path-based snapshots compare real paths during containment
+        // checks, including through the /var symlink on macOS.
+        Path root = createPrivateTempDirectory().toRealPath();
+        return writeSnapshot(root, directory ? "tree" : "asset.jar", content -> {
             hook.snapshotAllocated(source, content);
             hook.beforeCopy(source);
             if (directory) {
@@ -93,6 +121,21 @@ final class ModAssetSnapshot implements AutoCloseable {
                 copyFileVerified(source, content, maxFileBytes, null, hook);
             }
             hook.afterCopy(source, content);
+        });
+    }
+
+    @FunctionalInterface
+    private interface SnapshotWriter {
+        void write(Path content) throws IOException;
+    }
+
+    private static ModAssetSnapshot writeSnapshot(Path root, String name, SnapshotWriter writer) throws IOException {
+        String token = UUID.randomUUID().toString();
+        try {
+            Files.writeString(root.resolve(OWNER_MARKER), token,
+                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            Path content = root.resolve(name);
+            writer.write(content);
             return new ModAssetSnapshot(root, content, token);
         } catch (IOException | RuntimeException e) {
             try {
@@ -108,13 +151,16 @@ final class ModAssetSnapshot implements AutoCloseable {
         return content;
     }
 
-    String sha256() throws IOException {
-        MessageDigest digest;
+    private static MessageDigest sha256Digest() {
         try {
-            digest = getInstance("SHA-256");
+            return getInstance("SHA-256");
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Required SHA-256 digest is unavailable", e);
         }
+    }
+
+    String sha256() throws IOException {
+        MessageDigest digest = sha256Digest();
         try (var input = Files.newInputStream(content)) {
             byte[] buffer = new byte[8192];
             int read;
@@ -135,9 +181,7 @@ final class ModAssetSnapshot implements AutoCloseable {
         } catch (UnsupportedOperationException ignored) {
             // Windows temp ACLs are inherited from the user's private temp directory.
         }
-        // Containment checks compare entries' real paths against this root, so it must be
-        // real too: macOS temp directories sit under the /var -> /private/var symlink.
-        return root.toRealPath();
+        return root;
     }
 
     private static void copyDirectoryVerified(Path source, Path destination, ModInputLimits limits,

@@ -222,7 +222,7 @@ public final class TimeAttackRuntime implements RunHost {
         }
         this.launch = request;
         this.attemptOrdinal = 0;
-        if (identity == null) {
+        if (identity == null && identityDir != null) {
             try {
                 identity = com.openggf.net.identity.PlayerIdentity.loadOrCreate(identityDir);
                 LOGGER.info("Time attack identity " + identity.fingerprint());

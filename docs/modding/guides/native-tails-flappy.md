@@ -34,8 +34,12 @@ $out = Join-Path $PWD ("target/sample-flappy-" + [guid]::NewGuid())
   -OutputDirectory $out
 ```
 
-The result is `<output>/target/sample-flappy-mod.jar`. Copy that jar—not the SDK—
-to the engine's `mods/` directory. The manifest declares `type: patch`,
+The result is `<output>/target/sample-flappy-mod.jar`. Open **Mods** on the game
+shelf, choose **Import a file** for that JAR (or place it in `mods/` on
+desktop), grant **Sonic 3 & Knuckles**, choose **Play** or **Try once**, and
+choose **Start game**. Launching a mod session requires a matching
+[isolation runtime](../../../tools/mod-isolation/README.md), with no in-process
+fallback. The manifest declares `type: patch`,
 `baseGame: s3k`, and `engineApiRange: ">=0.7.0 <0.8.0"`; the API includes
 the fresh-game destination, launch-team, input-filter, and HUD-policy contributions.
 
@@ -45,7 +49,7 @@ the fresh-game destination, launch-team, input-filter, and HUD-policy contributi
 `ModZoneContribution` flag set to `true`. That makes the tagged zone the owner's
 exclusive fresh-game destination. Its `insertAfter` and replacement anchor are both
 `null`: starting New Slot or No Save resolves directly to this zone, while stock S3K
-progression remains untouched. Disabling the mod restores the stock AIZ1 start.
+progression remains untouched. Leaving the mod session restores the stock AIZ1 start.
 
 Three policies use the same `ZoneKey.mod("sample-flappy", "flappy-garden")`:
 

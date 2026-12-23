@@ -136,8 +136,8 @@ the `animations` list in `runner-sheet.yaml`. The engine falls back to
 
 ## Share it
 
-The finished mod is `my-character/target/my-character-mod.jar`. It contains code, so the engine
-asks each player to [trust that exact file](../concepts/trust.md) before it runs. Use your own
+The finished mod is `my-character/target/my-character-mod.jar`. Players run the JAR in an
+[isolated session](../concepts/trust.md) from **Mods**. Use your own
 drawings, or art you have permission to share, and don't include sprites taken from a ROM. The
 [installing guide](../installing-mods.md) is there for your players.
 

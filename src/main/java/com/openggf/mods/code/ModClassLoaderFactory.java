@@ -19,12 +19,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /** Builds one frozen, dependency-ordered compiled-mod runtime per engine boot. */
 public final class ModClassLoaderFactory {
+    static final String ISOLATED_ONLY = "Creator code runs only in an isolated session on this platform";
     private final ClassLoader engineParent;
     private final BiFunction<ModDescriptor, java.nio.file.Path, ModValidationReport> validator;
     private final ModInputLimits limits;
+    private final BooleanSupplier externalCode;
+    private final Supplier<IsolatedModLoader> isolatedLoader;
 
     public ModClassLoaderFactory(ClassLoader engineParent) {
         this(engineParent, (descriptor, snapshot) -> java.nio.file.Files.isDirectory(snapshot)
@@ -41,9 +46,21 @@ public final class ModClassLoaderFactory {
     ModClassLoaderFactory(ClassLoader engineParent,
                           BiFunction<ModDescriptor, java.nio.file.Path, ModValidationReport> validator,
                           ModInputLimits limits) {
+        this(engineParent, validator, limits, () -> EngineCallerInspectionBootstrap.allowsExternalCode()
+                        && !ModExecutionHost.isPlayer(com.openggf.platform.PlatformRuntime.host()),
+                IsolatedModLoader::current);
+    }
+
+    /** Tests select the process role; production reads it from the installed platform. */
+    ModClassLoaderFactory(ClassLoader engineParent,
+                          BiFunction<ModDescriptor, java.nio.file.Path, ModValidationReport> validator,
+                          ModInputLimits limits, BooleanSupplier externalCode,
+                          Supplier<IsolatedModLoader> isolatedLoader) {
         this.engineParent = Objects.requireNonNull(engineParent, "engineParent");
         this.validator = Objects.requireNonNull(validator, "validator");
         this.limits = Objects.requireNonNull(limits, "limits");
+        this.externalCode = Objects.requireNonNull(externalCode, "externalCode");
+        this.isolatedLoader = Objects.requireNonNull(isolatedLoader, "isolatedLoader");
     }
 
     /**
@@ -59,12 +76,18 @@ public final class ModClassLoaderFactory {
         return create(catalog, trustedCodeOwners, BundledModSource.EMPTY);
     }
 
-    /** Prelinked hosts admit code only from the build-verified source for this boot. */
+    /**
+     * An isolated worker links code through its own platform policy. A host that cannot load
+     * creator code itself (the Android player) never executes it, bundled or not: such code
+     * runs only in an isolated session. {@code bundled} is retained for the boot's asset
+     * ownership; it never grants execution.
+     */
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners,
                              BundledModSource bundled) throws IOException {
         Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(bundled, "bundled");
-        boolean prelinked = !EngineCallerInspectionBootstrap.allowsExternalCode();
+        IsolatedModLoader isolated = isolatedLoader.get();
+        boolean noLocalCode = isolated == null && !externalCode.getAsBoolean();
         Set<String> trusted = Set.copyOf(Objects.requireNonNull(trustedCodeOwners,
                 "trustedCodeOwners"));
         Map<String, ModClasses> loaders = new LinkedHashMap<>();
@@ -77,9 +100,9 @@ public final class ModClassLoaderFactory {
             for (ModDescriptor descriptor : catalog.orderedEnabled()) {
                 String owner = descriptor.manifest().id();
                 if (descriptor.containsCode() && !trusted.contains(owner)) continue;
-                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)) {
+                if (descriptor.containsCode() && noLocalCode) {
                     rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
-                            "Loading creator classes is unavailable on this platform"));
+                            ISOLATED_ONLY));
                     continue;
                 }
                 String unavailableDependency = descriptor.manifest().dependencies().stream()
@@ -146,10 +169,35 @@ public final class ModClassLoaderFactory {
                     snapshots.remove(owner);
                     continue;
                 }
-                if (loadCode && prelinked) {
-                    // The packager validated these exact bytes before linking the classes.
-                    // The shared app loader never receives a URL or a writable code path.
-                    loaders.put(owner, ModClasses.prelinked(engineParent, snapshot));
+                if (loadCode && isolated != null) {
+                    // The worker verifies prelinked identity or links in-memory bytecode itself.
+                    // It never receives a URL, a writable code path or a caller's bundle claim.
+                    IsolatedDependencies dependencies = isolatedDependencies(descriptor, catalog,
+                            loaders, trusted);
+                    ModRuntime.Rejection refused = dependencies.rejection();
+                    IsolatedModLoader.Linked linked = null;
+                    if (refused == null) {
+                        try {
+                            linked = Objects.requireNonNull(isolated.link(descriptor, snapshot,
+                                    dependencies.linked()), "linked");
+                        } catch (IsolatedModLoader.Rejected rejected) {
+                            refused = rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                                    rejected.getMessage());
+                        } catch (IOException unreadable) {
+                            // One owner's package never ends the other owners' boot.
+                            refused = rejection(ModRuntime.RejectionReason.SNAPSHOT_FAILED,
+                                    "package code unavailable");
+                        }
+                    }
+                    if (refused != null) {
+                        rejections.put(owner, refused);
+                        closeRejected(snapshot);
+                        snapshots.remove(owner);
+                        continue;
+                    }
+                    if (loaders.putIfAbsent(owner, ModClasses.isolated(linked)) != null) {
+                        throw new IOException("Duplicate compiled-mod owner: " + owner);
+                    }
                 } else if (loadCode) {
                     DependencyResolution dependencyResolution = directDependencies(
                             descriptor, catalog, loaders, trusted);
@@ -210,6 +258,33 @@ public final class ModClassLoaderFactory {
         return new DependencyResolution(List.copyOf(result), null);
     }
 
+    private static IsolatedDependencies isolatedDependencies(ModDescriptor descriptor,
+            EffectiveModCatalog catalog, Map<String, ModClasses> loaders, Set<String> trusted) {
+        Map<String, ModDescriptor> descriptors = new LinkedHashMap<>();
+        for (ModDescriptor candidate : catalog.orderedEnabled()) {
+            descriptors.put(candidate.manifest().id(), candidate);
+        }
+        java.util.ArrayList<IsolatedModLoader.Linked> result = new java.util.ArrayList<>();
+        for (ModDependency dependency : descriptor.manifest().dependencies()) {
+            ModDescriptor dependencyDescriptor = descriptors.get(dependency.id());
+            if (dependencyDescriptor == null) {
+                return new IsolatedDependencies(List.of(), dependencyRejected(dependency.id(),
+                        "missing compiled dependency").rejection());
+            }
+            if (!dependencyDescriptor.containsCode()) continue;
+            if (!trusted.contains(dependency.id())) {
+                return new IsolatedDependencies(List.of(), dependencyRejected(dependency.id(),
+                        "compiled dependency is not trusted").rejection());
+            }
+            if (!(loaders.get(dependency.id()) instanceof ModClasses.Isolated linked)) {
+                return new IsolatedDependencies(List.of(), dependencyRejected(dependency.id(),
+                        "compiled dependency was rejected").rejection());
+            }
+            result.add(linked.linked());
+        }
+        return new IsolatedDependencies(List.copyOf(result), null);
+    }
+
     private static void closeAll(Map<String, ModClasses> loaders,
                                  Map<String, SnapshotModAssetRoot> snapshots,
                                  Map<String, ModRuntime.Rejection> rejections) {
@@ -246,6 +321,9 @@ public final class ModClassLoaderFactory {
             // The owner remains rejected and the snapshot cannot reach a loader.
         }
     }
+
+    private record IsolatedDependencies(List<IsolatedModLoader.Linked> linked,
+                                        ModRuntime.Rejection rejection) { }
 
     private record DependencyResolution(List<ModDependencyClassLoader> loaders,
                                         ModRuntime.Rejection rejection) { }

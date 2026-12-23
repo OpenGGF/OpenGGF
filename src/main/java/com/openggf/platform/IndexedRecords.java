@@ -17,8 +17,18 @@ final class IndexedRecords implements Records.Backend {
 
     @Override
     public boolean isRecord(Class<?> type) {
-        return type.getClassLoader() == IndexedRecords.class.getClassLoader()
-                && index.containsKey(type.getName());
+        if (type.getClassLoader() == IndexedRecords.class.getClassLoader()) {
+            return index.containsKey(type.getName());
+        }
+        // Only API 34+ workers load other DEX. D8 preserves native record annotations there.
+        // Keep the API 29 engine free of static references to Class.getRecordComponents().
+        Class<?> parent = type.getSuperclass();
+        if (parent == null || !Records.BASE_TYPE_NAME.equals(parent.getName())) return false;
+        try {
+            return Boolean.TRUE.equals(Class.class.getMethod("isRecord").invoke(type));
+        } catch (ReflectiveOperationException unavailable) {
+            return false;
+        }
     }
 
     @Override
@@ -29,16 +39,27 @@ final class IndexedRecords implements Records.Backend {
     private Records.Shape resolve(Class<?> type) {
         try {
             var components = new ArrayList<Records.Component>();
-            for (String name : index.get(type.getName())) {
+            List<String> names = type.getClassLoader() == IndexedRecords.class.getClassLoader()
+                    ? index.get(type.getName()) : nativeNames(type);
+            for (String name : names) {
                 var accessor = type.getDeclaredMethod(name);
                 // Javac copies the Record attribute's component type to the accessor signature.
                 components.add(new Records.Component(name, accessor.getReturnType(),
                         accessor.getGenericReturnType(), accessor, List.of()));
             }
             return Records.shape(type, components);
-        } catch (NoSuchMethodException e) {
+        } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Record index does not match " + type.getName(), e);
         }
+    }
+
+    private static List<String> nativeNames(Class<?> type) throws ReflectiveOperationException {
+        Object[] components = (Object[]) Class.class.getMethod("getRecordComponents").invoke(type);
+        var names = new ArrayList<String>(components.length);
+        for (Object component : components) {
+            names.add((String) component.getClass().getMethod("getName").invoke(component));
+        }
+        return names;
     }
 
     private static Map<String, List<String>> readIndex() {

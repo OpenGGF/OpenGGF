@@ -351,7 +351,7 @@ public final class ModManagerScreen {
             switch (result) {
                 case CLOSE, MANAGE -> {
                     var item = discover.selected();
-                    lastDiscoveredId = item.manifest().id();
+                    lastDiscoveredId = item.card().id();
                     discover = null;
                     if (result == ModDiscoverScreen.Result.MANAGE) {
                         close();
@@ -359,7 +359,7 @@ public final class ModManagerScreen {
                         statusMessage = "";
                     }
                 }
-                case LOCATE -> locateRomRequest = discover.selected().manifest().baseGame();
+                case LOCATE -> locateRomRequest = discover.selected().card().baseGame();
                 case NONE -> { }
             }
             return;

@@ -92,6 +92,7 @@ final class ModCatalogueScreen {
     private record Completion(Shelf shelf, Image image, boolean reload) { }
 
     private final CatalogueClient client;
+    private final boolean canValidate;
     private final Map<String, Boolean> games;
     private final Set<String> scanned;
     private final List<Filter> filters = new ArrayList<>(List.of(Filter.values()));
@@ -111,7 +112,13 @@ final class ModCatalogueScreen {
     private long language;
 
     ModCatalogueScreen(CatalogueClient client, boolean bundled, Map<String, Boolean> games, Set<String> scanned) {
+        this(client, bundled, games, scanned, true);
+    }
+
+    ModCatalogueScreen(CatalogueClient client, boolean bundled, Map<String, Boolean> games, Set<String> scanned,
+                       boolean canValidate) {
         this.client = client;
+        this.canValidate = canValidate;
         this.games = games;
         this.scanned = scanned;
         if (!bundled) filters.remove(Filter.BUNDLED);
@@ -236,7 +243,7 @@ final class ModCatalogueScreen {
         var options = new ArrayList<Action>();
         var local = detail.installed;
         boolean conflict = shelf.reserved().contains(detail.release.id());
-        if (detail.listed && !conflict && !shelf.expired() && !shelf.offline() && compatible(detail.release)) {
+        if (canValidate && detail.listed && !conflict && !shelf.expired() && !shelf.offline() && compatible(detail.release)) {
             if (local == null) options.add(Action.INSTALL);
             else if (detail.update()) options.add(Action.UPDATE);
         }
@@ -245,7 +252,7 @@ final class ModCatalogueScreen {
         if (detail.listing != null && !detail.listing.screenshots().isEmpty()) options.add(Action.PREVIEW);
         if (local != null) {
             var previous = local.previous();
-            if (!conflict && previous != null && !shelf.expired() && !shelf.withdrawn(previous) && compatible(previous))
+            if (canValidate && !conflict && previous != null && !shelf.expired() && !shelf.withdrawn(previous) && compatible(previous))
                 options.add(Action.ROLLBACK);
             options.add(Action.REMOVE);
         }
@@ -274,7 +281,7 @@ final class ModCatalogueScreen {
 
     private void paragraph(String value) { lines.addAll(MenuStyle.wrap(value, COPY, COMPACT)); }
 
-    private static String size(long bytes) {
+    static String size(long bytes) {
         if (bytes >= (1 << 20) && bytes % (1 << 20) == 0)
             return UiMessages.text("menu.mods.catalogue.megabytes", Map.of("amount", bytes >> 20));
         return UiMessages.text("menu.mods.catalogue.size", Map.of("amount", (bytes + 1023) / 1024));
@@ -289,12 +296,15 @@ final class ModCatalogueScreen {
         paragraph(pack.name());
         paragraph(UiMessages.text("menu.mods.catalogue.credit", Map.of("authors", String.join(", ", pack.authors()))));
         paragraph(version(pack));
+        if (!canValidate) paragraph(UiMessages.text("menu.isolated.missing"));
         paragraph(UiMessages.text("menu.mods.catalogue.required", Map.of("game", MenuChrome.gameBadgeText(pack.baseGame()), "range", pack.engineApiRange())));
         if (detail.installed != null) paragraph(UiMessages.text("menu.mods.catalogue.current", Map.of("version", detail.installed.current().version())));
         if (detail.withdrawn(shelf)) paragraph(UiMessages.text("menu.mods.catalogue.withdrawnNote"));
         if (shelf.reserved().contains(pack.id())) paragraph(UiMessages.text("menu.mods.catalogue.blocked"));
         if (!CatalogueClient.compatible(pack)) paragraph(UiMessages.text("menu.mods.catalogue.restricted"));
-        if (!Boolean.TRUE.equals(games.get(pack.baseGame())))
+        if (client.usesWorker() && !games.containsKey(pack.baseGame()))
+            paragraph(UiMessages.text("menu.mods.catalogue.noGrant"));
+        else if (!Boolean.TRUE.equals(games.get(pack.baseGame())))
             paragraph(UiMessages.text("menu.mods.catalogue.needs", Map.of("game", MenuChrome.gameBadgeText(pack.baseGame()))));
         if (shelf.expired()) paragraph(UiMessages.text("menu.mods.catalogue.old"));
         else if (shelf.offline()) paragraph(UiMessages.text("menu.mods.catalogue.offlineNote"));
@@ -317,9 +327,13 @@ final class ModCatalogueScreen {
         paragraph(UiMessages.text("menu.mods.catalogue.packageId", Map.of("id", pack.id())));
         paragraph(version(pack));
         paragraph(switch (confirmation) {
-            case INSTALL -> UiMessages.text("menu.mods.catalogue.disabled");
-            case UPDATE -> UiMessages.text("menu.mods.catalogue.replace");
-            case ROLLBACK -> UiMessages.text("menu.mods.catalogue.undo", Map.of("version", detail.installed.previous().version()));
+            case INSTALL -> client.usesWorker() ? UiMessages.text("menu.mods.catalogue.packInstall")
+                    : UiMessages.text("menu.mods.catalogue.disabled");
+            case UPDATE -> client.usesWorker() ? UiMessages.text("menu.mods.catalogue.packUpdate")
+                    : UiMessages.text("menu.mods.catalogue.replace");
+            case ROLLBACK -> client.usesWorker() ? UiMessages.text("menu.mods.catalogue.packUndo",
+                    Map.of("version", detail.installed.previous().version()))
+                    : UiMessages.text("menu.mods.catalogue.undo", Map.of("version", detail.installed.previous().version()));
             case REMOVE -> UiMessages.text("menu.mods.catalogue.delete");
             default -> throw new IllegalStateException("Unexpected confirmation");
         });
@@ -490,7 +504,9 @@ final class ModCatalogueScreen {
     private int visibleLines() { return Math.max(1, (actionY(0) - bodyY() - 13) / (pitch() + 1)); }
 
     void render(TextSink text, MenuInput input, int ticks) {
-        text.page(MenuStyle.pageText(UiMessages.text("menu.mods.discover.title"), 200, 1, ticks), "");
+        String title = client.usesWorker() ? UiMessages.text("menu.mods.discover.webzone")
+                : UiMessages.text("menu.mods.discover.title");
+        text.page(MenuStyle.pageText(title, 200, 1, ticks), "");
         var hints = new ArrayList<Hint>();
         if (task != null) {
             String message = switch (busy) {
@@ -598,6 +614,8 @@ final class ModCatalogueScreen {
     private String status(Item item, String fallback) {
         if (shelf.reserved().contains(item.release.id())) return UiMessages.text("menu.mods.catalogue.conflict");
         if (item.withdrawn(shelf)) return UiMessages.text("menu.mods.catalogue.withdrawn");
+        if (!canValidate || client.usesWorker() && !games.containsKey(item.release.baseGame()))
+            return UiMessages.text("menu.isolated.unavailable");
         if (!CatalogueClient.compatible(item.release)) return UiMessages.text("menu.mods.catalogue.api");
         if (!compatible(item.release)) return UiMessages.text("menu.mods.catalogue.missing");
         if (item.update()) return UiMessages.text("menu.mods.catalogue.available");

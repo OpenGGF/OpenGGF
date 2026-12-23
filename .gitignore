@@ -85,6 +85,8 @@ stable-retro-*.zip
 
 # Debug tools (uncompiled standalone scripts)
 tools/*
+!tools/mod-isolation/
+!tools/mod-isolation/**
 !tools/README.md
 !tools/git/
 !tools/parity/

@@ -7,10 +7,41 @@ import com.openggf.platform.RuntimeMemory;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
-import com.openggf.platform.PlatformHost;
+import com.openggf.isolation.PlayerPlatform;
+import com.openggf.isolation.SessionLauncher;
 import com.openggf.platform.StorageLocations;
 
-public final class DesktopHost implements PlatformHost {
+public final class DesktopHost implements PlayerPlatform {
+    private final boolean authoring;
+
+    public DesktopHost() { this(false); }
+    private DesktopHost(boolean authoring) { this.authoring = authoring; }
+
+    public static DesktopHost forAuthor() {
+        if (!com.openggf.mods.DevelopmentModSource.isConfigured()) {
+            throw new IllegalStateException("Missing developer input");
+        }
+        return new DesktopHost(true);
+    }
+    @Override public Role modRole() { return authoring ? Role.AUTHORING : Role.PLAYER; }
+
+    /** SDK-only entry point. Supplying a JVM property to the game cannot select this role. */
+    public static final class AuthorRun {
+        private AuthorRun() { }
+
+        public static void main(String[] args) {
+            if (args.length != 1 || !java.nio.file.Files.isDirectory(java.nio.file.Path.of(args[0]))) {
+                throw new IllegalArgumentException("An author build directory is required");
+            }
+            System.setProperty(com.openggf.mods.DevelopmentModSource.PROPERTY, args[0]);
+            System.err.println("UNSANDBOXED author session. Run only your own code here.");
+            com.openggf.Engine.run(forAuthor());
+        }
+    }
+    @Override public SessionLauncher sessionLauncher() { return DesktopSessionLauncher.installed(); }
+    @Override public boolean acceptsExternalPackages() { return true; }
+    @Override public boolean allowsCatalogueProperties() { return true; }
+    @Override public com.openggf.isolation.SessionPairing pairing() { return new DesktopPairing(); }
     private final boolean mouseTouch = Boolean.getBoolean("openggf.touch.mouse");
     private final StorageLocations storage = StorageLocations.desktopPaths();
 
@@ -23,7 +54,8 @@ public final class DesktopHost implements PlatformHost {
     }
 
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
-        return new GlfwHostWindow(title, width, height, events, mouseTouch);
+        return new GlfwHostWindow(authoring ? "[UNSANDBOXED SDK] " + title : title,
+                width, height, events, mouseTouch);
     }
     @Override public StorageLocations storage() { return storage; }
     @Override public HostCapabilities capabilities() {

@@ -32,7 +32,8 @@ class Rewrite {
             "reversed()Ljava/util/List;");
     private static final Set<String> CLAMPS = Set.of("(JII)I", "(JJJ)J", "(FFF)F", "(DDD)D");
     private static final Pattern EXCLUDED = Pattern.compile(
-            "com/openggf/(?:tools|bench|desktop|mods/testing)/[A-Za-z0-9_$/]+");
+            "com/openggf/(?:(?:tools|bench|desktop|mods/testing|isolation/multiplayer)/[A-Za-z0-9_$/]+"
+                    + "|isolation/IsolatedGameMain)");
 
     private static final String DESKTOP_CALLERS = "com/openggf/game/session/EngineCallerInspectionBootstrap";
     // Engine references these platform-neutral entry points on otherwise desktop-only tool classes.
@@ -93,13 +94,13 @@ class Rewrite {
 
     private record Declaration(String parent, String[] interfaces, Set<String> methods) {}
 
-    /** Read hierarchy metadata without loading engine or library classes. */
+    /** Read hierarchy metadata without loading engine or library classes. Earlier archives win. */
     private static final class Hierarchy {
-        private final ZipFile input;
+        private final List<ZipFile> inputs;
         private final Map<String, Declaration> classes = new HashMap<>();
 
-        Hierarchy(ZipFile input) {
-            this.input = input;
+        Hierarchy(ZipFile... inputs) {
+            this.inputs = List.of(inputs);
         }
 
         private Declaration declaration(String type) {
@@ -108,7 +109,15 @@ class Rewrite {
 
         private Declaration read(String type) {
             String path = type + ".class";
-            var entry = input.getEntry(path);
+            ZipFile input = null;
+            ZipEntry entry = null;
+            for (ZipFile candidate : inputs) {
+                entry = candidate.getEntry(path);
+                if (entry != null) {
+                    input = candidate;
+                    break;
+                }
+            }
             try (var bytes = entry == null ? ClassLoader.getPlatformClassLoader().getResourceAsStream(path)
                     : input.getInputStream(entry)) {
                 if (bytes == null) return new Declaration(null, new String[0], Set.of());
@@ -619,7 +628,57 @@ class Rewrite {
         return references;
     }
 
+    /**
+     * Mod mode: apply the engine's API rewrites to one creator package's classes, linked
+     * against the packaged Android engine. Writes only the package's own classes, with the
+     * same names, and refuses references the Android engine does not provide.
+     */
+    private static void rewriteMod(Path classes, Path engineJar, Path destination) throws IOException {
+        try (var input = new ZipFile(classes.toFile());
+             var engine = new ZipFile(engineJar.toFile());
+             var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(destination)))) {
+            Hierarchy hierarchy = new Hierarchy(input, engine);
+            Set<String> missing = new TreeSet<>();
+            for (var entry : input.stream().sorted(java.util.Comparator.comparing(ZipEntry::getName)).toList()) {
+                String name = entry.getName();
+                if (entry.isDirectory()) continue;
+                if (!name.endsWith(".class") || name.startsWith("META-INF/") || name.equals("module-info.class")) {
+                    throw new IllegalStateException("Mod rewrite accepts only package classes: " + name);
+                }
+                byte[] data;
+                try (var stream = input.getInputStream(entry)) {
+                    data = stream.readAllBytes();
+                }
+                var reader = new ClassReader(data);
+                if (!name.equals(reader.getClassName() + ".class")) {
+                    throw new IllegalStateException("Class entry does not match its name: " + name);
+                }
+                if (engine.getEntry(name) != null) {
+                    throw new IllegalStateException("Mod class collides with the Android engine: " + name);
+                }
+                verifyOverrides(reader.getClassName(), hierarchy);
+                data = rewrite(reader, hierarchy);
+                for (String ref : classReferences(new ClassReader(data))) {
+                    if (input.getEntry(ref + ".class") != null) continue;
+                    if (ref.startsWith("org/lwjgl/")
+                            || (ref.startsWith("com/openggf/") && engine.getEntry(ref + ".class") == null)) {
+                        missing.add(ref + " (referenced by " + reader.getClassName() + ")");
+                    }
+                }
+                put(output, name, data);
+            }
+            if (!missing.isEmpty()) {
+                throw new IllegalStateException("Types unavailable in the Android engine:\n  "
+                        + String.join("\n  ", missing));
+            }
+        }
+    }
+
     public static void main(String[] args) throws IOException {
+        if (args.length == 4 && args[0].equals("--mod")) {
+            rewriteMod(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]));
+            return;
+        }
         try (var input = new ZipFile(args[0]);
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(Path.of(args[2]))))) {
             Hierarchy hierarchy = new Hierarchy(input);

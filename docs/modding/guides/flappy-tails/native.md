@@ -20,11 +20,16 @@ mkdir -p mods
 cp "$out/project/target/sample-flappy-mod.jar" mods/
 ```
 
-Launch OpenGGF, open the **Mod Manager**, enable **Sample Flappy**, trust it and choose **Apply**. Then choose **Sonic 3 & Knuckles** and start a **new game** (No Save, or an empty save slot).
-
-**How you know it worked.** Instead of Angel Island, you drop straight into a short custom sky with Tails already flying. Pressing A, B or C flaps, pipes slide in from the right, and passing one increments the counter the HUD now calls `SCORE`. Hitting a pipe or leaving the top or bottom of the screen triggers an ordinary S3K death with lives and a level restart.
-
-**If something goes wrong.** If **Sample Flappy** does not appear in the Mod Manager, check that `mods/sample-flappy-mod.jar` exists in the directory where you launched OpenGGF and click **Apply** to rescan. If a new game still opens Angel Island, confirm you picked an empty slot or No Save rather than continuing an existing save. Disable the mod at any time to restore normal Angel Island starts.
+Open **Mods** on the game shelf, select **Sample Flappy** from `mods/` or choose
+**Import a file**, grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../../../tools/mod-isolation/README.md), with no
+in-process fallback. Start a **new game** (No Save, or an empty slot) to fly
+Tails through a short custom sky. A, B or C flaps, pipes approach, and passing
+one adds a point to the counter the HUD now calls SCORE. Touching a pipe, or
+leaving the top or bottom of the screen, is an ordinary S3K death with lives and
+restarts. Leave the session from the player's pause menu to return to the
+ordinary game, where a new game starts in Angel Island again.
 
 ## What it is made of
 

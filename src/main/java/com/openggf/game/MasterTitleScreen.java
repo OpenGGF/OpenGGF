@@ -277,6 +277,7 @@ public class MasterTitleScreen {
     private MenuGameOnboarding onboarding;
     /** Engine-owned for the whole run; null for hubs built by tools and tests, which never open the guide. */
     private SetupGuideSession setupGuideSession;
+    private boolean fixedLibrary;
     private MenuSetupGuide setupGuide;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
@@ -831,6 +832,11 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
+    /** A disposable game can use the granted cartridges and standalone entries only. */
+    public void useFixedLibrary() {
+        fixedLibrary = true;
+    }
+
     /**
      * The page the hub opens by itself: the setup guide once per run while it is unsettled and no game is
      * paused behind the hub; otherwise, as
@@ -838,6 +844,13 @@ public class MasterTitleScreen {
      * opened, so one run never opens two such pages on its own). Hubs without a session keep the old rule.
      */
     private void openStartupChild() {
+        if (fixedLibrary) {
+            entries = entries.stream().filter(this::isEntryAvailable).toList();
+            selectedIndex = rememberedSelectionIndex(entries);
+            // An Extras-only mod without cartridge access has no card to select.
+            extrasOpen = entries.isEmpty() && !titleEntries.isEmpty();
+            return;
+        }
         // A hub that holds a paused game was opened from play (a direct boot, then the hub): never set up over it.
         if (setupGuideSession != null && !hasSuspendedGame() && setupGuideSession.claimAutomaticOpen(configService))
             openSetupGuide(false);
@@ -1597,7 +1610,7 @@ public class MasterTitleScreen {
     }
 
     private void drawModManager() {
-        modManagerScreen.render();
+        modManagerScreen.renderOn(renderer);
         Image next = modManagerScreen.screenshot();
         if (next != modScreenshot) releaseModScreenshot();
         if (next == null || renderer == null) return;
@@ -2430,6 +2443,8 @@ public class MasterTitleScreen {
     }
 
     private String hubSummary(MasterTitleEntry entry, List<HubSetupChips.Chip> chips) {
+        if (fixedLibrary && entry == null)
+            return UiMessages.text(titleEntries.isEmpty() ? "menu.isolated.none" : "hub.ui.extras");
         if (entry == null) return UiMessages.text("hub.ui.add_a_game_in_settings_files_or_mods");
         String game = localizedMenuLabel(entry);
         if (entry instanceof MasterTitleEntry.Stock && !isEntryAvailable(entry)) return UiMessages.text("hub.ui.locate_your_game_file_any_filename_is_accepted");
@@ -3320,6 +3335,22 @@ public class MasterTitleScreen {
         return modManagerScreen != null;
     }
 
+    public boolean playingIsolatedSession() {
+        return modManagerScreen != null && modManagerScreen.playing();
+    }
+
+    public com.openggf.control.TouchControlContext sessionControls() {
+        return modManagerScreen.sessionControls();
+    }
+
+    public boolean sessionRewindAvailable() {
+        return playingIsolatedSession() && modManagerScreen.sessionRewindAvailable();
+    }
+
+    public void suspendModSession() {
+        if (modManagerScreen != null) modManagerScreen.suspend();
+    }
+
     public void setUserRecordingPlaybackStarter(UserRecordingMenu.PlaybackStarter playbackStarter) {
         this.userRecordingPlaybackStarter = Objects.requireNonNull(playbackStarter, "playbackStarter");
     }
@@ -3461,6 +3492,13 @@ public class MasterTitleScreen {
         default String consumeLocateRomRequest() { return null; }
         void update(InputHandler input);
         void render();
+        default void renderOn(com.openggf.graphics.TexturedQuadRenderer renderer) { render(); }
+        default boolean playing() { return false; }
+        default com.openggf.control.TouchControlContext sessionControls() {
+            return com.openggf.control.TouchControlContext.SCENE;
+        }
+        default boolean sessionRewindAvailable() { return false; }
+        default void suspend() { }
         boolean consumeCloseRequested();
         void suppressInputUntilNeutral();
         /** This frame's mouse in the manager's 320-pixel page, before {@link #update}. */

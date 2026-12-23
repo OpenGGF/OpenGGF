@@ -1,6 +1,6 @@
 # Typing of the Hedgehog — type to save South Island
 
-A code mod for OpenGGF, after *The Typing of the Dead*: on "3, 2, 1, START!"
+A code mod for OpenGGF, after *The Typing of the Dead*, where on "3, 2, 1, START!"
 Sonic runs through selected parts of a real stock act, stopping four times
 on open ground where the zone's badniks come for him
 carrying words. Type a word and Sonic homing-attacks its badnik. Type the rings that fly
@@ -18,7 +18,9 @@ generated voice cast: a B-movie announcer, Robotnik and Tails.
 
 ## Requirements
 
-- A Java 25 JDK for building. A matching native or Java build of OpenGGF for playing.
+- An OpenGGF installation with a matching
+  [isolation runtime](../../tools/mod-isolation/README.md) (or Java 25 for
+  unsandboxed development runs).
 - Any of your **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles** ROMs, set up as for the
   stock games. Each game you own adds its chapter; the others stay locked.
 
@@ -32,9 +34,18 @@ python3 examples/typing-of-the-hedgehog/build.py    # just compile and package t
 python3 examples/typing-of-the-hedgehog/build.py --help # explicit ROM and matching engine/SDK paths
 ```
 
-To install it normally, copy the jar into `mods/` and enable it in the Mod Manager. The
-mod's title opens from the master title; holding Escape returns there. The mod plays at
-400×224 (`WIDE_16_9`; the window refits). Continuous rails are validated at that
+`play.sh` runs trusted local source unsandboxed through `ggfmod run`. To play
+the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/examples/typing-of-the-hedgehog/typing-of-the-hedgehog.jar` (or place it
+in `mods/` on desktop), grant the cartridge you want to play (or **All three
+games** when you have all three), choose **Play** or **Try once**, and choose
+**Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. Once inside the session, pause through the player's pause menu and
+choose **Typing controls**, then **Allow while focused**, so the isolated game
+receives typed letters. Leave the session from the player's pause menu to return
+to the ordinary game. See [Installing mods](../../docs/modding/installing-mods.md).
+The mod plays at 400×224 (`WIDE_16_9`). Continuous rails are validated at that
 width with stock object activation. Selected sections rehearse native terrain
 movement in isolation and keep the stock world held during their encounters.
 

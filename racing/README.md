@@ -27,11 +27,24 @@ non-saving session with no mod content, so ghost times stay comparable across pl
 
 ## Playing and existing data
 
-Open **Extras > Time Attack**. The same mod provides Solo, Host LAN, Join LAN and Browse,
-with short-code joining through the configured master. Room creation offers Public or
-password-protected Private access. Private rooms are unlisted, and an invite never
-bypasses their password. The [configuration guide](../CONFIGURATION.md#time-attack-bundled-mod)
-describes creation, invite sharing and offline manual joining.
+Open **Mods** on the game shelf, select **Time Attack** under **Included**,
+choose **Play** or **Try once**, grant the cartridge you want to race,
+then choose **Open game menu** and open **Extras > Time Attack**. Launching a mod
+session requires a matching [isolation runtime](../tools/mod-isolation/README.md),
+with no in-process fallback. Inside the isolated worker, Time Attack provides
+**Solo** only, keeps its progress in the session's own save profile, and has no
+network access or access to host configuration, identity or ghosts. See
+[Installing mods](../docs/modding/installing-mods.md) and the
+[configuration guide](../CONFIGURATION.md#time-attack-bundled-mod).
+
+The multiplayer room modes, master-server browser, LAN hosting, chat and
+existing-config migration described below apply only in an unsandboxed
+development launch for trusted local source (such as `ggfmod run` or the server
+tools). Never use a development launch to run a downloaded package. In that
+environment, Time Attack also exposes Host LAN, Join LAN and Browse, with
+short-code joining through the configured master. Room creation offers Public or
+password-protected Private access. Private rooms are unlisted, and an invite
+never bypasses their password.
 
 **Host LAN** tries to register with the configured master. Choose **Settings >
 Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
@@ -73,7 +86,13 @@ most five segments (you, then anyone hurt, then by slot) under the number of rac
 big room's pack stays short. A racer's segment
 flashes red and shakes while they are hurt and briefly after; other players' hurt state travels
 in their ghost frames.
-Best and imported ghosts remain in `ghosts/`, and player identity remains in `identity/`.
+In isolated solo play the scene saves each best together with its inputs in the
+session profile. Each profile holds up to 24 bests or 2 MiB of ghost data.
+If either limit is reached, the previous best remains intact. The session
+cannot import host ghosts, settings or identity. Use **Save and exit** to
+commit the latest best. **Try once** discards new records.
+
+In an author run, best and imported ghosts remain in `ghosts/`, and player identity remains in `identity/`.
 
 A best save validates the ghost and its input recording before publication. The
 atomic `.ggfghost` file selects an immutable input sidecar by its recorded hash;
@@ -276,12 +295,14 @@ python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=com/openggf/net/**/Test*,
 `python3 tools/testing/maven_queue.py -Dmse=off package` packages `racing/time-attack` as the bundled mod (`openggf.bundled.mods` in
 `pom.xml`) through `ggfmod package` with warnings as errors; `TestTimeAttackModPackage` checks the
 same thing in the suite. Native and JVM distributions carry the same build-pinned
-Time Attack jar. Native archives keep it in `bundled/` beside the executable;
-universal jars embed it under `openggf-bundled/`. The
-[native recipe](../tools/native-image/README.md) uses pinned GraalVM Community
-25.4.4.1.1+1.1 experimental runtime class loading with generated API/service
-retention and the normal trust/validation/fault boundaries. This supersedes the
-extraction's original JVM-only decision.
+Time Attack JAR. Native archives keep it in `bundled/` beside the executable,
+and universal JARs embed it under `openggf-bundled/`. Ordinary players on both
+JVM and native builds launch it in a separate restricted worker from **Mods**
+using a matching [isolation runtime](../tools/mod-isolation/README.md), with no
+in-process fallback. A native executable alone refuses to launch mod sessions.
+Native author qualification checks live in the separate developer build
+described in the [native recipe](../tools/native-image/README.md) and execute
+trusted local source unsandboxed.
 
 Native distribution targets are Linux x64, Windows x64 and Apple Silicon.
 The [final-recipe qualification record](../docs/architecture/research/2026-10-08-graalvm-native-mod-feasibility.md#final-platform-recipe-and-updated-branch-qualification-2026-10-27)

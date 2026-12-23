@@ -1,7 +1,11 @@
 <full-backup-content>
     <exclude domain="file" path="roms/" />
+    <exclude domain="file" path="mods/" />
+    <exclude domain="file" path="isolated-profiles/" />
+    <exclude domain="file" path="isolated-packages/" />
+    <exclude domain="file" path="isolated-imports/" />
     <exclude domain="file" path="saves/image-cache/" />
-    <exclude domain="file" path="mods/.catalogue/" />
+    <exclude domain="file" path="webzone-packs/" />
     <exclude domain="file" path="crash-reports/" />
     <exclude domain="file" path="recordings/" />
     <exclude domain="file" path="machine-state/" />

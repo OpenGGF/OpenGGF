@@ -140,6 +140,13 @@ class TestArchUnitRules {
             "trace",
             "util");
     private static final Set<String> CORE_RUNTIME_TOP_LEVEL_DEPENDENCY_EDGES = Set.of(
+            // The session composition root owns the player screen, inputs, selected ROM
+            // bytes and worker save handoff. Core consumers never select a worker.
+            "isolation -> audio",
+            "isolation -> control",
+            "isolation -> data",
+            "isolation -> game",
+            "isolation -> graphics",
             // Cross-host services and portable primitives are a dependency-free leaf.
             "audio -> platform",
             "control -> platform",
@@ -758,6 +765,11 @@ class TestArchUnitRules {
                     .should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("com.openggf.desktop..")
                             .and(DescribedPredicate.not(JavaClass.Predicates.equivalentTo(
                                     com.openggf.desktop.DesktopGlProfile.class))));
+
+    @ArchTest
+    static final ArchRule desktop_does_not_depend_on_tools =
+            noClasses().that().resideInAPackage("com.openggf.desktop..")
+                    .should().dependOnClassesThat().resideInAPackage("com.openggf.tools..");
 
     @ArchTest
     static void core_runtime_cycle_cluster_does_not_gain_top_level_edges(JavaClasses classes) {

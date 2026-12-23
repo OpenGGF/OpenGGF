@@ -1,9 +1,15 @@
 package com.openggf.mods.runtime;
 
+import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.GamePatch;
+import com.openggf.game.patch.GameplayLaunchRequest;
+import com.openggf.game.patch.LogicalRom;
+import com.openggf.game.patch.PatchContext;
+import com.openggf.game.rewind.NativeRewindAdapterPublication;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.runtime.OwnerBoundCallbacks.InterfaceKind;
@@ -21,25 +27,42 @@ public final class OwnerBoundGamePatch {
         String trustedOwner = ModKeySyntax.requireManifestId(owner);
         Objects.requireNonNull(patch, "patch");
         if (boundary == null) return patch; // Registration-only callers may intentionally have no runtime callback boundary.
-        IdentityHashMap<Object,CharacterMetadata> characterMetadata = new IdentityHashMap<>();
-        return (GamePatch)Proxy.newProxyInstance(GamePatch.class.getClassLoader(), new Class<?>[]{GamePatch.class},
-                (proxy, method, args) -> {
-                    if (method.getDeclaringClass() == Object.class) return objectMethod(proxy, method, args, trustedOwner);
-                    if (method.getName().equals("apply"))
-                        com.openggf.game.rewind.NativeRewindAdapterPublication.reserve((GameModule)args[0]);
-                    return boundary.call(trustedOwner, () -> {
-                        Object result = ownedInvoke(patch, method, args);
-                        if (method.getName().equals("apply")) {
-                            GameModule base = (GameModule)args[0];
-                            com.openggf.game.rewind.NativeRewindAdapterPublication.reserve(base);
-                            GameModule module = Objects.requireNonNull((GameModule)result, "Patch apply returned null");
-                            return module == base ? base : module(trustedOwner, module, base, boundary, false);
-                        }
-                        if (method.getName().equals("providedCharacterDefinitions"))
-                            return characterMetadata(trustedOwner,result,boundary,characterMetadata);
-                        return result;
-                    });
+        // ART 34 can abort in StackWalker when it reaches a generated java.lang.reflect.Proxy
+        // method. Keep the registration callbacks on ordinary frames, including the ownership
+        // and rewind checks made while the callback is still on the stack.
+        return new GamePatch() {
+            private final IdentityHashMap<Object, CharacterMetadata> metadata = new IdentityHashMap<>();
+
+            @Override public String id() { return boundary.call(trustedOwner, patch::id); }
+            @Override public String displayName() { return boundary.call(trustedOwner, patch::displayName); }
+            @Override public String baseGameId() { return boundary.call(trustedOwner, patch::baseGameId); }
+            @Override public boolean activatesFor(GameplayLaunchRequest request) {
+                return boundary.call(trustedOwner, () -> patch.activatesFor(request));
+            }
+            @Override public Set<LogicalRom> romPrerequisites() {
+                return boundary.call(trustedOwner, patch::romPrerequisites);
+            }
+            @Override public Set<LogicalRom> optionalRomPrerequisites() {
+                return boundary.call(trustedOwner, patch::optionalRomPrerequisites);
+            }
+            @Override public List<String> providedMainCharacters() {
+                return boundary.call(trustedOwner, patch::providedMainCharacters);
+            }
+            @Override public Map<CharacterKey, CharacterDefinition> providedCharacterDefinitions() {
+                return boundary.call(trustedOwner, () ->
+                        characterMetadata(trustedOwner, patch.providedCharacterDefinitions(), boundary, metadata));
+            }
+            @Override public GameModule apply(GameModule base, PatchContext context) {
+                NativeRewindAdapterPublication.reserve(base);
+                return boundary.call(trustedOwner, () -> {
+                    GameModule result = patch.apply(base, context);
+                    NativeRewindAdapterPublication.reserve(base);
+                    Objects.requireNonNull(result, "Patch apply returned null");
+                    return result == base ? base : module(trustedOwner, result, base, boundary, false);
                 });
+            }
+            @Override public String toString() { return "OwnerBoundGamePatch[" + trustedOwner + "]"; }
+        };
     }
 
     /** Existing standalone wrappers already guard providers; this adds the missing adapter-list element boundary. */
@@ -238,7 +261,8 @@ public final class OwnerBoundGamePatch {
     private record CharacterMetadata(Map<com.openggf.game.CharacterKey,com.openggf.game.CharacterDefinition> source,
             Map<com.openggf.game.CharacterKey,com.openggf.game.CharacterDefinition> bound) { }
 
-    private static Object characterMetadata(String owner,Object value,ModFaultBoundary boundary,
+    private static Map<CharacterKey, CharacterDefinition> characterMetadata(
+            String owner, Object value, ModFaultBoundary boundary,
             IdentityHashMap<Object,CharacterMetadata> cache) {
         int limit=com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES;
         if (!(value instanceof Map<?,?> definitions) || definitions.size()>limit)

@@ -15,7 +15,7 @@ open beside this guide. The examples below leave out some surrounding code.
 | Make a level you can walk across | [Project setup](#2-project-setup) and [the Tiled map](#3-authoring-the-level-in-tiled) |
 | Give a character an extra move | [Bolt's sprite](#4-the-character) and [the second jump](#5-the-double-jump) |
 | Make something the player can touch | [The enemy and spring](#6-badnik--gimmick) |
-| Hear it and try it | [Music and effects](#7-music-and-sfx), [package and play](#8-package-trust-play), then [the playtest](#what-proves-this-actually-works) |
+| Hear it and try it | [Music and effects](#7-music-and-sfx), [package and play](#8-package-and-play), then [the playtest](#what-proves-this-actually-works) |
 
 ## 1. What you'll build
 
@@ -608,7 +608,7 @@ pool**, are presentation-only, never enter the SMPS command timeline, and are
 suppressed during rewind (see
 [Music packs — "Runtime, rewind, and deterministic modes"](../music-packs.md#runtime-rewind-and-deterministic-modes)).
 
-## 8. Package, trust, play
+## 8. Package and play
 
 The sample's Maven build converts the art and level while generating resources.
 Here is the step that links the Tiled level to its music.
@@ -643,20 +643,31 @@ module's art provider. You only need to supply your own `getObjectArtProvider()`
 if you want extra behaviour, such as different art in each zone. Older copies
 of this sample used a workaround for [a fixed issue](../BACKLOG.md).
 
-**Trust.** The development launcher trusts your local project for that session.
-For an installed copy, check the exact file before accepting the trust prompt.
-A rebuild that changes the JAR asks for a fresh decision.
+A module is still free to override `getObjectArtProvider()` itself — for HUD art,
+zone-scoped art, or any provider logic beyond baked sheets — and any
+`registerObjectArt` sheets simply layer on top of it, same as they do for
+`ModBackedGamePatch` on the patch side.
 
-**Playing it.** Drop the packaged jar into your engine's `mods/` directory, start the
-engine, open the Mod Manager, enable `Sample Platformer`, and choose Apply. From the
-master title, `sample-platformer` appears as its own entry beside the stock
-games — no ROM required to see or select it. **New Game** starts Bolt Plains fresh
-in namespaced slot 1 (`saves/sample-platformer/slot1.json`); **Continue** appears
-only once that slot holds a structurally valid payload whose team and zone/act
-topology still resolve. Reaching Bolt Plains' terminal act result (there is only the
-one act, so completing it *is* the terminal result) saves and returns to title;
-selecting Continue restores Bolt as the saved main character with an empty sidekick
-list (`PlatformerModule#supportsSidekick()` is `false`). See
+**Isolation and saves.** Every package runs inside a separate restricted worker
+process using a matching [isolation runtime](../../../tools/mod-isolation/README.md),
+with no in-process fallback (see [Executable-mod trust](../concepts/trust.md)).
+Save profiles are keyed by the package hash, order and cartridge grants, so a
+rebuilt JAR starts with a fresh profile unless you copy a previous save in
+**Mods**. Use `ggfmod run` only for unsandboxed local testing of your own source.
+
+**Playing it.** Open **Mods** on the game shelf, choose **Import a file** for
+`target/sample-platformer-mod.jar` (or place it in `mods/` on desktop), choose
+**No game** since this standalone game needs no ROM, choose **Play** or
+**Try once**, and choose **Open game menu**. Inside the session's shelf,
+`sample-platformer` appears as its own entry. **New Game** starts Bolt Plains
+fresh in namespaced slot 1 (`saves/sample-platformer/slot1.json`) inside the
+session's save profile, and **Continue** appears once that slot holds a
+structurally valid payload whose team and zone/act topology still resolve.
+Reaching Bolt Plains' terminal act result (there is only the one act, so
+completing it *is* the terminal result) saves and returns to title, and
+selecting Continue restores Bolt as the saved main character with an empty
+sidekick list (`PlatformerModule#supportsSidekick()` is `false`). See
+[Installing mods](../installing-mods.md) and
 [Standalone games — "Master title and saves"](../standalone-games.md#master-title-and-saves)
 for the full contract this sample exercises.
 

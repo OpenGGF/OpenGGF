@@ -127,10 +127,14 @@ matching area heading; see the
 
 ## Modding and tools
 
-- The [Android example build](android/README.md#build-with-example-mods) includes
-  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
-  Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips.
+- Play mods in a separate, restricted game process on supported builds.
+  Choose a package and the games it can read in **Mods**. This also applies
+  to the [Android examples](android/README.md#build-with-example-mods).
+  A [separate Android build](android/README.md#build-a-sideload-distribution)
+  supports sideloaded mods and has its own app ID and saves.
+  Try a mod without sharing existing saves, or keep a separate save for each
+  selection. See [installation and recovery](docs/modding/installing-mods.md).
+- Desktop players can pair two controllers without giving a mod network access.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
@@ -145,14 +149,15 @@ matching area heading; see the
     verify bundled mod JARs in a single SHA-256 pass, and reuse asynchronous
     `MediaCodec` Vorbis decoders on Android.
 - The all-mods Java download includes [Post Two Ambush](examples/hardened-s3k/README.md).
-  Enable it in the Mod Manager. The standard download still includes three mods.
+  Choose it in Mods on a supported installation. The standard download still includes three mods.
 - [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
   lets you browse bundled mods offline by category, read their descriptions
-  and locate a missing base ROM. **Show in Mods** selects the installed mod
-  without changing your settings. With a configured catalogue, desktop and
-  Android players can [browse and install data packs](docs/modding/installing-mods.md#discover-a-data-pack),
-  view screenshots on demand, update, roll back one version or remove a pack.
-  Downloads start switched off. The default build has no catalogue endpoint.
+  and locate a missing base ROM. Open [Online mods](docs/modding/installing-mods.md#online-mods)
+  to choose a signed source. **WebZone packs** offers data packs, screenshots
+  and one-version rollback. **Marketplace** offers isolated trials, installs
+  and updates with pinned dependencies. Desktop and Android session builds
+  include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
+  The player only contacts the source you choose.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

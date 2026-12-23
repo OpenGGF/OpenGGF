@@ -26,8 +26,8 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     private Pointer pointer = Pointer.NONE;
 
     /** One frame of the mouse in the manager's 320x224 page; x is negative without a mouse. */
-    private record Pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
-        static final Pointer NONE = new Pointer(-1, -1, false, false, false, 0);
+    public record Pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
+        public static final Pointer NONE = new Pointer(-1, -1, false, false, false, 0);
     }
 
     public ModManagerScreenHost(ModManagerScreen screen) {
@@ -68,7 +68,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         return menuInput(input, Pointer.NONE);
     }
 
-    private static ModManagerScreen.MenuInput menuInput(InputHandler input, Pointer pointer) {
+    public static ModManagerScreen.MenuInput menuInput(InputHandler input, Pointer pointer) {
         var logical = input.logical();
         boolean escape = input.isKeyPressed(GLFW_KEY_ESCAPE);
         // Mod UI retains this object as its previous frame; never close over mutable input.

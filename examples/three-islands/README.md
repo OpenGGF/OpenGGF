@@ -3,8 +3,10 @@
 A story-driven JRPG with **fully turn-based ("full wait") combat** for OpenGGF.
 It runs as a Sonic 3 & Knuckles startup scene and
 borrows from all three of your Sonic ROMs: Sonic 1 for South Island, Sonic 2 for West Side
-Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. Use a matching native or Java build.
-Building the project requires a Java 25 JDK.
+Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. Player
+launches require a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback.
 
 
 > Three islands, cut off by Eggman's machines.
@@ -65,7 +67,9 @@ the same room boundaries as movement. Battles retain the interior and camera.
 
 ## Requirements
 
-- A native or Java build of OpenGGF matching the SDK.
+- An OpenGGF installation with a matching
+  [isolation runtime](../../tools/mod-isolation/README.md) (or a Java 25
+  checkout for unsandboxed development runs).
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. The mod launches from it.
 - **Sonic 1** and **Sonic 2** ROMs configured as well for their chapters. A chapter whose ROM
   is missing is skipped: its zones count as cleared, its emeralds are handed over and the
@@ -76,12 +80,17 @@ the same room boundaries as movement. Battles retain the interior and camera.
 ```bash
 examples/three-islands/play.sh                       # build and launch straight into the mod
 python3 examples/three-islands/build.py              # just build target/examples/three-islands/three-islands.jar
-python3 examples/three-islands/build.py --install    # build, then install, enable and trust it in ./mods
+python3 examples/three-islands/build.py --install    # build and copy the JAR into ./mods
 ```
 
-Installing copies the validated jar to the checkout's `mods/` folder and enables and trusts
-that exact jar in `mods/modstate.json`, leaving other mods' entries alone. At the master
-title, open Mod Manager and choose Apply, then choose Sonic 3 & Knuckles.
+`play.sh` runs trusted local source unsandboxed through `ggfmod run`.
+`--install` copies the validated JAR into this checkout's `mods/` folder (the
+ordinary player ignores legacy `mods/modstate.json` entries). To play the
+packaged JAR as a player, open **Mods** on the game shelf, select it from
+`mods/` or choose **Import a file**, grant **All three games** (or **Sonic 3 &
+Knuckles** alone), choose **Play** or **Try once**, and choose **Start game**.
+Leave the session from the player's pause menu to return to the ordinary game.
+See [Installing mods](../../docs/modding/installing-mods.md).
 
 ## Controls
 
