@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.AbstractZoneRegistry;
+import com.openggf.game.internal.DevelopmentActSelector;
 import com.openggf.level.LevelDescriptor;
 
 import java.util.ArrayList;
@@ -16,7 +17,7 @@ import java.util.List;
  * The level index is the payload ordinal. Shared callers already address a level by
  * zone and act, so the time period rides in the act index without a new hook.
  */
-public final class SonicCdZoneRegistry extends AbstractZoneRegistry {
+public final class SonicCdZoneRegistry extends AbstractZoneRegistry implements DevelopmentActSelector {
     private static final String[] ZONE_NAMES = {
             "PALMTREE PANIC", "COLLISION CHAOS", "TIDAL TEMPEST", "QUARTZ QUADRANT",
             "WACKY WORKBENCH", "STARDUST SPEEDWAY", "METALLIC MADNESS"
@@ -53,6 +54,18 @@ public final class SonicCdZoneRegistry extends AbstractZoneRegistry {
 
     public static int actIndex(CdStagePayload payload) {
         return CdStagePayloadOrder.inZone(payload.stage().zone()).indexOf(payload);
+    }
+
+    @Override
+    public int developmentActIndex(int zoneIndex, int actNumber) {
+        // A fresh launch has no saved good future. Acts 1 and 2 start in the present.
+        var stages = CdStagePayloadOrder.inZone(CdZone.values()[zoneIndex]);
+        for (int slot = 0; slot < stages.size(); slot++) {
+            var stage = stages.get(slot).stage();
+            var period = stage instanceof CdStageKey.Boss ? CdPeriod.BAD_FUTURE : CdPeriod.PRESENT;
+            if (stage.actNumber() == actNumber && stage.period() == period) return slot;
+        }
+        throw new IllegalArgumentException("Choose an act from 1 to 3 for " + getZoneName(zoneIndex));
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.openggf.mods.EffectiveCatalogBuilder;
 import com.openggf.mods.ModCatalog;
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModState;
@@ -318,6 +319,8 @@ class TestModSettingsSchemaAndStore {
         writeModJar(modsDir.resolve("valid.jar"), "valid-mod", "Valid Mod", SAMPLE_SCHEMA);
         writeModJar(modsDir.resolve("plain.jar"), "plain-mod", "Plain Mod", null);
         writeModJar(modsDir.resolve("broken.jar"), "broken-mod", "Broken Mod", "formatVersion: 999\nsettings: []\n");
+        writeModJar(modsDir.resolve("oversized.jar"), "oversized-mod", "Oversized Mod",
+                " ".repeat(Math.toIntExact(ModInputLimits.production().maxMetadataBytes() + 1)));
 
         List<ModCatalogEntry> scanned = new DefaultModRepositoryScanner().scan(modsDir);
         var validated = new ModCatalogValidator(modsDir.toAbsolutePath().normalize(),
@@ -334,9 +337,12 @@ class TestModSettingsSchemaAndStore {
         ModSettingsCatalog settingsCatalog = ModSettingsCatalog.fromEffectiveCatalog(catalog.effective(), savesDir);
         assertEquals(1, settingsCatalog.owners().size());
         assertEquals("valid-mod", settingsCatalog.owners().getFirst().ownerId());
-        var broken = catalog.effective().orderedEnabled().stream()
-                .filter(d -> d.manifest().id().equals("broken-mod")).findFirst().orElseThrow();
-        assertTrue(broken.findings().stream().anyMatch(f -> "MOD_SETTINGS_SCHEMA_INVALID".equals(f.code())));
+        for (String id : List.of("broken-mod", "oversized-mod")) {
+            var enabledMod = catalog.effective().orderedEnabled().stream()
+                    .filter(d -> d.manifest().id().equals(id)).findFirst().orElseThrow();
+            assertTrue(enabledMod.findings().stream().anyMatch(f -> "MOD_SETTINGS_SCHEMA_INVALID".equals(f.code())
+                    && f.severity() == ModFindingSeverity.WARNING), id);
+        }
         var report = new com.openggf.tools.modsdk.ModJarValidator().validate(modsDir.resolve("broken.jar"));
         assertTrue(report.findings().stream().anyMatch(f -> "MOD_SETTINGS_SCHEMA_INVALID".equals(f.code())
                 && f.location().equals(ModSettingsSchemaParser.SETTINGS_PATH)));

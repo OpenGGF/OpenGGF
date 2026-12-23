@@ -94,6 +94,7 @@ final class AudioPreviewSession implements AutoCloseable {
     private Selection selection;
     private Boolean loopOverride;
     private Snapshot current;
+    private Path watchedAsset;
     private String lastError;
     private int generation;
     private boolean closed;
@@ -156,23 +157,22 @@ final class AudioPreviewSession implements AutoCloseable {
     }
 
     synchronized ReloadOutcome selectTrack(String trackId) {
-        ensureOpen();
-        Selection previous = selection;
-        selection = Selection.track(trackId);
-        ReloadOutcome outcome = reload();
-        if (outcome instanceof ReloadOutcome.Failed) {
-            selection = previous;
-        }
-        return outcome;
+        return select(Selection.track(trackId));
     }
 
     synchronized ReloadOutcome selectSfx(String sfxId) {
+        return select(Selection.sfx(sfxId));
+    }
+
+    private ReloadOutcome select(Selection next) {
         ensureOpen();
         Selection previous = selection;
-        selection = Selection.sfx(sfxId);
+        Path previousAsset = watchedAsset;
+        selection = next;
         ReloadOutcome outcome = reload();
         if (outcome instanceof ReloadOutcome.Failed) {
             selection = previous;
+            watchedAsset = previousAsset;
         }
         return outcome;
     }
@@ -218,15 +218,10 @@ final class AudioPreviewSession implements AutoCloseable {
     }
 
     synchronized List<Path> watchedFiles() {
-        List<Path> files = new ArrayList<>();
         Path resolvedManifest = manifestPath.isAbsolute()
                 ? manifestPath.toAbsolutePath().normalize()
                 : sourceRoot.toAbsolutePath().normalize().resolve(manifestPath).normalize();
-        files.add(resolvedManifest);
-        if (current != null) {
-            files.add(current.sourceFile().toAbsolutePath().normalize());
-        }
-        return List.copyOf(files);
+        return watchedAsset == null ? List.of(resolvedManifest) : List.of(resolvedManifest, watchedAsset);
     }
 
     @Override
@@ -284,6 +279,10 @@ final class AudioPreviewSession implements AutoCloseable {
                             + (availableSfx.isEmpty() ? "(none)" : String.join(", ", availableSfx))));
         }
 
+        // Follow the new selection even if its file has not been saved yet. Playback keeps the last good PCM.
+        Path root = parsedManifest.sourceRoot();
+        String path = selectedTrack != null ? selectedTrack.assetPath() : selectedSfx.assetPath();
+        watchedAsset = AudioConverter.containedSourcePath(root, root.resolve(path));
         PcmResampler resampler = new PcmResampler();
         int targetRate = output.sampleRate();
 

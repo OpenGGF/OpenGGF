@@ -113,8 +113,9 @@ if the working directory already has the game configured. The
 run in a separate directory with `tools/build_project.py`.
 
 Use the full zone name from the game, without “Zone”. Case and hyphens
-are flexible. Act numbers start at 1. For Sonic CD these are the ten
-stage slots within each round, in the order used by the level list.
+are flexible. Act numbers start at 1. In Sonic CD, Acts 1 and 2 start in
+the Present. Act 3 starts in the Bad Future because a fresh launch has
+no saved Good Future.
 Both options go together. Direct entry applies to a data patch for a
 single game. Code mods, standalone games and campaigns use normal startup.
 Each launch takes a fresh snapshot. Close the game before starting another

@@ -4,12 +4,10 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.control.MenuRepeat;
 import com.openggf.game.MenuChrome;
-import com.openggf.game.MenuContentFrame;
 import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
 import com.openggf.game.ModSettingsHost;
-import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.i18n.UiMessages;
@@ -67,7 +65,6 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
     private String flashMessage;
     private int flashTicks;
     private boolean closeRequested;
-    private boolean saved;
     private int lastPointerX = Integer.MIN_VALUE;
     private int lastPointerY = Integer.MIN_VALUE;
     private int repeatRowIndex = -1;
@@ -82,26 +79,6 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
         ModSettingsStore.LoadResult loaded = owner.store().load(owner.schema());
         this.draft = new ModSettingsDraft(owner.schema(), loaded);
         this.lines = buildLines(owner.schema());
-    }
-
-    /** Standalone update convenience for direct tests outside {@code EngineSettingsScreen}. */
-    public void update(InputHandler input) {
-        if (input == null) return;
-        MenuContentFrame frame = MenuContentFrame.fit(width);
-        update(input, frame.local(MenuInput.pointer(input, frame.surfaceWidth(), MenuChrome.SCREEN_H)), frame.width());
-    }
-
-    /** Standalone render convenience for direct tests outside {@code EngineSettingsScreen}. */
-    public void renderStandalone(int surfaceWidth) {
-        if (font == null) return;
-        MenuContentFrame frame = MenuContentFrame.fit(surfaceWidth);
-        this.width = frame.width();
-        MenuChrome.background(font, frame.surfaceWidth());
-        if (font instanceof MenuPixelFont menuFont) {
-            menuFont.withHorizontalOffset(frame.left(), () -> render(frame.width()));
-        } else {
-            render(frame.width());
-        }
     }
 
     @Override
@@ -404,7 +381,6 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
     private boolean saveDraft() {
         ModSettingsStore.SaveResult result = draft.apply(owner.store());
         if (result.successful()) {
-            saved = true;
             flashMessage = null;
             MenuFeedback.emit(CONFIRM);
             return true;
@@ -448,19 +424,6 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
         closeRequested = false;
         return result;
     }
-
-    @Override
-    public boolean consumeSaved() {
-        boolean result = saved;
-        saved = false;
-        return result;
-    }
-
-    /** Current focused setting id; package-private for focused behavioural tests. */
-    String selectedIdForTest() { return selectedEntry().id(); }
-
-    /** Current draft; package-private for focused behavioural tests. */
-    ModSettingsDraft draftForTest() { return draft; }
 
     // -------------------------------------------------------------------------
     // Rendering

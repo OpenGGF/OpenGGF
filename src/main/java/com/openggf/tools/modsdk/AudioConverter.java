@@ -110,11 +110,19 @@ public final class AudioConverter {
             throw new IllegalArgumentException("Audio source root must be a non-symlink directory");
         try{return path.toRealPath();}catch(IOException error){throw new IllegalArgumentException("Audio source root is unreadable",error);}
     }
+    /** A save may be pending. Validate the same path boundary before watching or opening it. */
+    static Path containedSourcePath(Path root, Path value) throws IOException {
+        Path path = Objects.requireNonNull(value, "asset").toAbsolutePath().normalize();
+        if (!path.startsWith(root)) throw new IOException("Missing or escaping audio source: " + path);
+        Path current = root;
+        for (Path segment : root.relativize(path)) {
+            current = current.resolve(segment);
+            if (Files.isSymbolicLink(current)) throw new IOException("Symlinked audio source is not allowed: " + path);
+        }
+        return path;
+    }
     static Path requireContainedFile(Path root,Path value)throws IOException{
-        Path path=Objects.requireNonNull(value,"asset").toAbsolutePath().normalize();
-        if(!path.startsWith(root))throw new IOException("Missing or escaping audio source: "+path);
-        Path current=root;for(Path segment:root.relativize(path)){current=current.resolve(segment);
-            if(Files.isSymbolicLink(current))throw new IOException("Symlinked audio source is not allowed: "+path);}
+        Path path = containedSourcePath(root, value);
         Path real=path.toRealPath();
         if(!real.startsWith(root)||!Files.isRegularFile(real,LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Missing or escaping audio source: "+path);

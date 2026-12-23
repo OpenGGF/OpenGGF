@@ -196,7 +196,7 @@ public final class ModCatalogValidator {
             try {
                 var bytes = assets.readBounded(ModSettingsSchemaParser.SETTINGS_PATH, limits.maxMetadataBytes());
                 metadata.settings = new ModSettingsSchemaParser(limits).parse(bytes);
-            } catch (ModSettingsSchemaException invalid) {
+            } catch (ModSettingsSchemaException | IOException invalid) {
                 findings.add(new ModFinding(ModFindingSeverity.WARNING, "MOD_SETTINGS_SCHEMA_INVALID",
                         safeMessage(invalid), ModSettingsSchemaParser.SETTINGS_PATH));
             }

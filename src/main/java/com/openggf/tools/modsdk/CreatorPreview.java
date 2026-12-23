@@ -151,10 +151,10 @@ public final class CreatorPreview {
                 if (watch) {
                     watcher = new PreviewFileWatcher(session.watchedFiles(), debounceMillis, () -> {
                         AudioPreviewSession.ReloadOutcome outcome = session.reload();
+                        updateWatcherSafely(watcherRef.get(), session.watchedFiles(), out);
                         boolean wasErrored = hadError.get();
                         if (outcome instanceof AudioPreviewSession.ReloadOutcome.Updated updated) {
                             hadError.set(false);
-                            updateWatcherSafely(watcherRef.get(), session.watchedFiles(), out);
                             if (updated.contentChanged() || wasErrored) {
                                 printAudioOutcome(out, outcome, true, liveAudio);
                             }
@@ -193,7 +193,7 @@ public final class CreatorPreview {
             if (trimmed.isEmpty() || "r".equalsIgnoreCase(trimmed) || "reload".equalsIgnoreCase(trimmed)) {
                 AudioPreviewSession.ReloadOutcome outcome = session.reload();
                 hadError.set(outcome instanceof AudioPreviewSession.ReloadOutcome.Failed);
-                if (watcher != null && outcome instanceof AudioPreviewSession.ReloadOutcome.Updated) {
+                if (watcher != null) {
                     updateWatcherSafely(watcher, session.watchedFiles(), out);
                 }
                 printAudioOutcome(out, outcome, true, liveAudio);

@@ -5,6 +5,7 @@ import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.ZoneRegistry;
+import com.openggf.game.internal.DevelopmentActSelector;
 
 import java.util.Optional;
 
@@ -24,6 +25,9 @@ public record DevelopmentAct(String game, int zoneIndex, int actIndex) {
         String name = zoneName.strip().replace('-', ' ').replace('_', ' ');
         for (int zone = 0; zone < levels.getZoneCount(); zone++) {
             if (name.isBlank() || !name.equalsIgnoreCase(levels.getZoneName(zone))) continue;
+            if (levels instanceof DevelopmentActSelector selector) {
+                return new DevelopmentAct(game, zone, selector.developmentActIndex(zone, act));
+            }
             int count = levels.getActCount(zone);
             if (act < 1 || act > count) {
                 throw new IllegalArgumentException("Choose an act from 1 to " + count + " for " + name);

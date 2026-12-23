@@ -42,8 +42,6 @@ public interface ModSettingsHost {
         void render(int width);
 
         boolean consumeCloseRequested();
-
-        boolean consumeSaved();
     }
 
     /** Enabled mods with valid settings schemas, in catalog order. */

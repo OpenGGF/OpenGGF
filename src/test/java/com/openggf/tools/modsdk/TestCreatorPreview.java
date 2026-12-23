@@ -74,6 +74,13 @@ class TestCreatorPreview {
             assertEquals(1, output.loadCount);
             assertTrue(session.lastError().isPresent());
 
+            // Point the manifest at a different recording before the editor has finished writing it.
+            Path replacement = root.resolve("audio/replacement.wav");
+            Files.writeString(manifest, audioManifest("audio/replacement.wav", true, 0, 8));
+            assertInstanceOf(AudioPreviewSession.ReloadOutcome.Failed.class, session.reload());
+            assertEquals(List.of(manifest, replacement), session.watchedFiles());
+            assertEquals(wavPath, session.current().orElseThrow().sourceFile());
+
             // Out-of-range loop metadata also fails cleanly while retaining last good state.
             Files.write(wavPath, wav16(8_000, 1, samplesV1));
             Files.writeString(manifest, audioManifest("audio/theme.wav", true, 2, 99), StandardCharsets.UTF_8);
