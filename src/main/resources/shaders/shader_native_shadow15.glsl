@@ -1,4 +1,3 @@
-#version 410 core
 
 // Constrained native S2 special-stage palette-3/color-15 operator. Runtime admission
 // validates that its immutable source contains only 0 and 15. Color 14 highlight,
@@ -14,7 +13,7 @@ uniform vec2 ScreenSize;
 uniform vec2 ViewportOffset;
 uniform int GhostMode;
 uniform float GhostAlpha;
-uniform float PresentationOpacity = 1.0;
+uniform float PresentationOpacity;
 in vec2 v_texCoord;
 out vec4 FragColor;
 

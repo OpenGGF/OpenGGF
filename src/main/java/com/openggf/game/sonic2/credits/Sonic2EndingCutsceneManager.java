@@ -692,7 +692,7 @@ public class Sonic2EndingCutsceneManager {
                 return;
             }
         }
-        org.lwjgl.opengl.GL11.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        com.openggf.platform.gl.GL.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
     // ========================================================================

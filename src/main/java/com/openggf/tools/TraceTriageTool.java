@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -215,7 +217,7 @@ public final class TraceTriageTool {
      * @throws IOException if the JSON is malformed
      */
     public static TraceReport parseReport(String json) throws IOException {
-        ObjectMapper mapper = new ObjectMapper()
+        ObjectMapper mapper = EngineMappers.json()
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         JsonNode root = mapper.readTree(json);
         if (root == null || !root.isObject() || root.has("error")) {
@@ -879,7 +881,7 @@ public final class TraceTriageTool {
         if (maxLines <= 0) {
             return "";
         }
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = EngineMappers.json();
         List<String> focus = new ArrayList<>();
         List<String> nearby = new ArrayList<>();
         String line;

@@ -1,7 +1,7 @@
 package com.openggf.graphics.shaderlib;
 
 import com.openggf.control.InputHandler;
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 
 import java.util.List;
 import java.util.Objects;
@@ -74,7 +74,8 @@ public final class DisplayShaderPickerController {
             return Action.none();
         }
         if (input.isKeyPressed(GLFW_KEY_F5)) {
-            return new Action(ActionType.DOWNLOAD_LIBRETRO_GLSL, null);
+            return com.openggf.platform.PlatformRuntime.capabilities().shaderDownloads()
+                    ? new Action(ActionType.DOWNLOAD_LIBRETRO_GLSL, null) : Action.none();
         }
         Character typed = typedCharacter(input);
         if (typed != null) {
@@ -101,7 +102,7 @@ public final class DisplayShaderPickerController {
     }
 
     public static String downloadHintText() {
-        return DOWNLOAD_HINT_TEXT;
+        return com.openggf.platform.PlatformRuntime.capabilities().shaderDownloads() ? DOWNLOAD_HINT_TEXT : "";
     }
 
     public DisplayShaderSelectionModel.SelectionItem selectedItem() {

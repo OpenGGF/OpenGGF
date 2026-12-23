@@ -234,7 +234,7 @@ public final class MenuGameOnboarding {
             int head = Math.floorMod(frame * 2, track + run) - run;
             int from = Math.max(0, head), to = Math.min(track, head + run);
             if (to > from) MenuChrome.fill(font, tx + from, meter, to - from, 2, MenuChrome.CYAN);
-            text(font, UiMessages.text("menu.onboarding.your_files_stay_where_they_are"), top + scanNote(), MenuChrome.MUTED);
+            text(font, filesNote(), top + scanNote(), MenuChrome.MUTED);
         } else if (!found.isEmpty()) {
             text(font, message, layout.top(), MenuChrome.GOLD);
             int y = layout.listY();
@@ -304,7 +304,7 @@ public final class MenuGameOnboarding {
         text.add(UiMessages.text("menu.menugameonboarding.choose_one_rom_file"));
         text.add(UiMessages.text("menu.menugameonboarding.find_every_game_in_one_folder"));
         if (discovery != null) text.add(UiMessages.text(scanning ? "menu.onboarding.looking_for_your_games" : "menu.onboarding.checking_game"));
-        text.add(UiMessages.text("menu.onboarding.your_files_stay_where_they_are"));
+        text.add(filesNote());
         if (pendingPath != null) text.add(pendingPath);
         if (message != null) text.add(message);
         for (var entry : found.entrySet()) {
@@ -341,5 +341,12 @@ public final class MenuGameOnboarding {
     private void text(PixelFont font, String value, int y, int pixels, float[] color) {
         String shown = MenuStyle.pageText(MenuStyle.language(font), value, pixels, MenuStyle.COMPACT, frame);
         MenuChrome.compact(font, shown, (width - MenuChrome.compactWidth(shown)) / 2, y, color);
+    }
+
+    /** Where imported games live: hosts that copy them say so instead of promising files stay put. */
+    static String filesNote() {
+        var host = com.openggf.platform.PlatformRuntime.host();
+        return UiMessages.text(host != null && host.importsGameCopies()
+                ? "menu.onboarding.keeps_its_own_copy" : "menu.onboarding.your_files_stay_where_they_are");
     }
 }

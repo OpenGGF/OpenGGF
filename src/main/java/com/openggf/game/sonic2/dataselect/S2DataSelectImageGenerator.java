@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.dataselect;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.sonic2.Sonic2ZoneRegistry;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -29,7 +31,7 @@ public final class S2DataSelectImageGenerator {
     static final int PREVIEW_HEIGHT = 56;
 
     private static final Sonic2ZoneRegistry CAPTURE_ZONE_REGISTRY = new Sonic2ZoneRegistry();
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
     private static final List<ZoneCaptureSpec> ZONES = List.of(
             new ZoneCaptureSpec(Sonic2ZoneConstants.ZONE_EHZ, "ehz", "ehz.png"),
             new ZoneCaptureSpec(Sonic2ZoneConstants.ZONE_CPZ, "cpz", "cpz.png"),

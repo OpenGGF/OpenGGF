@@ -20,7 +20,7 @@ class TestSettingTiming {
 
     @AfterEach
     void forgetSession() {
-        PendingRestart.clearForTest();
+        PendingRestart.clearAtShutdown();
     }
 
     @Test

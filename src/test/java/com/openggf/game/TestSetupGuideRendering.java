@@ -19,6 +19,7 @@ import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.PlacedGlyph;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.HostWindow;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -39,7 +40,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -123,6 +124,9 @@ class TestSetupGuideRendering {
                         String surface = language.tag() + " " + width + " " + state.name();
                         try {
                             assertInk(draws, surface, width);
+                            if (guide.step() == MenuSetupGuide.Step.ASPECT && !guide.promptOpen()) {
+                                assertAspectRows(draws, surface, WidescreenAspect.values()[guide.focus()]);
+                            }
                             if (language.tag().equals("en") && state.name().equals("games-scan-result")) {
                                 assertScanStatus(draws, surface);
                             }
@@ -196,6 +200,28 @@ class TestSetupGuideRendering {
             g.showForTest(MenuSetupGuide.Step.STYLE, 0, null);
             return g;
         }, pad));
+        for (var fit : WidescreenAspect.values()) {
+            states.add(new State("aspect-" + fit.name(), () -> {
+                var phone = new HostWindow.Size(fit.pixelWidth() * 5, 224 * 5);
+                var g = openGuide(config, partial, new SetupGuideSession(false), phone);
+                g.showForTest(MenuSetupGuide.Step.ASPECT, fit.ordinal(), SetupGuidePreset.BALANCED);
+                return g;
+            }, keyboard));
+        }
+        states.add(new State("aspect-ready", () -> {
+            var session = new SetupGuideSession(false);
+            session.keep(new SetupGuideSession.Progress(MenuSetupGuide.Step.READY,
+                    SetupGuidePreset.ENHANCED, 0, WidescreenAspect.SUPER_32_9));
+            return openGuide(config, partial, session, new HostWindow.Size(3840, 1080));
+        }, pad));
+        states.add(new State("aspect-apply", () -> {
+            var session = new SetupGuideSession(true);
+            session.keep(new SetupGuideSession.Progress(MenuSetupGuide.Step.ASPECT,
+                    SetupGuidePreset.ENHANCED, WidescreenAspect.SUPER_32_9.ordinal(), WidescreenAspect.SUPER_32_9));
+            var g = openGuide(config, partial, session, new HostWindow.Size(3840, 1080));
+            g.openPromptForTest("APPLY");
+            return g;
+        }, keyboard));
         states.add(new State("apply-diff", () -> {
             var g = guide(config, partial, true);
             g.showForTest(MenuSetupGuide.Step.STYLE, 3, SetupGuidePreset.ENHANCED);
@@ -232,10 +258,16 @@ class TestSetupGuideRendering {
     }
 
     private MenuSetupGuide openGuide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade) {
+        return openGuide(config, available, new SetupGuideSession(upgrade), null);
+    }
+
+    private MenuSetupGuide openGuide(SonicConfigurationService config, Map<String, Path> available,
+                                     SetupGuideSession session, HostWindow.Size size) {
         Map<String, Path> games = new HashMap<>(available);
-        return new MenuSetupGuide(config, new SetupGuideSession(upgrade), new MenuSetupGuide.Host() {
+        return new MenuSetupGuide(config, session, new MenuSetupGuide.Host() {
             @Override public boolean onlineAvailable() { return true; }
             @Override public void libraryChanged() { }
+            @Override public HostWindow.Size gameplaySurface() { return size; }
         }, false, ignored -> new SetupGuideLibrary.Current() {
             @Override public boolean available(SetupGuideLibrary.Game g) { return games.containsKey(g.id()); }
             @Override public Optional<Path> file(SetupGuideLibrary.Game g) { return Optional.ofNullable(games.get(g.id())); }
@@ -283,6 +315,27 @@ class TestSetupGuideRendering {
         assertEquals(s3k.x(), split.x(), surface + ": split note aligns with the S3K name");
         assertTrue(s3k.y() < split.y() && split.y() < cd.y(), surface + ": split note belongs to S3K");
         assertTrue(cd.y() < note.y(), surface + ": disc verification note follows the game rows");
+    }
+
+    private static void assertAspectRows(List<Draw> draws, String surface, WidescreenAspect fit) {
+        Draw tag = drawnText(draws, UiMessages.text("menu.setup.aspect.best_fit_caps"), surface);
+        var metrics = MenuChrome.compactMetrics();
+        int bottom = MenuChrome.HEADER_H;
+        for (WidescreenAspect aspect : WidescreenAspect.values()) {
+            String text = MenuSetupGuide.valueLabel(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+            Draw row = drawnText(draws, text, surface);
+            int top = row.y() - metrics.above();
+            assertTrue(top >= bottom, surface + ": overlapping aspect choices");
+            bottom = top + metrics.lineHeight();
+            if (aspect == fit) {
+                assertTrue(Math.abs(row.y() - tag.y()) <= 1, surface + ": fit tag belongs to " + text);
+                assertTrue(row.x() + MenuChrome.compactWidth(text) < tag.x(), surface + ": tag overlaps label");
+            }
+        }
+        Draw warning = drawnText(draws, UiMessages.text("launch.ui.21_9_and_32_9_are_experimental"), surface);
+        int warningTop = warning.y() - metrics.above();
+        assertTrue(warningTop >= bottom && warningTop + metrics.lineHeight() <= MenuChrome.FOOTER_Y,
+                surface + ": experimental warning must fit below the choices");
     }
 
     private static Draw drawnText(List<Draw> draws, String text, String surface) {

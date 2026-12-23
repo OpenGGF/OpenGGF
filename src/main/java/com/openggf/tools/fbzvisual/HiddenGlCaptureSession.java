@@ -200,7 +200,7 @@ public final class HiddenGlCaptureSession implements AutoCloseable {
         return com.openggf.graphics.TilemapSamplingDiagnostics.readTextures(
                 GameServices.graphics().getTilemapGpuRenderer(),
                 GameServices.graphics().getPatternAtlasTextureId(),
-                GameServices.graphics().getCombinedPaletteTextureId());
+                GameServices.graphics().getCombinedPaletteTextureId(), TilemapTextureReadback::read);
     }
 
     Map<String, Object> captureGpuSamplingState() {

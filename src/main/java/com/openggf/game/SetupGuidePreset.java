@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public enum SetupGuidePreset {
             SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, Boolean.TRUE,
             SonicConfiguration.AUDIO_FM_CORE, "accurate",
             SonicConfiguration.LOAD_TIME_SIMULATION, "PROFILED")),
-    /** A 16:9 picture whose gameplay stays on the native 320-pixel screen (Native widescreen). */
+    /** Gameplay stays on the native 320-pixel screen. The picture defaults to 16:9. */
     BALANCED(ordered(
             SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
             SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE")),
@@ -57,14 +58,33 @@ public enum SetupGuidePreset {
     /** The settings this style writes, in display order. */
     public Map<SonicConfiguration, Object> writes() { return writes; }
 
+    boolean offersAspectChoice() { return this == BALANCED || this == ENHANCED; }
+
+    /** Use the same settings for the preview, upgrade confirmation and final save. */
+    Map<SonicConfiguration, Object> writes(WidescreenAspect aspect) {
+        if (!offersAspectChoice() || aspect == null) return writes;
+        var selected = new LinkedHashMap<>(writes);
+        selected.put(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+        if (aspect == WidescreenAspect.NATIVE_4_3) selected.remove(SonicConfiguration.WIDESCREEN_DRAW_MODE);
+        return selected;
+    }
+
     /** One setting this style would change: its key, the current text and the style's text. */
     public record Change(SonicConfiguration key, String before, String after) { }
 
     /** Only the values that differ from the current configuration, in display order. */
     public List<Change> changes(SonicConfigurationService config) {
+        return changes(config, null);
+    }
+
+    List<Change> changes(SonicConfigurationService config, WidescreenAspect aspect) {
+        return changesFor(config, writes(aspect));
+    }
+
+    private static List<Change> changesFor(SonicConfigurationService config, Map<SonicConfiguration, Object> settings) {
         Objects.requireNonNull(config, "config");
         List<Change> changes = new ArrayList<>();
-        for (var entry : writes.entrySet()) {
+        for (var entry : settings.entrySet()) {
             String before = current(config, entry.getKey());
             String after = target(config, entry.getKey(), entry.getValue());
             boolean rewindDiffers = entry.getKey() == SonicConfiguration.REWIND_BUDGET_SCOPE
@@ -79,8 +99,13 @@ public enum SetupGuidePreset {
      * configuration write. A failed write leaves the file and live configuration unchanged.
      */
     public void finish(SonicConfigurationService config) throws IOException {
+        finish(config, null);
+    }
+
+    void finish(SonicConfigurationService config, WidescreenAspect aspect) throws IOException {
+        var selected = writes(aspect);
         Map<SonicConfiguration, Object> edit = new LinkedHashMap<>();
-        for (Change change : changes(config)) edit.put(change.key(), typed(writes.get(change.key()), change.after()));
+        for (Change change : changesFor(config, selected)) edit.put(change.key(), typed(selected.get(change.key()), change.after()));
         edit.put(SonicConfiguration.SETUP_GUIDE, DONE);
         ConfigurationPersistence.apply(config, edit);
     }

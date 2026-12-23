@@ -12,11 +12,9 @@ import java.nio.FloatBuffer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.GL_R32F;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU renderer that draws a tilemap texture into the current framebuffer.
@@ -265,7 +263,7 @@ public class TilemapGpuRenderer {
     // Dummy 1x1 textures used as fallback when no real texture is available.
     // This prevents macOS OpenGL driver warnings about unbound samplers.
     private int dummyTextureId = 0;
-    private int dummyTexture1dId = 0;
+    private int dummyScrollTextureId = 0;
 
     private byte[] backgroundData;
     private byte[] backgroundColumnUploadData;
@@ -367,18 +365,22 @@ public class TilemapGpuRenderer {
             // sampler state as the active one. Switching to per-line scroll
             // should only change data, even on drivers specialising the first
             // draw for a particular texture shape.
-            dummyTexture1dId = glGenTextures();
-            glBindTexture(GL_TEXTURE_1D, dummyTexture1dId);
-            FloatBuffer emptyScroll = MemoryUtil.memCallocFloat(HScrollBuffer.VISIBLE_LINES);
+            dummyScrollTextureId = glGenTextures();
+            glBindTexture(GL_TEXTURE_2D, dummyScrollTextureId);
+            FloatBuffer emptyScroll = MemoryUtil.memAllocFloat(HScrollBuffer.VISIBLE_LINES);
             try {
-                glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, emptyScroll.remaining(), 0, GL_RED, GL_FLOAT, emptyScroll);
+                for (int i = 0; i < HScrollBuffer.VISIBLE_LINES; i++) {
+                    emptyScroll.put(0.0f);
+                }
+                emptyScroll.flip();
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, emptyScroll.remaining(), 1, 0, GL_RED, GL_FLOAT, emptyScroll);
             } finally {
                 MemoryUtil.memFree(emptyScroll);
             }
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glBindTexture(GL_TEXTURE_1D, 0);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glBindTexture(GL_TEXTURE_2D, 0);
 
             columnVScrollBuffer.init();
             foregroundLineScrollBuffer.init();
@@ -680,7 +682,7 @@ public class TilemapGpuRenderer {
 
     /**
      * Enable per-scanline foreground scroll for the next render() call from packed HScroll data.
-     * Extracts FG values (high 16-bit word) and uploads them to a dedicated 1D texture.
+     * Extracts FG values (high 16-bit word) and uploads them to a dedicated one-row texture.
      */
     public void enablePerLineForegroundScroll(int[] packedHScroll) {
         if (packedHScroll == null || packedHScroll.length == 0) {
@@ -908,35 +910,26 @@ public class TilemapGpuRenderer {
             lookupDirty = false;
         }
 
-        // Bind all sampler1D units before shader.use().
-        // macOS may validate samplers at program-use time.
         int patternLookupTextureId = patternLookup.getTextureId();
-        int boundPatternLookupTexture = patternLookupTextureId != 0 ? patternLookupTextureId : dummyTexture1dId;
-        int boundHScrollTexture = (perLineScroll && perLineHScrollTextureId != 0) ? perLineHScrollTextureId : dummyTexture1dId;
+        int boundPatternLookupTexture = patternLookupTextureId != 0 ? patternLookupTextureId : dummyScrollTextureId;
+        int boundHScrollTexture = (perLineScroll && perLineHScrollTextureId != 0) ? perLineHScrollTextureId : dummyScrollTextureId;
         int columnVScrollTextureId = columnVScrollBuffer.getTextureId();
         int boundColumnVScrollTexture = (perColumnVScroll && columnVScrollTextureId != 0)
-                ? columnVScrollTextureId : dummyTexture1dId;
+                ? columnVScrollTextureId : dummyScrollTextureId;
         if (backgroundProjection != null) {
             if (backgroundProjection.columnVScrollTexture() != 0) {
                 boundColumnVScrollTexture = backgroundProjection.columnVScrollTexture();
             }
             int lineVScrollTextureId = backgroundProjection.lineVScrollTexture();
             glActiveTexture(GL_TEXTURE7);
-            glBindTexture(GL_TEXTURE_1D, lineVScrollTextureId != 0 ? lineVScrollTextureId : dummyTexture1dId);
+            glBindTexture(GL_TEXTURE_2D, lineVScrollTextureId != 0 ? lineVScrollTextureId : dummyScrollTextureId);
         }
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, boundPatternLookupTexture);
-        glActiveTexture(GL_TEXTURE5);
-        glBindTexture(GL_TEXTURE_1D, boundHScrollTexture);
-        glActiveTexture(GL_TEXTURE6);
-        glBindTexture(GL_TEXTURE_1D, boundColumnVScrollTexture);
-
         shader.use();
         if (columnPhaseShader != shader) {
             columnPhaseShader = shader;
-            columnPhaseLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
+            columnPhaseLocation = com.openggf.platform.gl.GL.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
         }
-        org.lwjgl.opengl.GL20.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
+        com.openggf.platform.gl.GL.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
         shader.cacheUniformLocations();
         shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
 
@@ -985,7 +978,7 @@ public class TilemapGpuRenderer {
         glBindTexture(GL_TEXTURE_2D, tilemapTexture.getTextureId());
 
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, boundPatternLookupTexture);
+        glBindTexture(GL_TEXTURE_2D, boundPatternLookupTexture);
 
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, atlasTextureId);
@@ -999,13 +992,13 @@ public class TilemapGpuRenderer {
         glBindTexture(GL_TEXTURE_2D, underwaterPaletteTextureId != 0 ? underwaterPaletteTextureId : paletteTextureId);
 
         // Always bind HScrollTexture to unit 5 to satisfy macOS sampler validation.
-        // Use dummy 1D texture when per-line scroll is not active.
+        // Use dummy one-row texture when per-line scroll is not active.
         glActiveTexture(GL_TEXTURE5);
-        glBindTexture(GL_TEXTURE_1D, boundHScrollTexture);
+        glBindTexture(GL_TEXTURE_2D, boundHScrollTexture);
 
         // Bind per-column VScroll texture (or dummy when disabled).
         glActiveTexture(GL_TEXTURE6);
-        glBindTexture(GL_TEXTURE_1D, boundColumnVScrollTexture);
+        glBindTexture(GL_TEXTURE_2D, boundColumnVScrollTexture);
 
         if (layer == Layer.FOREGROUND && foregroundWindow != null) {
             drawWithForegroundWindow(windowWidth, windowHeight, viewportX, viewportY, viewportWidth, viewportHeight);
@@ -1436,9 +1429,9 @@ public class TilemapGpuRenderer {
             glDeleteTextures(dummyTextureId);
             dummyTextureId = 0;
         }
-        if (dummyTexture1dId != 0) {
-            glDeleteTextures(dummyTexture1dId);
-            dummyTexture1dId = 0;
+        if (dummyScrollTextureId != 0) {
+            glDeleteTextures(dummyScrollTextureId);
+            dummyScrollTextureId = 0;
         }
         columnVScrollBuffer.cleanup();
         foregroundLineScrollBuffer.cleanup();

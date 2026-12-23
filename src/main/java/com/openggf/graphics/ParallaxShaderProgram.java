@@ -2,7 +2,7 @@ package com.openggf.graphics;
 
 import java.io.IOException;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Shader program specialized for parallax background rendering.

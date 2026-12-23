@@ -143,6 +143,7 @@ public class GameLoop {
     final ModSceneNavigation modSceneNavigation = new ModSceneNavigation(this);
     private final PresenceManager presenceManager;
     private final EscapeToMasterTitleController escapeToMasterTitleController;
+    final GameLoopTouchMenus touchMenus;
     final GameLoopSuspension suspension = new GameLoopSuspension(this);
     private MasterTitleLaunchCoordinator masterTitleLaunchCoordinator;
     private final MasterTitleExitCoordinator masterTitleExitCoordinator;
@@ -314,6 +315,9 @@ public class GameLoop {
         this.bonusSession = new GameLoopBonusStageSession(bonusHost, audioManager);
         this.bonusFrames = new GameLoopBonusFrameDriver(bonusHost, bonusSession);
         this.endingSession = new GameLoopEndingSession(new EndingHost(), audioManager);
+        this.touchMenus = new GameLoopTouchMenus(this, () -> camera, this::getDataSelectProviderLazy,
+                this::getLevelSelectProviderLazy, this::demoOwnsInput, continueScreen, nativeMenuFlow,
+                bonusSession, specialStageLifecycle, endingSession);
         this.titleCardLifecycle = new GameLoopTitleCardLifecycle(new TitleCardHost());
         this.masterTitleExitCoordinator = new MasterTitleExitCoordinator(
                 () -> masterTitleLaunchCoordinator,
@@ -324,7 +328,8 @@ public class GameLoop {
         this.escapeToMasterTitleController = new EscapeToMasterTitleController(
                 () -> resolveFadeManager().isActive(), suspension::leave, suspension::modOwnsEscapeTap);
         this.presenceManager = DesktopPresence.create(configService,
-                new RuntimePresenceSnapshotProvider(this, configService), desktopPresenceAllowed);
+                new RuntimePresenceSnapshotProvider(this, configService),
+                desktopPresenceAllowed && com.openggf.platform.PlatformRuntime.capabilities().discord());
         refreshRuntimeBindings();
     }
 
@@ -593,7 +598,8 @@ public class GameLoop {
             specialStageLifecycle.clearEntryPresentationAfter(oldMode);
             com.openggf.game.LevelDebugPlacement.clearCheatOnTitleEntry(nextMode, gameState);
             currentGameMode = nextMode;
-            reportRewindModeBoundary(oldMode, nextMode);
+            liveRewindBoundaryReporter.modeChanged(resolveGameplayModeContext(), oldMode, nextMode,
+                    this::isActiveSpecialStageProviderRewindable, specialStageRewindBoundaryThisFrame);
         }
         return oldMode;
     }
@@ -606,30 +612,6 @@ public class GameLoop {
         }
         currentGameMode = nextMode;
         return oldMode;
-    }
-
-    private void reportRewindModeBoundary(GameMode oldMode, GameMode newMode) {
-        GameplayModeContext context = resolveGameplayModeContext();
-        if (context == null) {
-            return;
-        }
-        if (oldMode == GameMode.LEVEL && newMode != GameMode.LEVEL) {
-            context.markRewindBoundary(RewindBoundary.MODE_EXIT_TO_NON_REWINDABLE);
-        }
-        if (oldMode == GameMode.SPECIAL_STAGE && isActiveSpecialStageProviderRewindable()) {
-            deregisterSpecialStageAdapter();
-            if (!specialStageRewindBoundaryThisFrame) {
-                context.markRewindBoundary(RewindBoundary.MODE_EXIT_TO_NON_REWINDABLE);
-            }
-        }
-        liveRewindManager.bindOwner(TraceSessionLauncher.active() == null ? context : null, false, newMode);
-        installLiveRewindBoundaryReporter();
-        if (newMode == GameMode.SPECIAL_STAGE && isActiveSpecialStageProviderRewindable()) {
-            context.markRewindBoundary(RewindBoundary.MODE_ENTER_REWINDABLE);
-        }
-        if (oldMode != GameMode.LEVEL && newMode == GameMode.LEVEL) {
-            context.markRewindBoundary(RewindBoundary.MODE_ENTER_REWINDABLE);
-        }
     }
 
     private void deregisterSpecialStageAdapter() {
@@ -1266,6 +1248,11 @@ public class GameLoop {
         playbackDebugManager.setObservedMode(currentGameMode);
     }
 
+    boolean touchRewindAllowed() {
+        return (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
+                && TraceSessionLauncher.active() == null && runPolicy().liveRewind() && !isRewindBlocked() && liveRewindManager.canEngageHeldRewind();
+    }
+
     private boolean consumeRealtimeRewindInput() {
         if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return true;
         boolean rewindBlocked = isRewindBlocked();
@@ -1351,7 +1338,8 @@ public class GameLoop {
         }
 
         if (editorMode.consumeEditorFrame(currentGameMode, inputHandler, this::isPaused,
-                () -> runPolicy().editorEntry() && !protectedInputSession(), () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
+                () -> com.openggf.platform.PlatformRuntime.capabilities().editors() && runPolicy().editorEntry() && !protectedInputSession(),
+                () -> configService.getBoolean(SonicConfiguration.EDITOR_ENABLED))) {
             return;
         }
 

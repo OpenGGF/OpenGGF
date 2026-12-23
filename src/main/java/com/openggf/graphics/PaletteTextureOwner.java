@@ -3,7 +3,7 @@ package com.openggf.graphics;
 import com.openggf.graphics.color.DisplayColorConverter;
 import com.openggf.graphics.color.DisplayColorExpansion;
 import com.openggf.graphics.color.DisplayColorProfile;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -13,8 +13,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static com.openggf.level.LevelConstants.COLORS_PER_PALETTE;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * One rendering host's complete palette texture/publication/residency lifetime.
@@ -23,6 +22,7 @@ import static org.lwjgl.opengl.GL13.GL_CLAMP_TO_EDGE;
  * rendering-mode contracts; this owner has no gameplay/session lookup authority.
  */
 final class PaletteTextureOwner {
+    private static final int PALETTE_ROW_BYTES = COLORS_PER_PALETTE * 4;
     private static final UnderwaterPaletteUploadOps OPEN_GL_UNDERWATER_PALETTE_UPLOAD_OPS =
             new OpenGlUnderwaterPaletteUploadOps();
     private final GraphicsManager graphics;
@@ -85,25 +85,27 @@ final class PaletteTextureOwner {
         int height = RenderContext.getTotalPaletteLines();
         if (drawPaletteTexture == null) drawPaletteTexture = glGenTextures();
         if (drawPaletteHeight == height) return drawPaletteTexture;
-        ByteBuffer bytes = MemoryUtil.memAlloc(height * COLORS_PER_PALETTE * 4);
-        try {
-            for (int row = 0; row < height; row++) {
-                var palette = drawPaletteRows[row & 3];
-                for (int color = 0; color < COLORS_PER_PALETTE; color++)
-                    writePaletteColor(bytes, palette.red(color) & 255, palette.green(color) & 255,
-                            palette.blue(color) & 255, color);
-            }
-            bytes.flip();
-            glBindTexture(GL_TEXTURE_2D, drawPaletteTexture);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, COLORS_PER_PALETTE, height, 0,
-                    GL_RGBA, GL_UNSIGNED_BYTE, bytes);
-            drawPaletteHeight = height;
-            PatternRenderCommand.resetFrameState();
-        } finally { MemoryUtil.memFree(bytes); }
+        int bytesRequired = height * PALETTE_ROW_BYTES;
+        if (drawPaletteUploadBuffer == null || drawPaletteUploadBuffer.capacity() < bytesRequired) {
+            drawPaletteUploadBuffer = MemoryUtil.memAlloc(bytesRequired);
+        }
+        ByteBuffer bytes = drawPaletteUploadBuffer.clear();
+        for (int row = 0; row < height; row++) {
+            var palette = drawPaletteRows[row & 3];
+            for (int color = 0; color < COLORS_PER_PALETTE; color++)
+                writePaletteColor(bytes, palette.red(color) & 255, palette.green(color) & 255,
+                        palette.blue(color) & 255, color);
+        }
+        bytes.flip();
+        glBindTexture(GL_TEXTURE_2D, drawPaletteTexture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, COLORS_PER_PALETTE, height, 0,
+                GL_RGBA, GL_UNSIGNED_BYTE, bytes);
+        drawPaletteHeight = height;
+        PatternRenderCommand.resetFrameState();
         return drawPaletteTexture;
     }
 	private final Map<Object,ScopedPaletteLease> scopedPaletteOwners=new java.util.IdentityHashMap<>();
@@ -139,7 +141,9 @@ final class PaletteTextureOwner {
 	private DisplayColorProfile displayColorProfile = DisplayColorProfile.RAW_RGB;
 	private DisplayColorExpansion displayColorExpansion = DisplayColorExpansion.FULL;
 	// Lazily allocated to avoid LWJGL native library loading in headless tests
-	private ByteBuffer paletteUploadBuffer;
+	private ByteBuffer palettePixels;
+    private ByteBuffer paletteUploadBuffer;
+    private ByteBuffer drawPaletteUploadBuffer;
 	private ByteBuffer underwaterPaletteUploadBuffer;
 	private byte[] underwaterPaletteContentKey;
 	private int underwaterPaletteContentKeyLength;
@@ -234,17 +238,6 @@ final class PaletteTextureOwner {
         paletteTextureMap.clear();
         Arrays.fill(paletteRowUploaded, false);
     }
-	/**
-	 * Lazily allocate the palette upload buffer.
-	 * This avoids triggering LWJGL native library loading during GraphicsManager construction.
-	 */
-	private ByteBuffer ensurePaletteUploadBuffer() {
-		if (paletteUploadBuffer == null) {
-			paletteUploadBuffer = MemoryUtil.memAlloc(COLORS_PER_PALETTE * 4);
-		}
-		return paletteUploadBuffer;
-	}
-
 	/**
 	 * Lazily allocate the underwater palette upload buffer.
 	 * This avoids triggering LWJGL native library loading during GraphicsManager construction.
@@ -506,51 +499,35 @@ final class PaletteTextureOwner {
 			return;
 		}
 		int requiredHeight = RenderContext.getTotalPaletteLines();
-		if (combinedPaletteTextureId == null) {
-			java.util.Arrays.fill(uploadedPaletteRgba, null);
-			java.util.Arrays.fill(paletteRowUploaded, false);
-			combinedPaletteTextureId = glGenTextures();
-			currentPaletteTextureHeight = requiredHeight;
-			ByteBuffer emptyBuffer = MemoryUtil.memCalloc(COLORS_PER_PALETTE * 4 * requiredHeight, 1);
-			try {
-				glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
-				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, requiredHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, emptyBuffer);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			} finally {
-				MemoryUtil.memFree(emptyBuffer);
-			}
-		} else if (requiredHeight > currentPaletteTextureHeight) {
-			// Texture needs to grow to accommodate new contexts.
-			// Read back existing palette data before replacing the texture so that
-			// level palettes (lines 0-3) are not wiped by the resize.
-			int oldBytes = COLORS_PER_PALETTE * 4 * currentPaletteTextureHeight;
-			ByteBuffer oldData = MemoryUtil.memAlloc(oldBytes);
-			try {
-				glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
-				glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, oldData);
-				currentPaletteTextureHeight = requiredHeight;
-				ByteBuffer newBuffer = MemoryUtil.memAlloc(COLORS_PER_PALETTE * 4 * requiredHeight);
-				try {
-					oldData.rewind();
-					newBuffer.put(oldData);
-					while (newBuffer.hasRemaining()) {
-						newBuffer.put((byte) 0);
-					}
-					newBuffer.flip();
-					glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, requiredHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, newBuffer);
-				} finally {
-					MemoryUtil.memFree(newBuffer);
-				}
-			} finally {
-				MemoryUtil.memFree(oldData);
-			}
-		}
+        if (combinedPaletteTextureId == null || requiredHeight > currentPaletteTextureHeight) {
+            // Preserve the exact published RGBA bytes across palette-bank growth.
+            ByteBuffer pixels = MemoryUtil.memCalloc(PALETTE_ROW_BYTES * requiredHeight);
+            if (palettePixels != null) {
+                pixels.put(palettePixels.clear()).clear();
+                MemoryUtil.memFree(palettePixels);
+            }
+            boolean fresh = combinedPaletteTextureId == null;
+            if (fresh) {
+                java.util.Arrays.fill(uploadedPaletteRgba, null);
+                java.util.Arrays.fill(paletteRowUploaded, false);
+                combinedPaletteTextureId = glGenTextures();
+            }
+            glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, COLORS_PER_PALETTE, requiredHeight, 0,
+                    GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            if (fresh) {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            }
+            palettePixels = pixels;
+            currentPaletteTextureHeight = requiredHeight;
+        }
 
-		ByteBuffer paletteBuffer = ensurePaletteUploadBuffer();
-		paletteBuffer.clear();
+        int rowStart = Math.multiplyExact(paletteId, PALETTE_ROW_BYTES);
+        if (paletteUploadBuffer == null) paletteUploadBuffer = MemoryUtil.memAlloc(PALETTE_ROW_BYTES);
+        ByteBuffer paletteBuffer = paletteUploadBuffer.clear();
 		// An active palette fade owns what CRAM receives for its lines (PalFadeIn_Alt
 		// rebuilds v_palette from v_palette_fading); the owner's palette is untouched.
 		boolean fadeLine = publishedPaletteFade.affects(fadeLineId);
@@ -572,7 +549,7 @@ final class PaletteTextureOwner {
 			}
 			writePaletteColor(paletteBuffer, r, g, b, i);
 		}
-		paletteBuffer.flip();
+        paletteBuffer.flip();
         if (paletteId >= 0 && paletteId < uploadedPaletteRgba.length) {
             byte[] cached = uploadedPaletteRgba[paletteId];
             if (paletteRowUploaded[paletteId] && cached != null && matchesBuffer(cached, paletteBuffer)) {
@@ -600,12 +577,12 @@ final class PaletteTextureOwner {
             }
         }
 
-		glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
-		if (paletteId >= 0 && paletteId < paletteRowUploaded.length) {
-			paletteRowUploaded[paletteId] = true;
-		}
-
+        glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, COLORS_PER_PALETTE, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
+        palettePixels.position(rowStart).put(paletteBuffer);
+        if (paletteId >= 0 && paletteId < paletteRowUploaded.length) {
+            paletteRowUploaded[paletteId] = true;
+        }
 		paletteTextureMap.put("palette_" + paletteId, combinedPaletteTextureId);
 	}
 
@@ -765,6 +742,11 @@ final class PaletteTextureOwner {
 		return drawPaletteRows == null ? combinedPaletteTextureId : drawPaletteTexture();
 	}
 
+    boolean scopedPaletteRowsResident(int texture, int base) {
+        return drawPaletteRows == null && combinedPaletteTextureId != null
+                && texture == combinedPaletteTextureId && base >= 0 && base <= currentPaletteTextureHeight - 4;
+    }
+
 
 	private Integer underwaterPaletteTextureId;
 
@@ -835,9 +817,17 @@ final class PaletteTextureOwner {
 		currentPaletteTextureHeight = 0;
 		underwaterPaletteTextureId = null;
 		if (!preparing) graphics.clearUnderwaterPaletteSelection();
+		if (palettePixels != null) {
+			MemoryUtil.memFree(palettePixels);
+			palettePixels = null;
+		}
 		if (paletteUploadBuffer != null) {
 			MemoryUtil.memFree(paletteUploadBuffer);
 			paletteUploadBuffer = null;
+		}
+		if (drawPaletteUploadBuffer != null) {
+			MemoryUtil.memFree(drawPaletteUploadBuffer);
+			drawPaletteUploadBuffer = null;
 		}
 		if (underwaterPaletteUploadBuffer != null) {
 			MemoryUtil.memFree(underwaterPaletteUploadBuffer);

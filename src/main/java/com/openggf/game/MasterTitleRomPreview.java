@@ -4,7 +4,7 @@ import com.openggf.data.Rom;
 import com.openggf.game.preview.TitlePreviewProvider;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.preview.TitlePreviewProvider.Sequence;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -14,17 +14,17 @@ import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.GL_NEAREST;
-import static org.lwjgl.opengl.GL11.GL_RGBA;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER;
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER;
-import static org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE;
-import static org.lwjgl.opengl.GL11.glBindTexture;
-import static org.lwjgl.opengl.GL11.glGenTextures;
-import static org.lwjgl.opengl.GL11.glTexImage2D;
-import static org.lwjgl.opengl.GL11.glTexParameteri;
-import static org.lwjgl.opengl.GL11.glTexSubImage2D;
+import static com.openggf.platform.gl.GL.GL_NEAREST;
+import static com.openggf.platform.gl.GL.GL_RGBA;
+import static com.openggf.platform.gl.GL.GL_TEXTURE_2D;
+import static com.openggf.platform.gl.GL.GL_TEXTURE_MAG_FILTER;
+import static com.openggf.platform.gl.GL.GL_TEXTURE_MIN_FILTER;
+import static com.openggf.platform.gl.GL.GL_UNSIGNED_BYTE;
+import static com.openggf.platform.gl.GL.glBindTexture;
+import static com.openggf.platform.gl.GL.glGenTextures;
+import static com.openggf.platform.gl.GL.glTexImage2D;
+import static com.openggf.platform.gl.GL.glTexParameteri;
+import static com.openggf.platform.gl.GL.glTexSubImage2D;
 
 /** ROM-source lifetime and GL upload boundary for detached stock title previews. */
 final class MasterTitleRomPreview {

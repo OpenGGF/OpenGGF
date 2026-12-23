@@ -1,0 +1,116 @@
+name: Check mod submissions
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Next catalogue revision
+        type: string
+        required: true
+      expires:
+        description: Future UTC expiry, e.g. 2027-01-10T00:00:00Z
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Check out the protected base for comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - name: Require the maintainer's SDK pin
+        env:
+          ENGINE: ${{ vars.CATALOGUE_ENGINE_COMMIT }}
+        run: '[[ "$ENGINE" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          repository: OpenGGF/OpenGGF
+          ref: ${{ vars.CATALOGUE_ENGINE_COMMIT }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compile the trusted validator
+        working-directory: engine
+        run: |
+          mkdir -p target/maven-tmp
+          mvn -B -Dmse=off compile dependency:build-classpath \
+            -DincludeScope=runtime -Dmdep.outputFile=target/catalogue.cp
+      - name: Validate without signing credentials
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then flags+=(--baseline baseline); fi
+          python3 engine/tools/modding/prepare_catalogue.py candidate --engine engine "${flags[@]}"
+
+  sign:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: validate
+    environment: catalogue-signing
+    concurrency: catalogue-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: approved
+          persist-credentials: false
+      - name: Require the approved SDK pin
+        env:
+          ENGINE: ${{ vars.CATALOGUE_ENGINE_COMMIT }}
+        run: '[[ "$ENGINE" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v7
+        with:
+          repository: OpenGGF/OpenGGF
+          ref: ${{ vars.CATALOGUE_ENGINE_COMMIT }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compile the trusted publisher
+        working-directory: engine
+        run: |
+          mkdir -p target/maven-tmp
+          mvn -B -Dmse=off compile dependency:build-classpath \
+            -DincludeScope=runtime -Dmdep.outputFile=target/catalogue.cp
+      - name: Stage a verified distribution
+        env:
+          PRIVATE_DER: ${{ secrets.CATALOGUE_SIGNING_KEY }}
+          PUBLIC_DER: ${{ vars.CATALOGUE_PUBLIC_KEY }}
+          REVISION: ${{ inputs.revision }}
+          EXPIRES: ${{ inputs.expires }}
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          keys=$(mktemp -d "$RUNNER_TEMP/keys.XXXXXXXX")
+          trap 'rm -f "$keys/private.der" "$keys/public.der"' EXIT
+          printf '%s' "$PRIVATE_DER" | base64 --decode > "$keys/private.der"
+          printf '%s' "$PUBLIC_DER" | base64 --decode > "$keys/public.der"
+          unset PRIVATE_DER PUBLIC_DER
+          python3 engine/tools/modding/prepare_catalogue.py approved --engine engine \
+            --out distribution --signing-key "$keys/private.der" --public-key "$keys/public.der" \
+            --revision "$REVISION" --expires "$EXPIRES"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-mod-catalogue
+          path: distribution/
+          if-no-files-found: error
+          retention-days: 7

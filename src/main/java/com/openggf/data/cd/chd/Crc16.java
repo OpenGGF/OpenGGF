@@ -1,12 +1,7 @@
 package com.openggf.data.cd.chd;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
-import java.nio.ByteOrder;
-
 /** Non-reflected CRC-16 checks for CHD v5 maps/hunks and FLAC frames. */
 public final class Crc16 {
-    private static final VarHandle BIG_ENDIAN_INT = MethodHandles.byteArrayViewVarHandle(int[].class, ByteOrder.BIG_ENDIAN);
     private static final Crc16 CHD = new Crc16(0x1021);
     private static final Crc16 FLAC = new Crc16(0x8005);
 
@@ -48,7 +43,8 @@ public final class Crc16 {
         int end = offset + length;
         for (; i <= end - 4; i += 4) {
             // CRC is linear: fold in the old state, then XOR each byte's contribution.
-            int word = (int) BIG_ENDIAN_INT.get(data, i) ^ (crc << 16);
+            int word = (((data[i] & 0xFF) << 24) | ((data[i + 1] & 0xFF) << 16)
+                    | ((data[i + 2] & 0xFF) << 8) | (data[i + 3] & 0xFF)) ^ (crc << 16);
             crc = threeMoreBytes[word >>> 24] ^ twoMoreBytes[(word >>> 16) & 0xFF]
                     ^ oneMoreByte[(word >>> 8) & 0xFF] ^ byteCrc[word & 0xFF];
         }

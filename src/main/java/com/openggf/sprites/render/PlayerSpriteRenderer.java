@@ -173,7 +173,7 @@ public class PlayerSpriteRenderer {
         }
     }
 
-    private int frameForDraw(int requested) {
+    int frameForDraw(int requested) {
         if (!residentBankQueued || residentBankExternal || lastFrame < 0 || requested == lastFrame
                 || requested < 0 || requested >= artSet.mappingFrames().size()) {
             return requested;

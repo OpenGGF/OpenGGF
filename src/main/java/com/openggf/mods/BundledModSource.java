@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
@@ -17,7 +18,6 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,7 +30,7 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
- * First-party mods shipped with this engine build, enabled and trusted by default.
+ * First-party mods shipped with this engine build, trusted with per-mod enable defaults.
  *
  * <p>The trust anchor is the {@link BundledModManifest} on the engine's own classpath, written
  * by the build. Jar bytes come from resources embedded in the universal JVM jar, extracted to a
@@ -95,7 +95,9 @@ public final class BundledModSource implements AutoCloseable {
             return limits -> {
                 ClassLoader resources = BundledModSource.class.getClassLoader();
                 if (resources.getResource(BundledModManifest.RESOURCE) == null) return EMPTY;
-                return BundledModSource.open(resources, installDirectory(), com.openggf.game.save.SavePaths
+                Optional<Path> install = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode()
+                        ? installDirectory() : Optional.empty();
+                return BundledModSource.open(resources, install, com.openggf.game.save.SavePaths
                         .root().resolve(CACHE_DIRECTORY).toAbsolutePath().normalize(), limits);
             };
         }
@@ -188,44 +190,22 @@ public final class BundledModSource implements AutoCloseable {
 
     private static Resolved resolve(BundledModManifest.Entry entry, URL embedded, Path expected,
                                     Path cache, ModInputLimits limits) {
+        PackedModAssetRoot snapshot;
         try {
-            if (embedded != null) {
-                extract(embedded, entry, cache, expected);
-            } else if (!Files.exists(expected, LinkOption.NOFOLLOW_LINKS)) {
+            if (embedded == null && !Files.exists(expected, LinkOption.NOFOLLOW_LINKS)) {
                 return new Resolved(invalid(expected, "BUNDLED_MOD_MISSING",
                         "Bundled mod " + entry.id() + " is missing: " + expected.getFileName()), null);
             }
-            if (Files.isSymbolicLink(expected) || !Files.isRegularFile(expected, LinkOption.NOFOLLOW_LINKS)) {
-                return new Resolved(invalid(expected, "BUNDLED_MOD_INVALID",
-                        "Bundled mod " + entry.id() + " is not a regular file"), null);
-            }
-            // Classify tampering before the jar is parsed, so a damaged archive reads as a
-            // hash mismatch rather than as an ordinary invalid jar.
-            if (Files.size(expected) != entry.size() || !sha256(expected).equals(entry.sha256())) {
-                return new Resolved(invalid(expected, "BUNDLED_MOD_HASH_MISMATCH",
-                        "Bundled mod " + entry.id() + " does not match the build manifest hash; it was not loaded"),
-                        null);
-            }
+            snapshot = embedded == null ? verifiedSnapshot(expected, entry, limits)
+                    : extract(embedded, entry, cache, expected, limits);
         } catch (IntegrityFailure failure) {
             return new Resolved(invalid(expected, "BUNDLED_MOD_HASH_MISMATCH", failure.getMessage()), null);
         } catch (IOException | SecurityException failure) {
             return new Resolved(invalid(expected, "BUNDLED_MOD_INVALID",
                     "Bundled mod " + entry.id() + " could not be read: " + safeMessage(failure)), null);
         }
-        PackedModAssetRoot snapshot;
-        try {
-            snapshot = ModAssetRoot.jar(expected.getParent(), expected, limits, entry.size());
-        } catch (IOException | SecurityException failure) {
-            return new Resolved(invalid(expected, "BUNDLED_MOD_INVALID",
-                    "Bundled mod " + entry.id() + " is not a valid mod jar: " + safeMessage(failure)), null);
-        }
         boolean retained = false;
         try {
-            // The snapshot's bytes are the ones validated and class-loaded, so they are the ones checked.
-            if (!snapshot.immutableSha256().equals(entry.sha256())) {
-                return new Resolved(invalid(expected, "BUNDLED_MOD_HASH_MISMATCH",
-                        "Bundled mod " + entry.id() + " does not match the build manifest hash; it was not loaded"), null);
-            }
             List<String> names = snapshot.validatedEntryNames();
             if (!names.contains(DefaultModRepositoryScanner.MANIFEST_PATH)) {
                 return new Resolved(invalid(expected, "MANIFEST_MISSING", "Required manifest is missing"), null);
@@ -252,20 +232,49 @@ public final class BundledModSource implements AutoCloseable {
         }
     }
 
-    /** Ensures {@code target} holds the embedded jar's exact bytes, re-extracting when it does not. */
-    private static void extract(URL resource, BundledModManifest.Entry entry, Path cache, Path target)
-            throws IOException {
+    /** Hash the immutable, size-checked snapshot that the runtime will actually load, once per candidate. */
+    private static PackedModAssetRoot verifiedSnapshot(Path file, BundledModManifest.Entry entry,
+                                                        ModInputLimits limits) throws IOException {
+        if (Files.isSymbolicLink(file) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Not a regular file: " + file);
+        }
+        if (Files.size(file) != entry.size()) throw new IntegrityFailure(entry);
+        PackedModAssetRoot snapshot;
+        try {
+            snapshot = ModAssetRoot.jar(file.getParent(), file, limits, entry.size());
+        } catch (IOException invalid) {
+            // A broken ZIP can fail bounded validation before we have a snapshot to hash. Distinguish
+            // changed bytes (repairable cache) from a matching but invalid build artifact.
+            if (entry.size() <= limits.maxJarBytes() && !matchesDigest(file, entry)) throw new IntegrityFailure(entry);
+            throw invalid;
+        }
+        try {
+            if (!snapshot.immutableSha256().equals(entry.sha256())) throw new IntegrityFailure(entry);
+            return snapshot;
+        } catch (IOException | RuntimeException | Error failure) {
+            closeQuietly(snapshot);
+            throw failure;
+        }
+    }
+
+    /** Reuse a verified cache snapshot or verify the staged resource before publishing it. */
+    private static PackedModAssetRoot extract(URL resource, BundledModManifest.Entry entry, Path cache,
+                                               Path target, ModInputLimits limits) throws IOException {
         if (Files.isSymbolicLink(cache)) {
             throw new IOException("Bundled mod cache must not be a symbolic link: " + cache);
         }
         Files.createDirectories(cache);
-        if (Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(target)
-                && Files.size(target) == entry.size() && sha256(target).equals(entry.sha256())) {
-            return;
+        if (Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                return verifiedSnapshot(target, entry, limits);
+            } catch (IntegrityFailure changed) {
+                // Never grant trust from the cache name. Replace corrupt bytes from the embedded copy.
+            }
         }
         Path staging = Files.createTempFile(cache, STAGING_PREFIX, ".tmp");
+        PackedModAssetRoot snapshot = null;
+        boolean published = false;
         try {
-            MessageDigest digest = digest();
             long written = 0;
             try (InputStream input = resource.openStream(); OutputStream output = Files.newOutputStream(staging)) {
                 byte[] buffer = new byte[8192];
@@ -276,21 +285,23 @@ public final class BundledModSource implements AutoCloseable {
                         throw new IntegrityFailure("Embedded bundled mod " + entry.id()
                                 + " is larger than the build manifest records; it was not loaded");
                     }
-                    digest.update(buffer, 0, read);
                     output.write(buffer, 0, read);
                 }
             }
-            if (written != entry.size() || !HexFormat.of().formatHex(digest.digest()).equals(entry.sha256())) {
-                throw new IntegrityFailure("Embedded bundled mod " + entry.id()
-                        + " does not match the build manifest hash; it was not loaded");
-            }
+            if (written != entry.size()) throw new IntegrityFailure(entry);
+            snapshot = verifiedSnapshot(staging, entry, limits);
             try {
                 Files.move(staging, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException unsupported) {
                 Files.move(staging, target, StandardCopyOption.REPLACE_EXISTING);
             }
+            published = true;
+            return snapshot;
         } finally {
-            Files.deleteIfExists(staging);
+            if (!published) {
+                if (snapshot != null) closeQuietly(snapshot);
+                Files.deleteIfExists(staging);
+            }
         }
     }
 
@@ -378,6 +389,14 @@ public final class BundledModSource implements AutoCloseable {
     /** Verified bundled ids and the exact hashes the build manifest trusts for them. */
     public Map<String, String> trustedSha256ById() { return trustedSha256ById; }
 
+    /** Catalog validation can replace a descriptor's findings, but never its verified snapshot. */
+    public boolean owns(ModDescriptor descriptor) {
+        return descriptor.sha256().equals(trustedSha256ById.get(descriptor.manifest().id()))
+                && entries.stream().anyMatch(entry -> entry instanceof ModDescriptor verified
+                        && verified.manifest().equals(descriptor.manifest())
+                        && verified.retainedSource() == descriptor.retainedSource());
+    }
+
     /** Every id the build manifest lists, whether or not its jar verified. */
     public Set<String> reservedIds() { return reservedIds; }
 
@@ -396,14 +415,19 @@ public final class BundledModSource implements AutoCloseable {
         }
     }
 
-    private static String sha256(Path file) throws IOException {
+    private static boolean matchesDigest(Path file, BundledModManifest.Entry entry) throws IOException {
         MessageDigest digest = digest();
+        long count = 0;
         try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] buffer = new byte[8192];
             int read;
-            while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            while ((read = input.read(buffer)) != -1) {
+                count += read;
+                if (count > entry.size()) return false;
+                digest.update(buffer, 0, read);
+            }
         }
-        return HexFormat.of().formatHex(digest.digest());
+        return count == entry.size() && HexBytes.format(digest.digest()).equals(entry.sha256());
     }
 
     private static MessageDigest digest() {
@@ -429,5 +453,8 @@ public final class BundledModSource implements AutoCloseable {
 
     private static final class IntegrityFailure extends IOException {
         IntegrityFailure(String message) { super(message); }
+        IntegrityFailure(BundledModManifest.Entry entry) {
+            this("Bundled mod " + entry.id() + " does not match the build manifest hash; it was not loaded");
+        }
     }
 }

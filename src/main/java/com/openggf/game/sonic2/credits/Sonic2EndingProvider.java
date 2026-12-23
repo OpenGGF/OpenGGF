@@ -295,7 +295,7 @@ public class Sonic2EndingProvider implements EndingProvider, NativeFadeLifecycle
             cutsceneManager.setClearColor();
         } else {
             // Credits text and logo phases: black background
-            org.lwjgl.opengl.GL11.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            com.openggf.platform.gl.GL.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         }
     }
 

@@ -28,11 +28,10 @@ public class DebugOverlayManager {
 
     private final EnumMap<DebugOverlayToggle, Boolean> states = new EnumMap<>(DebugOverlayToggle.class);
 
-    /** GLFW window handle for clipboard operations - set by Engine */
-    private long windowHandle;
+    private long legacyClipboardWindow;
 
     /** Where a copied report goes; swapped out by tests that have no window. */
-    private Consumer<String> clipboardWriter = this::writeToGlfwClipboard;
+    private Consumer<String> clipboardWriter = this::writeToHostClipboard;
 
     /** Reusable list for shortcut lines to avoid per-frame allocations */
     private final List<String> shortcutLines = new ArrayList<>(16);
@@ -215,14 +214,13 @@ public class DebugOverlayManager {
         clipboardWriter.accept(sb.toString());
     }
 
-    /** Copy to clipboard using GLFW (avoids AWT dependency for native images). */
-    private void writeToGlfwClipboard(String text) {
-        if (windowHandle != 0) {
-            glfwSetClipboardString(windowHandle, text);
-            LOGGER.info("Performance stats copied to clipboard");
-        } else {
-            LOGGER.warning("Cannot copy to clipboard: window handle not set");
-        }
+    private void writeToHostClipboard(String text) {
+        var window = com.openggf.platform.PlatformRuntime.window();
+        boolean written = window != null ? window.writeClipboard(text)
+                : legacyClipboardWindow != 0
+                        && com.openggf.platform.PlatformRuntime.hostOrDesktop().writeLegacyClipboard(legacyClipboardWindow, text);
+        if (written) LOGGER.info("Performance stats copied to clipboard");
+        else LOGGER.warning("Cannot copy to clipboard");
     }
 
     /**
@@ -230,7 +228,7 @@ public class DebugOverlayManager {
      * reached the clipboard at all. {@code null} restores the GLFW sink.
      */
     void setClipboardWriter(Consumer<String> writer) {
-        this.clipboardWriter = writer == null ? this::writeToGlfwClipboard : writer;
+        this.clipboardWriter = writer == null ? this::writeToHostClipboard : writer;
     }
 
     /**
@@ -238,7 +236,7 @@ public class DebugOverlayManager {
      * Must be called after window creation.
      */
     public void setWindowHandle(long windowHandle) {
-        this.windowHandle = windowHandle;
+        this.legacyClipboardWindow = windowHandle;
     }
 
     public boolean isEnabled(DebugOverlayToggle toggle) {

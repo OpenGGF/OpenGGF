@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.timeattack;
 
+import com.openggf.platform.EngineThreads;
+
 import java.util.concurrent.SynchronousQueue;
 
 /**
@@ -29,7 +31,7 @@ final class CdProgramFiber implements AutoCloseable {
             if (thread == null) {
                 java.util.concurrent.FutureTask<Void> run = new java.util.concurrent.FutureTask<>(body, null);
                 task = run;
-                thread = Thread.ofVirtual().name("soniccd-program").start(() -> {
+                thread = EngineThreads.start("soniccd-program", () -> {
                     run.run();                                   // keeps the body's failure for the host
                     finished = true;
                     if (!abandoned(run)) {                       // a closed program has nobody waiting

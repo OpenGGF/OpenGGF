@@ -22,7 +22,7 @@ final class DisplayCadencePolicy {
     static final long WINDOW_NANOS = SECOND;
     // Two consecutive good windows reject a single lucky second while the window settles.
     static final int ACCEPT_WINDOWS = 2;
-    // A rare missed vblank costs one slow interval; more per second means Exact catch-up serves better.
+    // A few missed vblanks can stay on the display clock. Frequent misses need the wall clock.
     static final int MAX_MISSES_PER_SECOND = 2;
     // Locked play averages the last eight window fits, so return jitter cannot read as a period change.
     static final int LOCK_HORIZON_WINDOWS = 8;
@@ -36,7 +36,7 @@ final class DisplayCadencePolicy {
         REFRESH_NOT_MULTIPLE, NOT_BLOCKING, OUT_OF_BAND, MISSES
     }
 
-    /** What one swap return grants: nothing new, a lock, one locked service, or a return to Exact. */
+    /** What one swap return grants: nothing new, a lock, a locked batch, or a return to Exact. */
     enum Verdict { MEASURED, LOCK, SERVICE, EXACT }
 
     /** Everything nomination reads; a refusal holds until one of these changes. */
@@ -51,8 +51,11 @@ final class DisplayCadencePolicy {
     private int interval;
     private double vblankNanos;
     private boolean measuring;
+    private double probeSlackNanos;
     private long lastSwap, windowStart, windowStartVblanks, vblanks;
     private int windowSwaps, windowMisses, goodWindows;
+    private int lockedPeriods = 1;
+    private long partialVblanks;
     private int fitPoints;
     private double fitX, fitY, fitXX, fitXY;
     private final double[] windowPeriods = new double[LOCK_HORIZON_WINDOWS];
@@ -116,7 +119,33 @@ final class DisplayCadencePolicy {
         if (phase != Phase.EXACT) restart();
     }
 
+    /** Decide whether the host can wait for a service without pacing the probe itself. */
+    long probeWake(long returned, long started, long deadline) {
+        long delta = returned - (measuring ? lastSwap : started);
+        double period = interval * vblankNanos;
+        double minimum = period * (1 - LOCK_BAND);
+        if (!measuring) {
+            // A first swap can land partway through the requested interval.
+            // Offset the first wake once. Otherwise a fixed driver delay plus
+            // our own deadline wait can look exactly like a paced display.
+            return delta >= minimum ? deadline : deadline + (long) Math.ceil(vblankNanos / 2);
+        }
+        // A delayed compositor return can make the following interval short.
+        // Offset that shortfall with time actually spent in earlier iterations.
+        // Never credit a host sleep, and cap the allowance at one period.
+        double balance = probeSlackNanos + (returned - started) - minimum;
+        probeSlackNanos = Math.max(0, Math.min(period, balance));
+        boolean jitter = balance >= 0 && deadline - returned < period * LOCK_BAND * windowSwaps;
+        return delta >= minimum || jitter ? deadline : returned;
+    }
+
     Verdict observeSwap(long returnedAtNanos) {
+        return observeSwap(returnedAtNanos, true);
+    }
+
+    Verdict observeSwap(long returnedAtNanos, boolean allowRecovery) {
+        lockedPeriods = 1;
+        if (!allowRecovery) partialVblanks = 0;
         if (!measuring) {
             measuring = true;
             lastSwap = windowStart = returnedAtNanos;
@@ -140,6 +169,19 @@ final class DisplayCadencePolicy {
         long spanned = Math.round(delta / vblankNanos);
         vblanks += spanned;
         if (spanned > interval && ++windowMisses > MAX_MISSES_PER_SECOND) return refuse(Reason.MISSES);
+        if (phase == Phase.LOCKED && allowRecovery) {
+            // A 21 ms return at 60 Hz still rounds to one vblank. Stop trusting
+            // those rounded counts once they lose or gain a whole service in
+            // this window. Ordinary return jitter cancels between endpoints.
+            double expected = (vblanks - windowStartVblanks) * vblankNanos;
+            double drift = (returnedAtNanos - windowStart) - expected;
+            if (Math.abs(drift) >= interval * vblankNanos) return refuse(Reason.OUT_OF_BAND);
+            // Three vblanks at interval two grant one service. A second such
+            // swap completes the spare half period. Only the fraction carries.
+            long available = spanned + partialVblanks;
+            lockedPeriods = (int) (available / interval);
+            partialVblanks = available % interval;
+        }
         fit(returnedAtNanos);
         if (returnedAtNanos - windowStart < WINDOW_NANOS) return granted();
         recordPeriod(fittedVblankNanos());
@@ -213,6 +255,9 @@ final class DisplayCadencePolicy {
     }
 
     private void restart() {
+        lockedPeriods = 1;
+        partialVblanks = 0;
+        probeSlackNanos = 0;
         measuring = false;
         periods = 0;
         clearFit();
@@ -230,5 +275,6 @@ final class DisplayCadencePolicy {
     Phase phase() { return phase; }
     Reason reason() { return reason; }
     int interval() { return phase == Phase.EXACT ? 1 : interval; }
+    int lockedPeriods() { return lockedPeriods; }
     double measuredHz() { return measuredHz; }
 }

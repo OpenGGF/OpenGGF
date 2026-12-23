@@ -1,5 +1,7 @@
 package com.openggf.trace.replay.runs;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -20,7 +22,7 @@ import java.util.Objects;
 
 /** Physical observations of SPMM/SPSS. These values are compared after each production step. */
 final class CdSpecialProgramReplay {
-    private static final ObjectMapper JSON = new ObjectMapper()
+    private static final ObjectMapper JSON = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final String STAGE_COLUMNS =

@@ -2,8 +2,7 @@ package com.openggf.util;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Centralised helper for creating, destroying and managing OpenGL framebuffer
@@ -142,16 +141,16 @@ public final class FboHelper {
         final int read = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
         final int texture = glGetInteger(GL_TEXTURE_BINDING_2D);
         final int renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
-        final int unpackBuffer = glGetInteger(org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+        final int unpackBuffer = glGetInteger(com.openggf.platform.gl.GL.GL_PIXEL_UNPACK_BUFFER_BINDING);
         BindingState() {
-            org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            com.openggf.platform.gl.GL.glBindBuffer(com.openggf.platform.gl.GL.GL_PIXEL_UNPACK_BUFFER, 0);
         }
         void restore() {
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, read);
             glBindTexture(GL_TEXTURE_2D, texture);
             glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
-            org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+            com.openggf.platform.gl.GL.glBindBuffer(com.openggf.platform.gl.GL.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
         }
     }
 

@@ -6,9 +6,11 @@ import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.GamePatch;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.runtime.OwnerBoundCallbacks.InterfaceKind;
 
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Engine-owned callback ownership for explicit patches; owner comes from the published runtime plan. */
 public final class OwnerBoundGamePatch {
@@ -87,12 +89,16 @@ public final class OwnerBoundGamePatch {
         final ModFaultBoundary boundary;
         final IdentityHashMap<Object, Object> wrappers;
         final boolean rewindOnly;
+        // The delegate/base class pair is fixed for this handler and dies with the projection.
+        private final Map<Method, Boolean> inheritedMethods;
         String rewindKey;
 
         Handler(String owner, Object delegate, Object base, ModFaultBoundary boundary,
                 IdentityHashMap<Object, Object> wrappers, boolean rewindOnly) {
             this.owner = owner; this.delegate = delegate; this.base = base;
             this.boundary = boundary; this.wrappers = wrappers; this.rewindOnly = rewindOnly;
+            inheritedMethods = delegate instanceof GameModule && base instanceof GameModule
+                    ? new ConcurrentHashMap<>() : null;
         }
 
         @Override public GameModule inheritedModule() {
@@ -129,7 +135,14 @@ public final class OwnerBoundGamePatch {
                             offeredArgs -> ownedInvoke(delegate,method,offeredArgs)), inherited, adapters));
         }
         private boolean inheritedModuleMethod(Method method) throws NoSuchMethodException {
-            if (!(delegate instanceof GameModule) || !(base instanceof GameModule)) return false;
+            if (inheritedMethods == null) return false;
+            Boolean cached = inheritedMethods.get(method);
+            if (cached != null) return cached;
+            boolean inherited = resolveInheritedMethod(method);
+            inheritedMethods.put(method, inherited);
+            return inherited;
+        }
+        private boolean resolveInheritedMethod(Method method) throws NoSuchMethodException {
             Method implementation = delegate.getClass().getMethod(method.getName(), method.getParameterTypes());
             Class<?> declaring = implementation.getDeclaringClass();
             if (declaring == DelegatingGameModule.class || declaring == GameModule.class) return true;
@@ -253,17 +266,14 @@ public final class OwnerBoundGamePatch {
         if (method.getName().equals("getGameService") && args != null && args.length == 1 && args[0] instanceof Class<?> requested)
             return callbackInterface(requested) ? requested : null;
         Class<?> type = method.getReturnType();
+        InterfaceKind kind = InterfaceKind.of(type);
+        if (!kind.patchCallback()) return null;
         // Factory methods may create native state. Do not invoke the base factory a second time just to compare its output.
-        if (callbackInterface(type) && (type.getPackageName().equals("java.util.function")
-                || Arrays.stream(type.getMethods()).filter(value -> Modifier.isAbstract(value.getModifiers())
-                    && value.getDeclaringClass() != Object.class).map(value -> value.getName()
-                    + Arrays.toString(value.getParameterTypes())).distinct().count() == 1)) return type;
-        return method.getParameterCount() == 0 && !method.getName().startsWith("create") && callbackInterface(type) ? type : null;
+        if (method.getParameterCount() == 0 && !method.getName().startsWith("create")) return type;
+        return kind == InterfaceKind.FUNCTION || OwnerBoundCallbacks.functionalInterface(type) ? type : null;
     }
     private static boolean callbackInterface(Class<?> type) {
-        return type.isInterface() && !type.isSealed() && Modifier.isPublic(type.getModifiers())
-                && (type.getPackageName().startsWith("com.openggf")
-                    || type.getPackageName().equals("java.util.function"));
+        return InterfaceKind.of(type).patchCallback();
     }
     private static void collectInterfaces(Class<?> type, Set<Class<?>> interfaces) {
         if (type == null) return;

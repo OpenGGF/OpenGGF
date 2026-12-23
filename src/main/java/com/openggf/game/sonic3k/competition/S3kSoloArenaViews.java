@@ -30,9 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntConsumer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Hosted (Time Attack) arena presentation: P1's native window at twice the scale, with

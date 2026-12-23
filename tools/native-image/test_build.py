@@ -87,6 +87,12 @@ class NativeBuildTests(unittest.TestCase):
             (root / 'release').write_text(f'IMPLEMENTOR="GraalVM Community"\nGRAALVM_VERSION="{VERSION.split("+")[0]}"\n')
             check_toolchain(root)
 
+    def test_catalogue_recipe_includes_https_handler_and_ec_provider(self):
+        self.assertIn('jdk.crypto.ec', image_modules(set()))
+        entries = {entry['name']: entry for entry in json.loads(reflection_metadata())}
+        handler = entries['sun.net.www.protocol.https.Handler']
+        self.assertIn({'name': '<init>', 'parameterTypes': []}, handler['methods'])
+
     def test_master_discovery_provider_is_in_every_recipe(self):
         modules = image_modules({'java.net.http'})
         self.assertIn(DNS_PROVIDER_MODULE, modules)

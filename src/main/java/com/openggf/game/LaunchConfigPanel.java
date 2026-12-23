@@ -4,12 +4,14 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.LaunchToggle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.platform.PlatformRuntime;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +77,7 @@ public final class LaunchConfigPanel {
     private final LaunchProfileStore store;
     private final SonicConfigurationService configService;
     private final PixelFont font;
+    private final boolean touchLayout = PlatformRuntime.capabilities().touch();
 
     private LaunchProfile profile;
     private final LaunchProfile originalProfile;
@@ -148,11 +151,14 @@ public final class LaunchConfigPanel {
         if (closed || inputHandler == null) {
             return;
         }
+        update(inputHandler, MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H));
+    }
+
+    void update(InputHandler inputHandler, MenuInput.Pointer pointer) {
         ticks++;
         focusTicks++;
         changeTicks++;
         lastInput = inputHandler;
-        MenuInput.Pointer pointer = MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H);
         if (sidekickEditor != null) {
             if (sidekickEditor.update(inputHandler, pointer)) sidekickEditor = null;
             return;
@@ -183,19 +189,23 @@ public final class LaunchConfigPanel {
         refreshRowScroll();
         Item item = items.get(focusIndex);
 
-        // Mouse: hovering a row focuses it; clicking the left or right half steps the value.
+        // A finger can focus a label without changing it, then choose the reset action.
+        boolean touch = InputHandlerInternalAccess.touchPresentation(inputHandler);
         for (int i = 0; i < items.size(); i++) {
             Item candidate = items.get(i);
             if (candidate != Item.SAVE && !rowVisible(candidate)) continue;
             int[] hit = hitBox(candidate);
             if (!pointer.over(hit[0], hit[1], hit[2], hit[3])) continue;
-            if (focusIndex != i && (pointer.leftPressed() || movedOver(pointer))) focusIndex = i;
+            if (focusIndex != i && (pointer.leftPressed() || !touch && movedOver(pointer))) focusIndex = i;
             if (pointer.leftPressed()) {
                 item = candidate;
                 if (item == Item.SAVE) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
                 if (item == Item.MODS) { openMods(); return; }
                 if (item == Item.SIDEKICK) { openSidekickEditor(); return; }
-                profile = step(item, pointer.x() >= viewportWidth / 2);
+                if (!touch || pointer.x() >= valueLeft()) {
+                    profile = step(item, pointer.x() >= (touch ? valueCenter() : viewportWidth / 2));
+                }
+                break;
             }
         }
 
@@ -249,7 +259,7 @@ public final class LaunchConfigPanel {
         return item.y;
     }
 
-    /** A row's pointer target {x, y, width, height}: the 13 px band its label sits in, or the Save button. */
+    /** A row's pointer target {x, y, width, height}, or the separate Save button. */
     int[] hitBox(Item item) {
         return item == Item.SAVE ? new int[] {6, 209, saveButtonWidth(), 11}
                 : new int[] {8, rowY(item) - 2, viewportWidth - 16, rowPitch()};
@@ -407,9 +417,11 @@ public final class LaunchConfigPanel {
                 if (item != Item.SAVE && rowVisible(item)) drawRow(item, item == focused && !prompt, w);
             }
             drawDescription(focused, w);
-            MenuChrome.footer(font, w, unsavedCount() == 0 ? saveError : UiMessages.text("launch.ui.save_changes_caps"),
-                    footerHints(focused), MenuChrome.controller(lastInput), ticks);
-            if (unsavedCount() != 0) {
+            boolean touch = TouchMenuFooter.labelsOnly();
+            String status = unsavedCount() == 0 ? saveError : UiMessages.text("launch.ui.save_changes_caps");
+            MenuChrome.footer(font, w, touch ? null : status,
+                    touch && prompt ? List.of() : footerHints(focused), MenuChrome.controller(lastInput), ticks);
+            if (!touch && unsavedCount() != 0) {
                 if (focused == Item.SAVE && !prompt) MenuChrome.focus(font, 6, 209, saveButtonWidth(), 11, focusTicks);
                 else MenuChrome.panel(font, 6, 209, saveButtonWidth(), 11);
                 MenuChrome.compact(font, UiMessages.text("launch.ui.save_changes_caps"), 10, 211, MenuChrome.GOLD);
@@ -426,6 +438,14 @@ public final class LaunchConfigPanel {
 
     private List<MenuChrome.Hint> footerHints(Item focused) {
         List<MenuChrome.Hint> hints = new ArrayList<>();
+        if (TouchMenuFooter.labelsOnly()) {
+            if (focused.row != null && isResettable(focused)) {
+                hints.add(MenuChrome.hint(MenuChrome.detailsKey(lastInput), resetLabel(focused)));
+            }
+            if (unsavedCount() != 0) hints.add(MenuChrome.hint("Tab", UiMessages.text("launch.ui.save_changes_caps")));
+            hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("launch.ui.back_caps")));
+            return hints;
+        }
         // The Mods row's own key (Enter) is shown in its description box.
         if (focused == Item.SAVE) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.ui.save_caps")));
         else if (focused == Item.SIDEKICK) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput),
@@ -435,8 +455,10 @@ public final class LaunchConfigPanel {
         return hints;
     }
 
-    private boolean tallRows() { return MenuChrome.compactLineHeight() > 11; }
-    private int rowPitch() { return Math.max(13, MenuChrome.compactLineHeight() + 4); }
+    private boolean tallRows() { return touchLayout || MenuChrome.compactLineHeight() > 11; }
+    private int rowPitch() { return Math.max(touchLayout ? 19 : 13, MenuChrome.compactLineHeight() + 4); }
+    private int valueLeft() { return viewportWidth / 2 + 6; }
+    private int valueCenter() { return (valueLeft() + viewportWidth - 16) / 2; }
     private int rowCapacity() { return Math.max(1, (DESC_Y - 47) / rowPitch()); }
     private void refreshRowScroll() {
         if (!tallRows()) { rowScroll = 0; return; }
@@ -462,6 +484,7 @@ public final class LaunchConfigPanel {
     private void drawRow(Item item, boolean focused, int w) {
         int y = rowY(item);
         if (focused) MenuChrome.focus(font, 8, y - 1, w - 16, rowPitch() - 1, focusTicks);
+        if (touchLayout) y += (rowPitch() - Math.max(13, MenuChrome.compactLineHeight() + 4)) / 2;
         // Taller scripts rise above their nominal cell, so their text starts lower inside the row's frame.
         y += MenuChrome.compactMetrics().above();
         if (item == Item.MODS) {
@@ -493,11 +516,19 @@ public final class LaunchConfigPanel {
                 : inherit ? MenuChrome.DIM : changed ? MenuChrome.AMBER : MenuChrome.WHITE;
         String value = view.value();
         int labelEnd = 18 + MenuChrome.compactWidth(caption) + 8;
-        int right = w - 16 - (focused || item == Item.SIDEKICK ? 8 : 0);
-        value = setupControlText(value, right - labelEnd - (focused ? 8 : 0), focused);
+        boolean stepper = TouchMenuFooter.labelsOnly() && item != Item.SIDEKICK;
+        int right = w - 16 - (focused || stepper || item == Item.SIDEKICK ? 8 : 0);
+        int valueRoom = stepper ? right - valueLeft() - 8 : right - labelEnd - (focused ? 8 : 0);
+        value = setupControlText(value, valueRoom, focused);
         int valueWidth = MenuChrome.compactWidth(value);
-        int valueX = right - valueWidth;
+        int valueX = stepper ? valueCenter() - valueWidth / 2 : right - valueWidth;
         MenuChrome.compact(font, value, valueX, y + 1, color);
+        if (stepper) {
+            float[] arrow = focused ? MenuChrome.GOLD : MenuChrome.CYAN;
+            MenuChrome.triangle(font, valueLeft() + 2, y + 2, 3, 'L', arrow, 1f);
+            MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', arrow, 1f);
+            return;
+        }
         if (!focused) {
             // The same quiet dotted leader as Settings rows, from label to value.
             int from = 18 + MenuChrome.compactWidth(item.label()) + 4;
@@ -542,9 +573,9 @@ public final class LaunchConfigPanel {
         }
         if (item != null && item.row != null) {
             if (isResettable(item)) {
+                if (TouchMenuFooter.labelsOnly()) return;
                 String key = MenuChrome.controller(lastInput) ? MenuChrome.detailsKey(lastInput) : "Bksp";
-                MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(key,
-                        item == Item.REWIND || item == Item.DEBUG || item == Item.ASPECT ? UiMessages.text("launch.ui.use_global_caps") : UiMessages.text("launch.ui.use_stock_caps"))),
+                MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(key, resetLabel(item))),
                         MenuChrome.controller(lastInput), MenuChrome.MUTED);
             } else if (lines.size() < 3) {
                 // Nothing to reset: a plain status, not a key cap that would do nothing. A full
@@ -566,6 +597,11 @@ public final class LaunchConfigPanel {
 
     private boolean isResettable(Item item) {
         return !resetRow(item).equals(profile);
+    }
+
+    private static String resetLabel(Item item) {
+        return item == Item.REWIND || item == Item.DEBUG || item == Item.ASPECT
+                ? UiMessages.text("launch.ui.use_global_caps") : UiMessages.text("launch.ui.use_stock_caps");
     }
 
     private void describe(Item item, List<String> lines, List<float[]> colors) {
@@ -759,8 +795,8 @@ public final class LaunchConfigPanel {
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
         if (hasSoundtrack()) items.add(Item.SOUNDTRACK);
-        items.add(Item.MODS);
-        if (unsavedCount() != 0) items.add(Item.SAVE);
+        if (PlatformRuntime.capabilities().modManager()) items.add(Item.MODS);
+        if (!InputHandlerInternalAccess.touchPresentation(lastInput) && unsavedCount() != 0) items.add(Item.SAVE);
         return items;
     }
 

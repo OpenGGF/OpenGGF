@@ -1,4 +1,3 @@
-#version 410 core
 
 // Instanced sprite priority shader - composites sprites with tile priority awareness
 //
@@ -79,28 +78,16 @@ void main()
     float paletteY = (paletteLine + 0.5) / float(textureSize(Palette, 0).y);
     float underwaterPaletteY = (paletteLine + 0.5) / float(textureSize(UnderwaterPalette, 0).y);
 
-    // Check if underwater (screen-space mode) and sample appropriate palette
-    vec4 indexedColor;
+    // Decide which palette once, so the driver only needs one sample site per sampler.
+    bool submerged = false;
     if (WaterEnabled == 1) {
-        if (WaterlineScreenY < 0.0) {
-            // Waterline above screen - entire screen is underwater
-            indexedColor = texture(UnderwaterPalette, vec2(paletteX, underwaterPaletteY));
-        } else {
-            // Waterline on screen - check per-pixel
-            // gl_FragCoord is in window coordinates, so remove the viewport's
-            // letterbox offset before converting to a logical game scanline.
-            float normalizedY = 1.0 - ((gl_FragCoord.y - ViewportOffset.y) / WindowHeight);
-            float pixelYFromTop = normalizedY * ScreenHeight;
-            if (pixelYFromTop >= WaterlineScreenY) {
-                indexedColor = texture(UnderwaterPalette, vec2(paletteX, underwaterPaletteY));
-            } else {
-                indexedColor = texture(Palette, vec2(paletteX, paletteY));
-            }
-        }
-    } else {
-        // No water in this zone
-        indexedColor = texture(Palette, vec2(paletteX, paletteY));
+        // Remove the letterbox offset before converting to a logical game scanline.
+        float normalizedY = 1.0 - ((gl_FragCoord.y - ViewportOffset.y) / WindowHeight);
+        submerged = WaterlineScreenY < 0.0 || normalizedY * ScreenHeight >= WaterlineScreenY;
     }
+    vec4 indexedColor = submerged
+        ? texture(UnderwaterPalette, vec2(paletteX, underwaterPaletteY))
+        : texture(Palette, vec2(paletteX, paletteY));
 
     if (GhostMode == 1) {
         float gray = dot(indexedColor.rgb, vec3(0.299, 0.587, 0.114));

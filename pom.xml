@@ -74,6 +74,13 @@
 
     <!-- LWJGL native classifier profiles -->
     <profiles>
+        <!-- The APK packages every class file. Compile into a fresh Android-only
+             directory so deleted desktop classes cannot survive incremental builds. -->
+        <profile>
+            <id>android-engine</id>
+            <activation><property><name>openggf.android.buildDirectory</name></property></activation>
+            <build><directory>${openggf.android.buildDirectory}</directory></build>
+        </profile>
         <!-- The racing server's runtime closure (racing/server/build.py): the engine's runtime
              dependencies plus the server's own libraries below, which stay test-scoped in the
              default build so the engine artifact carries none. The profile changes only their
@@ -1854,6 +1861,21 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>${lwjgl.natives}</classifier>
+        </dependency>
+
+        <!-- ES binding for the Linux surfaceless component fixtures only. -->
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
+            <version>${lwjgl.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengles</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>${lwjgl.natives}</classifier>
+            <scope>test</scope>
         </dependency>
 
         <!-- LWJGL GLFW (windowing) -->

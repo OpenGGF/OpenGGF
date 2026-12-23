@@ -126,9 +126,9 @@ ui:
 | `SCREEN_WIDTH` | `display` / `debug.window.width` | int | `640` | Actual window width in OS pixels. Derived from aspect preset when `display.windowAutosize=true`. |
 | `SCREEN_HEIGHT` | `display` / `debug.window.height` | int | `448` | Actual window height in OS pixels. |
 | `SCALE` | `debug.window.scale` | double | `1.0` | **DEPRECATED** additional rendering scale factor. |
-| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. |
+| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. With both controls on `AUTO`, up to four due updates can share a window picture after a delay. A numeric cap at or above the region rate keeps individual pictures on a sufficiently fast display. |
 | `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. A module may ask for the same pixel-snapped blend for its own fractional step budget during forward level play; that request does not change this saved setting, and it does not turn on above-rate smoothing or fractional Game Speed blending. |
-| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` locks region services to the display when its advertised refresh is within 1 Hz of a whole multiple of the region rate, `display.fps` is at least the region rate and the speaker is rate-regulated; a two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow) and falls back to `EXACT` on repeated missed vblanks, non-blocking swaps or an out-of-band rate. `EXACT` keeps services on host time at nominal speed on any display. Tick-indexed gameplay, recordings, captures and traces are identical in both modes. |
+| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` can lock to a display within 1 Hz of a whole multiple of the region rate when the FPS cap allows full rate and the speaker is rate-regulated. A two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow). Repeated misses, non-blocking swaps or an out-of-band rate return Auto to the host clock, where it can still recover overdue updates. Selecting `EXACT` targets the nominal region rate on the host clock and disables recovery at full picture rate, so a slow draw can slow the game. Video capture keeps one picture and audio interval per admitted update in either mode. Traces use their own clock. |
 | `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. Sonic CD has its own pair, `load-time-profiles/soniccd-v1.json` (generator-owned, `tools/soniccd/load_time_manifest.py`, measured on the emulator) and `soniccd-fast-v1.json` (the copy FAST reads): `FAST` and `PROFILED` start each stage's `levelVIntCounter` from the measured V-INTs of its load and delay the three video streams' first sector by the measured read (16 V-ints after the request); `NONE` keeps the counter at 0 and the video's fixed 20-V-int seek. These are estimates from emulator timing; a real disc varies read to read. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
 | `CONFIG_PRESERVE_EXPLICIT_DEFAULTS` | `config.preserveExplicitDefaults` | bool | `false` | Developer override: retain explicitly listed recognized settings, including values equal to defaults, when converting an older full configuration to sparse format. |
 | `DISPLAY_COLOR_PROFILE` | `display.colorProfile` | string | `"RAW_RGB"` | Palette presentation profile. `"RAW_RGB"` keeps the current direct 8-bit expansion, `"MD_ANALOG"` applies a darker Mega Drive-style analog ramp, and `"NTSC_SOFT"` applies the analog ramp plus mild desaturation. |
@@ -1432,6 +1432,12 @@ maps to Mega Drive B, and east maps to Mega Drive C. On an Xbox controller
 that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively.
 
+On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
+to choose the side of the movement pad, Jump, Pause and Rewind independently.
+By default the pad and Rewind are on the left, and Jump and Pause are on the
+right. **Swap sides** mirrors all four. Android saves these choices, control
+size, opacity and vibration in the app's device preferences.
+
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|
 | `UP` | `input.player1.up` | `265` | ↑ Arrow | Look up / enter tubes. |
@@ -1450,9 +1456,9 @@ Square/Cross/Circle respectively.
 | `P2_B` | `input.player2.b` | `-1` | unbound | Player 2 action button B. |
 | `P2_C` | `input.player2.c` | `-1` | unbound | Player 2 action button C. |
 | `P2_START` | `input.player2.start` | `259` | Backspace | Player 2 Start. |
-| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable GLFW gamepad/controller input. |
+| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable physical gamepad input. Android touch controls remain available when disabled. |
 | `CONTROLLER_DEADZONE` | `input.controller.deadzone` | `0.35` | 0.35 | Left-stick digital direction deadzone. |
-| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Controller assignment for Player 1 (`auto` or `none`). |
+| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Physical controller assignment for Player 1 (`auto` or `none`). The on-screen pad always controls Player 1. |
 | `CONTROLLER_PLAYER2` | `input.controller.player2` | `"auto"` | auto | Controller assignment for Player 2 (`auto` or `none`). |
 
 The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
@@ -1565,6 +1571,27 @@ stored in `config.yaml`.
 | Property | Default | Purpose |
 | --- | --- | --- |
 | `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
+
+### Optional mod catalogue
+
+A desktop player or distributor can set these JVM system properties to use
+a [signed catalogue](docs/modding/formats/catalogue.md) in **Mods → Discover**.
+Supply one source and an independently obtained public key. All three default
+to empty. An absent or invalid configuration leaves bundled browsing available.
+
+| Property | Value |
+| --- | --- |
+| `openggf.catalogue.url` | HTTPS directory containing `catalogue.json` and `catalogue.sig`. No credentials, query, fragment or redirects. |
+| `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
+| `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
+
+The client reads installed packs offline at normal boot. Opening Discover
+requests metadata. Screenshots and packages load only on request. The preview
+limit defaults to 128 MiB. Change it or clear downloaded previews in
+**Discover → Storage**. The cache, receipts, withdrawal history and installed
+versions live in `mods/.catalogue/`. Keep the same source and key for that
+profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time.
 
 ### Build properties for bundled mods
 
@@ -1707,14 +1734,20 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
   `display.interpolation: false`, `display.spriteScanlineLimit: true`,
   `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
-  **Balanced** (recommended) `display.aspect: WIDE_16_9` and
-  `display.widescreenDrawMode: NATIVE`; **Enhanced** Balanced's two plus
+  **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
+  `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
   `display.interpolation: true` and rewind on (the default `act` scope only when
   rewind was off). **Just here for multiplayer** writes nothing and opens **Play
   together** (Extras › Time Attack, or Sonic 2 for its own 2 PLAYER mode).
   Native widescreen is verified frame for frame against 4:3 for Sonic 1, 2 and
   3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
   values (`launch.*`) are never changed.
+- **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
+  the preset that covers the most pixels with the current `display.scaling`
+  setting. It saves your chosen preset in `display.aspect` when you finish.
+  A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
+  the widescreen mode alone. A new Android installation starts with 16:9,
+  Native widescreen and Fit scaling if you skip the guide.
 - **Upgrades** (a `config.yaml` that existed before the run) and visits from
   Extras add **Keep my settings**, first and recommended; any other style lists
   its before ▸ after changes and applies only after **Apply changes**.

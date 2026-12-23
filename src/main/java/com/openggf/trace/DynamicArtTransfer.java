@@ -1,5 +1,7 @@
 package com.openggf.trace;
 
+import com.openggf.platform.HexBytes;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 
@@ -802,7 +804,7 @@ public final class DynamicArtTransfer {
     private static String sha256(byte[] payload) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(payload);
-            return SHA256_PREFIX + java.util.HexFormat.of().formatHex(digest);
+            return SHA256_PREFIX + HexBytes.format(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }

@@ -361,6 +361,8 @@ final class GameLoopNativeMenus {
         loop.setGameMode(screen.mode());
     }
 
+    Object touchScreen() { return nativeMenus.screen(); }
+
     void updateNativeMenuMode() {
         var exit = nativeMenus.update(input.get(), loop.resolveFadeManager().isActive());
         var screen = nativeMenus.screen();

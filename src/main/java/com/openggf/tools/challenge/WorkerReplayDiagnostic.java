@@ -3,8 +3,8 @@ package com.openggf.tools.challenge;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 
 import java.io.BufferedWriter;
 import java.io.IOException;

@@ -8,7 +8,7 @@ import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.audio.output.OpenAlPcmSink;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.control.GamepadStateSource;
-import com.openggf.control.GlfwGamepadStateSource;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.tools.challenge.ChallengeMenuAudio.Cue;
 import com.openggf.tools.challenge.ChallengePresentation.Scene;
 import java.io.IOException;
@@ -25,7 +25,7 @@ public final class ThreeOpeningsTool {
     private final ChallengeCapture capture;
     private final ExecutorService runner =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "challenge-host-admission"));
-    private final GamepadStateSource pads = new GlfwGamepadStateSource();
+    private final GamepadStateSource pads = InputHandlerInternalAccess.hostGamepads();
     private final boolean[] keys = new boolean[GLFW_KEY_LAST + 1];
     private long window, generation, nextTick, sceneAt = System.nanoTime(), startedAt, showRequestedAt;
     private Scene scene = Scene.TITLE;
@@ -43,7 +43,8 @@ public final class ThreeOpeningsTool {
     private final Set<String> captured = new HashSet<>();
     private long stepStarted;
     private double stepAverageMs;
-    private int runSteps;
+    // A worker may commit its next tick before the window uploads the tuple.
+    private int publishedSteps;
     private final long[] stepTimes = new long[36000];
     private int stepCount;
 
@@ -125,7 +126,7 @@ public final class ThreeOpeningsTool {
                 glfwPollEvents();
                 update(previous);
                 if (capture != null)
-                    capture.presentation(scene.name(), generation, host == null ? 0 : host.tick(),
+                    capture.presentation(scene.name(), generation, host == null ? 0 : publishedSteps,
                             focus, pending != null, focused);
                 presentation.draw(new ChallengePresentation.View(scene, elapsed(),
                         startedAt == 0 ? -1 : (System.nanoTime() - startedAt) / 1e9, focus, fault, pauseReason,
@@ -268,7 +269,8 @@ public final class ThreeOpeningsTool {
                         pause("Paused because the window lost focus.");
                 } else {
                     double stepMs = (System.nanoTime() - stepStarted) / 1e6;
-                    stepAverageMs = runSteps++ == 0 ? stepMs : stepAverageMs * .95 + stepMs * .05;
+                    publishedSteps++;
+                    stepAverageMs = publishedSteps == 1 ? stepMs : stepAverageMs * .95 + stepMs * .05;
                     if (stepCount < stepTimes.length)
                         stepTimes[stepCount++] = System.nanoTime() - stepStarted;
                     short[] pcm = focusedPcm();
@@ -279,9 +281,6 @@ public final class ThreeOpeningsTool {
                     if (scene == Scene.PLAY && sink != null) {
                         sink.acceptStereoPcm(pcm);
                         sink.updateDevice();
-                    }
-                    if (program != null && host.tick() >= program.length()) {
-                        glfwSetWindowShouldClose(window, true);
                     }
                 }
             } catch (CompletionException failure) {
@@ -310,9 +309,12 @@ public final class ThreeOpeningsTool {
             ChallengeHost run = host;
             pending = async(run::start);
         }
-        if (scene == Scene.PLAY && pending == null && System.nanoTime() >= nextTick) {
+        var action = nextStep(scene, pending != null, program, publishedSteps, System.nanoTime() >= nextTick);
+        if (action == StepAction.FINISH) {
+            glfwSetWindowShouldClose(window, true);
+        } else if (action == StepAction.SUBMIT) {
             int held = program == null ? ChallengeHostInput.held(connected, keys)
-                                       : program.heldAt((int) host.tick());
+                                       : program.heldAt(publishedSteps);
             if (!focused && program == null)
                 held = 0;
             submittedHeld = held;
@@ -327,13 +329,26 @@ public final class ThreeOpeningsTool {
         if (sink != null && scene == Scene.PLAY)
             sink.updateDevice();
     }
+
+    enum StepAction { WAIT, SUBMIT, FINISH }
+
+    /** A late final frame still needs presenting. Closing the window and submitting are exclusive. */
+    static StepAction nextStep(Scene scene, boolean pending, ChallengeInputProgram program,
+            int publishedSteps, boolean due) {
+        if (pending || (scene != Scene.PLAY && scene != Scene.PAUSE))
+            return StepAction.WAIT;
+        if (program != null && publishedSteps >= program.length())
+            return StepAction.FINISH;
+        return scene == Scene.PLAY && due ? StepAction.SUBMIT : StepAction.WAIT;
+    }
+
     private void launch() {
         closeRun();
         fault = "";
         pauseReason = "";
         startedAt = 0;
         stepAverageMs = 0;
-        runSteps = 0;
+        publishedSteps = 0;
         frames = List.of();
         generation++;
         presentation.reset(generation);
@@ -467,7 +482,7 @@ public final class ThreeOpeningsTool {
         sceneAt = System.nanoTime();
         if (capture != null)
             try {
-                capture.presentation(scene.name(), generation, host == null ? 0 : host.tick(),
+                capture.presentation(scene.name(), generation, host == null ? 0 : publishedSteps,
                         focus, pending != null, focused);
             } catch (IOException failure) {
                 throw new IllegalStateException("Transition capture failed", failure);
@@ -478,7 +493,7 @@ public final class ThreeOpeningsTool {
      * second and ignoring the first two seconds' start-up tuples.
      */
     private boolean slow() {
-        return runSteps > 120 && stepAverageMs > 16.7;
+        return publishedSteps > 120 && stepAverageMs > 16.7;
     }
     private double elapsed() {
         return (System.nanoTime() - sceneAt) / 1e9;
@@ -493,12 +508,11 @@ public final class ThreeOpeningsTool {
             case LOADING -> elapsed() > .25 ? "loading" : null;
             case READY -> elapsed() > .3 ? "ready" : null;
             case COUNTDOWN -> elapsed() > .3 ? "countdown" : null;
-            case PLAY ->
-                host != null && program != null && host.tick() >= program.length() ? "play-final"
-                        : host != null&& host.tick() == 180           ? "play-180"
-                        : host != null&& host.tick() == 600 ? "play-600"
-                        : host != null&& host.tick() == 1536 ? "play-1536"
-                                                            : null;
+            case PLAY -> program != null && publishedSteps >= program.length() ? "play-final"
+                    : switch (publishedSteps) {
+                        case 180, 600, 1536 -> "play-" + publishedSteps;
+                        default -> null;
+                    };
             case PAUSE -> elapsed() > .3 ? "pause" : null;
             case FAULT -> elapsed() > .3 ? "fault" : null;
         };

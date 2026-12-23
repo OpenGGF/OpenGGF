@@ -74,6 +74,13 @@ class TestDormantPoseLoop {
     }
 
     @Test
+    void aLoopWithOverlappingPrefixesKeepsItsWholePeriod() {
+        var plan = bake(tick -> "aaaab".charAt(tick % 5), tick -> 100);
+        assertEquals(5, plan.loopLength());
+        assertEquals(10, built.getFirst().updates);
+    }
+
+    @Test
     void movingObjectFreezesOnAFreshFirstFramePose() {
         var plan = bake(tick -> tick % 2, tick -> 100 + tick);
         assertFalse(plan.looped());

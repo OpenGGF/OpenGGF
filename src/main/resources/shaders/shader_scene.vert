@@ -1,4 +1,3 @@
-#version 410 core
 
 // Mod scene canvas: textured quads with a multiply tint and a flash colour.
 layout(location = 0) in vec2 VertexPos;

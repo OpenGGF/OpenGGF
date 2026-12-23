@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.mods.code.ModContributionReport;
 import com.openggf.mods.code.ModRegistrationException;
 import com.openggf.mods.code.ModRuntime;
@@ -10,7 +11,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,7 +66,7 @@ public final class ModCompatibilityReporter {
                     digest.update(("requested:" + owner + "\n").getBytes(StandardCharsets.UTF_8));
                 }
             }
-            return HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is required by the Java platform", impossible);
         }

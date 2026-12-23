@@ -1,5 +1,7 @@
 package com.openggf.game.rewind;
 
+import com.openggf.platform.Records;
+
 import com.openggf.game.rewind.snapshot.GenericObjectSnapshot;
 import com.openggf.game.rewind.schema.CompactFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCodecs;
@@ -21,12 +23,9 @@ import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.util.AnimationTimer;
 
 import java.lang.reflect.Array;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -72,7 +71,7 @@ public final class GenericFieldCapturer {
             new ConcurrentHashMap<>();
     private static final ConcurrentMap<Class<?>, List<Field>> OBJECT_SUBCLASS_VALUE_FIELDS_CACHE =
             new ConcurrentHashMap<>();
-    private static final ConcurrentMap<Class<?>, RecordClonePlan> RECORD_CLONE_PLAN_CACHE =
+    private static final ConcurrentMap<Class<?>, Records.Shape> RECORD_CLONE_PLAN_CACHE =
             new ConcurrentHashMap<>();
     private static final ConcurrentMap<RestoreFieldKey, Optional<Field>> RESTORE_FIELD_CACHE =
             new ConcurrentHashMap<>();
@@ -383,7 +382,7 @@ public final class GenericFieldCapturer {
                 || java.util.Deque.class.isAssignableFrom(type)) {
             return false;
         }
-        if (type.isRecord()) {
+        if (Records.isRecord(type)) {
             return isSupportedRecordType(type, visitingRecords);
         }
         return false;
@@ -430,7 +429,7 @@ public final class GenericFieldCapturer {
     }
 
     private static boolean isDefaultObjectRecordFieldValueType(Class<?> type) {
-        return type.isRecord() && isSupportedRecordType(type, new HashSet<>());
+        return Records.isRecord(type) && isSupportedRecordType(type, new HashSet<>());
     }
 
     private static boolean isSupportedArrayType(Class<?> componentType, Set<Class<?>> visitingRecords) {
@@ -445,8 +444,8 @@ public final class GenericFieldCapturer {
             return true;
         }
         try {
-            for (RecordComponent component : type.getRecordComponents()) {
-                if (!isSupportedValueType(component.getType(), visitingRecords)) {
+            for (Records.Component component : Records.components(type)) {
+                if (!isSupportedValueType(component.type(), visitingRecords)) {
                     return false;
                 }
             }
@@ -486,7 +485,7 @@ public final class GenericFieldCapturer {
         if (declaredType.isArray()) {
             return deepCloneArray(declaredType.getComponentType(), value);
         }
-        if (declaredType.isRecord()) {
+        if (Records.isRecord(declaredType)) {
             return deepCloneRecord(declaredType, value);
         }
         throw new IllegalStateException("Cannot clone unsupported rewind value type " + declaredType.getName());
@@ -564,39 +563,29 @@ public final class GenericFieldCapturer {
     }
 
     private static Object deepCloneRecord(Class<?> declaredType, Object value) {
-        RecordClonePlan plan = RECORD_CLONE_PLAN_CACHE.computeIfAbsent(declaredType,
+        Records.Shape plan = RECORD_CLONE_PLAN_CACHE.computeIfAbsent(declaredType,
                 GenericFieldCapturer::buildRecordClonePlan);
         try {
-            RecordComponent[] components = plan.components();
-            Object[] args = new Object[components.length];
-            for (int i = 0; i < components.length; i++) {
-                args[i] = deepCloneValue(components[i].getType(), plan.accessors()[i].invoke(value));
+            List<Records.Component> components = plan.components();
+            Object[] args = new Object[components.size()];
+            for (int i = 0; i < args.length; i++) {
+                var component = components.get(i);
+                args[i] = deepCloneValue(component.type(), component.accessor().invoke(value));
             }
-            return plan.constructor().newInstance(args);
+            return plan.canonicalConstructor().newInstance(args);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not clone record value of type " + declaredType.getName(), e);
         }
     }
 
-    private static RecordClonePlan buildRecordClonePlan(Class<?> declaredType) {
-        try {
-            RecordComponent[] components = declaredType.getRecordComponents();
-            Method[] accessors = new Method[components.length];
-            Class<?>[] parameterTypes = new Class<?>[components.length];
-            for (int i = 0; i < components.length; i++) {
-                accessors[i] = components[i].getAccessor();
-                accessors[i].setAccessible(true);
-                parameterTypes[i] = components[i].getType();
-            }
-            Constructor<?> constructor = declaredType.getDeclaredConstructor(parameterTypes);
-            constructor.setAccessible(true);
-            return new RecordClonePlan(components, accessors, constructor);
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("Could not clone record value of type " + declaredType.getName(), e);
+    private static Records.Shape buildRecordClonePlan(Class<?> declaredType) {
+        Records.Shape shape = Records.shape(declaredType);
+        for (var component : shape.components()) {
+            component.accessor().setAccessible(true);
         }
+        shape.canonicalConstructor().setAccessible(true);
+        return shape;
     }
-
-    private record RecordClonePlan(RecordComponent[] components, Method[] accessors, Constructor<?> constructor) {}
 
     private static Object readField(Field field, Object target) {
         try {

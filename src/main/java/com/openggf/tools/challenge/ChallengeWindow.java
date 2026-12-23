@@ -5,7 +5,7 @@ import static org.lwjgl.glfw.GLFWNativeX11.glfwGetX11Display;
 import static org.lwjgl.glfw.GLFWNativeX11.glfwGetX11Window;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
-import com.openggf.graphics.WindowIconLoader;
+import com.openggf.platform.PlatformRuntime;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.linux.X11;
 
@@ -33,7 +33,7 @@ final class ChallengeWindow {
         long window = glfwCreateWindow(width, height, title, NULL, NULL);
         if (window == NULL)
             throw new IllegalStateException("The game window could not be created");
-        WindowIconLoader.apply(window);
+        PlatformRuntime.hostOrDesktop().applyWindowIcon(window);
         return window;
     }
 

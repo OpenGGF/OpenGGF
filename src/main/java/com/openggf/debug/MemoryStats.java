@@ -1,9 +1,7 @@
 package com.openggf.debug;
 
-import java.lang.management.GarbageCollectorMXBean;
-import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryMXBean;
-import java.lang.management.MemoryUsage;
+import com.openggf.platform.RuntimeMemory;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -18,18 +16,7 @@ public class MemoryStats {
 
     private static final MemoryStats INSTANCE = new MemoryStats();
 
-    private final MemoryMXBean memoryBean;
-    private final List<GarbageCollectorMXBean> gcBeans;
-    /**
-     * HotSpot's allocation-counting extension, or null on a JVM that does not
-     * implement {@code com.sun.management.ThreadMXBean}. Per-thread allocation
-     * counters are a HotSpot extension, not part of {@code java.lang.management},
-     * so an unconditional cast turns a foreign JVM into a hard startup failure —
-     * which is exactly the JVM a cross-runtime benchmark wants to run on.
-     * Allocation figures simply read zero there.
-     */
-    private final com.sun.management.ThreadMXBean threadBean;
-    private final long mainThreadId;
+    private final RuntimeMemory memory = RuntimeMemory.create();
 
     private long lastHeapUsed;
     private long lastAllocatedBytes;
@@ -48,12 +35,6 @@ public class MemoryStats {
     private boolean enabled = true;
 
     public MemoryStats() {
-        memoryBean = ManagementFactory.getMemoryMXBean();
-        gcBeans = ManagementFactory.getGarbageCollectorMXBeans();
-        threadBean = ManagementFactory.getThreadMXBean()
-                instanceof com.sun.management.ThreadMXBean hotspotBean ? hotspotBean : null;
-        mainThreadId = Thread.currentThread().getId();
-
         lastHeapUsed = getHeapUsed();
         lastAllocatedBytes = getThreadAllocatedBytes();
         allocationWindowStartTime = System.nanoTime();
@@ -61,14 +42,7 @@ public class MemoryStats {
     }
 
     private long getThreadAllocatedBytes() {
-        if (threadBean == null) {
-            return 0;
-        }
-        try {
-            return threadBean.getThreadAllocatedBytes(mainThreadId);
-        } catch (Exception e) {
-            return 0;
-        }
+        return memory.threadAllocatedBytes();
     }
 
     @com.openggf.game.EngineOnly
@@ -205,14 +179,11 @@ public class MemoryStats {
     }
 
     public long getHeapUsed() {
-        MemoryUsage heap = memoryBean.getHeapMemoryUsage();
-        return heap.getUsed();
+        return memory.heapUsed();
     }
 
     public long getHeapMax() {
-        MemoryUsage heap = memoryBean.getHeapMemoryUsage();
-        long max = heap.getMax();
-        return max > 0 ? max : heap.getCommitted();
+        return memory.heapMax();
     }
 
     public double getHeapUsedMB() {
@@ -229,25 +200,11 @@ public class MemoryStats {
     }
 
     public long getTotalGcCount() {
-        long total = 0;
-        for (GarbageCollectorMXBean gc : gcBeans) {
-            long count = gc.getCollectionCount();
-            if (count >= 0) {
-                total += count;
-            }
-        }
-        return total;
+        return memory.gcCount();
     }
 
     public long getTotalGcTimeMs() {
-        long total = 0;
-        for (GarbageCollectorMXBean gc : gcBeans) {
-            long time = gc.getCollectionTime();
-            if (time >= 0) {
-                total += time;
-            }
-        }
-        return total;
+        return memory.gcTimeMs();
     }
 
     public double getAllocationRateMBPerSec() {

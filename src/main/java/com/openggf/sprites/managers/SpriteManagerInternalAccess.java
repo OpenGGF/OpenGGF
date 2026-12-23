@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 
@@ -152,6 +153,7 @@ public final class SpriteManagerInternalAccess {
     }
 
     private static void requireEngineCaller() {
+        if (!EngineCallerInspectionBootstrap.allowsExternalCode()) return;
         if (com.openggf.util.EngineCallerAccess.callerOutside(SpriteManagerInternalAccess.class).getClassLoader()
                 != SpriteManagerInternalAccess.class.getClassLoader()) throw new SecurityException("Engine motion access only");
     }

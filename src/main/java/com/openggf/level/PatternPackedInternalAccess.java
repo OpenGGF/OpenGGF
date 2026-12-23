@@ -1,6 +1,6 @@
 package com.openggf.level;
 
-/** Internal access to the four packed words used by engine sprite presentation. */
+/** Internal access to packed sprite pixels and resident pattern snapshot invalidation. */
 public final class PatternPackedInternalAccess {
     private PatternPackedInternalAccess() { }
 
@@ -8,4 +8,20 @@ public final class PatternPackedInternalAccess {
         return pattern.packedWord(word);
     }
 
+    /**
+     * One-shot flag shared by all patterns in a captured image. Holds no references
+     * to the snapshot, level or queue. Like the pixels, it belongs to the game thread.
+     */
+    public static final class Watch {
+        private boolean current = true;
+
+        public void observe(Pattern pattern) {
+            // Mod subclasses can implement getPixel using storage outside Pattern.
+            if (pattern.getClass() != Pattern.class) current = false;
+            if (current) pattern.watch(this);
+        }
+
+        public boolean isCurrent() { return current; }
+        public void invalidate() { current = false; }
+    }
 }

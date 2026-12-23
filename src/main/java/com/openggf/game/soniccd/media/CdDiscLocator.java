@@ -103,9 +103,7 @@ public final class CdDiscLocator {
 
     /** The working directory as RomLocationResolver reads it: user.dir when it is set. */
     static Path workingDirectory() {
-        String userDirectory = System.getProperty("user.dir");
-        return (userDirectory == null || userDirectory.isBlank() ? Path.of("") : Path.of(userDirectory))
-                .toAbsolutePath().normalize();
+        return com.openggf.platform.PlatformRuntime.storage().roms().toAbsolutePath().normalize();
     }
 
     /** True for the image files the scan probes: CUE sheets and CHDs. */

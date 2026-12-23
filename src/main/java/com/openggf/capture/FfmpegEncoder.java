@@ -1,5 +1,7 @@
 package com.openggf.capture;
 
+import com.openggf.platform.EngineThreads;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -407,7 +409,7 @@ public final class FfmpegEncoder implements CaptureEncoder {
         // The phase deadline must therefore run independently of the writer and
         // kill the reader before attempting any stream cleanup.
         try (var watchdog = Executors.newSingleThreadScheduledExecutor(
-                Thread.ofPlatform().daemon().name("ffmpeg-video-finalization-timeout").factory())) {
+                EngineThreads.daemonFactory("ffmpeg-video-finalization-timeout"))) {
             var timeout = watchdog.schedule(() -> {
                 if (video.isAlive()) {
                     timedOut.set(true);

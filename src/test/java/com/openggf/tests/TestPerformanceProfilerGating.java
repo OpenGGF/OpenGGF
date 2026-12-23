@@ -3,11 +3,14 @@ package com.openggf.tests;
 import com.openggf.debug.MemoryStats;
 import com.openggf.debug.PerformanceProfiler;
 import com.openggf.debug.ProfileSnapshot;
+import com.openggf.game.session.EngineServices;
 import java.lang.reflect.Method;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -65,6 +68,28 @@ class TestPerformanceProfilerGating {
 
         assertInstanceOf(IllegalStateException.class, thrown.get());
         profiler.endFrame();
+    }
+
+    @Test
+    void nextHostThreadCanStartWithFreshProfilerDataAfterShutdown() throws Exception {
+        var profiler = EngineServices.current().profiler();
+        profiler.reset();
+        setEnabled(profiler, true);
+        profiler.beginFrame();
+        profiler.endFrame();
+        EngineServices.releaseProfilerOwnerThread();
+
+        try (var nextHost = Executors.newSingleThreadExecutor()) {
+            nextHost.submit(() -> {
+                try {
+                    profiler.beginFrame();
+                    profiler.endFrame();
+                    assertEquals(1, profiler.getSnapshot().frameCount());
+                } finally {
+                    EngineServices.releaseProfilerOwnerThread();
+                }
+            }).get();
+        }
     }
 
     private static void setEnabled(PerformanceProfiler profiler, boolean enabled) {

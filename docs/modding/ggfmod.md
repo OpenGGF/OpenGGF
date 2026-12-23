@@ -130,6 +130,22 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
+## Build and verify a catalogue
+
+`catalogue check` validates data packs and review folders without a signing key.
+`catalogue build` signs a local directory. Use `--listings` for gallery metadata
+and optional screenshots. `catalogue verify` checks the signature, revision,
+withdrawals, previews and packages, then installs each pack in a disposable
+directory. These commands leave your installed mods alone. The
+[catalogue walkthrough](formats/catalogue.md) covers the
+[schema](formats/catalogue.schema.json), a local test key and submission review.
+
+```text
+ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--listings <reviews>] [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
+```
+
 ## Look up an art key
 
 `art-keys [--game s1|s2|s3k|any]` lists the known stock object-art identifiers.

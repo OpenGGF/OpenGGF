@@ -1,5 +1,7 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -19,7 +21,7 @@ import java.util.Objects;
 
 public final class UserRecordingCatalog {
     private static final String BK2_EXTENSION = ".bk2";
-    private static final ObjectMapper MANIFEST_MAPPER = new ObjectMapper();
+    private static final ObjectMapper MANIFEST_MAPPER = EngineMappers.json();
 
     private final Path root;
     private final Bk2MovieLoader movieLoader;
@@ -35,7 +37,7 @@ public final class UserRecordingCatalog {
     }
 
     public UserRecordingCatalog() {
-        this(Path.of("."));
+        this(com.openggf.platform.PlatformRuntime.storage().recordingReadRoot());
     }
 
     public UserRecordingCatalog(Path root) {

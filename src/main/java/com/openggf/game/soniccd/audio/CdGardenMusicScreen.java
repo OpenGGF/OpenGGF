@@ -17,11 +17,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-import static org.lwjgl.opengl.GL11.GL_BLEND;
-import static org.lwjgl.opengl.GL11.glClearColor;
-import static org.lwjgl.opengl.GL11.glDisable;
-import static org.lwjgl.opengl.GL11.glEnable;
-import static org.lwjgl.opengl.GL11.glIsEnabled;
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.glClearColor;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glIsEnabled;
 
 /** OpenGGF track selection for the unlocked D.A. Garden title entry. */
 final class CdGardenMusicScreen implements NativeMenuScreen {
@@ -150,6 +150,7 @@ final class CdGardenMusicScreen implements NativeMenuScreen {
                 var hints = footerHints();
                 footerTargets = MenuChrome.footerLayout(width, null, hints, frame).targets();
                 MenuChrome.footer(font, width, null, hints, MenuChrome.controller(input), frame);
+                com.openggf.game.TouchMenuFooter.pointerOwned();
             } finally {
                 text.endBatch();
             }

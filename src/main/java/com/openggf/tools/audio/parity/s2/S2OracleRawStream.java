@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity.s2;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -27,7 +29,7 @@ import java.util.zip.GZIPInputStream;
  * patch 0001. The initial latches come from the baseline record.
  */
 public final class S2OracleRawStream {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
 
     private S2OracleRawStream() {
     }

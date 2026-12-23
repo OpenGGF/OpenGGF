@@ -40,7 +40,7 @@ import static org.lwjgl.glfw.GLFW.*;
 public final class StageplayWorkspace {
     public interface Host {
         StageplayDocument initialDocument();
-        default Path initialAssetRoot() { return Path.of("projects").toAbsolutePath().normalize(); }
+        default Path initialAssetRoot() { return com.openggf.platform.PlatformRuntime.storage().projects().toAbsolutePath().normalize(); }
         default void finishPendingEdits() { }
         default void refreshResources() { }
         /** The edited scene's props and holds, sent before each preview, playback or ground query. */

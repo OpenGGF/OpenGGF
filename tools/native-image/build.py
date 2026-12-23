@@ -60,14 +60,22 @@ def native_dependencies(dependencies):
 
 def reflection_metadata(rewind=()):
     entries = [{'name': 'sun.net.www.protocol.jar.Handler', 'allDeclaredConstructors': True},
+               # URL looks this up by name. Preserve the no-argument constructor for
+               # self-contained images even with runtime class loading enabled.
+               {'name': 'sun.net.www.protocol.https.Handler', 'methods': [{'name': '<init>', 'parameterTypes': []}]},
                {'name': DNS_CONTEXT_FACTORY, 'allDeclaredConstructors': True}]
     entries.extend(rewind)
+    # These records are consumed by Jackson, outside the creator API preservation closure.
+    for name in ('ModCatalogue', 'ModCatalogue$Legacy', 'ModCatalogue$Release', 'ModCatalogue$Kind',
+                 'ModCatalogue$Listing', 'ModCatalogue$Screenshot', 'CatalogueStore$Library', 'CatalogueStore$Copy'):
+        entries.append({'name': 'com.openggf.mods.catalogue.' + name, 'allDeclaredConstructors': True,
+                        'allDeclaredMethods': True, 'allDeclaredFields': True})
     return json.dumps(entries, separators=(',', ':')) + '\n'
 
 
 def image_modules(computed):
     # Time Attack also consumes java.net.http; master discovery needs the JNDI DNS provider.
-    return {'java.logging', DNS_PROVIDER_MODULE, *computed}
+    return {'java.logging', 'jdk.crypto.ec', DNS_PROVIDER_MODULE, *computed}
 
 
 def verify_master_discovery(arguments, reflect_json):

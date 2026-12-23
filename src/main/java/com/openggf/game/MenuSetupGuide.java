@@ -1,7 +1,9 @@
 package com.openggf.game;
 
+import com.openggf.configuration.DisplayWindowPolicy;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
@@ -9,6 +11,8 @@ import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -20,7 +24,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The first-run setup guide: choose a language, add games (Sonic CD included), choose how to play, then play.
+ * The first-run setup guide: choose a language, add games, choose how to play and, on an edge-to-edge
+ * touch display, choose the game's aspect ratio before playing.
  * It opens on its own once per run until it is finished or skipped ({@link SetupGuideSession}) and again from
  * Extras.
  *
@@ -35,7 +40,7 @@ import java.util.Objects;
  */
 public final class MenuSetupGuide {
     /** Steps; Play together replaces Ready as the last step on the multiplayer path. */
-    public enum Step { LANGUAGE, GAMES, STYLE, TOGETHER, READY }
+    public enum Step { LANGUAGE, GAMES, STYLE, ASPECT, TOGETHER, READY }
 
     /** How the guide ended and what the hub does next. */
     public enum Exit { PLAY, HUB, ONLINE, LOCAL_TWO_PLAYER, SKIPPED, CLOSED }
@@ -49,15 +54,24 @@ public final class MenuSetupGuide {
         boolean onlineAvailable();
         /** Called after the guide wrote games, so the hub refreshes its shelf. */
         void libraryChanged();
+
+        /** Gameplay uses the whole Android surface. Only the menu and touch controls avoid the insets. */
+        default HostWindow.Size gameplaySurface() {
+            var window = PlatformRuntime.window();
+            return window != null && window.edgeToEdge() && PlatformRuntime.capabilities().touch()
+                    ? window.framebufferSize() : null;
+        }
     }
 
-    private enum Prompt { NONE, LEAVE, CONFLICT, APPLY }
+    private enum Prompt { NONE, LEAVE, CONFLICT, APPLY, FOLDER_LIMIT }
+    private static final List<WidescreenAspect> ASPECTS = List.of(WidescreenAspect.values());
 
     private final SonicConfigurationService config;
     private final java.util.function.Function<SonicConfigurationService, SetupGuideLibrary.Current> libraryReader;
     private final SetupGuideSession session;
     private final Host host;
     private final boolean reentry;
+    private final boolean integerScaling;
     private final List<SetupGuideLibrary.Game> games = SetupGuideLibrary.games();
     private final Deque<SetupGuideLibrary.Conflict> conflicts = new ArrayDeque<>();
     private SetupGuideLibrary.Current library;
@@ -66,13 +80,17 @@ public final class MenuSetupGuide {
     private Step step = Step.LANGUAGE;
     private int focus;
     private SetupGuidePreset style;
-    private boolean styleAccepted;
+    private HostWindow.Size surface;
+    private WidescreenAspect bestFit;
+    private boolean followBestFit;
+    private WidescreenAspect aspect;
     private Prompt prompt = Prompt.NONE;
     private int promptChoice;
     private String message;
     private String notice;
 
     private MenuPathBrowser browser;
+    private boolean choosingHostFiles;
     private MenuLoadTask<SetupGuideLibrary.Findings> discovery;
     private boolean scanning;
     private Path reading;
@@ -99,12 +117,16 @@ public final class MenuSetupGuide {
         this.session = Objects.requireNonNull(session, "session");
         this.host = Objects.requireNonNull(host, "host");
         this.reentry = reentry;
+        this.integerScaling = !"FIT".equals(config.getString(SonicConfiguration.DISPLAY_SCALING));
         refreshLibrary();
+        refreshSurface();
         SetupGuideSession.Progress kept = session.progress();
         if (kept != null) {
             step = kept.step();
             style = kept.style();
             focus = kept.focus();
+            aspect = kept.aspect();
+            if (step == Step.ASPECT && surface == null) go(Step.STYLE, styles().indexOf(style));
         }
     }
 
@@ -123,12 +145,23 @@ public final class MenuSetupGuide {
     List<SetupGuidePreset> styles() {
         List<SetupGuidePreset> list = new ArrayList<>();
         if (offersKeep()) list.add(SetupGuidePreset.KEEP);
-        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED,
-                SetupGuidePreset.MULTIPLAYER));
+        list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED));
+        if (PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
         return list;
     }
 
     private SetupGuidePreset recommended() { return offersKeep() ? SetupGuidePreset.KEEP : SetupGuidePreset.BALANCED; }
+
+    /** A fold or resize may change the suggestion. Do not move a player's own selection. */
+    private void refreshSurface() {
+        var size = host.gameplaySurface();
+        if (size == null || size.width() <= 0 || size.height() <= 0 || size.equals(surface)) return;
+        surface = size;
+        bestFit = DisplayWindowPolicy.bestFit(size.width(), size.height(), integerScaling);
+        if (followBestFit) focus = ASPECTS.indexOf(bestFit);
+    }
+
+    private WidescreenAspect previewAspect() { return aspect == null ? bestFit : aspect; }
 
     private void refreshLibrary() { library = libraryReader.apply(config); }
 
@@ -157,6 +190,14 @@ public final class MenuSetupGuide {
         return null;
     }
 
+    private boolean folderPickerRestricted() {
+        var host = PlatformRuntime.host();
+        return host != null && host.gameFolderPickerRestricted();
+    }
+
+    private int locateIndex() { return folderPickerRestricted() ? 0 : 1; }
+    private int scanIndex() { return 1 - locateIndex(); }
+
     private int continueIndex() { return 2; }
 
     /** Where the games page opens: Continue when a game can already start, else Scan a folder. */
@@ -176,13 +217,15 @@ public final class MenuSetupGuide {
         menuInput = input;
         frame++;
         if (details != null) { if (details.update(input) || mouse != null && mouse.backClick()) details = null; return; }
+        if (choosingHostFiles) return;
         if (browser != null) { updateBrowser(); return; }
         if (discovery != null) {
             if (MenuInput.textBack(input)) { discovery.cancel(); discovery = null; MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
             if (discovery.done()) finishDiscovery();
             return;
         }
-        if (step != Step.LANGUAGE && MenuInput.textDetails(input)) { openDetails(); return; }
+        if (prompt == Prompt.NONE && (step == Step.STYLE || step == Step.ASPECT)) refreshSurface();
+        if (step != Step.LANGUAGE && step != Step.ASPECT && MenuInput.textDetails(input)) { openDetails(); return; }
         int hovered = hovered(mouse);
         boolean click = mouse != null && mouse.click() && hovered >= 0;
         boolean back = MenuInput.textBack(input) || mouse != null && mouse.backClick();
@@ -191,11 +234,13 @@ public final class MenuSetupGuide {
         boolean next = MenuInput.textDown(input) || MenuInput.textRight(input);
         if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, hovered); return; }
         if (step == Step.LANGUAGE) { updateLanguage(input, mouse, back); return; }
-        if (hovered >= 0 && mouse != null && (mouse.moved() || mouse.click())) focus = hovered;
+        // A resize remaps the last touch into menu coordinates. The touch-only aspect page needs a new tap.
+        if (click || (step != Step.ASPECT && mouse != null && mouse.moved() && hovered >= 0)) focus = hovered;
         switch (step) {
             case LANGUAGE -> { }
             case GAMES -> updateGames(back, accept, previous, next);
             case STYLE -> updateStyle(back, accept, previous, next);
+            case ASPECT -> updateAspect(back, accept, previous, next);
             case TOGETHER -> updateTogether(back, accept, previous, next);
             case READY -> updateReady(back, accept, previous, next);
         }
@@ -212,6 +257,7 @@ public final class MenuSetupGuide {
             case LANGUAGE -> 1;
             case GAMES -> 3;
             case STYLE -> styles().size();
+            case ASPECT -> ASPECTS.size();
             case TOGETHER -> 2;
             case READY -> anyAvailable() ? 2 : 1;
         };
@@ -251,13 +297,17 @@ public final class MenuSetupGuide {
         if (back) { go(Step.LANGUAGE, 0); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-        switch (focus) {
-            case 0 -> openBrowser(true);
-            case 1 -> openBrowser(false);
-            default -> {
-                if (anyAvailable() || hasUsableHosted()) go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
-                else openLeave();
-            }
+        if (focus == locateIndex()) {
+            openBrowser(false);
+        } else if (focus == scanIndex()) {
+            if (folderPickerRestricted()) {
+                prompt = Prompt.FOLDER_LIMIT;
+                promptChoice = 0;
+            } else openBrowser(true);
+        } else if (anyAvailable() || hasUsableHosted()) {
+            go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
+        } else {
+            openLeave();
         }
     }
 
@@ -271,10 +321,26 @@ public final class MenuSetupGuide {
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         style = styles().get(Math.min(focus, styles().size() - 1));
-        styleAccepted = false;
         if (style == SetupGuidePreset.MULTIPLAYER) { go(Step.TOGETHER, 0); return; }
-        if (offersKeep() && !style.changes(config).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
-        styleAccepted = true;
+        if (style.offersAspectChoice() && surface != null) {
+            go(Step.ASPECT, ASPECTS.indexOf(previewAspect()));
+            return;
+        }
+        confirmStyle();
+    }
+
+    private void updateAspect(boolean back, boolean accept, boolean previous, boolean next) {
+        move(previous, next);
+        if (accept || ASPECTS.get(focus) != bestFit) followBestFit = false;
+        if (back) { go(Step.STYLE, styles().indexOf(style)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
+        if (!accept) return;
+        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        aspect = ASPECTS.get(focus);
+        confirmStyle();
+    }
+
+    private void confirmStyle() {
+        if (offersKeep() && !style.changes(config, aspect).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
         go(Step.READY, 0);
     }
 
@@ -293,7 +359,12 @@ public final class MenuSetupGuide {
 
     private void updateReady(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
-        if (back) { go(Step.STYLE, styles().indexOf(style)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
+        if (back) {
+            if (aspect != null && style.offersAspectChoice() && surface != null) go(Step.ASPECT, ASPECTS.indexOf(aspect));
+            else go(Step.STYLE, styles().indexOf(style));
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+            return;
+        }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         String play = playGame();
@@ -312,12 +383,13 @@ public final class MenuSetupGuide {
     private void go(Step next, int newFocus) {
         step = next;
         focus = Math.max(0, newFocus);
+        followBestFit = next == Step.ASPECT && aspect == null;
         message = null;
     }
 
     private void finish(SetupGuidePreset chosen, Outcome result) {
         try {
-            (chosen == null ? SetupGuidePreset.KEEP : chosen).finish(config);
+            (chosen == null ? SetupGuidePreset.KEEP : chosen).finish(config, aspect);
         } catch (IOException failure) {
             message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
@@ -329,10 +401,11 @@ public final class MenuSetupGuide {
 
     /** Leaves for the hub without settling (re-entry only); progress is kept for the next visit. */
     public void close() {
+        choosingHostFiles = false;
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
-            session.keep(new SetupGuideSession.Progress(step, style, focus));
+            session.keep(new SetupGuideSession.Progress(step, style, focus, aspect));
             outcome = new Outcome(Exit.CLOSED, null);
         }
     }
@@ -366,6 +439,7 @@ public final class MenuSetupGuide {
                 session.clearProgress();
                 outcome = new Outcome(Exit.SKIPPED, null);
             }
+            case FOLDER_LIMIT -> { if (consequential) openBrowser(true); }
             case CONFLICT -> {
                 var conflict = conflicts.poll();
                 if (conflict != null && consequential) {
@@ -379,7 +453,6 @@ public final class MenuSetupGuide {
             case APPLY -> {
                 if (!consequential) return;
                 MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-                styleAccepted = true;
                 go(Step.READY, 0);
             }
             default -> { }
@@ -392,12 +465,28 @@ public final class MenuSetupGuide {
         scanning = folder;
         message = null;
         notice = null;
+        var platform = PlatformRuntime.host();
+        if (platform != null) {
+            choosingHostFiles = true;
+            if (platform.pickGameFiles(folder, this::acceptHostFiles)) return;
+            choosingHostFiles = false;
+        }
         String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
         browser = folder
                 ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"),
                         UiMessages.text("menu.onboarding.choose_a_folder_containing_your_games"))
                 : new MenuPathBrowser(initial, true, UiMessages.text("menu.onboarding.locate_game_caps"),
                         UiMessages.text("menu.setup.games.locate_note"));
+    }
+
+    private void acceptHostFiles(List<Path> files) {
+        if (!choosingHostFiles) return;
+        choosingHostFiles = false;
+        var copies = List.copyOf(files);
+        if (copies.isEmpty()) return;
+        reading = copies.getFirst();
+        boolean preferComposite = config.getBoolean(SonicConfiguration.ROMS_PREFER_COMPOSITE);
+        discovery = new MenuLoadTask<>(() -> SetupGuideLibrary.findCopies(copies, games, preferComposite));
     }
 
     private void updateBrowser() {
@@ -436,7 +525,7 @@ public final class MenuSetupGuide {
                 : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
         else MenuFeedback.emit(plan.added().isEmpty() ? MenuFeedback.Cue.NAVIGATE : MenuFeedback.Cue.CONFIRM);
         if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
-        focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? 0 : 1);
+        focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? scanIndex() : locateIndex());
     }
 
     private void finishDiscovery() {
@@ -493,7 +582,7 @@ public final class MenuSetupGuide {
             if (notice != null) text.add(notice);
             text.add(UiMessages.text("menu.setup.games.cd_hint"));
             text.add(UiMessages.text("menu.setup.games.locate_note"));
-            text.add(UiMessages.text("menu.onboarding.your_files_stay_where_they_are"));
+            text.add(MenuGameOnboarding.filesNote());
             details = new MenuDetailsScreen(UiMessages.text("menu.setup.games.scan_details_caps"), String.join("\n", text));
         }
     }
@@ -531,17 +620,23 @@ public final class MenuSetupGuide {
         };
     }
 
-    static String styleNote(SetupGuidePreset preset) {
+    private String styleNote(SetupGuidePreset preset) {
         return switch (preset) {
             case KEEP -> UiMessages.text("menu.setup.style.keep_note");
             case STOCK -> UiMessages.text("menu.setup.style.stock_note");
-            case BALANCED -> UiMessages.text("menu.setup.style.balanced_note");
-            case ENHANCED -> UiMessages.text("menu.setup.style.enhanced_note");
+            case BALANCED, ENHANCED -> {
+                String ratio = (String) preset.writes(previewAspect()).get(SonicConfiguration.DISPLAY_ASPECT);
+                yield UiMessages.text(preset == SetupGuidePreset.BALANCED
+                        ? "menu.setup.style.balanced_note" : "menu.setup.style.enhanced_note",
+                        Map.of("aspect", HubSetupChips.aspectLabel(ratio)));
+            }
             case MULTIPLAYER -> UiMessages.text("menu.setup.style.multiplayer_note");
         };
     }
 
-    static List<String> caveats(SetupGuidePreset preset) {
+    private List<String> caveats(SetupGuidePreset preset) {
+        if (preset.offersAspectChoice() && previewAspect() == WidescreenAspect.NATIVE_4_3)
+            return preset == SetupGuidePreset.ENHANCED ? List.of(UiMessages.text("menu.setup.style.smooth_caveat")) : List.of();
         return switch (preset) {
             case STOCK -> List.of(UiMessages.text("menu.setup.style.stock_caveat"));
             case BALANCED -> List.of(UiMessages.text("menu.setup.style.native_scope"));
@@ -587,9 +682,9 @@ public final class MenuSetupGuide {
     }
 
     /** What a style sets, as {label, value} rows in display order. */
-    static List<String[]> presetRows(SetupGuidePreset preset) {
+    private List<String[]> presetRows(SetupGuidePreset preset) {
         List<String[]> rows = new ArrayList<>();
-        for (var entry : preset.writes().entrySet()) {
+        for (var entry : preset.writes(previewAspect()).entrySet()) {
             SonicConfiguration key = entry.getKey();
             rows.add(new String[] {settingLabel(key), valueLabel(key, String.valueOf(entry.getValue()))});
         }
@@ -609,6 +704,7 @@ public final class MenuSetupGuide {
                     ? UiMessages.text("menu.setup.upgrade.title_caps", Map.of("version", releaseLine()))
                     : UiMessages.text("menu.setup.games.title_caps");
             case STYLE -> UiMessages.text("menu.setup.style.title_caps");
+            case ASPECT -> upper(settingLabel(SonicConfiguration.DISPLAY_ASPECT));
             case TOGETHER -> UiMessages.text("menu.setup.mp.title_caps");
             case READY -> UiMessages.text("menu.setup.ready.title_caps");
         };
@@ -638,14 +734,20 @@ public final class MenuSetupGuide {
             case LANGUAGE -> languagePicker().renderBody(font, this.width);
             case GAMES -> renderGames(font);
             case STYLE -> renderStyle(font);
+            case ASPECT -> renderAspect(font);
             case TOGETHER -> renderTogether(font);
             case READY -> renderReady(font);
         }
+        // Only the modal owns taps. The games rows can sit directly under both choices.
+        if (prompt != Prompt.NONE) targets.clear();
         switch (prompt) {
             case LEAVE -> renderChoice(font, UiMessages.text("menu.setup.leave.title_caps"),
                     List.of(UiMessages.text("menu.setup.leave.detail")), null,
                     UiMessages.text("menu.setup.leave.stay"), UiMessages.text("menu.setup.leave.skip"));
             case CONFLICT -> renderConflict(font);
+            case FOLDER_LIMIT -> renderChoice(font, UiMessages.text("menu.setup.folder_limit.title"),
+                    List.of(UiMessages.text("menu.setup.folder_limit.detail")), null,
+                    UiMessages.text("hub.ui.back_caps"), UiMessages.text("menu.onboarding.scan_a_folder"));
             case APPLY -> renderApply(font);
             default -> { }
         }
@@ -653,13 +755,15 @@ public final class MenuSetupGuide {
     }
 
     private void dots(PixelFont font) {
-        int total = 4, current = switch (step) {
+        int total = surface == null ? 4 : 5;
+        int current = switch (step) {
             case LANGUAGE -> 0;
             case GAMES -> 1;
             case STYLE -> 2;
-            case TOGETHER, READY -> 3;
+            case ASPECT -> 3;
+            case TOGETHER, READY -> total - 1;
         };
-        int w = 2 * 4 + 8 + (total - 1) * 5;
+        int w = 8 + (total - 1) * (4 + 5);
         int x = width - 9 - w;
         for (int i = 0; i < total; i++) {
             boolean selected = i == current;
@@ -719,7 +823,7 @@ public final class MenuSetupGuide {
         int head = Math.floorMod(frame * 2, track + run) - run;
         int from = Math.max(0, head), to = Math.min(track, head + run);
         if (to > from) MenuChrome.fill(font, tx + from, meter, to - from, 2, MenuChrome.CYAN);
-        paragraph(font, UiMessages.text("menu.onboarding.your_files_stay_where_they_are"), 20, meter + 10, width - 40, MenuChrome.MUTED, true);
+        paragraph(font, MenuGameOnboarding.filesNote(), 20, meter + 10, width - 40, MenuChrome.MUTED, true);
     }
 
     /** Where each block of the games page goes this frame; shared by drawing and the overlap test. */
@@ -854,17 +958,14 @@ public final class MenuSetupGuide {
         int bh = layout.buttonH(), by = layout.buttonsY();
         String scanLabel = UiMessages.text("menu.onboarding.scan_a_folder"), locateLabel = UiMessages.text("menu.onboarding.locate_a_game");
         int m = BUTTON_MARGIN;
-        if (layout.sideBySide()) {
-            int half = (width - 2 * m - BUTTON_GAP) / 2;
-            iconButton(font, m, by, half, bh, MenuChrome.Icon.FOLDER, scanLabel, focus == 0, false);
-            target(0, m, by, half, bh);
-            iconButton(font, m + half + BUTTON_GAP, by, half, bh, MenuChrome.Icon.FILE, locateLabel, focus == 1, false);
-            target(1, m + half + BUTTON_GAP, by, half, bh);
-        } else {
-            iconButton(font, m, by, width - 2 * m, bh, MenuChrome.Icon.FOLDER, scanLabel, focus == 0, false);
-            target(0, m, by, width - 2 * m, bh);
-            iconButton(font, m, by + bh + 5, width - 2 * m, bh, MenuChrome.Icon.FILE, locateLabel, focus == 1, false);
-            target(1, m, by + bh + 5, width - 2 * m, bh);
+        int buttonW = layout.sideBySide() ? (width - 2 * m - BUTTON_GAP) / 2 : width - 2 * m;
+        for (int i = 0; i < 2; i++) {
+            int x = m + (layout.sideBySide() ? i * (buttonW + BUTTON_GAP) : 0);
+            int buttonY = by + (layout.sideBySide() ? 0 : i * (bh + 5));
+            boolean locate = i == locateIndex();
+            iconButton(font, x, buttonY, buttonW, bh, locate ? MenuChrome.Icon.FILE : MenuChrome.Icon.FOLDER,
+                    locate ? locateLabel : scanLabel, focus == i, locate && folderPickerRestricted());
+            target(i, x, buttonY, buttonW, bh);
         }
         int cy = layout.continueY(), cw = Math.min(width - 120, 220);
         boolean proceed = anyAvailable() || hasUsableHosted();
@@ -873,7 +974,7 @@ public final class MenuSetupGuide {
         target(2, (width - cw) / 2, cy, cw, bh);
         if (layout.reassurance())
             paragraph(font, problem != null ? UiMessages.text("menu.setup.games.optional")
-                    : UiMessages.text("menu.onboarding.your_files_stay_where_they_are"), x0, cy + bh + 4, w, MenuChrome.MUTED, true);
+                    : MenuGameOnboarding.filesNote(), x0, cy + bh + 4, w, MenuChrome.MUTED, true);
     }
 
     private int renderProblem(PixelFont font, SetupGuideLibrary.Finding problem, int x, int y, int w, int lines, boolean withFix) {
@@ -918,14 +1019,16 @@ public final class MenuSetupGuide {
         if (message != null) y = paragraph(font, message, x0, y + 2, w, MenuChrome.AMBER, true);
         int rw = Math.min(width - 64, 280), rx = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
         y += 7;
-        actionRow(font, rx, y, rw, MenuChrome.Icon.FOLDER, UiMessages.text("menu.onboarding.scan_a_folder"),
-                UiMessages.text("menu.menugameonboarding.find_every_game_in_one_folder"), focus == 0);
-        target(0, rx, y, rw, rh);
-        y += rh + 4;
-        actionRow(font, rx, y, rw, MenuChrome.Icon.FILE, UiMessages.text("menu.onboarding.locate_a_game"),
-                UiMessages.text("menu.setup.games.locate_note"), focus == 1);
-        target(1, rx, y, rw, rh);
-        y += rh + 7;
+        for (int i = 0; i < 2; i++) {
+            boolean locate = i == locateIndex();
+            actionRow(font, rx, y, rw, locate ? MenuChrome.Icon.FILE : MenuChrome.Icon.FOLDER,
+                    UiMessages.text(locate ? "menu.onboarding.locate_a_game" : "menu.onboarding.scan_a_folder"),
+                    UiMessages.text(locate ? "menu.setup.games.locate_note"
+                            : folderPickerRestricted() ? "menu.setup.folder_limit.note"
+                            : "menu.menugameonboarding.find_every_game_in_one_folder"), focus == i);
+            target(i, rx, y, rw, rh);
+            y += rh + (i == 0 ? 4 : 7);
+        }
         String later = UiMessages.text("menu.setup.later");
         int bw = MenuChrome.compactWidth(later) + 28, bh = Math.max(16, line() + 8);
         MenuChrome.button(font, (width - bw) / 2, Math.min(y, BOTTOM - bh), bw, bh, later, focus == 2, false, frame);
@@ -1029,6 +1132,47 @@ public final class MenuSetupGuide {
         if (message != null) paragraph(font, message, tx, y, tw, MenuChrome.AMBER, false);
     }
 
+    private void renderAspect(PixelFont font) {
+        int w = Math.min(width - 32, 336), x = (width - w) / 2;
+        String prompt = UiMessages.text("menu.setup.aspect.prompt",
+                Map.of("size", surface.width() + " × " + surface.height()));
+        String warning = UiMessages.text("launch.ui.21_9_and_32_9_are_experimental");
+        int y = paragraph(font, prompt, x, MenuChrome.HEADER_H + 6, w, MenuChrome.TEXT, true) + 6;
+        int gap = 5;
+        int room = BOTTOM - y - paragraphHeight(warning, w) - 7;
+        int h = (room + gap) / ASPECTS.size() - gap;
+        for (int i = 0; i < ASPECTS.size(); i++) {
+            WidescreenAspect choice = ASPECTS.get(i);
+            boolean focused = focus == i;
+            if (focused) MenuChrome.focus(font, x, y, w, h, frame);
+            else MenuChrome.panel(font, x, y, w, h);
+            renderFit(font, choice, x + 30, y + h / 2, h - 6, focused);
+            String tag = choice == bestFit ? UiMessages.text("menu.setup.aspect.best_fit_caps") : null;
+            int labelRoom = w - 62 - (tag == null ? 0 : MenuChrome.tagWidth(tag) + 8);
+            String label = valueLabel(SonicConfiguration.DISPLAY_ASPECT, choice.name());
+            MenuChrome.compact(font, MenuStyle.pageText(label, labelRoom, MenuStyle.COMPACT, frame),
+                    x + 54, y + (h - line()) / 2 + above(), focused ? MenuChrome.WHITE : MenuChrome.TEXT);
+            if (tag != null) MenuChrome.tag(font, x + w - MenuChrome.tagWidth(tag) - 8,
+                    y + (h - Math.max(10, line() + 2)) / 2, tag, MenuChrome.GOLD);
+            target(i, x, y, w, h);
+            y += h + gap;
+        }
+        paragraph(font, warning, x, y + 2, w, MenuChrome.AMBER, true);
+    }
+
+    /** A miniature of the same screen in each row. The dark area shows the borders left by each fit. */
+    private void renderFit(PixelFont font, WidescreenAspect choice, int cx, int cy, int height, boolean focused) {
+        double scale = Math.min(40.0 / surface.width(), (double) height / surface.height());
+        int sw = Math.max(1, (int) Math.round(surface.width() * scale));
+        int sh = Math.max(1, (int) Math.round(surface.height() * scale));
+        var picture = DisplayWindowPolicy.gameplayBounds(surface.width(), surface.height(), choice, integerScaling);
+        int pw = Math.max(1, (int) Math.round(picture.width() * scale));
+        int ph = Math.max(1, (int) Math.round(picture.height() * scale));
+        MenuChrome.fill(font, cx - sw / 2, cy - sh / 2, sw, sh, MenuChrome.INK);
+        MenuChrome.outline(font, cx - sw / 2 - 1, cy - sh / 2 - 1, sw + 2, sh + 2, MenuChrome.EDGE, 1f, 1);
+        MenuChrome.fill(font, cx - pw / 2, cy - ph / 2, pw, ph, focused ? MenuChrome.GOLD : MenuChrome.CYAN);
+    }
+
     private void renderTogether(PixelFont font) {
         int rw = Math.min(width - 48, 300), x = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
         int y = MenuChrome.HEADER_H + 11;
@@ -1062,15 +1206,14 @@ public final class MenuSetupGuide {
         boolean games = playGame() != null;
         int y = MenuChrome.HEADER_H + 8;
         SetupGuidePreset effective = style == null ? SetupGuidePreset.KEEP : style;
-        String aspect = effective.writes().containsKey(SonicConfiguration.DISPLAY_ASPECT)
-                ? String.valueOf(effective.writes().get(SonicConfiguration.DISPLAY_ASPECT)) : config.getString(SonicConfiguration.DISPLAY_ASPECT);
-        String draw = effective.writes().containsKey(SonicConfiguration.WIDESCREEN_DRAW_MODE)
-                ? String.valueOf(effective.writes().get(SonicConfiguration.WIDESCREEN_DRAW_MODE)) : config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE);
+        var writes = effective.writes(aspect);
+        String ratio = (String) writes.getOrDefault(SonicConfiguration.DISPLAY_ASPECT, config.getString(SonicConfiguration.DISPLAY_ASPECT));
+        String draw = (String) writes.getOrDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
         List<String> first = new ArrayList<>(), second = new ArrayList<>();
         if (games) first.add(upper(UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()))));
         first.add(upper(styleName(effective)));
-        second.add(upper(valueLabel(SonicConfiguration.DISPLAY_ASPECT, aspect)));
-        if (!"NATIVE_4_3".equalsIgnoreCase(aspect))
+        second.add(upper(valueLabel(SonicConfiguration.DISPLAY_ASPECT, ratio)));
+        if (!"NATIVE_4_3".equalsIgnoreCase(ratio))
             second.add(upper(settingLabel(SonicConfiguration.WIDESCREEN_DRAW_MODE) + ": " + valueLabel(SonicConfiguration.WIDESCREEN_DRAW_MODE, draw)));
         y = chips(font, first, y);
         y = chips(font, second, y + 3) + 10;
@@ -1195,7 +1338,7 @@ public final class MenuSetupGuide {
 
     private void renderApply(PixelFont font) {
         List<String[]> diff = new ArrayList<>();
-        for (var change : style.changes(config))
+        for (var change : style.changes(config, aspect))
             diff.add(new String[] {settingLabel(change.key()), valueLabel(change.key(), change.before()), valueLabel(change.key(), change.after())});
         renderChoice(font, UiMessages.text("menu.setup.apply.title_caps"), List.of(
                 UiMessages.text("menu.setup.style.others_kept"), UiMessages.text("menu.setup.apply.note")), diff,

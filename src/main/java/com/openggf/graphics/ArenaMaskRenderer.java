@@ -2,11 +2,7 @@ package com.openggf.graphics;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Shared shader overlay, after world composition and before HUD. Draws into the
  * currently bound framebuffer (including capture FBOs); never captures framebuffer 0.
@@ -44,7 +40,7 @@ public final class ArenaMaskRenderer {
             try {
                 drawMask(width, height, state, hostViewport);
             } finally {
-                glBindTexture(GL_TEXTURE_1D, 0);
+                glBindTexture(GL_TEXTURE_2D, 0);
                 glBindVertexArray(0);
                 glUseProgram(0);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -54,7 +50,7 @@ public final class ArenaMaskRenderer {
         }
         int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
         glActiveTexture(GL_TEXTURE0);
-        int oldTexture = glGetInteger(GL_TEXTURE_BINDING_1D);
+        int oldTexture = glGetInteger(GL_TEXTURE_BINDING_2D);
         int program = glGetInteger(GL_CURRENT_PROGRAM), oldVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         boolean blend = glIsEnabled(GL_BLEND), depth = glIsEnabled(GL_DEPTH_TEST);
         boolean scissor = glIsEnabled(GL_SCISSOR_TEST);
@@ -65,7 +61,7 @@ public final class ArenaMaskRenderer {
             glGetIntegerv(GL_VIEWPORT, viewport);
             drawMask(width, height, state, viewport);
         } finally {
-            glBindTexture(GL_TEXTURE_1D, oldTexture);
+            glBindTexture(GL_TEXTURE_2D, oldTexture);
             glActiveTexture(activeTexture);
             glBindVertexArray(oldVao); glUseProgram(program);
             glBlendEquationSeparate(eqRgb, eqAlpha);
@@ -86,9 +82,9 @@ public final class ArenaMaskRenderer {
                 logicalSizeLocation = glGetUniformLocation(program, "LogicalSize");
                 noiseFrameLocation = glGetUniformLocation(program, "NoiseFrame");
                 opacityLocation = glGetUniformLocation(program, "Opacity");
-                glBindTexture(GL_TEXTURE_1D, opacityTexture);
-                glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glBindTexture(GL_TEXTURE_2D, opacityTexture);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 allocatedWidth = 0;
                 uploadedValid = false;
             }
@@ -96,7 +92,7 @@ public final class ArenaMaskRenderer {
             glUniform4f(viewportLocation, viewport[0], viewport[1], viewport[2], viewport[3]);
             glUniform2f(logicalSizeLocation, width, height);
             glUniform1ui(noiseFrameLocation, state.noiseFrame());
-            glBindTexture(GL_TEXTURE_1D, opacityTexture);
+            glBindTexture(GL_TEXTURE_2D, opacityTexture);
             uploadOpacity(width, state);
             glUniform1i(opacityLocation, 0);
             glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND);
@@ -112,17 +108,17 @@ public final class ArenaMaskRenderer {
         if (stagedOpacity.length != width) stagedOpacity = new float[width];
         for (int x = 0; x < width; x++) stagedOpacity[x] = state.opacityAt(x);
         if (allocatedWidth != width) {
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, width, 0, GL_RED, GL_FLOAT, (java.nio.FloatBuffer) null);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, width, 1, 0, GL_RED, GL_FLOAT, (java.nio.FloatBuffer) null);
             allocatedWidth = width;
             uploadedValid = false;
         }
         if (uploadedValid && java.util.Arrays.equals(uploadedOpacity, stagedOpacity)) return;
         if (opacityUpload == null || opacityUpload.capacity() < width)
-            opacityUpload = org.lwjgl.BufferUtils.createFloatBuffer(width);
+            opacityUpload = com.openggf.platform.memory.BufferUtils.createFloatBuffer(width);
         var opacity = opacityUpload.clear();
         opacity.put(stagedOpacity, 0, width);
         opacity.flip();
-        glTexSubImage1D(GL_TEXTURE_1D, 0, 0, width, GL_RED, GL_FLOAT, opacity);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, 1, GL_RED, GL_FLOAT, opacity);
         if (uploadedOpacity.length != width) uploadedOpacity = new float[width];
         System.arraycopy(stagedOpacity, 0, uploadedOpacity, 0, width);
         uploadedValid = true;

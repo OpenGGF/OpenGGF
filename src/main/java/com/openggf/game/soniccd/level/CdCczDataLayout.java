@@ -1,4 +1,6 @@
 package com.openggf.game.soniccd.level;
+
+import com.openggf.platform.HexBytes;
 import com.openggf.game.soniccd.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,7 +30,7 @@ public final class CdCczDataLayout {
         byte[] bytes = image.slice(table.fileOffset(), table.length());
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
-            if (!table.sha256().equals(HexFormat.of().formatHex(digest))) {
+            if (!table.sha256().equals(HexBytes.format(digest))) {
                 throw new IllegalStateException(payload + ": background row selector hash differs from the USA disc");
             }
         } catch (NoSuchAlgorithmException e) {

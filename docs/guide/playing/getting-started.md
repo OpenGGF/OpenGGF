@@ -61,7 +61,7 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-Sonic CD is a disc, not a ROM. On the `develop` development line, set `roms.soniccd` to
+Sonic CD is a disc, not a ROM. On the `develop` and `next` development lines, set `roms.soniccd` to
 your USA disc image's `.cue` sheet (its 35 track files beside it) or a lossless `.chd` of it, or leave it blank
 and put the disc in a folder inside the ROM folder; Sonic CD then appears on the
 master title shelf. See
@@ -161,9 +161,12 @@ controller button shown.
 The first time you reach the master title, the **setup guide** opens once. It
 asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
-want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
-original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. If OpenGGF finds your existing settings,
+want to play, then starts a game. **Stock** uses the original 4:3 view.
+**Balanced** keeps the original gameplay with a 16:9 picture on desktop.
+**Enhanced** adds smooth motion and rewind. On Android, both offer a
+[choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
+with the closest fit for your screen highlighted. Desktop players can also
+go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
 Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
@@ -191,9 +194,14 @@ The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. The Mods list labels each installed mod
-with its target game: S1, S2, S3K, S1/S2/S3K for all three, or Standalone. When
-audio is enabled, navigation, confirmation and errors use short host-owned cues
+header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
+to browse bundled examples by category when your build includes them.
+With a configured catalogue you can also
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
+New downloads start switched off.
+**Show in Mods** selects the example so you can enable it and choose **Apply**.
+A badge shows the target game for each mod. Shared mods are marked **ALL**.
+With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's

@@ -558,10 +558,16 @@ public final class ModBackedGamePatch implements GamePatch {
             com.openggf.level.objects.ObjectPlacementEncoding encoding) {
         try {
             var type = com.openggf.level.RegisteredLevelPlacements.class;
-            var lookup = java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup());
-            var constructor = lookup.findConstructor(type, java.lang.invoke.MethodType.methodType(void.class,
-                    String.class, String.class, Map.class, java.util.function.Consumer.class, type,
-                    com.openggf.level.objects.ObjectPlacementEncoding.class));
+            // API 29 lacks privateLookupIn. Grant access only to this engine-owned constructor,
+            // as for SceneMouse, without exposing a private lookup or a public placement factory.
+            var declared = type.getDeclaredConstructor(String.class, String.class, Map.class,
+                    java.util.function.Consumer.class, type, com.openggf.level.objects.ObjectPlacementEncoding.class);
+            if (type.getClassLoader() != ModBackedGamePatch.class.getClassLoader()
+                    || !java.lang.reflect.Modifier.isPrivate(declared.getModifiers())) {
+                throw new IllegalAccessException("Registered placement authority must be private and engine-owned");
+            }
+            declared.setAccessible(true);
+            var constructor = java.lang.invoke.MethodHandles.lookup().unreflectConstructor(declared);
             java.util.function.Consumer<Runnable> ownerBoundary = callback -> faultBoundary.run(plan.ownerModId(), callback);
             return (com.openggf.level.RegisteredLevelPlacements) constructor.invoke(
                     plan.ownerModId(), plan.baseGameId(), plan.levelPlacements(), ownerBoundary, inherited, encoding);

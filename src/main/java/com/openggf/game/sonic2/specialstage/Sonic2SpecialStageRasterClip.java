@@ -5,14 +5,14 @@ import com.openggf.graphics.GLCommandable;
 
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.GL_SCISSOR_BOX;
-import static org.lwjgl.opengl.GL11.GL_SCISSOR_TEST;
-import static org.lwjgl.opengl.GL11.GL_VIEWPORT;
-import static org.lwjgl.opengl.GL11.glDisable;
-import static org.lwjgl.opengl.GL11.glEnable;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
-import static org.lwjgl.opengl.GL11.glIsEnabled;
-import static org.lwjgl.opengl.GL11.glScissor;
+import static com.openggf.platform.gl.GL.GL_SCISSOR_BOX;
+import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
+import static com.openggf.platform.gl.GL.GL_VIEWPORT;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glGetIntegerv;
+import static com.openggf.platform.gl.GL.glIsEnabled;
+import static com.openggf.platform.gl.GL.glScissor;
 
 /**
  * Destination clip for the Sonic 2 special-stage sprite table: the native H32 display.

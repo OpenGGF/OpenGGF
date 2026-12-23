@@ -1,5 +1,7 @@
 package com.openggf.game.internal;
 
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.game.GameModule;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelInitProfile;
@@ -35,7 +37,7 @@ public final class NativePhysicalLevelLoad {
 
     private static void requireAttempt(MethodHandles.Lookup lookup) {
         Class<?> caller = EngineCallerAccess.callerOutside(NativePhysicalLevelLoad.class);
-        if (lookup == null || !lookup.hasFullPrivilegeAccess()
+        if (lookup == null || !LookupAccess.hasFullPrivilege(lookup)
                 || lookup.lookupClass() != caller || caller != ATTEMPT)
             throw new SecurityException("Only the actual load attempt owns its source interval");
     }
@@ -72,8 +74,9 @@ public final class NativePhysicalLevelLoad {
         if (scope == null || scope.closed || scope.revoked || !scope.eligible
                 || scope.world == null || scope.thread != Thread.currentThread()
                 || scope.context != context || !context.permitsInitialProcessSpritesRequest()
-                || lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
-                || caller.getNestHost() != profile.getClass() || !Modifier.isPrivate(caller.getModifiers())
+                || lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
+                || caller.getClassLoader() != NativePhysicalLevelLoad.class.getClassLoader()
+                || caller.getDeclaringClass() != profile.getClass() || !Modifier.isPrivate(caller.getModifiers())
                 || action == null || action.getClass() != caller
                 || scope.step == null || scope.step.action() != action || scope.used || scope.cleared)
             throw new SecurityException("No actual selected private fresh-Level clear action");
@@ -161,7 +164,7 @@ public final class NativePhysicalLevelLoad {
         }
         private void requireWriter(MethodHandles.Lookup lookup, Writer actual) {
             Class<?> caller = EngineCallerAccess.callerOutside(Clear.class);
-            if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+            if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                     || caller != writer.getClass() || actual != writer
                     || root.getGameService(Writer.class) != writer)
                 throw new SecurityException("Only the exact selected native writer may dispatch");
@@ -175,7 +178,7 @@ public final class NativePhysicalLevelLoad {
         public void consume(MethodHandles.Lookup lookup, Object actualOwner) {
             Class<?> caller = EngineCallerAccess.callerOutside(Clear.class);
             requireCurrent();
-            if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+            if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                     || caller != target.getClass() || actualOwner != target || consumed)
                 throw new SecurityException("Only the exact world DATA body consumes its clear");
             consumed = true;
@@ -183,7 +186,7 @@ public final class NativePhysicalLevelLoad {
         public void bodyReturned(MethodHandles.Lookup lookup, Object actualOwner) {
             Class<?> caller = EngineCallerAccess.callerOutside(Clear.class);
             requireCurrent();
-            if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+            if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                     || caller != target.getClass() || actualOwner != target || !consumed || bodyReturned)
                 throw new SecurityException("No original world clear body completion");
             bodyReturned = true;

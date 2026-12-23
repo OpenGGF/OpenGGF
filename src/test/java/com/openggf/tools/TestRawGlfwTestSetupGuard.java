@@ -82,7 +82,7 @@ class TestRawGlfwTestSetupGuard {
                     boolean qualified() { return org.lwjgl.glfw.GLFW.glfwInit(); }
                     BooleanSupplier reference() { return org.lwjgl.glfw.GLFW::glfwInit; }
                     long engineWindow() {
-                        return com.openggf.graphics.DesktopGlProfile.createCoreWindow(8, 8, "test");
+                        return com.openggf.desktop.DesktopGlProfile.createCoreWindow(8, 8, "test");
                     }
                 }
                 """);
@@ -157,7 +157,7 @@ class TestRawGlfwTestSetupGuard {
                             private void record(String owner, String method, String desc) {
                                 boolean rawGlfw = GLFW.equals(owner)
                                         && (method.equals("glfwInit") || method.equals("glfwCreateWindow"));
-                                boolean engineWindow = owner.equals("com/openggf/graphics/DesktopGlProfile")
+                                boolean engineWindow = owner.equals("com/openggf/desktop/DesktopGlProfile")
                                         && method.equals("createCoreWindow");
                                 if (rawGlfw || engineWindow) {
                                     counts.merge(caller + "->" + method + desc, 1, Integer::sum);

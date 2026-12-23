@@ -8,14 +8,14 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
 
-/** Exercises actual foreground and background shaders with coordinate-coded textures. */
+/** Exercises both planes and their final copy with coordinate-coded textures. */
 class TestShaderPixelCentreSampling {
+    private enum Pass { FOREGROUND, BACKGROUND, TERRAIN_COPY }
+
     @Test
     void pixelCentresSurviveNativeIntegerAndFractionalScalingWithViewportOffsets() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(1024, 768, ENGINE_CORE)) {
@@ -26,6 +26,7 @@ class TestShaderPixelCentreSampling {
     private void exerciseViewportSizes() throws Exception {
         TilemapGpuRenderer tilemap = null;
         ShaderProgram background = null;
+        ShaderProgram terrain = null;
         QuadRenderer quad = null;
         List<Integer> textures = new ArrayList<>();
         try {
@@ -56,27 +57,35 @@ class TestShaderPixelCentreSampling {
             int backgroundTexture = texture(backgroundBytes, 320, 224, textures);
             background = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER,
                     "shaders/shader_parallax_bg.glsl");
+            terrain = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, "shaders/shader_terrain_present.frag");
             quad = new QuadRenderer();
             int dummy = glGenTextures();
             textures.add(dummy);
             glActiveTexture(GL_TEXTURE1);
-            glBindTexture(GL_TEXTURE_1D, dummy);
-            glTexImage1D(GL_TEXTURE_1D, 0, GL_RGBA8, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
-            for (boolean isBackground : new boolean[]{false, true}) {
-                for (int[] size : new int[][]{{320, 224}, {640, 448}, {960, 672}, {528, 370}, {426, 240}}) {
+            glBindTexture(GL_TEXTURE_2D, dummy);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+            for (Pass pass : Pass.values()) {
+                for (int[] size : new int[][]{{320, 224}, {640, 448}, {960, 672}, {960, 540}, {971, 565}, {528, 370}, {426, 240}}) {
                     int width = size[0], height = size[1], ox = 19, oy = 13;
                     glViewport(0, 0, 1024, 768);
                     glClearColor(0, 0, 0, 1);
                     glClear(GL_COLOR_BUFFER_BIT);
                     glViewport(ox, oy, width, height);
-                    if (!isBackground) {
+                    if (pass == Pass.TERRAIN_COPY) {
+                        terrain.use();
+                        glUniform4f(glGetUniformLocation(terrain.getProgramId(), "Viewport"), ox, oy, width, height);
+                        glActiveTexture(GL_TEXTURE0);
+                        glBindTexture(GL_TEXTURE_2D, backgroundTexture);
+                        quad.draw(0, 0, width, height);
+                        terrain.stop();
+                    } else if (pass == Pass.FOREGROUND) {
                         tilemap.render(TilemapGpuRenderer.Layer.FOREGROUND, 320, 224,
                                 ox, oy, width, height, 0, 0, 8, 8,
                                 atlas, palette, palette, -1, false, false, false, 224);
                     } else {
                         background.use();
                         int program = background.getProgramId();
-                        // Disabled remap samplers still need a valid 1D unit, distinct from the 2D background.
+                        // Disabled remap samplers still need a valid sampler unit, distinct from the 2D background.
                         for (String sampler : new String[]{"HScrollTexture", "VScrollTexture", "VScrollColumnTexture",
                                 "ColumnRemapX", "ColumnRemapY"})
                             glUniform1i(glGetUniformLocation(program, sampler), 1);
@@ -87,7 +96,7 @@ class TestShaderPixelCentreSampling {
                         uniform(program, "BGTextureWidth", 320); uniform(program, "BGTextureHeight", 224);
                         uniform(program, "ViewportOffsetX", ox); uniform(program, "ViewportOffsetY", oy);
                         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, backgroundTexture);
-                        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_1D, dummy);
+                        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, dummy);
                         quad.draw(0, 0, width, height);
                         background.stop();
                     }
@@ -99,7 +108,7 @@ class TestShaderPixelCentreSampling {
                             int gameX = (int) Math.floor((x + .5) * 320 / width);
                             int gameY = (int) Math.floor((height - y - .5) * 224 / height);
                             assertEquals(expectedRed(gameX, gameY), pixels.get((y * width + x) * 4) & 255,
-                                    "background=" + isBackground + " size=" + width + "x" + height + " pixel=" + x + "," + y);
+                                    pass + " size=" + width + "x" + height + " pixel=" + x + "," + y);
                         }
                     } finally { MemoryUtil.memFree(pixels); }
                     assertBlack(ox - 1, oy); assertBlack(ox, oy - 1);
@@ -110,6 +119,7 @@ class TestShaderPixelCentreSampling {
         } finally {
             if (tilemap != null) tilemap.cleanup();
             if (background != null) background.cleanup();
+            if (terrain != null) terrain.cleanup();
             if (quad != null) quad.cleanup();
             for (int texture : textures) glDeleteTextures(texture);
         }

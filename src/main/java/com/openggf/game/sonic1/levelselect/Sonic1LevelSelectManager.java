@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.levelselect;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.LevelSelectProvider;
@@ -15,7 +16,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.game.sonic1.levelselect.Sonic1LevelSelectConstants.*;
 import com.openggf.game.GameServices;
@@ -36,7 +37,7 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  * INACTIVE -> FADE_IN -> ACTIVE -> EXITING
  * </pre>
  */
-public class Sonic1LevelSelectManager implements LevelSelectProvider {
+public class Sonic1LevelSelectManager implements LevelSelectProvider, NativeTouchMenu {
     private static final Logger LOGGER = Logger.getLogger(Sonic1LevelSelectManager.class.getName());
 
     private static Sonic1LevelSelectManager instance;
@@ -54,6 +55,24 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider {
     }
 
     private State state = State.INACTIVE;
+    private final RowTap rowTap = new RowTap();
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        int textX = x - xOffset() - TEXT_START_X;
+        int textY = y - TEXT_START_Y;
+        if (state != State.ACTIVE || textX < 0 || textY < 0) return Tap.IGNORED;
+        int row = textY / LINE_SPACING;
+        if (row >= MENU_ENTRY_COUNT
+                || textX >= MENU_TEXT[revisionMenuIndex(row)].stripTrailing().length() * 8) return Tap.IGNORED;
+        if (rowTap.confirms(row, selectedIndex)) {
+            handleSelect();
+            return Tap.CONFIRMED;
+        }
+        selectedIndex = row;
+        return Tap.SELECTED;
+    }
+
     private int selectedIndex = 0;      // Menu selection (0-20)
     private int soundTestValue = 0;     // Sound test internal value (0-31)
 
@@ -124,6 +143,7 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider {
         // Reset state
         state = State.FADE_IN;
         fadeTimer = 0;
+        rowTap.clear();
         selectedIndex = 0;
         soundTestValue = 0;
         resetHoldTimers();
@@ -156,6 +176,7 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider {
         // Go straight to ACTIVE - no fade-in (matches original: immediate display)
         state = State.ACTIVE;
         fadeTimer = 0;
+        rowTap.clear();
         selectedIndex = 0;
         soundTestValue = 0;
         resetHoldTimers();
@@ -166,11 +187,13 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider {
 
     @Override
     public void update(InputHandler input) {
+        int previousSelection = selectedIndex;
         switch (state) {
             case FADE_IN -> updateFadeIn();
             case ACTIVE -> updateActive(input);
             case INACTIVE, EXITING -> { }
         }
+        if (selectedIndex != previousSelection) rowTap.clear();
     }
 
     private void updateFadeIn() {
@@ -477,6 +500,7 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider {
     @Override
     public void reset() {
         state = State.INACTIVE;
+        rowTap.clear();
         selectedIndex = 0;
         soundTestValue = 0;
         fadeTimer = 0;

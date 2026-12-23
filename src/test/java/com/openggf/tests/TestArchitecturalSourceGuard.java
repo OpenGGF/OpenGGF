@@ -577,12 +577,13 @@ class TestArchitecturalSourceGuard {
                 "liveCapturePresentation.present(");
         assertOrdered(source, "handleLiveCaptureShortcut();",
                 "updateDisplayShaderInput()");
-        assertTrue(source.contains("createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, () -> glfwSwapBuffers(window),"));
+        assertTrue(source.contains("createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, window::swapBuffers,"));
         // Engine.loop polls, iterates and waits; the runtime owns its clock and the swap interval.
-        assertTrue(source.contains("org.lwjgl.glfw.GLFW::glfwSwapInterval, displayWindowController::output,"));
+        assertTrue(source.contains("window::swapInterval, () -> {"));
+        assertTrue(source.contains("var output = window.output();"));
         assertTrue(source.contains("() -> com.openggf.audio.AudioManagerInternalAccess.speakerRateRegulated(audioManager), System::nanoTime));"));
         assertTrue(source.contains("waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());"));
-        assertEquals(1, source.split("glfwSwapInterval", -1).length - 1,
+        assertEquals(1, Pattern.compile("window\\s*(?:::|\\.)\\s*swapInterval").matcher(source).results().count(),
                 "LiveFrameRuntime is the sole live swap-interval writer");
         assertTrue(source.contains("sceneFocusPresentation.swapPrepared(swap, liveSceneSubmissionsBefore, gameLoop.modSceneHost.renderedSubmissions())"));
         String coordinator = Files.readString(SRC_MAIN.resolve("com/openggf/LiveFrameRuntime.java"));
@@ -693,7 +694,7 @@ class TestArchitecturalSourceGuard {
             GAME_LOOP_PATH, 2360
     );
     private static final List<String> ENGINE_LARGE_METHOD_OWNERS = List.of(
-            "Engine#init()", "Engine#renderAdvancedFrame(FrameAdvance,boolean,boolean)");
+            "Engine#renderAdvancedFrame(FrameAdvance,boolean,boolean)");
     private static final int ENGINE_LARGE_METHOD_THRESHOLD = 100;
     private static final Map<String, Integer> ROOT_CONCRETE_SONIC_REFERENCE_BUDGETS = Map.of(
             ENGINE_PATH, 0,
@@ -708,12 +709,12 @@ class TestArchitecturalSourceGuard {
      */
     private static final List<MethodBudget> ROOT_DISPATCH_METHOD_BUDGETS = List.of(
             new MethodBudget(ENGINE_PATH, "draw", 3),
-            new MethodBudget(ENGINE_PATH, "init", 156),
+            new MethodBudget(ENGINE_PATH, "init", 43),
             // The profiling wrappers must not conceal growth in the actual dispatchers.
             new MethodBudget(ENGINE_PATH, "display", 4),
             // The live advance/presentation extraction keeps each new owner ratcheted.
             new MethodBudget(ENGINE_PATH, "displayFrame", 5),
-            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 31),
+            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 27),
             new MethodBudget(ENGINE_PATH, "advanceFrame", 32),
             new MethodBudget(ENGINE_PATH, "renderAdvancedFrame", 153),
             // Ordinary and controlled hosts share the locked-title iteration.

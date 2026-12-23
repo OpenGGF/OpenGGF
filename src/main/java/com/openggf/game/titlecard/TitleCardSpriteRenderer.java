@@ -1,6 +1,7 @@
 package com.openggf.game.titlecard;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.PatternDesc;
 
 /**
@@ -41,6 +42,15 @@ public final class TitleCardSpriteRenderer {
 
         int widthTiles = piece.widthTiles();
         int heightTiles = piece.heightTiles();
+
+        // Check the uploaded artwork before combining a solid banner. A clipped
+        // piece or replacement art with any detail still uses the original tiles.
+        long tileCount = (long) widthTiles * heightTiles;
+        if (widthTiles > 0 && heightTiles > 0 && tileCount > 1 && arrayIndex + tileCount <= arraySize
+                && PatternAtlasInternalAccess.trySolidPiece(gm, patternBase + arrayIndex, piece.paletteIndex() & 3,
+                        originX + piece.xOffset(), originY + piece.yOffset(), widthTiles, heightTiles)) {
+            return;
+        }
 
         // Render each 8x8 tile in the piece (column-major order like VDP)
         for (int tx = 0; tx < widthTiles; tx++) {

@@ -1,4 +1,6 @@
 [
+  { "name": "java.lang.Thread", "methods": [{ "name": "ofVirtual", "parameterTypes": [] }] },
+  { "name": "java.lang.Thread$Builder", "methods": [{ "name": "unstarted", "parameterTypes": ["java.lang.Runnable"] }] },
   { "name": "com.ibm.icu.text.NumberFormatServiceShim", "allDeclaredConstructors": true },
   { "name": "com.ibm.icu.impl.ICUCurrencyDisplayInfoProvider", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
   { "name": "com.ibm.icu.impl.ICUCurrencyMetaInfo", "methods": [{ "name": "<init>", "parameterTypes": [] }] },

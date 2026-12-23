@@ -1,5 +1,7 @@
 package com.openggf.bench;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
@@ -18,7 +20,7 @@ import java.nio.file.Path;
  */
 public final class BenchmarkReportIo {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper()
+    private static final ObjectMapper MAPPER = EngineMappers.json()
             .enable(SerializationFeature.INDENT_OUTPUT);
 
     private BenchmarkReportIo() {

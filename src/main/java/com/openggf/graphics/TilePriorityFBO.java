@@ -4,8 +4,7 @@ import com.openggf.util.FboHelper;
 
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Framebuffer object for rendering tile priority information.
@@ -32,7 +31,7 @@ public class TilePriorityFBO {
     private final int[] savedViewport = new int[4];
     private boolean passOpen;
     private boolean ownedDefaultTarget;
-    private static final float[] EMPTY_MASK = new float[4];
+    private static final java.nio.FloatBuffer EMPTY_MASK = com.openggf.platform.memory.BufferUtils.createFloatBuffer(4);
     private int savedDrawFramebuffer, savedReadFramebuffer;
     private final float[] savedClearColor = new float[4];
 
@@ -64,9 +63,8 @@ public class TilePriorityFBO {
 
         LOGGER.info("TilePriorityFBO FBO is complete. FBO ID=" + fboId + ", Texture ID=" + textureId);
 
-        // Ensure texture is fully complete for macOS driver compatibility
-        // by doing a sync and verifying the texture state
-        glFinish();
+        // Preserve the desktop macOS workaround without draining the GLES queue.
+        if (!isEmbedded()) glFinish();
 
         initialized = true;
 

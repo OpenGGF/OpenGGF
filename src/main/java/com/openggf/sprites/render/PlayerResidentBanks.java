@@ -2,6 +2,7 @@ package com.openggf.sprites.render;
 
 import com.openggf.level.Pattern;
 import com.openggf.level.render.SpriteDplcFrame;
+import com.openggf.level.render.SpritePieceRenderer;
 
 /**
  * Engine-internal access for owners that model a native player VRAM bank and its
@@ -14,6 +15,12 @@ public final class PlayerResidentBanks {
     /** The immutable source art, independent of this renderer’s writable mapping bank. */
     public static com.openggf.sprites.art.SpriteArtSet presentationArt(PlayerSpriteRenderer renderer) {
         return renderer.presentationArt();
+    }
+
+    /** The visible pose can lag the requested mapping until the bank receives its tiles. */
+    public static SpritePieceRenderer.FrameBounds displayedBounds(
+            PlayerSpriteRenderer renderer, int requested, boolean hFlip, boolean vFlip) {
+        return renderer.getFrameBounds(renderer.frameForDraw(requested), hFlip, vFlip);
     }
 
     /** Semantic world capability, independent of game identity and art addresses. */
