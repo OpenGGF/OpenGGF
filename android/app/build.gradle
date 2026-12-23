@@ -86,7 +86,10 @@ android {
             debuggable false
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Rewind, Jackson and the record index read engine fields and constructors by name.
+            // Keep the whole engine as the tested local builds do; targeted rules renamed
+            // ObjectAnimationState fields and crashed the first rewind capture in a level.
+            proguardFiles 'engine-debug.pro'
             if (keystorePath) {
                 signingConfig signingConfigs.release
             }
