@@ -1,6 +1,6 @@
 # Eggman's Sky — a No Man's Sky-style expedition for Dr. Eggman
 
-A code mod for OpenGGF's JVM build, played as a full-screen **mod scene** over Sonic 3 & Knuckles.
+A code mod for OpenGGF, played as a full-screen **mod scene** over Sonic 3 & Knuckles.
 Dr. Eggman crash-lands in an uncharted galaxy. Pilot the Egg Mobile across procedurally
 generated planets **remixed from the zones of every Sonic ROM you own**, scan and catalogue alien
 badniks and flora, mine and refine resources, upgrade the Egg Mobile at Egg Stations, dogfight
@@ -14,8 +14,8 @@ Players need no API key or network connection.
 
 ## Requirements
 
-- A matching OpenGGF JVM build with `SceneRomArt.levelKit` and streaming
-  `SceneImage`s. Native builds cannot load code mods.
+- A matching OpenGGF build with `SceneRomArt.levelKit` and streaming
+  `SceneImage`s.
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. **Sonic 1** and **Sonic 2**
   are optional: when supplied, their zones join the galaxy as more biomes (55 in all).
 

@@ -189,66 +189,84 @@ def export_examples(root, *, engine=None, api_description=""):
         launch_game = game if game in MEDIA_INPUTS else "s2"
         launch_media = ('--scd "/absolute/own-scd.chd"' if launch_game == "scd"
                         else f'--{launch_game} "/absolute/own-{launch_game}.gen"')
-        test_media = f" {launch_media}" if game in MEDIA_INPUTS else ""
+        run_media = f" {launch_media}" if game else ""
+        test_media = run_media if game in MEDIA_INPUTS else ""
         legacy = " --expert-legacy" if name in pending else ""
         legacy_note = ("\nThis example still references engine internals outside the supported Mod API\n"
                        "while its facades are written, so its commands pass `--expert-legacy`. Do not\n"
                        "copy those references into a new mod.\n") if legacy else ""
+        if not game:
+            play_help = "This project supplies its own game content. You can play it without a ROM."
+        elif game == "any":
+            play_help = ("This project can use more than one game. The command shows a Sonic 2 path as an "
+                         "example. Check the project notes for the games you need.")
+        else:
+            play_help = "Replace the sample media path with the path to your own copy of the game."
         instructions = f'''# Build {name} from the creator kit
 
-Use a Java **25 JDK** and Python 3, or Maven **3.8 or newer**. Keep `engine.jar`
-and `sdk.jar` from the same creator kit and source commit.
-{api_description}
+Open a terminal **in this example's folder**. Use a Java 25 JDK, Python 3 and
+the engine and SDK from this kit. For the first lesson, see `handbook/getting-started.md`
+in the kit. {api_description}
 {legacy_note}
-From this project directory, build with the portable launcher:
+## Build and play
 
 ```sh
 python3 ../../tools/build_project.py .{legacy}
+sh ../../ggfmod run target/classes
 ```
 
-Run all authored Jupiter tests (including the exported adapters for older check
-programs) with the matching kit's separate testkit:
+On Windows, use PowerShell.
+
+```powershell
+py -3 ../../tools/build_project.py .{legacy}
+../../ggfmod.ps1 run target/classes
+```
+
+Look for `Packaged` before starting the game. The file to share is
+`target/{name}-mod.jar`. The run command uses the current folder for game
+settings and saves. After edits, close the game and repeat the two commands.
+Only build and run projects you trust. Some run a source generator during the build.
+
+## Play with separate settings
+
+{play_help} This alternative command builds the project, writes a fresh
+`target/play/config.yaml` and keeps saves under `target/play`.
+
+```sh
+python3 ../../tools/build_project.py .{legacy} --run{run_media}
+```
+
+For a cartridge, use `--s1`, `--s2` or `--s3k`. For Sonic CD (USA), use `--scd`
+with a .cue or .chd. Save private paths in `ggfmod.local.json` if needed.
+See `handbook/tools/project-setup.md` in the kit for the format and the Maven
+workflow. Leave personal paths out of version control.
+
+## Check the example
 
 ```sh
 python3 ../../tools/build_project.py .{legacy} --test --testkit ../../mod-testkit.jar{test_media}
 ```
 
-Native gameplay tests need your original ROMs or disc. The command includes the declared
-base game when present. Add `--s1`, `--s2`, `--s3k` or `--scd` for other tested games or donors.
+Tests that use the real game need your own media. Add `--s1`, `--s2`, `--s3k` or
+`--scd` for other tested games or donors. Add `--doctor --format json` to check
+the prerequisites without building.
 
-The test launcher resolves pinned JUnit Platform Console 1.10.3 through Maven,
-compiles only `src/test` into `target/test-classes`, and fails on test failure or
-empty discovery. No test dependencies or classes enter the mod jar. Source
-generators are in `tools/`; run them from this project directory.
+The launcher uses Maven 3.8 or newer to fetch JUnit Platform Console 1.10.3 if
+it isn't cached. It compiles tests into `target/test-classes` and fails if no
+tests are discovered. Only main classes and resources enter the mod JAR.
 
-The distributable is **`target/{name}-mod.jar`**. Only `src/main` classes
-and resources enter that jar. Alternatively, build with Maven and matching absolute
-artifact paths:
+### Optional Maven build
+
+With matching absolute paths, run
 
 ```sh
 mvn package -Dopenggf.engine.jar="/absolute/kit/engine.jar" -Dopenggf.sdk.jar="/absolute/kit/sdk.jar"
 ```
 
-Launch with your own game media. The command supplies the {launch_game} path.
-Use `--scd` for a Sonic CD (USA) .cue or .chd and `--s1`, `--s2` or `--s3k` for cartridge ROMs.
-
-```sh
-python3 ../../tools/build_project.py .{legacy} --run {launch_media}
-```
-
-Use `--doctor --format json` for read-only prerequisite checks; add `--test` to
-check test prerequisites. Optional project-local `ggfmod.local.json` (schemaVersion 1)
-can store engine/sdk/testkit and s1/s2/s3k/scd paths relative to that file; CLI flags
-override them. See `../../handbook/getting-started.md` for the strict schema.
-Keep this personal file out of version control. It never enters exported resources.
-
-The launcher keeps generated runtime configuration and saves under `target/play`.
-The exported project reads game media from your supplied paths.
-
 ## Project behavior and source notes
 
-The original project notes follow. Checkout paths and play/build scripts mentioned
-there refer to the pinned source tree; use the creator-kit commands above here.
+The original project notes follow. Their checkout paths and scripts refer to the
+source repository. Use the creator-kit commands above in this copy.
 
 '''
         entries[f"examples/{name}/README.md"] = instructions.encode() + (readme.read_bytes() if readme.exists() else b"")
@@ -392,7 +410,31 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
     relocate_markdown_links(root, entries, commit)
     entries["ggfmod"] = b'#!/bin/sh\nset -eu\nkit=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --enable-native-access=ALL-UNNAMED -cp "$kit/engine.jar:$kit/sdk.jar" com.openggf.tools.modsdk.GgfModCli "$@"\n'
     entries["ggfmod.ps1"] = b'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$CommandArgs)\n$javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin/java" } else { "java" }\n& $javaExe --enable-native-access=ALL-UNNAMED -cp "$PSScriptRoot/engine.jar$([IO.Path]::PathSeparator)$PSScriptRoot/sdk.jar" com.openggf.tools.modsdk.GgfModCli @CommandArgs\nexit $LASTEXITCODE\n'
-    entries["README.md"] = f'# OpenGGF {release} creator kit\n\n{api_description} Built at {commit}. Read handbook/getting-started.md. Java 25 and Python 3 for portable builds; Maven 3.8+ for uncached test dependencies or advanced builds. The kit requires your own ROMs or Sonic CD disc to play.\n\nUse `sh ggfmod init /absolute/project --id my-mod --kind scene --package example.mymod`. Use `python3 tools/build_project.py /absolute/project --doctor` then the same command without `--doctor` to build starters or exported examples. Add `--test --testkit /absolute/kit/mod-testkit.jar` for tests or `--run` with the required game media paths to play. Matching engine.jar and sdk.jar default to this kit; optional local paths are documented in the handbook. The Maven workflow remains available. API docs are in api-docs.jar (unzip to browse); testkit support is in mod-testkit.jar.\n'.encode()
+    entries["README.md"] = f"""# OpenGGF {release} creator kit
+
+**[Make your first game](handbook/getting-started.md)**. Play the built-in starter,
+move the starting point and play it again. You need a Java 25 JDK and Python 3.
+You can finish this lesson without a ROM, Maven or any previous Java experience.
+
+Open a terminal here, beside `ggfmod` and `engine.jar`. Keep this kit separate
+from your usual game and saves. The first lesson gives commands for macOS, Linux
+and Windows and shows you which game to pick.
+
+## Choose a different project
+
+- Have Sonic 2? [Replace a tune](handbook/quickstarts/music-pack.md) or
+  [redraw the signpost](handbook/quickstarts/reskin.md) without writing code.
+- [Choose a lesson](handbook/index.md) or [find a worked example](handbook/guides/example-projects.md).
+  Each project in `examples/` includes its own README. For games that use a
+  cartridge or disc, supply your own copy.
+- [Get help with a build](handbook/troubleshooting.md), [test a mod](handbook/testing.md)
+  or [open the API reference](handbook/getting-started.md#open-the-api-reference).
+
+## About this build
+
+{api_description} Source commit `{commit}`. Keep `engine.jar`, `sdk.jar` and
+`mod-testkit.jar` together. See `creator-kit.json` for versions and file hashes.
+""".encode()
     entries["creator-kit.json"] = json.dumps({"formatVersion": 1, "engineVersion": release, "apiVersion": policy["currentApi"], "apiStatus": policy["currentStatus"], "sourceCommit": commit, "sourceDirty": dirty, "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())}}, indent=2, sort_keys=True).encode() + b"\n"
     return entries
 

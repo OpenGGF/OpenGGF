@@ -1,6 +1,6 @@
 # Mutator Lab
 
-A maintained JVM mod with one common settings screen and eighteen independently
+A maintained mod with one common settings screen and eighteen independently
 configurable effects across Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD.
 Play uses native levels, sprites, music and sound effects. Every mutator starts off; the jar
 contains creator code and declarations, never commercial assets.
@@ -30,11 +30,9 @@ Green Hill, Emerald Hill, Angel Island or Palmtree Panic respectively. Lab Start
 challenge rather than the Sonic 3 & Knuckles stock save-slot screen. Native
 progression and supported native teammates remain available. For packaging only, omit `--run`.
 
-Ordinary JVM launches can install that jar in the Mod Manager: enable it, trust
-its exact hash and restart the executable. Code installation/replacement remains
-boot-scoped. Prepared settings can be changed without restarting the executable.
-Compiled creator code is unavailable in the engine's standard native image; see the
-[trust guide](../../docs/modding/concepts/trust.md).
+To [install the JAR](../../docs/modding/installing-mods.md) in a matching native
+or Java build, open **Mods**, enable it, review the [trust prompt](../../docs/modding/concepts/trust.md)
+and choose **Apply**. You can adjust the settings during play.
 
 ## Catalogue and boundaries
 

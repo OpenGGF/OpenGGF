@@ -1253,6 +1253,10 @@
   "@settings.row.highway_speed": {
     "description": "Settings row: note scroll speed percentage."
   },
+  "settings.row.crowd": "CROWD",
+  "@settings.row.crowd": {
+    "description": "Settings row: whether the crowd cheers during a song. Off mutes the cheers; the crowd's star rating still shows."
+  },
   "settings.row.restore_defaults": "RESTORE DEFAULTS",
   "@settings.row.restore_defaults": {
     "description": "Settings row: reset settings to defaults."

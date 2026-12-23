@@ -10,8 +10,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.ToIntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Creator-side pixel UI. On a canvas from {@link NativeType#wrap} ASCII text uses the running
@@ -565,15 +563,34 @@ public final class SitarUi {
     /** The separate hints of a keys line: "ENTER / A: SELECT / ESC / B: BACK" holds two. */
     static List<String> hints(String line) {
         List<String> out = new ArrayList<>();
-        Matcher gap = Pattern.compile(" / | {3,}").matcher(line);
         int start = 0, colon = line.indexOf(':');
-        while (colon >= 0 && gap.find(colon)) {
-            out.add(line.substring(start, gap.start()));
-            start = gap.end();
+        while (colon >= 0) {
+            int gap = gapAt(line, colon);
+            if (gap < 0) break;
+            out.add(line.substring(start, gap));
+            start = gapEnd(line, gap);
             colon = line.indexOf(':', start);
         }
         out.add(line.substring(start));
         return out;
+    }
+
+    /**
+     * The first gap between hints at or after {@code from}: " / ", or a run of three or more spaces.
+     * Plain scanning, no regular expressions, so a separately installed mod needs nothing the host's
+     * native image may have left out.
+     */
+    private static int gapAt(String line, int from) {
+        for (int p = from; p < line.length(); p++) if (gapEnd(line, p) > p) return p;
+        return -1;
+    }
+
+    /** Where the gap starting at {@code at} ends, or {@code at} itself when no gap starts there. */
+    private static int gapEnd(String line, int at) {
+        if (line.startsWith(" / ", at)) return at + 3;
+        int end = at;
+        while (end < line.length() && line.charAt(end) == ' ') end++;
+        return end - at >= 3 ? end : at;
     }
 
     /** A keys line without the hints {@code room} is too narrow for: in a menu, Enter's and Escape's stay longest. */
@@ -686,22 +703,45 @@ public final class SitarUi {
     }
 
     /** Whether a {@link #callout}'s words fit the screen in heading letters; longer ones take the menu's. */
-    private static boolean calloutHeading(SceneCanvas c, String number, String words) {
-        return calloutNumber(c, number) + headingWidth(c, words, 1) + 24 <= c.width() - 16;
+    private static boolean calloutHeading(SceneCanvas c, String number, String words, int most) {
+        return calloutNumber(c, number) + headingWidth(c, words, 1) + 24 <= most;
     }
 
     /** Pixels wide the band of an open {@link #callout} is. */
     public static int calloutWidth(SceneCanvas c, String number, String words) {
-        int rest = calloutNumber(c, number) + 28, most = c.width() - 16;
-        return calloutHeading(c, number, words) ? Math.min(most, rest + headingWidth(c, words, 1)) : rest + width(c, fit(c, words, most - rest));
+        return calloutWidth(c, number, words, c.width() - 16);
+    }
+
+    /** Pixels wide the band is when it may take at most {@code most}; words too wide for title-card letters take the menu's. */
+    private static int calloutWidth(SceneCanvas c, String number, String words, int most) {
+        int rest = calloutNumber(c, number) + 28;
+        return calloutHeading(c, number, words, most) ? Math.min(most, rest + headingWidth(c, words, 1)) : rest + width(c, fit(c, words, most - rest));
     }
 
     public static void callout(SceneCanvas c, String number, String words, int centreX, int y, double open, boolean warning) {
-        boolean digits = !number.isEmpty(), heading = calloutHeading(c, number, words);
+        callout(c, number, words, centreX, y, open, warning, c.width() - 16);
+    }
+
+    /**
+     * A callout kept inside the columns {@code left} to {@code right} (exclusive), as one player's
+     * half of a split screen: the band fits that width, then slides off {@code centreX} only as far as
+     * it must to stay inside.
+     */
+    public static void callout(SceneCanvas c, String number, String words, int centreX, int y, double open, boolean warning,
+                               int left, int right) {
+        int most = right - left - 4;
+        int w = calloutWidth(c, number, words, most);
+        int centre = Math.max(left + 2 + w / 2, Math.min(right - 2 - (w - w / 2), centreX));
+        callout(c, number, words, centre, y, open, warning, most);
+    }
+
+    private static void callout(SceneCanvas c, String number, String words, int centreX, int y, double open, boolean warning,
+                                int most) {
+        boolean digits = !number.isEmpty(), heading = calloutHeading(c, number, words, most);
         int numberWidth = calloutNumber(c, number);
         int wordsH = nativeType(c) && heading ? c.textHeight(NativeType.styled('T', 1, words)) : lineHeight(c, words);
         int bandH = Math.max(22, wordsH + 6);
-        int w = calloutWidth(c, number, words);
+        int w = calloutWidth(c, number, words, most);
         int bw = (int) Math.round(w * Math.max(0, Math.min(1, open))), x = centreX - bw / 2;
         if (bw <= 0) return;
         c.fill(x, y, bw, bandH, warning ? CARD_RED : CARD_BLUE);

@@ -1,13 +1,14 @@
 ---
 name: bizhawk-headless-trace
-description: Record and publish Sonic 1, Sonic 2, Sonic 3&K, or Sonic CD (USA) trace fixtures from a BizHawk BK2 movie using the native headless harness.
+description: Record and publish Sonic 1, Sonic 2, Knuckles in Sonic 2 (KiS2), Sonic 3&K or Sonic CD (USA) trace fixtures from a BizHawk BK2 movie using the native headless harness.
 ---
 
 # BizHawk headless trace
 
 Use TraceChaser's native GPGX harness for canonical BK2 capture. Initialize the
 optional `tools/tracechaser` submodule if needed, then read its
-`bizhawk/README.md` and the applicable game behavior document under
+[headless harness guide](../../../tools/tracechaser/bizhawk-headless/README.md)
+and the applicable game behaviour document under
 `bizhawk-headless/docs/` for current capture options.
 
 ## Capture identity and invocation
@@ -23,9 +24,17 @@ ROM/movie/output paths; the output must not already exist. Durable capture work
 belongs in an explicit task directory outside the repository.
 
 ```bash
-tools/tracechaser/bizhawk-headless/run.sh \
+TRACECHASER="$PWD/tools/tracechaser"
+"$TRACECHASER/bizhawk-headless/run.sh" \
+  --tracechaser-root "$TRACECHASER" --input-repository-root "$PWD" \
+  --fixture-root "$PWD/src/test/resources/traces" \
   --mode trace --rom "$ROM_PATH" --movie "$MOVIE" --output "$OUTPUT"
 ```
+
+Run from the OpenGGF root. The cartridge hash selects the game. Add the
+profile or run flags required for that movie. For [KiS2](../../../tools/tracechaser/bizhawk-headless/docs/kis2-run-mode.md),
+add `--run-id <id>` and use the entire movie. Effective-length overrides,
+standalone special stages, segment selection and load audits are unsupported.
 
 For Sonic CD, set `USA_CUE`, `USA_BIOS`, `MOVIE` and `OUT` to absolute paths.
 Use the pinned USA CUE/BIN, Model 1 US v1.10 BIOS and a compatible power-on
@@ -42,7 +51,11 @@ TRACECHASER="$PWD/tools/tracechaser"
 python3 "$TRACECHASER/traces/validate_trace_v5.py" "$OUT"
 ```
 
-Use the game's documented profile. For cartridge multi-stage movies, `--trace-profile
+For a supported CD transition, replace `--scd-trace` with `--scd-run` and
+follow the harness guide for run validation. The movie must cross a supported
+boundary and end inside a stage.
+
+For cartridge multi-stage movies, `--trace-profile
 complete_run` records level segments, adding a manifest when a stage detour
 requires it; `--run-id <truthful-id>` names a run and preserves its manifest,
 stage/bonus segments, and transitions. Treat different movies, including ordinary
@@ -87,10 +100,10 @@ gzip -9 -n -c vint_service_timing.jsonl > vint_service_timing.jsonl.gz
 Run relevant native capture tests, Java fixture-load/schema/compression/reference
 guards, and applicable replay tests with absolute ROM or disc paths. Newly
 committed standalone fixtures under `src/test/resources/traces/{s1,s2,kis2,s3k}`
-are automatically picked up by `TestTraceSegmentLocalizer`
-(`python3 tools/testing/maven_queue.py --suite segment <relative-dir>`) and
-`TestTraceFleetTorture` (`--suite trace-torture`) without adding per-segment
-wrapper classes; run `python3 tools/testing/summarize_trace_torture.py --inventory`
+can be selected with e.g. `python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun`.
+`TestTraceFleetTorture` discovers standalone cartridge fixtures except those
+with dedicated classes. Run members and CD have their own replay paths. Avoid
+new per-segment wrappers. Use `python3 tools/testing/summarize_trace_torture.py --inventory`
 to verify fixture discovery and frame totals. Report skips and
 first-error frame/field, including pre-existing failures. Use
 `trace-replay-bug-fixing` for parity interpretation and append frontier evidence

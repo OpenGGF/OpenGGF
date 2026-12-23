@@ -1,6 +1,6 @@
 # Starpost Valley — a farming life in Green Hill, after the credits
 
-A code mod for OpenGGF's JVM build: a complete *Stardew Valley*–style farming and life game played
+A code mod for OpenGGF: a complete *Stardew Valley*–style farming and life game played
 through a belt-view farm **mod scene** and real Sonic 3 & Knuckles **acts** for the valley,
 Marble Ruins, running festivals and Waterfall Lake. Every Sonic game ends with Sonic running away
 from the wreckage of his victory. This is the part the credits skip: Green Hill churned up by
@@ -25,7 +25,7 @@ icons, and tilling stays the farmer's spin dash.
 
 ## Requirements
 
-- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
+- A native or Java build of OpenGGF matching the SDK.
 - **Sonic 3 & Knuckles** (locked-on) **and Sonic 1**, both set up as for the stock games. Without
   Sonic 1 the mod explains what is missing. **Sonic 2** is optional: when supplied, more tracks join
   the jukebox.

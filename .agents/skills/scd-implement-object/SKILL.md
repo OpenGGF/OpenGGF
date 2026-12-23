@@ -12,13 +12,13 @@ Find routines and the stage's dialect with `scddisasm-guide`.
 
 ## Where things go
 
-- One class per object: `game/soniccd/objects/<zone>/` (zone lanes) or
-  `objects/common/` (common lane). Extend `objects/common/CdObject`.
-- Register only in your fragment: `CommonObjects` or `<Zone>Objects`
-  (`registrar.object(id, "Name", (spawn, r) -> new CdX(spawn))`). IDs come from
-  that stage's `Object Index (...).asm`; a zone ID overrides the common one. A
-  routine whose ID varies by stage uses `registrar.stageObject("<obj>Id", ...)`
-  over a catalogue ID column (`ROUTINE_IDS` in `object_catalogue_common.py`).
+- Extend `objects/common/CdObject` under `game/soniccd/objects/`. Register
+  in the owning fragment, e.g. `PpzObjects`, `SharedObjects` or `CommonObjects`.
+  The act 3 boss fragment takes precedence, then the applicable zone,
+  shared and common registrations.
+- Resolve IDs from the stage's object index. Use `registrar.object` for a
+  fixed ID and `registrar.stageObject` with the catalogue column for a varying
+  ID. See `SharedObjects` and `object_catalogue_shared.py` for `rollTunnelId`.
 - Examples: `CdRing` (children with `addDynamicObjectAfterCurrent` =
   FindNextObjSlot), `CdMonitor` (touch, solid, break, children with
   `addDynamicObject` = FindObjSlot), `CdSpring` (four orientations, player
@@ -64,20 +64,18 @@ Find routines and the stage's dialect with `scddisasm-guide`.
 - Object art is VRAM: `CdObjectArtProvider` decodes the level PLC and PLC 1 into
   `CdStageVram`; a sheet is the window at the object's `oTile`. Draw with
   `drawFrame(key, frame, hFlip, vFlip)` (uses `tileWord`'s palette line).
-- **A zone lane owns three catalogue files** (`<z>` = ccz, ttz, qqz, wwz, ssz,
-  mmz; `common` and `ppz` are taken): `tools/soniccd/object_catalogue_<z>.py`
-  (its `ANCHORS`: column, signature, mode, citation), the generated
-  `src/main/resources/soniccd/object-catalogue-<z>.tsv`, and
-  `objects/<z>/<Z>ObjectCatalogue.java` (accessor; add named methods if you
-  like). Its object fragment `<Z>Objects` registers sheets in
-  `registerArt(art)`; keep per-load state in `art.zoneArt(Type.class, ...)`
-  (`PpzObjectArt` is the example). Shared core files stay untouched.
+- Keep a zone's anchors in `tools/soniccd/object_catalogue_<z>.py`. The
+  generated `src/main/resources/soniccd/object-catalogue-<z>.tsv` and
+  `objects/<z>/<Z>ObjectCatalogue.java` accessor belong together. Register
+  sheets in `<Z>Objects.registerArt` and keep per-load state in
+  `art.zoneArt(Type.class, ...)`. See `PpzObjectArt`.
 - Anchors: the instruction that loads the table, e.g. `217C AAAAAAAA 0004 317C
   05A8 0002`; `PPPP` = d16(PC), `00QQ` = d8(PC,Xn); modes `required`,
-  `optional`, `ambiguous`. Regenerate/check:
-  `python3 tools/soniccd/object_catalogue.py --media-root ~/Downloads/Sonic-CD/media
-  --owner <z> [--check]`. Never transcribe tables; never read the disassembly at
-  runtime.
+  `optional`, `ambiguous`. To check PPZ against a USA CUE/BIN layout, set
+  `MEDIA_ROOT` to the directory containing `USA/` and run
+  `python3 tools/soniccd/object_catalogue.py --media-root "$MEDIA_ROOT" --owner ppz --check`.
+  Omit `--check` only when regenerating that owner's table. Never transcribe
+  tables or read the disassembly at runtime.
 - Later-PLC or copied art: build the sheet from `art.vram().copy()` with the cue
   decoded or the bytes written (`CommonObjectArt.registerLevelEnd`).
 - Badnik art comes from later cues (title card: PLC 2; section art:
@@ -126,36 +124,32 @@ Find routines and the stage's dialect with `scddisasm-guide`.
 
 ## Tests and native checks
 
-- Focused behaviour: add a case to a class like `TestSonicCdCommonObjects`
-  (boots R11A from the disc, `add(new CdX(spawn))`, steps, asserts cited values).
-- Spawner/slots: `TestSonicCdR11aObjectAppearances` compares every dynamic
-  slot appearance (ID, slot, levelFrames) with the K2 trace `aux_state.jsonl`
-  over the frames where player and camera match. A new object in that route
-  must keep it green; record other routes the same way.
-- Pictures: `TestSonicCdR11aObjectPicture` (native frame region compare). The
-  picture shown on row R is the state after level frame lf(R)-1 (V-INT DMAs
-  what the previous iteration wrote; load = level frame 1). Pair by where the
-  shot was taken: a fixture `probe.sh` shot at offset+row+1 is row+1's, so
-  compare the engine at lf(row+1)-1 (`TestMmzObjectsPictures`); a boss
-  recording's shot of its own trace row pairs at lf(row)-1
-  (`TestPpzBossPictures`). No best-of pairing; list a shot no frame pairs as
-  uncertified, failing if it starts to pass.
-- Any fixture: `CdFixtureReplay.replay(tempDir, payload, lastRow, afterRow)`
-  replays a `rehost-fixtures` movie and returns the first divergent row
-  (`TestSonicCdSolidObjectTrace`, `TestSonicCdCommonObjectsNative`). Each
-  engine row is compared with the last native row of the same level frame
-  (`CdFixtureReplay.completedRow`): native samples some rows mid-pass. It only
-  selects the native row; never move the engine to match one.
-- Run every test through `maven_queue.py` (backed by `agent-run` on Linux), never plain `mvn test`:
-  `python3 tools/testing/maven_queue.py -Dmse=off
-  "-Dsoniccd.media.root=$HOME/Downloads/Sonic-CD/media" -Dtest=... test -B`;
-  the wrapper strips `DISPLAY`/`WAYLAND_DISPLAY` and injects
-  `-Dopenggf.headless.gl=surfaceless-egl` automatically.
-  Canonical Sonic CD trace chains run via `--suite trace` (`-Ptrace-replay`) or
-  `--suite trace-torture`.
-  Without the media root the queue passes a USA CHD from the project folder as
-  `-Dsoniccd.disc.path`, which covers the disc but not the captures.
-  Native captures default to `<media root>/../native` (`-Dsoniccd.native.root`);
-  without the disc or captures the tests skip, classified in
-  `tools/testing/release-skip-policy.json`.
-  Break one native comparison on purpose once to prove it can fail.
+Use the [Maven queue](../../../tools/testing/README.md) and check disc
+discovery and skips. The USA CHD suffices for the installed stages. Optional
+R52B controls also need local recordings (`-Dsoniccd.native.root` or
+`<media root>/../native`). Keep those files outside the repository.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestPpzDynamicRewind,TestCdChildRestoreFidelity test
+python3 tools/testing/maven_queue.py --suite trace \
+  "-Dtest=TestSonicCdStageTraceReplay#canonicalStage+oneExtraRingOnTheCompletedSampleFailsAtThePhysicalRow"
+```
+
+- Exercise the changed behaviour, including a destructive restore for dynamic
+  children. The examples cover PPZ fragments and missiles, CCZ shards, time
+  stars and checkpoint links. Extend the relevant case for the actual object.
+- `canonicalStage` covers R11A and R51A. The negative control changes a
+  temporary copy of R11A and checks that the extra ring fails at the physical
+  row. Never edit the committed observations to force a failure.
+- For slot evidence, see `TestSonicCdRunChain.campaignMovieCrossesItsNativeBoundary`.
+  `CdStageObjectCheck` processes each physical row through
+  `CdStageReplaySession.Row.comparisonIndex()`, removals before appearances.
+  It compares IDs in slots 32–127 and positions for recorded near samples.
+  Use `requireSeen` to prove the intended class was sampled. Compare at the
+  completed pass without moving gameplay to match a row.
+- For pictures, establish the exporter’s sampling point first. In the original
+  local recordings a `probe.sh` shot at offset + row + 1 paired with engine
+  level frame `lf(row + 1) - 1`. A `record_boss.py` shot of its own row paired
+  with `lf(row) - 1`. The display uses the preceding pass's sprite and scroll
+  data. Do not pick the closest-looking frame. Report unpaired shots as
+  uncertified.

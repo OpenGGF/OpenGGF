@@ -1,6 +1,6 @@
 # Sonic Survivors — a bounce-driven survivors roguelike for Sonic 2
 
-A code mod for OpenGGF's JVM build. Select **Sonic or Tails** as the main character on the
+A code mod for OpenGGF. Select **Sonic or Tails** as the main character on the
 engine's launch screen, then start Sonic 2. Runs are **solo**: configured sidekicks are disabled.
 Every zone on the route becomes a walled **arena** cut from its own act's terrain, and badniks pour in from both sides and from above.
 Your character starts with nothing but their jump: **bounce on badniks to keep going**. Each rebound off an
@@ -376,8 +376,7 @@ python3 examples/sonic-survivors/build.py        # compile and package target/so
 python3 examples/sonic-survivors/build.py --run  # ... then launch the engine with the mod (JVM build)
 ```
 
-Install the jar through the Mod Manager like any trusted code mod. Native builds cannot load
-code mods. The mod plays at 16:9 and hides the stock level select. Version 0.5.0 requires the engine
+Install the jar through the Mod Manager like any trusted code mod. The mod plays at 16:9 and hides the stock level select. Version 0.5.0 requires the engine
 build containing `GameplayFrameDisposition`; rebuild the matching engine/SDK artifacts when updating an older candidate. Existing
 profile saves remain compatible.
 

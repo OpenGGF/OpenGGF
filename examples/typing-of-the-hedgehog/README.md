@@ -1,6 +1,6 @@
 # Typing of the Hedgehog — type to save South Island
 
-A code mod for OpenGGF's JVM build, after *The Typing of the Dead*: on "3, 2, 1, START!"
+A code mod for OpenGGF, after *The Typing of the Dead*: on "3, 2, 1, START!"
 Sonic runs through selected parts of a real stock act, stopping four times
 on open ground where the zone's badniks come for him
 carrying words. Type a word and Sonic homing-attacks its badnik. Type the rings that fly
@@ -18,7 +18,7 @@ generated voice cast: a B-movie announcer, Robotnik and Tails.
 
 ## Requirements
 
-- Java 25 and the OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
+- A Java 25 JDK for building. A matching native or Java build of OpenGGF for playing.
 - Any of your **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles** ROMs, set up as for the
   stock games. Each game you own adds its chapter; the others stay locked.
 

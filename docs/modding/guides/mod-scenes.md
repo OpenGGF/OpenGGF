@@ -1,12 +1,40 @@
-# Mod scenes: full-screen games and menus
+# Make a game or menu that fills the screen
 
-A **mod scene** is a screen your mod draws entirely itself: a menu, a minigame, or a whole
-game that isn't a platformer level. The engine runs it at 60 ticks a second, gives it
-input, audio, storage and a canvas, and keeps it inside the mod fault boundary. Scenes can
-use the player's ROM for art, so a scene looks like the game it runs on without shipping
-any of its assets.
+A **scene** is a screen you draw and control. The engine gives you a canvas,
+buttons and 60 updates a second. You decide what a button does and what to
+draw next. You can use the player's ROM for pictures and sound.
 
-Examples go with this guide:
+## Play a scene first
+
+From the [creator kit](../getting-started.md) folder, run Hello Scene with
+your own locked-on Sonic 3 & Knuckles ROM. On macOS or Linux, use
+
+```sh
+python3 tools/build_project.py examples/hello-scene
+sh ./ggfmod run examples/hello-scene/target/classes
+```
+
+On Windows, use PowerShell.
+
+```powershell
+py -3 tools/build_project.py examples/hello-scene
+.\ggfmod.ps1 run examples/hello-scene/target/classes
+```
+
+Choose **Sonic 3 & Knuckles** if the game list appears. Look for Sonic collecting rings against the
+Angel Island background. Open `examples/hello-scene/src/main/java/hello/`.
+`HelloSceneMod.java` tells the engine when to show the scene. `HelloScene.java`
+handles input, moves Sonic and draws the result.
+
+| What to try | Where to look |
+| --- | --- |
+| Put a scene in a game | [Register it](#1-register-a-startup-scene) and [handle input and updates](#2-the-scene-lifecycle) |
+| Show a score or character | [Draw to the canvas](#3-drawing) and [borrow pictures from the player's ROM](#4-art-from-the-players-rom) |
+| Play a sound or save a high score | [Audio and storage](#5-audio-and-storage) |
+| Show dialogue or start a level | [Play a cutscene](#playing-a-stageplay-cutscene) or [visit an act](#visiting-a-real-act-from-a-scene) |
+| Check a change | [Test a scene](#6-testing-a-scene) and [fix common problems](#7-troubleshooting) |
+
+## Learn from a bigger project
 
 - [hello-scene](../../../examples/hello-scene/README.md) is the place to start: two classes
   and a manifest, in which Sonic runs and jumps over Angel Island's background collecting
@@ -22,13 +50,10 @@ Examples go with this guide:
   ROM-synthesized music, performers standing on real ROM stages and a README that
   walks through its source in reading order.
 
-When this guide and their source differ, the source is authoritative. Build and run either
-from a checkout with `python3 examples/build_example.py <name> --run` (Java 25 and Maven, and
-your ROM set up as for the engine).
-
-Scenes use the Mod API and need the JVM build. Their types live in two
-packages: `com.openggf.mods.code` (`GgfMod`, `ModContext`) to register, and
-`com.openggf.mods.scene` (`ModScene`, `SceneContext`, `SceneCanvas` and the rest) to run.
+In an engine checkout, run `python3 examples/build_example.py <name> --run`
+with Java 25, Maven and the required games set up. Both native and Java
+packages can load installed scene mods. Use `com.openggf.mods.code` to
+register the mod and `com.openggf.mods.scene` for the scene itself.
 
 ## 1. Register a startup scene
 
@@ -729,17 +754,18 @@ they do not replace base-game SFX IDs. Queue/cooldown policy belongs to the scen
 
 ## 6. Testing a scene
 
-Scenes run without GL in tests: the host records each frame's draw calls instead of
-rendering them. The engine tests `TestModSceneHost`, `TestSlayTheRobotnikExample` and
-`TestSlayTheRobotnikScene` show the patterns:
+Scenes can run in tests without a graphics window. Start with the
+[Hello Scene test](../../../examples/hello-scene/src/test/java/hello/HelloSceneIntegrationTest.java)
+and [run it from the kit](../testing.md#portable-integration-test). It sends
+input to the scene and checks the drawing commands. `TestModSceneHost` in
+the engine checkout shows how the host handles errors.
 
-- build, package and validate the mod from source as `ggfmod` would, then run its own unit
-  tests;
-- open the scene against a real game session, play ticks, and assert on the recorded frame
-  and on the fault boundary's findings;
-- implement `DebuggableScene` (`boolean debugJump(String command)`) so tests and screenshot
-  tools can go straight to any screen through the host; return false for commands the scene
-  does not know. Slay the Robotnik's `SlayScene.debugJump` documents its command grammar.
+1. Build and validate the package. Test the rules independently of the art.
+2. Open the scene, play a few ticks, then check the draw calls and any faults.
+   Play the same sequence in the game to check the pictures and sound.
+3. For a long game, implement `DebuggableScene`. Its `debugJump(String command)`
+   method lets you jump to a particular screen. Return `false` for unknown
+   commands. See `SlayScene.debugJump` for an example.
 
 Two engine test-tree tools work with any example mod under `examples/` that registers a
 startup scene. `ExampleModHarness` builds the mod from source, packages and validates it,
@@ -751,8 +777,8 @@ music and sound effects to a WAV and encode an MP4 with ffmpeg:
 ```bash
 java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$(cat target/test-classpath.txt) \
   com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod examples/slay-the-robotnik \
-  --out /tmp/cap --jump "sonic:42:fight:hcz:big_shaker" --script "150:enter +30:enter" \
-  --every 30 --video /tmp/cap/fight.mp4 --audio /tmp/cap/fight.wav
+  --out target/scene-capture --jump "sonic:42:fight:hcz:big_shaker" --script "150:enter +30:enter" \
+  --every 30 --video target/scene-capture/fight.mp4 --audio target/scene-capture/fight.wav
 ```
 
 The class's Javadoc lists every option and script step. To get the classpath file, run
@@ -762,7 +788,7 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 
 | What you see | Why, and what to do |
 |---|---|
-| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; you are running a native build, which loads no code mods; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
+| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
 | `ggfmod package` fails with `STATIC_STATE_UNSUPPORTED` | A mod class has mutable static state, an unsupported enum payload, a static collection or array, or arbitrary initialization. Move the state onto your scene or an object it owns; use `static final` numbers and strings for kinds. |
 | The mod is disabled and the Mod Manager shows a finding | One of your scene calls threw an exception. The finding and the engine log say which. |
 | Reading a mod file from the scene fails | Mod files can only be read during `register`. Read them there and pass the bytes to the scene. |

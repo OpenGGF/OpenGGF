@@ -26,13 +26,15 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. The macOS leg is tolerated: since 0.7 its code-mod image needs about 5 GiB of live
-compiler heap, more than the free 7 GiB `macos-15` runner keeps resident, so the build pages and
-stalls. Its compile step stops after 45 minutes, and the release then publishes without
-`OpenGGF-macos.zip`. Windows, Linux and both universal JARs remain required. The Java 25 migration does not enable
-preview APIs or optional VM tuning. A manual dispatch on a candidate branch with `validate_roms=false`
-checks hosted-platform packaging without publishing; it does not replace required
-ROM/trace validation.
+distribution. On the free `macos-15` runner, the compiler uses a 5.5 GiB heap
+and compact object headers to keep the full mod contract. Its compile step
+has a 150-minute limit. If the macOS job fails or GitHub cancels it before a runner
+is available, the other packages can still ship. Check the release for
+`OpenGGF-macos.zip` before announcing it.
+Windows, Linux and both universal JARs remain required. The compiler settings
+leave the game's launch options unchanged. A manual dispatch on a candidate
+branch with `validate_roms=false` checks hosted packaging without publishing.
+Complete the required ROM and trace checks separately.
 
 The release-policy descriptor selects the destination independently of the
 engine version. Clear any `candidateBranchAliases` and set
@@ -325,7 +327,8 @@ For immediate recovery, run:
 gh workflow run refresh-on-release.yml --repo OpenGGF/OpenGGF-WebZone
 ```
 
-The website also has a daily scheduled refresh as a backstop. Confirm the cache
+The website links to the GitHub releases page for a missing platform. It also
+has a daily scheduled refresh as a backstop. Confirm the cache
 refresh run, its Cloudflare Pages check, and the version/download links served
 at [openggf.com](https://openggf.com) before reporting that the website updated.
 
@@ -337,23 +340,36 @@ the exact published release tag in a clean tree. Follow the
 ARM64 toolchain and run the native audit. Use the `Package (macOS)` step in
 [release.yml](../../.github/workflows/release.yml) for the ZIP layout, then
 check the archive contains the app, configuration, bundled mods and notices.
-Upload `OpenGGF-macos.zip` to the existing GitHub release for that tag:
+Confirm that the tag still points to the published commit, the release allows
+new assets and the ZIP is absent. Upload to the existing release without
+replacing any files or rerunning the publisher.
 
 ```bash
-gh release upload v<version> OpenGGF-macos.zip
+gh release upload "v${version:?}" OpenGGF-macos.zip --repo github.com/OpenGGF/OpenGGF
 ```
 
-Download the uploaded asset from GitHub Releases and verify its checksum before
-reporting the macOS package published, then refresh the website cache if needed.
+Download the uploaded asset and compare its SHA-256 with the tested ZIP.
+Refresh the website cache as above and check that the Mac link now downloads
+the ZIP for the same version.
 
 ## When `release` is skipped
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
 and Linux) and `universal-jar` (both editions) jobs. The separate
-`build-macos` job may fail. Cancellation or a skipped build blocks release.
+`build-macos` job may fail or be cancelled. Cancelling the workflow or skipping
+any required job or the Mac job blocks publication. The publisher downloads
+the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or
+failed download leaves the ZIP out of the release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
+
+If GitHub cancels `build-macos` before checkout, check the job annotations.
+When no runner was assigned and GitHub reports a capacity shortage, increasing
+the compiler timeout cannot fix the queue delay. If the release already exists,
+follow the [manual Mac procedure](#manual-macos-package). For an unpublished
+rehearsal, retry just the Mac job on the same commit if needed. Retrying a job
+on a `master` push can also run the dependent publish job.
 
 The publisher checks the required archives, including the shared mod licence,
 before creating the tag. When the API is published it also checks that the

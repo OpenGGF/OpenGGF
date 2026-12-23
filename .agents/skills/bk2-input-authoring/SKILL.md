@@ -7,14 +7,16 @@ description: Write a Genesis controller sequence as a short script and compile i
 
 `com.openggf.tools.InputLogAuthorTool` compiles a compact script into a real BizHawk
 `Input Log.txt` (or a minimal `.bk2` zip), then re-parses it with the production
-`Bk2MovieLoader` and fails if the round trip differs. The same loader drives trace
-replay and `GameplayCaptureTool`, so an authored log behaves exactly like a recorded
-movie. Use it whenever a capture, probe, or test needs scripted player input.
+`Bk2MovieLoader` and fails if the round trip differs. This verifies the input
+rows for `GameplayCaptureTool` and replay. A minimal
+zip does not establish the initial state, sync settings or timing of a native
+recording. Use the [native harness](../bizhawk-headless-trace/SKILL.md) to
+verify a movie intended for a trace.
 
 ```bash
-mvn exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
   "-Dexec.args=--script target/capture/run.script --out target/capture/run.txt"
-mvn exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
   "-Dexec.args=--inline '60 R; repeat 3 { 1 A ; 1 - }' --out target/capture/run.bk2 --game s3k"
 ```
 
@@ -95,9 +97,8 @@ Optional leading flags derive an input from a recording without editing rows:
   where the trace's `gameplay_frame_counter` repeats, list them in the input's
   `.script`, and check that the unchanged replay matches the trace.
 
-The
-probe uses a cold entry without donor or position seeding. Each candidate has a
-compact full-prefix script, round-tripped BK2, state CSV and PNGs every30 inputs
+The probe uses a cold entry without donor or position seeding. Each candidate has a
+compact full-prefix script, round-tripped BK2, state CSV and PNGs every 30 inputs
 and at termination. `prefix-objects.txt` lists nearby active objects. It stops
 at death, a level reload or a game-mode transition, and refuses to restore another
 candidate across either world boundary. The branch checkpoint itself must be in

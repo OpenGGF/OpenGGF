@@ -40,8 +40,9 @@ ran. A held `RunPLC` iteration is not a new submission just because another
 comparison row exists. Preserve queue clearing versus appending and the ROM's
 actual service clock rather than fitting elapsed frames to one movie.
 
-Trace data is comparison-only except for the dedicated timing input contract:
-`docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md`.
+Queue observations are comparison data. Only the
+[dedicated timing contract](../../../docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
+authorises recorded timing input.
 Read it before changing timing admission. It owns readiness-release and lag-loop
 admission semantics, current schema, implementation scope, and fixture coverage.
 Keep those distinctions out of hardcoded per-game/per-movie assumptions here.

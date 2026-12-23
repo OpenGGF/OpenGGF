@@ -44,8 +44,10 @@ which behavior is required; derive unspecified details from the requested route.
 
 ## Game-specific entrypoints
 
-Resolve the ID with `Sonic3kObjectRegistry.getPrimaryName(id, zoneSet)`:
-S3KL covers zone IDs 0–6 (including FBZ=4); SKL covers 7–13. Prefer
+Select the object table with `S3kZoneSet.forZone(zone)` and resolve the ID
+with `Sonic3kObjectRegistry.getPrimaryName(id, zoneSet)`. See the
+[zone-set rules](../s3k-disasm-guide/SKILL.md#zone-set-distinction) for FBZ
+and the second S3KL range. Prefer
 `sonic3k.asm` asset addresses; use the S3 half only when the object points there.
 Choose `StandaloneArtEntry` versus `LevelArtEntry` in `Sonic3kPlcArtRegistry`
 according to who owns the art, and use `AbstractS3kBadnikInstance` for its matching contract.
@@ -58,7 +60,7 @@ Check the existing object checklist/profile when implementation coverage changes
 
 - For label/address lookup, use `../s3k-disasm-guide/SKILL.md`.
 - Search [ROM pitfalls](rom-pitfalls.md) by symptom or routine before reading matching
-  entries: `rg -n '^##|standing|timer|child|touch|slot' <skill-dir>/rom-pitfalls.md`.
+  entries: `rg -n '^##|standing|timer|child|touch|slot' .agents/skills/s3k-implement-object/rom-pitfalls.md`.
   These are source-cited examples, not a requirement to read the full catalog or
   apply an S2 convention to another game without checking its routine.
 - For art queues or PLC parsing, use `../plc-system/SKILL.md`;

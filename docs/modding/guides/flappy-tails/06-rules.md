@@ -1,94 +1,95 @@
-# Part 6: the rules
+# Part 6, the rules
 
-*[Flappy Tails tutorial](README.md), scene path. From here on the checkpoint is the finished
-game, [`examples/flappy-tails`](../../../../examples/flappy-tails/README.md).*
+*[Flappy Tails tutorial](README.md), scene path. From this part onwards, the working checkpoint is the finished game at [`examples/flappy-tails`](../../../../examples/flappy-tails/README.md).*
 
-Part 5's scene did everything: read the button, moved the course, judged collisions, played
-sounds, drew. That is fine for 150 lines. The finished game has two rule sets, rings that
-scatter, a Super form and an autopilot, and it splits the work in two:
+Part 5 kept everything in one 150-line scene that read input, scrolled gates, checked collisions, played audio and painted the screen. That is great for a prototype, and it gets tangled fast once you add two rule sets, scattering rings, Super Tails, a live title demo and an autopilot.
 
-- [`Run`](../../../../examples/flappy-tails/src/main/java/flappytails/Run.java) **decides.** It
-  takes one boolean a tick (was a button pressed?) and owns everything that matters: the
-  phase, the course, the flight, score, rings, hits. It never draws and never plays a sound.
-- [`FlappyScene`](../../../../examples/flappy-tails/src/main/java/flappytails/FlappyScene.java)
-  **presents.** It reads input, feeds the run, and turns what the run reports into sound,
-  sparkles, shakes and title cards.
+This part shows the single architectural split that keeps the finished game tidy, and walks through how Sonic's real ring rules work inside it.
+
+## Play both modes first
+
+Before reading the code, launch the finished game and try both **CLASSIC** and **SONIC RULES** (use left and right on the title menu to switch modes).
+
+From an unpacked **creator kit** root, run this command.
+
+```bash
+python3 tools/build_project.py examples/flappy-tails --run --s3k /absolute/path/to/your/s3k.gen
+```
+
+From an OpenGGF **source checkout** root, run this command.
+
+```bash
+./launch-flappy-tails.sh --skip-engine
+```
+
+**How you know it worked.** In **CLASSIC**, one hit ends the flight and Tails never tires. In **SONIC RULES**, a `FLIGHT` bar drains as you fly, collecting rings refills it, and hitting a pillar while holding rings knocks Tails back and scatters up to 32 rings that you can catch back once his blinking settles.
+
+## Splitting decisions from presentation
+
+The finished game separates gameplay rules from rendering and audio across two classes.
+
+- [`Run`](../../../../examples/flappy-tails/src/main/java/flappytails/Run.java) **decides.** Every tick it accepts one boolean (`pressed`, whether the flap button was pressed) and updates the phase, course, flight, score, rings and collisions. It never draws a pixel and never touches audio.
+- [`FlappyScene`](../../../../examples/flappy-tails/src/main/java/flappytails/FlappyScene.java) **presents.** It reads keyboard, gamepad and mouse input, passes `pressed` into `Run`, and turns the events `Run` reports into sound effects, music, sparkles, screen shakes and title cards.
+
+This split pays off three times later. Plain-Java tests fly whole runs with no window or ROM, the title screen's attract mode is just a silent `Run` behind the menu, and part 9's autopilot plans ahead by simulating copies of the rules.
 
 ## Phases and events
 
-A run moves through five phases:
+A `Run` moves through five phases.
 
 ```java
 enum Phase { READY, FLYING, HURT, CRASHED, OVER }
 ```
 
-`READY` waits for the first press, bobbing, while the backdrop and ground keep moving and the
-pillars do not (Flappy Bird's GET READY). `FLYING` is the game. `HURT` is a knock-back with no
-control. `CRASHED` plays the death fall. `OVER` tells the scene to show results.
+`READY` holds Tails bobbing while the backdrop and grass keep scrolling and the pillars wait (Flappy Bird's "GET READY"). `FLYING` is normal flight. `HURT` plays the knock-back arc with controls locked. `CRASHED` plays the death fall. `OVER` signals the scene to open the results screen.
 
-Everything noteworthy is reported, not performed:
+Whenever something noteworthy happens during a tick, `Run` appends an `Event` to its tick list instead of performing audio or visual work directly.
 
 ```java
 record Event(Type type, int value, int x, int y) { }
-enum Type { SFX, MUSIC, GATE, RING, SPILL, HIT, CRASH, ZONE, ZONE_CLEAR, FLAP, SUPER, SUPER_END, SMASH }
+enum Type { SFX, MUSIC, GATE, RING, SPILL, HIT, CRASH, ZONE, ZONE_CLEAR, FLAP, SUPER, SUPER_END, SMASH, CLOSE_CALL }
 ```
 
-A ring taken is `RING` (with where, for the sparkle) plus `SFX sfx_RingRight`. A zone reached is
-`ZONE` plus `MUSIC`. The scene's `present` method is one `switch` over the tick's events. This
-split is what makes the rest possible: tests fly whole runs with no screen, the title screen's
-attract mode is just a silent run, and the autopilot (part 9) plans by simulating copies.
+Collecting a ring emits `RING` (carrying the coordinates for a sparkle) plus `SFX` with `sfx_RingRight`. Reaching a new zone emits `ZONE` plus `MUSIC`. Inside `FlappyScene`, `present` is a straightforward `switch` over each event from that tick.
 
 ## Two rule sets
 
+[`Mode`](../../../../examples/flappy-tails/src/main/java/flappytails/Mode.java) defines the two rule sets. Its string fields are translation keys looked up in the mod's text catalogue under `src/main/resources/i18n/`, so the menus work across all 19 OpenGGF languages.
+
 ```java
 enum Mode {
-    CLASSIC("CLASSIC", "ONE TOUCH AND YOU'RE DONE", false),
-    SONIC("SONIC RULES", "RINGS SAVE YOU. FLIGHT TIRES", true);
+    CLASSIC("mode.classic.label", "mode.classic.blurb", false),
+    SONIC("mode.sonic.label", "mode.sonic.blurb", true);
     ...
 }
 ```
 
-A mod may declare an enum only if its fields are primitives or strings, as here; the validator
-rejects enums with mutable state. **CLASSIC** is the native sample's rule: one touch ends the
-flight, and the flight timer is refilled every frame. **SONIC RULES** borrows the games'
-own rules, and every number comes from the ROM:
+Note a Mod API rule here. A mod may declare an `enum` only when its fields are immutable primitives or strings, as above, because the validator rejects enums with mutable static state.
 
-- **Rings protect you.** A hit with rings is `HurtCharacter`: a knock-back at `-$400` under
-  `$30` hurt gravity, no control until the hop peaks, and `$78` (120) frames of blinking.
-  Tails blinks exactly as `Tails_Display` draws him: only when bit 2 of the invulnerability
-  timer is set.
-- **The rings scatter.** `Obj_Bouncing_Ring` throws at most 32, in mirrored pairs: angle
-  `$88` at speed shift 2, stepping `$10` an angle, sixteen rings, then sixteen more at shift 1.
-  Each falls under `$18` gravity and bounces off the floor every eighth frame, losing a
-  quarter of its speed, and vanishes after 255 frames. `Run.spill()` ports the loop; a test
-  checks the first pair against it. Catch them back once the first half second of blinking
-  has passed.
-- **Flight tires.** The timer runs as the ROM runs it, eight seconds; each ring buys back
-  `$28`, a little over a second. A tired Tails cannot flap. With no rings, the next hit (or the
-  ground) ends the flight.
+**CLASSIC** matches part 5 and the native sample. One touch ends the flight, and the flight timer refills every frame.
+
+**SONIC RULES** ports the real Mega Drive rules, with every constant taken from the ROM.
+
+- **Rings protect you.** Taking a hit while holding rings runs `HurtCharacter`, launching Tails upwards at `-$400` under `$30` hurt gravity with no control until his arc peaks, followed by `$78` (120) frames of blinking invulnerability. Tails blinks on the exact frames `Tails_Display` draws him, whenever bit 2 of the invulnerability timer is set.
+- **Rings scatter in the ROM's pattern.** `Obj_Bouncing_Ring` throws at most 32 rings in mirrored pairs, starting at angle `$88` with speed shift 2, stepping `$10` per pair for the first sixteen rings and repeating at shift 1 for the remaining sixteen. Each ring falls under `$18` gravity, checks floor bounce every eighth frame (losing a quarter of its vertical speed) and vanishes after 255 frames. `Run.spill()` ports this loop, and `RunTest` verifies the first pair against it. You can catch spilled rings back after the first 30 frames (half a second) of blinking.
+- **Flight tires.** The eight-second ROM flight timer counts down normally, and every ring collected buys back `$28` (a little over a second). Once tired, Tails cannot flap. With zero rings, the next hit (or touching the ground) ends the flight.
 
 ## The crash
 
-A fatal hit is `Kill_Character`'s death: a hop at `-$700`, then ordinary gravity (`$38`) until
-Tails falls off the bottom of the screen. Flappy Tails adds a twelve-frame freeze first, so the
-hit lands. The run reports `CRASH`; the scene shakes the screen, flashes it white, sets off the
-ROM's explosion and fades the music.
+A fatal hit mirrors `Kill_Character`, starting with a hop at `-$700` followed by standard `$38` gravity until Tails drops off the bottom of the screen. Flappy Tails adds a 12-frame hit-stop freeze before the fall so the impact lands clearly. `Run` reports `CRASH`, and `FlappyScene` answers with a screen shake, a white flash, the ROM's explosion sprite and a music fade.
 
 ## Records
 
-[`Records`](../../../../examples/flappy-tails/src/main/java/flappytails/Records.java) keeps
-bests per mode, the furthest zone reached and lifetime totals in `records.txt`, as
-`VersionedSettings`: ordered `key=value` lines with a format version. Reading a file whose
-version it does not know, it starts empty in memory and preserves the original file
-without automatic replacement. A **practice** flight is selected by the Practice
-command, including at Angel Island; it counts towards totals but never sets a best
-or earns medals. A normal Play command at Angel Island remains eligible for both.
+[`Records`](../../../../examples/flappy-tails/src/main/java/flappytails/Records.java) stores each mode's best score, the furthest zone reached and lifetime totals in `saves/mods/flappy-tails/records.txt` using the Mod API's `VersionedSettings` helper (ordered `key=value` lines with a format version). If it encounters a damaged file or an unknown newer format version, it starts clean in memory and keeps the existing file untouched on disk rather than overwriting it.
 
-## Try it
+Flights started from the **PRACTICE** menu (including practice runs starting at Angel Island) still add to your lifetime totals and furthest zone, while never overwriting a best score or awarding medals. Normal **PLAY** flights starting at Angel Island remain eligible for both.
 
-- Make `RING_FLIGHT` `$80`. SONIC RULES becomes forgiving.
-- Give CLASSIC the ROM's tiring timer too: delete the `refill` in `Run.fly`.
-- Add a third mode. It is one enum constant, and `Run` reads `mode.sonicRules`; give it a field
-  of its own (a primitive) and a branch.
+## Try changing it
 
-**Next: [part 7, the tour](07-the-tour.md).**
+Edit `examples/flappy-tails/src/main/java/flappytails/` and rebuild (with `tools/build_project.py` in a kit, or `./launch-flappy-tails.sh --skip-engine` in a checkout).
+
+- Raise `RING_FLIGHT` in `Run.java` from `0x28` to `0x80` to make **SONIC RULES** much more forgiving.
+- Delete the `refill` call in `Run.fly` so **CLASSIC** uses the ROM's eight-second flight timer too.
+- Add a third `Mode` constant with its own primitive flag and branch inside `Run`. Remember to add matching translation keys in `src/main/resources/i18n/source/flappy-tails.arb` if you want custom menu labels.
+
+Next up is **[Part 7, the tour](07-the-tour.md)**, which expands Angel Island into a five-zone journey with real title cards, recovered lettering and zone badniks.

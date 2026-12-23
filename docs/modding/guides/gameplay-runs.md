@@ -1,18 +1,19 @@
 # Title entries and gameplay runs
 
-A mod can add one entry to the OpenGGF master title and, from that entry's scene, launch
-**stock gameplay runs**: an act of Sonic 1, 2, 3&K or Sonic CD played as the host game plays
-it, observed and timed by your code. The bundled Time Attack mod is built entirely on this.
+A **run** lets your mod send a player into a normal act of Sonic 1, Sonic 2,
+Sonic 3 & Knuckles or Sonic CD. Your mod can time the player and show the result.
+The bundled Time Attack mod does this.
 
-If you use a candidate kit, rebuild when you change commits. Signatures can change before publication.
+1. [Add a choice to the title screen](#register-a-title-entry). Open it from **Extras**.
+2. [Launch an act](#launch-a-run) and choose where to start. For your first
+   attempt, stick to one game, one character and one act.
+3. [Choose the rules](#the-run-policy) and [handle the result](#the-run-host)
+   when play returns to your scene.
+4. [Check repeatability](#determinism-and-fairness) before comparing times.
+   Then try [a short stretch](#a-fenced-part-of-the-act) or
+   [a boss encounter](#boss-encounters-and-entry-supplies).
 
-CD runs admit native Sonic alone. Zone indices are 0–6; act indices include time
-period (0–3 for act 1, 4–7 for act 2, 8–9 for act 3). The launcher opens the
-verified USA disc and keeps backup RAM local to the session. When an act
-returns to its host, the selected period stays fixed and time posts are
-inactive. The special-stage ring follows `specialStageEntry`. CD does not
-provide hosted arenas. Stageplay, route tapes and editor imports remain
-outside this launch path.
+Use the engine and SDK from one kit. Rebuild when changing candidate commits.
 
 ## Register a title entry
 
@@ -169,6 +170,16 @@ the next rack intact.
 Keep fuel and effects in the host. Update them in `afterStep` so that
 a paused or skipped frame costs nothing. Tractor Factor uses the same
 pickup count for its tank and upgrades.
+
+### Sonic CD runs
+
+CD runs admit native Sonic alone. Zone indices are 0–6; act indices include time
+period (0–3 for act 1, 4–7 for act 2, 8–9 for act 3). The launcher opens the
+verified USA disc and keeps backup RAM local to the session. When an act
+returns to its host, the selected period stays fixed and time posts are
+inactive. The special-stage ring follows `specialStageEntry`. CD does not
+provide hosted arenas. Stageplay, route tapes and editor imports remain
+outside this launch path.
 
 ## The run policy
 

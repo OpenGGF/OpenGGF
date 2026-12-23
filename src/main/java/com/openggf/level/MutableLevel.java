@@ -49,7 +49,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
     private final int chunksPerBlockSide;
     private final Level sourceLevel;  // retained for resolveCollisionBlockIndex delegation
 
-    private MutableLevel(Level sourceLevel, int zoneIndex,
+    private MutableLevel(Level sourceLevel, boolean keepEditorState, int zoneIndex,
                          Pattern[] patterns, int patternCount,
                          Chunk[] chunks, int chunkCount,
                          Block[] blocks, int blockCount,
@@ -101,6 +101,21 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         this.modifiedChunksSinceBaseline = new BitSet(chunkCount);
         this.modifiedMapCellsSinceBaseline = new BitSet(
                 map.getLayerCount() * map.getWidth() * map.getHeight());
+        if (keepEditorState && sourceLevel instanceof MutableLevel loaded) {
+            // Saved terrain is relative to the original stage. Gameplay can also have
+            // changed the live terrain without changing what belongs in the save.
+            baselineBlockStates = copyStates(loaded.baselineBlockStates);
+            baselineChunkStates = copyStates(loaded.baselineChunkStates);
+            baselineMapCellValues = loaded.baselineMapCellValues.clone();
+            editorSaveBlockStates = copyStates(loaded.editorSaveBlockStates);
+            editorSaveChunkStates = copyStates(loaded.editorSaveChunkStates);
+            editorSaveMapCellValues = loaded.editorSaveMapCellValues.clone();
+            modifiedBlocksSinceBaseline.or(loaded.modifiedBlocksSinceBaseline);
+            modifiedChunksSinceBaseline.or(loaded.modifiedChunksSinceBaseline);
+            modifiedMapCellsSinceBaseline.or(loaded.modifiedMapCellsSinceBaseline);
+            modifiedSinceLastSave = loaded.modifiedSinceLastSave;
+            return;
+        }
         this.baselineBlockStates = snapshotBlockStates(blocks);
         this.baselineChunkStates = snapshotChunkStates(chunks);
         this.baselineMapCellValues = snapshotMapCellValues(map);
@@ -114,6 +129,10 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
      * The source level is not modified.
      */
     public static MutableLevel snapshot(Level source) {
+        return snapshot(source, false);
+    }
+
+    static MutableLevel snapshot(Level source, boolean keepEditorState) {
         // Deep copy patterns
         int patCount = source.getPatternCount();
         Pattern[] patterns = new Pattern[patCount];
@@ -177,7 +196,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         java.util.Map<Integer, Set<Integer>> blockToMapCells = buildBlockToMapCellsMap(map);
 
         return new MutableLevel(
-                source, source.getZoneIndex(),
+                source, keepEditorState, source.getZoneIndex(),
                 patterns, patCount,
                 chunks, chkCount,
                 blocks, blkCount,

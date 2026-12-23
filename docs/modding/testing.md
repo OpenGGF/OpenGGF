@@ -1,10 +1,54 @@
 # Testing a mod
 
-Use the engine, SDK and `mod-testkit.jar` from the same creator kit. Their embedded
-build metadata must match, including the source commit; a shared filename or API
-version alone does not identify a matching mutable candidate. The testkit is a
-separate test dependency. Ship your mod's main classes and resources, not testkit
-classes, JUnit or test classes.
+Start small. Build the project, try the change in a game, then make the same
+check repeatable. A package can pass validation while a sprite is invisible or
+an enemy is in the wrong place.
+
+| What should I check? | Quickest useful check |
+| --- | --- |
+| Does it build? | [Check the tools](getting-started.md#first-project) and build until you see `Packaged`. |
+| Will the player get the right files? | [Validate the JAR](getting-started.md#verify-and-share), then [install it](installing-mods.md) in a separate game folder. |
+| Can I catch a mistake next time? | Run a [test from the kit](#run-your-first-test) and add one expectation for your own change. |
+| What about movement or menus? | [Play a sequence of inputs and check the result](#input-drawing-faults-and-rewind). Test the look and sound in the running game too. |
+
+For automated tests, use `engine.jar`, `sdk.jar` and `mod-testkit.jar` from the
+same build. Compare the source commit in `creator-kit.json`. Keep testkit,
+JUnit and test classes out of the mod you share.
+
+## Run your first test
+
+If you made [first-game](getting-started.md#first-project), it already has
+a test. Open `first-game/src/test/java/example/firstgame/StarterIntegrationTest.java`.
+It checks that the packaged mod loads, registers as `first-game` and reports
+no faults. You don't need a ROM.
+
+For the first test in each project, have Maven 3.8 or newer on your path.
+The launcher uses it to put the JUnit console in `target/test-libs/`.
+If the console is already there, you can run the tests without Maven.
+Ordinary builds don't need Maven.
+
+**macOS or Linux** from the kit folder
+
+```sh
+python3 tools/build_project.py ../first-game --doctor --test --testkit ./mod-testkit.jar
+python3 tools/build_project.py ../first-game --test --testkit ./mod-testkit.jar
+```
+
+**Windows PowerShell** from the kit folder
+
+```powershell
+py -3 tools/build_project.py ../first-game --doctor --test --testkit ./mod-testkit.jar
+py -3 tools/build_project.py ../first-game --test --testkit ./mod-testkit.jar
+```
+
+Look for `Doctor: pass` after the first command and one successful test with
+zero failures after the second. Doctor checks your setup. Only the second
+command downloads anything or runs the test.
+
+**Try making it fail.** In the assertion that compares the mod ID to
+`"first-game"`, change only the expected text to `"another-game"`. Run the
+second command again and find the expected and actual values in the failure.
+Put `"first-game"` back, save and rerun. You should be back to one passing test.
 
 ## Portable integration test
 
@@ -24,22 +68,17 @@ another Python 3 executable. Older `*Checks` and `*Probe` programs receive compi
 adapters in exported sources; the engine still discovers and reports actual tests.
 Projects without authored tests receive a packed-mod registration test.
 
-From an unpacked kit, use the same portable launcher for preflight and tests:
+### Check the tools and test files
 
-```sh
-python3 tools/build_project.py examples/hello-scene --doctor --test --testkit mod-testkit.jar --format json
-```
+Add `--format json` to the doctor command to get a single report for a script.
+Doctor checks JDK 25, matching kit files, a nonempty manifest, test source,
+any supplied ROM paths and Maven availability if the console isn't cached.
+It can't tell you whether the manifest is valid or a given ROM is the right
+revision. [Check local paths and the report format](tools/project-setup.md#optional-local-paths).
+An explicit testkit is checked even without `--test`. Use `--verify-only` to
+check the kit files without building.
 
-Doctor is read-only: it checks JDK 25 tools, matching artifacts, a nonempty mod
-manifest, test sources, supplied ROM availability, and whether Maven is available
-if the pinned console jar is not already cached. It does not resolve dependencies
-or invoke Maven, and it does not prove manifest semantics, ROM identity or gameplay
-correctness. Errors return nonzero with actionable findings; JSON stdout remains
-one report on failures too. See the [local config schema and report contract](getting-started.md#optional-local-paths).
-A normal build/doctor without `--test` needs no testkit or Maven. An explicitly
-supplied testkit is still identity-checked, preserving `--verify-only` behavior.
-
-Run tests:
+### Run a larger example
 
 ```sh
 python3 tools/build_project.py examples/hello-scene --test --testkit mod-testkit.jar
@@ -56,7 +95,9 @@ directory, and runs Jupiter with empty discovery treated as failure. Pass explic
 `--s1`, `--s2` or `--s3k` paths when a test requires supplied ROMs. Test classes,
 fixtures and test dependencies stay out of the mod's main jar.
 
-For Maven's test profile, verify the artifacts before installing the separate test
+### Use the Maven test profile
+
+First verify the artifacts before installing the separate test
 dependency locally:
 
 ```sh
@@ -174,18 +215,14 @@ boundaries, and use route/capture tests for complete playable behavior.
 
 ## Maintaining SDK starters
 
-When changing `ggfmod init`, its templates or starter inputs, include the checked
-sample's integration consumers alongside the scaffolder unit tests:
+From the engine checkout, check the generated projects, package the nine
+maintained samples and check the handbook links with
 
 ```sh
-python3 tools/testing/maven_queue.py --normal -Dmse=off -Dtest=TestPhase2SampleModIntegration,TestSampleModsPackage,TestProjectScaffolder,TestPurposeStarters test
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestPurposeStarters,TestSampleModsPackage,TestModdingDocumentationLinks" test
 ```
 
-`TestPhase2SampleModIntegration` compares the complete generated starter inventory
-and file bytes against `src/test/resources/mods/sample-mod-src/project` before
-building it. Keep that reference synchronized, including dotfiles and README
-changes; retain the strict comparison. `TestSampleModsPackage` checks the maintained
-gallery's actual packaging. Add an absolute `-Dsonic2.rom.path=...` to execute the
-integration class's ROM-backed load/rewind/save check, and inspect skips when the
-ROM is unavailable. Passing scaffolder tests or newly generated starters alone
-does not establish that the checked reference still matches.
+These checks catch problems with generated files, compilation, packaging and
+relative links. Also unpack the new kit in a clean directory, follow the
+[first lesson](getting-started.md) and replay an edit. For a project that uses
+a ROM, check the actual act, rewind and saving with your own verified media.

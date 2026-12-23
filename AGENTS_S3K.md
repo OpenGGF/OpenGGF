@@ -9,9 +9,11 @@ delivery priorities live in `AGENTS.md`; current gaps and evidence live in
 - Prefer locked-on `sonic3k.asm` addresses in the S&K half (`< 0x200000`).
   Use `RomOffsetFinder --game s3k` and verify the routine's pointer; some objects
   legitimately reference the S3 half. A matching duplicate is not enough.
-- S3KL object IDs apply to zones 0–6, including FBZ=4; SKL applies to 7–13.
-  Resolve names through `Sonic3kObjectRegistry.getPrimaryName(id, zoneSet)`.
-  Object-table choice and level-half predicates are separate decisions.
+- Choose the object table with `S3kZoneSet.forZone(zone)`. The unsigned
+  `Current_zone` byte selects S3KL for `$00–$06` and `$0E–$15`, SKL for
+  `$07–$0D` and `$16` upwards. See `loc_1B6A8` (sonic3k.asm:37451-37469).
+  Use `Sonic3kObjectRegistry.getPrimaryName(id, zoneSet)`. Check level-half
+  predicates separately. FBZ (`$04`) uses S3KL IDs and S&K level data.
 - `AnPal_*` cycling and event-driven palette mutations are separate owners.
   Writes compose through the palette ownership path; preserve ordering where
   a zone couples them. Headless tests must tick the production animation owner.
@@ -35,6 +37,7 @@ Read the relevant entrypoint, then only references needed for the task:
 | Animated art | `.agents/skills/s3k-animated-tiles/SKILL.md` |
 | Palette cycling | `.agents/skills/s3k-palette-cycling/SKILL.md` |
 | PLC art / refresh | `.agents/skills/s3k-plc-system/SKILL.md` |
+| Source inventory / gap analysis | `.agents/skills/s3k-zone-analysis/SKILL.md` |
 | Substantial route bring-up | `.agents/skills/s3k-zone-bring-up/SKILL.md` |
 | Replay failure | `.agents/skills/trace-replay-bug-fixing/SKILL.md` |
 

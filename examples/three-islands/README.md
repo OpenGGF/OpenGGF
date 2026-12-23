@@ -3,8 +3,8 @@
 A story-driven JRPG with **fully turn-based ("full wait") combat** for OpenGGF.
 It runs as a Sonic 3 & Knuckles startup scene and
 borrows from all three of your Sonic ROMs: Sonic 1 for South Island, Sonic 2 for West Side
-Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. You need Java 25 and the
-matching JVM build. Native builds cannot load code mods.
+Island and Sonic 3 & Knuckles for Angel Island and the Death Egg. Use a matching native or Java build.
+Building the project requires a Java 25 JDK.
 
 
 > Three islands, cut off by Eggman's machines.
@@ -65,7 +65,7 @@ the same room boundaries as movement. Battles retain the interior and camera.
 
 ## Requirements
 
-- The OpenGGF JVM build that matches the SDK.
+- A native or Java build of OpenGGF matching the SDK.
 - **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. The mod launches from it.
 - **Sonic 1** and **Sonic 2** ROMs configured as well for their chapters. A chapter whose ROM
   is missing is skipped: its zones count as cleared, its emeralds are handed over and the
@@ -269,7 +269,7 @@ The S3K driver plays the battle, story and Angel Island cues. Crossing areas kee
 the current music playing until the destination opens. The island's fallback theme
 plays if the other ROM's music is unavailable.
 
-Use the matching current JVM engine build: older candidate builds do not implement
+Use the matching current engine build: older candidate builds do not implement
 live scene ROM music. `examples/three-islands/play.sh` builds and launches that engine.
 
 ## Where everything comes from
@@ -379,7 +379,7 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
   Character sprites retain their original side-facing poses.
 - Marble Zone is not an outdoor chapter: its stock route and background are unsuitable
   for the current route renderer. Its decoded masonry is used directly in dungeon rooms.
-- Background scrolling requires the matching current JVM engine build (`SceneRomArt.levelBackground`).
+- Background scrolling requires the matching current engine build (`SceneRomArt.levelBackground`).
   The background view uses detached initial art and palettes; it does not run gameplay-triggered
   background events, water palette transitions or tile-animation timelines.
 - Other ROM fragments are the initial level-kit art; stock animated tiles and palette cycles beyond Green Hill field water are not simulated.

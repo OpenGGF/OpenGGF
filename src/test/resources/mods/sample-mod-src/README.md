@@ -1,7 +1,12 @@
-# Phase 2 sample mod source
+# A badnik and a Sonic 2 level
 
-`project/` is the checked-in output of `ggfmod init --id phase2-sample --package
-example.phase2sample`. The integration test regenerates it and requires exact file
-and byte parity, then the build scripts copy this source fixture and exercise its
-Maven art/level conversion lifecycle, Java compilation, and validated deterministic
-packaging. No built jar is checked in.
+[Make the enemy](../../../../../docs/modding/quickstarts/object.md) · [Edit the level](../../../../../docs/modding/quickstarts/zone.md)
+
+`project/` is a complete example. For a new copy of the starter, use the kit's
+`ggfmod init` command with `--kind object` or `--kind zone`. Both include the
+badnik and the level.
+
+The scripts beside this file take the matching engine and SDK JARs and a fresh
+output folder. They copy the source before running Maven. `TestSampleModsPackage`
+builds and validates the sample with the [rest of the gallery](../../../../../docs/modding/samples/index.md).
+Try your change in Sonic 2 to check how it feels in play.

@@ -1,7 +1,7 @@
 # Putt Putt Paradise
 
-**Sonic 2 Mini Golf** is a Java mod for OpenGGF. Use the JVM build that
-matches your SDK. The 0.6 engines and native builds cannot load this mod.
+**Sonic 2 Mini Golf** is a Java mod for OpenGGF. Use a current native or
+Java build matching your SDK. The 0.6 engines cannot load this mod.
 
 The courses use the player's Sonic 2 ROM and the full Emerald Hill Act 1 and
 Act 2 terrain. No ROM, Sega art, or music is included in the jar. Bosses and

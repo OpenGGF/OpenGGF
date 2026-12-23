@@ -13,6 +13,7 @@ public final class BootstrapControl implements GgfMod {
 
     @Override
     public void register(ModContext context) {
+        checkExternalCalls();
         Pair first = new Pair("control", 7);
         Pair second = new Pair("control", 7);
         if (!first.equals(second) || first.hashCode() != second.hashCode()
@@ -84,6 +85,59 @@ public final class BootstrapControl implements GgfMod {
             }
         } catch (ReflectiveOperationException failure) {
             throw new AssertionError("Engine-created policy dispatch failed", failure);
+        }
+    }
+
+    /**
+     * Sitar Hero's Sonic 2 title called Pattern.compile from a separately installed JAR.
+     * A missing native body aborts the process, even if reflective lookup succeeds.
+     * Keep this code on the mod side of the loader boundary.
+     */
+    private void checkExternalCalls() {
+        var gaps = java.util.regex.Pattern.compile(" {3,}| / ");
+        if (!gaps.matcher("A   B / C").replaceAll("-").equals("A-B-C")) {
+            throw new AssertionError("Runtime pattern and matcher failed");
+        }
+        var buffer = java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        buffer.putInt(42).flip();
+        if (buffer.get() != 42 || java.nio.file.attribute.FileTime.fromMillis(100).toMillis() != 100) {
+            throw new AssertionError("Runtime buffer or file time failed");
+        }
+        var day = java.time.LocalDate.of(2026, 12, 25);
+        if (java.time.temporal.ChronoUnit.DAYS.between(day, day.plusDays(1)) != 1
+                || !java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(day).equals("2026-12-25")
+                || new java.math.BigDecimal("3.5").multiply(java.math.BigDecimal.TEN).intValueExact() != 35) {
+            throw new AssertionError("Runtime date or decimal arithmetic failed");
+        }
+        var owner = new java.lang.ref.WeakReference<>(this);
+        var lock = new java.util.concurrent.locks.ReentrantLock();
+        lock.lock();
+        try {
+            if (owner.get() != this) throw new AssertionError("Runtime weak reference failed");
+        } finally {
+            lock.unlock();
+            java.lang.ref.Reference.reachabilityFence(this);
+        }
+        java.util.random.RandomGenerator random = new java.util.Random(1);
+        var data = new java.io.ByteArrayOutputStream();
+        int value = random.nextInt(256);
+        try {
+            try (var gzip = new java.util.zip.GZIPOutputStream(data)) {
+                gzip.write(value);
+            }
+            try (var gzip = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(data.toByteArray()))) {
+                if (gzip.read() != value || gzip.read() != -1) throw new AssertionError("Runtime gzip failed");
+            }
+        } catch (java.io.IOException failure) {
+            throw new AssertionError("Runtime gzip failed", failure);
+        }
+        // Putt-Putt's invitation code uses these two packages, outside the default bundle.
+        try {
+            var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(new byte[32], "HmacSHA256"));
+            if (mac.doFinal(data.toByteArray()).length != 32) throw new AssertionError("Runtime MAC failed");
+        } catch (java.security.GeneralSecurityException failure) {
+            throw new AssertionError("Runtime MAC failed", failure);
         }
     }
 }

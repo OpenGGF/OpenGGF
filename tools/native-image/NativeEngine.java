@@ -36,6 +36,11 @@ public final class NativeEngine {
         }
         if (args.length == 1 && args[0].equals("--audit")) {
             com.openggf.i18n.CatalogTool.checkPackaged();
+            NativeReflectionAudit.verifyPackaged();
+            return;
+        }
+        if (args.length >= 1 && args[0].equals("--check-rewind")) {
+            NativeRewindCheck.run(args);
             return;
         }
         if (args.length == 3 && args[0].equals("--check-catalogue")) {
@@ -68,7 +73,8 @@ public final class NativeEngine {
         }
         if (args.length != 0) throw new IllegalArgumentException(
                 "Expected: [--audit | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
-                        + " | --benchmark-gameplay ... | --check-catalogue directory-or-https-url public-key.der"
+                        + " | --check-rewind game media [input.bk2] | --benchmark-gameplay ..."
+                        + " | --check-catalogue directory-or-https-url public-key.der"
                         + " | --check-master-discovery host [dns://resolver:port]]");
         Engine.main(args);
     }
