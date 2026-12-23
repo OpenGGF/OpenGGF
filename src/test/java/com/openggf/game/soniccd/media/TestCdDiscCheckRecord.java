@@ -102,7 +102,10 @@ class TestCdDiscCheckRecord {
         Path record = dir.resolve("check.json");
         checkAndRemember(chd, record);
         byte[] good = Files.readAllBytes(record);
-        for (byte[] bad : List.of(java.util.Arrays.copyOf(good, good.length / 2), "\u0000\u00ffnot json".getBytes(),
+        String text = new String(good, java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(text.contains("\"mode\" : \""), text);
+        byte[] unknownMode = text.replace("\"mode\" : \"", "\"mode\" : \"NO_SUCH_").getBytes();
+        for (byte[] bad : List.of(unknownMode, java.util.Arrays.copyOf(good, good.length / 2), "\u0000\u00ffnot json".getBytes(),
                 new byte[0], "{\"format\":\"openggf-soniccd-disc-check\",\"version\":1}".getBytes(), "[]".getBytes())) {
             Files.write(record, bad);
             try (var assets = openWithRecord(chd, record, MediaCheckProgress.NONE)) {

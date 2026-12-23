@@ -76,7 +76,7 @@ final class CdDiscCheckRecord {
                     text(root, "rawSha1"), text(root, "overallSha1"));
             if (!recorded.equals(stamp)) return Optional.empty();
             return Optional.of(identity(root.path("identity")));
-        } catch (IOException | RuntimeException unreadable) {
+        } catch (IOException unreadable) {
             LOGGER.info("Sonic CD disc check record not used: " + unreadable.getMessage());
             return Optional.empty();
         }
@@ -144,7 +144,7 @@ final class CdDiscCheckRecord {
         List<CdObservedMediaIdentity.TrackContent> tracks = new ArrayList<>();
         for (JsonNode track : array(node, "tracks")) {
             tracks.add(new CdObservedMediaIdentity.TrackContent((int) number(track, "number"),
-                    DiscTrack.Mode.valueOf(text(track, "mode")), number(track, "discIndex01Frame"),
+                    mode(text(track, "mode")), number(track, "discIndex01Frame"),
                     number(track, "programFrames"), number(track, "storedPregapFrames"),
                     number(track, "syntheticPregapFrames"), text(track, "storedFramesSha256")));
         }
@@ -161,6 +161,13 @@ final class CdDiscCheckRecord {
 
     private static CdObservedMediaIdentity.FileHash fileHash(JsonNode node) throws IOException {
         return new CdObservedMediaIdentity.FileHash(text(node, "path"), number(node, "bytes"), text(node, "sha256"));
+    }
+
+    private static DiscTrack.Mode mode(String name) throws IOException {
+        for (DiscTrack.Mode mode : DiscTrack.Mode.values()) {
+            if (mode.name().equals(name)) return mode;
+        }
+        throw new IOException("record names an unknown track mode " + name);
     }
 
     private static JsonNode array(JsonNode node, String field) throws IOException {

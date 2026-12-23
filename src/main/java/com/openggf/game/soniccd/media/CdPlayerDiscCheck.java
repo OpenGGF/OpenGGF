@@ -105,7 +105,7 @@ final class CdPlayerDiscCheck {
                 if (stamp[0].equals(CdDiscCheckRecord.stampOf(assets.discImage()).orElse(null))) {
                     CdDiscCheckRecord.remember(record, stamp[0], assets.identity());
                 }
-            } catch (IOException | RuntimeException unwritten) {
+            } catch (IOException unwritten) {
                 LOGGER.warning("Could not record the passed Sonic CD disc check: " + unwritten.getMessage());
             }
         }
