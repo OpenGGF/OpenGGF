@@ -7,8 +7,14 @@ again. The starter provides the level, the player and the code. **You don't need
 ROM, Maven or any Java experience for this lesson.**
 
 Already set up? [Create the project](#first-project). If you'd prefer to change Sonic 2
-without touching code, follow the [music](quickstarts/music-pack.md) or
+without touching code, follow the [music](quickstarts/emerald-hill-music.md) or
 [signpost](quickstarts/reskin.md) lesson after setup.
+
+If you have Sonic 3 & Knuckles, [change the opening music in Angel Island](quickstarts/music-pack.md).
+You can [preview music and sprite changes](quickstarts/preview.md) before starting the game.
+To work from a mod you've seen in Discover, [copy its source from the kit](guides/discover-examples.md).
+You can also [change one playable pose](quickstarts/playable-skin.md) or
+[add player settings to a mod](settings.md).
 
 ## Tools and artifacts
 

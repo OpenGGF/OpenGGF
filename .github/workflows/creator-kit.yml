@@ -135,6 +135,13 @@ jobs:
         run: |
           unzip -q "$RUNNER_TEMP/OpenGGF-creator-kit.zip" -d "$RUNNER_TEMP/creator-kit"
           cd "$RUNNER_TEMP/creator-kit"
+          # The first lesson goes straight from source data to a shareable pack.
+          sh ggfmod init island-song --id island-song --kind music --game s3k
+          grep -Fxq "sh ./ggfmod preview audio --project 'island-song'" island-song/README.md
+          grep -Fxq "sh ./ggfmod package --input 'island-song/src/main/resources' --out island-song.jar --warnings error" island-song/README.md
+          sh ggfmod preview audio --project island-song --once
+          sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+          sh ggfmod validate island-song.jar --warnings error
           for kind in music reskin object character zone scene standalone; do
             sh ggfmod init "$RUNNER_TEMP/creator-project-$kind" --id "creator-$kind" --kind "$kind" --package "example.$kind"
             mvn -B -q -f "$RUNNER_TEMP/creator-project-$kind/pom.xml" package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
@@ -144,12 +151,30 @@ jobs:
             # Unpublished expert candidates may use internal APIs; retain their reported warnings.
             sh ggfmod validate "$RUNNER_TEMP/creator-project-$kind/target/creator-$kind-mod.jar" --format json --warnings allow
           done
+          sh ggfmod preview sprite --project "$RUNNER_TEMP/creator-project-reskin" --out "$RUNNER_TEMP/sign.png" --once
+          test -s "$RUNNER_TEMP/sign.png"
+          sh ggfmod skin poses --game s2
+          # Follow the Discover lesson on a fresh project, keeping the exported source pristine.
+          variant="$RUNNER_TEMP/my-scene"
+          python3 tools/copy_example.py hello-scene "$variant"
+          cmp examples/hello-scene/LICENSE "$variant/LICENSE"
+          sed -i 's/MUSIC_AIZ1 = 0x01/MUSIC_AIZ1 = 0x02/' "$variant/src/main/java/hello/HelloScene.java"
+          grep -q 'MUSIC_AIZ1 = 0x02' "$variant/src/main/java/hello/HelloScene.java"
+          sed -i 's/^id: hello-scene$/id: my-scene/' "$variant/src/main/resources/META-INF/openggf-mod.yaml"
+          python3 tools/build_project.py "$variant"
+          sh ggfmod validate "$variant/target/my-scene-mod.jar" --warnings error
           # Examples awaiting supported facades keep the expert lane until their
           # names leave the shrink-only list; every other example builds strictly.
           pending="$GITHUB_WORKSPACE/tools/modding/supported-consumption-pending.txt"
           for project in examples/*; do
-            if grep -qxF "$(basename "$project")" "$pending"; then
+            name=$(basename "$project")
+            if grep -qxF "$name" "$pending"; then
               python3 tools/build_project.py "$project" --expert-legacy
+            elif [[ "$name" == example-mutators || "$name" == sonic3k-chaos-mode || "$name" == slay-the-robotnik ]]; then
+              # These tests read source files. They must also work away from the checkout.
+              copy="$RUNNER_TEMP/copied-$name"
+              python3 tools/copy_example.py "$name" "$copy"
+              python3 tools/build_project.py "$copy" --test --testkit "$PWD/mod-testkit.jar"
             else
               python3 tools/build_project.py "$project"
             fi
@@ -168,4 +193,3 @@ jobs:
           name: OpenGGF-unpublished-creator-kit
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip
           if-no-files-found: error
-

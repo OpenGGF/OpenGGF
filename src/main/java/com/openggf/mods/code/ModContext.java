@@ -36,6 +36,7 @@ public final class ModContext {
 
     private final Map<String, ObjectFactory> objects = new LinkedHashMap<>();
     private final Map<String, BakedSheetRef> art = new LinkedHashMap<>();
+    private final Map<com.openggf.game.PlayableArtOverrideKey, BakedSheetRef> playableArt = new LinkedHashMap<>();
     private final Map<String, RomArtRequest> romArt = new LinkedHashMap<>();
     private final Map<String, String> objectPreviewArtKeys = new LinkedHashMap<>();
     private final List<GamePatch> patches = new ArrayList<>();
@@ -478,7 +479,19 @@ public final class ModContext {
     void registerManifestArtOverride(String stockKey, BakedSheetRef sheet) {
         mutate(() -> {
             String key = com.openggf.mods.ModManifest.requireArtOverrideKey(stockKey);
-            if (art.putIfAbsent(key, Objects.requireNonNull(sheet, "sheet")) != null) {
+            Objects.requireNonNull(sheet, "sheet");
+            if (com.openggf.game.PlayableArtOverrideKey.isPlayableKey(key)) {
+                if (standalone) {
+                    throw failure("Standalone manifests cannot register playable skin overrides");
+                }
+                com.openggf.game.PlayableArtOverrideKey parsed =
+                        com.openggf.game.PlayableSkinValidation.validateKey(baseGame, key);
+                if (playableArt.putIfAbsent(parsed, sheet) != null) {
+                    throw failure("Duplicate playable-skin key: " + parsed.canonicalKey());
+                }
+                return;
+            }
+            if (art.putIfAbsent(key, sheet) != null) {
                 throw failure("Duplicate object-art key: " + key);
             }
         });
@@ -494,7 +507,7 @@ public final class ModContext {
             boolean sharedRuntimeContent = !objects.isEmpty() || !art.isEmpty()
                     || !objectPreviewArtKeys.isEmpty() || !serviceBundles.isEmpty();
             if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty())
-                    || (sharedRuntimeContent && !codeRole) || !zones.isEmpty()
+                    || (sharedRuntimeContent && !codeRole) || !zones.isEmpty() || !playableArt.isEmpty()
                     || !romArt.isEmpty() || !launchTeams.isEmpty()
                     || !inputFilters.isEmpty() || !hudProfiles.isEmpty() || !decodedLevelPatches.isEmpty())) {
                 throw failure(ANY_GAME_RULE);
@@ -528,7 +541,8 @@ public final class ModContext {
             return new ModRegistrationPlan(owner, baseGame, objects, art, Map.of(), patches,
                     zones, prepared,objectPreviewArtKeys,characters,gameModule,romArt,
                     launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect,
-                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators, levelPlacements);
+                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators,
+                    levelPlacements, playableArt, Map.of());
         } catch (java.io.IOException | RuntimeException rejected) {
             if (rejected instanceof ModRegistrationException registration) poison = registration;
             else poison = new ModRegistrationException(owner, "MOD_LEVEL_ASSET_INVALID",

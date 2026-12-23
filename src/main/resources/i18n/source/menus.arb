@@ -6546,5 +6546,114 @@
   "touch.pause.stay": "Stay paused",
   "menu.setup.folder_limit.title": "Choose a game folder",
   "menu.setup.folder_limit.detail": "Android blocks access to the Download folder when scanning. Choose a subfolder, or use Locate a game to open files in Download.",
-  "menu.setup.folder_limit.note": "Download needs Locate a game"
+  "menu.setup.folder_limit.note": "Download needs Locate a game",
+  "settings.mods.tab": "Mods",
+  "@settings.mods.tab": {
+    "description": "Settings tab listing enabled mods that declare settings."
+  },
+  "settings.mods.tab_summary": "Settings declared by your enabled mods.",
+  "@settings.mods.tab_summary": {
+    "description": "Summary shown when the Mods tab in Settings is focused."
+  },
+  "settings.mods.tab_note": "Each mod saves its own settings separately.",
+  "@settings.mods.tab_note": {
+    "description": "Secondary line explaining owner-scoped persistence for mod settings."
+  },
+  "settings.mods.option_count": "{count, plural, one {# setting} other {# settings}}",
+  "@settings.mods.option_count": {
+    "description": "Number of settings declared by a mod row in Settings > Mods.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings.mods.open_caps": "OPEN",
+  "@settings.mods.open_caps": {
+    "description": "Footer action hint to open the selected mod's settings screen."
+  },
+  "settings.mods.recovered_caps": "RESET",
+  "@settings.mods.recovered_caps": {
+    "description": "Compact tag shown when malformed saved mod settings fell back to defaults."
+  },
+  "settings.mods.badge_caps": "MOD SETTINGS",
+  "@settings.mods.badge_caps": {
+    "description": "Header scope badge on a mod's settings screen."
+  },
+  "settings.mods.reset_defaults_caps": "RESET DEFAULTS",
+  "@settings.mods.reset_defaults_caps": {
+    "description": "Button label to restore all settings of the open mod to their defaults."
+  },
+  "settings.mods.reset_prompt_title": "RESET MOD SETTINGS?",
+  "@settings.mods.reset_prompt_title": {
+    "description": "Confirmation dialog heading before resetting a mod's settings to defaults."
+  },
+  "settings.mods.reset_confirm": "Reset defaults",
+  "@settings.mods.reset_confirm": {
+    "description": "Confirm button in the reset mod settings dialog."
+  },
+  "settings.mods.reset_help": "Restore all settings for this mod to their defaults.",
+  "@settings.mods.reset_help": {
+    "description": "Description shown when the Reset defaults button is focused."
+  },
+  "settings.mods.applies_live": "Applies immediately after saving.",
+  "@settings.mods.applies_live": {
+    "description": "Timing note for a mod setting declared with live scope."
+  },
+  "settings.mods.applies_live_paused": "Applies when you return to play.",
+  "@settings.mods.applies_live_paused": {
+    "description": "Timing note for a live mod setting edited while a game is paused."
+  },
+  "settings.mods.applies_load": "Applies when the scene or act next loads.",
+  "@settings.mods.applies_load": {
+    "description": "Timing note for a mod setting declared with load scope."
+  },
+  "settings.mods.applies_launch": "Applies when you next start a game.",
+  "@settings.mods.applies_launch": {
+    "description": "Timing note for a mod setting declared with launch scope."
+  },
+  "settings.mods.recovered_notice": "Invalid saved values were reset to defaults. Save to update.",
+  "@settings.mods.recovered_notice": {
+    "description": "Notice shown when some saved entries for a mod were invalid and fell back to defaults."
+  },
+  "settings.mods.recovered_all_notice": "Saved settings could not be read; showing defaults. Save to repair.",
+  "@settings.mods.recovered_all_notice": {
+    "description": "Notice shown when a mod's saved settings file was unreadable or had an unsupported format."
+  },
+  "settings.mods.repair_caps": "SAVE TO REPAIR",
+  "@settings.mods.repair_caps": {
+    "description": "Top-right button label allowing the player to overwrite a recovered malformed mod settings file."
+  },
+  "settings.mods.save_repair_help": "Write valid settings to repair the saved file.",
+  "@settings.mods.save_repair_help": {
+    "description": "Description shown when Save to repair is focused."
+  },
+  "settings.mods.details_mod": "Mod",
+  "@settings.mods.details_mod": {
+    "description": "Label for the owning mod name and ID in mod setting details."
+  },
+  "settings.mods.details_key": "Setting key",
+  "@settings.mods.details_key": {
+    "description": "Label for the option key in mod setting details."
+  },
+  "settings.mods.details_owner_id": "Mod ID",
+  "@settings.mods.details_owner_id": {
+    "description": "Label for the owning mod ID in mod list details."
+  },
+  "settings.mods.details_count": "Settings",
+  "@settings.mods.details_count": {
+    "description": "Label for the number of declared settings in mod list details."
+  },
+  "settings.mods.details_status": "Saved file",
+  "@settings.mods.details_status": {
+    "description": "Label for saved settings status in mod list details."
+  },
+  "settings.mods.details_status_ok": "Valid",
+  "@settings.mods.details_status_ok": {
+    "description": "Saved file status when a mod's settings loaded without malformed entries."
+  },
+  "settings.mods.details_status_recovered": "Malformed values reset to defaults",
+  "@settings.mods.details_status_recovered": {
+    "description": "Saved file status when malformed saved entries were recovered to defaults."
+  }
 }

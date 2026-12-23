@@ -9,7 +9,7 @@ by feature](../guides/example-projects.md).
 
 | What you'll see | Source | Try it |
 | --- | --- | --- |
-| A different tune in Sonic 2 | [Generated WAV and loop settings](phase4-gallery-music-pack/README.md) | [Change a song](../quickstarts/music-pack.md) |
+| A different tune in Sonic 2 | [Generated WAV and loop settings](phase4-gallery-music-pack/README.md) | [Change a song](../quickstarts/emerald-hill-music.md) |
 | A different picture with the same behaviour | [Reskin manifest](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml) | [Redraw the signpost](../quickstarts/reskin.md) |
 | A badnik patrolling a new level | [Object, art and level](../../../src/test/resources/mods/sample-mod-src/README.md) | [Place the enemy](../quickstarts/object.md) or [edit the level](../quickstarts/zone.md) |
 | A playable character with its own movement | [Character and sprite sheet](../../../src/test/resources/mods/sample-character-src/README.md) | [Change the jump](../quickstarts/character.md) |

@@ -10,14 +10,14 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
-/** Two logical pads, rewind, Back and pointer within the game viewport. No host key log or clipboard. */
-public record SessionInput(int first, int second, boolean rewind, boolean back, int x, int y,
+/** Two logical pads, rewind, menu actions and a viewport pointer. No host key log or clipboard. */
+public record SessionInput(int first, int second, boolean rewind, boolean back, boolean details, int x, int y,
                            boolean pressed, int wheel, SessionKeyboard typing) {
     public static final SessionInput NONE = new SessionInput(0, 0, false, false, -1, -1, false, 0);
 
     public SessionInput(int first, int second, boolean rewind, boolean back, int x, int y,
                         boolean pressed, int wheel) {
-        this(first, second, rewind, back, x, y, pressed, wheel, SessionKeyboard.OFF);
+        this(first, second, rewind, back, false, x, y, pressed, wheel, SessionKeyboard.OFF);
     }
 
     public SessionInput {
@@ -38,11 +38,17 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
                 | (pad.startHeld() || pad.startPressed() ? 128 : 0);
     }
 
+    /** Only the pad masks are exchanged. Menu actions stay local and paired games never receive typing. */
+    public SessionInput paired(int playerOne, int playerTwo) {
+        return new SessionInput(playerOne, playerTwo, rewind, back, details, x, y, pressed, wheel, SessionKeyboard.OFF);
+    }
+
     void write(DataOutputStream out) throws IOException {
         out.writeByte(first);
         out.writeByte(second);
         out.writeBoolean(rewind);
         out.writeBoolean(back);
+        out.writeBoolean(details);
         out.writeShort(x);
         out.writeShort(y);
         out.writeBoolean(pressed);
@@ -52,7 +58,7 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
 
     static SessionInput read(DataInputStream in) throws IOException {
         return new SessionInput(in.readUnsignedByte(), in.readUnsignedByte(), in.readBoolean(),
-                in.readBoolean(), in.readShort(), in.readShort(), in.readBoolean(), in.readByte(),
+                in.readBoolean(), in.readBoolean(), in.readShort(), in.readShort(), in.readBoolean(), in.readByte(),
                 SessionKeyboard.read(in));
     }
 
@@ -65,7 +71,7 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
             var b = InputBindingFactory.fromConfig(config);
             keys = new int[] { b.p1Up(), b.p1Down(), b.p1Left(), b.p1Right(), b.p1A(), b.p1B(),
                     b.p1C(), b.p1Start(), b.p2Up(), b.p2Down(), b.p2Left(), b.p2Right(), b.p2A(),
-                    b.p2B(), b.p2C(), b.p2Start(), b.rewindKey(), SceneKeys.ESCAPE };
+                    b.p2B(), b.p2C(), b.p2Start(), b.rewindKey(), SceneKeys.ESCAPE, SceneKeys.F1 };
         }
         void deliver(HostWindow.Events events, SessionInput next) {
             int after = next.bits();
@@ -90,6 +96,7 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
     }
 
     private int bits() {
-        return first | (second << 8) | (rewind ? 1 << 16 : 0) | (back ? 1 << 17 : 0);
+        return first | (second << 8) | (rewind ? 1 << 16 : 0) | (back ? 1 << 17 : 0)
+                | (details ? 1 << 18 : 0);
     }
 }

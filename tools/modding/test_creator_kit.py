@@ -233,6 +233,7 @@ class CreatorKitTest(unittest.TestCase):
         (self.root / "tools/modding").mkdir(parents=True)
         (self.root / "tools/modding/build_project.py").write_text("# launcher")
         (self.root / "tools/modding/prepare_catalogue.py").write_text("# publisher")
+        (self.root / "tools/modding/copy_example.py").write_text("# copier")
         template = self.root / "tools/modding/catalogue-repository"
         (template / ".github/workflows").mkdir(parents=True)
         (template / ".github/workflows/catalogue.yml").write_text("name: Validate")
@@ -368,6 +369,7 @@ class CreatorKitTest(unittest.TestCase):
         self.assertIn(b"$env:JAVA_HOME", entries["ggfmod.ps1"])
         manifest = json.loads(entries["creator-kit.json"])
         self.assertEqual(b"# publisher", entries["tools/prepare_catalogue.py"])
+        self.assertEqual(b"# copier", entries["tools/copy_example.py"])
         self.assertEqual(b"name: Validate", entries["tools/catalogue-repository/.github/workflows/catalogue.yml"])
         self.assertIn("tools/catalogue-repository/submissions/.gitkeep", entries)
         self.assertNotIn("tools/catalogue-repository/private.der", entries)

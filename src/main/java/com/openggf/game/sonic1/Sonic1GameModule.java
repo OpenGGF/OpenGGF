@@ -529,6 +529,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                             ? com.openggf.game.internal.RetailScoreAdditionPolicy.THRESHOLD_ONLY
                             : com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES_RETAINED_ON_CONTINUE);
         }
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", Sonic1Constants.SONIC_MAPPING_FRAME_COUNT)));
+        }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             int artBase = retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
                     ? Sonic1RomProfile.revision00Address(Sonic1Constants.ART_UNC_SONIC_ADDR)

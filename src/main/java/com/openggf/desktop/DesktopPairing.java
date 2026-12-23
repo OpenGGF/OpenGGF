@@ -99,8 +99,7 @@ final class DesktopPairing implements SessionPairing {
             second = first;
             first = guest.pollRemoteMask();
         }
-        return new SessionInput(first, second, local.rewind(), local.back(), local.x(), local.y(),
-                local.pressed(), local.wheel());
+        return local.paired(first, second);
     }
 
     @Override public synchronized void close() {

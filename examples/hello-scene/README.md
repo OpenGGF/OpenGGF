@@ -8,16 +8,31 @@ and every sound comes from your own ROM at runtime; the mod holds only code.
 It is two classes, a manifest and a text catalog:
 
 ```
-src/main/resources/META-INF/openggf-mod.yaml   who the mod is: id, base game (s3k), entry point
-src/main/java/hello/HelloSceneMod.java         the entry point: registers the startup scene
-src/main/java/hello/HelloScene.java            the scene: enter, update, draw
-src/main/resources/i18n/source/hello-scene.arb every word on screen, in English
-src/main/resources/i18n/locales/<tag>.arb      the same words in each of OpenGGF's 19 languages
+src/main/resources/META-INF/openggf-mod.yaml      who the mod is: id, base game (s3k), entry point
+src/main/resources/META-INF/openggf-settings.yaml optional host-managed controls (slider, choice, switch)
+src/main/java/hello/HelloSceneMod.java            the entry point: registers the startup scene
+src/main/java/hello/HelloScene.java               the scene: enter, update, draw
+src/main/resources/i18n/source/hello-scene.arb    every word on screen, in English
+src/main/resources/i18n/locales/<tag>.arb         the same words in each of OpenGGF's 19 languages
 ```
 
 `HelloScene` uses each part of the scene API once: a zone background, a playable character
 and a ROM sprite by address, the controller and the mouse, music and sound effects, saved data
-(the best ring count), text and plain fills, and leaving for the stock game.
+(the best ring count and host-saved settings), text and plain fills, and leaving for the stock game.
+
+## Standard mod settings
+
+`META-INF/openggf-settings.yaml` declares three controls (`ring-count`, `sky-theme`, and
+`high-jump`) with no custom menu code. Choose **Play**, grant **Sonic 3 & Knuckles** and
+choose **Open game menu**. In that session, open **Settings → Mods → Hello Scene** to adjust,
+reset or save the controls. After saving, press **Esc** or the controller's **Back** button.
+Choose **Send Back to game** to close Settings, then start Sonic 3 & Knuckles from the
+game shelf to try the change.
+
+OpenGGF validates the schema, renders standard switches,
+choices, and bounded sliders, and writes the saved values to this mod's owner-scoped
+`settings.txt`. `HelloScene.loadSettings` reads that file from `ctx.storage()` with
+`VersionedSettings.parse(...)` whenever the scene loads. See [mod settings](../../docs/modding/settings.md).
 
 A rejected `best.txt` remains untouched. New bests stay in memory after a failed write; the scene
 displays a save notice and retries periodically and on exit, even without another collected ring.
@@ -35,8 +50,9 @@ python3 examples/build_example.py hello-scene         # just package target/exam
 `--run` launches an unsandboxed development session with your own privileges for
 trusted local source. To play the packaged JAR as a player, open **Mods** on the
 game shelf, import `target/examples/hello-scene/hello-scene.jar` (or place it in
-`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
-**Try once**, and choose **Start game**. Launching a mod session requires a
+`mods/` on desktop), choose **Play** or **Try once** and grant **Sonic 3 & Knuckles**.
+Choose **Start game** to play immediately or **Open game menu** to change settings
+first. Launching a mod session requires a
 matching [isolation runtime](../../tools/mod-isolation/README.md), with no
 in-process fallback. Leave the session from the player's pause menu to return to
 the ordinary game.

@@ -1,0 +1,30 @@
+formatVersion: 1
+settings:
+  - id: ring-count
+    type: slider
+    label: Rings per wave
+    help: How many rings appear across Angel Island in each wave.
+    applies: load
+    default: 6
+    min: 3
+    max: 12
+    step: 1
+  - id: sky-theme
+    type: choice
+    label: Scene palette
+    help: Changes the ground strip, HUD counter accent and fallback sky colour.
+    applies: load
+    default: azure
+    choices:
+      - id: azure
+        label: Azure meadow
+      - id: sunset
+        label: Sunset gold
+      - id: twilight
+        label: Twilight indigo
+  - id: high-jump
+    type: switch
+    label: High jump
+    help: Gives Sonic a higher jump impulse in the scene.
+    applies: load
+    default: false

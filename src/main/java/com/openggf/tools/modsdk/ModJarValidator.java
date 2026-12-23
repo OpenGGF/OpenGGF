@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -134,8 +135,13 @@ public final class ModJarValidator {
                     validated.findings().forEach(finding -> findings.add(fromCatalog(finding)));
                 }
             }
-            validateAudioAssets(assets, descriptor, audio.declaredTracks(), findings);
-            validateSfxAssets(assets, descriptor, audio.declaredSfx(), findings);
+            // The catalogue reports missing paths once, including all referring tracks.
+            // Decode every present asset even if a different declaration failed.
+            if (!audio.declaredTracks().isEmpty() || !audio.declaredSfx().isEmpty()) {
+                var paths = Set.copyOf(inventory);
+                validateAudioAssets(assets, descriptor, audio.declaredTracks(), paths, findings);
+                validateSfxAssets(assets, descriptor, audio.declaredSfx(), paths, findings);
+            }
             validateCompiledCode(snapshotPath, descriptor, findings);
         } catch (IOException | SecurityException failure) {
             String message = safeMessage(failure);
@@ -168,7 +174,10 @@ public final class ModJarValidator {
 
     private void validateDeclaredArt(PackedModAssetRoot assets, List<String> inventory,
                                      ModManifest manifest, List<Finding> findings) {
-        manifest.artOverrides().values().stream().sorted().forEach(path -> {
+        // Playable poses are checked with their keys in ModCatalogValidator for both boot and CLI.
+        manifest.artOverrides().entrySet().stream()
+                .filter(entry -> !com.openggf.game.PlayableArtOverrideKey.isPlayableKey(entry.getKey()))
+                .map(java.util.Map.Entry::getValue).sorted().forEach(path -> {
             if (!inventory.contains(path)) {
                 findings.add(error("ASSET_MISSING", path, "", "Declared art asset is missing"));
                 return;
@@ -214,7 +223,7 @@ public final class ModJarValidator {
     }
 
     private void validateAudioAssets(PackedModAssetRoot assets, ModDescriptor descriptor,
-                                     List<ModAudioTrack> tracks,
+                                     List<ModAudioTrack> tracks, Set<String> paths,
                                      List<Finding> findings) {
         if (tracks.isEmpty()) {
             return;
@@ -222,6 +231,7 @@ public final class ModJarValidator {
         try {
             for (ModAudioTrack track : tracks.stream()
                     .filter(value -> !value.isSmpsPackage() && value.key().modId().equals(descriptor.manifest().id()))
+                    .filter(value -> paths.contains(value.assetPath()))
                     .sorted(Comparator.comparing(value -> value.key().toString())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(track.assetPath(), limits.maxAssetBytes());
@@ -239,7 +249,7 @@ public final class ModJarValidator {
     }
 
     private void validateSfxAssets(PackedModAssetRoot assets, ModDescriptor descriptor,
-                                   List<ModAudioSfx> sfx,
+                                   List<ModAudioSfx> sfx, Set<String> paths,
                                    List<Finding> findings) {
         if (sfx.isEmpty()) {
             return;
@@ -247,6 +257,7 @@ public final class ModJarValidator {
         try {
             for (ModAudioSfx value : sfx.stream()
                     .filter(item -> item.key().modId().equals(descriptor.manifest().id()))
+                    .filter(item -> paths.contains(item.assetPath()))
                     .sorted(Comparator.comparing(item -> item.key().toString())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(value.assetPath(), limits.maxAssetBytes());

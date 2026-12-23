@@ -1761,6 +1761,21 @@ Omit an override to follow the built-in default. Launch-profile `rewind` and
 The [bundled template](src/main/resources/config.yaml), also written to
 `config.yaml.example` on startup, is the maintained reference for the full example.
 
+## Settings for enabled mods
+
+**Settings → Mods** appears when at least one enabled mod includes a valid
+[`META-INF/openggf-settings.yaml`](docs/modding/settings.md). Pick the mod
+to change a switch, choice or slider. Each setting says when the mod uses it.
+**Reset** restores defaults in the draft. **Save** writes this mod's
+`settings.txt` through its own storage under the active save root.
+Closing without saving leaves the file untouched. The page flags unreadable
+values and offers the defaults until you save a repair.
+
+In the player, choose **Play**, grant the cartridge and select **Open
+game menu**. Change the settings inside that session. The player keeps
+them with the selection's saves, separate from `config.yaml`. **Try once**
+discards them on exit. See [Hello Scene](examples/hello-scene/README.md).
+
 ## Prepared mutator settings
 
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices

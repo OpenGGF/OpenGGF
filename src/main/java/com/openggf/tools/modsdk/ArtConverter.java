@@ -48,11 +48,23 @@ public final class ArtConverter {
     }
 
     public Result convert(Path imagePath, Path manifestPath, Path outputPath) throws IOException {
+        Objects.requireNonNull(outputPath, "outputPath");
+        BuiltSheet built = buildSheet(imagePath, manifestPath);
+        Path output = outputPath.toAbsolutePath().normalize();
+        if (output.getParent() != null) Files.createDirectories(output.getParent());
+        if(Files.exists(output))throw new IOException("Art output already exists: "+output);
+        Path parent=Objects.requireNonNull(output.getParent(),"art output parent");Files.createDirectories(parent);
+        Path staging=Files.createTempFile(parent,".ggfmod-art-",".ggfs");boolean published=false;
+        try{Files.write(staging, built.encodedGgfs());BakedSheetReader.read(Files.readAllBytes(staging),limits);
+            NoClobberPublisher.publish(staging,output,beforePublish);published=true;
+            return new Result(output, built.sheet().patterns().length, built.sheet().frames().size());
+        }finally{if(!published)Files.deleteIfExists(staging);}
+    }
+
+    BuiltSheet buildSheet(Path imagePath, Path manifestPath) throws IOException {
         Objects.requireNonNull(imagePath, "imagePath");
         Objects.requireNonNull(manifestPath, "manifestPath");
-        Objects.requireNonNull(outputPath, "outputPath");
-        if(Files.size(imagePath)>limits.maxAssetBytes())throw new IllegalArgumentException("PNG exceeds asset byte limit");
-        byte[] encodedImage = Files.readAllBytes(imagePath);
+        byte[] encodedImage = readBounded(imagePath, limits.maxAssetBytes(), "PNG exceeds asset byte limit");
         // Header first: the declared geometry is validated before any decode so a
         // hostile PNG cannot force a large pixel allocation.
         PngCodec.Info declared;
@@ -69,12 +81,7 @@ public final class ArtConverter {
             throw new IllegalArgumentException("Input is not a readable PNG", notReadable);
         }
         validateDimensions(image.getWidth(),image.getHeight());
-        byte[] manifestBytes=readBounded(manifestPath,limits.maxMetadataBytes(),"Art manifest exceeds metadata byte limit");
-        Manifest manifest;
-        try(var parser=yaml.createParser(manifestBytes)){
-            manifest=yaml.readValue(parser,Manifest.class);
-            if(parser.nextToken()!=null)throw invalid("trailing YAML document is not allowed");
-        }
+        Manifest manifest = readManifest(manifestPath);
         validateManifest(manifest);
         int[] rgb = new int[16];
         int[] genesis = new int[16];
@@ -104,6 +111,7 @@ public final class ArtConverter {
         int totalPieces=0;
         if(manifest.frames().size()>limits.maxSheetFrames())throw invalid("frame count exceeds limit");
         for (Frame frame : manifest.frames()) {
+            if (frame == null) throw invalid("frame is required");
             totalPieces=Math.addExact(totalPieces,frame.pieces().size());
             if(totalPieces>limits.maxSheetPieces())throw invalid("piece count exceeds limit");
             if (frame.delay() < 0 || frame.delay() > 0xFFFF) throw invalid("frame delay must fit u16");
@@ -133,16 +141,11 @@ public final class ArtConverter {
                 patterns.toArray(Pattern[]::new), frames,
                 Optional.of(new BakedSheetReader.Palette(manifest.paletteLine(), genesis)));
         byte[] bytes = BakedSheetWriter.write(sheet);
-        Path output = outputPath.toAbsolutePath().normalize();
-        if (output.getParent() != null) Files.createDirectories(output.getParent());
-        if(Files.exists(output))throw new IOException("Art output already exists: "+output);
-        Path parent=Objects.requireNonNull(output.getParent(),"art output parent");Files.createDirectories(parent);
-        Path staging=Files.createTempFile(parent,".ggfmod-art-",".ggfs");boolean published=false;
-        try{Files.write(staging,bytes);BakedSheetReader.read(Files.readAllBytes(staging),limits);
-            NoClobberPublisher.publish(staging,output,beforePublish);published=true;
-            return new Result(output,patterns.size(),frames.size());
-        }finally{if(!published)Files.deleteIfExists(staging);}
+        BakedSheetReader.BakedSheet verified = BakedSheetReader.read(bytes, limits);
+        return new BuiltSheet(verified, bytes, manifest);
     }
+
+    record BuiltSheet(BakedSheetReader.BakedSheet sheet, byte[] encodedGgfs, Manifest manifest) {}
 
     private void validateDimensions(int width,int height){
         if(width<=0||height<=0||width%8!=0||height%8!=0)throw new IllegalArgumentException("PNG dimensions must each be a positive multiple of 8");

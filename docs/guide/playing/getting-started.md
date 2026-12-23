@@ -247,6 +247,15 @@ Back lists the old and new values before asking **Save**, **Discard** or
 **Keep editing**. Mods are launched in separate isolated sessions from **Mods**
 on the game shelf.
 
+To try editing a mod, open Details on a **SOURCE** card in Discover.
+The [example guide](../../modding/guides/discover-examples.md) shows how
+to make and test a copy from the Creator Kit.
+
+To change a mod's settings, select **Play** in **Mods**, choose the
+cartridge and select **Open game menu**. Open **Settings → Mods** inside
+that session. The tab appears when a selected mod provides controls.
+Try [changing the ring count in Hello Scene](../../modding/settings.md).
+
 <details>
 <summary>Navigating Settings and its editors</summary>
 

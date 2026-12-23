@@ -78,6 +78,15 @@ public final class ModManifestParser {
     }
 
     public ModManifest parse(byte[] yamlBytes) throws ModManifestException {
+        try {
+            return toManifest(readMetadata(yamlBytes));
+        } catch (IllegalArgumentException invalid) {
+            throw new ModManifestException("Invalid mod manifest: " + invalid.getMessage(), invalid);
+        }
+    }
+
+    /** Apply the same byte, syntax and tree limits to all single-mapping mod metadata. */
+    public JsonNode readMetadata(byte[] yamlBytes) throws ModManifestException {
         Objects.requireNonNull(yamlBytes, "yamlBytes");
         if (yamlBytes.length > limits.maxMetadataBytes()) {
             throw new ModManifestException("Manifest exceeds metadata byte limit");
@@ -96,7 +105,7 @@ public final class ModManifestParser {
                 throw new ModManifestException("Manifest root must be a mapping");
             }
             validateTreeLimits(root);
-            return toManifest(root);
+            return root;
         } catch (ModManifestException ex) {
             throw ex;
         } catch (IllegalArgumentException | CharacterCodingException ex) {

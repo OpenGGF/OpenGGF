@@ -2,6 +2,9 @@
 
 [Make a first character](quickstarts/character.md) · [Follow the MICA and TALON course](guides/original-character/README.md) · [Troubleshooting](troubleshooting.md)
 
+To redraw one pose and keep the original character's behaviour, follow the
+[data-only skin lesson](quickstarts/playable-skin.md).
+
 First get a character moving in one game. A square is enough to test the jump.
 Wait until that feels right before drawing every pose. Use this page as a reference
 for the steps that follow.

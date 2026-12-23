@@ -125,6 +125,9 @@ Left and Right to change category, then Up and Down to preview a mod. Select
 it to read the full description, credits and version. You can also tap the
 category arrows and a listing. **Back** returns to the same place in the list.
 
+To change an example, look for the [creator kit instructions](guides/discover-examples.md)
+in its details. Work on your own copy of the source. The bundled mod stays intact.
+
 **Locate ROM** opens the usual file picker when the title cannot find the
 mod's base cartridge. Some mods need more than one game, so check the
 description too. Choose **Options** to play the mod or add it to a group.
