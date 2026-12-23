@@ -80,7 +80,7 @@ Queued test commands find verified root `.gen` files and the Sonic CD `.chd` (th
 | S3&K locked-on | `-Ds3k.rom.path=` | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 | Sonic CD (USA) CHD v5 | `-Dsoniccd.disc.path=` | `C49A6447` | `2204960425E0F338D038CFC1AC98DE6CB003EEDE` |
 
-The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; opening the disc verifies it whole against the USA release. A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
+The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; tests, tools and replays verify the whole disc against the USA release on every open; only the player's own opens of an unchanged CHD reuse a recorded check (`CdPlayerDiscCheck`). A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
 
 The disassemblies in `docs/s1disasm`, `docs/s2disasm`, `docs/skdisasm` and `docs/scddisasm` (Sonic CD) are optional development references; builds, tests, and runtime do not require them (`git submodule update --init`).
 Sonic CD's native recordings are user-local and never committed (`-Dsoniccd.native.root`, default `<media root>/../native`); tests skip without them or the disc.

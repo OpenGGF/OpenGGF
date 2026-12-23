@@ -91,10 +91,37 @@ public final class CdHostedMedia implements HostedGameMedia {
         return openVerified(found.disc().orElseThrow(), progress);
     }
 
+    /**
+     * The player's own opens (the launch, the shelf's title preview and its menu music): a CHD whose
+     * passed check is on record and unchanged opens without hashing; anything else gets the full check.
+     * A disc named by the test and tool properties, or a process without an interactive host, always
+     * gets the full check.
+     */
+    @Override
+    public CdDiscDataSource openForPlayer(SonicConfigurationService config,
+                                          com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
+        CdDiscLocator.Result found = CdDiscLocator.locate(config);
+        if (!found.found()) throw new IOException(found.detail());
+        Path disc = found.disc().orElseThrow();
+        Optional<Path> record = playerCheckRecord();
+        return record.isPresent() && propertyDisc().isEmpty()
+                ? CdPlayerDiscCheck.open(disc, record.get(), progress) : openVerified(disc, progress);
+    }
+
+    /** The machine-local record of a passed check, when an interactive host owns the storage. */
+    private static Optional<Path> playerCheckRecord() {
+        if (com.openggf.platform.PlatformRuntime.host() == null) return Optional.empty();
+        return Optional.of(com.openggf.platform.PlatformRuntime.storage().machineState()
+                .resolve(PLAYER_CHECK_RECORD));
+    }
+
+    static final String PLAYER_CHECK_RECORD = "soniccd-disc-check.json";
+
     @Override
     public Optional<com.openggf.game.internal.HostedMenuMusic> menuMusic(SonicConfigurationService config)
             throws IOException {
-        var disc = openConfiguredMedia(config);
+        var disc = openForPlayer(config, com.openggf.game.internal.MediaCheckProgress.NONE);
         var profile = new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> disc);
         return Optional.of(new com.openggf.game.internal.HostedMenuMusic() {
             @Override public com.openggf.audio.GameAudioProfile profile() { return profile; }
@@ -112,7 +139,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.preview.TitlePreviewProvider.Sequence> titlePreview(
             SonicConfigurationService config) throws IOException {
-        try (var source = openConfiguredMedia(config)) {
+        try (var source = openForPlayer(config, com.openggf.game.internal.MediaCheckProgress.NONE)) {
             return Optional.of(com.openggf.game.soniccd.title.CdTitlePreview.load(source));
         }
     }
@@ -154,7 +181,7 @@ public final class CdHostedMedia implements HostedGameMedia {
      * Refuses anything but the unmodified USA disc. The message is a complete catalog sentence: the
      * file name (null for replay media) and the matched release code are exact arguments.
      */
-    private static void requireUsa(GameDataSource source, String fileName) throws IOException {
+    static void requireUsa(GameDataSource source, String fileName) throws IOException {
         var release = source instanceof CdDiscDataSource disc
                 ? CdRetailReleases.find(disc.assets().identity()) : Optional.<CdRetailRelease>empty();
         if (release.isEmpty() || release.get() != CdRetailReleases.USA) {

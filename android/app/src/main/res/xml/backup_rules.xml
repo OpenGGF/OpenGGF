@@ -8,4 +8,5 @@
     <exclude domain="file" path="webzone-packs/" />
     <exclude domain="file" path="crash-reports/" />
     <exclude domain="file" path="recordings/" />
+    <exclude domain="file" path="machine-state/" />
 </full-backup-content>

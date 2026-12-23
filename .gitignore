@@ -275,3 +275,4 @@ tools/bizhawk/NUL
 # Local credentials and disposable diagnostic output (never commit)
 /identity/
 /ghosts/
+machine-state/

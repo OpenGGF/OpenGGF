@@ -21,6 +21,8 @@ public interface StorageLocations {
     default Path recordingReadRoot() { return files(); }
     default Path screenshots() { return files(); }
     default Path imageCache() { return saves().resolve("image-cache"); }
+    /** Machine-local state that is neither progress nor shared: never saved with games or backed up. */
+    default Path machineState() { return files().resolve("machine-state"); }
 
     static StorageLocations rootedAt(Path directory) {
         Path root = directory.toAbsolutePath().normalize();

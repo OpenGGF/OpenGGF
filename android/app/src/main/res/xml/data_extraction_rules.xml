@@ -9,6 +9,7 @@
         <exclude domain="file" path="webzone-packs/" />
         <exclude domain="file" path="crash-reports/" />
         <exclude domain="file" path="recordings/" />
+        <exclude domain="file" path="machine-state/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="roms/" />
@@ -20,5 +21,6 @@
         <exclude domain="file" path="webzone-packs/" />
         <exclude domain="file" path="crash-reports/" />
         <exclude domain="file" path="recordings/" />
+        <exclude domain="file" path="machine-state/" />
     </device-transfer>
 </data-extraction-rules>
