@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.art;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.soniccd.CdDiscDataSource;
@@ -136,11 +137,11 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         loaded = level.payload();
         entry = CdObjectCatalogue.entry(loaded);
         vram = loadVram(stage, loaded);
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureInternalAccess.mainArt() != null) {
             String character = com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
                     com.openggf.game.GameServices.configuration());
-            Pattern[] icon = com.openggf.game.CrossGameFeatureInternalAccess.loadLifeArt(
-                    com.openggf.game.GameServices.crossGameFeatures(), character);
+            Pattern[] icon = CrossGameFeatureInternalAccess.loadLifeArt(
+                    CrossGameFeatureInternalAccess.mainArt(), character);
             var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 2, 2, 0, false, false, 0, false)));
             donorLifeArt = lifeArt(icon);
         }
@@ -311,7 +312,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     /** A creator leader's Sonic CD presentation, or {@code null} for stock and donated characters. */
     private static com.openggf.game.CharacterPresentation.Art creatorArt() throws IOException {
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) return null;
+        if (CrossGameFeatureInternalAccess.mainArt() != null) return null;
         var presentation = com.openggf.game.presentation.StageCharacterPresentation.presentation(
                 com.openggf.game.presentation.StageCharacterPresentation.activeDefinition(), com.openggf.game.GameId.SCD);
         return presentation == null ? null : presentation.art().get(com.openggf.game.CharacterPresentation.Host.SCD);
@@ -573,7 +574,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                     new com.openggf.sprites.art.SpriteArtSet(art.artTiles(), art.mappingFrames(),
                             art.dplcFrames(), art.paletteIndex(), next, art.frameDelay(), art.bankSize(),
                             art.animationProfile(), art.animationSet()), graphicsManager);
-            if (!creatorLife) donorLife.setRenderContext(com.openggf.game.GameServices.crossGameFeatures().getDonorRenderContext());
+            if (!creatorLife) donorLife.setRenderContext(CrossGameFeatureInternalAccess.mainArt().getDonorRenderContext());
             donorLife.ensureCached(graphicsManager);
             next += art.bankSize();
         }

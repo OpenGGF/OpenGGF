@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.resources;
 
 import com.openggf.data.Rom;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -213,7 +214,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
     public void playerLoadPlc(com.openggf.sprites.playable.AbstractPlayableSprite player, int mappingFrame,
                               com.openggf.level.render.SpriteDplcFrame dplc) {
         var slot = bodySlot(player);
-        if (!nativeBodyProducer()) {
+        if (!nativeBodyProducer(player)) {
             // Donor art or the slot stage's engine player: its DPLC cues are not the ROM routine's.
             vintDmaLedger.markPlayerFrameUnobserved(slot);
             return;
@@ -238,8 +239,8 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
      * cross-game donor draws with donor DPLC tables, and the slot stage's ROM player is the dedicated
      * {@code Obj_Sonic_RotatingSlotBonus} that this engine replaces with the ordinary player.
      */
-    private static boolean nativeBodyProducer() {
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+    private static boolean nativeBodyProducer(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        if (CrossGameFeatureInternalAccess.donatedArt(player)) {
             return false;
         }
         return !(GameServices.module() != null

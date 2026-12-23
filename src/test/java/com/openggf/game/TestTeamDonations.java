@@ -1,0 +1,582 @@
+package com.openggf.game;
+
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.presentation.PresentationMode;
+import com.openggf.audio.rewind.AudioCommand;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.data.RomGame;
+import com.openggf.game.dataselect.DataSelectSessionController;
+import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
+import com.openggf.game.launch.DonationPlan;
+import com.openggf.game.launch.LaunchProfile;
+import com.openggf.game.launch.LaunchProfileApplier;
+import com.openggf.game.save.SaveSessionContext;
+import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplaySessionFactory;
+import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.HeroesModeRuntime;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
+import com.openggf.level.SeamlessLevelTransitionRequest;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.RomCatalogueFixture;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.HeadlessGameBoot;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_1;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/** Production boot, animation binding and Heroes control transfers with real cartridge and disc sources. */
+@RequiresRom(SonicGame.SONIC_1)
+class TestTeamDonations {
+    private final Map<SonicConfiguration, Object> overrides = new EnumMap<>(SonicConfiguration.class);
+    private RomCatalogueFixture media;
+
+    @BeforeEach
+    void installMedia() {
+        var config = GameServices.configuration();
+        for (var key : SonicConfiguration.values()) {
+            if (config.hasSessionOverride(key)) overrides.put(key, config.getConfigValue(key));
+        }
+        config.clearSessionOverrides();
+        var s1 = RomTestUtils.ensureSonic1RomAvailable();
+        var s2 = RomTestUtils.ensureSonic2RomAvailable();
+        var s3k = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(s2 != null && s3k != null, "Sonic 2 and Sonic 3&K donor cartridges");
+        media = RomCatalogueFixture.bind(config, GameServices.rom(),
+                Map.of(RomGame.S1, s1.toPath(), RomGame.S2, s2.toPath(), RomGame.S3K, s3k.toPath()));
+    }
+
+    @AfterEach
+    void restore() {
+        GameServices.crossGameFeatures().resetState();
+        GameServices.audio().clearDonorAudio();
+        if (media != null) media.close();
+        var config = GameServices.configuration();
+        config.clearSessionOverrides();
+        overrides.forEach(config::setSessionOverride);
+        SessionManager.clear();
+    }
+
+    private HeadlessTestFixture boot(List<String> team, String choices) {
+        return boot(SONIC_1, team, choices);
+    }
+
+    private HeadlessTestFixture boot(MasterTitleScreen.GameEntry game, List<String> team, String choices) {
+        return boot(game, team, choices, 0, 0);
+    }
+
+    private HeadlessTestFixture boot(MasterTitleScreen.GameEntry game, List<String> team, String choices,
+                                     int zone, int act) {
+        var config = GameServices.configuration();
+        var profile = LaunchProfile.stockFor(game).withDonations(DonationPlan.parse(GameId.fromCode(game.gameId), team, choices));
+        new LaunchProfileApplier(config).apply(profile, game);
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+        return HeadlessTestFixture.builder().withZoneAndAct(zone, act).withCrossGameDonation(DonationPlan.CUSTOM).build();
+    }
+
+    @Test
+    void portraitsReadTheChosenMediaAndReuseTheDecodedIcon() throws Exception {
+        CdTestMedia.usaCue();
+        var config = GameServices.configuration();
+        var portraits = new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config));
+        for (GameId game : List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD)) {
+            var stock = GameModuleRegistry.createStockModule(game);
+            assertSame(stock.getPolicies().rules(), portraits.preview(game).rules());
+            assertEquals(stock.supportsSidekick(), portraits.preview(game).supportsSidekick());
+            for (String code : DonationPlan.stockCharacters(game)) {
+                CharacterKey key = CharacterKey.builtin(code);
+                var request = portraits.request(game, key);
+                var icon = request.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                assertNotNull(icon, game + " " + code);
+                assertTrue(icon.tiles().length >= 4);
+                assertNotNull(icon.palette());
+                assertSame(request, portraits.request(game, key));
+            }
+        }
+    }
+
+    @Test
+    void tailsAndKnucklesKeepTheirOwnArtAndAbilitiesOnTheSameTeam() {
+        var fixture = boot(List.of("tails", "knuckles"), "s2,s3k;save=s3k");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        assertEquals(List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES),
+                team.stream().map(player -> player.characterKey()).toList());
+        var tails = team.getFirst();
+        var knuckles = team.getLast();
+        assertEquals("s2", tails.currentCrossGameFeatures().getDonorGameId());
+        assertEquals("s3k", knuckles.currentCrossGameFeatures().getDonorGameId());
+        assertFalse(tails.getGameRules().playerCapability().tailsFlightEnabled());
+        assertTrue(knuckles.getGameRules().playerCapability().glideAttacksEnabled());
+        assertNotNull(tails.getTailsTailsController());
+        assertNull(tails.getSuperStateController(), "Sonic 2 Tails has no Super form");
+        assertNotNull(knuckles.getSuperStateController());
+        assertNotSame(tails.getSpriteRenderer().getRenderContext(), knuckles.getSpriteRenderer().getRenderContext());
+        assertTrue(CrossGameFeatureProvider.isS3kDonorActive());
+        var menu = new DataSelectSessionController(GameServices.module().getDataSelectHostProfile());
+        NativeDataSelectLaunchFlow.loadAvailableTeams(menu, "sonic,tails");
+        assertEquals(new SelectedTeam("tails", List.of("knuckles")), menu.noSaveTeam());
+        fixture.stepIdleFrames(12);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void nativeTailsCanLeadADonatedKnucklesInSonic2() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("tails", "knuckles"), "s2,s3k");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        assertEquals(GameId.S2, GameServices.module().getGameId());
+        assertEquals(2, team.size());
+        assertEquals(CharacterKey.TAILS, team.getFirst().characterKey());
+        assertFalse(CrossGameFeatureInternalAccess.donatedArt(team.getFirst()));
+        assertFalse(team.getFirst().getGameRules().playerCapability().tailsFlightEnabled());
+        assertEquals(CharacterKey.KNUCKLES, team.getLast().characterKey());
+        assertTrue(team.getLast().getGameRules().playerCapability().glideAttacksEnabled());
+        assertEquals("s3k", team.getLast().currentCrossGameFeatures().getDonorGameId());
+        assertNotNull(team.getLast().getSuperStateController());
+        assertFalse(CrossGameFeatureProvider.isS3kDonorActive());
+        fixture.stepIdleFrames(12);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void donatedTailsCanLeadANativeKnucklesInSonic3k() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("tails", "knuckles"), "s2,s3k");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        assertEquals(GameId.S3K, GameServices.module().getGameId());
+        assertEquals(2, team.size());
+        assertEquals("s2", team.getFirst().currentCrossGameFeatures().getDonorGameId());
+        assertFalse(team.getFirst().getGameRules().playerCapability().tailsFlightEnabled());
+        assertEquals(CharacterKey.KNUCKLES, team.getLast().characterKey());
+        assertFalse(CrossGameFeatureInternalAccess.donatedArt(team.getLast()));
+        assertTrue(team.getLast().getGameRules().playerCapability().glideAttacksEnabled());
+        fixture.stepIdleFrames(12);
+    }
+
+    @Test
+    void fourVersionsOfSonicKeepTheirOwnMovesAcrossControlTransfersAndRewind() throws java.io.IOException {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic", "sonic", "sonic", "sonic"), "s1,s2,s3k,scd");
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        var team = heroes.team();
+        assertEquals(4, team.size());
+        assertFalse(CrossGameFeatureProvider.isS3kDonorActive(), "An S3K player does not select Data Select");
+        assertFalse(team.getFirst().getGameRules().playerCapability().spindashEnabled());
+        assertTrue(team.get(1).getGameRules().playerCapability().spindashEnabled());
+        assertFalse(team.get(1).getGameRules().playerCapability().instaShieldEnabled());
+        assertTrue(team.get(2).getGameRules().playerCapability().instaShieldEnabled());
+        assertNotNull(team.get(2).getInstaShieldObject());
+        assertTrue(team.getLast().getGameRules().playerCapability().timedChargeMoves());
+        assertFalse(team.getLast().getGameRules().playerCapability().spindashEnabled());
+        for (int i = 0; i < team.size(); i++) {
+            var member = team.get(i);
+            assertEquals(i, PlayableSpriteInternalAccess.launchTeamSlot(member));
+            assertNotNull(member.getSpriteRenderer());
+            assertNotNull(member.getAnimationSet().getScript(member.resolveAnimationId(CanonicalAnimation.WALK)));
+        }
+        assertEquals(List.of("s2", "s3k", "scd"), team.stream().skip(1)
+                .map(body -> body.currentCrossGameFeatures().getDonorGameId()).toList());
+        fixture.stepIdleFrames(30);
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var snapshot = registry.capture();
+        for (int i = 1; i < team.size(); i++) {
+            heroes.requestSwitch(1);
+            fixture.stepIdleFrames(1);
+            assertNotNull(heroes.lastOutcome());
+            assertEquals(HeroesModeRuntime.OutcomeKind.COMMITTED, heroes.lastOutcome().kind(), heroes.lastOutcome().toString());
+            assertSame(team.get(i), GameServices.sprites().getMainPlayable());
+            assertEquals(i, PlayableSpriteInternalAccess.launchTeamSlot(heroes.lastOutcome().newLeader()));
+        }
+        registry.restore(snapshot);
+        assertSame(team.getFirst(), GameServices.sprites().getMainPlayable());
+        assertTrue(team.getLast().getGameRules().playerCapability().timedChargeMoves());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aDifferentNativeSaveRosterGetsOnlyTheSharedRules() throws java.io.IOException {
+        boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2");
+        // The profile would use the native Knuckles patch, with charge moves switched off.
+        // This slot was saved as Sonic and Tails, so it runs on the regular Sonic 2 module.
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "s2+charge=s1;speed=s1;save=s3k");
+        var saved = new SelectedTeam("sonic", List.of("tails"));
+        var save = SaveSessionContext.forSlot("s2", 1, saved, 0, 0);
+        var world = SessionManager.getCurrentWorldSession();
+        var root = world.rootGameModule();
+        var gameplay = SessionManager.openGameplaySession(root, root, world.getDataSource(), save);
+        GameplaySessionFactory.attachManagers(gameplay, EngineServices.current());
+        GameServices.crossGameFeatures().initialize(DonationPlan.CUSTOM);
+        var team = GameplayTeamBootstrap.registerActiveTeam(root, GameServices.sprites(), config);
+
+        assertSame(team.mainSprite().getGameRules(), GameServices.crossGameFeatures().getHybridPolicies().rules());
+        assertEquals(CharacterKey.SONIC, team.mainSprite().characterKey());
+        assertEquals(CharacterKey.TAILS, team.sidekicks().getFirst().characterKey());
+        for (var player : List.of(team.mainSprite(), team.sidekicks().getFirst())) {
+            assertTrue(player.getGameRules().playerMovement().inputAlwaysCapsGroundSpeed());
+            assertTrue(player.getGameRules().playerCapability().spindashEnabled());
+            assertFalse(CrossGameFeatureInternalAccess.donatedArt(player));
+        }
+        var outsideTeam = new com.openggf.sprites.playable.Sonic("sonic", (short) 100, (short) 600);
+        assertFalse(outsideTeam.getGameRules().playerMovement().inputAlwaysCapsGroundSpeed());
+    }
+
+    @Test
+    void movementSoundsFollowTheirOwnSlotAndMissingCuesFollowTheMove() {
+        var fixture = boot(List.of("sonic", "sonic"), "s1+sound=s3k,s1+charge=s2");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var audio = org.mockito.Mockito.mock(com.openggf.audio.AudioManager.class);
+        var jump = com.openggf.audio.GameSound.JUMP;
+        var charge = com.openggf.audio.GameSound.SPINDASH_CHARGE;
+        com.openggf.sprites.playable.PlayerAbilityAudio.play(team.getFirst(), jump, audio);
+        org.mockito.Mockito.verify(audio).playDonorSfx("s3k",
+                GameModuleRegistry.createStockModule(GameId.S3K).getAudioProfile().getSoundMap().get(jump));
+        assertFalse(CrossGameFeatureInternalAccess.playDonatedAbilitySound(team.getLast(), audio, jump),
+                "The second player's jump is native even when another member borrows the same cue");
+        com.openggf.sprites.playable.PlayerAbilityAudio.play(team.getLast(), charge, audio);
+        org.mockito.Mockito.verify(audio).playDonorSfx("s2",
+                GameModuleRegistry.createStockModule(GameId.S2).getAudioProfile().getSoundMap().get(charge));
+    }
+
+    @Test
+    void nativeSonicCanChargeAndReleaseACdPeelOutWithoutBorrowingCdArt() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s1+charge=scd");
+        var player = fixture.sprite();
+        assertFalse(CrossGameFeatureInternalAccess.donatedArt(player));
+        var movement = assertInstanceOf(com.openggf.sprites.managers.PlayableSpriteMovement.class,
+                player.getMovementManager());
+        fixture.stepIdleFrames(60);
+        fixture.stepFrame(true, false, false, false, false);
+        fixture.stepFrame(true, false, false, false, true);
+        assertEquals(1, movement.timedChargeTimer());
+        for (int i = 0; i < 32; i++) fixture.stepFrame(true, false, false, false, false);
+        assertEquals(30, movement.timedChargeTimer());
+        fixture.stepIdleFrames(1);
+        assertEquals(0, movement.timedChargeTimer());
+        assertTrue(player.getGSpeed() > player.getMax());
+    }
+
+    @Test
+    void tailsCanUseFlightWithTheSonic2SheetAndItsRevDash() {
+        var fixture = boot(List.of("tails"), "s2+moves=s3k+charge=s2");
+        var player = fixture.sprite();
+        assertEquals("s2", player.currentCrossGameFeatures().getDonorGameId());
+        assertTrue(player.getGameRules().playerCapability().tailsFlightEnabled());
+        assertNotNull(player.getTailsTailsController());
+        fixture.stepIdleFrames(60);
+        fixture.stepFrame(false, false, false, false, true);
+        fixture.stepIdleFrames(6);
+        fixture.stepFrame(false, false, false, false, true);
+        fixture.stepIdleFrames(6);
+        assertTrue(player.getTailsFlightController().isActive());
+        assertNotNull(player.getSpriteRenderer());
+        var pose = player.getAnimationId();
+        player.getSuperStateController().debugActivate();
+        assertEquals(com.openggf.sprites.playable.SuperState.TRANSFORMING, player.getSuperStateController().getState());
+        assertEquals(pose, player.getForcedAnimationId(), "The S2 sheet has no Super Tails transformation");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    void borrowedSuperPhysicsKeepTheSonic1Sheet(String moves) {
+        var fixture = boot(List.of("sonic"), "s1+moves=" + moves);
+        var player = fixture.sprite();
+        var scripts = player.getAnimationSet();
+        var art = player.getSpriteRenderer();
+        var controller = player.getSuperStateController();
+        controller.debugActivate();
+        assertSame(art, player.getSpriteRenderer());
+        assertSame(scripts, player.getAnimationSet());
+        fixture.stepIdleFrames(60);
+        assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
+        assertSame(art, player.getSpriteRenderer());
+        assertSame(scripts, player.getAnimationSet());
+        var powered = controller.captureRewindState();
+        controller.debugDeactivate();
+        controller.restoreRewindState(powered);
+        assertSame(art, player.getSpriteRenderer());
+        assertSame(scripts, player.getAnimationSet());
+        if (moves.equals("s3k")) {
+            GameServices.level().refreshPlayableSpriteArt();
+            assertSame(controller, player.getSuperStateController());
+            assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
+            assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
+        }
+    }
+
+    @Test
+    void switchingToASonicWithBorrowedMovesDoesNotRecolourTheFirstSonic() {
+        var fixture = boot(List.of("sonic", "sonic"), "s1,s1+moves=s2");
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        var second = heroes.team().getLast();
+        fixture.stepIdleFrames(30);
+        heroes.requestSwitch(1);
+        fixture.stepIdleFrames(1);
+        assertSame(second, GameServices.sprites().getMainPlayable());
+        var firstPalette = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = firstPalette.deepCopy();
+        second.getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertTrue(normal.dataEquals(firstPalette), "Only the second Sonic can transform");
+        assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    @Test
+    void rewindRestoresTheScrapBrainAct3WaterPalette() {
+        var fixture = boot(SONIC_1, List.of("sonic"), "s1+moves=s2",
+                com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_SBZ, 2);
+        var level = GameServices.level();
+        assertNotEquals(level.getRomZoneId(), level.getFeatureZoneId());
+        var row = GameServices.waterOrNull().getUnderwaterPalette(
+                level.getFeatureZoneId(), level.getFeatureActId())[0];
+        var normal = row.deepCopy();
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var snapshot = rewind.capture();
+        fixture.sprite().getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertFalse(normal.dataEquals(row));
+        rewind.restore(snapshot);
+        assertTrue(normal.dataEquals(row), "Restore the water row the stage is displaying");
+    }
+
+    private void configureCdTeam(String choices) {
+        var config = GameServices.configuration();
+        var game = MasterTitleScreen.GameEntry.SONIC_CD;
+        var plan = DonationPlan.parse(GameId.SCD, List.of("sonic", "sonic"), choices);
+        new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+    }
+
+    @Test
+    void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
+        configureCdTeam("scd,scd+moves=s2");
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
+            var second = heroes.team().getLast();
+            assertEquals(2, heroes.team().size());
+            for (int i = 0; i < 240; i++) loop.step();
+            heroes.requestSwitch(1);
+            loop.step();
+            assertSame(second, GameServices.sprites().getMainPlayable());
+            var firstPalette = GameServices.level().getCurrentLevel().getPalette(0);
+            var normal = firstPalette.deepCopy();
+            var ownPalette = second.getSpriteRenderer().getRenderContext().getPalette(0);
+            assertTrue(normal.dataEquals(ownPalette));
+            second.getSuperStateController().debugActivate();
+            for (int i = 0; i < 50; i++) loop.step();
+            assertTrue(normal.dataEquals(firstPalette), "The CD stage line still belongs to the first Sonic");
+            assertFalse(normal.dataEquals(ownPalette));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"scd+moves=s2,scd", "scd+moves=s3k,scd", "scd,scd+moves=s2", "scd,scd+moves=s3k"})
+    void tidalTempestOnlyChangesTheTransformingSonicsColours(String team) throws Exception {
+        configureCdTeam(team);
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            int zone = SonicCdZoneRegistry.zoneIndex(CdStagePayload.R41A);
+            int act = SonicCdZoneRegistry.actIndex(CdStagePayload.R41A);
+            var loop = boot.boot(disc, new SonicCdGameModule(), zone, act);
+            for (int i = 0; i < 240; i++) loop.step();
+            var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
+            var second = heroes.team().getLast();
+            var follower = second.getSpriteRenderer().getRenderContext();
+            int row = follower.getEffectivePaletteLine(0);
+            var first = GameServices.level().getCurrentLevel().getPalette(0);
+            var water = GameServices.waterOrNull().getUnderwaterPalette(zone, act);
+            var graphics = new GraphicsManager();
+            graphics.initHeadless();
+            var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            var before = upload.paletteLine(0);
+            assertArrayEquals(before, upload.paletteLine(row), "Both Sonics start with Tidal Tempest's colours");
+
+            boolean switchLeader = team.startsWith("scd,");
+            if (switchLeader) {
+                heroes.requestSwitch(1);
+                loop.step();
+                assertSame(second, GameServices.sprites().getMainPlayable());
+            }
+            var controller = GameServices.sprites().getMainPlayable().getSuperStateController();
+            var dry = switchLeader ? follower.getPalette(0) : first;
+            var normal = dry.deepCopy();
+            controller.debugActivate();
+            for (int i = 0; i < 50; i++) loop.step();
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertFalse(normal.dataEquals(dry), "The controlled Sonic changed colour above water");
+            assertArrayEquals(before, upload.paletteLine(switchLeader ? 0 : row), "The other Sonic keeps his colours");
+            assertFalse(java.util.Arrays.equals(before, upload.paletteLine(switchLeader ? row : 0)),
+                    "The controlled Sonic changes colour under water");
+            var powered = dry.deepCopy();
+            var poweredWater = upload.paletteLine(switchLeader ? row : 0);
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var snapshot = rewind.capture();
+            controller.debugDeactivate();
+            for (int i = 0; i < 56; i++) loop.step();
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertTrue(normal.dataEquals(dry), "Reversion restores CD colours, including after a borrowed fade");
+            assertArrayEquals(before, upload.paletteLine(row));
+            assertArrayEquals(before, upload.paletteLine(0));
+
+            rewind.restore(snapshot);
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertTrue(powered.dataEquals(dry), "Rewind restores the controlled slot's surface colours");
+            assertArrayEquals(poweredWater, upload.paletteLine(switchLeader ? row : 0));
+            assertArrayEquals(before, upload.paletteLine(switchLeader ? 0 : row));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_ICZ})
+    void nativeKnucklesFollowsTheHostsWaterDecisionAcrossLoads(int zone) throws Exception {
+        var config = GameServices.configuration();
+        var game = MasterTitleScreen.GameEntry.SONIC_3K;
+        var plan = DonationPlan.parse(GameId.S3K, List.of("sonic", "knuckles"), "s3k+sound=s2,s3k");
+        new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            boolean transition = zone == Sonic3kZoneIds.ZONE_ICZ;
+            boot.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), zone, transition ? 0 : 1);
+            var knuckles = SessionManager.getCurrentGameplayMode().getHeroesMode().team().getLast();
+            var context = knuckles.getSpriteRenderer().getRenderContext();
+            if (transition) {
+                assertNull(context.getUnderwaterPalette(0));
+                GameServices.level().executeActTransition(SeamlessLevelTransitionRequest
+                        .builder(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                        .targetZoneAct(zone, 1).preserveMusic(true).build());
+                assertSame(context, knuckles.getSpriteRenderer().getRenderContext());
+            }
+            assertTrue(GameServices.waterOrNull().hasWater(zone, 1));
+            var expected = GameServices.module().getWaterDataProvider().getUnderwaterPalette(
+                    GameServices.rom().getRom(), zone, 1, PlayerCharacter.KNUCKLES)[0];
+            var actual = context.getUnderwaterPalette(0);
+            assertNotNull(actual);
+            for (int i = 0; i < expected.getColorCount(); i++) {
+                assertEquals(expected.red(i), actual.red(i));
+                assertEquals(expected.green(i), actual.green(i));
+                assertEquals(expected.blue(i), actual.blue(i));
+            }
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void sonic2ServicesTheBorrowedEffectAfterSuperMusic() throws Exception {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2+sound=s3k");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.sprite().getSuperStateController().debugActivate();
+        audio.presentFrame(PresentationMode.FORWARD);
+        var pending = audio.captureLogicalSnapshot();
+        assertEquals(Sonic2Music.SUPER_SONIC.id, pending.presentation().activeMusic().musicId());
+        assertBorrowedEffectOverSuperMusic(audio);
+        audio.restoreLogicalSnapshot(pending);
+        assertBorrowedEffectOverSuperMusic(audio);
+    }
+
+    private static void assertBorrowedEffectOverSuperMusic(com.openggf.audio.AudioManager audio) {
+        // The driver holds the queued effect until the music has loaded.
+        for (int i = 0; i < 30; i++) {
+            audio.presentFrame(PresentationMode.FORWARD);
+            var playing = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers();
+            if (playing.stream().anyMatch(entry -> entry.sfx() && "s3k".equals(entry.source().donorGameId())
+                    && entry.source().id() == Sonic3kSfx.SUPER_TRANSFORM.id)) {
+                assertTrue(playing.stream().anyMatch(entry -> !entry.sfx() && entry.source().id() == Sonic2Music.SUPER_SONIC.id));
+                return;
+            }
+        }
+        fail("The Sonic 3&K transformation sound never played over Sonic 2 Super music");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s3k+sound=s2, s2", "s2+sound=s3k, s3k", "s3k+sound=s1, s3k"})
+    void transformationUsesTheSelectedCueOrFallsBackToTheMove(String selection, String source) {
+        var player = boot(List.of("sonic"), selection).sprite();
+        var timeline = GameServices.audio().commandTimeline();
+        int start = timeline.entryCount();
+        player.getSuperStateController().debugActivate();
+        var effect = timeline.entries().stream().skip(start).map(entry -> entry.command())
+                .filter(AudioCommand.PlaySfx.class::isInstance).map(AudioCommand.PlaySfx.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(source, effect.donorGameId());
+        assertEquals(source.equals("s2") ? com.openggf.game.sonic2.audio.Sonic2Sfx.SUPER_TRANSFORM.id
+                : com.openggf.game.sonic3k.audio.Sonic3kSfx.SUPER_TRANSFORM.id, effect.sfxId());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void unavailableTransformationAudioDoesNotInterruptNativeSuperActivation() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var controller = fixture.sprite().getSuperStateController();
+        var requests = new java.util.ArrayList<Integer>();
+        var audio = GameServices.audio();
+        try {
+            audio.setRequestObserver((kind, id) -> {
+                if (id == com.openggf.game.sonic3k.audio.Sonic3kSfx.SUPER_TRANSFORM.id) {
+                    requests.add(id);
+                    throw new IllegalStateException("Unavailable transformation cue");
+                }
+            });
+            controller.debugActivate();
+        } finally {
+            audio.setRequestObserver(com.openggf.audio.AudioRequestObserver.NONE);
+        }
+        assertEquals(1, requests.size());
+        assertEquals(com.openggf.sprites.playable.SuperState.TRANSFORMING, controller.getState());
+    }
+
+    @Test
+    void cosmeticAndAbilityOverridesStayIndependent() {
+        var fixture = boot(List.of("sonic", "sonic"), "s1+sprites=s3k,s1+charge=s2+shield=s3k;speed=s2");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var main = team.getFirst();
+        var sidekick = team.getLast();
+        assertEquals("s3k", main.currentCrossGameFeatures().getDonorGameId());
+        assertFalse(main.getGameRules().playerCapability().instaShieldEnabled());
+        assertFalse(main.getGameRules().playerCapability().spindashEnabled());
+        assertNull(main.getSuperStateController());
+        assertFalse(CrossGameFeatureInternalAccess.donatedArt(sidekick));
+        assertTrue(sidekick.getGameRules().playerCapability().instaShieldEnabled());
+        assertTrue(sidekick.getGameRules().playerCapability().spindashEnabled());
+        assertNotNull(sidekick.getSpindashDustController());
+        assertNotNull(sidekick.getInstaShieldObject());
+        assertFalse(CrossGameFeatureProvider.isS3kDonorActive());
+        var host = GameServices.module().getPolicies().rules();
+        for (var body : team) {
+            assertFalse(body.getGameRules().playerMovement().inputAlwaysCapsGroundSpeed());
+            assertSame(host.collision(), body.getGameRules().collision());
+            assertSame(host.camera(), body.getGameRules().camera());
+        }
+        fixture.stepIdleFrames(12);
+    }
+}

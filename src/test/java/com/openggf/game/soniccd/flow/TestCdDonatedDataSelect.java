@@ -24,42 +24,57 @@ import com.openggf.level.PaletteDisplayColor;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
+import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdDonatedDataSelect {
     private record SavedSessionOverride(SonicConfiguration key, boolean overridden, Object value) { }
 
-    @Test
-    void titleOpensBorrowedMenuAndResumesNativeCheckpoint(@TempDir Path saveRoot) throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void titleOpensBorrowedMenuAndResumesNativeCheckpoint(boolean custom, @TempDir Path saveRoot) throws Exception {
         CdTestMedia.usaCue();
         File s3kRom = RomTestUtils.ensureSonic3kRomAvailable();
         Assumptions.assumeTrue(s3kRom != null,
                 "S3K donor ROM is required for Sonic CD donated Data Select");
+        var media = new HashMap<RomGame, Path>();
+        media.put(RomGame.S3K, s3kRom.toPath());
+        var team = custom ? new SelectedTeam("tails", List.of("knuckles")) : new SelectedTeam("knuckles", List.of());
+        if (custom) {
+            var s2Rom = RomTestUtils.ensureSonic2RomAvailable();
+            Assumptions.assumeTrue(s2Rom != null, "Sonic 2 Tails requires the Sonic 2 cartridge");
+            media.put(RomGame.S2, s2Rom.toPath());
+        }
         String oldSaveRoot = System.getProperty(SavePaths.ROOT_PROPERTY);
         System.setProperty(SavePaths.ROOT_PROPERTY, saveRoot.toString());
         var config = GameServices.configuration();
         var savedOverrides = captureSessionOverrides(config,
                 SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,
                 SonicConfiguration.CROSS_GAME_SOURCE,
+                SonicConfiguration.CROSS_GAME_DONATIONS,
+                SonicConfiguration.SONIC_2_ROM,
                 SonicConfiguration.MAIN_CHARACTER_CODE,
                 SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 SonicConfiguration.SONIC_3K_ROM);
         config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, true);
-        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "s3k");
-        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, custom ? "custom" : "s3k");
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.mainCharacter());
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, String.join(",", team.sidekicks()));
+        if (custom) {
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "s2,s3k;save=s3k");
+            config.clearSessionOverride(SonicConfiguration.SONIC_2_ROM);
+        }
         config.clearSessionOverride(SonicConfiguration.SONIC_3K_ROM);
-        try (var donorRom = RomCatalogueFixture.bind(config, GameServices.rom(),
-                Map.of(RomGame.S3K, s3kRom.toPath()))) {
+        try (var donorRom = RomCatalogueFixture.bind(config, GameServices.rom(), media)) {
             // Evict any stale secondary ROM reader cached earlier in this reused fork.
             GameServices.crossGameFeatures().resetState();
             GameServices.rom().close();
@@ -95,8 +110,7 @@ class TestCdDonatedDataSelect {
                 // A character patch asks for the presentation, while the title enters via the provider.
                 var presentation = flow.module.getDataSelectPresentationProvider();
                 assertSame(flow.module.getDataSelectProvider(), presentation);
-                assertEquals(List.of(new SelectedTeam("knuckles", List.of())),
-                        presentation.controller().availableTeams());
+                assertEquals(List.of(team), presentation.controller().availableTeams());
                 presentation.draw();
                 flow.step(CdFlowHarness.RIGHT, 0, false);
                 flow.idle(60);
@@ -125,7 +139,15 @@ class TestCdDonatedDataSelect {
                 assertTrue(flow.level().flags().ctrlLocked);
                 assertEquals(CdProgramRequest.Route.CAMPAIGN, flow.scenes.flow().route());
                 assertEquals(0x15, flow.scenes.timeStones());
-                assertEquals("knuckles", flow.player().getCode());
+                assertEquals(team.mainCharacter(), flow.player().getCode());
+                if (custom) {
+                    assertEquals("s2", flow.player().currentCrossGameFeatures().getDonorGameId());
+                    assertFalse(flow.player().getGameRules().playerCapability().tailsFlightEnabled());
+                    var sidekick = GameServices.sprites().getRegisteredSidekicks().getFirst();
+                    assertEquals(com.openggf.game.CharacterKey.KNUCKLES, sidekick.characterKey());
+                    assertEquals("s3k", sidekick.currentCrossGameFeatures().getDonorGameId());
+                    assertTrue(sidekick.getGameRules().playerCapability().glideAttacksEnabled());
+                }
             } finally {
                 GameServices.crossGameFeatures().resetState();
                 GameServices.rom().close();

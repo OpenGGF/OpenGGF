@@ -1013,6 +1013,11 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE, false);
 		putDefaultKey(SonicConfiguration.CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY, GLFW_KEY_APOSTROPHE);
 		putDefault(SonicConfiguration.CROSS_GAME_SOURCE, "s2");
+		putDefault(SonicConfiguration.CROSS_GAME_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_CD_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S1_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S2_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S3K_DONATIONS, "");
 		putDefault(SonicConfiguration.LAUNCH_CD_REWIND, "global");
 		putDefault(SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE, "off");
 		putDefault(SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, "global");

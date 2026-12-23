@@ -5,6 +5,8 @@ import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -202,7 +204,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     Palette getAdditiveLevelCharacterPalette() throws java.io.IOException {
         if (additiveRom==null) throw new IllegalStateException("Sonic 1 game has not been created");
         String character=com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureProvider.isActive()) {
             Palette donated=GameServices.crossGameFeatures().loadHostCompatiblePalette(character);
             if(donated!=null) return donated.deepCopy();
         }
@@ -630,6 +632,12 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S1, POLICIES.rules(),
+                false, new Sonic1CrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_1, com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES);
@@ -701,9 +709,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public SuperStateController createSuperStateController(AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) return moves.createSuperStateController(player);
         return null; // Vanilla S1 has no Super Sonic
     }
 

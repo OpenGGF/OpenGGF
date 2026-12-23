@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
@@ -23,7 +24,7 @@ public class Sonic2PhysicsProvider implements PhysicsProvider,
     public boolean supports(com.openggf.sprites.playable.AbstractPlayableSprite player,
                             com.openggf.game.session.WorldSession ownerWorld) {
         if (getClass() != Sonic2PhysicsProvider.class
-                || com.openggf.game.CrossGameFeatureProvider.isActive()) return false;
+                || CrossGameFeatureInternalAccess.movesFor(player) != null) return false;
         if (!stockOwner(player, ownerWorld)) return false;
         var profile = player.getPhysicsProfile();
         return player.getClass() == com.openggf.sprites.playable.Sonic.class

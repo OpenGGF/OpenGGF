@@ -12855,14 +12855,6 @@
       "reviewed": false
     }
   },
-  "launch.item.sidekick": "Parceiro",
-  "@launch.item.sidekick": {
-    "x-openggf": {
-      "sourceHash": "a3d8235c4ebc220775efcf62078b875e2006d8cd056c431801f4b1945afc01ed",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "launch.item.team": "Equipe",
   "@launch.item.team": {
     "x-openggf": {
@@ -12927,58 +12919,10 @@
       "reviewed": false
     }
   },
-  "launch.stock_sidekick": "Padrão para {game}: {sidekick}.",
-  "@launch.stock_sidekick": {
-    "x-openggf": {
-      "sourceHash": "d9afe1e50f244fceef417b8a87a11a5d4cd382802b8f6135d21e15629770424f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.global_aspect_help": "Global segue Configurações > Tela ({aspect}).",
-  "@launch.global_aspect_help": {
-    "x-openggf": {
-      "sourceHash": "6c3efa48bf3fd9d19286fcf28e622282f61d99405630bc0e46e28400e16386f5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.rewind_effective": "Todos os jogos: {global}.  {game}: {effective}.",
-  "@launch.rewind_effective": {
-    "x-openggf": {
-      "sourceHash": "37307d091f555052943ca3d271fec1034af17ab6383bb5bd30323f39ddf55e60",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.debug_effective": "Todos os jogos: {global}.  {game}: {effective}.",
-  "@launch.debug_effective": {
-    "x-openggf": {
-      "sourceHash": "25aab0404e4ffd4bbbab5c97c5fd4ebca342660a2f6ef2635a9fc24bdc1051fc",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "launch.save_count": "{count, plural, one {Salvar # alteração e voltar ao menu.} other {Salvar # alterações e voltar ao menu.}}",
   "@launch.save_count": {
     "x-openggf": {
       "sourceHash": "61f34cbd8040959036f11f939c841f780d8e7f556fb9bcfd51fcff3f4dce1958",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.no_mods_change_game": "Nenhum mod ativado altera {game}.",
-  "@launch.no_mods_change_game": {
-    "x-openggf": {
-      "sourceHash": "abc6cddf0197e1eb86830b27c8d24336b573092148c886998547a4631003573d",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.mods_change_game": "{count, plural, one {# mod ativado altera {game}.} other {# mods ativados alteram {game}.}}",
-  "@launch.mods_change_game": {
-    "x-openggf": {
-      "sourceHash": "4d09970e3045f39203d2ae8531ceb12ce79aeac612371f58b1c976bb416523dc",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -13135,30 +13079,6 @@
       "reviewed": false
     }
   },
-  "launch.ui.none_for_this_game_caps": "NENHUM PARA ESTE JOGO",
-  "@launch.ui.none_for_this_game_caps": {
-    "x-openggf": {
-      "sourceHash": "01c41ba6e8e3960d9a8a2523f58b298856805d4ea5158937df30764a9dc3ed1b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.chosen_on_save_screen_caps": "ESCOLHIDO NA TELA DE SALVAMENTO",
-  "@launch.ui.chosen_on_save_screen_caps": {
-    "x-openggf": {
-      "sourceHash": "f825b12ee027ab692c8fc0d56e62041566432426380be43fef2c5cf69c10b64c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.manage_mods_caps": "GERENCIAR MODS",
-  "@launch.ui.manage_mods_caps": {
-    "x-openggf": {
-      "sourceHash": "deb7d855f4c9260faee33e6ced3d677342e1d26cc0ccf4b1dca5e8fde57fa875",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "launch.ui.use_global_caps": "USAR GLOBAL",
   "@launch.ui.use_global_caps": {
     "x-openggf": {
@@ -13175,98 +13095,10 @@
       "reviewed": false
     }
   },
-  "launch.ui.using_global_caps": "USANDO GLOBAL",
-  "@launch.ui.using_global_caps": {
-    "x-openggf": {
-      "sourceHash": "53e56ab92e88b2ded30402adb33311f4ec6dfbb989a5d8c0ab4619c191355cc4",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.already_stock_caps": "JÁ É PADRÃO",
-  "@launch.ui.already_stock_caps": {
-    "x-openggf": {
-      "sourceHash": "3e78d3c1a1261ea7ecdf61c45d34c1b03fc9e0ca060ffebebff6dd2451a9c573",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.who_you_play_as_borrow_from_changes_choices": "O personagem que você controla. «Emprestar de» altera as opções.",
-  "@launch.ui.who_you_play_as_borrow_from_changes_choices": {
-    "x-openggf": {
-      "sourceHash": "cb81785d46f9723025024cb6e7bfe44caaa53eedd686d90560b8ff63b0d845ac",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": "Tails precisa de Sonic 2 ou 3&K; Knuckles precisa de 3&K.",
-  "@launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": {
-    "x-openggf": {
-      "sourceHash": "89c648fdfaf2ac8dcc8b20132f421a769d537eaf8cb2d57330f15d6e2c7eebb9",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.the_partner_who_follows_you_none_plays_solo": "O parceiro que segue você. Escolha Nenhum para jogar sozinho.",
-  "@launch.ui.the_partner_who_follows_you_none_plays_solo": {
-    "x-openggf": {
-      "sourceHash": "b44eeeb7ca88361aa7ce564e474baaa7666457325fc18548e502c06b5abcb1e5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.the_sonic_3_k_save_screen_picks_your_team": "A tela de salvamento do Sonic 3&K escolhe sua equipe.",
-  "@launch.ui.the_sonic_3_k_save_screen_picks_your_team": {
-    "x-openggf": {
-      "sourceHash": "8220d96955e0b6ddcf45ea98aa4e7c1533ced76eb225d78eb60dd1d10ffca73f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.wider_screens_show_more_of_each_level": "Telas mais largas mostram mais de cada nível.",
-  "@launch.ui.wider_screens_show_more_of_each_level": {
-    "x-openggf": {
-      "sourceHash": "c54492b4732b94608e04588da82ee0d3745dd7975c207f26de658da7f86992ab",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "launch.ui.21_9_and_32_9_are_experimental": "21:9 e 32:9 são EXPERIMENTAIS.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "x-openggf": {
       "sourceHash": "3f726b0fcc08fcbb2301153471f9e303a55b7499692da5f5105ffd754250ec7f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.hold_the_rewind_key_to_step_back_in_time": "Segure a tecla de rebobinar para voltar no tempo.",
-  "@launch.ui.hold_the_rewind_key_to_step_back_in_time": {
-    "x-openggf": {
-      "sourceHash": "d009620ffec9dfd80b9b0c43e8883657618accb6b90e63841ae87f42547443ae",
-      "origin": "claude-opus-5-6",
-      "reviewed": false
-    }
-  },
-  "launch.ui.use_another_game_s_sprites_spindash_and_sounds": "Use os sprites, o spindash e os sons de outro jogo.",
-  "@launch.ui.use_another_game_s_sprites_spindash_and_sounds": {
-    "x-openggf": {
-      "sourceHash": "45e0448ab0bfaaf7b75b3e7571c2e0536ad192e914e429f5d8aa884f72aee241",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.sonic_3_k_also_brings_its_save_screen": "O Sonic 3&K também traz a sua tela de salvamento.",
-  "@launch.ui.sonic_3_k_also_brings_its_save_screen": {
-    "x-openggf": {
-      "sourceHash": "880dabefc503f99ae1759f2b9de3ec78485215faf52d64fd5210f4889e3bf4e1",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.debug_view_and_developer_tools_while_playing": "Visão de depuração e ferramentas de desenvolvedor durante o jogo.",
-  "@launch.ui.debug_view_and_developer_tools_while_playing": {
-    "x-openggf": {
-      "sourceHash": "98a72c96a456c7040bae22ffb797ba281d1d3ae825cfcb98a0aa4f1de260dca9",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -20647,14 +20479,6 @@
       "reviewed": false
     }
   },
-  "launch.ui.already_the_stock_setting": "Já é a configuração padrão",
-  "@launch.ui.already_the_stock_setting": {
-    "x-openggf": {
-      "sourceHash": "3853a9405be7be2c011b128f30f03f28e79892efd3b3b4edd89d6aa5cddbde51",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "launch.ui.chosen_on_the_save_screen": "Escolhido na tela de salvamento",
   "@launch.ui.chosen_on_the_save_screen": {
     "x-openggf": {
@@ -20667,22 +20491,6 @@
   "@launch.ui.none_for_this_game": {
     "x-openggf": {
       "sourceHash": "3f5414e9267911ea92dc5d6ef56e1e9354bcc5707499b1f71ee5ecec28bfe941",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.using_the_global_setting": "Usando a configuração global",
-  "@launch.ui.using_the_global_setting": {
-    "x-openggf": {
-      "sourceHash": "f5365fee475774f7c5329e1e3426d949ee928ca2e4f81526479fe83af508f8e2",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": "Quem você controla. «Emprestar de» (acima) define as opções.",
-  "@launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": {
-    "x-openggf": {
-      "sourceHash": "fb7473942fabd2b98331ed127a7f2fb6a8805a57cd8ecf335d3bf6f2729e6c6c",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -23279,7 +23087,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_earlier": "Mover para cima",
+  "settings.sidekicks.move_earlier": "Subir",
   "@settings.sidekicks.move_earlier": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -23287,7 +23095,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_later": "Mover para baixo",
+  "settings.sidekicks.move_later": "Descer",
   "@settings.sidekicks.move_later": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -26715,38 +26523,6 @@
   "@launch.mod_character_id": {
     "x-openggf": {
       "sourceHash": "4cd63d931e38242b28a81ee2b1fae7baeb7edbbd46bcaaa74c650d2b122b7e9b",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "launch.team_editor.done_help": "Mantém esta equipe. Salve as alterações na Configuração do jogo para armazená-la.",
-  "@launch.team_editor.done_help": {
-    "x-openggf": {
-      "sourceHash": "c633912289e09ca9659762dee09f7f0c49115bf36c2c98bb0d58b996c2873e3d",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "launch.team_editor.edit_caps": "EDITAR PARCEIROS",
-  "@launch.team_editor.edit_caps": {
-    "x-openggf": {
-      "sourceHash": "d28cb0e4384213adab007add069033f019ac776c29278d99405c7d282abb95a3",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "launch.team_editor.follow_help": "Edite os parceiros em ordem de seguimento. Uma equipe vazia joga solo.",
-  "@launch.team_editor.follow_help": {
-    "x-openggf": {
-      "sourceHash": "98eb341a0cc730ed3dbc4d513a4143f3f56314079816abcaefdec3323c6f058e",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "launch.team_editor.title": "Parceiros",
-  "@launch.team_editor.title": {
-    "x-openggf": {
-      "sourceHash": "13d3c7d794f23771c675937edb8a48d7e7035507b21404961f6baa278f1655a8",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -33516,6 +33292,150 @@
     "x-openggf": {
       "sourceHash": "46cef88951cd09f284e854d0e2083c7ac4f91da7c7a4d0e25d509a74f3e2642e",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "launch.team.sprites": "Aparência",
+  "@launch.team.sprites": {
+    "x-openggf": {
+      "sourceHash": "85ebfcccc7c4a3de3a4824ab665c215217bb763bd8d2870ade551f0a6ab0b33e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.moves": "Movimentos",
+  "@launch.team.moves": {
+    "x-openggf": {
+      "sourceHash": "af54d1e5a3574e7b29c6056210520b56cb5966d172b9adac26156d3caf0849e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.charge": "Golpes carregados",
+  "@launch.team.charge": {
+    "x-openggf": {
+      "sourceHash": "b20e9aa32be4b719923d2d7b12804d3d024d0b5395449cd4fcc511e53d43a742",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.shield": "Escudo instantâneo",
+  "@launch.team.shield": {
+    "x-openggf": {
+      "sourceHash": "ec7498e9b2fa160bb148c9ebcf0830097cab4e42b93cd940d82ea810b2c9934f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.speed": "Manter velocidade extra",
+  "@launch.team.speed": {
+    "x-openggf": {
+      "sourceHash": "9f5ae39d61866d550418b28ec14a6e027c654dd2c8ce7754e835d0a18cbb6be3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.steering": "Virar no salto após rolar",
+  "@launch.team.steering": {
+    "x-openggf": {
+      "sourceHash": "e6f99e8e9c9db26edd1e129a83032772adfad6db9fae0756225f4445471c39ce",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.save": "Tela de salvamento",
+  "@launch.team.save": {
+    "x-openggf": {
+      "sourceHash": "046f8ed0130aaf4e5343e6b0803c8132a655d1037695ebdd2623a1931f96b008",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.custom": "Personalizado",
+  "@settings.value.custom": {
+    "x-openggf": {
+      "sourceHash": "a50b045a74657e3878f21663be44b8ad460c1a1dd4ffaab8912b34d4afc1e2d9",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.cross_game_donations.label": "Equipe",
+  "@settings.key.cross_game_donations.label": {
+    "x-openggf": {
+      "sourceHash": "d95360f2ee2183ee36456b9d84c7d9255552d4d6c86ca569174598e71883757e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.cross_game_donations.help": "Uma origem por jogador, na ordem da equipe. Exemplo: s2,s3k.",
+  "@settings.key.cross_game_donations.help": {
+    "x-openggf": {
+      "sourceHash": "3fc8ed854d0f0df02eaebc9ce8db5075f02d62025c26f08c2db96ba58a3511a2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s1_donations.label": "S1 · Equipe",
+  "@settings.key.launch_s1_donations.label": {
+    "x-openggf": {
+      "sourceHash": "0f55502c46e74b6892a68c764533b73c9d9fbcf4e57d653599b2d389f3e4b3ab",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s1_donations.help": "Uma origem por jogador, na ordem da equipe. Exemplo: s2,s3k.",
+  "@settings.key.launch_s1_donations.help": {
+    "x-openggf": {
+      "sourceHash": "3fc8ed854d0f0df02eaebc9ce8db5075f02d62025c26f08c2db96ba58a3511a2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s2_donations.label": "S2 · Equipe",
+  "@settings.key.launch_s2_donations.label": {
+    "x-openggf": {
+      "sourceHash": "129635ab1845c2382fb52cb8cc8e9dc5c65e62fc71633413225d97e19f7a2a69",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s2_donations.help": "Uma origem por jogador, na ordem da equipe. Exemplo: s2,s3k.",
+  "@settings.key.launch_s2_donations.help": {
+    "x-openggf": {
+      "sourceHash": "3fc8ed854d0f0df02eaebc9ce8db5075f02d62025c26f08c2db96ba58a3511a2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_donations.label": "S3K · Equipe",
+  "@settings.key.launch_s3k_donations.label": {
+    "x-openggf": {
+      "sourceHash": "f467eff8b269f3a7a80c58d3eab019dfd469ebadc6dfb682395fa4ebff348edd",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_donations.help": "Uma origem por jogador, na ordem da equipe. Exemplo: s2,s3k.",
+  "@settings.key.launch_s3k_donations.help": {
+    "x-openggf": {
+      "sourceHash": "3fc8ed854d0f0df02eaebc9ce8db5075f02d62025c26f08c2db96ba58a3511a2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_donations.label": "SCD · Equipe",
+  "@settings.key.launch_cd_donations.label": {
+    "x-openggf": {
+      "sourceHash": "fd5a896cd2a4d6df1e498be8ccbabead5e71318239df0ba037050b852cf5d9c6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_cd_donations.help": "Uma origem por jogador, na ordem da equipe. Exemplo: s2,s3k.",
+  "@settings.key.launch_cd_donations.help": {
+    "x-openggf": {
+      "sourceHash": "3fc8ed854d0f0df02eaebc9ce8db5075f02d62025c26f08c2db96ba58a3511a2",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   }

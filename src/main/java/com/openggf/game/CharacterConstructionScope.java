@@ -7,9 +7,20 @@ import java.util.function.Supplier;
 public final class CharacterConstructionScope {
     private static final ThreadLocal<CharacterKey> EXPECTED_KEY = new ThreadLocal<>();
     private static final ThreadLocal<CallbackInvoker> CALLBACK_INVOKER = new ThreadLocal<>();
+    private static final ScopedValue<Integer> TEAM_SLOT = ScopedValue.newInstance();
     private static final CallbackInvoker DIRECT = callback -> callback.get();
 
     private CharacterConstructionScope() { }
+
+    /** The launch slot stays with the constructed player through Heroes switches and rewind. */
+    public static <T> T inTeamSlot(int slot, Supplier<T> factory) {
+        requireEngineFactory();
+        return ScopedValue.where(TEAM_SLOT, slot).call(factory::get);
+    }
+
+    public static int teamSlot() {
+        return TEAM_SLOT.orElse(-1);
+    }
 
     /** Runs a character factory under its registry-owned identity. */
     public static <T> T call(CharacterKey expectedKey, Supplier<T> factory) {
@@ -19,11 +30,7 @@ public final class CharacterConstructionScope {
     /** Runs a character factory and binds its later runtime callbacks to the same owner boundary. */
     public static <T> T call(CharacterKey expectedKey, CallbackInvoker callbackInvoker,
                              Supplier<T> factory) {
-        ClassLoader caller = com.openggf.util.EngineCallerAccess
-                .callerOutside(CharacterConstructionScope.class).getClassLoader();
-        if (caller != CharacterConstructionScope.class.getClassLoader()) {
-            throw new SecurityException("Character construction ownership belongs to engine factories");
-        }
+        requireEngineFactory();
         CharacterKey expected = Objects.requireNonNull(expectedKey, "expectedKey");
         CallbackInvoker invoker = Objects.requireNonNull(callbackInvoker, "callbackInvoker");
         Supplier<T> callback = Objects.requireNonNull(factory, "factory");
@@ -42,6 +49,14 @@ public final class CharacterConstructionScope {
                 EXPECTED_KEY.remove();
                 CALLBACK_INVOKER.remove();
             }
+        }
+    }
+
+    private static void requireEngineFactory() {
+        ClassLoader caller = com.openggf.util.EngineCallerAccess
+                .callerOutside(CharacterConstructionScope.class).getClassLoader();
+        if (caller != CharacterConstructionScope.class.getClassLoader()) {
+            throw new SecurityException("Character construction ownership belongs to engine factories");
         }
     }
 

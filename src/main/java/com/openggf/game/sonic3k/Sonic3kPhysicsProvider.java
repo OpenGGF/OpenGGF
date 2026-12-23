@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CharacterKey;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
@@ -57,7 +57,7 @@ public class Sonic3kPhysicsProvider implements PhysicsProvider, NativePlayerSpee
     @Override
     public boolean supports(AbstractPlayableSprite player, WorldSession world) {
         if (getClass() != Sonic3kPhysicsProvider.class
-                || CrossGameFeatureProvider.isActive()
+                || CrossGameFeatureInternalAccess.movesFor(player) != null
                 || world.rootGameModule().getClass() != Sonic3kGameModule.class
                 || world.getGameModule().getClass() != Sonic3kGameModule.class
                 || WorldSessionPolicyAccess.hasPolicies(world)) {

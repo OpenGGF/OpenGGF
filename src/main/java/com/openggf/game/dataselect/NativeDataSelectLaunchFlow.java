@@ -10,6 +10,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.internal.HostedDataSelect;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.GameplayTeamAvailability;
 import com.openggf.game.patch.ModuleResolutionService;
@@ -57,7 +58,11 @@ public final class NativeDataSelectLaunchFlow {
         List<String> available = new ArrayList<>(stockCharacters(game));
         available.addAll(services.moduleResolutionService().availableMainCharacters(prepared, game));
         available.addAll(host.additionalMainCharacters());
-        if (CrossGameFeatureProvider.isActive()) {
+        var plan = CrossGameFeatureInternalAccess.customTeam();
+        if (plan != null) {
+            save = customLaunchContext(save, available, plan);
+            available.addAll(plan.teamCodes());
+        } else if (CrossGameFeatureProvider.isActive()) {
             var donation = services.crossGameFeatures();
             available.addAll(stockCharacters(donation.getDonorGameId()));
             available.removeIf(code -> !CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
@@ -82,6 +87,33 @@ public final class NativeDataSelectLaunchFlow {
             com.openggf.level.NativeLevelLoadAccess.afterCompletion(gameplay.getLevelManager(),
                     () -> saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession));
         }
+    }
+
+    /**
+     * A saved roster takes precedence if each foreign member has the right source at that
+     * position. Otherwise use the configured team for this run as a unit. A launch-only
+     * projection keeps the original slot team on autosave and never shifts donor positions.
+     */
+    static SaveSessionContext customLaunchContext(SaveSessionContext save, List<String> available,
+                                                  DonationPlan plan) {
+        var saved = save.selectedTeam();
+        var requested = new ArrayList<String>();
+        requested.add(saved.mainCharacter());
+        requested.addAll(saved.sidekicks());
+        var members = plan.members();
+        var nativeCharacters = DonationPlan.stockCharacters(plan.host());
+        for (int slot = 0; slot < requested.size(); slot++) {
+            String code = requested.get(slot);
+            // An extra built-in main (e.g. KiS2) cannot activate its patch as a follower.
+            boolean hostSuppliesRole = slot == 0 || code.contains(":") || nativeCharacters.contains(code);
+            if (hostSuppliesRole && available.contains(code)) continue;
+            if (slot >= members.size() || !members.get(slot).character().persisted().equals(code)) {
+                var team = new GameplayLaunchTeam(members.getFirst().character(),
+                        members.stream().skip(1).map(m -> m.character()).toList());
+                return SaveSessionLaunchTeamAccess.withLaunchTeam(save, team);
+            }
+        }
+        return save;
     }
 
     public static GameplayModeContext openSession(SaveSessionContext save, List<String> available,
@@ -112,6 +144,12 @@ public final class NativeDataSelectLaunchFlow {
     }
 
     public static void loadAvailableTeams(DataSelectSessionController controller, String extraTeams) {
+        var plan = CrossGameFeatureInternalAccess.customTeam();
+        if (plan != null) {
+            var codes = plan.teamCodes();
+            controller.useConfiguredTeam(new SelectedTeam(codes.getFirst(), codes.subList(1, codes.size())));
+            return;
+        }
         var registered = registeredTeams();
         if (CrossGameFeatureProvider.isActive()) {
             var donation = GameServices.crossGameFeatures();
