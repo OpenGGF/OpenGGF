@@ -63,7 +63,7 @@ public final class MenuDetailsScreen {
         return update(input, MenuInput.pointer(input,width,224));
     }
 
-    boolean update(InputHandler input, MenuInput.Pointer pointer) {
+    public boolean update(InputHandler input, MenuInput.Pointer pointer) {
         if (input == null) return false;
         this.input=input;
         ticks++;

@@ -15,6 +15,8 @@ import java.util.function.UnaryOperator;
 import sitarhero.SitarScene.Mode;
 import sitarhero.SitarScene.Screen;
 import sitarhero.controls.ControlSettings;
+import sitarhero.controls.PhysicalBinding;
+import static com.openggf.control.PhysicalGamepad.*;
 import sitarhero.model.*;
 import sitarhero.net.OnlineMatch;
 import sitarhero.stage.ConcertStage;
@@ -295,7 +297,8 @@ final class SitarScreens {
         String status = notice.isEmpty()
                 ? s.performer.label() + " / " + s.shortRole() + " / " + SitarMessages.difficultyLabel(m(), s.difficulty)
                 : notice;
-        String keys = m().text(screen == Screen.SONGS && s.mode == Mode.CAREER ? "choose.keys_career" : "choose.keys_default");
+        String keys = screen == Screen.SONGS && s.mode == Mode.CAREER ? m().text("choose.keys_career")
+                : m().text("choose.keys_default", Map.of("view", s.showPad() ? padName(BUTTON_BACK) : "TAB"));
         if (screen == Screen.SONGS && s.mode == Mode.CAREER) {
             SitarUi.frame(c, previewX + 8, 171, 112, 18, CYAN);
             String btn = SitarUi.fit(c, m().text("choose.part_and_level"), 106);
@@ -722,10 +725,18 @@ final class SitarScreens {
         String streakLine = s.session2 == null
                 ? m().text("hud.streak_best", Map.of("streak", session.streak(), "best", session.bestStreak()))
                 : m().text("hud.streak_two_player", Map.of("p1", session.streak(), "p2", s.session2.streak()));
-        String keys = s.mode == Mode.PRACTICE ? m().text("hud.keys_practice")
-                : s.session2 != null ? m().text(s.role.drums() ? "hud.keys_two_drums" : "hud.keys_two_frets")
-                : m().text("hud.keys_solo");
-        footer(s, c, streakLine, keys);
+        footer(s, c, streakLine, s.keyHelp ? performanceHints() : "");
+    }
+
+    private String performanceHints() {
+        var input = s.context.physicalInput();
+        String pause = s.controls.hint(input, s.showPad(), ControlSettings.PAUSE);
+        if (s.session2 == null)
+            return m().text(s.mode == Mode.PRACTICE ? "hud.keys_practice" : "hud.keys_solo", Map.of("pause", pause));
+        String other = s.controls2.hint(input, s.showPad(), ControlSettings.PAUSE);
+        return m().text(s.role.drums() ? "hud.keys_two_drums" : "hud.keys_two_frets", Map.of(
+                "p1", s.controls.laneHints(input, s.showPad()), "p2", s.controls2.laneHints(input, s.showPad()),
+                "pause", pause.equals(other) ? pause : pause + " / " + other));
     }
 
     /** A HUD label at {@code y}, higher when its script is too tall to stay clear of what stands at row {@code below}. */
@@ -1146,7 +1157,8 @@ final class SitarScreens {
         int cleared = s.tours.stream().mapToInt(s.career::cleared).sum();
         int total = s.tours.stream().mapToInt(t -> t.worlds().stream().mapToInt(w -> w.requiredSongIds().size()).sum()).sum();
         SitarUi.text(c, SitarUi.fit(c, m().text("records.main_clears", Map.of("cleared", cleared, "total", total)), c.width() - 48), 24, 164, GOLD);
-        footer(s, base, m().text("records.status"), m().text("records.keys"));
+        footer(s, base, m().text("records.status"),
+                m().text("records.keys", Map.of("view", s.showPad() ? padName(BUTTON_BACK) : "TAB")));
     }
 
     private void drawHelp(SceneCanvas c, SceneCanvas base) {
@@ -1233,7 +1245,7 @@ final class SitarScreens {
         String head = m().text("settings.heading", Map.of(
                 "player", s.settingsSecond ? 2 : 1,
                 "profile", s.settingsDrums ? "drums" : "frets",
-                "device", s.settingsPad ? "pad" : "keyboard"));
+                "device", s.showPad() ? "pad" : "keyboard"));
         String fittedHead = SitarUi.fit(c, head, c.width() - 36 - posW);
         SitarUi.text(c, fittedHead, 12, headingY(c, fittedHead), GOLD);
         SitarUi.text(c, pos, c.width() - 12 - posW, headingY(c, pos), DIM);
@@ -1275,7 +1287,8 @@ final class SitarScreens {
                 c.fill(19, y + 1, 3, rowPitch - 3, GOLD);
             }
             String name = names[row];
-            String value = i < 10 ? settings.binding(s.settingsDrums, s.settingsPad, i).label()
+            String value = i == s.selected && s.capture != null ? m().text("settings.value.listening")
+                    : i < 10 ? settings.binding(s.settingsDrums, s.showPad(), i).label(s.context.physicalInput())
                     : switch (i) {
                         case 10 -> m().text("settings.value.ms", Map.of("ms", settings.inputOffsetMs()));
                         case 11 -> m().text("settings.value.ms", Map.of("ms", settings.displayOffsetMs()));
@@ -1286,7 +1299,7 @@ final class SitarScreens {
                         case 18 -> m().text(settings.crowd() ? "settings.value.on" : "settings.value.off");
                         default -> ">";
                     };
-            boolean valHost = rowsHost && !SitarUi.coversBlock(c, value);
+            boolean valHost = !SitarUi.coversBlock(c, value);
             int valW = SitarUi.widthUniform(c, value, valHost);
             int nameMax = Math.max(80, c.width() - rowRightMargin - 36 - valW);
             int nameH = SitarUi.heightUniform(c, name, rowsHost);
@@ -1299,13 +1312,24 @@ final class SitarScreens {
             SitarUi.drawUniform(c, value, c.width() - rowRightMargin - valW, valY, CYAN, valHost);
         }
         if (scrollable) scrollBar(c, 60, 126, first, visible, rows.size());
-        footer(s, base, m().text(s.capturingBinding ? "settings.status_capture" : "settings.status_default"),
-                m().text(s.capturingBinding ? "settings.keys_capture" : "settings.keys_default"));
+        if (s.capture != null) {
+            footer(s, base, m().text("settings.status_capture"),
+                    m().text("settings.keys_capture", Map.of("button", padName(BUTTON_B))));
+        } else {
+            footer(s, base, m().text("settings.status_default", Map.of("confirm", s.showPad() ? padName(BUTTON_A) : "ENTER")),
+                    m().text("settings.keys_default", Map.of("clear", s.showPad() ? padName(BUTTON_LEFT_BUMPER) : "DEL",
+                            "back", s.showPad() ? padName(BUTTON_B) : "ESC")));
+        }
+    }
+
+    private String padName(int button) {
+        return PhysicalBinding.buttonName(s.context.physicalInput().gamepad(s.promptDevice), button);
     }
 
     private void drawCalibration(SceneCanvas c, SceneCanvas base) {
         ControlSettings settings = s.activeSettings();
-        String kickKey = settings.binding(true, false, 4).label();
+        var input = s.context.physicalInput();
+        String kickKey = settings.binding(true, false, 4).label(input) + " / " + settings.binding(true, true, 4).label(input);
         pageHeading(c, m().text("calibration.heading"));
         SitarUi.panel(c, 12, 55, c.width() - 24, 136);
         int afterText = SitarUi.wrapped(c, m().text("calibration.instructions", Map.of("key", kickKey)),
@@ -1321,7 +1345,9 @@ final class SitarScreens {
         }
         SitarUi.center(c, m().text(s.calibration.size() >= 8 ? "calibration.ready" : "calibration.keep_tapping"),
                 0, Math.min(170, barY + 16), c.width(), CYAN);
-        footer(s, base, m().text("calibration.status", Map.of("key", kickKey)), m().text("calibration.keys"));
+        footer(s, base, m().text("calibration.status", Map.of("key", kickKey)), m().text("calibration.keys", Map.of(
+                "save", s.showPad() ? padName(s.calibrationButton(true)) : s.calibrationKey() == com.openggf.mods.scene.SceneKeys.SPACE ? "SPACE" : "ENTER",
+                "cancel", s.showPad() ? padName(s.calibrationButton(false)) : "ESC")));
     }
 
     private static void title(SceneCanvas c, String text, int y) {

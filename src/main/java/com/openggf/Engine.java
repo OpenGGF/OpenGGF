@@ -2412,6 +2412,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (modsAtBoot) {
 			screen.setModManagerScreenFactory(font -> ModSubsystem.current().createManager(font));
 			screen.setModManagerApplyHandler(this::reloadExternalContentAtTitle);
+			screen.setModSettingsFactory(() -> com.openggf.mods.ui.ModSettingsMenu.create(modRuntime.settingsPages()));
 		}
 		// Built-in extras come first; each launches its host game, not a game of its own.
 		List<com.openggf.game.nativemenu.NativeExtra> extras =

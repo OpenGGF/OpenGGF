@@ -68,7 +68,7 @@
   "choose.frets_strum": "{lanes, plural, one {# TASTO + PENNATA} other {# TASTI + PENNATA}}",
   "choose.part_and_level": "PARTE E LIVELLO",
   "choose.keys_career": "INVIO / A: SUONA / I / X: PARTE E LIVELLO / ESC / B: MAPPA",
-  "choose.keys_default": "INVIO / A: SCEGLI / TAB: IMPOSTAZIONI / ESC / B: INDIETRO",
+  "choose.keys_default": "INVIO / A: SCEGLI / {view}: IMPOSTAZIONI / ESC / B: INDIETRO",
   "career.choose_journey": "SCEGLI IL TUO TOUR",
   "career.tour_progress": "{cleared} ATTI PRINCIPALI / {worlds, plural, one {# MONDO} other {# MONDI}}",
   "career.tour_complete_detail": "{cleared} ATTI PRINCIPALI / COMPLETATO",
@@ -127,10 +127,10 @@
   "hud.streak_best": "SERIE {streak} / RECORD {best}",
   "hud.streak_two_player": "G1 SERIE {p1} / G2 SERIE {p2}",
   "hud.player_score_mult": "PUNTI {score}  X{mult}",
-  "hud.keys_practice": "PRATICA / RECORD DISATTIVATI / ESC: PAUSA",
-  "hud.keys_two_drums": "G1: ASDF + SPACE / G2: JKL; + P / ESC: PAUSA",
-  "hud.keys_two_frets": "G1: ASDFG / G2: JKL;' / ESC: PAUSA",
-  "hud.keys_solo": "ESC / START: PAUSA / STAR POWER: PUNTI X2",
+  "hud.keys_practice": "PRATICA / RECORD DISATTIVATI / {pause}: PAUSA",
+  "hud.keys_two_drums": "G1: {p1} / G2: {p2} / {pause}: PAUSA",
+  "hud.keys_two_frets": "G1: {p1} / G2: {p2} / {pause}: PAUSA",
+  "hud.keys_solo": "{pause}: PAUSA / STAR POWER: PUNTI X2",
   "hud.go": "VIA!",
   "highway.hit": "PRESO!",
   "highway.miss": "MANCATO",
@@ -178,7 +178,7 @@
   "records.best_streak": "SERIE MIGLIORE {streak}{fc, select, yes { / COMBO COMPLETA} other {}}",
   "records.main_clears": "ATTI PRINCIPALI SUPERATI {cleared}/{total}",
   "records.status": "SU / GIÙ: BRANO / SX / DX: DIFFICOLTÀ",
-  "records.keys": "TAB: STRUMENTO / ESC / B: TITOLO",
+  "records.keys": "{view}: STRUMENTO / ESC / B: TITOLO",
   "help.heading": "COME GIOCARE",
   "help.drums": "BONGO: premi ogni pad colorato quando raggiunge la linea. La barra dorata è la grancassa. Solo nuove pressioni colpiscono.",
   "help.melodic": "MELODIA: tieni i tasti corrispondenti e suona sulla linea. Tieni le code lunghe. Le note dal centro bianco si legano in serie.",
@@ -249,17 +249,18 @@
   "settings.value.on": "SÌ",
   "settings.value.off": "NO",
   "settings.value.player": "G{player}",
-  "settings.status_capture": "Premi un tasto, pulsante o muovi un asse / ESC annulla",
-  "settings.keys_capture": "In attesa del nuovo comando...",
-  "settings.status_default": "INVIO / A: ASSEGNA    TAB: DISPOSITIVO    SX / DX: REGOLA",
-  "settings.keys_default": "CANC: RIMUOVI    ESC / B: SALVA E TORNA",
+  "settings.value.listening": "In attesa...",
+  "settings.status_capture": "Premi un tasto o un pulsante, usa un grilletto o muovi una levetta",
+  "settings.keys_capture": "TIENI PREMUTO {button} O PREMI ESC PER ANNULLARE    TOCCA {button} PER ASSEGNARLO",
+  "settings.status_default": "{confirm} RIASSEGNA    SINISTRA / DESTRA REGOLA",
+  "settings.keys_default": "{clear} RIMUOVI    {back} SALVA E TORNA",
   "calibration.heading": "CALIBRAZIONE BATTUTA",
-  "calibration.instructions": "Ascolta i colpi di batteria ROM. Premi {key} / il tuo PAD A a tempo almeno 8 volte. La mediana imposta il ritardo.",
+  "calibration.instructions": "Premi {key} a ritmo di batteria almeno otto volte per misurare lo scarto dei comandi.",
   "calibration.taps": "{count, plural, one {# BATTUTA} other {# BATTUTE}}",
   "calibration.ready": "PRONTO PER SALVARE",
   "calibration.keep_tapping": "CONTINUA A BATTERE",
-  "calibration.status": "{key} / IL TUO PAD A: BATTI CON LA BATTERIA",
-  "calibration.keys": "INVIO: SALVA DOPO 8 BATTUTE    ESC / B: ANNULLA",
+  "calibration.status": "Premi {key} a ritmo di batteria",
+  "calibration.keys": "{save} SALVA    {cancel} ANNULLA",
   "notice.save_preserved": "Salvataggio incompatibile/corrotto preservato; solo questa sessione",
   "notice.save_failed": "Progressi mantenuti in memoria; salvataggio non riuscito",
   "notice.host_chooses_song": "L’host sceglie il prossimo brano",
@@ -1268,7 +1269,7 @@
   "@choose.keys_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "1f744170733deb3869c3afda814e347a22cf9b389c0b7908b0606c25b5dd64bb",
+      "sourceHash": "c13a6d766a87e0b1d4934ba6b9e7374a70bc2d0c0ffab63c5e8b8a5422b133d3",
       "reviewed": false
     }
   },
@@ -1681,27 +1682,27 @@
   "@hud.keys_practice": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "d854a15c1a7a96f394c2205ba5ab1a8393e3dfeafe11044ac79a091db208981e",
+      "sourceHash": "7b804c37a4e85a94210858aca8d6e631716a04ce7275e1f310e6c2dc2ecfa6a9",
       "reviewed": false
     }
   },
   "@hud.keys_two_drums": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "f427abc37dec6c5fdedcc210e3eeef037d613d6fd7001565129a93d9a394b88b",
+      "sourceHash": "ae765227933e7e90300761e59c54dcc65c36cdbb7c174eae0ebf418e218e9d03",
       "reviewed": false
     }
   },
   "@hud.keys_two_frets": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "39d3def5f4007fb545905a4651cda8864177f1bc6ccfc9c79b69f95554bb40d8",
+      "sourceHash": "16c00dab6bded7e34b91ec01286df87fd32ec4f192e9d08d3ae111a0a37960a5",
       "reviewed": false
     }
   },
   "@hud.keys_solo": {
     "x-openggf": {
-      "sourceHash": "9a5896b3086682c7dc7e0b53945cfad65916be594662f1a2ed9704acbf9a3f74",
+      "sourceHash": "7bb588413533d4f814f029e4398b7c141e2635de28d3484a7f7fafdf2fbef88f",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
@@ -2038,7 +2039,7 @@
   "@records.keys": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "sourceHash": "1f24b152da736cde70a7d00b6bbf17bad0ee91e5c57a418b229f9c70ad3a7655",
       "reviewed": false
     }
   },
@@ -2525,31 +2526,38 @@
       "reviewed": false
     }
   },
+  "@settings.value.listening": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e76204f74f6a041d4ff5bdf744cc64e95b96ee155a2f7a553737b9f8405ea627",
+      "reviewed": false
+    }
+  },
   "@settings.status_capture": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "e12f798fc14995bfcc3f99d7f1de6cc3e9d4d490edf8c76f773f8160c50be0f1",
+      "sourceHash": "fa027b8658deac1b72b6881b0d1d699b24091a5e286e841aee765b3eeb938f41",
       "reviewed": false
     }
   },
   "@settings.keys_capture": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "16635f545edf62c02f12716c9e6d1b83df058d19390f8383e4bd92d3c67db003",
+      "sourceHash": "dfbf60384bc034dd818756741439e495f6bd6481ff8383e7ca5e5532996e1e50",
       "reviewed": false
     }
   },
   "@settings.status_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "532f4b70ba9e0b67340cca533f9c581551638ac9c901e08fecad6794913a3a35",
+      "sourceHash": "a2957bdf31ca847c6c9a1d9d79dcab39ec31ddd9c2d976a866b90ca65624ec9c",
       "reviewed": false
     }
   },
   "@settings.keys_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ca8a7ac66908be256a0891763735d90c01a37ac7821f812840a58c3e166c4dcd",
+      "sourceHash": "b14c6c659855a4994521e6fc28415937683119aaf1001f4df52c2a8f5172fa14",
       "reviewed": false
     }
   },
@@ -2563,7 +2571,7 @@
   "@calibration.instructions": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "6a63997e026f145c990b9cc32e04b58881bf500ecb94031fbeef7de23266465c",
+      "sourceHash": "d870c78937039649cf345056c82cdee59c052f2fcbd875f0df319fb2a2c8743e",
       "reviewed": false
     }
   },
@@ -2591,14 +2599,14 @@
   "@calibration.status": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "79bb755fc9034f777e1ae1600d93dbe05d7709a974863f2c86cfa45e89981035",
+      "sourceHash": "41fb4dc550b778b9fae0293a5cf656fec47ed197f1f93f5158c040f0997e8acb",
       "reviewed": false
     }
   },
   "@calibration.keys": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "16882628b7b164c5ee0ebb558bd6d408c274493dbf3079db540288f4a32769be",
+      "sourceHash": "fd9f4ec8463519586fbbcd4a660077741b2a590b8418b90429541a9833922b3b",
       "reviewed": false
     }
   },
@@ -6563,6 +6571,174 @@
       "origin": "claude-opus-5-5",
       "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
+    }
+  },
+  "settings.global.p1_frets": "Giocatore 1 · Tasti",
+  "@settings.global.p1_frets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "7c84f091f4f6755bcc25a5edb41e912a74106a136f938a638bc3525c51dcbfc0"
+    }
+  },
+  "settings.global.p1_bongos": "Giocatore 1 · Bongo",
+  "@settings.global.p1_bongos": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "b13ab08bde808269d941bdc2df9e9d98a0a3e1f701834b1c82bf960ea279071a"
+    }
+  },
+  "settings.global.p1_options": "Giocatore 1 · Opzioni",
+  "@settings.global.p1_options": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "3101f0acf91ba7f5fd316c7c91a096ca44ea1985a4ab62dfc3de2fe973fd1402"
+    }
+  },
+  "settings.global.p2_frets": "Giocatore 2 · Tasti",
+  "@settings.global.p2_frets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "a0f28b84127605b1147f578f98f8aaef577aaed7715fdeda6f2cd4b3163b71bf"
+    }
+  },
+  "settings.global.p2_bongos": "Giocatore 2 · Bongo",
+  "@settings.global.p2_bongos": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "9be4a3ec3083283e995d9764003948cdfd8290a4c4b476911af16fc5c54b2107"
+    }
+  },
+  "settings.global.p2_options": "Giocatore 2 · Opzioni",
+  "@settings.global.p2_options": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "cc7e496871c41fe346683298937b8d433c73c88813e8bd034a319960fbf5cc17"
+    }
+  },
+  "settings.global.fret_1": "TASTO 1",
+  "@settings.global.fret_1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "94981c3d7d87d660eb178754428253ee2593eb3cb7e16813071ad77fed16c232"
+    }
+  },
+  "settings.global.fret_2": "TASTO 2",
+  "@settings.global.fret_2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "8cd2f545b7c1112888de5f15ea7bb5cb72153ea7fccf76606bbfc5dd706dc497"
+    }
+  },
+  "settings.global.fret_3": "TASTO 3",
+  "@settings.global.fret_3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "f9499cbdbd8c5ca55dadeca0657d3bbdd8f51a9c9070e4d3bc63aaa0db0758a5"
+    }
+  },
+  "settings.global.fret_4": "TASTO 4",
+  "@settings.global.fret_4": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "26b890c6ced00211c8ce16f990b02b8ffd77e260ffd423576d682d269f77f2c4"
+    }
+  },
+  "settings.global.fret_5": "TASTO 5",
+  "@settings.global.fret_5": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "22edf7868932a8b1019425a86f39f6753b738f1712c3d5fe5777e764213cdd40"
+    }
+  },
+  "settings.global.pad_1": "PAD 1",
+  "@settings.global.pad_1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "8748c15303b86dc23ea73bc29723ef3f7bab8b70dde617ee8ec8d26a58dfcb75"
+    }
+  },
+  "settings.global.pad_2": "PAD 2",
+  "@settings.global.pad_2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "f2c2ca17c5c5780e6c6aa77c1d99a4a98b2bd94be39708f7375b29b6825d2bdd"
+    }
+  },
+  "settings.global.pad_3": "PAD 3",
+  "@settings.global.pad_3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "dceb39ace52f7046ad0335f0d2c7bb38f950741e09ab5cf8571cacd3d91390cf"
+    }
+  },
+  "settings.global.pad_4": "PAD 4",
+  "@settings.global.pad_4": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "ed687237f3c1209543efb5fe0fd89ea4c4eb9c5f93605871dc945cf13b7b48cd"
+    }
+  },
+  "settings.global.input_help": "Regola il tempo dei colpi. Puoi anche calibrarlo a ritmo in Sitar Hero.",
+  "@settings.global.input_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "7226a95a293a0773cc40691873ee51b36c656c50e8570585a6a50c5771e6b0cb"
+    }
+  },
+  "settings.global.display_help": "Anticipa o ritarda le note sullo schermo senza cambiare il calcolo del punteggio.",
+  "@settings.global.display_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "64a72c958a0a4d02dec72a0d3eb41c7497d255d8115dd62e3abbbdcc67699f71"
+    }
+  },
+  "settings.global.lefty_help": "Inverti l’ordine delle corsie sullo schermo.",
+  "@settings.global.lefty_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "2c1159b3af58acccd0efcbe9dcdae55ad1f710b15eade4f2e2b09ab95a5c1e77"
+    }
+  },
+  "settings.global.flashes_help": "Attenua gli effetti dei colpi e riduci i lampi sul palco.",
+  "@settings.global.flashes_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "144ccc361cf1039a0517d7477a4d287e99a4a043e7b2f9ab0401b347825cf0e1"
+    }
+  },
+  "settings.global.speed_help": "Cambia la velocità delle note verso la linea. Il tempo della musica resta invariato.",
+  "@settings.global.speed_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "bdc7fbc4400705fa34697c2e986a480c8d42b8779aef9f60460479aaed9b51e9"
+    }
+  },
+  "settings.global.crowd_help": "Attiva il tifo per entrambi i giocatori. Le stelle restano visibili anche senza tifo.",
+  "@settings.global.crowd_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "a37e969dc712cc45da0b1a891e76000a348d0f26333f5de42a5df97413f1649c"
     }
   }
 }

@@ -208,8 +208,14 @@ music** and its volume are under Settings → Sound.
 | Menu | Scope | What you set there |
 |---|---|---|
 | **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds), debug tools and the Sonic 3 & Knuckles soundtrack |
-| **Settings** | Every game | Tabs for Display, Sound, Controls, Gameplay, Files and Capture |
+| **Settings** | Every game | Display, Sound, Controls, Gameplay, Files, Capture and, when available, Mods |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
+
+**Settings → Mods** appears when an enabled mod offers preferences. The hub's
+main **Mods** menu manages which mods are enabled. Save or discard a group of
+preferences separately from engine settings. They apply next time the mod
+starts. For example, [Sitar Hero](../../../examples/sitar-hero/README.md#controls)
+lets you remap both players with just a controller.
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
@@ -219,7 +225,7 @@ open **Game Setup → Soundtrack**, choose **Sonic 3** and save. Start the game
 to hear the change. Both soundtracks are in the same ROM. Choose **Sonic 3&K**
 to switch back.
 
-Settings, Game Setup and Mods all keep a draft: the footer counts unsaved changes,
+Engine settings, Game Setup and the mod manager keep drafts. The footer counts unsaved changes,
 and Back lists the old and new values before asking **Save**, **Discard** or
 **Keep editing**. Applied mod changes reload the mods at the title.
 
@@ -229,7 +235,7 @@ and Back lists the old and new values before asking **Save**, **Discard** or
 Press Up from the first row to switch Settings tabs. Controls groups player
 bindings and warns about duplicate keys. Gameplay keeps the Rewind scope, budget
 and stage/life-loss options together. Values that differ from the default have an
-amber dot. Each tab offers a confirmed reset, which remains a draft until saved.
+amber dot. A reset stays in the draft until saved.
 
 In text editors, Down enters the keypad and Up from its top row returns to the
 text field. Enter/A chooses a key or accepts the focused field; you can also type
