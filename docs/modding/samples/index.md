@@ -1,54 +1,37 @@
 # Maintained sample gallery
 
-The default test suite builds and validates exactly these nine checked-in sources.
-They contain only original/generated test assets; built jars are not checked in.
+These nine projects are small enough to read alongside a lesson. Each link in
+the middle column opens the source the engine checks. For a first attempt,
+start with the lesson on the right. If you prefer a full game, [find an example
+by feature](../guides/example-projects.md).
 
-1. [Music pack](phase4-gallery-music-pack/README.md) — a data-only
-   Sonic 2 stock-music override with generated WAV and loop metadata.
-2. [Data-only reskin](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml)
-   — object-sheet conversion plus a stock art-key override, no Java/trust.
-3. [Badnik and Sonic 2 zone](../../../src/test/resources/mods/sample-mod-src/README.md)
-   — trusted entrypoint, namespaced object, baked art/level, progression,
-   save, and rewind.
-4. [Playable character](../../../src/test/resources/mods/sample-character-src/README.md)
-   — owner-tagged character, distinct physics/archetype/ability policy,
-   playable-v2 art, launch/save/rewind.
-5. [Standalone game](../../../src/test/resources/mods/sample-standalone-src/README.md)
-   — no-ROM module, level, badnik, character/team, streamed music/SFX,
-   title launch, namespaced save, and Continue.
-6. [Native-Tails Flappy](../../../src/test/resources/mods/sample-flappy-src/README.md) —
-   S3K patch — an anchorless fresh-game destination with native
-   Tails flight, scoped input/HUD policies, a fixed camera, and rewind-stable
-   recycling pipes. See the
-   [build-along guide](../guides/native-tails-flappy.md) for a narrated walkthrough.
-7. [Standalone platformer](../../../src/test/resources/mods/sample-platformer-src/README.md) —
-   no-ROM standalone game — a Tiled-authored (`--from-tmx`) level with a
-   namespaced streamed-music track, an original double-jumping character with a
-   distinct `PhysicsProfile`, a patrolling badnik, and a spring gimmick. See the
-   [build-along guide](../guides/standalone-platformer.md) for a narrated walkthrough
-   and [AI-generated art](../guides/ai-art.md) for generating replacement sprites.
-8. [ROM-art remix](../../../src/test/resources/mods/sample-rom-art-remix-src/README.md) —
-   S2 patch whose default Sonic team displays Tails flight frames
-   materialized at launch from bounded art, mapping, and DPLC requests against the
-   player's ROM. See the [source-first guide](../guides/rom-art-remix.md) for the
-   request, decoded-pattern, rewind, and no-ROM-package checks.
-9. [Two-act Tide Circuit](../../../src/test/resources/mods/sample-two-act-campaign-src/project/README.md) —
-   hosted Sonic 2 campaign with two original acts, native checkpoints
-   and results handoff, owned runtime consumers, tagged saves and rewind. The
-   [worked guide](../guides/two-act-campaign.md) and route matrix record its coverage.
-   The creator kit exports its full source, all 22 original binary assets and their
-   reproducible generator as `examples/tide-circuit`; compile/package without a ROM,
-   then launch with your own Sonic 2 World REV01 ROM.
+## Start with one change
 
-Use the linked source rather than a copied jar. Gallery CI exercises the real
-`ggfmod package` validation boundary so manifest/container/API drift fails visibly.
+| What you'll see | Source | Try it |
+| --- | --- | --- |
+| A different tune in Sonic 2 | [Generated WAV and loop settings](phase4-gallery-music-pack/README.md) | [Change a song](../quickstarts/music-pack.md) |
+| A different picture with the same behaviour | [Reskin manifest](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml) | [Redraw the signpost](../quickstarts/reskin.md) |
+| A badnik patrolling a new level | [Object, art and level](../../../src/test/resources/mods/sample-mod-src/README.md) | [Place the enemy](../quickstarts/object.md) or [edit the level](../quickstarts/zone.md) |
+| A playable character with its own movement | [Character and sprite sheet](../../../src/test/resources/mods/sample-character-src/README.md) | [Change the jump](../quickstarts/character.md) |
 
-The external [Post Two Ambush](../../../examples/hardened-s3k/README.md) project
-also maintains its source, package script and production behavior tests. It
-demonstrates bounded native encounter placement and physical checkpoint retry;
-it is separate from the eight gallery fixtures. Start with its
-[authoring walkthrough](../quickstarts/hardened-s3k.md).
+## Put several pieces together
 
-The separate [Mutator Lab prototype](../../../examples/example-mutators/README.md)
-maintains executable package source outside this eight-sample gallery; its
-[guide](../guides/mutators.md) covers scoped options and native policy ownership.
+| What you'll see | Source | Follow along |
+| --- | --- | --- |
+| A game you can start and save without a ROM | [Standalone starter](../../../src/test/resources/mods/sample-standalone-src/README.md) | [Make your first game](../getting-started.md) |
+| Tails dodging pipes in Sonic 3 & Knuckles | [Native flight and camera](../../../src/test/resources/mods/sample-flappy-src/README.md) | [Keep the original player](../guides/native-tails-flappy.md) |
+| Bolt jumping twice in a level made in Tiled, without a ROM | [Standalone platformer](../../../src/test/resources/mods/sample-platformer-src/README.md) | [Build Bolt Plains](../guides/standalone-platformer.md) or [replace the sprites](../guides/ai-art.md) |
+| Tails' flight frames read from the player's Sonic 2 ROM | [ROM-art remix](../../../src/test/resources/mods/sample-rom-art-remix-src/README.md) | [Borrow art at launch](../guides/rom-art-remix.md) |
+| Two original Sonic 2 acts with checkpoints and a finish | [Tide Circuit](../../../src/test/resources/mods/sample-two-act-campaign-src/project/README.md) | [Connect two acts](../guides/two-act-campaign.md) |
+
+The engine's package test builds and validates all nine from source. Each uses
+original or generated assets. You can build them without a ROM. To play a
+patch, supply the game it changes. The kit includes `examples/tide-circuit`
+with all 22 original binary assets and the script that generates them.
+
+## Two larger projects
+
+- [Post Two Ambush](../../../examples/hardened-s3k/README.md) places an encounter
+  near a checkpoint. [Try dying and retrying it](../quickstarts/hardened-s3k.md).
+- [Mutator Lab](../../../examples/example-mutators/README.md) lets you turn
+  effects on and off during play. [Change gravity](../guides/mutators.md).

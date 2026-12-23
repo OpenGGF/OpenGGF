@@ -1,48 +1,178 @@
-# Author a bounded native encounter
+# Change a finished encounter
 
-[Post Two Ambush](../../../examples/hardened-s3k/README.md) is a source-first JVM
-patch example beside MHZ1's second physical starpost. Follow its maintained code
-and tests rather than treating the blueprint's future campaign YAML as callable API.
+This is the last lesson, and the hardest. Instead of a starter you'll use **Post Two Ambush**, a
+complete example that adds one short fight to Mushroom Hill in Sonic 3 & Knuckles. You'll play it,
+change its timing, and then look at how it's put together.
 
-## Start with evidence
+Finish [the object lesson](object.md) first. You need the [creator kit set up](../getting-started.md)
+and your own locked-on Sonic 3 & Knuckles ROM. The example checks for the exact version it was
+designed around and stops with a message if yours is different.
 
-Pin the engine commit and exact ROM identity. Load the concrete native level and
-survey floor, headroom, camera edges, nearby native objects and ring placements
-through production decoding. Cite the physical checkpoint's native centre,
-subtype and local approach separately from combat-safe geometry. S3K SKL object
-`0x8D` is Mushmeanie; S3KL `0x8D` is Rhinobot. The stock detached Mushmeanie shell
-is harmless, so a harmful borrowed shell needs an unambiguous spiked warning.
+## 1. Copy the example
 
-Copy `examples/hardened-s3k` to your own namespaced creator project. Change the
-manifest ID, entry point, registration keys and rewind keys together. Keep assets
-ROM-backed: resident renderers may supply verified mappings; a disassembly label
-is research evidence, never a runtime fallback.
+Run this from the unpacked kit folder. Working on a copy means you can always go back to the original.
 
-## Freeze a plan transactionally
+**macOS or Linux**
 
-Register local factories through `ModContext.registerObject`. Register an immutable
-`LevelPlacementPlan` for the native level index through
-`registerLevelPlacementPlan`. Bounds are inclusive and at most 1,024 pixels on
-each axis; retain at most 64 exact native `RingSpawn` identities, add at most 32
-same-owner registered objects and eight coordinate-only `RingAddition` values,
-and register at most eight level plans.
+```sh
+cp -r examples/hardened-s3k ../my-ambush
+```
 
-The example's `HardenedS3kMod.register` is a complete valid declaration. Its bounds
-and ring coordinates come from `EncounterPlan`. The surveyed shelf has no native
-rings; this plan retains none and adds exactly one safe recovery ring at
-`(0x1D70,0x01A8)`. The engine assigns its identity beyond the original ROM ring
-inventory and uses native rendering, award, collection and rewind owners.
-Authors never provide a new ring ID. The engine derives the
-owner from the committed registration. The plan removes only unretained rings
-inside its rectangle and preserves outside rings and every native object.
-The engine inserts each authored object before the first object with a greater
-X coordinate. That lets the native spawn cursor reach it while preserving the
-relative order and layout IDs of the original objects. Each addition gets a
-new ID above the highest existing ID. The concrete native `Sonic3kLevel` and its prepared/deferred
-resource fences remain authoritative. Source geometry, events and PLCs are not
-wrapped or removed.
+**Windows PowerShell**
 
-These declarations are invalid:
+```powershell
+Copy-Item -Recurse examples/hardened-s3k ../my-ambush
+```
+
+## 2. Play it
+
+Build the copy and start the game with it.
+
+**macOS or Linux**
+
+```sh
+python3 tools/build_project.py ../my-ambush
+sh ./ggfmod run ../my-ambush/target/classes
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3 tools/build_project.py ../my-ambush
+.\ggfmod.ps1 run ../my-ambush/target/classes
+```
+
+If the setup guide appears, use **Locate a game** to add your ROM. The fight was designed for Sonic
+on his own in a screen of the original shape, so set that up first. You only have to do it once.
+
+1. Choose **Sonic 3&K** in the list, then **Game Setup**.
+2. Set **Borrow from** to **Off**, **Character** to **Sonic**, **Sidekick** to **None** and
+   **Aspect ratio** to 4:3.
+3. Press Escape, choose **Save** and then **Start**.
+
+The Post Two Ambush title appears. Read **How to play**, then choose **Begin ambush**. A mushroom
+enemy warns you, takes aim and fires twice. Move once its marker turns red, and go to the exit when
+it opens. The [example's own guide](../../../examples/hardened-s3k/README.md) explains the controls
+and rules in more detail.
+
+## 3. Give the player more warning
+
+Open `src/main/java/hardened/EncounterPlan.java` in your copy and find this line.
+
+```java
+    public static final int TELL_TICKS = 36, LOCK_TICKS = 12;
+```
+
+A **tell** is the warning before an attack. A **tick** is one step of the game, and there are 60 in
+a second, so the enemy gives you about half a second. Change 36 to 60.
+
+```java
+    public static final int TELL_TICKS = 60, LOCK_TICKS = 12;
+```
+
+Build and run again. You now get a full second before it takes aim, and the fight feels fairer.
+
+## Try one experiment
+
+Change `TELL_TICKS` to 24, which is the shortest warning the example allows, and see whether the
+fight is still fun. Then try 20. The build passes but the mod won't load, because it checks its own
+numbers before it adds anything to the game. That check is `validatePattern`, further down the same
+file. It's a good habit to copy, since it catches an unfair fight before a player does.
+
+Set it back to a number between 24 and 120 when you've finished.
+
+## Checkpoint
+
+You're done when these are all true.
+
+- You can finish the original fight.
+- Your version gives a longer warning.
+- You know where the fight's positions and timings are kept.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| A message about solo Sonic, donor off or a 320px view | Go back to the Game Setup choices in step 2 |
+| A message about the surveyed ROM | You need the locked-on Sonic 3 & Knuckles World ROM, not Sonic 3 or Sonic & Knuckles alone |
+| `Tell must be 24..120 gameplay ticks` | Choose a number in that range |
+| The normal Sonic 3 & Knuckles title | Check that you ran `my-ambush`, and that the build passed |
+
+## Find your way around
+
+All of these are in `src/main/java/hardened/`.
+
+| File | What it does |
+|---|---|
+| `EncounterPlan.java` | Positions and timings. Start here |
+| `HardenedS3kMod.java` | Adds the fight to the level and checks the player's settings |
+| `Sentry.java` and `Spore.java` | The enemy and what it fires |
+| `EncounterState.java` | Remembers how the fight is going, in a form that rewind can restore |
+| `AmbushFlow.java` | Entry, pause menu, retry and exit |
+| `Title.java`, `Canvas.java` and `Marks.java` | Menus, text and the shapes drawn around the enemy |
+
+## Make it your own
+
+Do these together before you share a changed copy, or it will clash with the original.
+
+1. Change `id` and `name` in `src/main/resources/META-INF/openggf-mod.yaml`.
+2. Change every use of the old id, `hardened-s3k`, in the Java files to match. It's part of the names
+   used for the enemy and for rewind.
+3. Keep the example's `LICENSE` file with any parts you reuse.
+4. Build, then play the whole fight again, including losing and retrying.
+
+The jar contains code but nothing from the ROM, and it should stay that way. The art and sound come
+from the player's own ROM while the game is running. Players have to
+[trust the jar](../concepts/trust.md) before it runs.
+
+## Where to go next
+
+- Look up smaller changes, such as swapping an enemy or adding a menu, in the
+  [task recipes](../task-recipes.md).
+- Test your own version with the [testing guide](../testing.md).
+
+The rest of this page is reference. You don't need it for the change above. Come back when you're
+building an encounter of your own.
+
+## Reference for your own encounter
+
+### Survey the place first
+
+Write down the engine commit and the exact ROM you're using. Load the level and look at the real
+floor, headroom, camera edges, original objects and rings before you choose any positions. Record the
+checkpoint's position separately from the area that's safe to fight in, because they aren't the same thing.
+
+Object numbers depend on which half of the game a level belongs to. In the Sonic & Knuckles half,
+known as SKL, `0x8D` is Mushmeanie. In the Sonic 3 half, known as S3KL, it's Rhinobot. The original
+Mushmeanie's loose shell is harmless, so if you borrow that art for something harmful, give it an
+obvious warning such as spikes.
+
+Use art that the level has already loaded from the ROM. A label in a disassembly is useful for
+research, but it isn't something your mod can load.
+
+### Placement plans
+
+`HardenedS3kMod.register` registers the enemy with `ModContext.registerObject`, then places it with
+`registerLevelPlacementPlan`. The plan can't change once it's registered. These are its limits.
+
+| Part of the plan | Limit |
+|---|---|
+| Area covered by `Bounds` | 1,024 pixels in each direction, edges included |
+| Original rings kept, as `RingSpawn` | 64, and each must match a real ring exactly |
+| New objects, as `ObjectAddition` | 32, all registered by the same mod |
+| New rings, as `RingAddition` | 8, given only as positions |
+| Plans per mod | 8, one for each level |
+
+- Original rings inside the area disappear unless you list them. Rings outside it, and every
+  original object, are left alone.
+- The engine numbers new rings and objects itself. Never make up an identity for one.
+- A new object goes in before the first original object that's further right, so the game reaches it
+  at the right time.
+- The level's own terrain, events and art loading carry on as normal.
+
+This shelf has no original rings. The plan keeps none and adds one recovery ring at `(0x1D70,0x01A8)`.
+
+All of these are rejected.
 
 ```java
 // A plan cannot name another owner's factory.
@@ -64,82 +194,62 @@ EncounterPlan.validatePattern(36, 5, 180);  // too many live spores
 EncounterPlan.validatePattern(36, 4, 181);  // lifetime above the pilot budget
 ```
 
-A factory missing at transaction freeze, an unmatched native retention identity,
-an overlapping plan or a budget violation publishes no partial transformed world.
-Do not modify stock badnik timers or allocate numeric mod object IDs.
+If any part of a plan is wrong, none of it is used, so a player never sees half an encounter. The full
+rules are in [native placements](../content-mods.md#bounded-native-placements).
 
-## Keep simulation and presentation separate
+### Remembering state for rewind
 
-`EncounterState` belongs to the session module and registers a rewind adapter.
-`Sentry`/`Spore` receive injected `services()` and implement recreation plus their
-captured state. Snapshot non-default tell/aim/volley timers and live children,
-then restore and replay the same native inputs twice. Test allocation failure,
-offscreen re-entry, art readiness, expiry and owner abort independently of a long
-route. Use admitted gameplay ticks for authored pattern timing; native objects
-continue reading their own ROM clocks.
+`EncounterState` belongs to the play session and has its own rewind adapter. `Sentry` and `Spore` get
+the engine through `services()` and know how to recreate themselves. Test rewind in the middle of a
+warning, an aim and a shot, not only at the start. Restore the same moment twice, play the same input
+forward and check that the results match.
 
-In PLAY, `GameplayFrameController.beforeFrame()` returns
-`ADVANCE_NATIVE_INPUT` to let the native player read the controller. ENTRY advances ordinary native rows with neutral input
-so the fade and native terrain/enemy-art owners can finish. Release follows the
-completed row, minimum presentation, `presentationReady()` and the query-only
-`CourseControl.levelEntryArtReady()` gate. Queue diagnostics alone miss
-deferred work, and HOLD starves its producer. On retry, call
-`CourseControl.finishInitialPresentation()` in the same callback as the reload.
-Otherwise the host can start the native title card before the next ENTRY row.
-ENTRY repeats the call for deferred requests. The encounter panel stays visible
-while the native card completes teardown and hands off the enemy art.
-Menus HOLD the world. Other
-controlled modes retain their default neutral input. `LevelInputOverlay` owns
-modal Start/Enter before host pause without replacing gameplay bindings.
+Also test what happens when an object can't be created, goes off screen and returns, or runs before
+its art is ready. Count your own timers in game ticks. Original objects keep using their own clocks.
 
-A solo launch can still install a scripted carrier. The MHZ1 shelf
-starts after the opening fly-in, so this module returns `null` from
-`getSidekickCarryTrigger()`. Otherwise the temporary Tails can collect
-the recovery ring while Sonic jumps over it.
+### Controlling the action
 
-`freshLevelStartPosition` applies only to a fresh start. Death, checkpoint and
-stage-return owners keep their native positions. `requiresNoSaveSession` rejects
-slot attachment before replacing the old session and supplies an explicit no-save
-context for an initial challenge launch. Call `course.restartFromCheckpoint()`
-only after the player activates the starpost in a no-save course. The native
-reload replaces the visit. Obtain fresh `course.objectServices()` for the fade
-and player queries, then release those services at the end of the callback.
+`AmbushFlow` is a `GameplayFrameController`. On each frame, `beforeFrame()` decides what the game does.
 
-The title/lesson and transitions use the engine font, render queue and native
-ROM music/SFX. Do not count a queued cue as observed sound: inspect final PCM
-variance/DC/flat windows and the actual captured scene. Repeated close/launch
-must release drawing, capture and session resources.
+| State | What the example does |
+|---|---|
+| ENTRY | Runs the level without the player's input, so the fade, terrain and enemy art can finish loading |
+| PLAY | Returns `ADVANCE_NATIVE_INPUT`, so the player has normal control |
+| Menus | Return `HOLD`, which freezes the world |
 
-Check readability in a 320x224 capture. The title and controller draw on the
-host's `LevelOverlayCanvas` with `CompactFont`. Its 5x7 glyphs advance six pixels at
-1x. The example uses 1x copy, 2x headlines and up to 31 characters per panel
-line. It wraps runtime text such as fault reasons.
-Keep HUD additions clear of the native SCORE/TIME/RINGS digits and the lives icon.
-World marks around ROM sprites (`Marks`) draw a dark outline pass before their
-colour so they read on both bright grass and dark canopy. The player draws above
-object marks, so keep a sight outside the player's body box. Tie each cue to an
-actual rule and change shape or sound as well as colour, such as the crown growing
-and turning red exactly while the body is harmful.
-A fatal hit may show the native death arc by admitting neutral rows, but end the
-hold before the game's own restart row (S3K `Camera_Y_pos+$100`); otherwise the
-native life loss, restart and game-over owners run underneath your retry menu.
+- Give control back only when the minimum entry time has passed, `presentationReady()` is true and
+  `CourseControl.levelEntryArtReady()` says that the art has loaded. Don't use `HOLD` to wait for art,
+  because it stops the loading too.
+- On a retry, call `CourseControl.finishInitialPresentation()` in the same callback as the reload.
+  Otherwise the normal title card can start first.
+- `LevelInputOverlay` lets the example's menu use Start before the engine's own pause does.
+- `getSidekickCarryTrigger()` returns `null`. Without that, Mushroom Hill's opening brings in a
+  temporary Tails, who can pick up the recovery ring.
+- `freshLevelStartPosition` applies only to a fresh start. Deaths and checkpoints use the level's own positions.
+- `requiresNoSaveSession` keeps the challenge away from the player's saved games.
+- Call `course.restartFromCheckpoint()` only after the player has touched the checkpoint. Afterwards,
+  ask for `course.objectServices()` again, and don't keep it once the callback ends.
+- A fatal hit can show the normal death animation, but stop before the row where the game restarts the
+  level, at `Camera_Y_pos+$100`. Otherwise its own lives and game over code runs behind your retry menu.
 
-## Package, verify and report
+### Making it readable
 
-Build with the example command, inspect the jar inventory for classes/manifest
-only, and run the real SDK validator. Document trust/installation/recovery and
-the JVM-only code-mod limitation. Maintain exact controls and supported cells.
+Check everything in a 320 by 224 picture. `CompactFont` letters are 5 by 7 pixels and take 6 pixels
+each. The example uses normal size for text, double size for headings and at most 31 characters per
+line. Keep clear of the score, time, rings and lives.
 
-Change one authored rule at a time. First run the corresponding regression and
-native contact/retry/replay checks, then the combined change-based selection and
-all domain-required checks. Use absolute existing ROM paths and inspect skips.
-Shared API/session/input changes require normal broad validation. Keep stock AIZ→HCZ
-and the four mandatory S3K regression classes green.
+Draw a dark outline round anything that marks the world, so it shows up on both bright grass and dark
+trees. The player is drawn on top of object marks, so don't hide a warning behind them. Give each
+warning a change of shape or sound as well as colour, and tie it to the actual rule. In the example
+the spiked crown turns red only while touching the enemy hurts.
 
-Use the [maintained safe and failure input programs](../../../examples/hardened-s3k/walkthroughs/README.md)
-through production gameplay,
-capture synchronized state/frames and actual PCM outside the repository, and
-inspect frames selected from state rather than assuming a successful load is a
-route proof. Record inputs, ROM hash, package/content identity, commit and exact
-commands. Update the owning MHZ matrix/backlog with the changed local obligations;
-retain inherited gaps. The local ambush does not certify the full act or campaign.
+### Testing before you share
+
+Change one rule at a time. Check the build, the contents of the jar and the validator, then test
+winning, losing, retrying, returning to the title and starting again. Listen to the real sound output,
+since asking for a sound doesn't prove that it played.
+
+The [recorded walkthroughs](../../../examples/hardened-s3k/walkthroughs/README.md) replay a safe run and
+a failed one through the real game. If you're contributing to OpenGGF itself, follow its
+[level testing standard](../../guide/contributing/level-test-standard.md) too. This example covers one
+small room. It doesn't show that all of Mushroom Hill has been tested.

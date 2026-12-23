@@ -4,12 +4,11 @@ Robotnik's workforce has unionised. The Flickies are marching on the base door,
 and his response is predictably mechanical: build badnik defenses, upgrade
 them, and survive a 15-wave general strike.
 
-This is an experimental S3K **mod scene** for OpenGGF's JVM build.
+This is an experimental S3K **mod scene** for OpenGGF.
 It owns its screen and rules without
 changing the stock game's physics. Its Flickies, badniks, Robotnik, Launch Base
 background, music and sounds come from your **locked-on Sonic 3 & Knuckles ROM**
 at runtime. The packaged jar contains code and the original text font only.
-Native builds cannot load code mods.
 
 Each scene prepares the campaign waves and defense definitions once, sharing them with simulation and previews. Another scene owns its own immutable tables; drawing does not regenerate lineups.
 

@@ -1,4 +1,6 @@
-# sample-platformer acceptance sample
+# Bolt Plains
+
+[Follow the walkthrough](../../../../../docs/modding/guides/standalone-platformer.md) · [See all nine samples](../../../../../docs/modding/samples/index.md)
 
 This is a complete source fixture for a no-ROM standalone platformer. It contains only
 original generated assets: one TMX-authored act converted through the hardened TMX level
@@ -11,16 +13,20 @@ The scripts take three positional arguments: an OpenGGF engine jar, the matching
 `openggf-mod-sdk` classifier jar, and a new output directory. They copy `project/`, then
 run Maven.
 
-PowerShell:
+Use a Java 25 JDK, Maven and a matching [creator kit](../../../../../docs/modding/getting-started.md).
+Run these commands from this README's folder. Substitute your own paths and
+choose an output folder that doesn't exist yet.
+
+**Windows PowerShell**
 
 ```powershell
-./build.ps1 C:\path\OpenGGF-0.7.prerelease-jar-with-dependencies.jar C:\path\OpenGGF-0.7.prerelease-openggf-mod-sdk.jar C:\temp\sample-platformer
+./build.ps1 "C:/path/to/kit/engine.jar" "C:/path/to/kit/sdk.jar" "C:/work/sample-platformer"
 ```
 
-POSIX shell:
+**POSIX shell**
 
 ```sh
-./build.sh /path/OpenGGF-0.7.prerelease-jar-with-dependencies.jar /path/OpenGGF-0.7.prerelease-openggf-mod-sdk.jar /tmp/sample-platformer
+sh ./build.sh /absolute/kit/engine.jar /absolute/kit/sdk.jar "$HOME/sample-platformer"
 ```
 
 The packed output is:
@@ -33,11 +39,11 @@ The Maven lifecycle invokes the real object-art, playable-art, and TMX level con
 writing `target/classes/art/{zapbug,springpad,ring}.ggfs`, `target/classes/art/bolt.ggfp`,
 and `target/classes/levels/act1/`, then packages `target/classes` with `ggfmod package`.
 
-## What acceptance proves
+## What to check
 
-`TestSampleModsPackage` builds and validates this jar alongside the rest of the gallery
-repository. `TestSamplePlatformerIntegration` loads it through its owner class loader and
-verifies:
+`TestSampleModsPackage` builds and validates this project. The list below
+describes what to check in the source and during play. Passing the package
+test alone doesn't check gameplay.
 
 - a `GameId.STANDALONE` module whose identifier/save code is `sample-platformer`;
 - one game-agnostic level with solid ground, floating platforms, a pit, ~20 rings, a

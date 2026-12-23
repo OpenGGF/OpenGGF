@@ -1,6 +1,6 @@
 # Slay the Robotnik — a Sonic deck-building roguelike
 
-A code mod for OpenGGF's JVM build: a complete *Slay the Spire*-style deck-builder played
+A code mod for OpenGGF: a complete *Slay the Spire*-style deck-builder played
 on top of **Sonic 3 & Knuckles**. Choose Sonic, Tails or Knuckles, fly the Tornado to
 Angel Island, and climb four acts of branching zone maps — fights against the zones'
 badniks, elites and bosses, "?" events, the Egg Robo's shop, Starposts to rest at and
@@ -14,7 +14,7 @@ The jar holds only code and text files.
 
 ## Requirements
 
-- The OpenGGF JVM build that matches the SDK. Native builds cannot load code mods.
+- A native or Java build of OpenGGF matching the SDK.
 - Your **Sonic 3 & Knuckles** (locked-on) ROM, set up as for the stock game.
 
 ## Build and run

@@ -3092,6 +3092,12 @@ under the matching area heading; see the
   a stage, pressing `Ctrl+S` could erase changes you had saved earlier. The editor
   now keeps those changes until you restore the original blocks, chunks or map cells.
 
+- **The creator handbook starts with a game you can play without a ROM.**
+  Move the player's starting point, then try a music swap, a signpost redraw or
+  your first enemy. The kit and generated project READMEs use the same build and
+  play commands. The lessons include checkpoints, fixes for common problems and
+  two longer courses on making a scene and an original character.
+
 - **Scene sound effects play over scene music.** A scene's own declared clips, played with
   `playSfx(String)`, were silent while its `SceneMusicPlayer` was live, because the player's
   PCM replaces the sound driver. They are now mixed over the song at the SFX volume, up to

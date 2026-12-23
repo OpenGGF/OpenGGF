@@ -8,12 +8,11 @@ real title card slides in and its music starts. Clear all five and he turns **Su
 golden, ringed by Flickies, to the invincibility theme, bursting every pillar he touches.
 Then the tour begins again, faster.
 
-This is an S3K **mod scene** for OpenGGF's JVM build. Everything you
+This **mod scene** runs in both the native and Java builds of OpenGGF. Everything you
 see and hear comes from **your own locked-on Sonic 3 & Knuckles ROM** at runtime: Tails'
 frames and animation scripts, his spinning tails, the zone backdrops and their parallax, the
 pillars, the ground, the title cards and their lettering, the HUD digits, badniks, Eggman, the
-music and the sounds. The jar contains only code and a manifest. Native builds cannot load
-code mods.
+music and the sounds. The jar contains only code and a manifest.
 
 It is also the finished game of the [Flappy Tails tutorial](../../docs/modding/guides/flappy-tails/README.md),
 which builds it step by step. Its first part asks whether you want to change the native game
@@ -159,21 +158,18 @@ and raise `TOUR_LENGTH`. The engine pictures five acts today.
 
 ## Testing and captures
 
-The engine suite builds this mod from source and plays it:
+From an unpacked creator kit, run the [project tests](../../docs/modding/guides/flappy-tails/09-tests-and-promo.md)
+without a ROM.
 
-- `TestFlappyTailsExample` (no ROM): packages and validates the jar, then runs the mod's own
-  tests in `src/test/java`: the flight port against the routine, course fairness over many
-  seeds, the ring-loss pattern, Super Tails and the records file.
-- `TestFlappyTailsScene` (S3K ROM): every zone pictured, the lettering spells its words, a
-  real flight crashes into the results and saves records, the menus work, and the autopilot
-  flies the whole tour into Super Tails without a fault.
-- `TestFlappyTailsTutorial`: the tutorial's checkpoints build, validate, play, and share the
-  finished game's classes byte for byte.
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestFlappyTails*" \
-  "-Ds3k.rom.path=/absolute/path/to/your/s3k.gen" test
+```sh
+python3 tools/build_project.py examples/flappy-tails --doctor --test --testkit mod-testkit.jar
+python3 tools/build_project.py examples/flappy-tails --test --testkit mod-testkit.jar
 ```
+
+These exercise flight, course generation, ring loss, Super Tails and records.
+To check the graphics and sound, play with your own Sonic 3 & Knuckles ROM.
+Watch for the zone changes and title cards, then check the results and records
+after a crash. In an engine checkout, use the capture tool for a longer run.
 
 `FlappyScene.debugJump` lists the debug commands. `ExampleModCapture` plays them for pictures,
 video and sound; with the autopilot it flies a whole tour unattended:

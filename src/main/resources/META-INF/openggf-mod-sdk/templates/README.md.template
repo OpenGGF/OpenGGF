@@ -1,44 +1,40 @@
 # {{DISPLAY_NAME}}
 
-This project uses both OpenGGF artifacts: the engine jar supplies the public mod API,
-and the `openggf-mod-sdk` classifier supplies `ggfmod` and its templates.
+{{MEDIA}} {{FIRST_STEP}}
 
-The generated patch targets Mod API 0.7 and includes a sample object, a Sonic 2
-level export, and a Phase 3 character stub. The stub demonstrates character identity
-and is deliberately not registered: add playable art and terrain sensors
-before registering it in gameplay.
+## Build and play
 
-For the portable workflow, run `python3 /absolute/kit/tools/build_project.py . --doctor`
-then omit `--doctor` to build. Add `--test --testkit /absolute/kit/mod-testkit.jar`
-for tests or `--run --s2 /absolute/own-sonic2.gen` to play. Optional
-`ggfmod.local.json` stores local paths; it is ignored by Git. See the handbook
-for its schema and the portable output name. The Maven workflow below remains available.
+Use a Java 25 JDK, Python 3 and the same creator kit you used to create this project.
+Open a terminal **in the kit folder**. These commands assume your project is beside
+the kit in a folder called `{{MOD_ID}}`. If you chose another location, replace
+`../{{MOD_ID}}` with your project path.
 
-1. Edit `SampleBadnik`, `src/main/mod/sample.png`, or the level source under
-   `src/main/mod/level-source` in this generated object/zone project.
-2. Run the Maven package command below; it converts art/levels, compiles Java, and
-   packages the validated mod automatically.
-3. Validate the resulting `target/{{MOD_ID}}-mod.jar` and review its findings.
-4. Follow the handbook's ROM configuration and isolated runtime-directory setup,
-   then launch the exploded `target/classes` with the kit's `ggfmod` launcher.
-
-Manual converter commands require fresh output paths. The normal Maven lifecycle
-removes its own generated outputs before conversion, so it can be repeated after edits.
-
-See `docs/modding/content-mods.md`, `docs/modding/characters.md`, and
-`docs/modding/standalone-games.md` in the OpenGGF source tree for the complete
-creator contracts and checked-in acceptance samples.
-
-Use Java 25 and Maven 3.8+. The current 0.7 API is unpublished and mutable; the
-engine and SDK jars must come from the same candidate commit. Build using absolute paths:
+**macOS or Linux**
 
 ```sh
-mvn package -Dopenggf.engine.jar=/absolute/path/engine.jar -Dopenggf.sdk.jar=/absolute/path/sdk.jar
+python3 tools/build_project.py ../{{MOD_ID}} --doctor
+python3 tools/build_project.py ../{{MOD_ID}}
+sh ./ggfmod run ../{{MOD_ID}}/target/classes
 ```
 
-The validated output is `target/{{MOD_ID}}-mod.jar`; the ordinary Maven jar is not
-the distribution boundary. Rebuild with the same command after source/art edits.
-Generated outputs are removed automatically; authored sources are preserved.
-Run `ggfmod run target/classes` for an isolated development launch and
-`ggfmod validate target/{{MOD_ID}}-mod.jar --warnings error` for clean public-API CI.
-The SDK and engine alone are sufficient; no unpublished Maven coordinates need resolving.
+**Windows PowerShell**
+
+```powershell
+py -3 tools/build_project.py ../{{MOD_ID}} --doctor
+py -3 tools/build_project.py ../{{MOD_ID}}
+.\ggfmod.ps1 run ../{{MOD_ID}}/target/classes
+```
+
+Look for `Doctor: pass`, then `Packaged`. After a change, save your work under `src/`,
+close the game and repeat the last two commands. Running from the same folder keeps
+your game settings. See `handbook/{{LESSON}}` in the kit for a walkthrough.
+
+## Test and share
+
+The portable build puts `<project-folder>-mod.jar` in `target/`. Check the path
+printed by the build. Test that file in OpenGGF and follow `handbook/installing-mods.md`
+when sharing it. Leave out your game files, settings and saves.
+
+This project targets Mod API {{MOD_API}}. Keep the engine, SDK and testkit from the
+same build. For the tests under `src/test/java`, see `handbook/testing.md`. For Maven
+builds, the `creator-tests` profile and local paths, see `handbook/tools/project-setup.md`.
