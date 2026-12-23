@@ -9,6 +9,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.S2SpriteDataLoader;
 import com.openggf.game.sonic2.Sonic2PlayerArt;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.scroll.ParallaxTables;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
@@ -98,6 +99,7 @@ public class TitleScreenDataLoader {
 
     // Plane B composed map: cols 0-39 from TitleScreen, cols 40-63 from TitleBack
     private int[] planeBMap;
+    private byte[] rippleData;
     private static final int PLANE_B_WIDTH = 64;
     private static final int PLANE_B_HEIGHT = 28;
 
@@ -144,8 +146,9 @@ public class TitleScreenDataLoader {
         Rom rom;
         try {
             rom = romManager.getRom();
+            rippleData = ParallaxTables.readRippleData(rom);
         } catch (IOException e) {
-            LOGGER.warning("Failed to get ROM: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to read Sonic 2 title screen ROM data", e);
             return false;
         }
 
@@ -216,6 +219,9 @@ public class TitleScreenDataLoader {
         }
     }
 
+    int rippleOffset(int index) {
+        return rippleData[index];
+    }
 
     /**
      * Loads and composes the plane maps from Enigma-compressed data.

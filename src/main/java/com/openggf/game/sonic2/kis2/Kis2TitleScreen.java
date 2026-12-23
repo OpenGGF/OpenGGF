@@ -7,6 +7,7 @@ import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
@@ -26,6 +27,7 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
     private static final int BASE = PatternAtlasRange.RESULTS_SCREENS.base();
     private final LockOnAddressSpace rom;
     private final TitleScreenProvider boot;
+    private final Sonic2Ripple ripple;
     private Kis2TitleData data;
     private Kis2TitleAnimation animation;
     private State state = State.INACTIVE;
@@ -39,6 +41,10 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
 
     public Kis2TitleScreen(LockOnAddressSpace rom) { this(rom, new TitleScreenManager()); }
     public Kis2TitleScreen(LockOnAddressSpace rom, TitleScreenProvider boot) {
+        this(rom, boot, new Sonic2Ripple());
+    }
+    Kis2TitleScreen(LockOnAddressSpace rom, TitleScreenProvider boot, Sonic2Ripple ripple) {
+        this.ripple = ripple;
         if (!rom.hasChip()) throw new IllegalArgumentException("KiS2 title requires the chip");
         this.rom = rom; this.boot = boot;
     }
@@ -85,6 +91,9 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
             return;
         }
         attractTitleTicks++;
+        // SwScrl_Title (docs/kis2disasm/s2.asm:15879-15893) also shares
+        // TempArray_LayerDef with Emerald Hill and Chemical Plant.
+        ripple.deform(attractTitleTicks);
         boolean unlocked = titleInput.update(input.logical().player1());
         if (unlocked) GameServices.audio().playSfx(Sonic2Sfx.RING_RIGHT.id);
         // TitleScreen_Loop and Obj0E test Start, not the A/B/C action buttons.
@@ -256,7 +265,7 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
         float scale = (float) gm.getViewportHeight() / 224;
         for (int line = 0; line < 16; line++) {
             int screenY = 192 + line;
-            int shift = scroll + data.ripple[((-(animation.frame / 8) & 31) + line) & 63];
+            int shift = scroll + data.ripple[(ripple.phase() & 31) + line];
             gm.enableScissor(gm.getViewportX(), gm.getViewportY() + (int) ((223 - screenY) * scale),
                     gm.getViewportWidth(), Math.max(1, (int) Math.ceil(scale)));
             gm.beginPatternBatch();

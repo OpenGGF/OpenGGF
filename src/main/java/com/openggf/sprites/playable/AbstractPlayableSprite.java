@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.EngineOnly;
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.ModApi;
@@ -4351,6 +4352,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         @EngineOnly
         protected boolean debugMode = false;
 
+        final int launchTeamSlot = com.openggf.game.CharacterConstructionScope.teamSlot();
+
         protected AbstractPlayableSprite(String code, short x, short y) {
                 this(code, x, y, null);
         }
@@ -4461,8 +4464,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
                 // Cross-game donation: override only typed rules with donated capabilities.
                 if (runtimeServices == null && CrossGameFeatureProvider.isActive()) {
-                        var hybridPolicies = currentCrossGameFeatures().getHybridPolicies();
-                        this.gameRules = hybridPolicies != null ? hybridPolicies.rules() : null;
+                        this.gameRules = CrossGameFeatureInternalAccess.rulesFor(this, gameRules);
                 }
                 ensurePersistentInstaShieldObject();
                 bubbleAnimId = module != null ? module.resolveAnimationId(CanonicalAnimation.BUBBLE) : -1;

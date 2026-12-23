@@ -12,6 +12,7 @@ import com.openggf.game.internal.LevelPaletteFadeOwner;
 import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.internal.NativeTitleOnlyVBlankWait;
 import com.openggf.game.internal.WorldTitleCardUpdate;
+import com.openggf.game.nativemenu.NativeTitleModeProvider;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -51,9 +52,11 @@ final class GameLoopPlcLifecycle {
         // LevelFrameStep alone.
         if (!nativeLoadCompletedBeforeScan) LevelFrameStep.dispatchGameVBlank(frameContext, frame);
         boolean titleOnlyWaitServiced = !nativeLoadCompletedBeforeScan
-                && frame.isOwnedBy(PlcLifecyclePhase.LEVEL_TITLE_CARD)
                 && titleCard instanceof NativeTitleOnlyVBlankWait wait
-                && wait.ownsTitleOnlyVBlankWait();
+                && wait.ownsTitleOnlyVBlankWait()
+                && (frame.isOwnedBy(PlcLifecyclePhase.LEVEL_TITLE_CARD)
+                    || (wait.countsTitleWaitDuringFade() && frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)
+                        && !frame.hasServicedHeldFadeVBlank()));
         if (titleOnlyWaitServiced) {
             frame.serviceAlternateNativeVBlankClock(levelManager::advanceTitleCardVblankOnly);
         }
@@ -129,7 +132,7 @@ final class GameLoopPlcLifecycle {
     }
 
     /** Live/headless token wiring and native-lag selection share one owner. */
-    static void runProductionIteration(GameplayModeContext context, LevelManager level,
+    static void runProductionIteration(GameplayModeContext context, LevelManager level, GameMode sourceMode,
             boolean sourceGameplayHeld, Runnable updateFade,
             java.util.function.Consumer<PlcLifecycleFrame> bindFrame, Runnable body,
             java.util.function.Consumer<PlcLifecycleFrame> beforeFade,
@@ -143,6 +146,15 @@ final class GameLoopPlcLifecycle {
             if (driver.currentGapInterruptIsMasked()) completeLagInput.run();
             else runObservedLagIteration(context, completeLagInput);
             return;
+        }
+        // Account for the menu's wait before a final fade callback can replace
+        // its world. The unbound clock is already serviced by the outer loop.
+        if (sourceMode == GameMode.TITLE_SCREEN || sourceMode == GameMode.LEVEL_SELECT || sourceMode == GameMode.OPTIONS) {
+            var objects = context.getObjectManager();
+            if (objects != null) {
+                var menus = context.getWorldSession().getGameModule().getGameService(NativeTitleModeProvider.class);
+                if (menus != null && menus.countsRetainedMenuWaits()) objects.advanceVblaCounter();
+            }
         }
         runLogicalIteration(context.plcFrameLifecycle(), context, sourceGameplayHeld, updateFade, frame -> {
             // A death fade normally leaves the outgoing LevelLoop running.

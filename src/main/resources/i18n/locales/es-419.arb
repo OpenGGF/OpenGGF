@@ -229,14 +229,6 @@
       "reviewed": false
     }
   },
-  "launch.global_aspect_help": "Global sigue a Configuración > Pantalla ({aspect}).",
-  "@launch.global_aspect_help": {
-    "x-openggf": {
-      "sourceHash": "6c3efa48bf3fd9d19286fcf28e622282f61d99405630bc0e46e28400e16386f5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "menu.mods.trust_question": "Este mod contiene código y se ejecuta con permisos completos. Presiona aceptar otra vez para confiar y activar: {mods}",
   "@menu.mods.trust_question": {
     "x-openggf": {
@@ -1226,6 +1218,86 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "54db7d104891eb7a91d649131714695b7520195d9cdab26dcec334fcf6d1b17a",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.busy": "Revisando paquete...",
+  "@menu.mods.catalogue.busy": {
+    "x-openggf": {
+      "sourceHash": "57e4918236bcd0b14aa646c5048326528411935e573f73eab49c893a8f1381c4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.date": "Agregado {date}  /  {licence}",
+  "@menu.mods.catalogue.date": {
+    "x-openggf": {
+      "sourceHash": "0130dfc5ede916f7afe0c8a07ba34f78f614304c21a8faab1a6b03aa720d4534",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.empty": "Todavía no se publicó ningún pack.",
+  "@menu.mods.catalogue.empty": {
+    "x-openggf": {
+      "sourceHash": "b6b1f181a303a250c09b1fe4c2d616f31bd3d68dc51ca77818a85d41ddec1702",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.expired": "Vencido",
+  "@menu.mods.catalogue.expired": {
+    "x-openggf": {
+      "sourceHash": "eb8f5904fa2e3e4b2596c0450130b846fa8cd59b93ff2718a7b47b072e365cfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.loading": "Revisando catálogo...",
+  "@menu.mods.catalogue.loading": {
+    "x-openggf": {
+      "sourceHash": "b87f1d581d010841e55b75f2d20589f1dc3763707919b491acdb27e29e1414f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.noFeed": "Catálogo no disponible. Revisa la conexión e inténtalo de nuevo.",
+  "@menu.mods.catalogue.noFeed": {
+    "x-openggf": {
+      "sourceHash": "e2f194e06b54452bee5cf53dea381f86181e25c09720099c4afcbb609cad80c5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.old": "Este catálogo venció. Recárgalo para instalar o restaurar.",
+  "@menu.mods.catalogue.old": {
+    "x-openggf": {
+      "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.recent": "Agregados recientes",
+  "@menu.mods.catalogue.recent": {
+    "x-openggf": {
+      "sourceHash": "09a64b6cf82a03d4e2951b4e697e72b369e842c36d32d268767c54bed84fd4bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.move": "Presiona la cruceta y desliza. Mantén para moverte.",
+  "@touch.help.move": {
+    "x-openggf": {
+      "sourceHash": "5bfac15e0cb7a4a9d2da84514b5c2cd6e927b0583c81779de97d34da8d39c5d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.select": "Elige una fila. Toca otra vez o usa la marca dorada.",
+  "@touch.help.select": {
+    "x-openggf": {
+      "sourceHash": "f83a9a125af6cb02ec9fe653cc3153ef187bbb9131b177001ac8a52ca3d867dd",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   }

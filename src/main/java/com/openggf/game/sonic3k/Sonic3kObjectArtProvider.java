@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.data.RomChannel;
 
@@ -1233,7 +1234,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */
     private static boolean nativeShieldBankAllowed() {
-        return !com.openggf.game.CrossGameFeatureProvider.isActive();
+        return !CrossGameFeatureInternalAccess.anyDonatedArt();
     }
 
     /**

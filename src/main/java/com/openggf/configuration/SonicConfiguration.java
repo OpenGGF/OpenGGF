@@ -788,6 +788,13 @@ public enum SonicConfiguration {
 
 	/** Running game's music selection, independent of edits made while suspended. */
 	@EngineOnly
-	S3K_USE_SONIC_3_MUSIC;
+	S3K_USE_SONIC_3_MUSIC,
+
+	/** Per-player sources and shared rule choices, used with the custom donor. */
+	@EngineOnly CROSS_GAME_DONATIONS,
+	@EngineOnly LAUNCH_CD_DONATIONS,
+	@EngineOnly LAUNCH_S1_DONATIONS,
+	@EngineOnly LAUNCH_S2_DONATIONS,
+	@EngineOnly LAUNCH_S3K_DONATIONS;
 
 }

@@ -97,9 +97,10 @@ class TestPlayerResidentBanksExternalPublication {
                 service(coordinator, PlcLifecyclePhase.ORDINARY_LEVEL);
                 assertDrawnTile(graphics, renderer, 0, 3, 0);
 
-                owner.observe(1);
-                // The game has advanced its pose, but neither the new layout nor its tiles are on screen yet.
-                assertDrawnTile(graphics, renderer, 1, 3, 0);
+                var slope = new PlayerResidentBanks.Pose(1, true, true);
+                owner.observe(slope);
+                // Neither the new mapping nor its orientation can reach the screen before its tiles.
+                assertDrawnTile(graphics, renderer, slope, 3, 0);
                 assertEquals(8, renderer.getFrameBounds(1, false, false).minX(), "requested art bounds");
                 service(coordinator, PlcLifecyclePhase.PALETTE_FADE);
                 assertDrawnTile(graphics, renderer, 1, 3, 0);
@@ -141,12 +142,17 @@ class TestPlayerResidentBanksExternalPublication {
 
     private static void assertDrawnTile(GraphicsManager graphics, PlayerSpriteRenderer renderer,
                                         int frame, int colour, int xOffset) {
+        assertDrawnTile(graphics, renderer, new PlayerResidentBanks.Pose(frame, false, false), colour, xOffset);
+    }
+
+    private static void assertDrawnTile(GraphicsManager graphics, PlayerSpriteRenderer renderer,
+                                        PlayerResidentBanks.Pose pose, int colour, int xOffset) {
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         graphics.executeCapturedCommands(() -> {
             graphics.beginPatternBatch();
             SpritePresentation.withSubject(graphics, SpritePresentation.Subject.WORLD,
-                    () -> renderer.drawFrame(frame, 16, 16, false, false));
+                    () -> renderer.drawFrame(pose.frame(), 16, 16, pose.hFlip(), pose.vFlip()));
             graphics.flushPatternBatch();
         }, 0, 0, 320, 224);
         try (var stack = MemoryStack.stackPush()) {
@@ -156,8 +162,66 @@ class TestPlayerResidentBanksExternalPublication {
             assertEquals(0, Byte.toUnsignedInt(pixels.get((8 - xOffset) * 4)), "other pose");
         }
         assertEquals(colour, PlayerResidentBanks.capture(renderer).tiles()[0].getPixel(0, 0));
-        assertEquals(xOffset, PlayerResidentBanks.displayedBounds(renderer, frame, false, false).minX(),
+        assertEquals(xOffset, PlayerResidentBanks.displayedBounds(
+                renderer, pose.frame(), pose.hFlip(), pose.vFlip()).minX(),
                 "bounds overlay follows the visible tile");
+    }
+
+    @Test
+    void holdsBothFlipsWithTheResidentPoseEvenWhenNoDrawPrecedesTheChange() {
+        var graphics = mock(GraphicsManager.class);
+        var lifecycle = new DynamicArtLifecycleService(null);
+        var renderer = new PlayerSpriteRenderer(art(), graphics);
+        var owner = new DynamicArtDecisionOwner(lifecycle, "sonic", renderer, "sonic");
+
+        // A flat run and a downhill run use different mappings and opposite flip bits.
+        var flat = new PlayerResidentBanks.Pose(0, false, false);
+        var slope = new PlayerResidentBanks.Pose(1, true, true);
+        owner.prepareInitialSubmission(flat).run();
+        lifecycle.serviceResidentPlayerArt();
+        owner.observe(slope);
+        var pending = lifecycle.capture();
+        assertTile(renderer, slope, 0, 0, false, false);
+        lifecycle.serviceResidentPlayerArt();
+        owner.observe(flat);
+        assertTile(renderer, flat, -16, -8, true, true);
+
+        // Rewind into a pending load, then rebind the same slot without drawing the slope.
+        lifecycle.restore(pending);
+        var replacement = new PlayerSpriteRenderer(art(), graphics);
+        var rebound = new DynamicArtDecisionOwner(lifecycle, "sonic", replacement, "sonic");
+        assertTile(replacement, slope, 0, 0, false, false);
+        lifecycle.serviceResidentPlayerArt();
+        rebound.observe(flat);
+        assertTile(replacement, flat, -16, -8, true, true);
+
+        // Turning on the same mapping does not queue tiles. Keep that facing for the next load.
+        lifecycle.serviceResidentPlayerArt();
+        var left = new PlayerResidentBanks.Pose(0, true, false);
+        rebound.observe(left);
+        assertTile(replacement, left, -8, 0, true, false);
+        rebound.observe(slope);
+        assertTile(replacement, slope, -8, 0, true, false);
+        // Only the facing changes while the same tile load is still pending.
+        rebound.observe(new PlayerResidentBanks.Pose(1, false, true));
+        lifecycle.serviceResidentPlayerArt();
+        rebound.observe(flat);
+        assertTile(replacement, flat, 8, -8, false, true);
+        var empty = new PlayerResidentBanks.Pose(2, false, true);
+        rebound.observe(empty);
+        assertTile(replacement, empty, 0, -8, false, true);
+    }
+
+    private static void assertTile(PlayerSpriteRenderer renderer, PlayerResidentBanks.Pose request,
+                                   int x, int y, boolean hFlip, boolean vFlip) {
+        record Tile(int x, int y, boolean hFlip, boolean vFlip) { }
+        var emitted = new java.util.ArrayList<Tile>();
+        NativeStageSpriteDraw.draw(renderer, request.frame(), 0, 0, request.hFlip(), request.vFlip(),
+                (pattern, h, v, palette, dx, dy) -> emitted.add(new Tile(dx, dy, h, v)));
+        assertEquals(List.of(new Tile(x, y, hFlip, vFlip)), emitted);
+        var bounds = PlayerResidentBanks.displayedBounds(renderer, request.frame(), request.hFlip(), request.vFlip());
+        assertEquals(x, bounds.minX());
+        assertEquals(y, bounds.minY());
     }
 
     @Test

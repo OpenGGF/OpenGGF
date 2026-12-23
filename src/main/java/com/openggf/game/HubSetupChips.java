@@ -35,13 +35,20 @@ final class HubSetupChips {
     static List<Chip> forStock(MasterTitleScreen.GameEntry game, LaunchProfile profile, LaunchProfileStore store,
                                SonicConfigurationService config, int modCount) {
         List<Chip> chips = new ArrayList<>();
-        if (!"off".equals(profile.crossGameSource())) {
+        if (profile.donations() != null) {
+            String names = profile.donations().members().stream().map(m ->
+                    store.characterName(m.character().persisted(), game) + " " + MenuChrome.gameBadgeText(m.source().code()))
+                    .collect(java.util.stream.Collectors.joining(" + "));
+            String label = profile.donations().members().size() > 2
+                    ? UiMessages.text("launch.item.team") + " ×" + profile.donations().members().size() : names;
+            chips.add(new Chip(label, true, LaunchProfile.Row.MAIN_CHARACTER, names));
+        } else if (!"off".equals(profile.crossGameSource())) {
             String donor = LaunchConfigPanel.borrowLabel(profile.crossGameSource());
             chips.add(new Chip(UiMessages.text("hub.chip.borrow", java.util.Map.of("game", donor.toUpperCase(UiMessages.locale()))), true,
                     LaunchProfile.Row.CROSS_GAME, UiMessages.text("hub.chip.borrow_summary", java.util.Map.of("game", donor))));
         }
         // The status line explains who picks the team when the donor's save screen does.
-        if (!profile.teamChosenOnSaveScreen(game)) {
+        if (profile.donations() == null && !profile.teamChosenOnSaveScreen(game)) {
             String main = store.displayValue(profile, LaunchProfile.Row.MAIN_CHARACTER, game);
             String side = store.displayValue(profile, LaunchProfile.Row.SIDEKICK, game);
             String team = "none".equals(profile.sidekick()) ? main : UiMessages.text("hub.chip.team", java.util.Map.of("main", main, "sidekick", side));

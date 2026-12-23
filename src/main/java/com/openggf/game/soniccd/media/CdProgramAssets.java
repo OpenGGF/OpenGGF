@@ -30,13 +30,23 @@ public final class CdProgramAssets implements AutoCloseable {
     private final Iso9660FileSystem files;
     private final CdDiscHeader header;
     private final CdObservedMediaIdentity identity;
+    private final boolean identityRecalled;
+
+    /** A previously observed identity for an opened disc, or empty to observe it now. */
+    @FunctionalInterface
+    interface IdentityRecall {
+        IdentityRecall NONE = disc -> Optional.empty();
+
+        Optional<CdObservedMediaIdentity> recall(DiscImage disc) throws IOException;
+    }
 
     private CdProgramAssets(DiscImage disc, Iso9660FileSystem files, CdDiscHeader header,
-                            CdObservedMediaIdentity identity) {
+                            CdObservedMediaIdentity identity, boolean identityRecalled) {
         this.disc = disc;
         this.files = files;
         this.header = header;
         this.identity = identity;
+        this.identityRecalled = identityRecalled;
     }
 
     /** Opens a disc image: a CUE sheet with its BINARY files, or a CHD. */
@@ -54,8 +64,20 @@ public final class CdProgramAssets implements AutoCloseable {
     public static CdProgramAssets open(Path image, Optional<CdReleaseVariant> requestedVariant,
                                        Optional<Path> originalContainer,
                                        com.openggf.game.internal.MediaCheckProgress progress) throws IOException {
+        return open(image, requestedVariant, originalContainer, progress, IdentityRecall.NONE);
+    }
+
+    /**
+     * Opens the disc with every cheap check (layout, header, file system), then takes its identity from
+     * {@code recall} when that has one and observes it in full otherwise.
+     */
+    static CdProgramAssets open(Path image, Optional<CdReleaseVariant> requestedVariant,
+                                Optional<Path> originalContainer,
+                                com.openggf.game.internal.MediaCheckProgress progress,
+                                IdentityRecall recall) throws IOException {
         Objects.requireNonNull(requestedVariant);
         Objects.requireNonNull(progress);
+        Objects.requireNonNull(recall);
         Objects.requireNonNull(originalContainer);
         DiscImage disc = DiscImage.open(image);
         try {
@@ -72,8 +94,13 @@ public final class CdProgramAssets implements AutoCloseable {
                         + ". Media remains uncertified.");
             }
             Iso9660FileSystem files = Iso9660FileSystem.open(disc, track);
+            Optional<CdObservedMediaIdentity> recalled = originalContainer.isPresent()
+                    ? Optional.empty() : recall.recall(disc);
+            if (recalled.isPresent()) {
+                return new CdProgramAssets(disc, files, header, recalled.get(), true);
+            }
             CdObservedMediaIdentity identity = CdObservedMediaIdentity.capture(disc, originalContainer, progress);
-            return new CdProgramAssets(disc, files, header, identity);
+            return new CdProgramAssets(disc, files, header, identity, false);
         } catch (IOException | RuntimeException exception) {
             try {
                 disc.close();
@@ -104,6 +131,12 @@ public final class CdProgramAssets implements AutoCloseable {
         return disc.readAudioFrames(track, firstFrame, frameCount);
     }
     public CdObservedMediaIdentity identity() { return identity; }
+
+    /** Whether the identity came from a record of an earlier full check rather than from this open. */
+    public boolean identityRecalled() { return identityRecalled; }
+
+    /** The opened disc image, for the record of a passed check. */
+    DiscImage discImage() { return disc; }
     public Optional<CdProgramCatalogue> catalogue() {
         return header.observedVariant().map(CdProgramCatalogue::forRelease);
     }

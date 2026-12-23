@@ -219,7 +219,7 @@ music** and its volume are under Settings → Sound.
 
 | Menu | Scope | What you set there |
 |---|---|---|
-| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds), debug tools and the Sonic 3 & Knuckles soundtrack |
+| **Game Setup** (on the hub, or `Tab`) | One game | [Team and borrowing](configuration.md#how-do-i-enable-cross-game-features), aspect ratio, rewind, debug tools and the Sonic 3 & Knuckles soundtrack |
 | **Settings** | Every game | Tabs for Display, Sound, Controls, Gameplay, Files and Capture |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
 

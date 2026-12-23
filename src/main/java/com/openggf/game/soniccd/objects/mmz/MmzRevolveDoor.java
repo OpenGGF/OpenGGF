@@ -1,6 +1,6 @@
 package com.openggf.game.soniccd.objects.mmz;
 
-import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
@@ -140,7 +140,7 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
         com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player, x);   // move.w obj.x(a0),obj.x(a6)
         player.setXSpeed((short) 0);
         player.setGSpeed((short) 0);
-        if (CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureInternalAccess.donatedArt(player)) {
             player.setAnimationId(CdSonicAnimation.IDLE);
             donorRotationRemaining = DONOR_ROTATION_UPDATES;
         } else {
@@ -233,7 +233,7 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
     }
 
     private boolean playerIsRotating(AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureInternalAccess.donatedArt(player)) {
             MmzStageSignals signals = signals();
             return signals != null && signals.revolveHold();
         }

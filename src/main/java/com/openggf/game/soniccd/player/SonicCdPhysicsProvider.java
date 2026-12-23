@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.player;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CharacterKey;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
@@ -59,7 +59,7 @@ public final class SonicCdPhysicsProvider implements PhysicsProvider, PlayerStag
                 && ownerWorld.rootGameModule().getClass() == SonicCdGameModule.class
                 && ownerWorld.getGameModule().getClass() == SonicCdGameModule.class
                 && !WorldSessionPolicyAccess.hasPolicies(ownerWorld)
-                && !CrossGameFeatureProvider.isActive()
+                && CrossGameFeatureInternalAccess.movesFor(player) == null
                 && player.getClass() == Sonic.class
                 && CharacterKey.SONIC.equals(player.characterKey())
                 && player.getPhysicsProfile() == PhysicsProfile.SONIC_2_SONIC;

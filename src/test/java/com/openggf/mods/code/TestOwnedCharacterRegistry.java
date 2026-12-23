@@ -286,6 +286,9 @@ class TestOwnedCharacterRegistry {
                     ()->definition.spriteFactory().create("sonic",0,0));
         }
         public static ScopeCaller scopeCaller() { return CharacterConstructionScope::call; }
+        public static int bindTeamSlot() {
+            return CharacterConstructionScope.inTeamSlot(2, CharacterConstructionScope::teamSlot);
+        }
         public static CharacterDefinition definition() {
             return new CharacterDefinition(CharacterKey.SONIC,"Creator template",
                     (code,x,y)-> { throw new IllegalStateException("creator factory"); },null,
@@ -344,6 +347,10 @@ class TestOwnedCharacterRegistry {
                     ()->creator.getMethod("scopedFactory",CharacterDefinition.class).invoke(null,owned));
             assertInstanceOf(SecurityException.class,direct.getCause());
             assertTrue(fixture.disabled().isEmpty(),"rejected intake never invokes the owned factory");
+            var slot=assertThrows(java.lang.reflect.InvocationTargetException.class,
+                    ()->creator.getMethod("bindTeamSlot").invoke(null));
+            assertInstanceOf(SecurityException.class,slot.getCause());
+            assertEquals(-1, CharacterConstructionScope.teamSlot());
             var caller=(ScopeCaller)creator.getMethod("scopeCaller").invoke(null);
             assertThrows(SecurityException.class,()->caller.call(CharacterKey.SONIC,callback->callback.get(),
                     ()->new ProbeSprite(CharacterKey.SONIC)));

@@ -23,7 +23,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMailboxMusicRoutes, com.openggf.audio.RingExtraLifeRequestOwner {
+public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMailboxMusicRoutes,
+        com.openggf.audio.RingExtraLifeRequestOwner, com.openggf.audio.NativeAudioEffectCues.SuperTransformation {
     private static final RomSoundCatalog.Catalog NATIVE_SOUNDS = new RomSoundCatalog.Catalog(
             Arrays.stream(Sonic2Music.values()).map(music ->
                     new Entry(music.name(), music.displayName, music.nativeId, music.id)).toList(),
@@ -189,6 +190,8 @@ public class Sonic2AudioProfile extends AbstractAudioProfile implements NativeMa
     public int getDrowningMusicId() {
         return Sonic2Music.UNDERWATER.id;
     }
+
+    @Override public int transformationSfxId() { return Sonic2Sfx.SUPER_TRANSFORM.id; }
 
     @Override
     public int getSuperSonicMusicId() {
