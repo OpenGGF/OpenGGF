@@ -76,8 +76,11 @@ final class PreviewFileWatcher implements AutoCloseable {
                 parent = parent.getParent();
             }
             if (parent != null && Files.isDirectory(parent)) {
-                nextFiles.add(trigger);
-                nextDirs.add(parent);
+                // WatchService can return one key for two names of the same directory.
+                // Use that directory's real path for events, leaving the session's inputs intact.
+                Path directory = parent.toRealPath();
+                nextFiles.add(directory.resolve(trigger.getFileName()));
+                nextDirs.add(directory);
             }
         }
         watchedFiles.clear();

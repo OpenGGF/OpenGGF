@@ -5,6 +5,8 @@ import com.openggf.mods.PreparedTrack;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.BufferedReader;
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -371,6 +374,22 @@ class TestCreatorPreview {
             assertEquals(0, CreatorPreview.run(new String[]{"sprite", "--image", image.toString(),
                             "--sheet", sheet.toString()}, new PrintStream(log, true, StandardCharsets.UTF_8),
                     input, warnings -> { throw new AssertionError(); }, ModInputLimits.production(), 25L));
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void watcherSeesBothSpriteInputsWhenDirectoryAliasesShareAWatchKey() throws Exception {
+        Path art = Files.createDirectory(temp.resolve("art"));
+        Path alias = Files.createSymbolicLink(temp.resolve("linked-art"), art);
+        Path image = alias.resolve("sample.png");
+        Path sheet = art.resolve("sheet.yaml");
+        var changes = new LinkedBlockingQueue<Boolean>();
+        try (var watcher = new PreviewFileWatcher(List.of(image, sheet), 25L, ignored -> changes.add(true))) {
+            writeSolidBoxPng(image, 8, 8, 0xFF000000, 0xFFFF0000);
+            assertEquals(true, changes.poll(5, TimeUnit.SECONDS), "linked image directory");
+            Files.writeString(sheet, spriteManifest());
+            assertEquals(true, changes.poll(5, TimeUnit.SECONDS), "direct sheet directory");
         }
     }
 
