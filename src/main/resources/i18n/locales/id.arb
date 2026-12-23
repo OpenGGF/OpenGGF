@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Mod bawaan atau manual sudah memakai ID ini.",
+  "menu.mods.catalogue.blocked": "Mod bawaan atau mod yang dipasang manual sudah memakai ID ini.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",

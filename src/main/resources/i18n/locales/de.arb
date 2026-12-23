@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Ein mitgelieferter oder manueller Mod nutzt diese ID bereits.",
+  "menu.mods.catalogue.blocked": "Ein mitgelieferter oder manuell installierter Mod nutzt diese ID bereits.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "Dieser Katalog ist abgelaufen. Aktualisiere ihn zum Installieren oder Zurücksetzen.",
+  "menu.mods.catalogue.old": "Dieser Katalog ist abgelaufen. Lade ihn neu, um zu installieren oder zurückzusetzen.",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "Aktualisieren",
+  "menu.mods.catalogue.refresh": "Neu laden",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "Anfrage fehlgeschlagen. Aktualisiere Entdecken und versuche es erneut.",
+  "menu.mods.catalogue.retry": "Anfrage fehlgeschlagen. Lade Entdecken neu und versuche es erneut.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33087,7 +33087,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.total": "Pakete und Sicherungskopien belegen {size}",
+  "menu.mods.catalogue.total": "Pakete und Wiederherstellungskopien belegen {size}",
   "@menu.mods.catalogue.total": {
     "x-openggf": {
       "sourceHash": "b3c1929efb66e8b8edd13dfceda1b81a489898389b4eb977dae330a696212414",

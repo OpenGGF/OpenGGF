@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Un mod incluso o manuale usa già questo ID.",
+  "menu.mods.catalogue.blocked": "Un mod incluso o installato manualmente usa già questo ID.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32919,7 +32919,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.noCache": "Spento",
+  "menu.mods.catalogue.noCache": "Disattivato",
   "@menu.mods.catalogue.noCache": {
     "x-openggf": {
       "sourceHash": "d23a1fd793868fb33b1b5648579baa91e62f267a1b69010fd7b39dcaa8a71f0f",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "Questo catalogo è scaduto. Aggiornalo per installare o ripristinare.",
+  "menu.mods.catalogue.old": "Questo catalogo è scaduto. Ricaricalo per installare o ripristinare.",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "Aggiorna",
+  "menu.mods.catalogue.refresh": "Ricarica",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "Richiesta non riuscita. Aggiorna Scopri e riprova.",
+  "menu.mods.catalogue.retry": "Richiesta non riuscita. Ricarica Scopri e riprova.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33079,7 +33079,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.storage": "Archivio",
+  "menu.mods.catalogue.storage": "Memoria",
   "@menu.mods.catalogue.storage": {
     "x-openggf": {
       "sourceHash": "bbce8d4017b641b246fc2eee3a9c956797fd6e49d69ef51df9ac36c3ba6cced5",
@@ -33447,7 +33447,7 @@
       "reviewed": false
     }
   },
-  "touch.help.select": "Scegli una riga. Ritocca o usa la spunta oro.",
+  "touch.help.select": "Scegli una riga. Toccala di nuovo o usa la spunta dorata.",
   "@touch.help.select": {
     "x-openggf": {
       "sourceHash": "f83a9a125af6cb02ec9fe653cc3153ef187bbb9131b177001ac8a52ca3d867dd",

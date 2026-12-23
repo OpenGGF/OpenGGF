@@ -1277,7 +1277,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "Este catálogo venció. Actualízalo para instalar o restaurar.",
+  "menu.mods.catalogue.old": "Este catálogo venció. Recárgalo para instalar o restaurar.",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -1289,14 +1289,6 @@
   "@menu.mods.catalogue.recent": {
     "x-openggf": {
       "sourceHash": "09a64b6cf82a03d4e2951b4e697e72b369e842c36d32d268767c54bed84fd4bc",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
-  "menu.mods.discover.rom_found": "ROM de {game} encontrada",
-  "@menu.mods.discover.rom_found": {
-    "x-openggf": {
-      "sourceHash": "b6d352a513ac37106e599c598508df89491a6f789f92fce4fff68296968e77fb",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

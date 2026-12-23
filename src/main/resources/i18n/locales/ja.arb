@@ -32639,7 +32639,7 @@
       "reviewed": false
     }
   },
-  "menu.licences.intro": "OpenGGF は GNU General Public License バージョン 3 に基づくフリーソフトウェアです。このアプリには以下の要素が含まれています。各ライセンスと通知の全文が続きます。",
+  "menu.licences.intro": "OpenGGF は GNU General Public License バージョン 3 に基づく自由ソフトウェアです。このアプリには以下の要素が含まれています。各ライセンスと通知の全文が続きます。",
   "@menu.licences.intro": {
     "x-openggf": {
       "sourceHash": "9fb2cf8bf53c1938d41bae74049068cc3d7a8e5aaaf70ec24c4fcf3c27864639",
@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "同梱または手動 Mod がこの ID を使用中です。",
+  "menu.mods.catalogue.blocked": "同梱 Mod または手動で追加した Mod が、すでにこの ID を使用しています。",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32775,7 +32775,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.current": "導入済みバージョン {version}",
+  "menu.mods.catalogue.current": "インストール済みバージョン {version}",
   "@menu.mods.catalogue.current": {
     "x-openggf": {
       "sourceHash": "f5123a04c7754e49a5029437c2006f29553e36cea42a8b7c82b05659a46ae1b7",
@@ -32799,7 +32799,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.dirty": "見つけるを開く前に変更を適用または破棄してください。",
+  "menu.mods.catalogue.dirty": "「見つける」を開く前に変更を適用または破棄してください。",
   "@menu.mods.catalogue.dirty": {
     "x-openggf": {
       "sourceHash": "6db34ad9c3d93c75c0eb9f820a43912248c144324ceec477f5b580f42f812d8f",
@@ -32855,7 +32855,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.install": "導入",
+  "menu.mods.catalogue.install": "インストール",
   "@menu.mods.catalogue.install": {
     "x-openggf": {
       "sourceHash": "172b699420fdf7eebca977265c5066866d32bd9c519aad1d6c9abfa62ec1693a",
@@ -32863,7 +32863,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.installed": "導入済み",
+  "menu.mods.catalogue.installed": "インストール済み",
   "@menu.mods.catalogue.installed": {
     "x-openggf": {
       "sourceHash": "5414d3348fcf2f8c866e995b50f41a713e7ea551813601fbec20ed023f788721",
@@ -32895,7 +32895,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.missing": "ゲーム不足",
+  "menu.mods.catalogue.missing": "ゲームが必要",
   "@menu.mods.catalogue.missing": {
     "x-openggf": {
       "sourceHash": "c30e249e1cb2ae7ee3da6b1ffebab3056c01049badbbad24d63077aa50a22022",
@@ -32951,7 +32951,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.offlineNote": "保存済み一覧を表示中。導入や更新には再接続してください。",
+  "menu.mods.catalogue.offlineNote": "保存済み一覧を表示中。インストールや更新には再接続してください。",
   "@menu.mods.catalogue.offlineNote": {
     "x-openggf": {
       "sourceHash": "97b55d5a0e4e753a0520066128a818c2ecf810a07deecd49078431a26471ba24",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "カタログの期限が切れています。導入や復元には更新してください。",
+  "menu.mods.catalogue.old": "カタログの期限が切れています。インストールや復元には再読み込みしてください。",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -32975,7 +32975,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.preview": "画面写真",
+  "menu.mods.catalogue.preview": "スクリーンショット",
   "@menu.mods.catalogue.preview": {
     "x-openggf": {
       "sourceHash": "4158f22c9be708e3783eff227b8d8228f4f504186b4283a1280013ab3b8f3192",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "更新",
+  "menu.mods.catalogue.refresh": "再読み込み",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "要求を完了できませんでした。見つけるを更新して再試行してください。",
+  "menu.mods.catalogue.retry": "要求を完了できませんでした。「見つける」を再読み込みして再試行してください。",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33071,7 +33071,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.start": "まだ Mod はありません。見つけるを開いて探してください。",
+  "menu.mods.catalogue.start": "まだ Mod はありません。「見つける」を開いて探してください。",
   "@menu.mods.catalogue.start": {
     "x-openggf": {
       "sourceHash": "8e392ced52ef28ca31640ab0ddbab17fcc230c7261150fa670c2f6a9d0ab2137",
@@ -33119,7 +33119,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.updates": "更新あり",
+  "menu.mods.catalogue.updates": "アップデート",
   "@menu.mods.catalogue.updates": {
     "x-openggf": {
       "sourceHash": "2db1410111f42689e5c213bff1056b2148533e7d745e745ac95eb769f015eb05",
@@ -33143,7 +33143,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.withdrawnNote": "導入済みの版は取り下げられたため読み込めません。",
+  "menu.mods.catalogue.withdrawnNote": "インストール済みの版は取り下げられたため読み込めません。",
   "@menu.mods.catalogue.withdrawnNote": {
     "x-openggf": {
       "sourceHash": "e2fa7164fe87c2a33fcf7c58360f82d8fd5f19d97be00fc85420a4c319975fcf",
@@ -33223,7 +33223,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.extras": "有効後、エクストラを開いてください。",
+  "menu.mods.discover.extras": "有効にしたら、エクストラを開いてください。",
   "@menu.mods.discover.extras": {
     "x-openggf": {
       "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
@@ -33255,7 +33255,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.players": "有効後、ゲーム設定でキャラを選んでください。",
+  "menu.mods.discover.players": "有効にしたら、ゲーム設定でキャラを選んでください。",
   "@menu.mods.discover.players": {
     "x-openggf": {
       "sourceHash": "d7a08b412d248055b59bbbecc3a2af78c73271b2d64a0a8ae8b040912838a849",
@@ -33287,7 +33287,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.start": "有効後、棚から {game} を起動してください。",
+  "menu.mods.discover.start": "有効にしたら、棚から {game} を起動してください。",
   "@menu.mods.discover.start": {
     "x-openggf": {
       "sourceHash": "bc2d23cec5bbdaee5077dee75b93a742a8bec4ef057b1005f540bc3b0258c2dc",

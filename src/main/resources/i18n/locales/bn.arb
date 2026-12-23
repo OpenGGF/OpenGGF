@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "বান্ডেলড বা ম্যানুয়াল মড ইতিমধ্যেই এই ID ব্যবহার করছে।",
+  "menu.mods.catalogue.blocked": "অ্যাপের সাথে দেওয়া বা হাতে যোগ করা কোনো মড ইতিমধ্যেই এই ID ব্যবহার করছে।",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",

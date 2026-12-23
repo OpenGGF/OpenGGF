@@ -32663,7 +32663,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.api": "Другой API",
+  "menu.mods.catalogue.api": "API не совпадает",
   "@menu.mods.catalogue.api": {
     "x-openggf": {
       "sourceHash": "769acfa48c6cccf1dd8bf5a0894f31e9998a53de903ca0d9ca7c202ae2b147a6",
@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Встроенный или ручной мод уже использует этот ID.",
+  "menu.mods.catalogue.blocked": "Встроенный или установленный вручную мод уже использует этот ID.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "Обновить",
+  "menu.mods.catalogue.refresh": "Обновить список",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33351,7 +33351,7 @@
       "reviewed": false
     }
   },
-  "touch.help.action": "Коснитесь круглой стрелки вверх другим пальцем.",
+  "touch.help.action": "Коснитесь круглой стрелки вверх другим большим пальцем.",
   "@touch.help.action": {
     "x-openggf": {
       "sourceHash": "0ad5d81e6a71cd5bfc64b7abd0278f966a5b51beec6b795f15f676501787155c",

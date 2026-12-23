@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Um mod incluído ou manual já usa este ID.",
+  "menu.mods.catalogue.blocked": "Um mod incluído ou instalado manualmente já usa este ID.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32727,7 +32727,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.cap": "Limite prévias",
+  "menu.mods.catalogue.cap": "Limite de pré-visualizações",
   "@menu.mods.catalogue.cap": {
     "x-openggf": {
       "sourceHash": "77a7da3c74adb26b6d628348ab2c229f84e524b4f0e3a98f494643f4edbcdb44",
@@ -32743,7 +32743,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.clear": "Limpar prévias",
+  "menu.mods.catalogue.clear": "Limpar pré-visualizações",
   "@menu.mods.catalogue.clear": {
     "x-openggf": {
       "sourceHash": "ac6374d95e7ec60a2622a6744567d44bacdd009c13ce1e205bcc8c1357aed35a",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "Este catálogo expirou. Atualize-o para instalar ou reverter.",
+  "menu.mods.catalogue.old": "Este catálogo expirou. Recarregue-o para instalar ou reverter.",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "Atualizar",
+  "menu.mods.catalogue.refresh": "Recarregar",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "Não foi possível concluir o pedido. Atualize Descobrir e tente novamente.",
+  "menu.mods.catalogue.retry": "Não foi possível concluir o pedido. Recarregue Descobrir e tente novamente.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33127,7 +33127,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.used": "Prévias {size}  /  Limite {limit}",
+  "menu.mods.catalogue.used": "Pré-visualizações {size}  /  Limite {limit}",
   "@menu.mods.catalogue.used": {
     "x-openggf": {
       "sourceHash": "744f57ffb5bf47467dca877bf4bcd1f7b2473a4ac53121ea29c762c37ed94f8c",

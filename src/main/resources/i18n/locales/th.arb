@@ -32799,7 +32799,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.dirty": "นำไปใช้หรือทิ้งการเปลี่ยนแปลงก่อนเปิดค้นพบ",
+  "menu.mods.catalogue.dirty": "นำไปใช้หรือทิ้งการเปลี่ยนแปลงก่อนเปิดหน้าค้นพบ",
   "@menu.mods.catalogue.dirty": {
     "x-openggf": {
       "sourceHash": "6db34ad9c3d93c75c0eb9f820a43912248c144324ceec477f5b580f42f812d8f",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "ดำเนินการคำขอไม่สำเร็จ รีเฟรชค้นพบแล้วลองใหม่",
+  "menu.mods.catalogue.retry": "ดำเนินการคำขอไม่สำเร็จ รีเฟรชหน้าค้นพบแล้วลองใหม่",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33071,7 +33071,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.start": "ยังไม่มีม็อดที่นี่ เปิดค้นพบเพื่อเลือกดู",
+  "menu.mods.catalogue.start": "ยังไม่มีม็อดที่นี่ เปิดหน้าค้นพบเพื่อเลือกดู",
   "@menu.mods.catalogue.start": {
     "x-openggf": {
       "sourceHash": "8e392ced52ef28ca31640ab0ddbab17fcc230c7261150fa670c2f6a9d0ab2137",

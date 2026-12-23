@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Un mod inclus ou manuel utilise déjà cet ID.",
+  "menu.mods.catalogue.blocked": "Un mod inclus ou installé manuellement utilise déjà cet ID.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -33087,7 +33087,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.total": "Les packs et sauvegardes de retour utilisent {size}",
+  "menu.mods.catalogue.total": "Les packs et copies de restauration utilisent {size}",
   "@menu.mods.catalogue.total": {
     "x-openggf": {
       "sourceHash": "b3c1929efb66e8b8edd13dfceda1b81a489898389b4eb977dae330a696212414",
@@ -33375,7 +33375,7 @@
       "reviewed": false
     }
   },
-  "touch.help.hold_rewind": "Maintenez la double flèche quand le rembobinage est dispo.",
+  "touch.help.hold_rewind": "Maintenez la double flèche quand le rembobinage est disponible.",
   "@touch.help.hold_rewind": {
     "x-openggf": {
       "sourceHash": "0c5e6f347b1f2a1044decb95abd7aa4ba4e57443b4c40aae7c0713b086250c32",
@@ -33447,7 +33447,7 @@
       "reviewed": false
     }
   },
-  "touch.help.select": "Choisissez une ligne. Retouchez ou validez en or.",
+  "touch.help.select": "Choisissez une ligne. Touchez-la à nouveau ou la coche dorée.",
   "@touch.help.select": {
     "x-openggf": {
       "sourceHash": "f83a9a125af6cb02ec9fe653cc3153ef187bbb9131b177001ac8a52ca3d867dd",

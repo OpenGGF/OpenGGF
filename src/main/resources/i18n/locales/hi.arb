@@ -32639,7 +32639,7 @@
       "reviewed": false
     }
   },
-  "menu.licences.intro": "OpenGGF, GNU General Public License, संस्करण 3 के तहत मुफ़्त सॉफ़्टवेयर है। इस ऐप में नीचे सूचीबद्ध हिस्से शामिल हैं। उनके पूरे लाइसेंस और सूचनाएँ आगे दी गई हैं।",
+  "menu.licences.intro": "OpenGGF, GNU General Public License, संस्करण 3 के तहत मुक्त सॉफ़्टवेयर है। इस ऐप में नीचे सूचीबद्ध हिस्से शामिल हैं। उनके पूरे लाइसेंस और सूचनाएँ आगे दी गई हैं।",
   "@menu.licences.intro": {
     "x-openggf": {
       "sourceHash": "9fb2cf8bf53c1938d41bae74049068cc3d7a8e5aaaf70ec24c4fcf3c27864639",
@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "कोई बंडल्ड या मैन्युअल मॉड पहले से इस ID का उपयोग कर रहा है।",
+  "menu.mods.catalogue.blocked": "ऐप के साथ आया या हाथ से जोड़ा गया कोई मॉड पहले से इस ID का उपयोग कर रहा है।",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32799,7 +32799,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.dirty": "खोजें खोलने से पहले बदलाव लागू करें या त्यागें।",
+  "menu.mods.catalogue.dirty": "\"खोजें\" खोलने से पहले बदलाव लागू करें या त्यागें।",
   "@menu.mods.catalogue.dirty": {
     "x-openggf": {
       "sourceHash": "6db34ad9c3d93c75c0eb9f820a43912248c144324ceec477f5b580f42f812d8f",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "यह कैटलॉग पुराना हो गया है। इंस्टॉल या रोलबैक के लिए ताज़ा करें।",
+  "menu.mods.catalogue.old": "इस कैटलॉग की अवधि समाप्त हो गई है। इंस्टॉल या रोलबैक के लिए इसे ताज़ा करें।",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "अनुरोध पूरा नहीं हो सका। खोजें ताज़ा करें और फिर प्रयास करें।",
+  "menu.mods.catalogue.retry": "अनुरोध पूरा नहीं हो सका। \"खोजें\" ताज़ा करें और फिर प्रयास करें।",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33055,7 +33055,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.rollback": "वापस जाएँ",
+  "menu.mods.catalogue.rollback": "रोलबैक करें",
   "@menu.mods.catalogue.rollback": {
     "x-openggf": {
       "sourceHash": "a8d0eddd739ef440e64a37c79ac04f20658ee99c341a9c06d37d80b7097fb80a",
@@ -33071,7 +33071,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.start": "अभी यहाँ कोई मॉड नहीं। देखने के लिए खोजें खोलें।",
+  "menu.mods.catalogue.start": "अभी यहाँ कोई मॉड नहीं। देखने के लिए \"खोजें\" खोलें।",
   "@menu.mods.catalogue.start": {
     "x-openggf": {
       "sourceHash": "8e392ced52ef28ca31640ab0ddbab17fcc230c7261150fa670c2f6a9d0ab2137",
@@ -33343,7 +33343,7 @@
       "reviewed": false
     }
   },
-  "settings.touch.swap": "दिशा बदलें",
+  "settings.touch.swap": "बाएँ-दाएँ बदलें",
   "@settings.touch.swap": {
     "x-openggf": {
       "sourceHash": "2395c41667ee44108250044af45c143de2e55294ee2160db9ba8dbd09c52c4ee",
@@ -33415,7 +33415,7 @@
       "reviewed": false
     }
   },
-  "touch.help.pause_menu": "विकल्पों के लिए पॉज़ दबाएँ या Android वापस उपयोग करें।",
+  "touch.help.pause_menu": "विकल्पों के लिए रोकें बटन टैप करें या Android का वापस बटन दबाएँ।",
   "@touch.help.pause_menu": {
     "x-openggf": {
       "sourceHash": "e0866db9fa456b85b36aa65aba327bf624dbfe6ab390641621c52a37a60d0efb",

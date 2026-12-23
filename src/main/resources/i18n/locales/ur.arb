@@ -32639,7 +32639,7 @@
       "reviewed": false
     }
   },
-  "menu.licences.intro": "OpenGGF مفت سافٹ ویئر ہے جو GNU General Public License، ورژن 3 کے تحت ہے۔ اس ایپ میں نیچے دیے گئے حصے شامل ہیں۔ ان کے مکمل لائسنس اور نوٹسز آگے درج ہیں۔",
+  "menu.licences.intro": "OpenGGF آزاد سافٹ ویئر ہے جو GNU General Public License، ورژن 3 کے تحت ہے۔ اس ایپ میں نیچے دیے گئے حصے شامل ہیں۔ ان کے مکمل لائسنس اور نوٹسز آگے درج ہیں۔",
   "@menu.licences.intro": {
     "x-openggf": {
       "sourceHash": "9fb2cf8bf53c1938d41bae74049068cc3d7a8e5aaaf70ec24c4fcf3c27864639",
@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "کوئی بنڈلڈ یا دستی mod پہلے سے یہ ID استعمال کر رہا ہے۔",
+  "menu.mods.catalogue.blocked": "ایپ کے ساتھ شامل یا دستی طور پر انسٹال کیا گیا کوئی mod پہلے سے یہ ID استعمال کر رہا ہے۔",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32703,7 +32703,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.cacheNote": "پرانے پری ویوز پہلے صاف ہوتے ہیں۔ محفوظ گیمز باقی رہتی ہیں۔",
+  "menu.mods.catalogue.cacheNote": "پرانے پری ویوز پہلے صاف ہوتے ہیں۔ سیوز محفوظ رہتی ہیں۔",
   "@menu.mods.catalogue.cacheNote": {
     "x-openggf": {
       "sourceHash": "bfa0e80bed76c7dd26ba4b7412b1c906093a135dd4d31724568893f90b946239",
@@ -33343,7 +33343,7 @@
       "reviewed": false
     }
   },
-  "settings.touch.swap": "رخ بدلیں",
+  "settings.touch.swap": "دائیں بائیں بدلیں",
   "@settings.touch.swap": {
     "x-openggf": {
       "sourceHash": "2395c41667ee44108250044af45c143de2e55294ee2160db9ba8dbd09c52c4ee",

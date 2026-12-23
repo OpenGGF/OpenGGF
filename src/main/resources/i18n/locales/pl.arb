@@ -32639,7 +32639,7 @@
       "reviewed": false
     }
   },
-  "menu.licences.intro": "OpenGGF to wolne oprogramowanie na licencji GNU General Public License, wersja 3. Ta aplikacja zawiera komponenty wymienione poniżej. Poniżej znajdują się ich pełne licencje i noty.",
+  "menu.licences.intro": "OpenGGF to wolne oprogramowanie na licencji GNU General Public License w wersji 3. Ta aplikacja zawiera komponenty wymienione poniżej. Poniżej znajdują się ich pełne licencje i noty.",
   "@menu.licences.intro": {
     "x-openggf": {
       "sourceHash": "9fb2cf8bf53c1938d41bae74049068cc3d7a8e5aaaf70ec24c4fcf3c27864639",
@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "Dołączony lub ręczny mod używa już tego ID.",
+  "menu.mods.catalogue.blocked": "Dołączony lub ręcznie dodany mod używa już tego ID.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32799,7 +32799,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.dirty": "Zastosuj lub odrzuć zmiany przed otwarciem Odkrywaj.",
+  "menu.mods.catalogue.dirty": "Zastosuj lub odrzuć zmiany przed otwarciem ekranu Odkrywaj.",
   "@menu.mods.catalogue.dirty": {
     "x-openggf": {
       "sourceHash": "6db34ad9c3d93c75c0eb9f820a43912248c144324ceec477f5b580f42f812d8f",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "Nie udało się wykonać żądania. Odśwież Odkrywaj i spróbuj ponownie.",
+  "menu.mods.catalogue.retry": "Nie udało się wykonać żądania. Odśwież ekran Odkrywaj i spróbuj ponownie.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
@@ -33071,7 +33071,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.start": "Brak modów. Otwórz Odkrywaj, aby przeglądać.",
+  "menu.mods.catalogue.start": "Brak modów. Otwórz ekran Odkrywaj, aby przeglądać.",
   "@menu.mods.catalogue.start": {
     "x-openggf": {
       "sourceHash": "8e392ced52ef28ca31640ab0ddbab17fcc230c7261150fa670c2f6a9d0ab2137",

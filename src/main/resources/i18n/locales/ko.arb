@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "기본 제공 또는 수동 Mod가 이미 이 ID를 사용합니다.",
+  "menu.mods.catalogue.blocked": "기본 제공 Mod 또는 직접 설치한 Mod가 이미 이 ID를 사용합니다.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32735,7 +32735,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.clean": "받은 스크린샷을 지울까요? 팩과 저장 데이터는 유지됩니다.",
+  "menu.mods.catalogue.clean": "다운로드한 스크린샷을 지울까요? 팩과 저장 데이터는 유지됩니다.",
   "@menu.mods.catalogue.clean": {
     "x-openggf": {
       "sourceHash": "acd689ab0c41346172b1bdd94e754dfcc5398f27be32413328b9d7d92b0fcf5a",

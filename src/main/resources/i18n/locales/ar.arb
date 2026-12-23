@@ -32687,7 +32687,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.blocked": "يستخدم مود مرفق أو يدوي هذا المعرّف بالفعل.",
+  "menu.mods.catalogue.blocked": "يستخدم مود مرفق أو مثبّت يدويًا هذا المعرّف بالفعل.",
   "@menu.mods.catalogue.blocked": {
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
@@ -32959,7 +32959,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.old": "انتهت صلاحية الدليل. حدّثه للتثبيت أو الاسترجاع.",
+  "menu.mods.catalogue.old": "انتهت صلاحية الدليل. أعد تحميله للتثبيت أو الاسترجاع.",
   "@menu.mods.catalogue.old": {
     "x-openggf": {
       "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
@@ -32991,7 +32991,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.refresh": "تحديث",
+  "menu.mods.catalogue.refresh": "إعادة تحميل",
   "@menu.mods.catalogue.refresh": {
     "x-openggf": {
       "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
@@ -33047,7 +33047,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.catalogue.retry": "تعذّر إكمال الطلب. حدّث الاستكشاف وحاول مجددًا.",
+  "menu.mods.catalogue.retry": "تعذّر إكمال الطلب. أعد تحميل الاستكشاف وحاول مجددًا.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
       "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
