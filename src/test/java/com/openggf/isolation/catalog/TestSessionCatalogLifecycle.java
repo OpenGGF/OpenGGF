@@ -278,7 +278,7 @@ public class TestSessionCatalogLifecycle {
 
             List<SessionCatalog.Item> remoteItems = catalog.list();
             assertEquals(2, remoteItems.size());
-            assertEquals(new SessionCatalog.Offer("Main mod", "1.0.0", appV1.length + libV1.length, true),
+            assertEquals(new SessionCatalog.Offer("Main mod", "1.0.0", appV1.length + libV1.length, true, true),
                     catalog.listings().getFirst().offer());
             assertEquals(2, origin.requestCount.get(), "describing the dependency set requires no downloads");
             assertEquals(new SessionCatalog.Item("cool-mod", "Cool Mod", "1.0.0", false, false, false),
@@ -287,7 +287,18 @@ public class TestSessionCatalogLifecycle {
                     remoteItems.get(1));
 
             // Install cool-mod@1.0.0 -> pulls core-lib@1.0.0 transitively via allowed CDN redirect.
-            catalog.installOrUpdate("cool-mod");
+            assertThrows(IOException.class, () -> catalog.installOrUpdate("cool-mod", pins -> {
+                assertEquals(List.of(dep1.artifact().sha256(), app1.artifact().sha256()),
+                        pins.stream().map(SessionPlan.Artifact::sha256).toList());
+                throw new IOException("Dependency has no Android bytecode");
+            }));
+            assertFalse(catalog.canRollback());
+            assertFalse(catalog.list().getFirst().installed());
+            catalog.installOrUpdate("core-lib");
+            origin.assets.entrySet().removeIf(entry -> entry.getKey().getPath().contains("/core-lib/1.0.0/"));
+            int beforeInstall = origin.requestCount.get();
+            catalog.installOrUpdate("cool-mod", pins -> assertEquals(2, pins.size()));
+            assertEquals(beforeInstall + 2, origin.requestCount.get(), "only the root needs a download");
             assertEquals(0, Files.list(modsDir).count());
             assertTrue(catalog.canRollback());
 
@@ -296,6 +307,7 @@ public class TestSessionCatalogLifecycle {
             List<SessionPlan.Artifact> playArtifacts = catalog.prepare("cool-mod", false);
             assertEquals(requestsBeforePrepare, origin.requestCount.get());
             assertEquals(2, playArtifacts.size());
+            assertTrue(playArtifacts.stream().allMatch(pin -> Boolean.TRUE.equals(pin.expectedCode())));
             assertEquals(sha256(libV1), playArtifacts.get(0).sha256());
             assertEquals(sha256(appV1), playArtifacts.get(1).sha256());
             assertArrayEquals(libV1, readAll(playArtifacts.get(0)));
@@ -304,12 +316,20 @@ public class TestSessionCatalogLifecycle {
             SessionPlan plan = new SessionPlan(playArtifacts, List.of(), true);
             assertEquals(64, plan.profile().length());
 
+            // Restore an implicit dependency for the update and pruning cases.
+            catalog.uninstall("cool-mod");
+            catalog.uninstall("core-lib");
+            catalog.installOrUpdate("cool-mod");
+
             // Publish v2 catalog with cool-mod@2.0.0 -> refresh shows update=true.
+            var other = release("other-mod", "1.0.0", ">=0.7.0 <0.8.0", "other".getBytes(StandardCharsets.UTF_8),
+                    List.of(pin(dep2)));
             ModCatalogDocument docV2 = new ModCatalogDocument(
                     1, "openggf-test", 2, T0.plusSeconds(10), T0.plus(Duration.ofDays(20)),
                     List.of(
                             new CatalogPackage("core-lib", "Core Library", "Shared lib", List.of(dep1, dep2)),
-                            new CatalogPackage("cool-mod", "Cool Mod", "Main mod", List.of(app1, app2))),
+                            new CatalogPackage("cool-mod", "Cool Mod", "Main mod", List.of(app1, app2)),
+                            new CatalogPackage("other-mod", "Other", "", List.of(other))),
                     List.of());
             origin.catalogEnvelope.set(signEnvelope(docV2, "release-key-1", kp));
             clock.set(T0.plusSeconds(20));
@@ -322,9 +342,12 @@ public class TestSessionCatalogLifecycle {
             assertEquals(new SessionCatalog.Item("core-lib", "Core Library", "1.0.0", true, false, false),
                     withUpdate.get(1));
 
+            assertFalse(catalog.listings().get(2).offer().installable(), "trial only while core-lib v1 is installed");
+
             // Update cool-mod to 2.0.0 -> replaces dep with core-lib@2.0.0.
             catalog.installOrUpdate("cool-mod");
             List<SessionPlan.Artifact> v2Artifacts = catalog.prepare("cool-mod", false);
+            assertTrue(catalog.listings().get(2).offer().installable());
             assertEquals(sha256(libV2), v2Artifacts.get(0).sha256());
             assertEquals(sha256(appV2), v2Artifacts.get(1).sha256());
 
@@ -349,10 +372,20 @@ public class TestSessionCatalogLifecycle {
                 appFiles, modsDir, config, origin, HOST_API, clock, System::nanoTime)) {
             assertEquals(countBeforeReopen, origin.requestCount.get());
             List<SessionCatalog.Item> items = reopened.list();
-            assertEquals(2, items.size());
+            assertEquals(3, items.size());
             assertTrue(items.get(0).installed());
             assertTrue(items.get(0).update());
             assertEquals(countBeforeReopen, origin.requestCount.get());
+            try (var files = Files.walk(appFiles)) {
+                Path cached = files.filter(path -> path.endsWith(app2.artifact().sha256() + ".jar"))
+                        .findFirst().orElseThrow();
+                for (byte[] damaged : List.of(new byte[appV2.length], new byte[1])) {
+                    Files.write(cached, damaged);
+                    assertArrayEquals(appV2, readAll(reopened.prepare("cool-mod", true).getLast()));
+                    reopened.releaseTrial();
+                    assertArrayEquals(damaged, Files.readAllBytes(cached), "trials leave the store untouched");
+                }
+            }
         }
 
         // Reopen in unconfigured mode: local installed mods still list and prepare cleanly.
@@ -363,6 +396,11 @@ public class TestSessionCatalogLifecycle {
             assertEquals(2, localOnly.size());
             assertTrue(localOnly.get(0).installed());
             assertEquals(sha256(appV1), unconfigured.prepare("cool-mod", false).get(1).sha256());
+            try (var files = Files.walk(appFiles)) {
+                Files.delete(files.filter(path -> path.getFileName().toString().contains(dep1.artifact().sha256()))
+                        .filter(Files::isRegularFile).findFirst().orElseThrow());
+            }
+            assertTrue(unconfigured.list().stream().allMatch(SessionCatalog.Item::unavailable));
         }
     }
 
@@ -397,6 +435,7 @@ public class TestSessionCatalogLifecycle {
             catalog.refresh();
             List<SessionPlan.Artifact> trialArtifacts = catalog.prepare("trial-mod", true);
             assertEquals(2, trialArtifacts.size());
+            assertTrue(trialArtifacts.stream().allMatch(pin -> Boolean.TRUE.equals(pin.expectedCode())));
             assertEquals(sha256(libBytes), trialArtifacts.get(0).sha256());
             assertEquals(sha256(modBytes), trialArtifacts.get(1).sha256());
 

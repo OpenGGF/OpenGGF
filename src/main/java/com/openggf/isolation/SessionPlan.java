@@ -51,13 +51,13 @@ public record SessionPlan(List<Artifact> artifacts, List<Cartridge> cartridges, 
     public interface Source { InputStream open() throws IOException; }
 
     /** No manifest parsing in the player. Only approved, bounded bytes enter the stream. */
-    public record Artifact(long size, String sha256, Source source, ModCatalogue.Release dataPack) {
+    public record Artifact(long size, String sha256, Source source, ModCatalogue.Release dataPack, Boolean expectedCode) {
         public Artifact(long size, String sha256, Source source) {
-            this(size, sha256, source, null);
+            this(size, sha256, source, null, null);
         }
 
         static Artifact dataPack(ModCatalogue.Release release, Source source) {
-            return new Artifact(release.size(), release.sha256(), source, release);
+            return new Artifact(release.size(), release.sha256(), source, release, false);
         }
 
         public Artifact {
@@ -84,6 +84,7 @@ public record SessionPlan(List<Artifact> artifacts, List<Cartridge> cartridges, 
         void send(DataOutputStream output) throws IOException {
             output.writeInt((int) size);
             output.write(sha256.getBytes(StandardCharsets.US_ASCII));
+            output.writeByte(expectedCode == null ? 0 : expectedCode ? 2 : 1);
             SessionWire.writeListing(output, dataPack);
             if (!sha256.equals(transfer(source, (int) size, output))) {
                 throw new IOException("Package changed since selection");

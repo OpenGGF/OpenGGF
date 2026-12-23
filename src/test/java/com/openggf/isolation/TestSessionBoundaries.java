@@ -116,6 +116,25 @@ class TestSessionBoundaries {
         }
     }
 
+    @Test void workerChecksSignedModeBeforeAnyCodeLinking() throws Exception {
+        Path file = root.resolve("market.jar");
+        Files.write(file, archive("example/Mod.class"));
+        var local = SessionPlan.Artifact.local(file);
+        for (boolean files : new boolean[]{false, true}) {
+            var data = new SessionPlan.Artifact(local.size(), local.sha256(), local.source(), null, false);
+            var code = new SessionPlan.Artifact(local.size(), local.sha256(), local.source(), null, true);
+            assertThrows(IOException.class, () -> read(start(new SessionPlan(List.of(data), List.of(), true)), files));
+            try (var payload = read(start(new SessionPlan(List.of(code), List.of(), true)), files)) {
+                assertTrue(payload.mods().getFirst().containsCode());
+                var loader = org.mockito.Mockito.mock(com.openggf.mods.code.IsolatedModLoader.class);
+                org.mockito.Mockito.when(loader.link(org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList()))
+                        .thenThrow(new IOException("Package has no Android bytecode"));
+                assertThrows(IOException.class, () -> payload.checkCompatibility(loader));
+            }
+        }
+    }
+
     @Test void substitutionDuplicateAndOversizeFailBeforeAnyMediaGrant() throws Exception {
         var selection = plan(root);
         Path file = root.resolve("plain.jar");

@@ -15,20 +15,43 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Check WebZone's inventory and decoded assets in a fresh worker, before committing the download. */
+/** Check downloaded content in a disposable worker before committing it to the library. */
 final class DataPackCheck {
     private DataPackCheck() { }
 
     static void verify(SessionLauncher launcher, Path file, Release expected) throws IOException {
         if (launcher == null) throw new IOException("No isolated data pack worker");
         var artifact = SessionPlan.Artifact.dataPack(expected, () -> Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS));
+        check(launcher, out -> SessionWire.checkPack(out, artifact));
+    }
+
+    static final class Incompatible extends IOException {
+        Incompatible(IOException cause) { super("Marketplace compatibility check failed", cause); }
+    }
+
+    static void marketplace(SessionLauncher launcher, java.util.List<SessionPlan.Artifact> artifacts) throws IOException {
+        try {
+            check(launcher, out -> {
+                out.writeByte(SessionWire.CHECK_MARKET);
+                SessionWire.writePlan(out, new SessionPlan(artifacts, java.util.List.of(), true),
+                        new byte[0], SessionSettings.DEFAULT);
+            });
+        } catch (IOException rejected) {
+            throw new Incompatible(rejected);
+        }
+    }
+
+    @FunctionalInterface private interface Request { void send(DataOutputStream out) throws IOException; }
+
+    private static void check(SessionLauncher launcher, Request send) throws IOException {
+        if (launcher == null) throw new IOException("No isolated worker");
         try (var endpoint = launcher.launch()) {
             var request = new FutureTask<Void>(() -> {
                 var in = new DataInputStream(endpoint.input());
                 var out = new DataOutputStream(new BufferedOutputStream(endpoint.output(), 65536));
                 SessionWire.sendVersion(out);
                 SessionWire.expect(in.readInt(), SessionWire.HELLO);
-                SessionWire.checkPack(out, artifact);
+                send.send(out);
                 SessionWire.expect(in.readInt(), SessionWire.PACK_CHECKED);
                 return null;
             });
@@ -39,7 +62,7 @@ final class DataPackCheck {
                 Thread.currentThread().interrupt();
                 throw new InterruptedIOException("Data pack check cancelled");
             } catch (ExecutionException | TimeoutException failure) {
-                throw new IOException("Worker could not verify the data pack", failure);
+                throw new IOException("Worker could not verify the selection", failure);
             } finally {
                 // Closing the transport also unblocks either direction if the worker stalls.
                 request.cancel(true);

@@ -706,7 +706,22 @@ public final class IsolatedPackageManager {
                 List<VerifiedArtifact> stagedArtifacts = new ArrayList<>(closure.size());
                 for (CatalogRelease release : closure) {
                     Path targetBlob = fs.trialBlobPath(trialId, release.artifact().sha256());
-                    try (InputStream stream = artifactSource.openStream(release)) {
+                    // Android also stages this closure before install. Reuse an exact local pin
+                    // under the store lock, then verify the copy again as it enters the trial.
+                    Path cached = fs.blobPathForDigest(release.artifact().sha256());
+                    boolean reusable;
+                    try {
+                        fs.verifyExistingBlob(root, cached, release.artifact().sha256(), release.artifact().sizeBytes());
+                        reusable = true;
+                    } catch (PackageIntegrityException invalid) {
+                        // A trial can fetch a clean copy independently. Never bypass unsafe paths.
+                        switch (invalid.errorCode()) {
+                            case PACKAGE_NOT_FOUND, ARTIFACT_HASH_MISMATCH, ARTIFACT_SIZE_MISMATCH -> reusable = false;
+                            default -> throw invalid;
+                        }
+                    }
+                    try (InputStream stream = reusable ? Files.newInputStream(cached, LinkOption.NOFOLLOW_LINKS)
+                            : artifactSource.openStream(release)) {
                         if (stream == null) {
                             throw new PackageIntegrityException(
                                     PackageIntegrityException.ErrorCode.STORAGE_ERROR,
@@ -1237,6 +1252,7 @@ public final class IsolatedPackageManager {
     private static boolean matchesRelease(StoreStateCodec.StoredPackage stored, CatalogRelease release) {
         return stored.modId().equals(release.modId())
                 && stored.version().equals(release.version())
+                && stored.artifact().isolationMode() == release.artifact().isolationMode()
                 && stored.artifact().sizeBytes() == release.artifact().sizeBytes()
                 && MarketplaceSyntax.sha256Equals(stored.artifact().sha256(), release.artifact().sha256());
     }

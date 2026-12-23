@@ -145,7 +145,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             Thread.currentThread().interrupt();
             exit();
         } catch (ExecutionException | IllegalStateException | IllegalArgumentException | SecurityException failed) {
-            failed(failure);
+            failed(failed.getCause() instanceof DataPackCheck.Incompatible ? BAD_PACKAGE : failure);
         }
     }
 
@@ -193,7 +193,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                 case WEBZONE -> WEBZONE.text();
             };
             row((group.contains(entry) ? "+ " : "") + entry.label(),
-                    entry.revoked() ? UNAVAILABLE.text() : entry.update() ? UPDATE_READY.text() : badge,
+                    entry.unavailable() ? UNAVAILABLE.text() : entry.update() ? UPDATE_READY.text() : badge,
                     () -> { lastSelection = focus; options(entry); });
         }
         if (rows.isEmpty()) action(BACK, this::exit);
@@ -355,18 +355,18 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     private void options(Entry entry, Runnable parent) {
-        page(entry.label(), entry.revoked() ? REJECTED.text() : entry.version(), parent);
-        if (!entry.revoked() && entry.origin() != Source.INCLUDED && !player.acceptsCreatorCode()) {
+        page(entry.label(), entry.unavailable() ? REJECTED.text() : entry.version(), parent);
+        if (!entry.unavailable() && entry.origin() != Source.INCLUDED && !player.acceptsCreatorCode()) {
             message = DATA_ONLY.text();
         }
-        if (entry.revoked() && entry.update()) {
+        if (entry.unavailable() && entry.update()) {
             action(UPDATE, () -> install(entry));
         }
-        if (!entry.revoked()) {
+        if (!entry.unavailable()) {
             boolean available = entry.origin() != Source.CATALOGUE && entry.origin() != Source.PICKED;
             if (available) action(PLAY, () -> chooseMedia(List.of(entry), false));
             action(TRY_ONCE, () -> chooseMedia(List.of(entry), true));
-            if (!available || entry.update()) {
+            if (entry.update() || !available && (entry.offer() == null || entry.offer().installable())) {
                 action(available ? UPDATE : INSTALL, () -> install(entry));
             }
             if (available) action(group.contains(entry) ? REMOVE : ADD, () -> {

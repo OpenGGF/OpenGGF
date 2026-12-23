@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
 final class SessionWire {
     private SessionWire() { }
 
-    static final int MAGIC = 0x47474606;
+    static final int MAGIC = 0x47474607;
     static final int PACK_CHECKED = 0x50414301;
     private static final int MAX_LISTING_BYTES = 64 * 1024;
     static final int HELLO = 0x48454c01;
@@ -26,6 +26,7 @@ final class SessionWire {
     static final int CHECKPOINT = 5;
     static final int START_GAME = 6;
     static final int CHECK_PACK = 7;
+    static final int CHECK_MARKET = 8;
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     static final int VIDEO_BYTES = WIDTH * HEIGHT * 4;
@@ -56,6 +57,11 @@ final class SessionWire {
     static void start(DataOutputStream out, SessionPlan selection, byte[] save, SessionSettings settings)
             throws IOException {
         out.writeByte(START_GAME);
+        writePlan(out, selection, save, settings);
+    }
+
+    static void writePlan(DataOutputStream out, SessionPlan selection, byte[] save, SessionSettings settings)
+            throws IOException {
         settings.send(out);
         out.writeBoolean(selection.startAtHub());
         out.writeByte(selection.artifacts().size());

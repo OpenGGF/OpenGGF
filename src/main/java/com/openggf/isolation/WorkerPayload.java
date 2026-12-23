@@ -14,6 +14,7 @@ import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.catalogue.CataloguePack;
 import com.openggf.mods.catalogue.ModCatalogue;
+import com.openggf.mods.code.IsolatedModLoader;
 import com.openggf.platform.HexBytes;
 
 import java.io.DataInputStream;
@@ -83,6 +84,7 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
         byte[] digest = new byte[64];
         input.readFully(digest);
         String pin = new String(digest, StandardCharsets.US_ASCII);
+        int mode = bounded(input.readUnsignedByte(), 0, 2); // Unclassified, content or code.
         var listing = SessionWire.readListing(input);
         if (checking && listing == null) throw new IOException("Missing signed pack listing");
         if (listing != null && (size != listing.size() || !listing.sha256().equals(pin)))
@@ -107,11 +109,26 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
                     DefaultModRepositoryScanner.MANIFEST_PATH, limits.maxMetadataBytes()));
             boolean code = snapshot.validatedEntryNames().stream()
                     .anyMatch(name -> name.endsWith(".class") || name.endsWith(".dex"));
+            if (mode != 0 && code != (mode == 2)) throw new IOException("Signed package mode mismatch");
             if (!code && manifest.entrypoint() != null) throw new IOException("Missing mod code");
             return new ModDescriptor(label, manifest, pin, code, List.of(), snapshot);
         } catch (ModManifestException | RuntimeException | IOException error) {
             snapshot.close();
             throw new IOException("Invalid session package", error);
+        }
+    }
+
+    /** Link in dependency order without running entrypoints or receiving the player's media or saves. */
+    void checkCompatibility(IsolatedModLoader loader) throws IOException {
+        var linked = new java.util.HashMap<String, IsolatedModLoader.Linked>();
+        for (var mod : mods) {
+            if (!mod.containsCode()) continue;
+            var dependencies = new ArrayList<IsolatedModLoader.Linked>();
+            for (var dependency : mod.manifest().dependencies()) {
+                var owner = linked.get(dependency.id());
+                if (owner != null) dependencies.add(owner);
+            }
+            linked.put(mod.manifest().id(), loader.link(mod, mod.retainedSource(), dependencies));
         }
     }
 

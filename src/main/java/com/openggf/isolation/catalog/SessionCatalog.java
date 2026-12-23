@@ -60,7 +60,11 @@ import java.util.function.LongSupplier;
  * {@link #prepare(String, boolean)} with {@code trial = true}.
  */
 public final class SessionCatalog implements AutoCloseable {
-    public record Item(String id, String name, String version, boolean installed, boolean update, boolean revoked) {
+    public record Item(String id, String name, String version, boolean installed, boolean update, boolean revoked,
+                       boolean unavailable) {
+        public Item(String id, String name, String version, boolean installed, boolean update, boolean revoked) {
+            this(id, name, version, installed, update, revoked, revoked);
+        }
         public Item {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(name, "name");
@@ -69,10 +73,10 @@ public final class SessionCatalog implements AutoCloseable {
     }
 
     /** Metadata for the exact eligible release and its pinned dependencies, without fetching any files. */
-    public record Offer(String summary, String version, long bytes, boolean includesCode) { }
+    public record Offer(String summary, String version, long bytes, boolean includesCode, boolean installable) { }
     public record Listing(Item item, Offer offer) { }
 
-    private static Offer offer(CatalogPackage pack, ReleaseSelection selection) {
+    private static Offer offer(CatalogPackage pack, ReleaseSelection selection, boolean installable) {
         if (selection.eligibleRelease == null) return null;
         long bytes = 0;
         boolean code = false;
@@ -80,7 +84,7 @@ public final class SessionCatalog implements AutoCloseable {
             bytes += release.artifact().sizeBytes();
             code |= release.artifact().isolationMode() == IsolationMode.ISOLATED_CODE;
         }
-        return new Offer(pack.summary(), selection.eligibleRelease.version().toString(), bytes, code);
+        return new Offer(pack.summary(), selection.eligibleRelease.version().toString(), bytes, code, installable);
     }
 
     private static final String STORE_DIR_NAME = "isolated-packages";
@@ -242,9 +246,10 @@ public final class SessionCatalog implements AutoCloseable {
                     update = true;
                 }
                 if (update || selection.eligibleRelease != null && matchesRelease(status, selection.eligibleRelease))
-                    available = offer(remotePkg, selection);
+                    available = offer(remotePkg, selection, update);
             }
-            items.add(new Listing(new Item(id, name, status.version().toString(), true, update, revoked), available));
+            items.add(new Listing(new Item(id, name, status.version().toString(), true, update, revoked,
+                    revoked || status.healthStatus() != PackageHealthStatus.VERIFIED), available));
         }
 
         if (remote != null) {
@@ -260,7 +265,7 @@ public final class SessionCatalog implements AutoCloseable {
                             selection.eligibleRelease.version().toString(),
                             false,
                             false,
-                            false), offer(remotePkg, selection)));
+                            false), offer(remotePkg, selection, dependenciesFit(selection.eligibleClosure, installedById))));
                 } else if (selection.latestCompatibleRevoked != null) {
                     items.add(new Listing(new Item(
                             remotePkg.modId(),
@@ -295,6 +300,31 @@ public final class SessionCatalog implements AutoCloseable {
     }
 
     public synchronized void installOrUpdate(String id) throws IOException {
+        installOrUpdate(id, null);
+    }
+
+    @FunctionalInterface public interface CompatibilityCheck {
+        void verify(List<SessionPlan.Artifact> artifacts) throws IOException;
+    }
+
+    public synchronized void installOrUpdate(String id, CompatibilityCheck check) throws IOException {
+        if (check == null) {
+            commitInstall(id, pinnedArtifactSource());
+            return;
+        }
+        // Keep the verified handles open so the store consumes exactly what the worker checked.
+        try {
+            var pins = prepare(id, true);
+            check.verify(pins);
+            commitInstall(id, release -> pins.stream()
+                    .filter(pin -> pin.sha256().equals(release.artifact().sha256()))
+                    .findFirst().orElseThrow(IOException::new).source().open());
+        } finally {
+            releaseTrial();
+        }
+    }
+
+    private void commitInstall(String id, ArtifactStreamSource streamSource) throws IOException {
         String validId = requireExactModId(id);
         VerifiedCatalog remote = requireActiveRemoteCatalog();
         CatalogPackage pkg = findExactPackage(remote, validId);
@@ -303,7 +333,6 @@ public final class SessionCatalog implements AutoCloseable {
 
         Map<String, InstalledPackageStatus> installedById = loadInstalledMap();
         InstalledPackageStatus existing = installedById.get(validId);
-        ArtifactStreamSource streamSource = pinnedArtifactSource();
 
         try {
             if (existing == null) {
@@ -407,7 +436,7 @@ public final class SessionCatalog implements AutoCloseable {
             planArtifacts.add(new SessionPlan.Artifact(
                     artifact.sizeBytes(),
                     artifact.sha256(),
-                    () -> openInstalledBlobStream(artifact, storeRoot)));
+                    () -> openInstalledBlobStream(artifact, storeRoot), null, artifact.isolationMode() == IsolationMode.ISOLATED_CODE));
         }
         return Collections.unmodifiableList(planArtifacts);
     }
@@ -445,7 +474,8 @@ public final class SessionCatalog implements AutoCloseable {
                 planArtifacts.add(new SessionPlan.Artifact(
                         artifact.sizeBytes(),
                         artifact.sha256(),
-                        () -> trialHandle.openStream(channelIndex, artifact.sizeBytes())));
+                        () -> trialHandle.openStream(channelIndex, artifact.sizeBytes()), null,
+                        artifact.isolationMode() == IsolationMode.ISOLATED_CODE));
             }
             this.activeTrial = trialHandle;
             activated = true;
@@ -716,11 +746,13 @@ public final class SessionCatalog implements AutoCloseable {
                 markReachable(pkg.modId(), remaining, reachable);
             }
         }
+        remaining.keySet().retainAll(reachable);
+        return dependenciesFit(closure, remaining);
+    }
+
+    private static boolean dependenciesFit(List<CatalogRelease> closure, Map<String, InstalledPackageStatus> remaining) {
         for (int i = 0; i < closure.size() - 1; i++) {
             CatalogRelease dep = closure.get(i);
-            if (!reachable.contains(dep.modId())) {
-                continue;
-            }
             InstalledPackageStatus retained = remaining.get(dep.modId());
             if (retained != null && !matchesRelease(retained, dep)) {
                 return false;
@@ -748,6 +780,7 @@ public final class SessionCatalog implements AutoCloseable {
     private static boolean matchesRelease(InstalledPackageStatus status, CatalogRelease release) {
         return status.modId().equals(release.modId())
                 && status.version().equals(release.version())
+                && status.artifact().isolationMode() == release.artifact().isolationMode()
                 && status.artifact().sizeBytes() == release.artifact().sizeBytes()
                 && sha256Equals(status.artifact().sha256(), release.artifact().sha256());
     }

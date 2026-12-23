@@ -71,6 +71,8 @@ final class AndroidHost implements PlayerPlatform {
         return BuildConfig.SIDELOAD_CODE && sessions != null;
     }
 
+    @Override public boolean requiresMarketplaceCheck() { return true; }
+
     @Override public boolean acceptsCreatorCode() {
         return acceptsExternalPackages() && android.os.Build.VERSION.SDK_INT >= 34;
     }

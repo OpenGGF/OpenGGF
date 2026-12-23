@@ -49,6 +49,16 @@ public final class SessionWorker {
             out.flush();
             return;
         }
+        if (request == SessionWire.CHECK_MARKET) {
+            if (!(platform instanceof com.openggf.mods.code.IsolatedModLoader loader))
+                throw new IOException("No platform bytecode loader");
+            try (var payload = WorkerPayload.read(in, storage.mods(), files)) {
+                payload.checkCompatibility(loader);
+            }
+            out.writeInt(SessionWire.PACK_CHECKED);
+            out.flush();
+            return;
+        }
         SessionWire.expect(request, SessionWire.START_GAME);
         try (var payload = WorkerPayload.read(in, storage.mods(), files)) {
             WorkerSaves.restore(storage.saves(), payload.save());

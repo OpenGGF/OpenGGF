@@ -22,6 +22,9 @@ public interface PlayerPlatform extends ModExecutionHost {
     /** UI hint only. Each worker must enforce its own executable policy before linking. */
     default boolean acceptsCreatorCode() { return acceptsExternalPackages(); }
 
+    /** Platforms with a distinct bytecode format must check the closure before accepting it. */
+    default boolean requiresMarketplaceCheck() { return false; }
+
     /** May open a platform document picker. Only deliver private copies or an empty list. */
     default boolean pickModFiles(java.util.function.Consumer<java.util.List<java.nio.file.Path>> result) {
         return false;

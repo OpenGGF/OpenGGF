@@ -28,12 +28,12 @@ import java.util.Objects;
  */
 final class SessionLibrary implements AutoCloseable {
     enum Source { INCLUDED, LOCAL, INSTALLED, CATALOGUE, PICKED, WEBZONE }
-    record Entry(Source origin, String id, String label, String version, boolean update, boolean revoked,
+    record Entry(Source origin, String id, String label, String version, boolean update, boolean unavailable,
                  SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display, SessionCatalog.Offer offer) {
         boolean catalog() { return origin == Source.CATALOGUE || origin == Source.INSTALLED; }
 
         boolean sameInstallation(Entry next) {
-            return !next.revoked && origin == next.origin && id.equals(next.id) && version.equals(next.version)
+            return !next.unavailable && origin == next.origin && id.equals(next.id) && version.equals(next.version)
                     && Objects.equals(path, next.path) && (bundle == null || bundle.sha256().equals(next.bundle.sha256()));
         }
     }
@@ -97,7 +97,7 @@ final class SessionLibrary implements AutoCloseable {
             boolean unsupported = row.offer() != null && row.offer().includesCode() && !player.acceptsCreatorCode();
             if (unsupported && !item.installed()) continue;
             items.add(new Entry(item.installed() ? Source.INSTALLED : Source.CATALOGUE, item.id(),
-                    clean(item.name()), item.version(), item.update() && !unsupported, item.revoked(), null, null,
+                    clean(item.name()), item.version(), item.update() && !unsupported, item.unavailable(), null, null,
                     null, unsupported ? null : row.offer()));
         }
         return new Listing(List.copyOf(items), catalog.configured(), catalog.canRollback(), games, webZone, packError);
@@ -152,9 +152,10 @@ final class SessionLibrary implements AutoCloseable {
     }
 
     Installation install(Entry entry) throws IOException {
-        if (!external || entry.revoked() && !entry.update()) throw new IOException("Unavailable");
+        if (!external || entry.unavailable() && !entry.update()) throw new IOException("Unavailable");
         if (entry.catalog()) {
-            catalog.installOrUpdate(entry.id());
+            catalog.installOrUpdate(entry.id(), player.requiresMarketplaceCheck()
+                    ? pins -> DataPackCheck.marketplace(player.sessionLauncher(), pins) : null);
             Listing result = list();
             return new Installation(result, result.items().stream()
                     .filter(item -> item.origin() == Source.INSTALLED && item.id().equals(entry.id()))
@@ -222,19 +223,25 @@ final class SessionLibrary implements AutoCloseable {
     SessionPlan prepare(List<Entry> chosen, List<RomIdentity> grants, boolean hub, boolean trial) throws IOException {
         var packages = new LinkedHashMap<String, SessionPlan.Artifact>();
         for (Entry entry : chosen) {
-            if (entry.revoked() || (!external && entry.origin() != Source.INCLUDED)) {
+            if (entry.unavailable() || (!external && entry.origin() != Source.INCLUDED)) {
                 throw new IOException("Package unavailable");
             }
             if (entry.catalog()) {
                 if (trial && chosen.size() > 1) throw new IOException("Trial requires one catalogue selection");
-                for (var pin : catalog.prepare(entry.id(), trial && entry.origin() == Source.CATALOGUE)) {
-                    packages.putIfAbsent(pin.sha256(), pin);
+                var pins = catalog.prepare(entry.id(), trial && entry.origin() == Source.CATALOGUE);
+                if (trial && player.requiresMarketplaceCheck()) DataPackCheck.marketplace(player.sessionLauncher(), pins);
+                for (var pin : pins) {
+                    var previous = packages.get(pin.sha256());
+                    if (previous != null && previous.expectedCode() != null
+                            && !previous.expectedCode().equals(pin.expectedCode())) throw new IOException("Conflicting package modes");
+                    if (previous == null || previous.expectedCode() == null) packages.put(pin.sha256(), pin);
                 }
             } else if (entry.origin() == Source.WEBZONE) {
                 var pin = entry.bundle();
                 // A group may also name these bytes as a loose package. Always enforce the data-only contract.
                 try (var ignored = webZone.openSessionPack(pin.dataPack())) {
-                    packages.put(pin.sha256(), pin);
+                    var previous = packages.put(pin.sha256(), pin);
+                    if (previous != null && Boolean.TRUE.equals(previous.expectedCode())) throw new IOException("Conflicting package modes");
                 }
             } else {
                 var pin = entry.bundle() != null ? entry.bundle() : SessionPlan.Artifact.local(entry.path());
