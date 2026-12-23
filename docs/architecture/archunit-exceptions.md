@@ -426,17 +426,17 @@ and `graphics` for the fixed-size picture. The data and mod packages own
 their provider interfaces. Neither imports the session implementation.
 The worker image selects its desktop provider by service discovery.
 
-The sixth new pair is `desktop -> tools`. A separate rule limits the
-target to `SurfacelessEglContext`, which supplies a software GL context
-without a window. The platform leaf and the package cycle checks stay in
-force. None of these edges requires a cycle exemption.
+The Linux worker and capture tools share the desktop's surfaceless EGL
+context through `DesktopGlProfile`. Only the tools read the capture property.
+`desktop_does_not_depend_on_tools` prevents a reverse edge into the tools
+and keeps the worker independent of capture code.
 
 ## Package Cycle Ratchets
 
 `package_slices_are_free_of_cycles`: 0 committed cycle records after the
 explicit dependency-pair ignores below. This does not prove the full dependency
 graph is acyclic; the rule description still names one historical core-runtime cluster.
-`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 191 allowed
+`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 190 allowed
 source/target top-level package pairs inside or adjacent to that cluster.
 `TestArchitecturalReviewGuard` checks this permission count against the executable
 set. The live dependency census on 2026-10-23 found seven unused permissions:
@@ -475,7 +475,8 @@ loading and failure pages and the replay plate hint now read catalog wording,
 giving 168. The platform layer (0.9) and its host-neutral mappers add the remaining
 pairs to 184. Offscreen capture tools add `tools -> desktop` because they share the
 desktop window's OpenGL version fallback (`DesktopGlProfile` only, enforced by
-`desktop_tools_share_only_the_context_version_policy`), giving 185. The runtime-edge guard now rejects both
+`desktop_tools_share_only_the_context_version_policy`), giving 185. The five
+isolated session dependencies above bring the total to 190. The runtime-edge guard now rejects both
 unapproved edges and stale permissions; the documentation check verifies the
 published allowance count.
 

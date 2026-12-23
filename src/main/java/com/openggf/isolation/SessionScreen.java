@@ -732,7 +732,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             }
             if (!player.capabilities().touch()) {
                 MenuChrome.panel(font, 299, 2, 18, 14);
-                MenuChrome.compact(font, "II", 303, 5, MenuChrome.GOLD);
+                MenuChrome.icon(font, MenuChrome.Icon.PAUSE, 304, 5, MenuChrome.GOLD);
             }
             return;
         }

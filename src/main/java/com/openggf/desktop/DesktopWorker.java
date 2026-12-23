@@ -5,7 +5,6 @@ import com.openggf.platform.RuntimeMemory;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.gl.GL;
 import com.openggf.platform.memory.NativePointers;
-import com.openggf.tools.SurfacelessEglContext;
 
 import java.nio.file.Path;
 import java.util.Locale;
@@ -21,7 +20,7 @@ public final class DesktopWorker implements WorkerPlatform {
     @Override public AutoCloseable openOffscreen(int width, int height) throws Exception {
         String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         AutoCloseable context = os.startsWith("linux")
-                ? SurfacelessEglContext.create(width, height, true)
+                ? DesktopGlProfile.createSurfacelessContext(width, height, true, false)
                 : SoftwareMesaContext.open(Path.of(System.getProperty("java.home"), "bin",
                         os.startsWith("windows") ? "osmesa.dll" : "libOSMesa.dylib"), width, height);
         try {
