@@ -34,9 +34,6 @@ See `docs/modding/content-mods.md` and `docs/architecture/mod-api-compatibility.
 in the OpenGGF source tree for the complete creator contracts and checked-in
 acceptance samples.
 
-To qualify an SDK-built binary in the source tree, pass its absolute path as
-`-Dsample.flappy.jar.path=` to the queued `TestSampleFlappyIntegration` selector,
-along with the verified `-Ds3k.rom.path=`. It exercises isolated title trust/Apply,
-native Tails startup, viewport/flight and rewind using that jar. Without the jar
-property, the same checks build the maintained source. Neither path changes player
-modstate or installs/trusts a jar in the player's runtime.
+To check an installed build, use [a separate game folder](../../../../../../docs/modding/installing-mods.md)
+and follow the [flight and rewind checks](../../../../../../docs/modding/guides/native-tails-flappy.md#8-verification)
+with your own Sonic 3 & Knuckles ROM.

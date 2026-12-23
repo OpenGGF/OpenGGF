@@ -1,26 +1,20 @@
-# Part 9: proving it
+# Part 9, proving it
 
-*[MICA and TALON tutorial](README.md), part 9 of 9. Checkpoint: the finished
-[MICA and TALON example](../../../../examples/mica-and-talon/README.md).*
+*[MICA and TALON tutorial](README.md), part 9 of 9. Checkpoint is the finished [MICA and TALON example](../../../../examples/mica-and-talon/README.md).*
 
 | You build | You learn | Checkpoint |
 | --- | --- | --- |
-| Evidence that your character works on every surface it claims | Stock-vs-mod captures, focused tests, the coverage audit, and filming | the finished example |
+| Concrete proof that your character works on every screen you replaced | Stock-vs-mod lockstep captures, creator-kit and Python checks, surface verification and filming | `examples/mica-and-talon` |
 
-Art that looks right on a review page can still be wrong in the game: the wrong
-palette, a hotspot off by two pixels, a frame that never shows. The only proof is the
-game's own pixels and the game's own tests. Each step here shows what it proves, and
-what it does not.
+A sprite that looks spotless in an image viewer can still break inside the real game with a shifted hotspot, a misbound palette row or an animation frame that never triggers. Real proof comes from the engine's own pixels and automated checks. This final part walks through each check, how to run it and what it genuinely proves.
 
 ## Steps
 
-### 1. Capture stock and mod in lockstep
+### 1. Capture stock and mod in lockstep (source checkout)
 
-The most useful picture is the stock game and your mod side by side, at the same
-frame, from the same input. MICA moves with Sonic's physics, so with the same input
-both runs follow the same path, and any difference is the art.
+The fastest way to catch visual bugs is placing the stock game and your mod side by side on the exact same frame from the exact same controller input. Because MICA runs on Sonic's exact physics, both runs follow the exact same trajectory, so every single pixel difference comes from your art.
 
-Write an input script, then capture it twice: once stock and once with the mod.
+From the root of an **OpenGGF source checkout**, build `target/mica-and-talon/mica-and-talon.jar` with `python3 examples/mica-and-talon/build.py`, author a short input log, and capture it twice (once stock and once modded).
 
 ```bash
 python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
@@ -35,75 +29,67 @@ for run in stock mod; do
 done
 ```
 
-Each run writes numbered PNG frames, a `state.csv` with the player's position and
-state per frame, and an MP4 when `ffmpeg` is on your `PATH`. Put the same frame from
-both runs next to each other. Every comparison in this tutorial was made this way.
+Each capture writes numbered PNG frames, a `state.csv` recording player coordinates and state every tick, and an MP4 video whenever `ffmpeg` is available on your `PATH`. Put the same frame from `sign-stock` and `sign-mod` next to each other. Every comparison screenshot in this course was made this way.
 
-![Results of a lockstep capture: the Sonic 2 lives counter, stock and modded.](images/hud-lives-s2.png)
+![Result of a lockstep capture showing the Sonic 2 lives counter stock on the left and modded on the right.](images/hud-lives-s2.png)
 
-**It worked if** the two runs' `state.csv` positions agree, and the pictures differ only
-where your art is. Presentation timing can differ: the Sonic 2 signpost settled a few
-frames later in the stock run, so compare the frame where each has landed.
+**How you know it worked.** The player positions in both `state.csv` files match, and the PNGs differ only where your art replaces Sonic. Note that presentation animations can settle a few frames apart (for instance, a Sonic 2 signpost can land slightly earlier or later), so compare the frame where each screen finishes settling.
 
 <details>
-<summary>Title screens and other menus</summary>
+<summary>Capturing title screens and running display-free on Linux</summary>
 
-Add `--title-screen --interactive-pacing` to start from the game's real title screen
-with menu timing. `--sidekick mica-and-talon:talon` (or `tails`) sets the partner, which
-the Sonic 2 title shows. Run the capture with no display: prefix it with
-`env -u DISPLAY -u WAYLAND_DISPLAY` and add `-Dopenggf.headless.gl=surfaceless-egl` on
-Linux. The [gameplay capture skill](../../../../.agents/skills/gameplay-capture/SKILL.md)
-lists every option, including `--emeralds`, `--rings` and `--stills`.
+Add `--title-screen --interactive-pacing` to boot from the game's real title screen with menu timing. Add `--sidekick mica-and-talon:talon` (or `tails`) to show the partner on the Sonic 2 title screen or in-level. On Linux with no window attached, `maven_queue.py` already strips display variables and enables `-Dopenggf.headless.gl=surfaceless-egl`. If you invoke Java directly, prefix with `env -u DISPLAY -u WAYLAND_DISPLAY` and pass `-Dopenggf.headless.gl=surfaceless-egl`. See the [gameplay capture skill](../../../../.agents/skills/gameplay-capture/SKILL.md) for every flag, including `--emeralds`, `--rings` and `--stills`.
 
 </details>
 
-### 2. Run the focused tests
+### 2. Run the automated checks
+
+Choose the commands that match your setup.
+
+**From an unpacked creator kit root**, validate and run the exported project's integration test with `mod-testkit.jar` (see [Testing a mod](../../testing.md) for adding your own `ModTestKit` tests).
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
-  "-Dtest=TestMicaCharacterIntegration,TestMicaTalonTutorial" test
-python3 -m unittest discover -s tools/modding -p 'test_*.py'
+python3 tools/build_project.py examples/mica-and-talon --doctor --test --testkit mod-testkit.jar
+python3 tools/build_project.py examples/mica-and-talon --test --testkit mod-testkit.jar
 ```
 
-`TestMicaCharacterIntegration` packages the example from source exactly as `build.py`
-does, then, in each game: launches MICA, checks her physics, crouch and spindash, homing
-and Instagib, Gilded, save and reload, rewind, and fallback when the mod is disabled. The
-Python tests check sheet assembly, slopes, palettes and the title art.
+**From an OpenGGF source checkout root**, run the Python art, slope, scale, palette, glow and title checks (no ROMs required), then rebuild and validate the mod jar.
 
-**It worked if** Maven reports no failures *and no skips*. A skipped ROM test proved
-nothing; read the wrapper's `ROM properties found=` line.
+```bash
+python3 -m unittest discover -s tools/modding -p 'test_playable_art_*.py'
+python3 -m unittest tools/modding/test_mica_gilded_sync.py tools/modding/test_talon_solar_sync.py \
+  tools/modding/test_title_art.py tools/modding/test_powered_inventory.py tools/modding/test_powered_character_glow.py
+python3 examples/mica-and-talon/production/powered_palettes.py --check
+python3 tools/modding/playable_art/style_audit.py examples/mica-and-talon/production/style-audit.json --check
+python3 examples/mica-and-talon/build.py
+```
+
+**How you know it worked.** Every unittest run ends with `OK`, the `--check` scripts exit with status `0`, and `build.py` finishes with `Validation passed` and `Built target/mica-and-talon/mica-and-talon.jar`.
+
+**If something goes wrong.** If a Python test raises `SkipTest` mentioning Pillow, install Pillow (`pip install pillow`) for your Python 3 environment and re-run. If `build_project.py --test` fails in `--doctor`, check that `mod-testkit.jar` came from the exact same creator kit as `engine.jar` and `sdk.jar`.
 
 ### 3. Capture every surface
 
-Many of the integration test's methods render a surface and save PNGs. Run one at a time:
+Check every screen your mod replaces rather than assuming a clean build means every frame looks right. Pair `GameplayCaptureTool` (in a source checkout) with quick live playtests across your checklist of surfaces.
 
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
-  "-Dtest=TestMicaCharacterIntegration#micaBlueSphereCapture" test
-```
-
-| Surface | Methods | Output |
+| Surface | How to check it | What to inspect |
 | --- | --- | --- |
-| Special stages | `micaMazeCapture`, `micaHalfPipeCapture`, `micaBlueSphereCapture`, `micaSlotsCapture` | `target/mica-stage-captures` |
-| HUD, 1-up and icons | `sonic2SessionHudAndOneUpCapture`, `iconPaletteS1`/`S2`/`S3k` | `target/mica-screen-captures`, `target/mica-icon-palettes` |
-| Continue and snowboard | `continuePixelsS1`/`S2`/`S3k`, `snowboardPixelsS3k` | `target/mica-screen-captures` |
-| Endings | `micaS1EndingCapture`, `micaS2EndingCapture`, `micaS2SuperEndingCapture`, `micaS3kEndingNormal`/`Super`/`Hyper` | `target/mica-ending-captures` |
-| Competition | `competitionMiniaturesRenderBothCharactersAndNativeReference`, `competitionMenusRenderAuthoredPortraitsBesideNative` | `target/competition-capture`, `target/competition-menu-capture` |
-| TALON | `talonSurfacesS1`/`S2`/`S3k`, `talonFlightArtS2`, `talonS2EndingCapture`, `talonS3kReunionCapture` | `target/talon-presentation`, `target/talon-endings` |
+| Title screens | `GameplayCaptureTool` with `--game s1`, `s2` or `s3k` plus `--title-screen --interactive-pacing` (and `--sidekick mica-and-talon:talon` for S2) | Emblem masking, ring aperture clearing, timing and title music |
+| Gameplay, HUD, 1-up and signposts | Lockstep capture from step 1 across S1, S2 and S3K (`--zone ghz`, `ehz`, `aiz`) | Hotspots, ground contact, HUD letters, signpost backing and palette isolation |
+| Powered forms and strikes | `GameplayCaptureTool` with `--rings 70 --emeralds 1111111` (or `3333333` for Hyper) as in [part 7](07-powered-forms.md) | Fade flash, cycle colours, powered sheet poses and particles |
+| Duo flight and carry | `GameplayCaptureTool` with `--sidekick mica-and-talon:talon` and a two-player input script (step 5 below) | 28-pixel hand-to-shoe contact across every wingbeat |
+| Special stages, snowboard, Competition, slots, continue and endings | Live playtest in each game (or Level Select in S2/S3K) with MICA and TALON enabled | Flipped orientation lighting, palette isolation, seat ownership and native vehicle/text preservation |
 
-Each output root can be moved with a system property; the test source names them
-(for example `-Dmica.stage.captureRoot=...`).
+### 4. Re-check sizing and missing poses
 
-### 4. Run the coverage audit
+Whenever you add a new animation family or touch up existing frames, run two quick sanity checks before calling it done.
 
-The audit from [part 4](04-full-sheet.md#6-find-what-is-missing-with-the-coverage-audit)
-is your list of what is left. Run it after every art merge. Run the size check from
-[part 3](03-drawing-in-style.md#5-run-the-size-check) yourself on every new family as
-well; a per-frame landmark table can miss a whole family drawn too small.
+- Run the pixel-area size check from [part 3](03-drawing-in-style.md#5-run-the-size-check) across the whole new family, because checking individual frames by eye can still miss an entire animation drawn 15% too small.
+- Re-assemble your sheet (`assemble.py` and the checks in [part 4](04-full-sheet.md#6-find-what-is-missing-with-the-coverage-audit)) and check in-game that none of your new poses silently fall back to `WAIT`.
 
 ### 5. Film it
 
-The same capture tool makes footage. Give it a longer input script and keep the MP4:
+The same `GameplayCaptureTool` turns any longer input script into crisp 60 fps MP4 footage. Here is how to film TALON flying up to pick MICA up in Angel Island from a source checkout.
 
 ```bash
 python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
@@ -114,30 +100,26 @@ python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.too
     --input target/capture/carry.txt --out-dir target/capture/carry"
 ```
 
-In a script, `/` separates player 1's input from player 2's; this one has the second
-player fly TALON and pick MICA up. The [input authoring skill](../../../../.agents/skills/bk2-input-authoring/SKILL.md)
-documents the script language. Review motion from the MP4 or a full-rate animation,
-not a low-rate GIF, which can mangle translucent after-images.
+Inside the input script, `/` separates player 1's inputs from player 2's, so player 2 walks TALON over, jumps into flight and carries MICA. Read the [input authoring skill](../../../../.agents/skills/bk2-input-authoring/SKILL.md) for the full script syntax. Always review motion from the 60 fps MP4 or full-rate frames rather than a low-framerate GIF, which can drop blinking frames or mangle translucent after-images.
 
-## What each kind of evidence proves
+## What each kind of evidence actually proves
 
-| Evidence | Proves | Does not prove |
+Be clear about what your checks cover whenever you share results or release a mod.
+
+| Evidence | What it proves | What it does not prove |
 | --- | --- | --- |
-| A passing registration or build | The mod loads and validates | That any surface looks right |
-| A positioned capture | The art at that place and moment | That a player can reach it from the title |
-| A surface capture method | The surface's art and palette | The physical trigger that opens it |
-| The coverage audit | Which poses bind to your art | That the drawings are good |
-| A title-first capture | The real route from the title | Other routes |
+| A passing build and `ggfmod validate` | The jar structure, manifest and `.ggfp` sheets load cleanly | That any screen looks right visually |
+| A positioned gameplay capture | Your art, physics and palette at that spot and moment | That a player can reach that spot from the title screen |
+| A live or isolated surface check | That screen's art, mask and palette render cleanly | That the campaign trigger leading into it works end to end |
+| Sheet assembly and Python checks | Every required pose binds cleanly within tile and slope rules | That the drawings look great artistically |
+| A title-first capture | One real launch route starting from the title screen | Other acts, characters or branches |
 
-Say which kind you have when you share results. The example's own captures are
-positioned or surface captures; full title-to-ending routes are not certified.
+MICA and TALON's own checks are positioned and surface-level proofs, not full title-to-ending route certifications.
 
 ## Where to go next
 
-- Make your own character: copy the part 2 checkpoint, change the id and the art, and
-  follow parts 3 to 8 in order.
-- The [character reference](../../characters.md) is the contract for everything above.
-- [Mod scenes](../mod-scenes.md) and [Flappy Tails](../flappy-tails/README.md) show
-  the other way to use these characters: in a game of your own.
+- **Start your own character.** In an unpacked creator kit, run `sh ./ggfmod init /absolute/path/my-character --id my-character --kind character --package example.mychar` (or copy `examples/mica-and-talon/tutorial/part-2-first-playable` in a source checkout), swap in your mod ID and four starter animations, and work through parts 3 to 8 at your own pace.
+- **Keep the API contract close.** Bookmark the [character reference](../../characters.md) for every presentation slot, animation key and super-form rule.
+- **Want to build a whole custom mini-game instead?** Follow [Flappy Tails, a tutorial in nine parts](../flappy-tails/README.md) and the [mod scenes guide](../mod-scenes.md).
 
-**Back to the [series contents](README.md).**
+Back to the **[course overview](README.md)**.

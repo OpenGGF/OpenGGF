@@ -13,8 +13,8 @@ import sitarhero.model.RhythmSession;
 public final class UiChecks {
     public static void main(String[] args) {
         menuTextKeepsClausesAndSpellsPercent(); missFlashesTheMissedLanesTargets(); longLinesTakeNarrowLettersBeforeTheyAreCut();
-        footersKeepTheKeysThatMatter();
-        System.out.println("4 external UI checks passed");
+        footersKeepTheKeysThatMatter(); splitCalloutsStayInTheirHalf();
+        System.out.println("5 external UI checks passed");
     }
 
     /** The game's menu font has no semicolon or percent sign: hints keep their full stop. */
@@ -77,6 +77,51 @@ public final class UiChecks {
         int most = SitarUi.footerHeight(canvas(12), "IP-ADRESSE:PORT / LAN ODER TCP-PORTFREIGABE",
                 "TIPPEN / R\u00dcCKTASTE / ; F\u00dcR DOPPELPUNKT / ENTER: SPEICHERN", "de");
         yes(one < two && two < most && most <= 38, "footer heights " + one + ", " + two + ", " + most);
+    }
+
+    /**
+     * In split play every callout band, number and word stays inside its player's half at 320 and
+     * 400 wide, in the ROM's lettering and in the host's, for English, German and Hindi words.
+     */
+    private static void splitCalloutsStayInTheirHalf() {
+        for (int width : new int[] {320, 400}) for (boolean rom : new boolean[] {true, false})
+            for (String[] call : new String[][] {{"50", "NOTE STREAK"}, {"150", "NOTEN-SERIE"}, {"", "STAR POWER"},
+                    {"", "STERNENKRAFT"}, {"100", "\u0928\u094b\u091f \u0938\u093f\u0932\u0938\u093f\u0932\u093e"}}) {
+                int half = width / 2;
+                // The split highways sit left of their half's middle; the performer takes the right.
+                for (int[] side : new int[][] {{0, half - 1, 12 + (half - 84) / 2}, {half + 1, width, half + 12 + (half - 84) / 2}}) {
+                    List<int[]> marks = new ArrayList<>();
+                    SitarUi.callout(recording(width, rom, marks), call[0], call[1], side[2], 130, 1, false, side[0], side[1]);
+                    yes(!marks.isEmpty(), "the callout draws");
+                    for (int[] mark : marks)
+                        yes(mark[0] >= side[0] && mark[0] + mark[1] <= side[1],
+                                width + (rom ? " ROM " : " host ") + call[1] + " leaves its half: " + mark[0] + "+" + mark[1]);
+                }
+            }
+    }
+
+    /** A canvas recording each fill's and text's columns; {@code rom} answers the ROM lettering's probe. */
+    private static SceneCanvas recording(int width, boolean rom, List<int[]> marks) {
+        return (SceneCanvas) Proxy.newProxyInstance(UiChecks.class.getClassLoader(), new Class<?>[] {SceneCanvas.class},
+                (proxy, method, values) -> switch (method.getName()) {
+                    case "width" -> width;
+                    case "height" -> 224;
+                    case "textHeight" -> 16;
+                    case "textWidth" -> textWidth((String) values[0], rom);
+                    case "fill" -> { marks.add(new int[] {(int) values[0], (int) values[2]}); yield null; }
+                    case "text" -> { marks.add(new int[] {(int) values[1], textWidth((String) values[0], rom)}); yield null; }
+                    default -> method.getReturnType() == int.class ? 0 : null;
+                });
+    }
+
+    /** ROM title-card letters are 16 pixels, its digits 12 and its menu letters 8; host letters are 10. */
+    private static int textWidth(String text, boolean rom) {
+        if (text.equals(NativeType.PROBE)) return rom ? NativeType.NATIVE : 10;
+        if (!text.isEmpty() && text.charAt(0) == NativeType.STYLE && text.length() > 2) {
+            int per = text.charAt(1) == 'T' ? 16 : text.charAt(1) == 'D' ? 12 : 8;
+            return (text.length() - 3) * per;
+        }
+        return text.length() * (rom ? 8 : 10);
     }
 
     /** A canvas without ROM lettering, whose own text is 10 pixels a letter and {@code height} high. */

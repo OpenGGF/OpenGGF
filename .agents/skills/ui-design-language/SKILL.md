@@ -72,7 +72,8 @@ frames or icons. Evidence and scoring history:
   without losing a character; a room's details key opens Room details, not a second reader.
   Narrow footers leave out arrow hints and shortcuts that repeat a row before the action,
   Details and Back (`MenuPage.fitHints`). Examples follow the scene convention (A, C or Start
-  confirm; B goes back) and name the device pressed last, as Act Practice's `PracticePage` does.
+  confirm; B goes back) and name the device pressed last, as Act Practice’s
+  [PracticeScene](../../../examples/act-practice/src/main/java/practice/PracticeScene.java) does.
   Pad caps come from `SceneContext.buttonLabel(button, true)` (Genesis A is the west button, X on
   Xbox), never fixed Genesis letters; a raw Enter or Escape the player bound to the opposite button
   follows the binding, so one press never both confirms and goes back.

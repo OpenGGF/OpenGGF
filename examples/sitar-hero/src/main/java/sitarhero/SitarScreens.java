@@ -284,10 +284,12 @@ final class SitarScreens {
         SitarUi.panel(c, previewX, 55, 128, 136);
         String modeName = SitarUi.fit(c, s.modeLabel(), 122);
         SitarUi.center(c, modeName, previewX, 63, 128, CYAN);
-        SitarUi.center(c, SitarUi.fit(c, preview.label(), 116), previewX, 63 + Math.max(15, SitarUi.lineHeight(c, modeName)), 128, CREAM);
+        String previewName = SitarUi.fit(c, preview.label(), 116);
+        int previewNameY = 63 + Math.max(15, SitarUi.lineHeight(c, modeName));
         int drop = screen == Screen.CHARACTERS || screen == Screen.ROLES
                 ? (int) Math.round(-6 * (1 - Motion.easeOut(s.cursor.settled(now, 8)))) : 0;
-        standOnLine(c, s.actor(preview), previewX + 64, 142, now, previewRole, drop);
+        s.actor(preview).portrait(c, previewX + 64, 142, GOLD, now, previewRole, drop,
+                over -> caption(c, previewName, previewX, previewNameY, 128, CREAM, over));
         SitarUi.center(c, SitarUi.fit(c, handling(previewRole), 124), previewX, 160, 128, GOLD);
         String notice = s.noticeText();
         String status = notice.isEmpty()
@@ -343,6 +345,11 @@ final class SitarScreens {
     private void standOnLine(SceneCanvas c, PerformerArt art, int x, int lineY, long now, Role role, int lift) {
         c.fill(x - 48, lineY, 96, 3, GOLD);
         art.draw(c, x, lineY - art.footOffset() + (art.hovers() ? -6 : 0) + lift, now, role, false);
+    }
+    /** A portrait's centred caption; {@code over} the art it is drawn after, with the overlay rim. */
+    private static void caption(SceneCanvas c, String text, int x, int y, int area, int color, boolean over) {
+        if (over) SitarUi.overlay(c, text, x + (area - SitarUi.width(c, text)) / 2, y, color);
+        else SitarUi.center(c, text, x, y, area, color);
     }
 
     // ---------------------------------------------------------------- career
@@ -548,7 +555,7 @@ final class SitarScreens {
         int width = base.width();
         base.fill(0, 0, width, base.height(), 0x40000D28);
         PerformerArt art = s.actor(s.performer);
-        int x = width - 44, floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
+        int x = art.fitLeftOf(width - 44, width, s.role), floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
         art.draw(base, x, floor - art.footOffset() + (art.hovers() ? -6 : 1), now, s.role, false);
         boolean card = titleCard(base, now, false);
         String loadStatus = m().text(s.preparingPart ? "loading.isolating" : "loading.rendering",
@@ -680,8 +687,9 @@ final class SitarScreens {
                 String spState = m().text(session.starActive() ? "hud.star_power_active"
                         : session.starCharge() >= .5 ? "hud.ready_exclaim" : "hud.build_it");
                 SitarUi.text(hud, SitarUi.fit(hud, spState, 68), 14, 162, GOLD);
-                int x = c.width() - 47, floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
                 PerformerArt art = s.actor(s.performer);
+                int x = art.fitLeftOf(c.width() - 47, c.width(), s.role);
+                int floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
                 art.draw(c, x, floor - art.footOffset() + (art.hovers() ? -6 : 1), now, s.role, s.screen == Screen.PLAY);
                 SitarUi.text(hud, SitarUi.fit(hud, s.performer.label().toUpperCase(Locale.ROOT), 80), c.width() - 84, 42, CREAM);
                 String side = s.online != null ? m().text("hud.peer_score", Map.of("score", s.online.remoteScore()))
@@ -695,11 +703,18 @@ final class SitarScreens {
                 drawPlayerHud(hud, s.session2, s.performer2, half, half);
                 drawLocalPerformer(c, session, 0, half, now);
                 drawLocalPerformer(c, s.session2, half, half, now);
+                // Each player's callouts stay on their own side of the divider (columns half-1 and half).
+                s.highway.area(0, half - 1);
+                s.highway2.area(half + 1, c.width());
                 s.highway.draw(c, session, position, rate, s.settings, s.role.drums(), lanes, 12, 77, half - 84, 107, now, m());
                 s.highway2.draw(c, s.session2, position, rate, s.settings2, s.role.drums(), lanes, half + 12, 77, half - 84, 107, now, m());
+                s.highway.wholeScreen();
+                s.highway2.wholeScreen();
                 c.fill(half - 1, 37, 2, 158, 0xFF365E95);
             }
         }
+        // The crowd's stars use the top bar's right rows, clear of the title (fitted 130 short) and the mode below.
+        s.crowdView.draw(c, c.width() - 8, 1, now, s.reducedFlashes());
         countIn(c, position, rate);
         if (s.autoplay) SitarUi.text(c, m().text("hud.demo"), 14, 185, CYAN);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
@@ -733,8 +748,8 @@ final class SitarScreens {
         int width = c.width();
         s.highway.draw(c, session, position, rate, s.settings, s.role.drums(), lanes,
                 width / 2 - NATIVE_HIGHWAY_WIDTH / 2, NATIVE_HIGHWAY_TOP, NATIVE_HIGHWAY_WIDTH, NATIVE_HIGHWAY_HEIGHT, now, m());
-        int x = width - 47, floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
         PerformerArt art = s.actor(s.performer);
+        int x = art.fitLeftOf(width - 47, width, s.role), floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
         int feet = floor - art.footOffset() + (art.hovers() ? -6 : 1);
         art.draw(c, x, feet, now, s.role, s.screen == Screen.PLAY);
         if (session.starActive() && s.effects != null && !s.reducedFlashes()) s.effects.stars(c, x, feet - 20, now);
@@ -786,10 +801,13 @@ final class SitarScreens {
             }
         }
         // The capture tools' scripted player is labelled on screen; it saves nothing.
+        // It sits under the crowd's lane, so the stars keep the same place with or without it.
         if (s.autoplay) {
             String auto = m().text("hud.autoplay");
-            SitarUi.overlay(c, auto, width - 12 - SitarUi.width(c, auto), 8, DIM);
+            SitarUi.overlay(c, auto, width - 12 - SitarUi.width(c, auto), 8 + s.crowdView.popHeight() + 4, DIM);
         }
+        // The crowd's stars take the top-right lane, above and outside the highway's narrow far end.
+        s.crowdView.draw(c, width - 12, 8, now, s.reducedFlashes());
         countIn(c, position, rate);
         double progress = Math.max(0, Math.min(1, position / (double) s.prepared.lengthSamples()));
         c.fill(0, 221, width, 3, 0xC0000000); c.fill(0, 221, (int) (width * progress), 2, SitarUi.CARD_YELLOW);
@@ -823,8 +841,9 @@ final class SitarScreens {
         meter(c, x + width / 2 + 5, 66, width / 2 - 15, who.starCharge(), CYAN);
     }
     private void drawLocalPerformer(SceneCanvas c, RhythmSession active, int x, int width, long now) {
-        int centre = x + width - 36, floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(centre, 0);
         PerformerArt art = s.performanceArtist(active);
+        int centre = art.fitLeftOf(x + width - 36, x + width, s.role);
+        int floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(centre, 0);
         c.clip(x + width - 72, 77, 72, 109);
         art.draw(c, centre, Math.min(floor, 185) - art.footOffset() + (art.hovers() ? -6 : 1), now, s.role, s.screen == Screen.PLAY);
         c.unclip();
@@ -1023,10 +1042,18 @@ final class SitarScreens {
         String name = pictured.label();
         // "Mecha Sonic (S3K)" drops the game where only the name has room.
         if (SitarUi.leastWidth(c, name, false) > side - 12) name = name.replaceFirst(" \\(.*", "");
-        SitarUi.center(c, SitarUi.fit(c, name, side - 12), x, panelTop + 7, side, CREAM);
         boolean twoPlayer = s.result2 != null;
+        PerformerArt portrait = p2Won ? s.performanceArtist(s.session2) : s.actor(s.performer);
+        String fittedName = SitarUi.fit(c, name, side - 12);
         int floorY = tall ? Math.min(twoPlayer ? 122 : 134, panelBottom - (twoPlayer ? 40 : 26)) : twoPlayer ? 132 : 146;
-        standOnLine(c, p2Won ? s.performanceArtist(s.session2) : s.actor(s.performer), x + side / 2, floorY, now, s.role);
+        // Two players' results stand the portrait higher, close under its name.
+        int nameX = x, nameY = panelTop + 7, nameArea = side;
+        if (twoPlayer) portrait.portrait(c, x + side / 2, floorY, GOLD, now, s.role, 0,
+                over -> caption(c, fittedName, nameX, nameY, nameArea, CREAM, over));
+        else {
+            SitarUi.center(c, fittedName, x, panelTop + 7, side, CREAM);
+            standOnLine(c, portrait, x + side / 2, floorY, now, s.role);
+        }
         if (twoPlayer) {
             // Player 2's score and stars, clear of the stage line and inside the panel at any width.
             int p2y = tall ? panelBottom - 33 : 140;
@@ -1226,6 +1253,7 @@ final class SitarScreens {
                         case 15 -> m().text("settings.row.edit_player");
                         case 16 -> m().text("settings.row.reduced_flashes");
                         case 17 -> m().text("settings.row.highway_speed");
+                        case 18 -> m().text("settings.row.crowd");
                         default -> m().text("settings.row.restore_defaults");
                     };
             if (!SitarUi.coversBlock(c, names[r])) rowsHost = true;
@@ -1255,6 +1283,7 @@ final class SitarScreens {
                         case 15 -> m().text("settings.value.player", Map.of("player", s.settingsSecond ? 2 : 1));
                         case 16 -> m().text(settings.reducedFlashes() ? "settings.value.on" : "settings.value.off");
                         case 17 -> settings.scrollSpeed() + "%";
+                        case 18 -> m().text(settings.crowd() ? "settings.value.on" : "settings.value.off");
                         default -> ">";
                     };
             boolean valHost = rowsHost && !SitarUi.coversBlock(c, value);

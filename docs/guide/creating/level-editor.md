@@ -59,10 +59,15 @@ asset library rather than transient intro art; this does not import a running
 cutscene or event phase. Native playtests use independent snapshots; returning restores
 your edits and undo history. `F5` starts at the source act's start, while `Shift+Tab`
 starts at a validated cursor. Playtesting does not save native edits or publish a
-gameplay sidecar. Save records native edits;
-leaving for another project or quitting prompts for unsaved changes. Native edit
-files store terrain descriptors and object/ring placements. Palette edits, imported
-art and project settings require a portable project; native palette cells are read-only.
+gameplay sidecar. Press `Ctrl+S` to save terrain edits and object and ring placements.
+Leaving for another project or quitting prompts for unsaved changes.
+
+When you reopen a stage with saved edits, saving again keeps the earlier edits
+alongside any new ones. Restore a block, chunk or map cell to its original value
+to remove that change from the save. Terrain changes made during gameplay stay
+out of the file. Native palette cells are read-only. Use a portable project for
+palette edits, imported art and project settings.
+
 S3K native edit files are not automatically reapplied on a fresh ROM load; use a
 portable project for a complete reusable authoring document.
 Choose **Editor projects → Clone native layout as project** to turn a compatible

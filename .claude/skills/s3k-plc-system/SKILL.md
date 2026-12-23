@@ -19,14 +19,20 @@ selecting an engine path. `../plc-system/SKILL.md` covers the shared binary form
   authorize the runtime transition or make every job ready.
 
 Prefer `sonic3k.asm` offsets; verify a genuine S3-half pointer when required.
-The `RomArtIntakeTool` can resolve several labels together:
+Set `S3K_ROM_PATH` to the verified locked-on image and initialise
+`docs/skdisasm`. `RomArtIntakeTool` accepts several labels and reads the
+`rom.path` property. Test discovery does not supply it to `exec:java`.
 
 ```bash
-mvn exec:java "-Dexec.mainClass=com.openggf.tools.RomArtIntakeTool" \
-  "-Dexec.args=ArtNem_AIZSwingVine Map_AIZSwingVine"
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java "-Drom.path=$S3K_ROM_PATH" \
+  "-Dexec.mainClass=com.openggf.tools.RomArtIntakeTool" \
+  "-Dexec.args=ArtNem_LRZBigSpike Map_LRZSpikeBall"
 ```
 
-Treat source-half warnings as verification prompts, not a ban on valid S3 assets.
+The intake report lists candidates. For this pair, check `PLC_2E_2F` (sonic3k.asm:199912-199915)
+and the mapping and art tile selected by `Obj_LRZSpikeBall` (sonic3k.asm:88885-88886).
+Use [the S3K lookup guide](../s3k-disasm-guide/SKILL.md) for byte searches,
+source halves and zone table selection. The tool's zone summary omits higher IDs.
 For detailed intake use `docs/agent-workflow/runbooks/runbook-rom-art-mappings-plc.md`.
 
 ## Runtime refresh
@@ -40,10 +46,11 @@ CPU pattern data. A standalone sheet does not require level-range refresh.
 ## Verification
 
 When changing PLC-backed/standalone art, mapping addresses, decompression sources,
-or registry entries, run the mapping corruption guard with the discovered absolute ROM path:
+or registry entries, run the mapping corruption guard. Check that the queue
+found `s3k.rom.path` and the test ran without a skip.
 
 ```bash
-mvn "-Ds3k.rom.path=$S3K_ROM_PATH" \
+python3 tools/testing/maven_queue.py -Dmse=off \
   "-Dtest=TestSonic3kPlcArtRegistry#s3kArtRegistryMappingsStayWithinSaneSpriteSheetLimits" test
 ```
 

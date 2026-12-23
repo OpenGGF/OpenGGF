@@ -1,12 +1,9 @@
 package com.openggf.tools.nativeimage;
 
 import com.openggf.Engine;
-import com.openggf.stageplay.StageplayGround;
-import com.openggf.stageplay.runtime.StageplayObjectInspection;
 import com.openggf.tools.NativeModMemberAudit;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeReflection;
 import org.graalvm.nativeimage.hosted.RuntimeResourceAccess;
@@ -27,7 +24,7 @@ public final class NativeModFeature implements Feature {
             }
             RuntimeReflection.register(Engine.class.getDeclaredMethod("initializeExternalContentAtBoot"));
             RuntimeReflection.register(Engine.class.getDeclaredField("modRuntime"));
-            registerPreviewResponses();
+            registerJsonTypes();
             try (var input = NativeModFeature.class.getResourceAsStream("/native-mod-members.tsv")) {
                 if (input == null) throw new IllegalStateException("Native retention contract missing");
                 var lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines();
@@ -41,17 +38,8 @@ public final class NativeModFeature implements Feature {
         }
     }
 
-    // Jackson writes these in the preview process and reads them back in the player/editor.
-    // Unlike the timeline, these private protocol types do not belong to the Mod API.
-    private static void registerPreviewResponses() {
-        for (Class<?> type : List.of(
-                StageplayObjectInspection.class, StageplayObjectInspection.Part.class,
-                StageplayGround.Report.class, StageplayGround.Work.class, StageplayGround.StopReason.class,
-                StageplayGround.Basis.class, StageplayGround.SceneFrame.class, StageplayGround.EntryLayout.class,
-                StageplayGround.Caveat.class, StageplayGround.Answer.class, StageplayGround.Outcome.class,
-                StageplayGround.Placement.class, StageplayGround.Evidence.class, StageplayGround.VisualSupport.class,
-                StageplayGround.PlayerTerrainProposal.class, StageplayGround.Foot.class,
-                StageplayGround.Refusal.class, StageplayGround.Reason.class)) {
+    private static void registerJsonTypes() throws ClassNotFoundException {
+        for (Class<?> type : NativeJsonMetadata.types()) {
             RuntimeReflection.register(type);
             RuntimeReflection.register(type.getDeclaredFields());
             RuntimeReflection.register(type.getDeclaredMethods());

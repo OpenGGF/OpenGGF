@@ -6,8 +6,9 @@ description: Use when locating Sonic CD disassembly routines, labels, per-stage 
 # Sonic CD disassembly lookup
 
 `docs/scddisasm` is an optional research submodule (`git submodule update --init
-docs/scddisasm`) pinned at `ca8903228f9af567df9fca4520906ea118f60ab9`. Paths
-below are relative to `docs/scddisasm/src`. Runtime bytes come only from the
+docs/scddisasm`) at the revision shown by `git rev-parse HEAD:docs/scddisasm`.
+Check the local revision and edits before citing lines. Paths below are
+relative to `docs/scddisasm/src`. Runtime bytes come only from the
 user's USA disc image (`-Dsoniccd.disc.path` or `-Dsoniccd.media.root`); never read the disassembly at
 runtime and never transcribe its tables.
 
@@ -19,8 +20,8 @@ runtime and never transcribe its tables.
 - **Two dialects of the same engine.** Some stages include `Level/*.asm` and
   `Level/_Objects/`; others include `common/*.asm`, `objects/*.asm` and
   `rN/*` (N = 1, 3-8: the zone's round). After normalisation the two are the
-  same code, so a dialect is never a behaviour difference. Read the stage's
-  entry file to see which one it includes, then cite that file.
+  same in many cases. Verify the actual body and region before sharing a
+  rule across stages. Follow the entry file’s includes and cite that source.
 - **Per-stage data:** object index (`rN/object_index_*.asm` or the zone's
   `Object Index (...).asm`), object layouts, graphics lists (PLC cues),
   palettes, scroll and palette-cycle routines, all beside the entry file.
@@ -34,9 +35,9 @@ runtime and never transcribe its tables.
 ## Lookup
 
 ```bash
-rg -n '^<Label>:' docs/scddisasm/src
+rg -n '^FindObjSlot:' docs/scddisasm/src
 rg -n 'include' 'docs/scddisasm/src/Level/Palmtree Panic/Act 1 Present.asm'
-python3 -I tools/soniccd/variant_census.py docs/scddisasm <output-dir>   # per-stage engine differences
+python3 -I tools/soniccd/variant_census.py docs/scddisasm target/cd-variants
 ```
 
 Generated tables come from the disc and the disassembly by script:

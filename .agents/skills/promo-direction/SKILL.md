@@ -133,7 +133,8 @@ ban on a stable dialogue panel, a purposeful reaction hold or a quiet story beat
 
 Read the edit code of
 [Slay the Robotnik](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/slay-the-robotnik/sources/promo):
-its `tools/promo.py` `build()` is a whole 86 s promo in about 140 lines. For a
+the `build()` function in that project’s `promo/tools/promo.py` assembles an
+86-second promo in about 140 lines. For a
 music-led showcase it is a useful model. Choose another reference when its
 treatment serves the brief:
 
@@ -312,13 +313,19 @@ for the schema, resource bounds and commands rather than duplicating them here.
 
 ### 5. Add editorial composition where it serves the film
 
-For a `promo_kit` edit:
+For a `promo_kit` edit, set `TASK_DIR` to the absolute path of the owned
+media workspace. Check installed fonts first. Fetch missing fonts there if needed.
 
 ```bash
-python3 tools/media/promo_kit.py fonts                 # every role must say ok, not FALLBACK
-python3 tools/media/promo_kit.py fetch-fonts /task/fonts && export PROMO_FONT_DIRS=/task/fonts
-python3 tools/media/promo_kit.py template /task/promo/edit.py
-python3 tools/media/promo_kit.py demo /task/kit-demo   # shows every move on synthetic footage
+: "${TASK_DIR:?Set TASK_DIR to the absolute path of the media workspace}"
+python3 tools/media/promo_kit.py fonts
+# If a role reports FALLBACK, run the next three lines before composing.
+# python3 tools/media/promo_kit.py fetch-fonts "$TASK_DIR/fonts"
+# export PROMO_FONT_DIRS="$TASK_DIR/fonts"
+# python3 tools/media/promo_kit.py fonts
+mkdir -p "$TASK_DIR/promo"
+python3 tools/media/promo_kit.py template "$TASK_DIR/promo/edit.py"
+python3 tools/media/promo_kit.py demo "$TASK_DIR/kit-demo"   # synthetic footage
 ```
 
 `promo_kit` needs numpy and Pillow. If the system Python lacks them, use a venv

@@ -1,12 +1,32 @@
 # Build a scoped mutator package
 
-[Mutator Lab](../../../examples/example-mutators/README.md) is a runnable JVM
-catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles. Use its source and host UI
-to build a small configuration-driven policy package. The
-[expansion plan](../../architecture/plans/2026-10-08-mutator-lab-expansion.md)
-records current verification; installation refresh and universal art coverage from
-the [blueprint](../../architecture/designs/2026-10-07-mutators-blueprint.md)
-remain separate work.
+## Try changing gravity
+
+A **mutator** lets a player change a rule in the middle of a game. Try one
+before writing your own. [Mutator Lab](../../../examples/example-mutators/README.md)
+works with Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD. Supply your
+own ROM for the cartridge games or the verified USA disc for Sonic CD.
+
+1. From an unpacked [kit](../getting-started.md) on macOS or Linux, run the
+   two commands below. In PowerShell, use `py -3` for `python3` and
+   `.\ggfmod.ps1` for `sh ./ggfmod`.
+
+   ```sh
+   python3 tools/build_project.py examples/example-mutators
+   sh ./ggfmod run examples/example-mutators/target/classes
+   ```
+
+2. Choose a game with Sonic as leader. In the Lab settings, set **Gravity**
+   to **50%**. Enable it and start the first act. Jump over a familiar obstacle.
+3. Pause and hold **Up**. Turn the effect off and resume. Compare the same
+   jump at normal gravity. Try **Stealth** next. Listen for rings and check
+   collisions even when the player is hidden.
+
+To make your own version, start with the effect class, then read
+`NativeLabProfile.java` for the controls and `MutatorsMod.java` for registration.
+The [expansion plan](../../architecture/plans/2026-10-08-mutator-lab-expansion.md)
+and [design](../../architecture/designs/2026-10-07-mutators-blueprint.md)
+describe the wider project.
 
 ## Prepare the package
 
@@ -309,33 +329,20 @@ shoes/invincibility timer follows its normal native owner after cancellation; th
 host does not restore prior inventory or shorten a longer existing timer. These
 timers use native ticks, while the scheduler's lease uses active presentations.
 
-## Human and agent walkthrough
+## Check a change
 
-1. Read the example README, one class per effect, `NativeLabProfile.java`,
-   `MutatorsMod.java` and the format-1 manifest. Verify Java 25 and the original
-   ROMs for the games you will launch. Keep commercial bytes outside Git.
-2. Run `python3 examples/example-mutators/build.py` from this checkout. It queues
-   the actual Maven build and `ggfmod package`; inspect the result and jar contents.
-3. Run the builder with `--run` for an unsandboxed local author session, or open
-   **Mods** on the game shelf, import the packaged JAR (or place it in `mods/`
-   on desktop), grant the target cartridge, choose **Play** or **Try once**, and
-   choose **Start game**. Launching a mod session requires a matching
-   [isolation runtime](../../../tools/mod-isolation/README.md), with no
-   in-process fallback. Select a native game with Sonic as leader. Open How to
-   play, configure Gravity at 50%, enable it, then start that game's opening act.
-4. Jump/run through real terrain; Pause, hold Up, enable Stealth, and Resume. Collision,
-   rings, targeting and sound remain. Pause, hold Up, turn effects off, Resume; restart
-   clears the checkpoint and uses a full assembly. Return to the hub and relaunch.
-5. Verify schema/invalid graphs and mixed scopes with `TestMutatorSessionState`,
-   `TestMutatorPreferenceStore`, `TestMutatorRegistration`; verify native hooks
-   with `TestPlayableMutatorGravity` and `TestPlayableMutatorPresentation`.
-   `TestMutatorOverlayRouting` and `TestMutatorWorldIntegration` exercise the host
-   pause/fade/session/fault seams. Queue every Maven invocation.
-6. Run combined change-based validation against the pinned pre-task destination,
-   relevant trace fixtures and S3K guard obligations. This touches shared physics,
-   session and API contracts; a tiny-mod exemption does not apply. Inspect skips
-   and consumed diagnostic summaries. Observe GPU output and actual PCM separately
-   before claiming audiovisual qualification.
+- Try a pause, a restart and a return to the game list. Check what the player
+  asked to enable, which effects the current character allows and what actually
+  changed. Restarting clears the checkpoint and builds the session again.
+- Check movement, pictures and sound separately. A passing test of a setting
+  alone won't catch an invisible player or a silent effect.
+- In an engine checkout, build with `python3 examples/example-mutators/build.py`.
+  Add `--run` to play it. For changes to the engine, these tests cover session
+  settings, preferences, gravity, presentation and the pause controls.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestMutatorSessionState,TestMutatorPreferenceStore,TestPlayableMutatorGravity,TestPlayableMutatorPresentation,TestMutatorOverlayRouting" test
+```
 
 The example's checked-in `capture.script` is compiled by InputLogAuthorTool and
 round-tripped through Bk2MovieLoader. GameplayCaptureTool accepts `--title-screen`

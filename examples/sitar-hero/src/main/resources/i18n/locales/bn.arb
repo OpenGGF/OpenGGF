@@ -243,6 +243,7 @@
   "settings.row.edit_player": "খেলোয়াড় বদলান",
   "settings.row.reduced_flashes": "কম ঝলক",
   "settings.row.highway_speed": "হাইওয়ে গতি",
+  "settings.row.crowd": "দর্শক",
   "settings.row.restore_defaults": "ডিফল্ট ফেরান",
   "settings.value.ms": "{ms} MS",
   "settings.value.on": "চালু",
@@ -6554,6 +6555,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
+  },
+  "@settings.row.crowd": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
     }
   }

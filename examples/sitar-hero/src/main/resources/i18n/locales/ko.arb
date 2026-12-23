@@ -243,6 +243,7 @@
   "settings.row.edit_player": "편집 플레이어",
   "settings.row.reduced_flashes": "깜빡임 줄이기",
   "settings.row.highway_speed": "하이웨이 속도",
+  "settings.row.crowd": "관중",
   "settings.row.restore_defaults": "기본값 복원",
   "settings.value.ms": "{ms} MS",
   "settings.value.on": "켜짐",
@@ -6554,6 +6555,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
+  },
+  "@settings.row.crowd": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
     }
   }

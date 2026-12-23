@@ -428,7 +428,9 @@ processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR` (`offic
 for each other through marker files in that directory. The scenarios are:
 
 - `relay`: the guest's room creation is refused while its identity is NEW. The host
-  creates a public relay room, and the guest finds it in the browser and joins.
+  creates a public relay room and shares its ID through the signal directory.
+  The guest selects that ID in the browser on both visits, even when official
+  rooms or rooms with the same name appear above it.
   Both ready up and race S1 GHZ1 from the maintained controller movie to a natural
   finish, and both standings must arrive. Then the guest leaves and rejoins.
 - `private`: the host creates a password room and passes its invite code. The guest

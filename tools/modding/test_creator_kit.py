@@ -203,11 +203,11 @@ class CreatorKitTest(unittest.TestCase):
                 self.assertIn("other tested games or donors", readme)
 
                 launch = next(line for line in readme.splitlines()
-                              if line.startswith("python3 ../../tools/build_project.py . --run "))
+                              if line.startswith("python3 ../../tools/build_project.py . --run"))
                 launch_game = game if game in ("s1", "s2", "s3k") else "s2"
                 media = ('--scd "/absolute/own-scd.chd"' if game == "scd"
                          else f'--{launch_game} "/absolute/own-{launch_game}.gen"')
-                self.assertEqual(f"python3 ../../tools/build_project.py . --run {media}", launch)
+                self.assertEqual("python3 ../../tools/build_project.py . --run" + (f" {media}" if game else ""), launch)
 
     def test_actual_second_strike_export_preserves_documented_controller_recipes(self):
         root = Path(__file__).resolve().parents[2]

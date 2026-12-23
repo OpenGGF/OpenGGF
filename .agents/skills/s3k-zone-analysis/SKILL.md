@@ -46,11 +46,12 @@ Keep detailed routine/asset tables only where they support implementation decisi
 Separate AnPal cycling from event mutations and identify direct animated uploads
 that do not use AniPLC scripts. Do not infer a feature exists from a name alone.
 
-If consumers need the established 13-section format, normalize it with:
+For the established 13-section format, use the normaliser. This example
+prints a draft for HCZ without editing the source analysis.
 
 ```bash
-python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.ZoneSpecNormalizerTool" \
-  "-Dexec.args=docs/architecture/research/s3k-zones/<zone>-analysis.md"
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java "-Dexec.mainClass=com.openggf.tools.ZoneSpecNormalizerTool" \
+  "-Dexec.args=docs/architecture/research/s3k-zones/hcz-analysis.md"
 ```
 
 Recommend the next route-blocking work from the evidence. Leave implementation

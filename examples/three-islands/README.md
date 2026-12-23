@@ -278,7 +278,7 @@ The S3K driver plays the battle, story and Angel Island cues. Crossing areas kee
 the current music playing until the destination opens. The island's fallback theme
 plays if the other ROM's music is unavailable.
 
-Use the matching current JVM engine build: older candidate builds do not implement
+Use the matching current engine build: older candidate builds do not implement
 live scene ROM music. `examples/three-islands/play.sh` builds and launches that engine.
 
 ## Where everything comes from
@@ -388,7 +388,7 @@ java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$
   Character sprites retain their original side-facing poses.
 - Marble Zone is not an outdoor chapter: its stock route and background are unsuitable
   for the current route renderer. Its decoded masonry is used directly in dungeon rooms.
-- Background scrolling requires the matching current JVM engine build (`SceneRomArt.levelBackground`).
+- Background scrolling requires the matching current engine build (`SceneRomArt.levelBackground`).
   The background view uses detached initial art and palettes; it does not run gameplay-triggered
   background events, water palette transitions or tile-animation timelines.
 - Other ROM fragments are the initial level-kit art; stock animated tiles and palette cycles beyond Green Hill field water are not simulated.

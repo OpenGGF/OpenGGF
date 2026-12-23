@@ -6,6 +6,13 @@ from the same creator kit. Start with
 [setup](../getting-started.md), [scene lifecycle](mod-scenes.md) and
 [production-backed tests](../testing.md).
 
+| I need help with… | Start here |
+| --- | --- |
+| A label, border, meter or translation | [Drawing](#scene-ui-and-level-overlays) and [text](#text-in-every-script) |
+| A new object or a change to a level | [Object recipes](#native-object-recipes-and-callback-composition) and [applying edits](#gameplay-assembly-and-immutable-edits) |
+| Art or a title card | [Reading the player's ROM](#rom-art-without-repeated-decoding), [showing a title](#provider-title-card-presentation) and [animating](#choose-an-animation-policy-explicitly) |
+| A setting or a change that should rewind | [Saving state](#captured-state-and-persistent-settings) and [recreating objects](#object-lookup-reconstruction-and-save-inputs) |
+
 ## Scene UI and level overlays
 
 `SceneCanvas` implements `PixelCanvas`: both draw logical-pixel ARGB rectangles.
@@ -402,6 +409,11 @@ For native campaigns that depend on a concrete decoded level (such as AIZ's fire
 reload), opt into `nativePlacements()`. This path admits verified factory bindings,
 `addObject(localKey, x, y, subtype, renderFlags, respawnTracked)` and
 `retainRings((rings, objects) -> ...)` while keeping the same native level.
+For a new enemy near the start of a Sonic 2 or S3&K act,
+[use a placement plan](../quickstarts/object.md). `addObject` appends an entry.
+If earlier entries in the list are far ahead of the camera, a newly appended
+enemy can miss its chance to appear when the game scans in order.
+
 Additions use registered local factories and engine-assigned unique identities,
 allocated after the source inventory in declaration order. The source game
 encodes their native placement flags; no stock numeric object ID is needed.

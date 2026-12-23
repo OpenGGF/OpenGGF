@@ -30,13 +30,7 @@ public final class ProjectScaffolder {
         if (kind == null || !java.util.Set.of("music", "reskin", "object", "character", "zone", "scene", "standalone").contains(kind))
             throw new IllegalArgumentException("Unknown starter kind: " + kind);
         if (kind.equals("object") || kind.equals("zone")) {
-            Path project = scaffold(outputDirectory, modId, javaPackage);
-            Path readme = project.resolve("README.md");
-            String purpose = kind.equals("object")
-                    ? "Object starter: edit SampleBadnik; its test zone already places one visible instance."
-                    : "Zone starter: edit src/main/mod/level-source; the sample object demonstrates owned placements.";
-            Files.writeString(readme, purpose + "\n\n" + Files.readString(readme), StandardCharsets.UTF_8);
-            return project;
+            return scaffoldLevelProject(outputDirectory, modId, javaPackage, kind);
         }
         ModKeySyntax.requireManifestId(modId);
         if (javaPackage == null || !JAVA_PACKAGE.matcher(javaPackage).matches()
@@ -56,19 +50,7 @@ public final class ProjectScaffolder {
             writeTestSupport(staging, modId, javaPackage);
             writeStarterCatalog(staging, kind.equals("scene")
                     ? Map.of("scene.ticks", "MY SCENE {ticks}") : Map.of());
-            writeText(staging.resolve("README.md"), "# " + displayName(modId) + "\n\n"
-                    + "Complete " + kind + " starter for Mod API " + ModApiVersion.CURRENT + ".\n\n"
-                    + "Use Java 25 and matching engine/SDK jars from the same commit. Build twice after an edit:\n\n"
-                    + "```sh\nmvn package -Dopenggf.engine.jar=/absolute/path/engine.jar "
-                    + "-Dopenggf.sdk.jar=/absolute/path/sdk.jar\n```\n\n"
-                    + "The validated distributable is target/" + modId + "-mod.jar. "
-                    + "Run target/classes with ggfmod run, then validate the jar before sharing it.\n"
-                    + "The included src/test/java integration test uses the opt-in creator-tests profile. "
-                    + "Follow handbook/testing.md to verify and install the matching separate mod-testkit, "
-                    + "then run mvn test -Pcreator-tests -Dopenggf.testkit.version=<kit-version> with the same jar properties.\n"
-                    + "For the portable workflow, run python3 /absolute/kit/tools/build_project.py . --doctor, "
-                    + "then omit --doctor to build; add --test with a matching --testkit or --run to play. "
-                    + "See the creator kit handbook's getting-started.md and installing-mods.md.\n");
+            writeStarterReadme(staging, kind, modId);
             Files.move(staging, output);
             return output;
         } catch (IOException | RuntimeException failure) { deleteTree(staging, failure); throw failure; }
@@ -103,6 +85,11 @@ public final class ProjectScaffolder {
     }
 
     public Path scaffold(Path outputDirectory, String modId, String javaPackage) throws IOException {
+        return scaffoldLevelProject(outputDirectory, modId, javaPackage, "object");
+    }
+
+    private Path scaffoldLevelProject(Path outputDirectory, String modId, String javaPackage,
+                                      String kind) throws IOException {
         ModKeySyntax.requireManifestId(modId);
         if (javaPackage == null || !JAVA_PACKAGE.matcher(javaPackage).matches()
                 || !javax.lang.model.SourceVersion.isName(javaPackage))
@@ -124,7 +111,7 @@ public final class ProjectScaffolder {
         try {
             Map<String, String> files = new LinkedHashMap<>();
             files.put("pom.xml", "pom.xml.template");
-            files.put("README.md", "README.md.template");
+            writeStarterReadme(staging, kind, modId);
             String packagePath = javaPackage.replace('.', '/');
             files.put("src/main/java/" + packagePath + "/" + prefix + "Mod.java", "Mod.java.template");
             files.put("src/main/java/" + packagePath + "/SampleBadnik.java", "SampleBadnik.java.template");
@@ -149,6 +136,32 @@ public final class ProjectScaffolder {
             deleteTree(staging, failure);
             throw failure;
         }
+    }
+
+    private static void writeStarterReadme(Path root, String kind, String id) throws IOException {
+        String firstStep = switch (kind) {
+            case "music" -> "Listen in Emerald Hill. Change the track in `src/main/resources/audio/audio-manifest.yaml`.";
+            case "reskin" -> "Finish an act to see the signpost. Edit `src/main/mod/sample.png` and rebuild.";
+            case "character" -> "Try the new character, then change the jump in `SampleCharacter.java`.";
+            case "object" -> "Edit `SampleBadnik.java`. The starter places one in its own Sonic 2 level.";
+            case "zone" -> "Edit `src/main/mod/level-source/level.json` to change the starter's Sonic 2 level.";
+            case "scene" -> "Look for the scene counter. Find `scene.ticks` in the source to change the message.";
+            case "standalone" -> "Turn the volume down before playing. Choose **Phase 3 Standalone Sample**, "
+                    + "then **Start** and **New Game**. You control the small white square.";
+            default -> throw new IllegalArgumentException("Unknown starter kind: " + kind);
+        };
+        String lesson = switch (kind) {
+            case "music" -> "quickstarts/music-pack.md";
+            case "scene" -> "guides/mod-scenes.md";
+            default -> "quickstarts/" + kind + ".md";
+        };
+        writeText(root.resolve("README.md"), render("README.md.template", Map.of(
+                "{{DISPLAY_NAME}}", displayName(id),
+                "{{MOD_ID}}", id,
+                "{{MOD_API}}", ModApiVersion.CURRENT.toString(),
+                "{{MEDIA}}", kind.equals("standalone") ? "This game needs no ROM." : "Use your own Sonic 2 ROM to play.",
+                "{{FIRST_STEP}}", firstStep,
+                "{{LESSON}}", lesson)));
     }
 
     private static void writeSimpleProject(Path root, String kind, String id, String pkg) throws IOException {

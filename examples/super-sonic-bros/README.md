@@ -1,6 +1,6 @@
 # Super Sonic Bros. — a platform fighter for Sonic 3 & Knuckles
 
-A code mod for OpenGGF's JVM build: a Smash-style platform fighter for one to four players
+A code mod for OpenGGF: a Smash-style platform fighter for one to four players
 (people or CPUs), played as a full-screen mod scene. Every fighter, stage, monitor, sound and
 song comes from the player's own **Sonic 3 & Knuckles** ROM.
 

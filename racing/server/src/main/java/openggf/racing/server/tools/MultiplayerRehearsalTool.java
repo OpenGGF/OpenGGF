@@ -186,13 +186,24 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         catch (Exception failure) { throw new RuntimeException(failure); }
     }
 
-    /** What the player can read: the browser or lobby status line, the scene status or the session notice. */
+    /** Refusals go to the browser or back to the menu. Match the notice, in any language. */
+    private boolean showsNotice(String id) {
+        try {
+            Object browser = field(scene, "browser");
+            Object message = browser == null ? field(scene, "statusMessage") : field(browser, "status");
+            return id.equals(call(message, "id"));
+        } catch (Exception failure) {
+            throw new IllegalStateException("cannot read the multiplayer notice", failure);
+        }
+    }
+
+    /** The browser message and current scene and session status, for the rehearsal log. */
     private String visibleStatus() {
         try {
             StringBuilder text = new StringBuilder();
             Object browser = field(scene, "browser");
             if (browser != null) text.append("browser=").append(field(browser, "status")).append(' ');
-            Object status = field(scene, "status");
+            Object status = call(scene, "currentStatus");
             if (status != null && !status.toString().isEmpty()) text.append("scene=").append(status).append(' ');
             Object sessionStatus = call(session, "status");
             if (sessionStatus != null && !sessionStatus.toString().isEmpty()) text.append("session=").append(sessionStatus);
@@ -303,13 +314,54 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         awaitSignal("operator.admitted", 900);
     }
 
-    /** Refreshes (R) whenever no refresh is in flight until the browser lists a room. */
+    private String lobbyRoomId() throws Exception {
+        String id = (String) field(session, "masterRoomId");
+        if (id == null || id.isBlank()) throw new IllegalStateException("lobby has no master room ID");
+        return id;
+    }
+
+    private void checkJoinedRoom(String expected) throws Exception {
+        if (!expected.equals(lobbyRoomId())) throw new IllegalStateException("joined a different room from the host");
+        event("joined-room", expected);
+    }
+
+    private static int roomIndex(List<?> rooms, String roomId) throws Exception {
+        for (int i = 0; i < rooms.size(); i++) {
+            if (roomId.equals(call(rooms.get(i), "roomId"))) return i;
+        }
+        return -1;
+    }
+
+    /** A refresh can reorder the rows between key presses. Only confirm the host's own room. */
+    static int hostedRoomKey(Object browser, String roomId) throws Exception {
+        int target = roomIndex((List<?>) field(browser, "rooms"), roomId);
+        if (target < 0) return GLFW_KEY_UNKNOWN;
+        if (!field(browser, "focus").toString().equals("ROOMS")) return GLFW_KEY_DOWN;
+        int selected = (int) field(browser, "selected");
+        if (selected == target) return GLFW_KEY_ENTER;
+        return selected < target ? GLFW_KEY_DOWN : GLFW_KEY_UP;
+    }
+
     private void awaitListedRoom(String what) throws Exception {
+        awaitListedRoom(what, null);
+    }
+
+    /** Refresh until the desired room is selected. Only the official scenario expects row zero. */
+    private void awaitListedRoom(String what, String hostedId) throws Exception {
         await(() -> {
             try {
                 Object browser = field(scene, "browser");
                 if (browser == null) return false;
-                if (!((List<?>) field(browser, "rooms")).isEmpty()) return true;
+                if (hostedId != null) {
+                    int key = hostedRoomKey(browser, hostedId);
+                    if (key == GLFW_KEY_ENTER) return true;
+                    if (key != GLFW_KEY_UNKNOWN) {
+                        capture.tap(key);
+                        return false;
+                    }
+                } else if (!((List<?>) field(browser, "rooms")).isEmpty()) {
+                    return true;
+                }
                 if (capture.frameNumber() % (2 * SECOND) == 0 && !(boolean) field(browser, "refreshInFlight")) {
                     capture.tap(GLFW_KEY_R);
                 }
@@ -405,7 +457,7 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         await(() -> state().equals("LOBBY"), 30 * SECOND, "own relay lobby");
         chapter("Hosting public RELAY room");
         still("lobby-created");
-        signal("host.room-created", "");
+        signal("host.room-created", lobbyRoomId());
         await(() -> rosterSize() >= 2, 120 * SECOND, "guest joins");
         event("roster", "players=" + rosterSize());
         readyUp();
@@ -438,22 +490,21 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         openMenu();
         browse();
         // A NEW identity on this master may join but not host.
-        String before = visibleStatus();
         createRoom(false);
-        await(() -> state().equals("LOBBY") || fieldOrNull(scene, "accessView") == null
-                && !visibleStatus().equals(before) && !visibleStatus().contains("reating"), 30 * SECOND, "create refusal");
+        await(() -> state().equals("LOBBY") || showsNotice("session.notice.new_player_host"),
+                30 * SECOND, "create refusal");
         capture.frames(2 * SECOND);
         still("new-identity-create-refused");
         event("create-refused", visibleStatus());
         if (state().equals("LOBBY")) throw new IllegalStateException("a NEW identity created a room");
         signal("guest.create-refused", visibleStatus());
-        awaitSignal("host.room-created", 300);
+        String roomId = awaitSignal("host.room-created", 300).strip();
         if (!state().equals("BROWSING")) browse();
-        awaitListedRoom("room discovered");
+        awaitListedRoom("room discovered", roomId);
         still("browser-room-listed");
-        selectFirstRoom();
         capture.tap(GLFW_KEY_ENTER);
         await(() -> state().equals("LOBBY"), 30 * SECOND, "joined lobby");
+        checkJoinedRoom(roomId);
         chapter("Joined public RELAY room");
         await(() -> rosterSize() >= 2, 10 * SECOND, "roster with host");
         still("lobby-joined");
@@ -472,10 +523,10 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         capture.frames(2 * SECOND);
         // Reconnect: browse again and rejoin the same room with the same identity.
         if (!state().equals("BROWSING")) browse();
-        awaitListedRoom("room listed again");
-        selectFirstRoom();
+        awaitListedRoom("room listed again", roomId);
         capture.tap(GLFW_KEY_ENTER);
         await(() -> state().equals("LOBBY"), 30 * SECOND, "rejoined lobby");
+        checkJoinedRoom(roomId);
         await(() -> rosterSize() >= 2, 10 * SECOND, "roster after rejoin");
         chapter("Rejoined");
         still("lobby-rejoined");
@@ -562,6 +613,7 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         capture.frames(SECOND / 2);
         if (!state().equals("LOBBY")) throw new IllegalStateException("closing the invite page left the room");
         still("private-lobby");
+        signal("host.private-id", lobbyRoomId());
         signal("host.private-code", display);
         awaitSignal("guest.private-joined", 180);
         await(() -> rosterSize() >= 2, 30 * SECOND, "guest in private room");
@@ -579,8 +631,10 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         capture.frames(2 * SECOND);
         capture.tap(GLFW_KEY_R);
         capture.frames(2 * SECOND);
-        int listed = ((List<?>) field(field(scene, "browser"), "rooms")).size();
-        event("private-room-listed", "rooms=" + listed);
+        String roomId = awaitSignal("host.private-id", 10).strip();
+        List<?> rooms = (List<?>) field(field(scene, "browser"), "rooms");
+        if (roomIndex(rooms, roomId) >= 0) throw new IllegalStateException("private room listed publicly");
+        event("private-room-listed", "rooms=" + rooms.size());
         still("browser-private-unlisted");
         for (String attempt : List.of(WRONG_PASSWORD, PASSWORD)) {
             if (!state().equals("BROWSING")) browse();
@@ -593,15 +647,15 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
             type(attempt);
             capture.tap(GLFW_KEY_ENTER);
             if (attempt.equals(WRONG_PASSWORD)) {
-                await(() -> !state().equals("LOBBY") && fieldOrNull(scene, "passwordEditor") == null
-                        && !visibleStatus().isEmpty() && !visibleStatus().contains("Joining"), 30 * SECOND,
-                        "wrong password refused");
+                await(() -> state().equals("LOBBY") || showsNotice("session.notice.room_access_unavailable"),
+                        30 * SECOND, "wrong password refused");
                 capture.frames(SECOND);
                 if (state().equals("LOBBY")) throw new IllegalStateException("wrong password admitted");
                 event("wrong-password-refused", visibleStatus());
                 still("wrong-password-refused");
             } else {
                 await(() -> state().equals("LOBBY"), 30 * SECOND, "correct password admitted");
+                checkJoinedRoom(roomId);
                 await(() -> rosterSize() >= 2, 10 * SECOND, "roster in private room");
                 event("private-joined", "roster=" + rosterSize());
                 still("private-joined");
@@ -618,7 +672,8 @@ public final class MultiplayerRehearsalTool implements AutoCloseable {
         openMenu();
         chooseModeAndGo("BROWSE", null);
         capture.frames(2 * SECOND);
-        await(() -> state().equals("IDLE") && !visibleStatus().isEmpty(), 60 * SECOND, "browse failure");
+        await(() -> state().equals("IDLE") && showsNotice("session.notice.master_unreachable"),
+                60 * SECOND, "browse failure");
         capture.frames(SECOND);
         if (state().equals("BROWSING")) throw new IllegalStateException("browsing a master that should be down");
         event("service-down", visibleStatus());

@@ -18,12 +18,15 @@ run its appropriate Maven profile through `tools/testing/maven_queue.py` using
 the measurement procedure in `trace-replay-bug-fixing`:
 
 - Canonical accuracy chains: `python3 tools/testing/maven_queue.py --suite trace --forks 2`
-- Single-segment localization (no new wrapper classes): `python3 tools/testing/maven_queue.py --suite segment <relative-dir>` (`TestTraceSegmentLocalizer`)
+- For an independent cartridge segment, use `TestTraceSegmentLocalizer` with e.g. `python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun`.
 - Run both release profiles and check every installed fixture with `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`.
 - Check the latest sweep with `python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete`. Add `--json <out.json>` for the attempts behind each result.
 
-For diagnosis, omit `--fill-missing` and use `--filter REGEX` to narrow the
-standalone torture class. A full sweep replays missing cartridge members
+For a scoped diagnostic use e.g.
+`python3 tools/testing/maven_queue.py --suite trace-torture --filter '^s1/' -Dtest=TestTraceFleetTorture`.
+The filter alone leaves other classes selected. This class excludes CD,
+run members and fixtures covered by dedicated classes. Use the owning chain
+for presentation bridges. A full sweep replays missing cartridge members
 independently. Each cartridge special stage in a run needs both a live
 gameplay comparison and a dedicated replay of the same window. Count that
 window once. A dynamic-art match alone cannot qualify a stage.
@@ -46,14 +49,9 @@ pressure workers to fit a green fixture.
 
 ## Ownership and parallel work
 
-Use T3 Orchestration when available, following its live instructions for
-provider/model discovery, delegation, child-task lifecycle, and result delivery.
-This skill supplies frontier ownership, verification, and integration guidance.
-
-Parallel agents are useful for independent frontiers or a bounded independent
-review. Use available capacity and inherit the session's model preferences;
-there is no fixed slot count, model ladder, or mandatory paired investigation.
-Continue locally when tasks are dependent or agent tools are unavailable.
+Delegate only when authorised, following the host's current instructions for
+agent selection, isolation and handoff. Keep fast mode off unless explicitly
+requested. Work locally when the frontiers depend on each other.
 
 For concurrent tests/edits, give each worker an isolated worktree branched from
 the selected release destination's updated remote tip. Use cow worktrees and
@@ -61,9 +59,8 @@ follow repository worktree conventions, using
 `.worktrees/trace-<game>-<route>` and `bugfix/ai-trace-<game>-<route>` when free.
 Each worktree owns its `target/`. `tools/testing/maven_queue.py` coordinates
 CPU/RAM through `agent-run`, guards `target/` per worktree, enables
-`surfaceless-egl`, and discovers verified ROMs/CHD automatically (passing
-`sonic1.rom.path`, `sonic2.rom.path`, `s3k.rom.path`, `soniccd.disc.path`);
-never create ROM aliases.
+`surfaceless-egl` and discovers verified media. Check the selected revisions
+against the table in root `AGENTS.md`. Never create ROM aliases.
 
 A worker brief needs only:
 

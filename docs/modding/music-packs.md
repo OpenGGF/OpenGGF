@@ -1,19 +1,24 @@
 # Music packs
 
-Phase 1 music packs are data-only patch mods that replace stock music with
-bounded WAV or Ogg/Vorbis assets. They contain no executable code and never
-modify ROM data on disk.
+**[Replace your first tune in Emerald Hill](quickstarts/music-pack.md)**.
+Come back here for the folder layout, limits or another game.
 
-The music-pack path accepts packed, data-only patch JARs only. The Mod API also
-supports code-backed objects, art reskins, Sonic 2 zones, playable characters,
-no-ROM standalone games and unsandboxed local development runs through
-`ggfmod run`. In the normal player, every package runs in an isolated session
-regardless of whether it contains code, as described in
-[Installing mods](installing-mods.md) and [Executable-mod trust](concepts/trust.md).
-See [Content mods](content-mods.md) for code-mod authoring rules. Standalone
-games may play declared streamed SFX through their own namespaced one-shot
-route. Base-game streamed SFX overrides, MP3 and live hot-swapping during
-gameplay remain unsupported.
+A music pack leaves the game files alone. It tells OpenGGF which tune to play
+when the game asks for a particular song. Use a WAV or Ogg Vorbis file you
+can share. A music pack contains data, so there's no Java to write or trust.
+
+1. [Match the music ID](#meta-infopenggf-modyaml) (129 for Emerald Hill in Sonic 2) and put the
+   replacement's short name in `audioOverrides`.
+2. [Use the same name](#audioaudio-manifestyaml) to point to your sound file.
+   Check the [size and duration limits](#production-limits) before packaging.
+3. [Build, test and share](getting-started.md#verify-and-share). If you still
+   hear the original song, compare the game, ID, short name and file path
+   against the [sample](#checked-in-sample).
+
+Use [SMPS packages](formats/smps-package.md) for sequenced music. For sound
+effects in your own game see [standalone audio](standalone-games.md#streamed-music-and-one-shot-sfx).
+This route doesn't replace stock streamed sound effects, play MP3s or reload
+changes while you're in a level.
 
 ## Source and packaged layout
 
@@ -84,9 +89,8 @@ artOverrides: {}
   hexadecimal (`0x81`). The id must exist in the selected game's stock music
   domain and the local track must be declared in the audio manifest.
 - `artOverrides` is required even for music-only packs; use `{}`.
-- Optional `entrypoint`, `insertAfter`, and `patternWindows` are reserved future
-  fields. They are parsed strictly, but any explicit value makes a Phase 1 pack
-  ineligible.
+- Leave out `entrypoint`, `insertAfter` and `patternWindows`. An explicit value
+  makes the pack ineligible for this data-only route.
 
 Stock ids are game-specific. The authoritative lists are `Sonic1Music`,
 `Sonic2Music`, and `Sonic3kMusic`; for example, Sonic 2 Emerald Hill is decimal

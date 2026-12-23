@@ -1,15 +1,53 @@
-# `ggfmod validate` finding catalog
+# Fix a mod that won't build or play
 
-`ggfmod validate <mod.jar>` prints sorted numbered findings and exits nonzero for
-errors. Packaging invokes the same validator on its staging jar and refuses to
-publish when errors are present;
-`NON_API_ENGINE_REFERENCE` is a warning but means the referenced internal type has no
-compatibility promise. The authoritative producers are
-[`ModJarValidator`](../../src/main/java/com/openggf/tools/modsdk/ModJarValidator.java),
-[`ModCatalogValidator`](../../src/main/java/com/openggf/mods/ModCatalogValidator.java),
-[`ModValidator`](../../src/main/java/com/openggf/mods/validation/ModValidator.java),
-and, for multi-mod eligibility,
-[`EffectiveCatalogBuilder`](../../src/main/java/com/openggf/mods/EffectiveCatalogBuilder.java).
+[First project](getting-started.md) · [Build and launch options](tools/project-setup.md) · [Installing a JAR](installing-mods.md)
+
+Start at the first step that went wrong. If you already have a code such as
+`CODE_TRUST_REQUIRED`, search this page for it.
+
+## Before the game opens
+
+| What happened | Try this first |
+| --- | --- |
+| The terminal can't find `ggfmod` or `tools/build_project.py` | Open the folder containing **both** `engine.jar` and `sdk.jar`. If all you see is a ZIP, unpack it. Use `sh ./ggfmod` or `.\ggfmod.ps1` there. |
+| `java` works but `javac` is missing, or you see “release version 25 not supported” | Install a JDK, reopen the terminal and run `javac -version`. Check that `JAVA_HOME` also points to JDK 25 if you've set it. |
+| Python isn't found | Try `py -3 --version` in Windows PowerShell or `python3 --version` on macOS and Linux. Reopen the terminal after installing Python 3. |
+| The project already exists | `init` creates a folder once. Keep your work. Skip to the build step, or choose a fresh folder for another copy. |
+| `Doctor: fail` | Read the first error and its path. Check for a missing manifest, a mixed pair of kit files or a stale [local path](tools/project-setup.md#optional-local-paths). Run the same check again. |
+| A Java name isn't supported | Read the file and line number in the first error. Use the public alternative it suggests. For older projects check [changed imports](getting-started.md#updating-an-older-project). |
+| The build says `Packaged` but the window doesn't open | Building makes the files. Run the last command in [First project](getting-started.md#first-project) to open the game. |
+
+## The game opens but my change is missing
+
+- **No games found.** For the standalone starter, choose **Set up later** and
+  **Skip for now**. Use Left and Right to find **Phase 3 Standalone Sample**.
+  For a Sonic mod, locate the matching game, then select it.
+- **The setup guide keeps coming back.** Use `ggfmod run` from the same folder each
+  time. The [`--run` option](tools/project-setup.md#choose-where-to-keep-settings)
+  recreates the project configuration.
+- **Still seeing the old version.** Save under `src/`, close the game, rebuild and
+  check the path next to `Packaged`. Run that project's `target/classes`. Try
+  **New Game** for a changed starting point. For an installed mod,
+  [replace the old JAR and apply the change](installing-mods.md).
+- **A song or image hasn't changed.** Match the path, including capital letters,
+  to the name inside the package. Check the song ID or art key against the
+  actual level. Try the unmodified starter first to separate a setup problem
+  from an edit.
+- **Lost in the output.** Keep the first failure, the command and the
+  `sourceCommit` from `creator-kit.json`. Remove personal paths before sharing a
+  report. Don't attach a ROM, your settings or your saves.
+
+## Read a validation result
+
+`ggfmod validate <mod.jar>` prints numbered findings. Errors stop packaging.
+`--warnings error` treats warnings as failures too. A
+`NON_API_ENGINE_REFERENCE` warning means the internal type can change between builds.
+Use `--format json` for scripts. See the [command reference](ggfmod.md) for full examples.
+
+The checks are implemented by [ModJarValidator](../../src/main/java/com/openggf/tools/modsdk/ModJarValidator.java),
+[ModCatalogValidator](../../src/main/java/com/openggf/mods/ModCatalogValidator.java),
+[ModValidator](../../src/main/java/com/openggf/mods/validation/ModValidator.java)
+and [EffectiveCatalogBuilder](../../src/main/java/com/openggf/mods/EffectiveCatalogBuilder.java).
 
 ## Jar, manifest, dependency, and budget findings
 

@@ -1,4 +1,6 @@
-# Phase 3 standalone acceptance sample
+# A game without a ROM
+
+[Follow the walkthrough](../../../../../docs/modding/quickstarts/standalone.md) · [See all nine samples](../../../../../docs/modding/samples/index.md)
 
 This is a complete source fixture for a no-ROM standalone game. It contains only
 original generated assets: one baked level, playable art, a short WAV used for
@@ -11,16 +13,20 @@ The scripts take three positional arguments: an OpenGGF engine jar, the matching
 `openggf-mod-sdk` classifier jar, and a new output directory. They copy `project/`,
 decode the checked-in base64 level binaries, PNG, and WAV, then run Maven.
 
-PowerShell:
+Use a Java 25 JDK, Maven and a matching [creator kit](../../../../../docs/modding/getting-started.md).
+Run these commands from this README's folder. Substitute your own paths and
+choose an output folder that doesn't exist yet.
+
+**Windows PowerShell**
 
 ```powershell
-./build.ps1 C:\path\OpenGGF-0.7.prerelease-jar-with-dependencies.jar C:\path\OpenGGF-0.7.prerelease-openggf-mod-sdk.jar C:\temp\phase3-standalone
+./build.ps1 "C:/path/to/kit/engine.jar" "C:/path/to/kit/sdk.jar" "C:/work/phase3-standalone"
 ```
 
-POSIX shell:
+**POSIX shell**
 
 ```sh
-./build.sh /path/OpenGGF-0.7.prerelease-jar-with-dependencies.jar /path/OpenGGF-0.7.prerelease-openggf-mod-sdk.jar /tmp/phase3-standalone
+sh ./build.sh /absolute/kit/engine.jar /absolute/kit/sdk.jar "$HOME/phase3-standalone"
 ```
 
 The packed output is:
@@ -33,10 +39,11 @@ The Maven lifecycle invokes the real playable-art and level converters, writing
 `target/classes/art/runner.ggfp` and `target/classes/levels/sample/`, then packages
 `target/classes` with `ggfmod package`.
 
-## What acceptance proves
+## What to check
 
-`TestPhase3StandaloneSampleIntegration` builds and validates this jar, loads it
-through its owner class loader, and verifies:
+`TestSampleModsPackage` builds and validates this project. The list below
+describes what to check in the source and during play. Passing the package
+test alone doesn't check gameplay.
 
 - a `GameId.STANDALONE` module whose identifier/save code is
   `phase3-standalone`;

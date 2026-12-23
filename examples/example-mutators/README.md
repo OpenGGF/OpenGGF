@@ -1,6 +1,6 @@
 # Mutator Lab
 
-A maintained JVM mod with one common settings screen and eighteen independently
+A maintained mod with one common settings screen and eighteen independently
 configurable effects across Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD.
 Play uses native levels, sprites, music and sound effects. Every mutator starts off; the jar
 contains creator code and declarations, never commercial assets.

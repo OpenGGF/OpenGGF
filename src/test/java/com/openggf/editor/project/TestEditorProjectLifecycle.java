@@ -110,6 +110,35 @@ class TestEditorProjectLifecycle {
                 .editPath(game, 0, 0)));
     }
 
+    @Test
+    void savingAgainAfterOpeningAnEditedStageKeepsTheOriginalPaint() throws Exception {
+        start(GameId.S1);
+        var saves = new EditorSaveManager(temporary.resolve("legacy-sidecars"));
+        var encoding = fixture.module.getObjectPlacementEncoding();
+        var source = GameServices.level().getCurrentLevel();
+        var first = MutableLevel.snapshot(source);
+        int original = Byte.toUnsignedInt(first.getMap().getValue(0, 0, 1));
+        int paint = original == 0 ? 1 : 0;
+        first.setBlockInMap(0, 0, 1, paint);
+        assertTrue(saves.save(GameId.S1, encoding, 0, 0, first).ok());
+
+        var loaded = MutableLevel.snapshot(source);
+        assertEquals(EditorSaveManager.ApplyResult.APPLIED, saves.tryApplyEdits(GameId.S1, encoding, 0, 0, loaded));
+        GameServices.level().setLevel(loaded);
+        int[] start = fixture.module.getZoneRegistry().getStartPosition(0, 0);
+        engine.enterEditorFromCurrentPlayer(null, start[0], start[1]);
+        var editor = engine.getLevelEditorController();
+        assertNotSame(loaded, editor.currentLevel());
+        assertFalse(editor.currentLevel().isModifiedSinceLastSave());
+        assertEquals(paint, Byte.toUnsignedInt(editor.currentLevel().getMap().getValue(0, 0, 1)));
+        pressEngine(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_S);
+
+        var reopened = MutableLevel.snapshot(source);
+        assertEquals(EditorSaveManager.ApplyResult.APPLIED, saves.tryApplyEdits(GameId.S1, encoding, 0, 0, reopened));
+        assertEquals(paint, Byte.toUnsignedInt(reopened.getMap().getValue(0, 0, 1)),
+                "Ctrl+S on an unchanged document must keep the previously saved terrain");
+    }
+
     @ParameterizedTest(name = "{0}: create, author, save, reopen, clone and export to its native host")
     @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void romLibraryProjectRoundTripsAndExportLoadsInSelectedHost(GameId game) throws Exception {
