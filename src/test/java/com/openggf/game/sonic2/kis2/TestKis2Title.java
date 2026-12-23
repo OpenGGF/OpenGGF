@@ -9,6 +9,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.level.Pattern;
@@ -185,6 +186,11 @@ class TestKis2Title {
                 frame++;
             }
             assertTrue(title.animation().complete);
+            var ripple = GameServices.module().getGameService(Sonic2Ripple.class);
+            int phase = ripple.phase();
+            for (int i = 0; i < 8; i++) session.step(null);
+            frame += 8;
+            assertEquals(phase - 1, ripple.phase(), "The settled chip title keeps scrolling after a skip");
             RgbaImage activeFrame = session.render();
             int activeNonBackdrop = countNonBackdropPixels(activeFrame);
             assertTrue(activeNonBackdrop > activeFrame.width() * activeFrame.height() / 3,
@@ -195,9 +201,9 @@ class TestKis2Title {
             assertTrue(title.isExiting(), "Start on settled KiS2 title must enter EXITING");
             assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(),
                     "Title screen remains the active mode during the exit fade");
-            for (int i = 0; i < 4; i++) {
-                session.step(null);
-            }
+            int exitPhase = ripple.phase();
+            for (int i = 0; i < 8; i++) session.step(null);
+            assertEquals(exitPhase, ripple.phase(), "Exit fade holds the chip title's last scroll");
             assertTrue(title.isExiting());
             assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
 

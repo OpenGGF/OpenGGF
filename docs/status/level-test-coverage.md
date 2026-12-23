@@ -2,7 +2,8 @@
 
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
-also compares player pixels as the Native widescreen margin opens.
+also checks the ripple through Emerald Hill, the title screen and Level Select,
+and compares player pixels as the Native widescreen margin opens.
 
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.

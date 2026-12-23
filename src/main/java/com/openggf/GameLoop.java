@@ -1245,7 +1245,7 @@ public class GameLoop {
             return;
         }
         Runnable productionIteration = () -> GameLoopPlcLifecycle.runProductionIteration(
-                lifecycleContext, levelManager, holdsSourceGameplayDuringFade(), continueScreen::updateFade,
+                lifecycleContext, levelManager, currentGameMode, holdsSourceGameplayDuringFade(), continueScreen::updateFade,
                 this::bindProductionFrame, this::stepInternalBody,
                 endingSession::serviceNativeEndingVBlank, this::completeNativeMenuFrame,
                 () -> inputHandler.update());

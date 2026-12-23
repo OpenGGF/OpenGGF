@@ -17,6 +17,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenDataLoader;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
+import com.openggf.game.sonic2.scroll.ParallaxTables;
 import com.openggf.game.sonic2.titlescreen.TitleScreenDataLoader;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.game.sonic3k.titlescreen.Sonic3kTitleScreenDataLoader;
@@ -189,6 +190,10 @@ class TestOrdinaryTitleScreenCommandEvidence {
             TitleScreenDataLoader loader = field(manager, "dataLoader");
             setField(loader, "planeBMap", filledMap(64, 28));
             setField(loader, "planeAMap", filledMap(40, 28));
+            byte[] offsets = new byte[ParallaxTables.SWSCRL_RIPPLE_DATA_SIZE];
+            offsets[0] = 3;
+            offsets[15] = 5;
+            setField(loader, "rippleData", offsets);
             setField(loader, "dataLoaded", true);
             setField(manager, "state", TitleScreenProvider.State.ACTIVE);
             setField(manager, "introComplete", true);
@@ -199,7 +204,8 @@ class TestOrdinaryTitleScreenCommandEvidence {
             graphics.clear();
             manager.draw();
             int columns = width == 320 ? 40 : width == 400 ? 50 : 66;
-            assertTrue(graphics.patterns().size() > 24 * columns + 8,
+            int rippleStart = 24 * columns + 8;
+            assertTrue(graphics.patterns().size() > rippleStart,
                     "S2 public draw must dispatch all background passes at " + width);
             assertPattern(graphics.patterns().get(0), PatternAtlasRange.RESULTS_SCREENS.base() + 1, 1);
             assertEquals(16 + 160, graphics.scissors().size(),
@@ -217,6 +223,10 @@ class TestOrdinaryTitleScreenCommandEvidence {
             for (int line = 0; line < 16; line++) {
                 assertEquals(new Scissor(0, 31 - line, width, 1),
                         graphics.scissors().get(line), "S2 ripple tuple at line " + line + " width " + width);
+                // The initial camera is tile-aligned. Skip the left overscan tile.
+                int first = rippleStart + line * (columns + 2) + 1;
+                assertEquals(offsets[line], graphics.patterns().get(first).x(),
+                        "S2 ripple offset at line " + line + " width " + width);
             }
             int curvedStart = 16;
             for (int column = 0; column < 160; column++) {
@@ -233,7 +243,7 @@ class TestOrdinaryTitleScreenCommandEvidence {
                                         && (width - 320) / 2 + mdX < pattern.x() + 8),
                         "curved scissor/pattern X correspondence at column " + column);
             }
-            int planeAStart = 24 * columns + 8 + 16 * (columns + 2);
+            int planeAStart = rippleStart + 16 * (columns + 2);
             assertEquals(width == 320 ? 0 : width == 400 ? 40 : 104,
                     graphics.patterns().get(planeAStart).x(), "S2 foreground offset at " + width);
         }

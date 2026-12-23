@@ -84,8 +84,9 @@ under the matching area heading; see the
   takes effect next time you start a game and leaves your menu language and
   PAL or NTSC timing alone.
 - Keep Sonic 2's scenery in step with the player on slopes. Chemical Plant's
-  steel towers are visible again, the skyline continues past the first screen
-  of buildings and the ripples move in the right direction.
+  steel towers are visible again and the skyline continues past the first
+  screen of buildings. The ripples keep their rhythm from Emerald Hill
+  through the title screen into Chemical Plant, including after a rewind.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
   could briefly show pieces of the previous one, or Sonic could flip upside
   down for a frame as the slope changed.
