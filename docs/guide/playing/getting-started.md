@@ -76,7 +76,11 @@ differences and later rerelease patches are separate from this revision choice.
 
 ## Install and Run
 
-Choose one option. Native release packages need no Java install.
+The [experimental Android app](../../../android/README.md) runs on Android 10
+or newer with OpenGL ES 3.0. The app imports a copy of each game into
+private storage. Use the desktop version for online racing.
+
+For desktop, choose one of the two options below. Native packages need no Java install.
 
 ### Option A: Download a Release
 

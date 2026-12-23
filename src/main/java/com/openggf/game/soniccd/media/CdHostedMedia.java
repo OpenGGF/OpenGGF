@@ -79,9 +79,16 @@ public final class CdHostedMedia implements HostedGameMedia {
      */
     @Override
     public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
+        return openConfiguredMedia(config, com.openggf.game.internal.MediaCheckProgress.NONE);
+    }
+
+    @Override
+    public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config,
+                                                com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
         CdDiscLocator.Result found = CdDiscLocator.locate(config);
         if (!found.found()) throw new IOException(found.detail());
-        return openVerified(found.disc().orElseThrow());
+        return openVerified(found.disc().orElseThrow(), progress);
     }
 
     @Override
@@ -119,7 +126,12 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     /** Accepts a CUE sheet or a CHD only when its decoded content equals the USA release's record. */
     static CdDiscDataSource openVerified(Path disc) throws IOException {
-        CdDiscDataSource source = CdDiscDataSource.open(disc);
+        return openVerified(disc, com.openggf.game.internal.MediaCheckProgress.NONE);
+    }
+
+    static CdDiscDataSource openVerified(Path disc, com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
+        CdDiscDataSource source = CdDiscDataSource.open(disc, progress);
         try {
             requireUsa(source, disc.getFileName().toString());
             return source;

@@ -171,11 +171,13 @@ public final class MenuSetupGuide {
         return SetupGuideLibrary.status(game, library, findings, session.existingInstall() || reentry);
     }
 
+    /** Games the player can start: a found disc counts, as its row's check mark says; it is verified when it starts. */
     private int readyCount() {
         int n = 0;
         for (SetupGuideLibrary.Game g : games) {
             var s = status(g);
-            if (s == SetupGuideLibrary.Status.READY || s == SetupGuideLibrary.Status.KEPT) n++;
+            if (s == SetupGuideLibrary.Status.READY || s == SetupGuideLibrary.Status.KEPT
+                    || s == SetupGuideLibrary.Status.FOUND) n++;
         }
         return n;
     }
@@ -837,7 +839,7 @@ public final class MenuSetupGuide {
                 ? UiMessages.text("menu.setup.games.cd_fix_chd") : UiMessages.text("menu.setup.games.cd_fix_tracks");
     }
 
-    private String gamesHeading() {
+    String gamesHeading() {
         return session.existingInstall() && !reentry && readyCount() > 0
                 ? UiMessages.text("menu.setup.upgrade.kept")
                 : UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()));
