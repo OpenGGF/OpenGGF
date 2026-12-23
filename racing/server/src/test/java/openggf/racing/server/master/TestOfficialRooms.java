@@ -136,8 +136,10 @@ class TestOfficialRooms {
                 .replaceAll("\"regenerate at cutover \\(S2[^\"]*\"", "\"0.8.0:d951\"")
                 .replaceAll("\"regenerate at cutover \\(S3K[^\"]*\"", "\"0.8.0:98af\"");
         Files.writeString(dir.resolve("official-rooms.yaml"), regenerated);
+        List<OfficialRoomConfig> launch = MasterConfig.load(yaml).officialRooms();
         assertEquals(List.of("s1-rotation", "s2-rotation", "s3k-rotation"),
-                MasterConfig.load(yaml).officialRooms().stream().map(OfficialRoomConfig::id).toList());
+                launch.stream().map(OfficialRoomConfig::id).toList());
+        assertEquals(256, launch.getFirst().maxPlayers(), "0.8 launches with a 256-player room");
     }
 
     private static OfficialRoomConfig room(String fingerprint) {

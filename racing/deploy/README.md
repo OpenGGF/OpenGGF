@@ -337,7 +337,10 @@ it does not. Change the file and restart the instance; check it on Staging first
 The 0.8 launch list is [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
 one room per game, rotating Green Hill, Spring Yard, Star Light and Scrap Brain 1;
 Emerald Hill, Chemical Plant and Aquatic Ruin 1; and Angel Island 1 and 2 and
-Hydrocity 1. Cutover step 3 fills in its fingerprints.
+Hydrocity 1. The Sonic 1 room holds 256 players, the relay maximum; the others hold 16.
+Players still NEW to the master can fill a room to 80% (205 of 256, 13 of 16). The other
+places are kept for ESTABLISHED players.
+Cutover step 3 fills in its fingerprints.
 The `official` [rehearsal](../README.md#rehearsing-a-master) checks the first
 listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first track.
 
