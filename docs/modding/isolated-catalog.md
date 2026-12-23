@@ -23,7 +23,7 @@ For legacy in-process executable-mod trust rules, see [Executable-mod trust](con
    parsing its JSON.
 4. **Strict separation from legacy `mods/` and `modstate.json`:** The isolated store root must be
    absolute, normalized, non-symlink, not named `mods`, disjoint from any configured legacy `mods/`
-   directory, and free of `modstate.json`. Installing, enabling, or trialing a package never writes
+   directory, and free of `modstate.json`. Installing, updating or trying a package never writes
    to `mods/` or grants `modstate.json` trust.
 5. **Bounded ingestion and exact integrity:** Incoming streams are read in fixed chunks up to the
    release's exact pinned `sizeBytes` (and policy `maxArtifactBytes`). Oversized streams abort
@@ -170,7 +170,7 @@ Validation constraints:
   .store.lock                          # serializes transactions across running player processes
   blobs/<sha256[0..1]>/<sha256>.jar    # immutable content-addressed verified blobs
   state/
-    profile.json                       # active packages, enablement, generation & rollback history
+    profile.json                       # installed packages, generation and rollback history
     catalog-watermark.json             # per-catalogId rollback & equivocation high-water marks
     revocations.json                   # monotonically retained verified SHA-256 revocations
   staging/txn-<uuid>/                  # private per-operation temp workspace with owner marker

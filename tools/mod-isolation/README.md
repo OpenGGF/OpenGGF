@@ -150,7 +150,11 @@ and qualifying the OS restrictions are three separate checks. The
 
 ## Distribution and online play
 
-The [catalogue publisher](catalog/README.md) signs exact metadata bytes offline. This source tree ships no live service address or trusted key. An installation must supply its own verified distribution resource to enable refresh. Test with the [offline lifecycle suite](../../src/test/java/com/openggf/isolation/catalog/TestSessionCatalogLifecycle.java). A signature authenticates the publisher's selection. Every selection still requires isolation, including a file the engine ships.
+The [catalogue publisher](catalog/README.md) signs exact metadata bytes offline.
+Desktop and Android session builds pin [separate sources and public keys](../../CONFIGURATION.md#optional-mod-catalogue)
+for WebZone packs and Marketplace. Test with the [offline lifecycle suite](../../src/test/java/com/openggf/isolation/catalog/TestSessionCatalogLifecycle.java).
+A signature authenticates the publisher's selection. Every selection still
+requires isolation, including a file the engine ships.
 
 [Controller pairing](multiplayer.md) belongs to the trusted desktop players. It exchanges only logical button masks, with explicit consent and timeouts. Each player has a separate isolated game. The service offers no mod-defined network packets, matchmaking, verified scores or deterministic synchronisation.
 

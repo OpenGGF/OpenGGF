@@ -17,6 +17,7 @@ import com.openggf.isolation.SessionTransport;
 import com.openggf.mods.BundledModSource;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
@@ -68,6 +69,7 @@ public final class SessionIsolationCheck extends Instrumentation {
             var data = new java.io.File(app.getApplicationInfo().dataDir);
             assertThat(data.canRead() && data.canWrite() && data.canExecute(), "Missing app storage");
             try {
+                checkWithdrawalPath();
                 SessionCatalogCheck.run(root);
                 checkWorkerTypesRefuseThePlayer();
                 if (android.os.Build.VERSION.SDK_INT >= 34) checkCallbackCaller();
@@ -87,6 +89,27 @@ public final class SessionIsolationCheck extends Instrumentation {
             Log.e(TAG, "Isolation check failed", failure);
             result.putString("stream", "SESSION_ISOLATION_FAILED " + failure);
             finish(1, result);
+        }
+    }
+
+    /** Exercise the player path even on Android 10 where /data/user/0 is a system alias. */
+    private void checkWithdrawalPath() throws IOException {
+        var files = new AndroidHost(null, app).storage().files();
+        assertThat(Files.isSameFile(files, app.getFilesDir().toPath()), "Wrong player storage");
+        var temporary = Files.createTempDirectory(files, "session-path-");
+        var store = temporary.resolve("webzone-packs");
+        try {
+            assertThat(CatalogueClient.sessionWithdrawals(temporary, null).isEmpty(), "Fresh session blocked");
+            Files.createSymbolicLink(store, root);
+            try {
+                CatalogueClient.sessionWithdrawals(temporary, null);
+                throw new AssertionError("Followed a linked withdrawal store");
+            } catch (IOException expected) {
+                Log.i(TAG, "Player storage accepted and linked catalogue refused");
+            }
+        } finally {
+            Files.deleteIfExists(store);
+            Files.delete(temporary);
         }
     }
 

@@ -260,3 +260,10 @@ WebZone and Marketplace receipts and signed modes. Check known withdrawals
 across all sources before starting the worker. Checking only when the
 player selects a package leaves a gap while waiting for a second controller.
 The standard Android release stays offline even when feed settings exist.
+
+On Android 10 at `7b9f0e7e0f`, the direct worker tests passed, but starting
+a bundled trial through Mods failed before launch. The withdrawal check
+rejected [Android's own storage alias](https://android.googlesource.com/platform/system/core/+/refs/heads/android10-release/rootdir/init.rc#594)
+from `/data/user/0` to `/data/data`. Resolve the package directory when
+constructing the host. Keep checking for links from `files` down through
+the stores, even on an installation without a configured feed.

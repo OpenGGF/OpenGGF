@@ -133,9 +133,9 @@ The worker checks the package and links its Android bytecode only inside the iso
 
 The sideload variants verify catalogue signatures with Bouncy Castle on all
 devices. The Android [system signature provider](https://developer.android.com/reference/java/security/Signature)
-only supports Ed25519 from API 33. This checkout ships without a live catalogue.
-See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
-to configure one for a distribution.
+only supports Ed25519 from API 33. Session builds include separate public
+keys for WebZone packs and Marketplace. See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
+to change the Marketplace settings for a distribution.
 
 After building and installing the example APK, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
 
@@ -150,7 +150,10 @@ no internet permission and no read, write or directory traversal access to
 the player's data directory. The check confirms that the player itself
 has those permissions and refuses mod code, exercises malformed DEX, starts independent workers, closes a stalled pipe, relaunches and checks real game frames and the save handshake. The test also verifies a signed catalogue, rejects an invalid signature,
 consumes a trial once, installs the test bytes and restores a previous
-profile on the Android filesystem. The ROM-free test opens the game menu. It does not certify every mod or game route.
+profile on the Android filesystem. It checks that Android 10's app directory
+alias permits a fresh launch and that a symbolic link in place of the
+catalogue store blocks it. The ROM-free test opens the game menu. It does
+not certify every mod or game route.
 
 To require a creator DEX test, use a freshly built Boss Rush JAR and the normal Android engine JAR. Boss Rush is absent from the prelinked example set. Generate this fixture before assembling the instrumentation APK. Only the test APK includes it.
 
