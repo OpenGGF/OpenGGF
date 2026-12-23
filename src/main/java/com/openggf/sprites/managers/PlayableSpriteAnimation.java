@@ -8,6 +8,7 @@ import com.openggf.game.rules.PlayerAnimationRules;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationScript;
@@ -219,12 +220,13 @@ public class PlayableSpriteAnimation {
             if (manager != null) manager.nativePlayerArtBindings.ordinaryMappingPublished(sprite);
         }
         if (dynamicArtDecisionOwner != null) {
+            var pose = new Pose(sprite.getMappingFrame(), sprite.getRenderHFlip(), sprite.getRenderVFlip());
             if (bootstrapDynamicArtPrime) {
-                dynamicArtDecisionOwner.prime(sprite.getMappingFrame());
+                dynamicArtDecisionOwner.prime(pose);
             } else if (initialDplcPreparation != null) {
-                initialDplcPreparation.accept(dynamicArtDecisionOwner.prepareInitialSubmission(sprite.getMappingFrame()));
+                initialDplcPreparation.accept(dynamicArtDecisionOwner.prepareInitialSubmission(pose));
             } else {
-                dynamicArtDecisionOwner.observe(sprite.getMappingFrame());
+                dynamicArtDecisionOwner.observe(pose);
             }
         }
         submitBodyLoadPlc();

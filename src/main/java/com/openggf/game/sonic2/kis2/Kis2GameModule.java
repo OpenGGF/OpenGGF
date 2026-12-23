@@ -27,6 +27,8 @@ import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.objects.ResultsScreenObjectInstance.NativeNameSlide;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
+import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
@@ -227,7 +229,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.ScrollHandlerProvider getScrollHandlerProvider() {
         if (scrollHandlerProvider == null) scrollHandlerProvider =
-                new com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider(true);
+                new Sonic2ScrollHandlerProvider(true, base().getGameService(Sonic2Ripple.class));
         return scrollHandlerProvider;
     }
 
@@ -256,7 +258,10 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.TitleScreenProvider getTitleScreenProvider() {
         if (kis2Image().isEmpty()) return base().getTitleScreenProvider();
-        if (titleScreen == null) titleScreen = new Kis2TitleScreen(lockOnAddressSpace());
+        if (titleScreen == null) {
+            titleScreen = new Kis2TitleScreen(lockOnAddressSpace(), base().getTitleScreenProvider(),
+                    base().getGameService(Sonic2Ripple.class));
+        }
         return titleScreen;
     }
 
@@ -366,7 +371,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         if (type == NativeNameSlide.class) return type.cast(RESULTS_NAME_SLIDE);
         // These inherited rules do not probe the optional chip or initialize special stages.
-        if (type == com.openggf.game.internal.BadnikChainPolicy.class
+        if (type == Sonic2Ripple.class || type == com.openggf.game.internal.BadnikChainPolicy.class
                 || type == com.openggf.game.internal.StageRingTouchOrder.class) {
             return base().getGameService(type);
         }

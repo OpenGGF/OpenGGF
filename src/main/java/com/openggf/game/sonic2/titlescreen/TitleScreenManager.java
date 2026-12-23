@@ -11,6 +11,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.game.TitleScreenProvider;
@@ -215,11 +216,16 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     private final AnimatedSprite logoTopSprite = new AnimatedSprite();
 
     public TitleScreenManager() {
-        this(null);
+        this(null, new Sonic2Ripple());
     }
 
     TitleScreenManager(SonicConfigurationService configService) {
+        this(configService, new Sonic2Ripple());
+    }
+
+    public TitleScreenManager(SonicConfigurationService configService, Sonic2Ripple ripple) {
         this.configService = configService;
+        this.ripple = ripple;
     }
 
     private SonicConfigurationService configuration() {
@@ -333,15 +339,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
             {128 + 141, 128 + 81},
     };
 
-    // Ripple scroll data (from SwScrl_RippleData in disassembly)
-    private static final byte[] RIPPLE_DATA = {
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2,
-    };
-    private int rippleIndex = 0;
+    private final Sonic2Ripple ripple;
 
     // CyclingPal_TitleStar palette data (6 colors from "Title Star Cycle.bin")
     // Sega format: 0x0BBB where B = blue, G = green, R = red (each 0-E in steps of 2)
@@ -425,7 +423,6 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         introComplete = false;
         musicPlaying = false;
         sonicPaletteLoaded = false;
-        rippleIndex = 0;
         starCycleIndex = 0;
         spritesInitialized = false;
         // Obj0F_Init (s2.asm:27194-27202) discards a retained OPTIONS selection.
@@ -710,6 +707,9 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
 
         boolean skippedIntro = !introComplete && nativeStartPressed(input);
         updateIntroAnimation(nativeStartPressed(input));
+        // TitleScreen_Loop (s2.asm:4462-4468) scrolls after RunObjects,
+        // including both the intro skip and the Start that exits the menu.
+        ripple.deform(frameCounter);
 
         // Obj0F is spawned only once the intro completes. The Start edge that skips the
         // intro cannot also launch a game in this host iteration.
@@ -803,11 +803,6 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         // Update falling star
         if (fallingStarSprite.active) {
             updateFallingStar();
-        }
-
-        // Update ripple animation (every 8 frames)
-        if ((frameCounter & 7) == 0) {
-            rippleIndex--;
         }
 
         // Star sparkle palette cycling (after intro complete, every 8 frames)
@@ -1819,7 +1814,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         int screenCols = (viewportWidth() + 7) / 8;
 
         // Ripple index, wrapped
-        int currentRippleIndex = rippleIndex & 0x1F;
+        int currentRippleIndex = ripple.phase() & 0x1F;
 
         // Viewport info for scissor coordinate mapping
         int vpX = gm.getViewportX();
@@ -1837,13 +1832,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
             }
 
             // Per-line ripple offset from SwScrl_RippleData
-            int rippleIdx = (currentRippleIndex + line) & 0x3F;
-            int rippleValue = 0;
-            if (rippleIdx < RIPPLE_DATA.length) {
-                rippleValue = RIPPLE_DATA[rippleIdx];
-            }
-
-            int linePixelScroll = pixelScroll + rippleValue;
+            int linePixelScroll = pixelScroll + dataLoader.rippleOffset(currentRippleIndex + line);
             int lineTileScroll = linePixelScroll >> 3;
             int lineSubTile = linePixelScroll & 7;
 

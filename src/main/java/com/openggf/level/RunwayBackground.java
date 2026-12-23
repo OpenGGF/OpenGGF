@@ -43,8 +43,16 @@ final class RunwayBackground {
         int y = target.centreY() + camera.getY() - player.getCentreY();
         // An in-world advance keeps this level's clock. A prepared world instead
         // publishes its initial scroll before its first gameplay tick.
-        long arrivalFrame = manager.runway.gameChange() == null ? frame + 1L : 0;
-        var picture = prepared.sample(target.zone(), target.act(), x, y, arrivalFrame, width, height);
+        long arrivalFrame = 0;
+        boolean sameWorld = manager.runway.gameChange() == null;
+        if (sameWorld) {
+            arrivalFrame = switch (prepared.clock()) {
+                case LEVEL_FRAME -> frame + 1L;
+                case VINT -> com.openggf.game.session.EngineTiming.vIntRunCounter().value() + 1L;
+            };
+        }
+        var picture = prepared.sample(target.zone(), target.act(), x, y, arrivalFrame, width, height,
+                sameWorld ? manager.parallaxManager.checkpointScrollProvider() : null);
         var graphics = manager.graphicsManager;
         var profile = graphics.getDisplayColorProfile();
         var expansion = graphics.getDisplayColorExpansion();

@@ -143,7 +143,10 @@ void main()
             }
             float sourceX = mod(pixelX - round(hScroll) + distortion - BackgroundProjection.z, BackgroundProjection.x);
             if (sourceX < 0.0) sourceX += BackgroundProjection.x;
-            worldX = WorldOffsetX + floor(sourceX + 0.5);
+            // A non-power-of-two period can return the upper endpoint after
+            // float modulo. The first column must wrap to zero, not the gutter.
+            sourceX = floor(sourceX + 0.5);
+            worldX = WorldOffsetX + (sourceX >= BackgroundProjection.x ? 0.0 : sourceX);
             sourceY = floor(clamp(pixelYFromTop + BackgroundProjection.w + vScroll,
                     0.0, BackgroundProjection.y - 1.0) + 0.5);
         }
