@@ -167,8 +167,8 @@ public final class ProjectScaffolder {
                     In PowerShell, replace `sh ./ggfmod` with `.\\ggfmod.ps1`.
 
                     ```sh
-                    sh ./ggfmod preview audio --project "%s"
-                    sh ./ggfmod package --input "%s/src/main/resources" --out %s.jar --warnings error
+                    sh ./ggfmod preview audio --project '%s'
+                    sh ./ggfmod package --input '%s/src/main/resources' --out %s.jar --warnings error
                     ```
 
                     For a different tune, run `sh ./ggfmod music-tracks --game %s` and change the number

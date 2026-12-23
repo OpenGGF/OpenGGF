@@ -55,7 +55,7 @@ class TestMusicStarterWorkflow {
             default -> "music-packs.md";
         };
         assertTrue(readme.contains("`handbook/" + lesson + "`"), lesson);
-        assertTrue(readme.contains("ggfmod package --input \"path/to/project/src/main/resources\""
+        assertTrue(readme.contains("ggfmod package --input 'path/to/project/src/main/resources'"
                 + " --out song.jar --warnings error"));
         cli(0, "package", "--input", resources.toString(), "--out", temp.resolve("song.jar").toString(),
                 "--warnings", "error");
