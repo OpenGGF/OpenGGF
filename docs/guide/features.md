@@ -24,19 +24,20 @@ We haven't tested every feature in every game, level and setting yet.
 
 ## The games
 
-OpenGGF plays three games, each from a ROM you supply.
+OpenGGF plays three cartridge games from ROMs you supply. New in 0.8, you can
+also try Sonic CD using your own USA disc image.
 
-All three run on one engine. They share the same physics, collision, camera, water
-and sound code, and each game adds its own rules on top. That is why the games can
-borrow features from each other, and why one level editor, one mod system and one
-set of tools work for all three. We don't know of another project that runs all
-three this way.
+The games share one engine for physics, collision, camera movement, water and
+sound. Each game adds its own rules. That lets the games borrow features from
+each other and share a mod system. The three cartridge games also share
+the [level editor](#level-editor).
 
 | Game | What's there |
 |---|---|
 | Sonic the Hedgehog | All zones and bosses, special stages, Labyrinth water, ending, credits and demos. Broadly playable from start to finish. |
 | Sonic the Hedgehog 2 | All zones and bosses, special stages, Tails, Super Sonic, the original options screen and sound test, ending and credits. Broadly playable from start to finish. |
 | Sonic 3 & Knuckles | Both Sonic 3 and Sonic & Knuckles, with routes for Sonic, Tails and Knuckles, Blue Sphere and all three bonus stages, the save screen and the endings. We are still testing every route and fixing differences from the original. |
+| Sonic CD | Playable preview from your USA disc image. See [disc setup](playing/game-status.md#disc-setup) and [known gaps](playing/game-status.md#known-gaps-2). |
 
 The engine also has these:
 
@@ -183,8 +184,8 @@ Start with [the Stageplay guide](creating/stageplay.md) and
 
 ## Mods
 
-New in 0.7. Experimental. The mod API isn't final yet and may change before we
-publish it.
+OpenGGF 0.8 includes the first published Mod API, version 0.8.0. If you built
+a mod against the 0.7 candidate, rebuild it with the 0.8 Creator Kit.
 
 To change the original games, people patch assembly code inside the ROM. An OpenGGF
 mod is ordinary Java code instead. It holds only its own code and data, and loads the
@@ -213,7 +214,7 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Flappy Tails](../../examples/flappy-tails/README.md) | One-button flying through five S3K zones |
 | [Hello Scene](../../examples/hello-scene/README.md) | The smallest full-screen mod, to start your own |
 | [Infinite Sonic](../../examples/infinite-sonic/README.md) | Endless courses built from Sonic 1's zones |
-| [Mutator Lab](../../examples/example-mutators/README.md) | Eleven gameplay modifiers for all three games |
+| [Mutator Lab](../../examples/example-mutators/README.md) | 16 effects each for Sonic 1 and Sonic 2, 18 for Sonic 3 & Knuckles and 11 for Sonic CD. Some effects depend on your character. |
 | [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) | Sonic 2 mini golf, with multiplayer |
 | [Robotnik Tower Defence](../../examples/robotnik-tower-defense/README.md) | Tower defence with badniks guarding Robotnik's base |
 | [Second Strike](../../examples/second-strike/README.md) | A prototype of a harder S3K campaign |

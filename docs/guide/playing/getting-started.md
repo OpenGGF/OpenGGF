@@ -59,10 +59,10 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-Sonic CD is a disc, not a ROM. On the `develop` development line, set `roms.soniccd` to
-your USA disc image's `.cue` sheet (its 35 track files beside it) or a lossless `.chd` of it, or leave it blank
-and put the disc in a folder inside the ROM folder; Sonic CD then appears on the
-master title shelf. See
+For the Sonic CD preview, set `roms.soniccd` to your USA disc image's `.cue`
+sheet (with all 35 track files beside it) or a lossless `.chd` of the disc.
+You can also leave it blank and put the disc image in its own folder inside
+your ROM folder. Sonic CD then appears on the master title shelf. See
 [Sonic CD](game-status.md#sonic-cd-development-preview).
 
 REV00/REV01 selection is automatic from the original bytes. If both are available,
