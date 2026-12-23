@@ -16,6 +16,13 @@ public final class PlayerResidentBanks {
         return renderer.presentationArt();
     }
 
+    /** A sprite table entry needs the mapping and its two orientation bits together. */
+    public record Pose(int frame, boolean hFlip, boolean vFlip) { }
+
+    public static void publishPose(PlayerSpriteRenderer renderer, Pose pose) {
+        renderer.residentPose = pose;
+    }
+
     /** Semantic world capability, independent of game identity and art addresses. */
     public interface Authority {
         boolean ownsBank(com.openggf.sprites.playable.AbstractPlayableSprite player, Role role);

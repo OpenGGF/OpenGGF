@@ -8,6 +8,7 @@ import com.openggf.physics.Direction;
 
 import static com.openggf.sprites.managers.TailsTailPose.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 /**
@@ -199,7 +200,9 @@ public class TailsTailsController {
         // against TailsTails_LastLoadedDPLC (s2.asm:41631-41638). It runs every frame,
         // but on a countdown frame mapping_frame is unchanged, so it queues nothing.
         if (dynamicArtDecisionOwner != null) {
-            dynamicArtDecisionOwner.observe(mappingFrame);
+            var tail = presentation();
+            dynamicArtDecisionOwner.observe(new Pose(mappingFrame,
+                    tail != null && tail.flipX(), tail != null && tail.flipY()));
         }
     }
 

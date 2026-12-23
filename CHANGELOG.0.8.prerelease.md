@@ -84,7 +84,8 @@ under the matching area heading; see the
   takes effect next time you start a game and leaves your menu language and
   PAL or NTSC timing alone.
 - Keep Sonic 2's player sprites intact when the animation changes. A new pose
-  could briefly show pieces of the previous one.
+  could briefly show pieces of the previous one, or Sonic could flip upside
+  down for a frame as the slope changed.
 - Sonic 2's title cards cover the whole picture on wide screens. The level used
   to show through on both sides.
 - Keep widescreen backgrounds in place after a taller scene. Emerald Hill could

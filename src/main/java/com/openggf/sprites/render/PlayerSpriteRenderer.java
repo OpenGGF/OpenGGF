@@ -13,6 +13,7 @@ import com.openggf.level.render.SpriteMappingEmitter;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.sprites.art.SpriteArtSet;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 
 import java.util.Objects;
 
@@ -36,6 +37,8 @@ public class PlayerSpriteRenderer {
     /** Set when a native owner models this bank's DPLC command path itself. */
     private boolean residentBankExternal;
     private boolean residentBankQueued;
+    /** Pose held by the queue until the next serviced mapping. Never advanced by a draw. */
+    Pose residentPose;
     /** A follower's resident shared art, or null for a private DPLC bank; see {@link SharedPlayableArt}. */
     private final SharedPlayableArt.Resident shared;
     /** A shared follower's bank: the source tile each slot holds, -1 while still blank. */
@@ -116,7 +119,8 @@ public class PlayerSpriteRenderer {
     }
 
     public void drawFrame(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip) {
-        int displayedFrame = frameForDraw(frameIndex);
+        var pose = poseForDraw(frameIndex, hFlip, vFlip);
+        int displayedFrame = pose.frame();
         SpriteMappingFrame frame = prepareFrame(displayedFrame);
         if (frame == null) return;
         // Keep native art residency up to date, even while the run draws another body.
@@ -140,17 +144,17 @@ public class PlayerSpriteRenderer {
                 if (graphicsManager.isSpriteSatCollectionActive()) {
                     if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
                     SpriteMappingEmitter.submitSatPiece(piece, originX, originY, base,
-                            resolveRenderPaletteIndex(artSet.paletteIndex()), hFlip, vFlip, sat,
+                            resolveRenderPaletteIndex(artSet.paletteIndex()), pose.hFlip(), pose.vFlip(), sat,
                             SpriteMaskReplayRole.NORMAL);
                 } else {
                     SpritePieceRenderer.renderPiece(piece, originX, originY, base,
-                            artSet.paletteIndex(), hFlip, vFlip, this::drawPattern);
+                            artSet.paletteIndex(), pose.hFlip(), pose.vFlip(), this::drawPattern);
                 }
             };
             if (head) {
                 com.openggf.graphics.SpritePresentation.withHead(graphicsManager,
                         new com.openggf.graphics.SpritePresentation.HeadTransform(mask.mask(), i, originX, originY,
-                                hFlip, vFlip, subject.headScalePercent(), headFragmentBase, versions,
+                                pose.hFlip(), pose.vFlip(), subject.headScalePercent(), headFragmentBase, versions,
                                 com.openggf.level.render.SpritePresentationRenderer.headSatReplay()), nativeDraw);
             } else nativeDraw.run();
         }
@@ -164,25 +168,27 @@ public class PlayerSpriteRenderer {
 
     void drawNativeTiles(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip,
                          SpritePieceRenderer.TileConsumer consumer) {
-        var frame = prepareFrame(frameForDraw(frameIndex));
+        var pose = poseForDraw(frameIndex, hFlip, vFlip);
+        var frame = prepareFrame(pose.frame());
         if (frame == null) return;
         for (var piece : frame.pieces()) {
             SpritePieceRenderer.renderPiece(piece, originX, originY,
                     pieceBase(piece), resolveRenderPaletteIndex(artSet.paletteIndex()),
-                    hFlip, vFlip, consumer);
+                    pose.hFlip(), pose.vFlip(), consumer);
         }
     }
 
-    private int frameForDraw(int requested) {
-        if (!residentBankQueued || residentBankExternal || lastFrame < 0 || requested == lastFrame
-                || requested < 0 || requested >= artSet.mappingFrames().size()) {
-            return requested;
+    private Pose poseForDraw(int requested, boolean hFlip, boolean vFlip) {
+        // SAnim_WalkRun (s2.asm:38449-38501) changes the flip bits with the slope mapping.
+        // Level_MainLoop (s2.asm:5088-5112) builds the sprite table.
+        // Vint_Level (s2.asm:698-781) publishes it with the tiles. Empty cues reuse the tiles now.
+        if (residentBankQueued && !residentBankExternal && residentPose != null
+                && residentPose.frame() == lastFrame && requested != lastFrame
+                && requested >= 0 && requested < artSet.mappingFrames().size()) {
+            var cues = dplcFrame(requested);
+            if (cues != null && !cues.requests().isEmpty()) return residentPose;
         }
-        // Level_MainLoop (s2.asm:5088-5112) builds the sprite table after the objects queue art.
-        // Vint_Level (s2.asm:758-781) publishes that table and its tiles together. Until service,
-        // use the layout that matches the resident bank. Empty cues reuse those tiles directly.
-        var cues = dplcFrame(requested);
-        return cues == null || cues.requests().isEmpty() ? requested : lastFrame;
+        return new Pose(requested, hFlip, vFlip);
     }
 
     private SpriteMappingFrame prepareFrame(int frameIndex) {
