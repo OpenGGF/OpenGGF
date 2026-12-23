@@ -50,7 +50,18 @@ import java.util.logging.Logger;
  * @see <a href="docs/plans/2026-02-27-rom-driven-init-profiles-design.md">
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
-public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
+public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
+        com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile,
+        com.openggf.game.internal.SpriteTablePublication.OnService {
+    @Override
+    public boolean collectsLevelPicture(PlcLifecyclePhase phase) {
+        // Level_MainLoop (s2.asm:5088-5113) completes deformation and BuildSprites
+        // before the next wait. Vint_Level (s2.asm:754-792) publishes that scroll,
+        // sprite table and queued player art together. The fixBugs=1 alternate
+        // table is for two-player mode, which has its own level profile.
+        return phase == PlcLifecyclePhase.ORDINARY_LEVEL || phase == PlcLifecyclePhase.NORMAL_PAUSE;
+    }
+
     @Override
     public boolean startsInactiveLevelRequestsAtLoopTail() {
         // Obj01_Gone writes Level_Inactive_flag inside RunObjects. Level_MainLoop

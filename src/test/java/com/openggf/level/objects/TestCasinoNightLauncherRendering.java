@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,6 +29,25 @@ class TestCasinoNightLauncherRendering {
 
     @Test
     void actTwoLauncherHeadStaysInFrontOfItsCoilUnderLoadAndOnRelease() throws Exception {
+        var actual = capture(true, true);
+        var empty = capture(false, false);
+        var head = capture(true, false);
+        var coil = capture(false, true);
+        int loaded = 0, returning = 0;
+        for (var entry : actual.entrySet()) {
+            int step = entry.getKey();
+            int count = overlap(entry.getValue(), empty.get(step), head.get(step), coil.get(step), step);
+            if (step < 192) loaded += count;
+            else returning += count;
+        }
+        assertTrue(loaded > 0, "Need distinct overlapping head and coil colours during compression");
+        assertTrue(returning > 0, "Need a visible overlap during release");
+    }
+
+    // Each service collects one immutable picture. Run the same inputs for each
+    // isolation pass so the observer can suppress pieces at collection time.
+    private static Map<Integer, int[]> capture(boolean head, boolean coil) throws Exception {
+        var frames = new LinkedHashMap<Integer, int[]>();
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, X, 0x3D0);
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CNZ, 1, settings);
@@ -37,12 +58,24 @@ class TestCasinoNightLauncherRendering {
             // REV01 obj85_b.asm points both diagonal coil frames to Map_obj85_b_0028.
             assertEquals(diag.getFrame(2).pieces(), diag.getFrame(3).pieces());
             var sampled = new HashSet<Integer>();
-            int loaded = 0, returning = 0;
+            int sample = -1, compression = 0;
             try (var grabber = new GlReadPixelsGrabber(320, 224)) {
                 for (int i = 0; i < 206; i++) {
                     boolean jump = i >= 38 && i < 192;
-                    session.step(new Bk2FrameInput(i, jump ? AbstractPlayableSprite.INPUT_JUMP : 0,
-                            jump ? InputActionMasks.ACTION_A : 0, false, ""));
+                    var input = new Bk2FrameInput(i, jump ? AbstractPlayableSprite.INPUT_JUMP : 0,
+                            jump ? InputActionMasks.ACTION_A : 0, false, "");
+                    if (sample < 0) {
+                        session.step(input);
+                    } else {
+                        // The preceding RunObjects pass reaches the screen at this wait.
+                        if (head && coil) session.step(input);
+                        else selectPieces(compression, head, coil, () -> session.step(input));
+                        session.renderFrame();
+                        frames.put(sample, pixels(grabber));
+                        session.renderFrame();
+                        assertArrayEquals(frames.get(sample), pixels(grabber), "Drawing must not advance the spring");
+                        sample = -1;
+                    }
                     if (i == 191) assertEquals(0x41A, session.player().getCentreY());
                     if (i == 193) assertEquals(-0x1800, session.player().getYSpeed());
                     if (i < 38) continue;
@@ -52,32 +85,24 @@ class TestCasinoNightLauncherRendering {
                             .filter(s -> s.x() == X && s.multiSprite().children().getFirst().y() == Y + 32)
                             .findFirst().orElseThrow();
                     int depression = slot.y() - Y;
-                    if (jump && (depression == 15 || depression == 16 || depression == 24 || depression == 32)
-                            && sampled.add(depression)) {
-                        loaded += overlap(session, grabber, depression);
-                    } else if (i >= 192 && i <= 196) {
-                        returning += overlap(session, grabber, depression);
+                    if ((jump && (depression == 15 || depression == 16 || depression == 24 || depression == 32)
+                            && sampled.add(depression)) || (i >= 192 && i <= 196)) {
+                        sample = i;
+                        compression = depression;
                     }
                 }
             }
             assertEquals(Set.of(15, 16, 24, 32), sampled);
-            assertTrue(loaded > 0, "Need distinct overlapping head and coil colours during compression");
-            assertTrue(returning > 0, "Need a visible overlap during release");
+            assertEquals(9, frames.size());
+            return frames;
         }
     }
 
-    private static int overlap(GameplayCaptureSession session, GlReadPixelsGrabber grabber, int depression) {
-        session.renderFrame();
-        int[] actual = pixels(grabber);
-        int[] empty = draw(session, grabber, depression, false, false);
-        int[] head = draw(session, grabber, depression, true, false);
-        int[] coil = draw(session, grabber, depression, false, true);
-        session.renderFrame();
-        assertArrayEquals(actual, pixels(grabber), "Rendering again must not advance the spring");
+    private static int overlap(int[] actual, int[] empty, int[] head, int[] coil, int step) {
         int count = 0;
         for (int i = 0; i < actual.length; i++) {
             if (head[i] != empty[i] && coil[i] != empty[i] && coil[i] != head[i]) {
-                assertEquals(head[i], actual[i], "Head behind coil at compression " + depression + ", pixel " + i);
+                assertEquals(head[i], actual[i], "Head behind coil at step " + step + ", pixel " + i);
                 count++;
             }
         }
@@ -85,8 +110,7 @@ class TestCasinoNightLauncherRendering {
     }
 
     // Suppress just this spring's selected mapping in otherwise identical native draws.
-    private static int[] draw(GameplayCaptureSession session, GlReadPixelsGrabber grabber, int depression,
-                              boolean head, boolean coil) {
+    private static void selectPieces(int depression, boolean head, boolean coil, Runnable step) {
         var renderer = GameServices.level().getObjectRenderManager()
                 .getRenderer(Sonic2ObjectArtKeys.LAUNCHER_SPRING_VERT);
         ObjectSpriteCapture.observe(draw -> {
@@ -102,8 +126,7 @@ class TestCasinoNightLauncherRendering {
                 }
             }
             draw.nativeDraw().run();
-        }, ignored -> {}, session::renderFrame);
-        return pixels(grabber);
+        }, ignored -> {}, step);
     }
 
     private static int[] pixels(GlReadPixelsGrabber grabber) {

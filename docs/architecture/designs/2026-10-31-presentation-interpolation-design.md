@@ -18,8 +18,8 @@ Constraints found in grounding:
   camera; replay adds the live camera and `GraphicsManager.flush()` subtracts it again, so changing
   the replay camera alone moves nothing.
 - S3K displays the *published* table, one tick behind the prepared one, and lag phases do not
-  publish (`LevelSpritePresentation`, `LevelFrameStep`). S1/S2 collect their sprite frame during each
-  draw from live state (`LevelRenderer.renderSpriteObjectPass`).
+  publish (`LevelSpritePresentation`, `LevelFrameStep`). S1 collects at draw time. Single-player S2 holds the
+  completed scroll until the following service collects its sprites with the newly resident art.
 - Tiles carry no cross-tick identity. `Subject` is empty or `name:slot`. `ObjectRefId` (creation
   ordinal) and `PlayerRefId` exist but never reach tiles. About 1,050 object files emit tiles.
 - Terrain, the priority FBO, the waterline and the background read one `currentScrollPresentation`
@@ -119,7 +119,15 @@ A slot is exactly what a latest picture drawn now would show:
 | Game | Frame | Scroll | Cost |
 |---|---|---|---|
 | S3K (`SpriteTablePublication`) | `published()` by reference | `publishedScroll()` | References only. Lag outputs rotate `B→B`, so the picture holds. |
-| S1/S2/CD | one `captureSceneSpriteTable` per service | `LevelScrollPresentation.capture` | One producer pass per service, **only while interpolation is active**. Adopted pictures replay it and skip the per-draw recapture. |
+| S2 single-player gameplay | `SpriteTablePublication.OnService` collects after queued player art retires | Scroll from the preceding loop tail | Reuse the same picture for exact and interpolated draws. |
+| S1/CD | one `captureSceneSpriteTable` per service | `LevelScrollPresentation.capture` | One producer pass per service, **only while interpolation is active**. Adopted pictures replay it and skip the per-draw recapture. |
+
+For S2, capturing live state at draw time put both planes a tick ahead of the displayed
+player art. Freezing the sprite patterns at the loop tail instead captured the previous
+mapping's art. The service between those points has both the finished scroll and the
+right patterns. It runs before objects move again. The first draw before a completed
+loop, editor views and private runway strips can still use live state. The competition
+profile keeps its own two views. See the [Chemical Plant checks](../validation/levels/s2-cpz.md).
 
 **Identity lives in a sidecar, not in native frames.** `Frame`, `Tile`, `Subject` and
 `Tables.State` stay unchanged, so rewind payloads and equality are untouched, and the feature-off

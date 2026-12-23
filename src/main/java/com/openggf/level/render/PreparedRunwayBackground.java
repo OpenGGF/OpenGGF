@@ -7,7 +7,9 @@ import java.util.function.IntFunction;
 /** Worker-built art and a scroll provider owned exclusively by a hosted preview. */
 public record PreparedRunwayBackground(ZonePictureSource.Picture plane, int periodHeight,
                                       ScrollHandlerProvider scroll,
-                                      IntFunction<ZonePictureSource.Picture> streamedPlane) {
+                                      IntFunction<ZonePictureSource.Picture> streamedPlane, Clock clock) {
+    public enum Clock { LEVEL_FRAME, VINT }
+
     private DetachedBackground open(int zone, int act, int cameraX, int cameraY) {
         scroll.resetZoneState();
         scroll.initForZone(zone, act, cameraX, cameraY);

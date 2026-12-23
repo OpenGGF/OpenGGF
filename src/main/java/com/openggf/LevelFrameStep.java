@@ -881,7 +881,8 @@ public final class LevelFrameStep {
             var module = context.gameModule();
             var profile = module != null ? module.getLevelInitProfile() : null;
             if (profile != null) {
-                if (profile instanceof com.openggf.game.internal.SpriteTablePublication) {
+                if (profile instanceof com.openggf.game.internal.SpriteTablePublication
+                        || profile instanceof com.openggf.game.internal.SpriteTablePublication.OnService) {
                     LevelSpritePresentation.publish(
                             context.levelManager(), frame.ownerPhase());
                 }

@@ -2225,6 +2225,9 @@ public class GraphicsManager {
 	}
 
 	void cancelSpritePresentationCollection() {
+        // Collection has frozen the pattern samples. Several services can pass
+        // without a draw or flush. Keep banks only for commands still in flight.
+        if (commands.isEmpty()) objectHeadFragmentBanks.reset();
 		spriteSatCollectionActive = false;
 		spriteMaskRequested = false;
 		spriteSatEntries.clear();

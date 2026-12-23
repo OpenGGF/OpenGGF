@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.game.internal.SpriteTablePublication;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.graphics.PaletteUploadPresentation;
@@ -207,6 +208,17 @@ public final class LevelSpritePresentation {
                 && level.gameModule.getLevelInitProfile() instanceof SpriteTablePublication;
     }
 
+    static boolean collectsOnService(LevelManager level) {
+        return level != null && level.gameModule != null
+                && level.gameModule.getLevelInitProfile() instanceof SpriteTablePublication.OnService;
+    }
+
+    // The hosted strip and its private actor move together on the runway clock.
+    // The editor also supplies a live camera independently of gameplay service.
+    static boolean usesServicePicture(LevelManager level) {
+        return collectsOnService(level) && !level.authoringView && !level.runway.onStrip();
+    }
+
     public static void prepare(LevelManager level, SpriteManager sprites) {
         if (level != null && level.camera != null) {
             LevelScrollPresentation.advanceArenaMask(level, level.spritePresentationRenderer().boundsMask);
@@ -215,6 +227,11 @@ public final class LevelSpritePresentation {
             level.spritePresentationRenderer().prepareSpritePresentation(sprites);
             // Render_Sprites also places sprite-object title-card pieces in this table.
             com.openggf.game.internal.TitleCardVintPublication.prepare(level.gameModule.getTitleCardProvider());
+        } else if (usesServicePicture(level)) {
+            // Keep the completed scroll. The player pattern bank still belongs to
+            // the previous picture until the next service retires its queued art.
+            var renderer = level.spritePresentationRenderer();
+            renderer.spriteTables.prepare(SpritePresentation.Frame.empty(), renderer.captureLevelScroll());
         }
     }
 
@@ -241,6 +258,18 @@ public final class LevelSpritePresentation {
                 }
                 level.spritePresentationRenderer().publishHudCounters(profile.advancesHudTimer(phase));
             }
+        } else if (level != null && level.gameModule != null
+                && level.gameModule.getLevelInitProfile() instanceof SpriteTablePublication.OnService service
+                && service.collectsLevelPicture(phase) && usesServicePicture(level) && level.level != null) {
+            // The lifecycle claim has serviced the patterns, before movement and
+            // object execution. The first wait may precede any completed scroll.
+            var renderer = level.spritePresentationRenderer();
+            var scroll = renderer.spriteTables.preparedScroll;
+            if (scroll != null) {
+                renderer.prepareSpritePresentation(level.spriteManager, scroll);
+                renderer.spriteTables.publish();
+            }
+            PaletteUploadPresentation.publishAndLatch(level.graphicsManager);
         } else if (level != null) {
             PaletteUploadPresentation.release(level.graphicsManager);
         }
@@ -280,11 +309,18 @@ public final class LevelSpritePresentation {
         // Registration can precede renderer attachment (including headless sessions).
         // Remove the previous scene's adapters even when this scene has none yet.
         if (renderer == null) return;
-        registry.registerPostRestoreCallback("level-motion-presentation", renderer::invalidateMotion);
+        registry.registerPostRestoreCallback("level-motion-presentation", () -> {
+            // A dormant-object probe rolls back before the same service collects
+            // the picture. Keep its motion request and the preceding sample.
+            if (collectsOnService(level) && RewindPresentationProbeAccess.isProbeRestore(registry)) return;
+            renderer.invalidateMotion();
+        });
         registry.register(renderer.boundsMask);
         if (level.camera != null) {
             registry.register(com.openggf.camera.CameraBoundaryPresentation.rewindAdapter(level.camera));
         }
-        if (enabled(level) || StagePaletteWait.supported(level)) registry.register(renderer.spriteTables);
+        if (enabled(level) || collectsOnService(level) || StagePaletteWait.supported(level)) {
+            registry.register(renderer.spriteTables);
+        }
     }
 }
