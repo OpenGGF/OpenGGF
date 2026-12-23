@@ -28,7 +28,7 @@ Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinne
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
 distribution. On the free `macos-15` runner, the compiler uses a 5.5 GiB heap
 and compact object headers to keep the full mod contract. Its compile step
-has a 90-minute limit. If the macOS job fails or GitHub cancels it before a runner
+has a 150-minute limit. If the macOS job fails or GitHub cancels it before a runner
 is available, the other packages can still ship. Check the release for
 `OpenGGF-macos.zip` before announcing it.
 Windows, Linux and both universal JARs remain required. The compiler settings

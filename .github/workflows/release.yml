@@ -308,9 +308,9 @@ jobs:
 
       - name: Build native image
         shell: bash
-        # The free Mac can still be laying out methods after 45 minutes.
-        # Keep a limit so a stalled compiler cannot hold publication for hours.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
+        # The free Mac runner took 79 minutes just to finish stage 7 of 8.
+        # Leave time for image creation while bounding the wait for publication.
+        timeout-minutes: ${{ matrix.platform == 'macos' && 150 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
