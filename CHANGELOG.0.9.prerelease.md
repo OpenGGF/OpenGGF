@@ -172,6 +172,9 @@ matching area heading; see the
 - Mods can add [switches, choices and sliders](docs/modding/settings.md)
   to **Settings → Mods**. Try the ring count, colours and jump height in
   [Hello Scene](examples/hello-scene/README.md). Each mod saves its own choices.
+- In **Mods → Discover**, look for **SOURCE** on bundled examples.
+  The [lesson](docs/modding/guides/discover-examples.md) gives you the
+  credits, matching kit, a file to change and the command to build it.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.
