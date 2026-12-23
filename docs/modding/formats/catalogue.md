@@ -1,9 +1,8 @@
 # Signed mod catalogues
 
 The engine and WebZone can share a static, signed catalogue of reviewed
-music packs, object reskins and editor campaigns. The default game build
-has no remote source. Use [`ggfmod`](../ggfmod.md) to validate and sign a
-directory, check an isolated install and rehearse the player experience
+music packs, object reskins and editor campaigns. Use [`ggfmod`](../ggfmod.md)
+to validate and sign a directory, check an isolated install and rehearse the player experience
 locally. Only a player who confirms a download in Discover changes an
 installation.
 
@@ -105,10 +104,25 @@ HTTPS directory with the same layout and no redirects. Use independent
 public pin distribution for every client. WebZone uses
 `PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY` with the same values.
 Allow cross-origin GET from the site. Keep metadata short-lived and publish
-the immutable objects first. Desktop reads that public pair when no JVM
-override is supplied. An unconfigured source shows **Not set up**.
-The [Marketplace](../isolated-catalog.md) uses its own feed and key policy.
-No live service or release key ships with the engine.
+the immutable objects first. Put the same pair in the player's
+[`webzone-catalogue.properties`](../../../CONFIGURATION.md#optional-mod-catalogue).
+Desktop checks JVM properties and the public environment pair before
+using the packaged settings. The [Marketplace](../isolated-catalog.md)
+has its own feed and key policy.
+
+### Start with an empty gallery
+
+Use empty package and listing directories with `catalogue build`.
+Supply `--listings` even when there are no approved packs so the tool
+produces a format 2 index. Include the full withdrawal history with
+`--revoke-file`. Check the result with `catalogue verify` and WebZone's
+`scripts/check-mod-catalogue.mjs` before publishing. The gallery can
+show a verified empty list without any sample content.
+
+Publish both `catalogue.json` and `catalogue.sig` together. Set the two public
+values on WebZone and rebuild the site. The gallery can remain open while
+submissions are closed. Before expiry, sign and publish a higher revision
+even if the listings have not changed.
 
 ## Review submissions as a set
 

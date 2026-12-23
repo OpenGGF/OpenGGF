@@ -1455,6 +1455,19 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>refresh-mod-catalogue-settings</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <!-- A distribution can remove either feed. Never retain a previous
+                                     build's trust settings when Maven copies the remaining resources. -->
+                                <delete file="${project.build.outputDirectory}/META-INF/openggf/isolated-catalog.properties"/>
+                                <delete file="${project.build.outputDirectory}/META-INF/openggf/webzone-catalogue.properties"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>discover-ui-language-catalogs</id>
                         <phase>generate-resources</phase>
                         <goals><goal>run</goal></goals>

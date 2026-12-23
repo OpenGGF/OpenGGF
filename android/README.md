@@ -67,13 +67,14 @@ also creates a local build signed with the debug key. The second writes to
 `android/app/build/outputs/apk/sideload/`. Without signing credentials it
 produces `app-sideload-unsigned.apk`. To produce `app-sideload.apk`, provide
 the keystore settings above when running Gradle. Keep that signing key for
-future updates. This build has no default catalogue endpoint.
+future updates.
 
 ## Build with a data pack catalogue
 
-The standard release has no internet permission. To enable
-[WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack)
-on a session build, set both variables before building. Obtain the public key
+The standard release has no internet permission and omits both feeds.
+Session builds can use the same [packaged settings](../CONFIGURATION.md#optional-mod-catalogue)
+as desktop. To override [WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack),
+set both variables before building. Obtain the public key
 independently from the operator. Use the HTTPS directory for the signed
 assets and the Base64 Ed25519 public key (X.509 SPKI DER).
 
@@ -85,8 +86,8 @@ python3 tools/android/build_apk.py --non-debuggable
 
 The equivalent Gradle properties are `openggfCatalogueUrl` and
 `openggfCatalogueKey`. With neither set through Gradle or the Android
-environment, the build also accepts WebZone's `PUBLIC_MOD_CATALOGUE_URL`
-and `PUBLIC_MOD_CATALOGUE_KEY` pair. The standard release ignores these feeds.
+environment, the build checks WebZone's `PUBLIC_MOD_CATALOGUE_URL`
+and `PUBLIC_MOD_CATALOGUE_KEY` pair before using `webzone-catalogue.properties`.
 
 Choose **Mods → Discover → Online mods → WebZone packs**. Tap a pack for
 details and confirm the install. The worker checks the pack before it

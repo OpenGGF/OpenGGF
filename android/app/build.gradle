@@ -15,6 +15,18 @@ if (catalogueUrl.isEmpty() && catalogueKey.isEmpty()) {
     catalogueUrl = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_URL').orElse('').get()
     catalogueKey = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_KEY').orElse('').get()
 }
+// The desktop player and sideload builds share one independent pair of public defaults.
+def webZoneFile = 'META-INF/openggf/webzone-catalogue.properties'
+def distribution = rootProject.file("../src/main/resources/${webZoneFile}")
+if (catalogueUrl.isEmpty() && catalogueKey.isEmpty() && distribution.exists()) {
+    def defaults = new Properties()
+    distribution.withInputStream { defaults.load(it) }
+    if (defaults.stringPropertyNames() != ['PUBLIC_MOD_CATALOGUE_URL', 'PUBLIC_MOD_CATALOGUE_KEY'].toSet()) {
+        throw new GradleException('Expected only the WebZone URL and public key in ' + webZoneFile)
+    }
+    catalogueUrl = defaults.getProperty('PUBLIC_MOD_CATALOGUE_URL')
+    catalogueKey = defaults.getProperty('PUBLIC_MOD_CATALOGUE_KEY')
+}
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
 if (hasCatalogue) {
     def location = new URI(catalogueUrl)
@@ -34,6 +46,8 @@ android {
 
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
+    // Session variants use the selected BuildConfig pair, never a second copy from the engine JAR.
+    packaging.resources.excludes += webZoneFile
     buildFeatures.buildConfig = true
     testBuildType "exampleMods"
 
@@ -132,6 +146,9 @@ android {
 }
 
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    if (variant.buildType == 'release') {
+        variant.packaging.resources.excludes.add('META-INF/openggf/isolated-catalog.properties')
+    }
     def examples = variant.buildType in ['exampleMods', 'sideload']
     def artifact = examples ? examplesJar : engineJar
     tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {

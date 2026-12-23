@@ -142,7 +142,8 @@ class TestOnlineMods {
         when(player.acceptsCreatorCode()).thenReturn(true);
         when(player.allowsCatalogueProperties()).thenReturn(feed != null);
         when(player.catalogSignatures()).thenCallRealMethod();
-        library = new SessionLibrary(player, roms, market == null ? null : market.catalog());
+        library = new SessionLibrary(player, roms, market == null
+                ? TestSessionCatalogLifecycle.withoutFeed(root, root.resolve("mods")) : market.catalog());
         screen = new SessionScreen(font, null, player, library);
         screen.setCartridgeAvailability(Map.of("s2", true));
         await("Discover");
@@ -202,6 +203,27 @@ class TestOnlineMods {
         press(GLFW_KEY_ESCAPE, GLFW_KEY_ESCAPE);
         assertTrue(render().contains("Manage session saves"));
         assertFalse(Files.exists(root.resolve("webzone-packs")));
+        assertEquals(0, workerStarts.get());
+    }
+
+    @Test void verifiedEmptySourcesStayDistinctFromUnconfiguredAndUnreachableSources() throws Exception {
+        webZone();
+        publish(true); // The last pack was withdrawn. The index and its history are still valid.
+        var market = TestSessionCatalogLifecycle.emptyMenuFeed(root);
+        open(market);
+        click("Discover");
+        click("Online mods");
+        assertFalse(render().contains("Not set up"));
+        click("WebZone packs");
+        await("No packs have been published yet.");
+        assertEquals(0, market.requests().get());
+        press(GLFW_KEY_ESCAPE);
+        click("Marketplace");
+        await("No compatible releases are listed.");
+        market.disconnect().run();
+        click("Refresh catalogue");
+        await("Catalogue unavailable or signature invalid.");
+        assertFalse(render().contains("Browse saved listings"));
         assertEquals(0, workerStarts.get());
     }
 

@@ -145,8 +145,9 @@ matching area heading; see the
   and locate a missing base ROM. Open [Online mods](docs/modding/installing-mods.md#online-mods)
   to choose a signed source. **WebZone packs** offers data packs, screenshots
   and one-version rollback. **Marketplace** offers isolated trials, installs
-  and updates with pinned dependencies. Each source needs its own configuration.
-  Neither contacts a server until you select it.
+  and updates with pinned dependencies. Desktop and Android session builds
+  can include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
+  The player only contacts the source you choose.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

@@ -1593,8 +1593,11 @@ stored in `config.yaml`.
 ### Optional mod catalogue
 
 **Mods → Discover → Online mods** lists two independent sources on builds
-that support external mods. Neither has a default endpoint. Selecting a
-source requests signed metadata. Browsing bundled mods works offline.
+that support external mods. Choosing a source requests its signed metadata.
+Browsing bundled mods works offline. A distributor can include either
+source or both by placing the public settings below in
+`src/main/resources/META-INF/openggf/` before building. Keep signing keys
+out of the checkout. A missing source shows **Not set up**.
 
 For **WebZone packs**, supply a [signed catalogue](docs/modding/formats/catalogue.md)
 and an independently obtained public key. Desktop accepts these JVM properties.
@@ -1605,11 +1608,19 @@ and an independently obtained public key. Desktop accepts these JVM properties.
 | `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
 | `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
 
-When all three are empty, desktop also accepts WebZone's public environment
-pair `PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY`. A partial
-override disables the feed. [Android session builds](android/README.md#build-with-a-data-pack-catalogue)
-pin the URL and key at build time. Keep the same source and key for the
-profile. Signed receipts, withdrawals, previews and installed versions live
+When all three are empty, the desktop player checks for WebZone's public
+environment pair, then for `webzone-catalogue.properties`. Both take the
+same two values as the gallery build.
+
+```properties
+PUBLIC_MOD_CATALOGUE_URL=https://catalogue.example.invalid/webzone/
+PUBLIC_MOD_CATALOGUE_KEY=<Base64 Ed25519 SPKI public key>
+```
+
+A partial override disables the feed. The player never combines a URL
+from one source with a key from another. [Android session builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the pair at build time. Keep the same source and key for the profile.
+Signed receipts, withdrawals, previews and installed versions live
 in `webzone-packs/`. **WebZone packs → Storage** controls the preview cache,
 which defaults to 128 MiB. Screenshots load only on request.
 
@@ -1617,6 +1628,8 @@ For **Marketplace**, the distributor supplies a separate
 [`META-INF/openggf/isolated-catalog.properties`](tools/mod-isolation/catalog/README.md)
 with the exact signed envelope URL, allowed HTTPS origins and trusted keys.
 The player keeps this catalogue and its packages in `isolated-packages/`.
+Use a different signing key from WebZone's. The standard Android release
+omits both sources. The desktop worker also omits both settings files.
 Both sources require a matching [isolated runtime](tools/mod-isolation/README.md)
 for play. WebZone also uses that runtime to validate downloaded packs.
 

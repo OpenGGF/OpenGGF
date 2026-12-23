@@ -25,7 +25,8 @@ class TestPackageWorker(unittest.TestCase):
     def test_only_trusted_platform_is_registered_and_player_content_is_removed(self):
         with zipfile.ZipFile(self.jar, "a") as distribution:
             for name in ("openggf-bundled/sample.jar", "META-INF/openggf/bundled-mods.json",
-                         "META-INF/openggf/isolated-catalog.properties", "META-INF/openggf-mod-sdk/api.jar",
+                         "META-INF/openggf/isolated-catalog.properties", "META-INF/openggf/webzone-catalogue.properties",
+                         "META-INF/openggf-mod-sdk/api.jar",
                          "META-INF/services/com.sun.source.util.Plugin", "injected.dll", "libsample.so"):
                 distribution.writestr(name, b"player")
         worker.write_engine(self.jar, self.out)

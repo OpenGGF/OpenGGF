@@ -27,9 +27,11 @@ the fixed classpath path:
 META-INF/openggf/isolated-catalog.properties
 ```
 
-The native build includes this resource when present. The default build
-ships without a catalogue endpoint or trust anchors. Local play remains
-available on qualified hosts.
+Place it under `src/main/resources/` before building. The desktop player,
+native image and Android session builds include it. Use the separate
+[`webzone-catalogue.properties`](../../../CONFIGURATION.md#optional-mod-catalogue)
+for WebZone. Removing either file and rebuilding removes that source's
+defaults. Local play remains available on qualified hosts.
 
 ### Example Configuration (Placeholders Only)
 
@@ -91,6 +93,12 @@ Base64 keys, or origins omitted from `catalog.allowedOrigins`.
   discard trial staging directories on release without mutating the active profile.
 
 ## Offline Catalog Signing CLI
+
+For an empty first edition, use empty `packages` and `revocations` arrays
+if there is no prior history. Keep a stable `catalogId` and use a higher
+`catalogVersion` on each renewal. Preserve previous revocations and refresh
+before expiry, even for an empty catalogue. The default validity limit
+is 90 days. Publish the signed envelope after any referenced files.
 
 `tools/mod-isolation/catalog/SignCatalog.java` is a dependency-free JDK 25 offline tool
 that generates Ed25519 keypairs and signs v1 catalog documents (see

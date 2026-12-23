@@ -49,8 +49,9 @@ python3 tools/mod-isolation/catalog/check_session.py "$jar" --scratch "$TMPDIR"
 
 The [probe](catalog/CheckSignedSession.java) uses the production transport,
 signing tool, catalogue, package store and game launcher. Only the test JVM
-trusts its temporary loopback HTTPS certificate. Two temporary signing keys
-approve two versions of the [storage fixture](CheckProfile.java). No live
+trusts its temporary loopback HTTPS certificate. It loads both distribution
+files and verifies an empty WebZone gallery signed with its own temporary key.
+Two separate keys approve two versions of the [storage fixture](CheckProfile.java). No live
 catalogue, cartridge or user profile is needed.
 
 Require `PASS signed HTTPS catalogue to isolated game`. Check that the trial

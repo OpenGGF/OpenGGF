@@ -50,7 +50,12 @@ This verifier is intentionally compact and does **not** claim full compliance wi
 | Mirror consistent snapshots | No. The player uses HTTPS with pinned origins and verifies exact bytes. | Yes |
 | Tamper-resistant rollback anchor if local disk wiped | **No** — deleting local `state/catalog-watermark.json` resets rollback history | External/out-of-band root state |
 
-The default build has no catalogue URL or signing keys. A distributor can supply the [pinned configuration](../../tools/mod-isolation/catalog/README.md). The player refreshes only by explicit request and rechecks signed cached metadata offline. An expired catalogue cannot authorise new installs. Revocations last across updates and cover local files with matching digests. A new installation cannot know about revocations it has never received.
+The [distribution settings](../../tools/mod-isolation/catalog/README.md)
+pin the catalogue URL, approved origins and public keys independently of
+WebZone. The player refreshes only by explicit request and rechecks signed
+cached metadata offline. An expired catalogue cannot authorise new installs.
+Revocations last across updates and cover local files with matching digests.
+A new installation cannot know about revocations it has never received.
 
 In **Mods → Discover → Online mods → Marketplace**, the player shows the
 signed name, summary, eligible version, code requirement and size of the

@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
@@ -42,6 +43,9 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
+    private static final String DISTRIBUTION = "/META-INF/openggf/webzone-catalogue.properties";
+    private static final String PUBLIC_URL = "PUBLIC_MOD_CATALOGUE_URL";
+    private static final String PUBLIC_KEY = "PUBLIC_MOD_CATALOGUE_KEY";
     private static final Logger LOG = Logger.getLogger(CatalogueClient.class.getName());
     private final Path state;
     private final CatalogueSource source;
@@ -103,8 +107,9 @@ public final class CatalogueClient {
             String pin = System.getProperty(KEY_PROPERTY, "");
             // Use WebZone's public settings as a pair. Never complete a partial override with a different pin.
             if (worker != null && url.isEmpty() && directory.isEmpty() && pin.isEmpty()) {
-                url = System.getenv().getOrDefault("PUBLIC_MOD_CATALOGUE_URL", "");
-                pin = System.getenv().getOrDefault("PUBLIC_MOD_CATALOGUE_KEY", "");
+                var defaults = webZoneSettings();
+                url = defaults.url();
+                pin = defaults.pin();
             }
             if (url.isEmpty() && directory.isEmpty() && pin.isEmpty()) return null;
             if (url.isEmpty() == directory.isEmpty() || pin.isEmpty() || pin.length() > 1024)
@@ -112,9 +117,25 @@ public final class CatalogueClient {
             var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pin)));
             var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory)) : CatalogueSource.https(url);
             return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, manual, worker);
-        } catch (IllegalArgumentException | GeneralSecurityException invalid) {
+        } catch (IllegalArgumentException | GeneralSecurityException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid WebZone catalogue configuration. Data packs are unavailable.", invalid);
             return null;
+        }
+    }
+
+    private record WebZoneSettings(String url, String pin) { }
+
+    private static WebZoneSettings webZoneSettings() throws IOException {
+        String url = System.getenv().getOrDefault(PUBLIC_URL, "");
+        String pin = System.getenv().getOrDefault(PUBLIC_KEY, "");
+        if (!url.isEmpty() || !pin.isEmpty()) return new WebZoneSettings(url, pin);
+        try (var stream = CatalogueClient.class.getResourceAsStream(DISTRIBUTION)) {
+            if (stream == null) return new WebZoneSettings("", "");
+            var defaults = new Properties();
+            defaults.load(stream);
+            if (!defaults.stringPropertyNames().equals(Set.of(PUBLIC_URL, PUBLIC_KEY)))
+                throw new IOException("Expected only the WebZone URL and public key");
+            return new WebZoneSettings(defaults.getProperty(PUBLIC_URL), defaults.getProperty(PUBLIC_KEY));
         }
     }
 

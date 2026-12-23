@@ -3,6 +3,8 @@ import com.openggf.isolation.SessionPlan;
 import com.openggf.isolation.SessionProfiles;
 import com.openggf.isolation.catalog.SessionCatalog;
 import com.openggf.mods.ModApiVersion;
+import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.catalogue.ModCatalogue;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpsConfigurator;
 import com.sun.net.httpserver.HttpsServer;
@@ -14,11 +16,15 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.MessageDigest;
+import java.security.Signature;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -32,9 +38,14 @@ public final class CheckSignedSession {
     private final AtomicInteger requests = new AtomicInteger();
     private volatile byte[] metadata;
     private volatile byte[] asset;
+    private volatile byte[] gallery;
+    private volatile byte[] gallerySignature;
     private volatile boolean changeOrigin;
 
     public static void main(String[] args) throws Exception {
+        System.clearProperty(CatalogueClient.URL_PROPERTY);
+        System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
+        System.clearProperty(CatalogueClient.KEY_PROPERTY);
         var check = new CheckSignedSession();
         var server = HttpsServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.setHttpsConfigurator(new HttpsConfigurator(localTls()));
@@ -71,6 +82,12 @@ public final class CheckSignedSession {
         asset = one;
         try (var store = open()) {
             require(store.configured() && store.list().isEmpty() && requests.get() == 0, "Expected offline start");
+            var packs = CatalogueClient.forSessions(PLAYER, Set.of(), null, true,
+                    (file, release) -> { throw new AssertionError("Unexpected WebZone install"); });
+            require(packs != null && packs.sessionPacks().isEmpty() && requests.get() == 0, "Expected offline WebZone start");
+            var shelf = packs.refresh();
+            require(!shelf.offline() && shelf.index().revision() == 1 && shelf.index().releases().isEmpty()
+                    && requests.get() == 2, "Expected a verified empty WebZone catalogue");
             metadata = sign(1, "1.0.0", one, null, 1);
             refuse("one of two required signatures", store::refresh);
             byte[] initial = sign(1, "1.0.0", one, null, 2);
@@ -136,7 +153,7 @@ public final class CheckSignedSession {
         }
     }
 
-    private static void configure(String origin) throws Exception {
+    private void configure(String origin) throws Exception {
         var config = new StringBuilder("catalog.url=" + origin + "/catalog\ncatalog.allowedOrigins=" + origin
                 + "\ncatalog.signatureThreshold=2\n");
         for (String key : List.of("test-1", "test-2")) {
@@ -147,6 +164,19 @@ public final class CheckSignedSession {
         Path resource = Path.of("classes/META-INF/openggf/isolated-catalog.properties");
         Files.createDirectories(resource.getParent());
         Files.writeString(resource, config, java.nio.file.StandardOpenOption.CREATE_NEW);
+
+        // A second distribution resource supplies WebZone's own public pair. No operator settings.
+        var key = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        var pin = Base64.getEncoder().encodeToString(key.getPublic().getEncoded());
+        Files.writeString(resource.resolveSibling("webzone-catalogue.properties"),
+                "PUBLIC_MOD_CATALOGUE_URL=" + origin + "/packs/\nPUBLIC_MOD_CATALOGUE_KEY=" + pin + "\n",
+                java.nio.file.StandardOpenOption.CREATE_NEW);
+        gallery = new ModCatalogue(ModCatalogue.GALLERY_FORMAT, 1, Instant.now().plusSeconds(7200).toString(),
+                List.of(), List.of(), List.of()).encode();
+        var signer = Signature.getInstance("Ed25519");
+        signer.initSign(key.getPrivate());
+        signer.update(gallery);
+        gallerySignature = signer.sign();
     }
 
     private static byte[] sign(int sequence, String version, byte[] data, String revoked, int signatures)
@@ -204,11 +234,17 @@ public final class CheckSignedSession {
                 request.sendResponseHeaders(302, -1);
                 return;
             }
-            if (!path.equals("/catalog") && !path.equals("/content")) {
+            byte[] data = switch (path) {
+                case "/packs/catalogue.json" -> gallery;
+                case "/packs/catalogue.sig" -> gallerySignature;
+                case "/catalog" -> metadata;
+                case "/content" -> asset;
+                default -> null;
+            };
+            if (data == null) {
                 request.sendResponseHeaders(404, -1);
                 return;
             }
-            byte[] data = path.equals("/catalog") ? metadata : asset;
             request.sendResponseHeaders(200, data.length);
             request.getResponseBody().write(data);
         }

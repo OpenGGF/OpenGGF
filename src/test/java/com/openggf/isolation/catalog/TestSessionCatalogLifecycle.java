@@ -189,14 +189,26 @@ public class TestSessionCatalogLifecycle {
     /** Use the same verified redirect and transport path from the player menu tests. */
     public record Feed(SessionCatalog catalog, AtomicInteger requests, Runnable disconnect) { }
 
+    public static SessionCatalog withoutFeed(Path root, Path mods) throws IOException {
+        return SessionCatalog.openForTesting(root, mods, null, null, HOST_API, Clock.systemUTC(), System::nanoTime);
+    }
+
     public static Feed menuFeed(Path root, String id) throws Exception {
-        var key = ephemeralEd25519();
         var origin = new FakeCatalogOrigin();
         byte[] bytes = "opaque marketplace package".getBytes(StandardCharsets.UTF_8);
         var release = release(id, "2.0.0", ">=0.7.0 <0.8.0", bytes, List.of());
         origin.putAssetViaRedirect(release, bytes);
+        return menuFeed(root, origin, List.of(new CatalogPackage(id, "Hill Climb", "Race to the summit.", List.of(release))));
+    }
+
+    public static Feed emptyMenuFeed(Path root) throws Exception {
+        return menuFeed(root, new FakeCatalogOrigin(), List.of());
+    }
+
+    private static Feed menuFeed(Path root, FakeCatalogOrigin origin, List<CatalogPackage> packages) throws Exception {
+        var key = ephemeralEd25519();
         var doc = new ModCatalogDocument(1, "openggf-test", 1, T0.minusSeconds(60), T0.plus(Duration.ofDays(1)),
-                List.of(new CatalogPackage(id, "Hill Climb", "Race to the summit.", List.of(release))), List.of());
+                packages, List.of());
         origin.catalogEnvelope.set(signEnvelope(doc, "release-key-1", key));
         var catalog = SessionCatalog.openForTesting(root, root.resolve("mods"), distributionConfig(key), origin,
                 HOST_API, Clock.fixed(T0, ZoneOffset.UTC), System::nanoTime);
@@ -209,7 +221,7 @@ public class TestSessionCatalogLifecycle {
         Path modsDir = tmp.resolve("mods");
         Files.createDirectories(modsDir);
 
-        try (SessionCatalog catalog = SessionCatalog.open(appFiles, modsDir)) {
+        try (SessionCatalog catalog = withoutFeed(appFiles, modsDir)) {
             assertFalse(catalog.configured());
             assertEquals(List.of(), catalog.list());
             assertFalse(catalog.canRollback());

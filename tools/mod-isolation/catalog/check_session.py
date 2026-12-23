@@ -26,6 +26,9 @@ def main():
         classes = root / "classes"
         classes.mkdir()
         env = dict(os.environ, LOCAL_TEST_STORE=secrets.token_hex(20))
+        # Keep the probe on its private classpath even on a configured distributor's machine.
+        for name in ("PUBLIC_MOD_CATALOGUE_URL", "PUBLIC_MOD_CATALOGUE_KEY"):
+            env.pop(name, None)
         subprocess.run(["javac", "--release", "25", "-proc:none", "-cp", str(engine), "-d", str(classes),
                         str(HERE.parent / "CheckProfile.java"), str(HERE / "SignCatalog.java"),
                         str(HERE / "CheckSignedSession.java")], cwd=root, check=True)

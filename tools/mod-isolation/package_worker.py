@@ -22,7 +22,8 @@ MODULES = ("java.base,java.compiler,java.desktop,java.logging,java.management,ja
            "java.net.http,java.sql,java.xml,jdk.charsets,jdk.crypto.ec,jdk.management,"
            "jdk.unsupported,jdk.zipfs")
 EXCLUDE = ("openggf-bundled/", "META-INF/openggf/bundled-mods.json",
-           "META-INF/openggf/isolated-catalog.properties", "META-INF/openggf-mod-sdk/",
+           "META-INF/openggf/isolated-catalog.properties", "META-INF/openggf/webzone-catalogue.properties",
+           "META-INF/openggf-mod-sdk/",
            "META-INF/services/com.sun.source.util.Plugin")
 
 
