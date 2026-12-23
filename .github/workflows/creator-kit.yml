@@ -165,8 +165,14 @@ jobs:
           # names leave the shrink-only list; every other example builds strictly.
           pending="$GITHUB_WORKSPACE/tools/modding/supported-consumption-pending.txt"
           for project in examples/*; do
-            if grep -qxF "$(basename "$project")" "$pending"; then
+            name=$(basename "$project")
+            if grep -qxF "$name" "$pending"; then
               python3 tools/build_project.py "$project" --expert-legacy
+            elif [[ "$name" == example-mutators || "$name" == sonic3k-chaos-mode || "$name" == slay-the-robotnik ]]; then
+              # These tests read source files. They must also work away from the checkout.
+              copy="$RUNNER_TEMP/copied-$name"
+              python3 tools/copy_example.py "$name" "$copy"
+              python3 tools/build_project.py "$copy" --test --testkit "$PWD/mod-testkit.jar"
             else
               python3 tools/build_project.py "$project"
             fi
