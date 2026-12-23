@@ -267,6 +267,7 @@ public class MasterTitleScreen {
     private final TitleHubNavigation navigation = new TitleHubNavigation();
     private InputHandler menuInput;
     private EngineSettingsScreen settingsScreen;
+    private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;
     private Runnable editorProjectsOpenHandler;
@@ -1327,7 +1328,8 @@ public class MasterTitleScreen {
     }
 
     private void openSettings() {
-        settingsScreen = new EngineSettingsScreen(configService, font);
+        settingsScreen = new EngineSettingsScreen(configService, font, EngineSettingsScreen.Scope.MAIN,
+                modSettingsHostSupplier.get());
         markPausedGame(settingsScreen);
         settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
@@ -3046,6 +3048,10 @@ public class MasterTitleScreen {
         return navigation.zone();
     }
 
+    TitleHubNavigation.Tab focusedTabForTest() {
+        return navigation.tab();
+    }
+
     public void setRomAvailableForTest(GameEntry entry, boolean available) {
         stockAvailability.put(entry, available);
     }
@@ -3264,6 +3270,11 @@ public class MasterTitleScreen {
 
     public void setModManagerApplyHandler(Runnable handler) {
         modManagerApplyHandler = Objects.requireNonNull(handler, "handler");
+    }
+
+    /** Supplies host-owned settings for enabled mods inside {@link EngineSettingsScreen}. */
+    public void setModSettingsHostSupplier(java.util.function.Supplier<ModSettingsHost> supplier) {
+        modSettingsHostSupplier = Objects.requireNonNull(supplier, "supplier");
     }
 
     public void setEnabledModsByGame(Map<GameEntry, List<String>> namesByGame) {

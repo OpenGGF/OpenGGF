@@ -247,6 +247,11 @@ Back lists the old and new values before asking **Save**, **Discard** or
 **Keep editing**. Mods are launched in separate isolated sessions from **Mods**
 on the game shelf.
 
+If an enabled mod provides controls, open **Settings → Mods** and choose
+its name. Each option tells you when it takes effect. Try changing the ring
+count in **Hello Scene**, save and start the scene again. The mod keeps
+its choices separately from the engine settings.
+
 <details>
 <summary>Navigating Settings and its editors</summary>
 

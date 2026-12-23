@@ -383,6 +383,18 @@ public final class ModSubsystem implements AutoCloseable {
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
     public synchronized Set<Path> bundledSourcePaths() { return bundledSource().sourcePaths(); }
 
+    /**
+     * Validated host-owned settings for enabled mods in the current game or worker process,
+     * backed by each owner's isolated storage under the active save root.
+     */
+    public synchronized com.openggf.game.ModSettingsHost modSettingsHost() {
+        if (!policy.mayUseInSession() || processCatalog == null) {
+            return com.openggf.game.ModSettingsHost.EMPTY;
+        }
+        return com.openggf.mods.settings.ModSettingsCatalog.fromEffectiveCatalog(
+                processCatalog.effective(), com.openggf.game.save.SavePaths.root());
+    }
+
     public synchronized SessionExternalContentView sessionView() { return sessionView; }
 
     public synchronized PatternWindowState patternWindowStateForSession() {

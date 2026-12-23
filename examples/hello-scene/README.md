@@ -8,16 +8,26 @@ and every sound comes from your own ROM at runtime; the mod holds only code.
 It is two classes, a manifest and a text catalog:
 
 ```
-src/main/resources/META-INF/openggf-mod.yaml   who the mod is: id, base game (s3k), entry point
-src/main/java/hello/HelloSceneMod.java         the entry point: registers the startup scene
-src/main/java/hello/HelloScene.java            the scene: enter, update, draw
-src/main/resources/i18n/source/hello-scene.arb every word on screen, in English
-src/main/resources/i18n/locales/<tag>.arb      the same words in each of OpenGGF's 19 languages
+src/main/resources/META-INF/openggf-mod.yaml      who the mod is: id, base game (s3k), entry point
+src/main/resources/META-INF/openggf-settings.yaml optional host-managed controls (slider, choice, switch)
+src/main/java/hello/HelloSceneMod.java            the entry point: registers the startup scene
+src/main/java/hello/HelloScene.java               the scene: enter, update, draw
+src/main/resources/i18n/source/hello-scene.arb    every word on screen, in English
+src/main/resources/i18n/locales/<tag>.arb         the same words in each of OpenGGF's 19 languages
 ```
 
 `HelloScene` uses each part of the scene API once: a zone background, a playable character
 and a ROM sprite by address, the controller and the mouse, music and sound effects, saved data
-(the best ring count), text and plain fills, and leaving for the stock game.
+(the best ring count and host-saved settings), text and plain fills, and leaving for the stock game.
+
+## Standard mod settings
+
+`META-INF/openggf-settings.yaml` declares three controls (`ring-count`, `sky-theme`, and
+`high-jump`) with no custom menu code. Open **Settings → Mods → Hello Scene** from the master
+title to adjust, reset, or save them. OpenGGF validates the schema, renders standard switches,
+choices, and bounded sliders, and writes the saved values to this mod's owner-scoped
+`settings.txt`. `HelloScene.loadSettings` reads that file from `ctx.storage()` with
+`VersionedSettings.parse(...)` whenever the scene loads. See [mod settings](../../docs/modding/settings.md).
 
 A rejected `best.txt` remains untouched. New bests stay in memory after a failed write; the scene
 displays a save notice and retries periodically and on exit, even without another collected ring.
