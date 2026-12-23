@@ -32,6 +32,8 @@ import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -755,16 +757,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
         try {
             superArtSet = playerArt.loadFormArtSet("sonic", S3kFormTier.SUPER);
-            if (superArtSet != null) {
-                superRenderer = new PlayerSpriteRenderer(superArtSet);
-                if (CrossGameFeatureInternalAccess.donatedArt(player)) {
-                    superRenderer.setRenderContext(
-                            player.currentCrossGameFeatures().getDonorRenderContext());
-                }
-                LOGGER.fine("Loaded S3K Super Sonic sprite renderer");
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Could not load Super Sonic art", failure);
+        }
+        if (superArtSet != null) {
+            superRenderer = new PlayerSpriteRenderer(superArtSet);
+            if (CrossGameFeatureInternalAccess.donatedArt(player)) {
+                superRenderer.setRenderContext(player.currentCrossGameFeatures().getDonorRenderContext());
             }
-        } catch (Exception e) {
-            LOGGER.warning("Could not load Super Sonic art set: " + e.getMessage());
+            LOGGER.fine("Loaded S3K Super Sonic sprite renderer");
         }
     }
 
@@ -1117,17 +1118,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             playDoomsdaySfx();
             return;
         }
-        // Play transformation SFX
-        try {
-            if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
-                GameServices.audio().playDonorSfx(
-                        CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId(),
-                        Sonic3kSfx.SUPER_TRANSFORM.id);
-            } else {
-                GameServices.audio().playSfx(Sonic3kSfx.SUPER_TRANSFORM.id);
-            }
-        } catch (Exception e) {
-            LOGGER.fine("Could not play transformation SFX: " + e.getMessage());
+        var source = CrossGameFeatureInternalAccess.movesFor(player);
+        if (source == null) {
+            GameServices.audio().playSfx(Sonic3kSfx.SUPER_TRANSFORM.id);
+        } else {
+            GameServices.audio().playDonorSfx(source.getDonorGameId(), Sonic3kSfx.SUPER_TRANSFORM.id);
         }
     }
 
@@ -1226,16 +1221,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
         if (!doomsdayForm) {
             com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
-            try {
-                if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
-                    GameServices.audio().playDonorMusic(
-                            CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId(),
-                            GameMusic.SUPER);
-                } else {
-                    GameServices.audio().playMusic(GameMusic.SUPER);
-                }
-            } catch (Exception e) {
-                LOGGER.fine("Could not play Super Sonic music: " + e.getMessage());
+            var source = CrossGameFeatureInternalAccess.movesFor(player);
+            if (source == null) {
+                GameServices.audio().playMusic(GameMusic.SUPER);
+            } else {
+                GameServices.audio().playDonorMusic(source.getDonorGameId(), GameMusic.SUPER);
             }
         }
         player.setInvincibleFrames(0);

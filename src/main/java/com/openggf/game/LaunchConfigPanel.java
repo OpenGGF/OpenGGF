@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -33,6 +34,8 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
  * matching Settings and the mod manager.
  */
 public final class LaunchConfigPanel {
+
+    static final List<GameId> STOCK_GAMES = StockGameCatalog.stockCodes().stream().map(GameId::fromCode).toList();
 
     private static final int SCREEN_H = 224;
     private static final int DESC_Y = 163;
@@ -110,7 +113,7 @@ public final class LaunchConfigPanel {
     private Boolean pausedInLevel;
     private DonationTeamEditor teamEditor;
     private TeamPortraits portraits;
-    private Set<GameId> available = Set.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD);
+    private Set<GameId> available = Set.copyOf(STOCK_GAMES);
     private LaunchProfile customDraft;
 
     void setTeamMedia(com.openggf.data.RomImageCatalogue catalogue, Set<GameId> found) {
@@ -168,8 +171,9 @@ public final class LaunchConfigPanel {
         focusTicks++;
         changeTicks++;
         lastInput = inputHandler;
+        boolean quickSave = inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed();
         if (teamEditor != null) {
-            if (teamEditor.update(inputHandler, pointer)) teamEditor = null;
+            if (teamEditor.update(inputHandler, pointer, quickSave)) teamEditor = null;
             return;
         }
         if (prompt) {
@@ -184,7 +188,7 @@ public final class LaunchConfigPanel {
             requestLeave();
             return;
         }
-        if (inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed()) {
+        if (quickSave) {
             // Quick save-and-close, kept from Launch Options for keyboard regulars.
             close(Result.CLOSED);
             MenuFeedback.emit(CONFIRM);
@@ -305,8 +309,8 @@ public final class LaunchConfigPanel {
         // An accidental left/right must be reversible, including edits to repeated characters.
         var presets = new ArrayList<String>();
         presets.add("off");
-        for (var game : MasterTitleScreen.GameEntry.values()) {
-            if (game != entry && available.contains(GameId.fromCode(game.gameId))) presets.add(game.gameId);
+        for (var game : STOCK_GAMES) {
+            if (!game.code().equals(entry.gameId) && available.contains(game)) presets.add(game.code());
         }
         if (customDraft != null) presets.add(DonationPlan.CUSTOM);
         int current = presets.indexOf(profile.crossGameSource());

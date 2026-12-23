@@ -683,14 +683,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (ctrl == null) {
             return null;
         }
-        try {
-            ctrl.loadRomData(donorReader);
-            ctrl.setRomDataPreLoaded(true);
-            LOGGER.fine("Created cross-game Super Sonic controller from donor: " + donorGameId.code());
-        } catch (Exception e) {
-            LOGGER.warning("Failed to load donor Super ROM data: " + e.getMessage());
-            return null;
-        }
+        // Unreadable art for a supported form must reach the level load owner.
+        ctrl.loadRomData(donorReader);
+        ctrl.setRomDataPreLoaded(true);
+        LOGGER.fine("Created cross-game Super Sonic controller from donor: " + donorGameId.code());
         return ctrl;
     }
 

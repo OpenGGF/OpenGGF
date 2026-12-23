@@ -67,7 +67,7 @@ final class TeamPortraits {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return preview.portraits().load(config, catalogue, key.character().persisted());
-            } catch (IOException | RuntimeException unavailable) {
+            } catch (IOException unavailable) {
                 LOG.fine("No team portrait for " + key + ": " + unavailable.getMessage());
             }
             return null;

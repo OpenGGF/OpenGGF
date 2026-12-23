@@ -17,7 +17,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
 
 /** A local draft. Back cancels the team, Done hands it to Game Setup's own save/discard boundary. */
 final class DonationTeamEditor {
@@ -61,8 +60,8 @@ final class DonationTeamEditor {
         this.portraits = portraits;
         initial = DonationPlan.expand(GameId.fromCode(entry.gameId), original);
         plan = initial;
-        games = java.util.Arrays.stream(GameId.values())
-                .filter(game -> game != GameId.STANDALONE && (game == plan.host() || available.contains(game))).toList();
+        games = LaunchConfigPanel.STOCK_GAMES.stream()
+                .filter(game -> game == plan.host() || available.contains(game)).toList();
     }
 
     private Member member() { return plan.members().get(slot); }
@@ -323,7 +322,7 @@ final class DonationTeamEditor {
         }
     }
 
-    boolean update(InputHandler input, MenuInput.Pointer pointer) {
+    boolean update(InputHandler input, MenuInput.Pointer pointer, boolean quickSave) {
         lastInput = input;
         ticks++;
         if (MenuInput.back(input) || pointer.rightPressed()) {
@@ -332,7 +331,7 @@ final class DonationTeamEditor {
             returnToTeam();
             return false;
         }
-        if (input.isKeyPressed(GLFW_KEY_TAB) || input.isGamepadBackButtonPressed()) return finish();
+        if (quickSave) return finish();
         var actions = actions();
         int previous = cursor;
         int delta = MenuInput.up(input) ? -1 : MenuInput.down(input) ? 1 : 0;
