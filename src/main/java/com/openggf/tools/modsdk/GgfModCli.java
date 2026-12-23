@@ -46,6 +46,7 @@ public final class GgfModCli {
         // Local creator tools report input and file errors. Surface unexpected engine faults.
         try {
             switch (args[0]) {
+                case "preview" -> { return CreatorPreview.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
                 case "music-tracks" -> { return musicTracks(args, output); }
             }
         } catch (IllegalArgumentException | IOException | UncheckedIOException | SecurityException error) {
@@ -377,12 +378,27 @@ public final class GgfModCli {
     }
 
     private static int runEngine(String[] args, PrintStream output) throws IOException, InterruptedException {
-        if (args.length != 2) return usage(output);
-        Process process = new ProcessBuilder(engineCommand(Path.of(args[1])))
+        if (args.length < 2) return usage(output);
+        Process process = new ProcessBuilder(runCommand(Path.of(args[1]), flags(args, 2)))
                 .inheritIO().start();
         int exit = process.waitFor();
         if (exit != 0) output.println("Engine exited with status " + exit);
         return normalizeProcessExit(exit);
+    }
+
+    static List<String> runCommand(Path buildOutput, Map<String, String> flags) throws IOException {
+        requireExactFlags(flags, Set.of("--zone", "--act"), "run");
+        if (flags.isEmpty()) return engineCommand(buildOutput);
+        String zone = required(flags, "--zone");
+        String act = required(flags, "--act");
+        if (!act.matches("[1-9][0-9]{0,3}")) throw new IllegalArgumentException("--act starts at 1");
+        try (var source = com.openggf.mods.DevelopmentModSource.snapshot(
+                buildOutput, com.openggf.io.ModInputLimits.production())) {
+            var start = source.startAct(zone, Integer.parseInt(act));
+            var command = new ArrayList<>(engineCommand(buildOutput));
+            command.add(1, start.jvmArgument());
+            return List.copyOf(command);
+        }
     }
 
     static int normalizeProcessExit(int exit){return exit==0?0:1;}
@@ -427,12 +443,14 @@ public final class GgfModCli {
     private static int usage(PrintStream output) {
         output.println("Usage: ggfmod validate <mod.jar> [--format text|json] [--warnings allow|error] | init <dir> --id <id> [--package <java.pkg>] [--kind music|reskin|object|character|zone|scene|standalone] [--game "
                 + String.join("|", StockGameCatalog.stockCodes()) + "] [--track <id|key|label>]");
+        output.println("       ggfmod preview audio --project <dir> [--track <id> | --sfx <id>] [--once | --no-audio]");
+        output.println("       ggfmod preview sprite [--playable] (--project <dir> | --image <png> --sheet <yaml>) [--out <png>] [--once]");
         output.println("       ggfmod convert art [--playable] --image <png> --sheet <yaml> --out <ggfs|ggfp>");
         output.println("       ggfmod convert level --from-export <dir> --out <dir>");
         output.println("       ggfmod convert level --from-tmx <map.tmx> --palette <GPAL>"
                 + " [--solid-tiles <profile-dir>] [--music <owner:localName>] --out <dir>");
         output.println("       ggfmod convert audio --owner <id> --manifest <yaml> --root <dir> --out <dir>");
-        output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output>");
+        output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output> [--zone <name> --act <number>]");
         output.println("       ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]");
         output.println("       ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der>"
                 + " --revision <number> --expires <UTC-instant> [--revoke <sha256,...> | --revoke-file <file>] [--listings <reviews>]");

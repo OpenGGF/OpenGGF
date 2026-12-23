@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,6 +28,26 @@ class TestGgfModCliCommands {
         assertTrue(command.contains(System.getProperty("java.class.path")));
         assertEquals("com.openggf.desktop.DesktopHost$AuthorRun", command.get(command.size()-2));
         assertEquals(temp.toAbsolutePath().normalize().toString(), command.getLast());
+    }
+
+    @Test void directEntryChecksTheStockZoneBeforeStartingTheDevelopmentProcess() throws Exception {
+        var starter = new ProjectScaffolder();
+        Path project = starter.scaffold(temp.resolve("song"), "song", "example.song", "music", "s3k", null);
+        Path resources = project.resolve("src/main/resources");
+        var command = GgfModCli.runCommand(resources, Map.of("--zone", "Angel Island", "--act", "2"));
+        assertTrue(command.contains("-Dggfmod.dev.start=s3k:0:1"), command::toString);
+        assertTrue(GgfModCli.runCommand(resources, Map.of("--zone", "hydrocity", "--act", "1"))
+                .contains("-Dggfmod.dev.start=s3k:1:0"));
+        assertEquals(GgfModCli.engineCommand(resources), GgfModCli.runCommand(resources, Map.of()));
+        assertThrows(IllegalArgumentException.class, () ->
+                GgfModCli.runCommand(resources, Map.of("--zone", "Angel Island", "--act", "3")));
+        assertThrows(IllegalArgumentException.class, () ->
+                GgfModCli.runCommand(resources, Map.of("--zone", "Emerald Hill", "--act", "1")));
+        assertThrows(IllegalArgumentException.class, () ->
+                GgfModCli.runCommand(resources, Map.of("--act", "1")));
+        var scene = starter.scaffold(temp.resolve("scene"), "story", "example.scene", "scene");
+        assertThrows(IllegalArgumentException.class, () -> GgfModCli.runCommand(
+                scene.resolve("src/main/resources"), Map.of("--zone", "Emerald Hill", "--act", "1")));
     }
 
     @Test void malformedCommandsFailWithoutThrowing() {

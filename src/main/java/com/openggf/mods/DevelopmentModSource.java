@@ -51,6 +51,10 @@ public final class DevelopmentModSource implements AutoCloseable {
             throw new IOException("Invalid development mod",failure);}
     }
 
+    public DevelopmentAct startAct(String zone, int act) {
+        return DevelopmentAct.resolve(descriptor, zone, act);
+    }
+
     public List<ModCatalogEntry> scan(){return List.of(descriptor);}
     public Path repositoryRoot(){return descriptor.jarPath();}
     public SnapshotModAssetRoot retainedSource(){return snapshot;}

@@ -2878,6 +2878,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				(int) projectionWidth, (int) realHeight)) {
 			return;
 		}
+		if (!configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
+				&& ModSubsystem.current().developmentBaseGame().isPresent()) {
+			var start = com.openggf.mods.DevelopmentAct.configured(GameServices.module());
+			if (start.isPresent()) {
+				var act = start.orElseThrow();
+				gameLoop.startLevelFromTitleScreenImmediate(act.zoneIndex(), act.actIndex());
+				return;
+			}
+		}
 		boolean titleScreenOnStartup = configService.getBoolean(SonicConfiguration.TITLE_SCREEN_ON_STARTUP);
 		boolean levelSelectOnStartup = configService.getBoolean(SonicConfiguration.LEVEL_SELECT_ON_STARTUP);
 		if (titleScreenOnStartup) {

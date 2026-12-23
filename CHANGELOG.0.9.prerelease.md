@@ -162,6 +162,10 @@ matching area heading; see the
   with `ggfmod init island-song --id island-song --kind music --game s3k`.
   Use `ggfmod music-tracks` to pick another song by name. A bad track number
   now points to the field in the mod manifest.
+- [Preview music and sprite edits](docs/modding/quickstarts/preview.md)
+  with `ggfmod preview`. Save to reload. If an edit fails, the last working
+  preview stays available. Use `ggfmod run --zone` with `--act` to start
+  a local data pack in a chosen act.
 - Mods can add [switches, choices and sliders](docs/modding/settings.md)
   to **Settings → Mods**. Try the ring count, colours and jump height in
   [Hello Scene](examples/hello-scene/README.md). Each mod saves its own choices.
