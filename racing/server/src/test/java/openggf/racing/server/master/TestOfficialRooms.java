@@ -139,7 +139,8 @@ class TestOfficialRooms {
         List<OfficialRoomConfig> launch = MasterConfig.load(yaml).officialRooms();
         assertEquals(List.of("s1-rotation", "s2-rotation", "s3k-rotation"),
                 launch.stream().map(OfficialRoomConfig::id).toList());
-        assertEquals(256, launch.getFirst().maxPlayers(), "0.8 launches with a 256-player room");
+        assertEquals(List.of(256, 256, 256), launch.stream().map(OfficialRoomConfig::maxPlayers).toList(),
+                "0.8 launches with 256-player rooms");
     }
 
     private static OfficialRoomConfig room(String fingerprint) {
