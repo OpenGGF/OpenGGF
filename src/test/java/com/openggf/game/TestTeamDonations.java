@@ -19,6 +19,7 @@ import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -26,6 +27,7 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
+import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
@@ -371,34 +373,94 @@ class TestTeamDonations {
         }
     }
 
-    @Test
-    void tidalTempestKeepsTheSecondSonicsUnderwaterColoursWhenTheLeaderTransforms() throws Exception {
-        configureCdTeam("scd+moves=s2,scd");
+    @ParameterizedTest
+    @ValueSource(strings = {"scd+moves=s2,scd", "scd+moves=s3k,scd", "scd,scd+moves=s2", "scd,scd+moves=s3k"})
+    void tidalTempestOnlyChangesTheTransformingSonicsColours(String team) throws Exception {
+        configureCdTeam(team);
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {
             int zone = SonicCdZoneRegistry.zoneIndex(CdStagePayload.R41A);
             int act = SonicCdZoneRegistry.actIndex(CdStagePayload.R41A);
             var loop = boot.boot(disc, new SonicCdGameModule(), zone, act);
             for (int i = 0; i < 240; i++) loop.step();
-            var team = SessionManager.getCurrentGameplayMode().getHeroesMode().team();
-            var follower = team.getLast().getSpriteRenderer().getRenderContext();
+            var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
+            var second = heroes.team().getLast();
+            var follower = second.getSpriteRenderer().getRenderContext();
             int row = follower.getEffectivePaletteLine(0);
             var first = GameServices.level().getCurrentLevel().getPalette(0);
-            var normal = first.deepCopy();
             var water = GameServices.waterOrNull().getUnderwaterPalette(zone, act);
             var graphics = new GraphicsManager();
             graphics.initHeadless();
             var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
             graphics.cacheUnderwaterPaletteTexture(water, first);
-            var nativeColours = upload.paletteLine(0);
-            var before = upload.paletteLine(row);
+            var before = upload.paletteLine(0);
+            assertArrayEquals(before, upload.paletteLine(row), "Both Sonics start with Tidal Tempest's colours");
 
-            team.getFirst().getSuperStateController().debugActivate();
+            boolean switchLeader = team.startsWith("scd,");
+            if (switchLeader) {
+                heroes.requestSwitch(1);
+                loop.step();
+                assertSame(second, GameServices.sprites().getMainPlayable());
+            }
+            var controller = GameServices.sprites().getMainPlayable().getSuperStateController();
+            var dry = switchLeader ? follower.getPalette(0) : first;
+            var normal = dry.deepCopy();
+            controller.debugActivate();
             for (int i = 0; i < 50; i++) loop.step();
-            assertFalse(normal.dataEquals(first), "The leader must have changed colour");
             graphics.cacheUnderwaterPaletteTexture(water, first);
-            assertArrayEquals(before, upload.paletteLine(row), "The follower keeps its own submerged colours");
-            assertArrayEquals(nativeColours, before, "Both Sonics start with Tidal Tempest's native colours");
+            assertFalse(normal.dataEquals(dry), "The controlled Sonic changed colour above water");
+            assertArrayEquals(before, upload.paletteLine(switchLeader ? 0 : row), "The other Sonic keeps his colours");
+            assertFalse(java.util.Arrays.equals(before, upload.paletteLine(switchLeader ? row : 0)),
+                    "The controlled Sonic changes colour under water");
+            var powered = dry.deepCopy();
+            var poweredWater = upload.paletteLine(switchLeader ? row : 0);
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var snapshot = rewind.capture();
+            controller.debugDeactivate();
+            for (int i = 0; i < 56; i++) loop.step();
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertTrue(normal.dataEquals(dry), "Reversion restores CD colours, including after a borrowed fade");
+            assertArrayEquals(before, upload.paletteLine(row));
+            assertArrayEquals(before, upload.paletteLine(0));
+
+            rewind.restore(snapshot);
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertTrue(powered.dataEquals(dry), "Rewind restores the controlled slot's surface colours");
+            assertArrayEquals(poweredWater, upload.paletteLine(switchLeader ? row : 0));
+            assertArrayEquals(before, upload.paletteLine(switchLeader ? 0 : row));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_ICZ})
+    void nativeKnucklesFollowsTheHostsWaterDecisionAcrossLoads(int zone) throws Exception {
+        var config = GameServices.configuration();
+        var game = MasterTitleScreen.GameEntry.SONIC_3K;
+        var plan = DonationPlan.parse(GameId.S3K, List.of("sonic", "knuckles"), "s3k+sound=s2,s3k");
+        new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            boolean transition = zone == Sonic3kZoneIds.ZONE_ICZ;
+            boot.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), zone, transition ? 0 : 1);
+            var knuckles = SessionManager.getCurrentGameplayMode().getHeroesMode().team().getLast();
+            var context = knuckles.getSpriteRenderer().getRenderContext();
+            if (transition) {
+                assertNull(context.getUnderwaterPalette(0));
+                GameServices.level().executeActTransition(SeamlessLevelTransitionRequest
+                        .builder(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                        .targetZoneAct(zone, 1).preserveMusic(true).build());
+                assertSame(context, knuckles.getSpriteRenderer().getRenderContext());
+            }
+            assertTrue(GameServices.waterOrNull().hasWater(zone, 1));
+            var expected = GameServices.module().getWaterDataProvider().getUnderwaterPalette(
+                    GameServices.rom().getRom(), zone, 1, PlayerCharacter.KNUCKLES)[0];
+            var actual = context.getUnderwaterPalette(0);
+            assertNotNull(actual);
+            for (int i = 0; i < expected.getColorCount(); i++) {
+                assertEquals(expected.red(i), actual.red(i));
+                assertEquals(expected.green(i), actual.green(i));
+                assertEquals(expected.blue(i), actual.blue(i));
+            }
         }
     }
 

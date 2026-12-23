@@ -28,6 +28,7 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.managers.TailsTailsController;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
@@ -183,7 +184,7 @@ final class LevelPlayableArtInitializer {
             SpriteArtSet mainArt = loadPlayableArt(playable, artProvider);
             Palette mainPalette = loadCharacterPalette(playable,
                     playable.characterKey().persisted(), artProvider);
-            Palette mainWaterPalette = loadPlayableWaterPalette(playable,
+            Palette mainWaterPalette = loadNativeDonorWater(playable,
                     playable.characterKey().persisted());
             List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
             List<SpriteArtSet> sidekickArts = new ArrayList<>(sidekicks.size());
@@ -198,7 +199,7 @@ final class LevelPlayableArtInitializer {
                 sidekickNames.add(name);
                 sidekickArts.add(loadPlayableArt(sidekick, artProvider));
                 sidekickPalettes.add(loadCharacterPalette(sidekick, name, artProvider));
-                sidekickWaterPalettes.add(loadPlayableWaterPalette(sidekick, name));
+                sidekickWaterPalettes.add(loadNativeDonorWater(sidekick, name));
             }
             if (!validArt(mainArt) || sidekickArts.stream().anyMatch(art -> !validArt(art))) {
                 LOGGER.warning("No playable sprite art published: the art of "
@@ -268,7 +269,7 @@ final class LevelPlayableArtInitializer {
                 && !SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable);
     }
 
-    private Palette loadPlayableWaterPalette(AbstractPlayableSprite playable, String character) {
+    private Palette loadNativeDonorWater(AbstractPlayableSprite playable, String character) {
         CharacterDefinition definition = activeRegistry().find(playable.characterKey()).orElse(null);
         if (definition != null && !definition.key().isBuiltin() && definition.underwaterPaletteSupplier() != null) {
             try {
@@ -278,20 +279,37 @@ final class LevelPlayableArtInitializer {
             }
         }
         if (!playable.characterKey().isBuiltin()) return null;
-        if (usesDonation(playable)) return artSource(playable).loadUnderwaterCharacterPalette(character);
-        if (CrossGameFeatureInternalAccess.customTeam() == null || definition == null
-                || playable == SpriteManagerInternalAccess.builtInMainBody(spriteManager)
-                || levelManager.hasContributedZoneRuntime() || levelManager.gameModule == null) return null;
+        return usesDonation(playable) ? artSource(playable).loadUnderwaterCharacterPalette(character) : null;
+    }
 
-        // Art loads before InitWater. Use the stage's original character line,
-        // so the renderer never tints this teammate from a changing Super leader.
-        var water = levelManager.gameModule.getWaterDataProvider();
+    /** Art precedes InitWater on a fresh load and survives an in-place act change. */
+    void bindTeamWater() {
+        if (CrossGameFeatureInternalAccess.customTeam() == null || levelManager.hasContributedZoneRuntime()
+                || levelManager.gameModule == null || spriteManager == null) return;
         int zone = levelManager.getFeatureZoneId();
         int act = levelManager.getFeatureActId();
-        if (water == null || !water.hasWater(zone, act, definition.behavesLike())) return null;
-        var rows = water.getUnderwaterPalette(levelManager.worldDataSource().rom().orElse(null),
-                zone, act, definition.behavesLike());
-        return rows == null || rows.length == 0 || rows[0] == null ? null : rows[0].deepCopy();
+        var provider = levelManager.gameModule.getWaterDataProvider();
+        // The host decides whether this act has water (including seamless entrances).
+        // Only the palette lookup is per character, e.g. the Knuckles colour patch.
+        var stage = levelManager.waterSystem.getUnderwaterPalette(zone, act);
+        var main = SpriteManagerInternalAccess.builtInMainBody(spriteManager);
+        if (main != null && main.characterKey().isBuiltin() && !usesDonation(main)
+                && CrossGameFeatureInternalAccess.separateMoveArt(main)) {
+            SuperStateInternalAccess.bindTeamWater(main.getSuperStateController(),
+                    stage == null || stage.length == 0 ? null : stage[0]);
+        }
+        for (var body : SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager)) {
+            if (!body.characterKey().isBuiltin() || usesDonation(body)) continue;
+            var renderer = body.getSpriteRenderer();
+            var context = renderer == null ? null : renderer.getRenderContext();
+            if (context == null) continue;
+            var definition = activeRegistry().find(body.characterKey()).orElse(null);
+            var rows = stage != null && provider != null && definition != null ? provider.getUnderwaterPalette(
+                    levelManager.worldDataSource().rom().orElse(null), zone, act, definition.behavesLike()) : null;
+            var row = rows == null || rows.length == 0 || rows[0] == null ? null : rows[0].deepCopy();
+            context.setUnderwaterPalette(0, row);
+            SuperStateInternalAccess.bindTeamWater(body.getSuperStateController(), row);
+        }
     }
 
     private static boolean sameNativeWater(Palette first, Palette second) {
@@ -359,7 +377,7 @@ final class LevelPlayableArtInitializer {
         admitTeamArt(budget, shared, playable, team, mayShare, levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, artSource(playable), mainAuxiliary);
-        Palette mainWaterPalette = loadPlayableWaterPalette(playable, playable.characterKey().persisted());
+        Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
         String mainName = resolveMainCharacterCode();
         for (PreparedBuiltinSidekick sidekick : sidekicks) {
             initializeSidekickLegacy(sidekick, mainName, mainProvider, artSource(sidekick.sprite()), mainWaterPalette);
@@ -382,6 +400,7 @@ final class LevelPlayableArtInitializer {
                         donor.loadUnderwaterCharacterPalette(character));
             }
         }
+        if (runtimeRefresh) bindTeamWater();
         RenderContext.uploadDonorPalettes(graphicsManager);
     }
 
@@ -558,7 +577,7 @@ final class LevelPlayableArtInitializer {
         PlayerSpriteRenderer sidekickRenderer = prepared.shiftedBase() == null
                 ? sharedFollowerArt.renderer(sidekickArt, graphicsManager)
                 : new PlayerSpriteRenderer(sidekickArt);
-        Palette sidekickWaterPalette = loadPlayableWaterPalette(sidekick, sidekickCharName);
+        Palette sidekickWaterPalette = loadNativeDonorWater(sidekick, sidekickCharName);
         RenderContext sidekickPaletteCtx = createSidekickPaletteContextLegacy(
                 prepared.provider(), mainArtProvider, sidekickCharName, mainCharName,
                 usesDonation(sidekick) ? mainWaterPalette : null, sidekickWaterPalette);
@@ -650,7 +669,7 @@ final class LevelPlayableArtInitializer {
      * the main character's. A null context shares the main palette on ordinary teams.
      */
     private static void bindSuperPaletteContext(AbstractPlayableSprite sidekick, RenderContext ctx) {
-        com.openggf.sprites.playable.SuperStateInternalAccess.bindOwnPaletteContext(
+        SuperStateInternalAccess.bindOwnPaletteContext(
                 sidekick.getSuperStateController(), ctx);
     }
 
