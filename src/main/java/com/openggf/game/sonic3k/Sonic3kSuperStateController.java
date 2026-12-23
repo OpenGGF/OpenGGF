@@ -2,9 +2,9 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
@@ -757,9 +757,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             superArtSet = playerArt.loadFormArtSet("sonic", S3kFormTier.SUPER);
             if (superArtSet != null) {
                 superRenderer = new PlayerSpriteRenderer(superArtSet);
-                if (CrossGameFeatureProvider.isActive()) {
+                if (CrossGameFeatureInternalAccess.donatedArt(player)) {
                     superRenderer.setRenderContext(
-                            GameServices.crossGameFeatures().getDonorRenderContext());
+                            player.currentCrossGameFeatures().getDonorRenderContext());
                 }
                 LOGGER.fine("Loaded S3K Super Sonic sprite renderer");
             }
@@ -1119,9 +1119,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         // Play transformation SFX
         try {
-            if (CrossGameFeatureProvider.isActive()) {
+            if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
                 GameServices.audio().playDonorSfx(
-                        GameServices.crossGameFeatures().getDonorGameId(),
+                        CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId(),
                         Sonic3kSfx.SUPER_TRANSFORM.id);
             } else {
                 GameServices.audio().playSfx(Sonic3kSfx.SUPER_TRANSFORM.id);
@@ -1227,9 +1227,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!doomsdayForm) {
             com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
             try {
-                if (CrossGameFeatureProvider.isActive()) {
+                if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
                     GameServices.audio().playDonorMusic(
-                            GameServices.crossGameFeatures().getDonorGameId(),
+                            CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId(),
                             GameMusic.SUPER);
                 } else {
                     GameServices.audio().playMusic(GameMusic.SUPER);
@@ -1304,13 +1304,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (superAnimSet == null) {
             return null;
         }
-        if (!CrossGameFeatureProvider.isActive()) {
+        if (!CrossGameFeatureInternalAccess.donatedArt(player)) {
             return superAnimSet;
         }
         if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
             normalAnimSet = player.getAnimationSet();
         }
-        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+        return CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
                 player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
                 superAnimSet, normalAnimSet);
     }
@@ -1432,8 +1432,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             PlayerSpriteRenderer derived = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
             if (derived != null) {
                 superRenderer = derived;
-                if (CrossGameFeatureProvider.isActive()) {
-                    superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
+                if (CrossGameFeatureInternalAccess.donatedArt(player)) {
+                    superRenderer.setRenderContext(player.currentCrossGameFeatures().getDonorRenderContext());
                 }
                 return;
             }
@@ -1456,8 +1456,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             // A sidekick Sonic with its own palette context draws its Super art through the
             // context its Super palette cycle writes.
             superRenderer.setRenderContext(normal.getRenderContext());
-        } else if (CrossGameFeatureProvider.isActive()) {
-            superRenderer.setRenderContext(GameServices.crossGameFeatures().getDonorRenderContext());
+        } else if (CrossGameFeatureInternalAccess.donatedArt(player)) {
+            superRenderer.setRenderContext(player.currentCrossGameFeatures().getDonorRenderContext());
         }
     }
 

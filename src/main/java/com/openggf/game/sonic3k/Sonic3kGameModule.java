@@ -5,6 +5,8 @@ import com.openggf.platform.LookupAccess;
 
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
@@ -17,7 +19,6 @@ import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.game.CanonicalAnimation;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.CrossGameDonorProvider;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
@@ -574,6 +575,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S3K, POLICIES.rules(),
+                true, new Sonic3kCrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_3K, com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES);
@@ -613,9 +620,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public SuperStateController createSuperStateController(
             AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) return moves.createSuperStateController(player);
         return new Sonic3kSuperStateController(player);
     }
 

@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.InstaShieldHandle;
@@ -45,7 +46,7 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
     @Override
     public PowerUpObject spawnShield(PlayableEntity player, ShieldType type) {
         ShieldObjectInstance shield;
-        BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> factory = shieldFactory();
+        BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> factory = shieldFactory(player);
         if (player instanceof AbstractPlayableSprite aps && factory != null) {
             shield = constructWithServices(() -> factory.apply(aps, type));
         } else {
@@ -249,8 +250,10 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
      * hybrid capability rules are what enable elemental shields on a host that
      * has none), otherwise from the host module.
      */
-    private BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> shieldFactory() {
-        CrossGameFeatureProvider crossGame = crossGameFeatures();
+    private BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> shieldFactory(PlayableEntity player) {
+        CrossGameFeatureProvider crossGame = player instanceof AbstractPlayableSprite sprite
+                && CrossGameFeatureInternalAccess.customTeam() != null
+                ? CrossGameFeatureInternalAccess.movesFor(sprite) : crossGameFeatures();
         BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> donor =
                 crossGame != null ? crossGame.getDonorShieldFactory() : null;
         if (donor != null) {
@@ -261,7 +264,8 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
     }
 
     private Function<AbstractPlayableSprite, AbstractObjectInstance> instaShieldFactory() {
-        CrossGameFeatureProvider crossGame = crossGameFeatures();
+        CrossGameFeatureProvider crossGame = CrossGameFeatureInternalAccess.instaShieldSource(
+                crossGameFeatures());
         Function<AbstractPlayableSprite, AbstractObjectInstance> donor =
                 crossGame != null ? crossGame.getDonorInstaShieldFactory() : null;
         if (donor != null) {

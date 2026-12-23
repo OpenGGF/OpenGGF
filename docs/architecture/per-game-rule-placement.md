@@ -14,8 +14,21 @@ Policies hold no factories, callbacks or session state. Consumers read the narro
 group they use (`module.getPolicies().rules().ring()`) and never store or pass the
 `GamePolicies` aggregate; only composition code names that type. A patch that ships a
 different rule overrides `getPolicies()` on its `DelegatingGameModule`. Cross-game
-donation uses only `CrossGamePolicyComposer.donatePlayerCapabilities`, which imports
-the `DonorCapabilities`-listed player abilities and keeps every other group the host's.
+presets use `CrossGamePolicyComposer.donatePlayerCapabilities` to import the
+`DonorCapabilities`-listed player abilities. A custom team uses
+`CrossGamePolicyComposer.donateSelected` once per launch slot. The move source
+supplies character abilities, with separate choices for the charge model and
+Insta-Shield. Two shared movement fields can come from another game,
+`inputAlwaysCapsGroundSpeed` and `air.rollJumpKeepsAirControl`. The host
+retains the other movement fields, collision, camera, objects, progression
+and audio rules. A sound choice routes a player's cues to a source bank.
+It does not change the host's mixer policy.
+
+`DonationPlan` keeps the original roster order. `GameplayTeamBootstrap`
+binds each sprite to its slot at construction so Heroes switches and rewind
+keep duplicate characters distinct. The provider shares loaded media per
+source. Sprite art, abilities and sound each resolve through the slot,
+independently of which team member currently has control.
 `TestGamePolicyArchitectureGuard` enforces these boundaries. The
 [game policies design](designs/2026-11-15-game-policies.md) records the shape, the
 caller migration and the planned audio-rules component. Provider, profile, registry, zone, and object-local ownership rules apply when they are the smaller accurate owner. Do not add broad feature-set bags as a parallel rule source.
@@ -25,7 +38,7 @@ caller migration and the planned audio-rules component. Provider, profile, regis
 1. If the behavior is data, art, mappings, DPLC, PLC, animation script, palette data, or ROM asset availability, use the existing data loader, art provider, donor capability, or ROM offset provider. Do not add a `GameRules` field.
 2. If the behavior is zone-local or event-local, use `ZoneFeatureProvider`, `ZoneRuntimeState`, zone event handlers, or an existing runtime registry. Do not add a game-wide rule unless the same ROM rule applies across the game.
 3. If the behavior belongs to one object family, use an object profile, object-local hook, or shared object execution profile. Do not add a game-wide rule for one object family.
-4. If the behavior is character ability availability or cross-game donation, use `PlayerCapabilityRules` or current `DonorCapabilities`, as appropriate. Cross-game donation may only donate explicitly listed capability fields.
+4. If the behavior is character ability availability or cross-game donation, use `PlayerCapabilityRules` or current `DonorCapabilities`, as appropriate. Keep the two explicit shared movement choices above separate from ability selection.
 5. If the behavior is shared runtime logic that differs by game across broad systems, target the narrowest `GameRules` record consumed by that system:
    - `PlayerMovementRules`: movement, roll, slope, jump, control, and boundary movement rules.
      Landing animation writes belong to its `PlayerLandingRules` group, including

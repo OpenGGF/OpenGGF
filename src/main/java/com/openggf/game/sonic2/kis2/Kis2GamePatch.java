@@ -1,9 +1,13 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
 import com.openggf.data.RomImageCatalogue;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.patch.GamePatch;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.LogicalRom;
@@ -86,6 +90,20 @@ public final class Kis2GamePatch implements GamePatch {
 
     @Override
     public GameModule apply(GameModule base, PatchContext context) {
+        // The patch and S3&K both advertise Knuckles. Only the native choice
+        // should switch the host's level layouts and character implementation.
+        var config = context.configService();
+        if (config != null && config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                && DonationPlan.CUSTOM.equals(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))) {
+            try {
+                var team = DonationPlan.configured(GameId.S2, config);
+                if (team.members().getFirst().character().equals(CharacterKey.KNUCKLES)
+                        && !team.needsHostPatch()) return base;
+            } catch (IllegalArgumentException invalid) {
+                // The launch owner reports invalid direct settings before creating the team.
+                return base;
+            }
+        }
         return new Kis2GameModule(base, context);
     }
 }

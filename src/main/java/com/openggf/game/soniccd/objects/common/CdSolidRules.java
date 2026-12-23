@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.ReevaluatingSolidRules;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.game.soniccd.player.CdAnimationIds;
@@ -14,7 +15,7 @@ public final class CdSolidRules implements ReevaluatingSolidRules {
         return player.resolveAnimationId(com.openggf.game.CanonicalAnimation.DROWN);
     }
     @Override public int giveUpAnimation(com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        return com.openggf.game.CrossGameFeatureProvider.isActive() ? -1 : giveUpAnimation();
+        return CrossGameFeatureInternalAccess.donatedArt(player) ? -1 : giveUpAnimation();
     }
     @Override public int walkAnimation(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         return player.resolveAnimationId(com.openggf.game.CanonicalAnimation.WALK);

@@ -8,6 +8,76 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public final class CrossGameFeatureInternalAccess {
     private CrossGameFeatureInternalAccess() { }
 
+    /** The root holds no default art in custom mode. A native slot therefore cannot borrow by accident. */
+    public static CrossGameFeatureProvider artFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
+        if (root == null || root.team() == null) return root;
+        var source = root.team().art(player);
+        return source != null ? source : root;
+    }
+
+    public static CrossGameFeatureProvider mainArt() {
+        if (!CrossGameFeatureProvider.isActive()) return null;
+        var root = GameServices.crossGameFeatures();
+        var team = root.team();
+        if (team == null) return root;
+        String character = com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
+        return team.leadArt(character);
+    }
+
+    public static boolean usesS3kLeadArt() {
+        var art = mainArt();
+        return art != null && GameId.S3K.code().equals(art.getDonorGameId());
+    }
+
+    public static boolean donatedArt(AbstractPlayableSprite player) {
+        return CrossGameFeatureProvider.isActive() && player != null
+                && player.currentCrossGameFeatures().getDonorGameId() != null;
+    }
+
+    /** True when scripts supplied with the move would address a different player's sprite sheet. */
+    public static boolean separateMoveArt(AbstractPlayableSprite player) {
+        if (!CrossGameFeatureProvider.isActive()) return false;
+        var team = GameServices.crossGameFeatures().team();
+        var member = team == null ? null : team.member(player);
+        return member != null && member.moves() != member.sprites();
+    }
+
+    public static boolean anyDonatedArt() {
+        var plan = customTeam();
+        return plan == null ? CrossGameFeatureProvider.isActive()
+                : plan.members().stream().anyMatch(member -> member.sprites() != plan.host());
+    }
+
+    public static com.openggf.game.launch.DonationPlan customTeam() {
+        if (!CrossGameFeatureProvider.isActive()) return null;
+        var team = GameServices.crossGameFeatures().team();
+        return team == null ? null : team.plan();
+    }
+
+    public static com.openggf.game.rules.GameRules rulesFor(AbstractPlayableSprite player,
+                                                            com.openggf.game.rules.GameRules host) {
+        var root = GameServices.crossGameFeatures();
+        var team = root.team();
+        if (team == null) return root.getHybridPolicies() == null ? host : root.getHybridPolicies().rules();
+        return team.rulesFor(player, host);
+    }
+
+    /** Returns null when the player has the host's own moves, even with borrowed sprites. */
+    public static CrossGameFeatureProvider movesFor(AbstractPlayableSprite player) {
+        if (!CrossGameFeatureProvider.isActive()) return null;
+        var root = GameServices.crossGameFeatures();
+        return root.team() == null ? root : root.team().moves(player);
+    }
+
+    public static CrossGameFeatureProvider chargeFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
+        if (root == null || !CrossGameFeatureProvider.isActive()) return null;
+        return root.team() == null ? root : root.team().charge(player);
+    }
+
+    public static CrossGameFeatureProvider instaShieldSource(CrossGameFeatureProvider root) {
+        return root == null || root.team() == null ? root : root.team().shield();
+    }
+
     public static java.util.Map<Character, CharacterPresentation.Image> nameFont(CrossGameFeatureProvider donation)
             throws java.io.IOException { return donation.donorNameFont(); }
 
@@ -24,14 +94,18 @@ public final class CrossGameFeatureInternalAccess {
     /** Creator keys and unknown names still go through the registry's own resolution and fallback. */
     public static boolean supportsConfiguredSidekick(DonorCapabilities host, String code) {
         var character = CrossGameFeatureProvider.builtinArchetype(code);
-        return character == null || host.getPlayableCharacters().contains(character)
-                || (CrossGameFeatureProvider.isActive() && suppliesCharacter(GameServices.crossGameFeatures(),
-                        CharacterKey.builtin(code.trim().toLowerCase(java.util.Locale.ROOT))));
+        if (character == null || host.getPlayableCharacters().contains(character)) return true;
+        if (!CrossGameFeatureProvider.isActive()) return false;
+        CharacterKey key = CharacterKey.builtin(code.trim().toLowerCase(java.util.Locale.ROOT));
+        var plan = customTeam();
+        return plan == null ? suppliesCharacter(GameServices.crossGameFeatures(), key)
+                : plan.members().stream().anyMatch(member -> member.character().equals(key));
     }
 
-    public static boolean playDonatedChargeSound(CrossGameFeatureProvider donation, AbstractPlayableSprite player,
-                                                  AudioManager audio, GameSound sound) {
-        return donation.playDonatedChargeSound(player, audio, sound);
+    public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
+        var team = GameServices.crossGameFeatures().team();
+        if (team != null) return team.playSound(player, audio, sound);
+        return player.currentCrossGameFeatures().playDonatedChargeSound(player, audio, sound);
     }
 
     /** Stock save-menu selections must be supplied by an active hosted donor. */

@@ -1580,6 +1580,50 @@
   "@settings.value.FIT": {
     "description": "OpenGGF host UI: settings.value.FIT. Translate the complete message; preserve named arguments."
   },
+  "settings.value.custom": "Custom",
+  "@settings.value.custom": {
+    "description": "Source choice for a team with individually assigned games."
+  },
+  "settings.key.cross_game_donations.label": "Team",
+  "@settings.key.cross_game_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.cross_game_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.cross_game_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s1_donations.label": "S1 · Team",
+  "@settings.key.launch_s1_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s1_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s1_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s2_donations.label": "S2 · Team",
+  "@settings.key.launch_s2_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s2_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s2_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s3k_donations.label": "S3K · Team",
+  "@settings.key.launch_s3k_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s3k_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s3k_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_cd_donations.label": "SCD · Team",
+  "@settings.key.launch_cd_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_cd_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_cd_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
   "settings.value.s1": "Sonic 1",
   "@settings.value.s1": {
     "description": "OpenGGF host UI: settings.value.s1. Translate the complete message; preserve named arguments."
@@ -2786,5 +2830,11 @@
   "settings.touch.left_handed.help": "Moves the pad to the right.",
   "settings.touch.vibration.label": "Vibration",
   "settings.touch.vibration.help": "Pulses on jump and menu confirm.",
-  "@settings.touch.percent": {"placeholders": {"value": {"type": "String"}}}
+  "@settings.touch.percent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

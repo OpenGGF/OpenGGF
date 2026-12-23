@@ -880,6 +880,23 @@ class TestEngineSettingsScreen {
      * assignment. Details keeps the technical text.
      */
     @Test
+    void directCustomTeamsAreValidatedTogetherOnSave() {
+        var draft = new EngineSettingsDraft(SonicConfigurationService.createStandalone(directory));
+        draft.set(DEFAULT_ROM, "s1");
+        draft.set(CROSS_GAME_FEATURES_ENABLED, "true");
+        draft.set(CROSS_GAME_SOURCE, "custom");
+        draft.set(MAIN_CHARACTER_CODE, "tails");
+        draft.set(SIDEKICK_CHARACTER_CODE, "knuckles");
+        assertFalse(EngineSettingsScreen.directTeamValid(draft));
+        draft.set(CROSS_GAME_DONATIONS, "s2,s3k");
+        assertTrue(EngineSettingsScreen.directTeamValid(draft));
+        draft.set(CROSS_GAME_DONATIONS, "s3k,s2");
+        assertFalse(EngineSettingsScreen.directTeamValid(draft));
+        draft.set(CROSS_GAME_SOURCE, "s3k");
+        assertTrue(EngineSettingsScreen.directTeamValid(draft));
+    }
+
+    @Test
     void labelsKeepAcronymsAndHelpNeverLeaksRawConfigurationKeys() {
         var raw = new java.util.HashSet<String>();
         for (var key : com.openggf.configuration.SonicConfiguration.values()) {

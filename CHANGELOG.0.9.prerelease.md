@@ -7,6 +7,11 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- Mix characters from different games in **Game Setup → Team**. Try Sonic 2
+  Tails with Sonic 3&K Knuckles, or switch between four versions of Sonic in
+  Heroes mode. Pick a game for each player, then adjust sprites, moves and
+  sounds in **Advanced**. **Gameplay** sets shared movement rules and the
+  save screen. The existing **Borrow from** presets still work.
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.

@@ -4,7 +4,7 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
-import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
@@ -234,7 +234,7 @@ public class Sonic2SuperStateController extends SuperStateController
         // Sonic_CheckGoSuper (s2.asm:37480-37487): timer zero and raw bit one are independent.
         player.setInvincibleFrames(0);
         PlayableSpriteInternalAccess.writeNativeSecondaryInvincibility(player, true);
-        if (CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
             startDonatedTransformationAudio();
             return;
         }
@@ -266,7 +266,7 @@ public class Sonic2SuperStateController extends SuperStateController
      * one-pass delay of the sound is not reproduced.
      */
     private void startDonatedTransformationAudio() {
-        String donorGameId = GameServices.crossGameFeatures().getDonorGameId();
+        String donorGameId = CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId();
         com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
         GameServices.audio().playDonorMusic(donorGameId, GameMusic.SUPER);
         GameServices.audio().playDonorSfx(donorGameId, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
@@ -373,17 +373,27 @@ public class Sonic2SuperStateController extends SuperStateController
         applyPaletteFrame(frameOffset);
     }
 
+    @Override
+    protected int getTransformationAnimationId() {
+        // The transformation pose belongs to the S2 sheet. Keep the current pose on a foreign sheet.
+        return CrossGameFeatureInternalAccess.separateMoveArt(player)
+                ? player.getAnimationId() : super.getTransformationAnimationId();
+    }
+
     private SpriteAnimationSet effectiveSuperAnimSet() {
+        // S2 changes scripts in place. The powered scripts index S2 mappings and cannot be
+        // installed over another game's art. The palette cycle and powered physics still apply.
+        if (CrossGameFeatureInternalAccess.separateMoveArt(player)) return normalAnimSet;
         if (superAnimSet == null) {
             return null;
         }
-        if (!CrossGameFeatureProvider.isActive()) {
+        if (!CrossGameFeatureInternalAccess.donatedArt(player)) {
             return superAnimSet;
         }
         if (normalAnimSet == null && player != null && getState() != com.openggf.sprites.playable.SuperState.SUPER) {
             normalAnimSet = player.getAnimationSet();
         }
-        return com.openggf.game.CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+        return CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
                 player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
                 superAnimSet, normalAnimSet);
     }

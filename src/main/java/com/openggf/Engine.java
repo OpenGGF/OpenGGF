@@ -1592,7 +1592,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		GameplayModeContext gameplayMode = SessionManager.openGameplaySession(
 				rootModule, module, dataSource, null);
-		initializeGameplayRuntime(gameplayMode, true);
+		try {
+			initializeGameplayRuntime(gameplayMode, true);
+		} catch (TeamUnavailable unavailable) {
+			showTeamUnavailable(unavailable);
+			return;
+		}
 		boolean generationRan = maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
@@ -2548,12 +2553,26 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		camera.updatePosition(true);
 	}
 
+	private static final class TeamUnavailable extends RuntimeException {
+		TeamUnavailable(IOException cause) { super(cause); }
+	}
+
+	private void showTeamUnavailable(TeamUnavailable failure) {
+		LOGGER.log(java.util.logging.Level.WARNING, "Could not load the selected team", failure.getCause());
+		String gameId = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		gameLoop.returnToMasterTitle();
+		masterTitleScreen.showTeamUnavailable(gameId);
+	}
+
 	private void initializeGlobalGameplayServices() {
 		if (configService.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)) {
 			try {
 				String donorGame = configService.getString(SonicConfiguration.CROSS_GAME_SOURCE);
 				crossGameFeatureProvider.initialize(donorGame);
 			} catch (IOException e) {
+				if (com.openggf.game.launch.DonationPlan.CUSTOM.equals(configService.getString(SonicConfiguration.CROSS_GAME_SOURCE))) {
+					throw new TeamUnavailable(e);
+				}
 				LOGGER.severe("Cross-game features enabled but initialization failed. "
 						+ "Check that the " + configService.getString(SonicConfiguration.CROSS_GAME_SOURCE)
 						+ " media is configured and accessible. Error: " + e.getMessage());
@@ -2808,7 +2827,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean maybeGenerateDonatedDataSelectImagesBeforeStartupMode(GameModule module) {
 		boolean crossGameEnabled = configService.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED);
 		String donorCode = configService.getString(SonicConfiguration.CROSS_GAME_SOURCE);
-		boolean s3kConfiguredDonor = "s3k".equalsIgnoreCase(donorCode);
+		boolean s3kConfiguredDonor = "s3k".equalsIgnoreCase(donorCode) || "custom".equalsIgnoreCase(donorCode);
 		if (module == null || !crossGameEnabled || !s3kConfiguredDonor || !CrossGameFeatureProvider.isS3kDonorActive()) {
 			return false;
 		}
@@ -2862,8 +2881,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void launchGameplayFromDataSelect(com.openggf.game.dataselect.DataSelectAction action) {
-		com.openggf.game.dataselect.NativeDataSelectLaunchFlow.launch(
-				action, EngineServices.current(), gameLoop, dataSelectLaunchHost());
+		try {
+			com.openggf.game.dataselect.NativeDataSelectLaunchFlow.launch(
+					action, EngineServices.current(), gameLoop, dataSelectLaunchHost());
+		} catch (TeamUnavailable unavailable) {
+			showTeamUnavailable(unavailable);
+		}
 	}
 
 	private com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host dataSelectLaunchHost() {

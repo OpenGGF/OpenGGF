@@ -31,6 +31,18 @@ final class CdGameDonor implements HostedGameDonor.Source {
         return CAPABILITIES;
     }
 
+    static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
+        try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
+            var image = new CdStageLoader(disc).readStage(ART_SOURCE);
+            var palette = new Palette();
+            palette.fromSegaFormat(image.paletteEntryFirstLine(CdStageCatalogue.entry(ART_SOURCE).paletteTable(), 3));
+            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(ART_SOURCE).lifeIconArt();
+            int zone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(ART_SOURCE.stage().period());
+            return new com.openggf.game.internal.DonorLifeArt.Portrait(
+                    com.openggf.util.PatternDecompressor.fromBytes(image.slice(icons + zone * 128, 128)), palette);
+        }
+    }
+
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
         try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {

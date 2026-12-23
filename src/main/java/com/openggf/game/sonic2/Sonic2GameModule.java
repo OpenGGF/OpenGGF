@@ -4,6 +4,8 @@ import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.Game;
@@ -643,6 +645,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S2, POLICIES.rules(),
+                true, new Sonic2CrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_2, com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES);
@@ -669,12 +677,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         // does not have. Level setup asks for a controller once per playable,
         // sidekick included, so the decline belongs here: the module is the
         // owner of "which characters this game lets transform".
-        if (!(player instanceof Sonic)) {
-            return null;
-        }
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null && (player instanceof Sonic || CrossGameFeatureInternalAccess.customTeam() != null))
+            return moves.createSuperStateController(player);
+        if (!(player instanceof Sonic)) return null;
         return new Sonic2SuperStateController(player);
     }
 
@@ -983,6 +989,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
         @Override
         public SuperStateController createSuperStateController(AbstractPlayableSprite player) {
+            if (CrossGameFeatureInternalAccess.customTeam() != null && !(player instanceof Sonic))
+                return null;
             return new Sonic2SuperStateController(player);
         }
     }

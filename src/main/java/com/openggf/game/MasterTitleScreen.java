@@ -1387,6 +1387,7 @@ public class MasterTitleScreen {
         if (stock == null || !isEntryAvailable(selectedEntry()) && !(selectedEntry() instanceof MasterTitleEntry.Suspended)) return false;
         launchConfigPanel = new LaunchConfigPanel(stock.game(), launchProfileStore.load(stock.game()),
                 launchProfileStore, configService, font, renderer);
+        launchConfigPanel.setTeamMedia(romCatalogue, availableTeamMedia());
         launchConfigPanel.setEnabledMods(enabledModsByGame.getOrDefault(stock.game(), List.of()));
         if (selectedEntry() instanceof MasterTitleEntry.Suspended paused) launchConfigPanel.setPausedGame(paused.inLevel());
         if (focusRow != null) launchConfigPanel.focus(focusRow);
@@ -1395,10 +1396,36 @@ public class MasterTitleScreen {
         return true;
     }
 
+    private java.util.Set<GameId> availableTeamMedia() {
+        var available = java.util.EnumSet.noneOf(GameId.class);
+        stockAvailability.forEach((game, found) -> {
+            if (found) available.add(GameId.fromCode(game.gameId));
+        });
+        hostedAvailability.forEach((game, media) -> {
+            if (media.available()) available.add(game);
+        });
+        return available;
+    }
+
+    private boolean missingTeamMedia(MasterTitleEntry entry) {
+        var stock = stockOf(entry);
+        if (stock == null) return false;
+        var plan = launchProfileStore.load(stock.game()).donations();
+        if (plan == null) return false;
+        var available = availableTeamMedia();
+        var missing = plan.donors().stream().filter(id -> !available.contains(id))
+                .map(id -> LaunchConfigPanel.borrowLabel(id.code())).toList();
+        if (missing.isEmpty()) return false;
+        showUnavailableAction(UiMessages.text("launch.item.team") + " · " + String.join(", ", missing));
+        return true;
+    }
+
     private void startSelectedEntry() {
         MasterTitleEntry entry = selectedEntry();
         if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game"), true); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
+        // A missing donor should be repairable from Setup before a suspended game is ended.
+        if (isEntryAvailable(entry) && missingTeamMedia(entry)) return;
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
         if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", localizedMenuLabel(entry))),
@@ -1425,7 +1452,8 @@ public class MasterTitleScreen {
         var request = new com.openggf.game.patch.GameplayLaunchRequest(stock.gameId(), profile.mainCharacter(),
                 profile.sidekickCodes());
         var stage = supportNotices.pendingNotice(stock.gameId(),
-                () -> com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
+                () -> profile.donations() != null && !profile.donations().needsHostPatch() ? Optional.empty()
+                        : com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
                         ? romCatalogue : RomImageCatalogue.forCurrentWorkingDirectory(configService)));
         if (stage.isEmpty()) return false;
         supportNotice = new GameSupportNoticeDialog(localizedDisplayName(stock), stage.get());
@@ -2789,6 +2817,14 @@ public class MasterTitleScreen {
         launchErrorTitle = UiMessages.text("hub.ui.mod_launch_failed_caps");
         teamReduction = null;
         launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
+        selectErrorGame(gameId);
+    }
+
+    public void showTeamUnavailable(String gameId) {
+        errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
+        launchErrorTitle = UiMessages.text("settings.value.unavailable");
+        launchErrorDetail = UiMessages.text("hub.ui.game_setup") + " · " + UiMessages.text("launch.item.team");
+        teamReduction = null;
         selectErrorGame(gameId);
     }
 

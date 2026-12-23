@@ -2,7 +2,6 @@ package com.openggf.game;
 
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.audio.AudioManager;
-import com.openggf.audio.AudioRules;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
@@ -17,6 +16,7 @@ import com.openggf.data.RomManager;
 import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.game.internal.HostedGameDonor;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.rules.CrossGamePolicyComposer;
 import com.openggf.game.rules.GamePolicies;
 import com.openggf.graphics.RenderContext;
@@ -29,6 +29,8 @@ import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.io.IOException;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
@@ -63,9 +65,15 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private HostedGameDonor hostedDonor;
     private PlayerSpriteArtProvider donorPlayerArtProvider;
     private SpindashDustArtProvider donorDustArtProvider;
+    private GameAudioProfile donorAudioProfile;
     private SmpsLoader donorSmpsLoader;
     private DacData donorDacData;
     private GamePolicies hybridPolicies;
+    private GamePolicies sourcePolicies;
+    private Map<GameSound, Integer> sourceSounds = Map.of();
+    private TeamDonations team;
+
+    TeamDonations team() { return team; }
     private RenderContext donorRenderContext;
     private PlayerSpriteRenderer instaShieldRenderer;
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =
@@ -162,12 +170,66 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                     + ": native animation-family composition is not available");
         }
         close();
+        if (DonationPlan.CUSTOM.equalsIgnoreCase(donorGameCode)) {
+            initializeTeam();
+            return;
+        }
         GameId requestedDonor = GameId.fromCode(donorGameCode);
         if (requestedDonor == resolveHostGameId()) {
             LOGGER.info("Donor same as host (" + requestedDonor.code() + "), donation disabled");
             return;
         }
 
+        openSource(requestedDonor, null);
+    }
+
+    private void initializeTeam() throws IOException {
+        var config = configService();
+        DonationPlan plan;
+        try {
+            plan = DonationPlan.configured(resolveHostGameId(), config);
+        } catch (IllegalArgumentException invalid) {
+            throw new IOException("Invalid custom donation: " + invalid.getMessage(), invalid);
+        }
+        // An existing save can select a different leader and therefore run without the host patch.
+        boolean configuredLeader = plan.members().getFirst().character().persisted()
+                .equals(ActiveGameplayTeamResolver.resolveMainCharacterCode(config));
+        if (configuredLeader && plan.needsHostPatch()
+                && !GameServices.module().getDonorCapabilities().getPlayableCharacters().contains(PlayerCharacter.KNUCKLES)) {
+            throw new IOException("The selected team requires the Knuckles in Sonic 2 patch");
+        }
+        var sources = new EnumMap<GameId, CrossGameFeatureProvider>(GameId.class);
+        var host = GameServices.module().getPolicies();
+        var policies = new EnumMap<GameId, GamePolicies>(GameId.class);
+        policies.put(plan.host(), host);
+        try {
+            for (var game : plan.donors()) {
+                var resource = new CrossGameFeatureProvider(romManager(), config);
+                sources.put(game, resource);
+                resource.openSource(game, plan);
+                policies.put(game, resource.sourcePolicies);
+            }
+            List<GamePolicies> selected = plan.members().stream().map(member ->
+                    CrossGamePolicyComposer.donateSelected(host, policies.get(member.moves()),
+                            policies.get(member.charge()), policies.get(member.instaShield()),
+                            policies.get(plan.speed()), policies.get(plan.steering()))).toList();
+            var shared = CrossGamePolicyComposer.donateSelected(host, host, host, host,
+                    policies.get(plan.speed()), policies.get(plan.steering()));
+            var audio = GameServices.module().getAudioProfile();
+            team = new TeamDonations(plan, sources, selected.stream().map(GamePolicies::rules).toList(),
+                    shared.rules(), audio == null ? Map.of() : audio.getSoundMap());
+            hybridPolicies = configuredLeader ? selected.getFirst() : shared;
+            // No source may register cues before every requested medium has opened successfully.
+            sources.values().forEach(source -> source.registerDonorAudio(false));
+            active = true;
+        } catch (IOException | RuntimeException failure) {
+            sources.values().forEach(CrossGameFeatureProvider::close);
+            close();
+            throw failure;
+        }
+    }
+
+    private void openSource(GameId requestedDonor, DonationPlan plan) throws IOException {
         GameModule donorModule;
         Rom donorRom = null;
         try {
@@ -194,34 +256,61 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 }
             }
 
-            requireDonorCharacter(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
-            // Validate the requested team before the donor is active. Applying
-            // the live art filter here would drop the very characters it adds.
-            for (String companion : ActiveGameplayTeamResolver.requestedSidekicks(configService())) {
-                // Native scripted followers retain host-owned art. Admission here precedes
-                // their registration, so do not reject a character the host supplies.
-                var host = GameServices.module().getDonorCapabilities();
-                var character = builtinArchetype(companion);
-                if (host == null || character == null || !host.getPlayableCharacters().contains(character))
-                    requireDonorCharacter(companion);
+            sourcePolicies = donorModule.getPolicies();
+            if (plan == null) {
+                validatePresetTeam();
+            } else {
+                for (var member : plan.members()) {
+                    if (member.sprites() == requestedDonor || member.moves() == requestedDonor) {
+                        requireDonorCharacter(member.character().persisted());
+                    }
+                }
             }
             donorPlayerArtProvider = hostedDonor == null
                     ? donorProvider.createPlayerArtProvider(donorReader) : hostedDonor.art();
             donorDustArtProvider = donorProvider == null ? null : donorProvider.createSpindashDustArtProvider(donorReader);
 
-            hybridPolicies = CrossGamePolicyComposer.donatePlayerCapabilities(
-                    GameServices.module().getPolicies(), donorModule.getPolicies(), donorCapabilities);
-            donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
-            syncDonorRenderPalette(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
-
-            initializeDonorAudio(donorRom, donorModule.getPolicies().audio());
-            loadInstaShieldArt();
+            if (plan == null) {
+                hybridPolicies = CrossGamePolicyComposer.donatePlayerCapabilities(
+                        GameServices.module().getPolicies(), sourcePolicies, donorCapabilities);
+            }
+            if (plan == null || plan.members().stream().anyMatch(member -> member.sprites() == requestedDonor
+                    || member.charge() == requestedDonor || member.instaShield() == requestedDonor)) {
+                donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
+                String character = plan == null ? ActiveGameplayTeamResolver.resolveMainCharacterCode(configService())
+                        : plan.members().stream().filter(m -> m.sprites() == requestedDonor)
+                                .map(m -> m.character().persisted()).findFirst().orElse("sonic");
+                syncDonorRenderPalette(character);
+            }
+            if (plan == null || plan.members().stream().anyMatch(member -> member.sound() == requestedDonor
+                    || member.moves() == requestedDonor || member.charge() == requestedDonor
+                    || member.instaShield() == requestedDonor) || plan.save() == requestedDonor) {
+                prepareDonorAudio(donorRom);
+                if (plan == null) registerDonorAudio(true);
+            }
+            if (plan == null || plan.members().stream().anyMatch(member -> member.instaShield() == requestedDonor)) {
+                loadInstaShieldArt();
+            }
 
             active = true;
             LOGGER.info("Cross-game feature provider initialized with donor: " + donorGameId.code());
         } catch (IOException | RuntimeException failure) {
             close();
             throw failure;
+        }
+    }
+
+    private void validatePresetTeam() {
+        requireDonorCharacter(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
+        // Validate the requested team before the donor is active. Applying
+        // the live art filter here would drop the very characters it adds.
+        for (String companion : ActiveGameplayTeamResolver.requestedSidekicks(configService())) {
+            // Native scripted followers retain host-owned art. Admission here precedes
+            // their registration, so do not reject a character the host supplies.
+            var host = GameServices.module().getDonorCapabilities();
+            var character = builtinArchetype(companion);
+            if (host == null || character == null || !host.getPlayableCharacters().contains(character))
+                requireDonorCharacter(companion);
         }
     }
 
@@ -238,7 +327,8 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * specifically (e.g., donated data select presentation).
      */
     public static boolean isS3kDonorActive() {
-        return isActive() && instance.donorGameId == GameId.S3K;
+        return isActive() && (instance.team == null ? instance.donorGameId == GameId.S3K
+                : instance.team.plan().host() != GameId.S3K && instance.team.plan().save() == GameId.S3K);
     }
 
     @Override
@@ -452,6 +542,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * @return host-compatible palette, or null if not applicable
      */
     public Palette loadHostCompatiblePalette(String characterCode) {
+        if (team != null) {
+            var main = team.leadArt(characterCode);
+            return main == null ? null : main.loadHostCompatiblePalette(characterCode);
+        }
         if (donorProvider == null || donorReader == null) {
             return null;
         }
@@ -473,35 +567,43 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         donorRenderContext.setUnderwaterPalette(0, loadUnderwaterCharacterPalette(characterCode));
     }
 
-    /**
-     * Initializes donor audio: creates a donor SmpsLoader and DacData from
-     * the donor ROM, then registers all donor sounds with AudioManager.
-     * Base game's sound map always takes priority at playback time, so
-     * shared sounds (JUMP, RING) still use the base game's versions.
-     */
-    private void initializeDonorAudio(Rom donorRom, AudioRules rules) {
-        GameAudioProfile donorProfile = hostedDonor == null ? donorProvider.getAudioProfile() : hostedDonor.audio();
-        if (donorProfile == null) {
+    private void prepareDonorAudio(Rom donorRom) {
+        donorAudioProfile = hostedDonor == null ? donorProvider.getAudioProfile() : hostedDonor.audio();
+        if (donorAudioProfile == null) {
             LOGGER.warning("No donor audio profile for: " + donorGameId.code());
             return;
         }
 
-        donorSmpsLoader = hostedDonor == null ? donorProfile.createSmpsLoader(donorRom) : hostedDonor.effects();
+        donorSmpsLoader = hostedDonor == null ? donorAudioProfile.createSmpsLoader(donorRom) : hostedDonor.effects();
         donorDacData = donorSmpsLoader.loadDacData();
+    }
 
+    /** Only single-source presets contribute to the global fallback map for host sounds. */
+    private void registerDonorAudio(boolean globalFallback) {
+        if (donorAudioProfile == null) return;
         AudioManager am = GameServices.audio();
         am.registerDonorLoader(donorGameId.code(), donorSmpsLoader, donorDacData,
-                donorProfile.getSequencerConfig(), donorProfile, rules);
-        Map<GameMusic, Integer> donorMusic = hostedDonor == null ? donorProfile.getMusicMap() : Map.of();
+                donorAudioProfile.getSequencerConfig(), donorAudioProfile, sourcePolicies.audio());
+        Map<GameMusic, Integer> donorMusic = hostedDonor == null ? donorAudioProfile.getMusicMap() : Map.of();
         am.registerDonorMusicMap(donorGameId.code(), donorMusic);
 
-        Map<GameSound, Integer> donorSounds = donorProfile.getSoundMap();
-        for (Map.Entry<GameSound, Integer> entry : donorSounds.entrySet()) {
-            am.registerDonorSound(entry.getKey(), donorGameId.code(), entry.getValue());
+        Map<GameSound, Integer> donorSounds = donorAudioProfile.getSoundMap();
+        sourceSounds = donorSounds;
+        if (globalFallback) {
+            for (Map.Entry<GameSound, Integer> entry : donorSounds.entrySet()) {
+                am.registerDonorSound(entry.getKey(), donorGameId.code(), entry.getValue());
+            }
         }
 
         LOGGER.info("Donor audio initialized from " + donorGameId.code()
                 + " (" + donorSounds.size() + " sounds, " + donorMusic.size() + " music cues registered)");
+    }
+
+    boolean playSourceSound(AudioManager audio, GameSound sound) {
+        Integer id = sourceSounds.get(sound);
+        if (id == null) return false;
+        audio.playDonorSfx(donorGameId.code(), id);
+        return true;
     }
 
     /** A timed charge uses its donor's own FM cues, even when the host maps the same sound. */
@@ -605,8 +707,13 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         hostedDonor = null;
         donorPlayerArtProvider = null;
         donorDustArtProvider = null;
+        donorAudioProfile = null;
         donorSmpsLoader = null;
         donorDacData = null;
+        if (team != null) team.sources().values().forEach(CrossGameFeatureProvider::close);
+        team = null;
+        sourcePolicies = null;
+        sourceSounds = Map.of();
         hybridPolicies = null;
         donorRenderContext = null;
         instaShieldRenderer = null;
@@ -625,12 +732,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     com.openggf.level.Pattern[] loadLifeArt(String character) throws IOException {
         if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
             throw new IOException("Donor does not supply a life icon");
-        int address = art.lifeArtAddress(character);
-        try (var channel = java.nio.channels.Channels.newChannel(new java.io.ByteArrayInputStream(
-                donorReader.slice(address, donorReader.size() - address)))) {
-            return com.openggf.util.PatternDecompressor.fromBytes(
-                    com.openggf.data.compression.NemesisReader.decompress(channel));
-        }
+        return art.lifeArt(donorReader, character);
     }
 
     static PlayerCharacter builtinArchetype(String characterCode) {

@@ -4,6 +4,7 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.internal.HudSatLayout;
@@ -3449,7 +3450,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     private void overrideLivesArtFromDonor() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
@@ -3558,7 +3559,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
 
     @Override
     public Palette getHudLivesPaletteOverride() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return null;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());

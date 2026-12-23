@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.player;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -69,7 +70,7 @@ public final class CdBoredom {
      * mapping indices are unrelated, so it keeps normal movement instead.
      */
     static boolean wearsNativeSheet(AbstractPlayableSprite player) {
-        return !com.openggf.game.CrossGameFeatureProvider.isActive() && player.characterKey().isBuiltin();
+        return !CrossGameFeatureInternalAccess.donatedArt(player) && player.characterKey().isBuiltin();
     }
 
     /**
