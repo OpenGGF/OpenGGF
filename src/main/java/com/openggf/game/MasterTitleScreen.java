@@ -278,6 +278,8 @@ public class MasterTitleScreen {
     /** Engine-owned for the whole run; null for hubs built by tools and tests, which never open the guide. */
     private SetupGuideSession setupGuideSession;
     private MenuSetupGuide setupGuide;
+    /** Open-source licences page opened from Extras; null when closed. */
+    private MenuDetailsScreen licences;
     /** The Extras entry Race online opens (the bundled Time Attack mode), or -1 when it is not enabled. */
     private int multiplayerEntry = -1;
     private HubMusicController hubMusic;
@@ -465,7 +467,7 @@ public class MasterTitleScreen {
         pointer = readPointer(inputHandler);
         frameCounter++;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || setupGuide != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         advancePreviewAnimationFrame();
@@ -550,6 +552,10 @@ public class MasterTitleScreen {
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (setupGuide != null) { updateSetupGuide(inputHandler); return; }
+        if (licences != null) {
+            if (licences.update(inputHandler)) { licences = null; childInputPending = true; }
+            return;
+        }
         if (onboarding != null) {
             if (pointer != null) onboarding.pointer(pointer.x(), pointer.y(), pointer.moved(), pointer.click(),
                     pointer.backClick(), pointer.wheel());
@@ -794,13 +800,26 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /** Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session. */
+    /**
+     * Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session, then
+     * the open-source licences when the package carries their index.
+     */
     private List<String> extrasRows() {
-        if (setupGuideSession == null) return titleEntries;
+        if (setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
-        rows.add(UiMessages.text("menu.setup.extras.entry"));
+        if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
+        if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
         return rows;
     }
+
+    private void openExtrasRow(int index) {
+        if (index < titleEntries.size()) { openTitleEntry(index); return; }
+        playConfirmSound();
+        if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
+        else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }
+    }
+
+    MenuDetailsScreen licencesForTest() { return licences; }
 
     /**
      * Gives this hub the run's setup guide session: the guide may open on its own once, and Extras gains
@@ -832,8 +851,7 @@ public class MasterTitleScreen {
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
     boolean onboardingOpenForTest() { return onboarding != null; }
     List<String> extrasRowsForTest() { return extrasRows(); }
-    void openExtrasRowForTest(int index) { extrasIndex = index; extrasOpen = false;
-        if (index >= titleEntries.size()) openSetupGuide(true); else openTitleEntry(index); }
+    void openExtrasRowForTest(int index) { extrasIndex = index; extrasOpen = false; openExtrasRow(index); }
 
     private void openSetupGuide(boolean reentry) {
         setupGuide = new MenuSetupGuide(configService, setupGuideSession, new MenuSetupGuide.Host() {
@@ -905,8 +923,7 @@ public class MasterTitleScreen {
         if (extrasIndex != previous) playNavigateSound();
         if (navigation.accept() || clicked) {
             extrasOpen = false;
-            if (extrasIndex >= titleEntries.size()) { playConfirmSound(); openSetupGuide(true); }
-            else openTitleEntry(extrasIndex);
+            openExtrasRow(extrasIndex);
         }
     }
 
@@ -1591,6 +1608,7 @@ public class MasterTitleScreen {
             return;
         }
         if (setupGuide != null) { setupGuide.render(font, viewportWidth); return; }
+        if (licences != null) { licences.render(font, viewportWidth); return; }
         if (onboarding != null) { onboarding.render(font, viewportWidth); return; }
         if (romLocator != null) { romLocator.render(font, viewportWidth); return; }
 
@@ -3366,6 +3384,7 @@ public class MasterTitleScreen {
         onboarding = null;
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
+        licences = null;
         if (hubMusic != null) hubMusic.close();
         hubMusic = null;
         settingsScreen = null;
@@ -3387,12 +3406,12 @@ public class MasterTitleScreen {
                 || supportNotice != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen
-                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && setupGuide == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
+                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
                 && playbackBrowser == null && catalogLoad == null;
     }
 

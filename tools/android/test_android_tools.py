@@ -17,7 +17,7 @@ import check_portability
 from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
                                dex_references, shader_failures)
 from common import HERE, ROOT, java_source, jdk, tool
-from package_engine import (BUNDLED_MANIFEST, JACKSON_DATABIND_METADATA, merge, package_engine,
+from package_engine import (BUNDLED_MANIFEST, JACKSON_DATABIND_METADATA, LICENCE_INDEX, merge, package_engine,
                             require_jackson_record_accessor_version, runtime_jars)
 
 
@@ -77,6 +77,38 @@ class PackagingTest(unittest.TestCase):
                     "engine.properties", "library.properties", "META-INF/services/example.Plugin"})
                 self.assertEqual(archive.read("META-INF/services/example.Plugin"),
                                  b"example.Second\nexample.First\n")
+
+    def test_licence_index_lists_what_the_package_holds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            root = work / "classes/META-INF/openggf"
+            (root / "LICENSES").mkdir(parents=True)
+            for name in ("LICENSE", "NOTICE.md", "CREDITS.md", "LICENSES/Jackson-NOTICE.txt",
+                         "LICENSES/FreeType-FTL.txt", "LICENSES/GLFW.txt"):
+                (root / name).write_text(name)
+            library = work / "jackson-core-2.22.4.jar"
+            with ZipFile(library, "w") as archive:
+                archive.writestr("META-INF/maven/com.fasterxml.jackson.core/jackson-core/pom.properties",
+                                 "groupId=com.fasterxml.jackson.core\nartifactId=jackson-core\nversion=2.22.4\n")
+            asm = work / "asm-9.9.1.jar"
+            with ZipFile(asm, "w") as archive:
+                archive.writestr("META-INF/MANIFEST.MF",
+                                 "Bundle-SymbolicName: org.objectweb.asm\nBundle-Version: 9.9.1\n")
+            merge(work / "classes", [asm, library], work / "merged.jar")
+            with ZipFile(work / "merged.jar") as archive:
+                names = set(archive.namelist())
+                self.assertNotIn("META-INF/openggf/LICENSES/FreeType-FTL.txt", names)
+                self.assertNotIn("META-INF/openggf/LICENSES/GLFW.txt", names)
+                self.assertEqual(archive.read(LICENCE_INDEX).decode().splitlines(), [
+                    "library\tasm\t9.9.1\tBSD-3-Clause", "library\tjackson-core\t2.22.4\tApache-2.0",
+                    "document\tNOTICE.md", "document\tLICENSE", "document\tLICENSES/Jackson-NOTICE.txt",
+                    "document\tCREDITS.md"])
+            unknown = work / "mystery-1.jar"
+            with ZipFile(unknown, "w") as archive:
+                archive.writestr("META-INF/maven/org.example/mystery/pom.properties",
+                                 "groupId=org.example\nartifactId=mystery\nversion=1\n")
+            with self.assertRaisesRegex(SystemExit, "org.example:mystery"):
+                merge(work / "classes", [unknown], work / "merged.jar")
 
     def test_missing_runtime_classpath(self):
         with tempfile.TemporaryDirectory() as directory:

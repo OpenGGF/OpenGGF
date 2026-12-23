@@ -52,4 +52,7 @@ public interface PlatformHost {
      * list on cancellation, on the engine thread through its event pump.
      */
     default boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) { return false; }
+
+    /** Games added through {@link #pickGameFiles} become private copies; the originals are not touched. */
+    default boolean importsGameCopies() { return false; }
 }
