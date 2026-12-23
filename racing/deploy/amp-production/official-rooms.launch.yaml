@@ -11,13 +11,15 @@
 # for the verified dumps: S1 afc7, S2 d951, S3K 98af.
 #
 # The S1 room comes first and starts on GHZ1: the `official` rehearsal expects that.
+# It holds 256 players, the relay maximum, because the 0.8 launch advertises races of that
+# size (owner, 2026-12-23). Players still NEW to this master can fill 80% of a room.
 - id: s1-rotation
   name: Sonic 1 Act Rotation
   game: s1
   # Green Hill 1, Spring Yard 1, Star Light 1, Scrap Brain 1
   tracks: ["s1:0:0", "s1:2:0", "s1:4:0", "s1:5:0"]
   determinismFingerprint: "regenerate at cutover (S1, checksum afc7)"
-  maxPlayers: 16
+  maxPlayers: 256
   windowMinutes: 5
   nextTrack: ROTATION
 - id: s2-rotation

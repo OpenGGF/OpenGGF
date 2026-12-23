@@ -515,8 +515,9 @@ under the matching area heading; see the
   after the first player readies. The browser lists official rooms first with
   an OFFICIAL tag and shows the track a room races next as soon as its lobby
   announces it, and the lobby shows when the next round starts in place of a
-  Start button. They are casual, unverified Quick Chat relay rooms and NEW
-  players join them under the usual rules. A finish there counts towards
+  Start button. The launch list's Sonic 1 room holds 256 players. They are
+  casual, unverified Quick Chat relay rooms and NEW players join them under
+  the usual rules. A finish there counts towards
   hosting only when at least two players finished that round, so racing alone
   cannot farm trust. `racing-server official-rooms` lists, closes and
   reopens them through the admin listener, with each change audited; players
