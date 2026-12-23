@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.TileLoadRequest;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.ArrayList;
@@ -43,8 +44,8 @@ public final class DynamicArtLifecycleService
         return residentPlayerArt.bind(slot, owner, renderer);
     }
 
-    void queueResidentPlayerArt(PlayerBankDmaQueue.Bank bank, int frame) {
-        residentPlayerArt.submit(bank, frame);
+    void queueResidentPlayerArt(PlayerBankDmaQueue.Bank bank, Pose pose) {
+        residentPlayerArt.submit(bank, pose);
     }
 
     public void serviceResidentPlayerArt() {

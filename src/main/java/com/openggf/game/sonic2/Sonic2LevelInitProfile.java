@@ -14,6 +14,7 @@ import com.openggf.game.internal.TitleCardVintPublication;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
@@ -50,7 +51,18 @@ import java.util.logging.Logger;
  * @see <a href="docs/plans/2026-02-27-rom-driven-init-profiles-design.md">
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
-public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
+public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
+        com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile,
+        com.openggf.game.internal.SpriteTablePublication.OnService {
+    @Override
+    public boolean collectsLevelPicture(PlcLifecyclePhase phase) {
+        // Level_MainLoop (s2.asm:5088-5113) completes deformation and BuildSprites
+        // before the next wait. Vint_Level (s2.asm:754-792) publishes that scroll,
+        // sprite table and queued player art together. The fixBugs=1 alternate
+        // table is for two-player mode, which has its own level profile.
+        return phase == PlcLifecyclePhase.ORDINARY_LEVEL || phase == PlcLifecyclePhase.NORMAL_PAUSE;
+    }
+
     @Override
     public boolean startsInactiveLevelRequestsAtLoopTail() {
         // Obj01_Gone writes Level_Inactive_flag inside RunObjects. Level_MainLoop
@@ -284,9 +296,9 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
             for (InitStep step : postLoadAssemblySteps(ctx)) {
                 steps.add(step);
                 if (!isPreviewCapture(ctx) && step.name().equals("InitCamera")) {
-                    steps.add(new InitStep("ResetSkyChaseScroll",
-                            "S2 LevelSizeLoad / InitCam_SCZ / DeformBgLayer: reset and arm Sky Chase scroll",
-                            () -> resetSkyChaseScroll(ctx)));
+                    steps.add(new InitStep("InitLevelScroll",
+                            "S2 LevelSizeLoad / DeformBgLayer: initialize the level's scroll state",
+                            () -> initLevelScroll(ctx)));
                 }
                 if (!isPreviewCapture(ctx) && step.name().equals("SpawnSidekick")) {
                     steps.add(new InitStep("InitNativePlayerSpeedWords",
@@ -319,8 +331,18 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
         }
     }
 
-    private void resetSkyChaseScroll(LevelLoadContext ctx) {
-        if (ctx.getLevel().getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+    private void initLevelScroll(LevelLoadContext ctx) {
+        int zone = ctx.getLevel().getZoneIndex();
+        if (zone == Sonic2ZoneConstants.ROM_ZONE_EHZ || zone == Sonic2ZoneConstants.ROM_ZONE_CPZ) {
+            // Same-act restarts still reinitialize the cameras. InitCam_EHZ
+            // (s2.asm:14926-14939) clears the ripple, InitCam_CPZ (s2.asm:15051-15059)
+            // leaves it alone. A deferred load already ran the pre-upload scroll.
+            GameServices.parallax().resetZoneState();
+            if (zone == Sonic2ZoneConstants.ROM_ZONE_EHZ && nativeTitleStart == null) {
+                var ripple = GameServices.module().getGameService(Sonic2Ripple.class);
+                if (ripple != null) ripple.clear();
+            }
+        } else if (zone == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
             // LevelSizeLoad (s2.asm:14665-14688) clears Dynamic_Resize_Routine,
             // and InitCam_SCZ (s2.asm:15090-15093) zeros the background words.
             // A death reload can keep the same zone/act key in the scroll owner.
