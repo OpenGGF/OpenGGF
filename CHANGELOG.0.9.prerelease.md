@@ -27,6 +27,12 @@ matching area heading; see the
   listing each bundled library with its licence. The setup guide says the app keeps its
   own copy of each imported game, and the app shows the version the APK was released under.
 
+- Show a progress bar while Sonic CD checks its disc. After the title fades, a
+  check that runs longer than a quarter of a second shows the game's name over a
+  meter that fills with the real share of the disc hashed, then the game starts at
+  once. The check itself is unchanged. The setup guide counts a found Sonic CD disc
+  among the games ready, as its row's check mark already did.
+
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution
   and reuse matching tiles to hide sprites. Scaling that picture takes less

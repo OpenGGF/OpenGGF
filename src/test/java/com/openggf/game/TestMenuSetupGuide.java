@@ -509,6 +509,7 @@ class TestMenuSetupGuide {
         var shown = guide(config, new SetupGuideSession(false), false);
         var cd = SetupGuideLibrary.games().getLast();
         assertEquals(SetupGuideLibrary.Status.FOUND, shown.status(cd), "identified, verified when it starts");
+        assertEquals("1 game ready", shown.gamesHeading(), "the found disc counts, as its check mark says");
         Path other = SyntheticProgramDisc.write(dir.resolve("other"), CdReleaseVariant.USA);
         shown.acceptFindings(SetupGuideLibrary.locate(other, SetupGuideLibrary.games()));
         assertTrue(shown.promptOpen(), "a different disc for a working game is a conflict");
