@@ -65,11 +65,11 @@ binding inside a level is `StageplayPlayback`, not this. See
   Look text up as it is drawn, or cache it keyed on `messages().languageTag()`. Use
   reserved IDs (`mod.name`, `mod.description`, `mod.title_entry`,
   `mutator.<id>...`) for host-shown text and check with
-  `tools/i18n/catalogs.py --root <catalog>`; see the
+  `python3 tools/i18n/catalogs.py --root <catalog> check`; see the
   [creator workflow](../../../docs/guide/contributing/translations.md#translate-a-mod)
   and Hello Scene.
 - For **native ROM behavior** changes, use the matching `s1-implement-object`,
-  `s2-implement-object` or `s3k-implement-object` skill (boss counterpart for a
+  `s2-implement-object`, `s3k-implement-object` or `scd-implement-object` skill (boss counterpart for a
   boss), and matching disassembly guide when researching routines/offsets.
   These skills live beside this one. Original scene rules and authored campaign
   progression need no disassembly unless they claim native parity.

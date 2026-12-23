@@ -24,10 +24,10 @@ found:
 python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1CompleteEmeraldRunChain"
 python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1Ghz1TraceReplay"
 
-# Any single S1 standalone or run segment without adding a new wrapper class:
+# Localise a single S1 gameplay segment in a fresh session:
 python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
 
-# All standalone S1 zone-slice fixtures via the parameterized torture sweep:
+# Only S1 standalones without dedicated replay classes (no run chains):
 python3 tools/testing/maven_queue.py --suite trace-torture --filter '^s1/' "-Dtest=TestTraceFleetTorture"
 ```
 
@@ -61,8 +61,10 @@ column tables or infer a field's meaning from its name alone.
 
 ## Evidence boundary
 
-Physics and auxiliary trace data compare behavior; they do not hydrate gameplay
-state. Timing admission has only the dedicated contract's permitted shapes.
+Use physics and auxiliary data for comparison. The [carried-state contract](../../../docs/architecture/designs/2026-11-03-segment-carried-run-state.md)
+permits a bounded import only at standalone segment entry. Never import on
+a run continuation or synchronise gameplay mid-run. Timing admission follows
+the [hardware-timing contract](../../../docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
 Consult that contract before modifying queue/lag inputs rather than extrapolating
 from another game's recorded coverage.
 

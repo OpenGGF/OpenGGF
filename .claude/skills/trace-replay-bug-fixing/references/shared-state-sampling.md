@@ -49,6 +49,8 @@ FBZ complete-run f16682-f16687 is the reference pattern: Sonic's empty right
 landing probe retained shared Primary `$00`; his next grounded `AnglePos` seeded
 Primary `$03`; Tails landed later that frame and its empty right probe retained
 that shared `$03`, causing the native facing clear on the following dispatch.
-The write/no-write instructions are `FindFloor`/`sub_F264`/`sub_F30C` at
-`docs/skdisasm/sonic3k.asm:19223-19346`; the paired player copy is at
-`sonic3k.asm:26255-26284`.
+Follow the floor writes through `FindFloor` (sonic3k.asm:19223-19242),
+`sub_F264` (sonic3k.asm:19250-19331) and `sub_F30C` (sonic3k.asm:19332-19346).
+Compare the grounded seeds in `Player_AnglePos` (sonic3k.asm:18764-18783)
+with the paired copies at `loc_132EE` (sonic3k.asm:25753-25759)
+and `loc_1389C` (sonic3k.asm:26278-26284).

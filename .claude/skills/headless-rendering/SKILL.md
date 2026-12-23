@@ -32,7 +32,7 @@ for presentation, clear the boot's local `GraphicsManager` matrix override after
 Engine installs its projection source. The local override takes precedence over
 that source: a framebuffer-sized boot matrix makes sprites and hosted menus draw
 at native size in a scaled framebuffer, even while the GL viewport is correct.
-`TimeAttackVideoCaptureTool` and `TestTimeAttackVideoCaptureTool` cover this handover.
+See `TimeAttackVideoCaptureTool` for the call to `setProjectionMatrixBuffer(null)`.
 
 Read the relevant owner before extending it. Do not launch interactive `Engine`
 just to obtain offscreen frames. `SurfacelessEglContext` is package-private;
@@ -88,7 +88,7 @@ A small ROM-free component rendering check (Linux only):
 env -u DISPLAY -u WAYLAND_DISPLAY \
   python3 tools/testing/maven_queue.py -Dmse=off \
   -Dopenggf.headless.gl=surfaceless-egl \
-  '-Dtest=TestBackgroundRendererStateRestoration,TestBackgroundPlaneSpriteOcclusion' test
+  '-Dtest=TestShaderPixelCentreSampling' test
 ```
 
 For a neutral three-frame gameplay capture, replace the ROM placeholder with an
@@ -125,8 +125,9 @@ actual failing owner and run order when diagnosing backend selection. See the
 
 ## Draw, read back, and release
 
-For full gameplay, follow `TestGameplayCaptureSmoke` and
-`GameplayCaptureSession` in `com.openggf.tools`. `Settings` selects viewport,
+For a gameplay example, see how `TestS3kAizFireCurtain` uses
+`GameplayCaptureSession` to sample palette changes across a level reload.
+`Settings` selects viewport,
 characters, donor, and positioned setup; `boot(romPath, zone, act, settings)` uses
 zero-based zone/act numbers, whereas the capture CLI's act is one-based.
 Use try-with-resources and keep GL creation, drawing, readback, and cleanup on the
@@ -184,14 +185,26 @@ Pure `timeline` remains authored and leaves Live players `UNRESOLVED`. A selecte
 simulation is bounded evidence, not certification of a full level or ROM parity. Confirm dimensions, scene/mode, nonblank pixels, and the playable
 sprite when expected. Compare relevant pixels or a deliberately cleared target to reject stale framebuffer
 success; a PNG file's existence is insufficient. Distinguish capture correctness
-from gameplay/trace parity and from coverage of other modes or routes. When
-comparing offscreen engine pixels against BizHawk/GPGX, force
-`DISPLAY_COLOR_PROFILE` (`display.colorProfile: RAW_RGB`),
-`DISPLAY_COLOR_EXPANSION` (`display.colorExpansion: LIMITED`), and
-`DISPLAY_SPRITE_SCANLINE_LIMIT` (`display.spriteScanlineLimit: true`) in an
-isolated capture configuration or pre-boot session override and restore caller
-preferences afterward (`HeadlessGameBoot` otherwise applies the caller's saved
-color profile and `FULL`-default expansion).
+from gameplay/trace parity and from coverage of other modes or routes.
+
+## Compare pixels with BizHawk
+
+Use these settings for OpenGGF images compared to BizHawk/GPGX. Physics and
+auxiliary state comparisons do not need display overrides.
+
+| Engine key | Capture setting | Reason |
+| --- | --- | --- |
+| `DISPLAY_COLOR_PROFILE` | `display.colorProfile: RAW_RGB` | Bypass saved profiles such as `MD_ANALOG` or `NTSC_SOFT`. |
+| `DISPLAY_COLOR_EXPANSION` | `display.colorExpansion: LIMITED` | Match digital RGB levels. Normal play defaults to `FULL`. |
+| `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit: true` | Reproduce sprite dropout. Normal play defaults to `false`. |
+
+Use an isolated capture configuration or scoped session overrides and restore
+caller preferences even on failure. `GameplayCaptureSession` clears overrides
+in its constructor, so apply them after construction and before `boot`.
+`TraceCaptureTool` sets and restores the scanline limit unless you request
+`--no-sprite-limits`. It leaves the colour settings to the caller.
+
+## Other platforms
 
 On macOS/Windows, the production default is a hidden GLFW context with native
 window-system prerequisites. On macOS run capture tools in a standalone
