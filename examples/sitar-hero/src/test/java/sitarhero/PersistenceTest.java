@@ -142,6 +142,27 @@ class PersistenceTest {
         assertEquals("J K L ; V", p2.laneHints(input, true));
     }
 
+    @Test void promptsFollowPlayableEdgesAndIgnoreMovementOnAHeldStick() {
+        var settings = new sitarhero.controls.ControlSettings();
+        int axis = PhysicalGamepad.AXIS_LEFT_Y;
+        settings.bind(false, true, sitarhero.controls.ControlSettings.STRUM_UP,
+                new sitarhero.controls.PhysicalBinding('A', 0, axis, -1));
+        var controls = new sitarhero.controls.MappedControls(settings);
+        controls.reset(PhysicalInput.neutral(), false);
+        var strum = new PhysicalInput(1, List.of(),
+                List.of(new PhysicalGamepad(0, "Xbox", null, new float[]{0, -.6f})),
+                List.of(new PhysicalInputEvent(1, 1, PhysicalInputEvent.Kind.AXIS, 0, axis, -.6f)), 0);
+        assertTrue(controls.accept(strum).getFirst().strum());
+        assertEquals("LT LB RB RT A", controls.laneHints(strum, false));
+
+        var keys = new PhysicalInput(3, List.of(SceneKeys.S),
+                List.of(new PhysicalGamepad(0, "Xbox", null, new float[]{0, -.8f})),
+                List.of(new PhysicalInputEvent(2, 2, PhysicalInputEvent.Kind.KEY, -1, SceneKeys.S, 1),
+                        new PhysicalInputEvent(3, 3, PhysicalInputEvent.Kind.AXIS, 0, axis, -.8f)), 0);
+        assertTrue(controls.accept(keys).stream().noneMatch(sitarhero.controls.MappedControls.Frame::strum));
+        assertEquals("A S D F G", controls.laneHints(keys, true));
+    }
+
     @Test void calibrationCanUseStartOrBackAsKickAndStillFinishOnThePad() throws Exception {
         for (int kick : new int[]{PhysicalGamepad.BUTTON_START, PhysicalGamepad.BUTTON_B}) {
             var storage = new MemoryStorage();

@@ -1052,8 +1052,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 else {
                     promptDevice = binding.device();
                     settings.bind(settingsDrums, binding.kind() != 'K', selected, binding);
-                    saveSettings();
-                    house.cue(Cue.CONFIRM);
+                    house.cue(saveSettings() ? Cue.CONFIRM : Cue.DENIED);
                 }
             }
             return;
@@ -1097,8 +1096,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (selected < 10 && (context.keyPressed(SceneKeys.DELETE) || padPressed(PhysicalGamepad.BUTTON_LEFT_BUMPER))) {
             boolean pad = !context.keyPressed(SceneKeys.DELETE);
             settings.bind(settingsDrums, pad, selected, new PhysicalBinding(pad ? 'B' : 'K', pad ? 0 : -1, -1, 1));
-            saveSettings();
-            house.cue(Cue.BACK);
+            house.cue(saveSettings() ? Cue.BACK : Cue.DENIED);
         }
         if (back()) {
             saveSettings();

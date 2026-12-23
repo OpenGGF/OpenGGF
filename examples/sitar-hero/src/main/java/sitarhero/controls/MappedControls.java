@@ -3,6 +3,7 @@ package sitarhero.controls;
 import com.openggf.control.ActionMap;
 import com.openggf.control.ActionReducer;
 import com.openggf.control.PhysicalInput;
+import com.openggf.control.PhysicalInputEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,28 +26,23 @@ public final class MappedControls {
     }
     public List<Frame> accept(PhysicalInput input) {
         bindings();
-        // A second player on the keyboard must not change the first player's pad prompts.
-        for (var event : input.events()) {
-            var pressed = PhysicalBinding.capture(event);
-            if (pressed == null) continue;
-            boolean pad = pressed.kind() != 'K';
-            for (int action = 0; action < 10; action++) {
-                if (drums && action >= ControlSettings.STRUM_UP && action <= ControlSettings.WHAMMY) continue;
-                if (pressed.equals(settings.binding(drums, pad, action))) {
-                    lastPad = pad;
-                    break;
-                }
-            }
-        }
-        List<Frame> frames = new ArrayList<>();
-        for (var frame : reducer.accept(input)) {
+        var observations = reducer.accept(input);
+        List<Frame> frames = new ArrayList<>(observations.size());
+        for (int i = 0; i < observations.size(); i++) {
+            var frame = observations.get(i);
             int frets = 0, presses = 0;
             for (int action = 0; action < 5; action++) {
                 if (frame.held(Integer.toString(action))) frets |= 1 << action;
                 if (frame.pressed(Integer.toString(action))) presses |= 1 << action;
             }
-            frames.add(new Frame(frame.timestampNanos(), frets, presses,
-                    frame.pressed("5") || frame.pressed("6"), frame.pressed("8"), frame.pressed("9"), frame.amount("7")));
+            var mapped = new Frame(frame.timestampNanos(), frets, presses,
+                    frame.pressed("5") || frame.pressed("6"), frame.pressed("8"), frame.pressed("9"), frame.amount("7"));
+            // Each event has one observation, followed by an edge-free baseline. Only this
+            // player's new presses count, so a held stick can't take the HUD back from a key.
+            if (presses != 0 || mapped.power() || mapped.pause() || !drums && (mapped.strum() || frame.pressed("7"))) {
+                lastPad = input.events().get(i).deviceId() != PhysicalInputEvent.KEYBOARD_DEVICE;
+            }
+            frames.add(mapped);
         }
         return frames;
     }

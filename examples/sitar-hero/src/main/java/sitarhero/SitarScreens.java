@@ -1316,7 +1316,10 @@ final class SitarScreens {
             footer(s, base, m().text("settings.status_capture"),
                     m().text("settings.keys_capture", Map.of("button", padName(BUTTON_B))));
         } else {
-            footer(s, base, m().text("settings.status_default", Map.of("confirm", s.showPad() ? padName(BUTTON_A) : "ENTER")),
+            String status = !settings.saveEligible() ? m().text("notice.save_preserved")
+                    : s.saveFailed ? m().text("notice.save_failed")
+                    : m().text("settings.status_default", Map.of("confirm", s.showPad() ? padName(BUTTON_A) : "ENTER"));
+            footer(s, base, status,
                     m().text("settings.keys_default", Map.of("clear", s.showPad() ? padName(BUTTON_LEFT_BUMPER) : "DEL",
                             "back", s.showPad() ? padName(BUTTON_B) : "ESC")));
         }
