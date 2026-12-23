@@ -64,7 +64,7 @@ public class ParallaxTables {
     }
 
     private void loadTables(Rom rom) throws IOException {
-        rippleData = rom.readBytes(address(rom, SWSCRL_RIPPLE_DATA_ADDR), SWSCRL_RIPPLE_DATA_SIZE);
+        rippleData = readRippleData(rom);
         LOGGER.fine("Loaded ripple data: " + rippleData.length + " bytes from 0x" +
                 Integer.toHexString(address(rom, SWSCRL_RIPPLE_DATA_ADDR)));
 
@@ -84,6 +84,11 @@ public class ParallaxTables {
                 Integer.toHexString(address(rom, CPZ_CAMERA_SECTIONS_ADDR)));
 
         LOGGER.info("All parallax tables loaded successfully.");
+    }
+
+    /** SwScrl_Title reads the same signed offsets before a level has loaded. */
+    public static byte[] readRippleData(Rom rom) throws IOException {
+        return rom.readBytes(address(rom, SWSCRL_RIPPLE_DATA_ADDR), SWSCRL_RIPPLE_DATA_SIZE);
     }
 
     /**

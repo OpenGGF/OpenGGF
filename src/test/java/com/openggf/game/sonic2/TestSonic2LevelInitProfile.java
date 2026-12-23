@@ -336,7 +336,7 @@ public class TestSonic2LevelInitProfile {
         assertEquals("InitCamera", steps.get(21).name());
         // LevelSizeLoad / InitCam_SCZ clears the Sky Chase scroll state with the camera
         // (docs/s2disasm/s2.asm:14665-14688, 15090-15093).
-        assertEquals("ResetSkyChaseScroll", steps.get(22).name());
+        assertEquals("InitLevelScroll", steps.get(22).name());
         assertEquals("InitLevelEvents", steps.get(23).name());
         assertEquals("SpawnSidekick", steps.get(24).name());
         assertEquals("InitNativePlayerSpeedWords", steps.get(25).name());

@@ -378,9 +378,57 @@ set, and classifies skips with
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `CROSS_GAME_FEATURES_ENABLED` | `crossGame.enabled` | bool | `false` | Enable cross-game feature donation. When `false`, each game uses only its own native frontend and gameplay assets. |
-| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Supports `"s1"`, `"s2"`, `"s3k"` and `"scd"`. The donor needs its own configured media. Sonic CD uses `roms.soniccd`. |
+| `CROSS_GAME_SOURCE` | `crossGame.source` | enum | `"s2"` | Direct-launch preset (`"s1"`, `"s2"`, `"s3k"`, `"scd"`) or `"custom"`. Each source needs its own media. |
+| `CROSS_GAME_DONATIONS` | `crossGame.donations` | string | `""` | Per-player sources and shared choices for direct launches with `enabled: true` and `source: "custom"`. |
 | `CROSS_GAME_S1_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s1DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 1 donated Data Select screenshot cache on the next eligible boot. |
 | `CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s2DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 2 donated Data Select screenshot cache on the next eligible boot. |
+
+### Custom teams
+
+A hub profile uses `crossGameSource: "custom"` and `donations` under the
+game's own section. This example puts Sonic 2 Tails and Sonic 3&K Knuckles
+in Sonic 1 with the Sonic 3&K save screen.
+
+```yaml
+launch:
+  s1:
+    crossGameSource: "custom"
+    mainCharacter: "tails"
+    sidekick: "knuckles"
+    donations: "s2,s3k;save=s3k"
+```
+
+Use one source per player, starting with the leader, then each sidekick in
+follow order. `s1`, `s2`, `s3k` and `scd` select that game, including the
+host itself. `s2,s2+sprites=s1` gives two Sonic players the same moves with
+different artwork. Order matters even when the character codes match.
+
+| Choice | Applies to | Default |
+|---|---|---|
+| `+sprites=` | Artwork, animations and palette | Player source |
+| `+moves=` | Abilities including flight and powered forms | Player source |
+| `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
+| `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
+| `+shield=` | Sonic's Insta-Shield | Moves |
+| `;speed=` | Keeping excess ground speed while holding a direction | Host |
+| `;steer=` | Steering after jumping from a roll | Host |
+| `;save=` | Save screen, either the host or `s3k` | Host |
+
+For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
+Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and
+the Sonic 3&K Insta-Shield. The level, collision rules and progress belong
+to the host. Stock Tails needs `s2` or `s3k` art and moves. Knuckles needs
+`s3k` or the native Knuckles in Sonic 2 patch as lead. Creator characters
+keep their own art and moves and use the host code. Sonic 2's Super form
+keeps the selected sheet's animations when its sprites come from another
+game. An invalid hub selection falls back to native choices as a unit.
+Missing media leaves the saved team available to edit in Game Setup.
+
+New games and No Save use the configured roster. On an existing save,
+`;speed` and `;steer` still apply to the team. Each player gets individual
+overrides only when both the character and position match. If a saved
+player has no source for that position, the configured team plays this
+run without replacing the roster stored in the slot.
 
 ### Cross-Game Debug Key
 
@@ -437,14 +485,17 @@ starts it, the wheel changes game and the right button goes back.
 ### Game Setup
 
 Game Setup edits one game's launch profile. Its header reads **THIS GAME ONLY**.
-**Players** starts with **Borrow from**, which sets the choices for **Character**
-and **Sidekick**. **Screen** holds Aspect ratio and **Extras** holds Rewind,
-Debug tools and Mods. Sonic 3 & Knuckles groups these under **Options** to
-make room for **Soundtrack**. Up/Down moves between rows. Left/Right or
-`Enter` changes the value. `Backspace` (controller north
-button) returns the focused row to its default. The description box explains the
-focused row and, for switches, shows both the all-games value and this game's
-value.
+**Players** offers a **Borrow from** preset and a **Team** editor. Open
+**Team** to choose a character and game on each card. **+** adds a player.
+**Advanced** changes a player's [individual choices](#custom-teams) or
+position. **Gameplay** controls the shared rules and save screen. A gear
+marks a player with overrides. Choose **Done** to return to the draft.
+Back from the team page cancels those edits.
+
+**Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Up/Down moves between rows. Left/Right or `Enter` changes the value.
+`Backspace` (controller north button) resets the focused row.
 
 **Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
 the original songs from the Sonic 3 half of the same ROM, including the title,
@@ -455,12 +506,11 @@ suspended game keeps its current soundtrack until you start a new game.
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
 value in brackets; choosing On or Off overrides it for this game only and marks
-the row amber. **Borrow from** (cross-game donation) and the Players rows are
-per-game only. When Borrow from is Sonic 3&K, the donated save screen picks the
-team, so the Players rows show **Chosen on save screen** directly below it; the hub then
-shows one **FROM SONIC 3&K** chip and says "Team chosen on the Sonic 3&K save screen"
-under the buttons. On supported builds, open **Mods** to choose packages and
-grant access to a game. The isolated game has its own setup and saves.
+the row amber. **Borrow from** and **Team** apply only to this game.
+The Sonic 3&K preset on a cartridge host leaves team selection to Data Select.
+For custom teams, new slots and No Save start with the configured players.
+On supported builds, open **Mods** to choose packages and grant access to
+a game. The isolated game has its own setup and saves.
 
 Edits form a draft. A **Save changes** footer button appears while edits are unsaved;
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
@@ -588,16 +638,12 @@ profile overrides and skip profile application.
 
 `crossGameSource: "off"` disables donation for that game launch and restores the built-in
 `crossGame.source` default in the session overlay so the donor choice cannot leak from a
-previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
-is `"s3k"` in a cartridge launch, Game Setup shows the team as chosen on the save screen instead of the
-`mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
-team selection. Cartridge Data Select automatically offers enabled mod characters
-and their available default pairs after the built-in and configured teams.
-You only need `characters.dataSelectExtraCombos` for other combinations or to
-put a mod team earlier in the list. When character rows are shown, their options follow the active donor:
-Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
-requires Sonic 3&K data; hand-edited saved values outside that donor set are clamped
-before launch. `aspect: "global"` inherits the normal `display.aspect` setting; pinned
+previous launch. **Borrow from** selects this preset. Cartridge Data Select
+offers enabled mod characters and their available default pairs after the
+built-in and configured teams. With a custom team, the saved roster still
+belongs to the slot. See [Custom teams](#custom-teams) for per-player sources.
+
+`aspect: "global"` inherits the normal `display.aspect` setting; pinned
 aspect values such as `"WIDE_16_9"` apply only for that game session. They change the
 logical projection within the existing window, restoring the global projection
 when returning to the master title. In Game Setup, pinned aspects are amber
@@ -612,29 +658,34 @@ Stock defaults:
 | Sonic 1 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 | Sonic 2 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
 | Sonic 3&K | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
+| Sonic CD | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `LAUNCH_CD_REWIND` | `launch.cd.rewind` | enum | `"global"` | CD live rewind follows the global preference unless on/off is selected. |
-| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Cartridge donor: off, s1, s2 or s3k. |
+| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, s3k or custom. |
+| `LAUNCH_CD_DONATIONS` | `launch.cd.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
 | `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
 | `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
+| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s2, s3k, scd or custom. |
+| `LAUNCH_S1_DONATIONS` | `launch.s1.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_ASPECT` | `launch.s1.aspect` | enum | `"global"` | Display aspect for manual Sonic 1 launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S2_REWIND` | `launch.s2.rewind` | enum | `"global"` | Live rewind for manual Sonic 2 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 2 launches: `"off"`, `"s1"`, or `"s3k"`. |
+| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s3k, scd or custom. |
+| `LAUNCH_S2_DONATIONS` | `launch.s2.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S2_DEBUG_TOOLS` | `launch.s2.debugTools` | enum | `"global"` | Debug tools for manual Sonic 2 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_ASPECT` | `launch.s2.aspect` | enum | `"global"` | Display aspect for manual Sonic 2 launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_REWIND` | `launch.s3k.rewind` | enum | `"global"` | Live rewind for manual Sonic 3&K launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 3&K launches: `"off"`, `"s1"`, or `"s2"`. |
+| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, scd or custom. |
+| `LAUNCH_S3K_DONATIONS` | `launch.s3k.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S3K_DEBUG_TOOLS` | `launch.s3k.debugTools` | enum | `"global"` | Debug tools for manual Sonic 3&K launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
@@ -645,7 +696,7 @@ Allowed launch profile enums:
 
 | Field | Values |
 |-------|--------|
-| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`; the launched game cannot donate to itself and is clamped to `"off"` when hand-edited. |
+| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
 | `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
 | `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
@@ -658,7 +709,7 @@ Allowed launch profile enums:
 |-----|-----------|------|---------|-------------|
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
-| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs sidekicks from the game itself (Sonic 2, Sonic 3&K), a Borrow from donor or a mod; Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
+| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs a native, custom, borrowed or mod team with a sidekick. Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
 | `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. Edited under Settings > Controls > Shortcuts. |
 | `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. Edited under Settings > Controls > Shortcuts. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |

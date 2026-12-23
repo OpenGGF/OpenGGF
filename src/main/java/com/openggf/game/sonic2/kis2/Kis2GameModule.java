@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.Game;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.data.Rom;
@@ -27,6 +28,8 @@ import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.objects.ResultsScreenObjectInstance.NativeNameSlide;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
+import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
@@ -227,7 +230,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.ScrollHandlerProvider getScrollHandlerProvider() {
         if (scrollHandlerProvider == null) scrollHandlerProvider =
-                new com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider(true);
+                new Sonic2ScrollHandlerProvider(true, base().getGameService(Sonic2Ripple.class));
         return scrollHandlerProvider;
     }
 
@@ -256,7 +259,10 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.TitleScreenProvider getTitleScreenProvider() {
         if (kis2Image().isEmpty()) return base().getTitleScreenProvider();
-        if (titleScreen == null) titleScreen = new Kis2TitleScreen(lockOnAddressSpace());
+        if (titleScreen == null) {
+            titleScreen = new Kis2TitleScreen(lockOnAddressSpace(), base().getTitleScreenProvider(),
+                    base().getGameService(Sonic2Ripple.class));
+        }
         return titleScreen;
     }
 
@@ -366,7 +372,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         if (type == NativeNameSlide.class) return type.cast(RESULTS_NAME_SLIDE);
         // These inherited rules do not probe the optional chip or initialize special stages.
-        if (type == com.openggf.game.internal.BadnikChainPolicy.class
+        if (type == Sonic2Ripple.class || type == com.openggf.game.internal.BadnikChainPolicy.class
                 || type == com.openggf.game.internal.StageRingTouchOrder.class) {
             return base().getGameService(type);
         }
@@ -419,6 +425,9 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     public com.openggf.sprites.playable.SuperStateController createSuperStateController(
             com.openggf.sprites.playable.AbstractPlayableSprite player) {
         if ("knuckles".equalsIgnoreCase(player.getCode())) {
+            var moves = CrossGameFeatureInternalAccess.movesFor(player);
+            if (moves != null && CrossGameFeatureInternalAccess.customTeam() != null)
+                return moves.createSuperStateController(player);
             return kis2Image().map(image -> new Kis2SuperStateController(player, image)).orElse(null);
         }
         return base().createSuperStateController(player);

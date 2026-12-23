@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * Donation composes whole policies through the capability declaration only. Every
+ * The preset imports declared capabilities. The custom path has narrow additional movement choices. Every
  * host/donor pair the engine can launch is exercised with the donor module's real
  * {@link DonorCapabilities}.
  */
@@ -82,6 +82,39 @@ class TestCrossGamePolicyComposer {
     }
 
     @Test
+    void ruleOnlySelectionsLeaveEveryOtherMovementAndHostRuleUntouched() throws Exception {
+        for (var module : hosts()) {
+            GamePolicies host = module.getPolicies();
+            for (var speedModule : donors()) {
+                for (var steeringModule : donors()) {
+                    var speed = speedModule.getPolicies();
+                    var steering = steeringModule.getPolicies();
+                    var result = CrossGamePolicyComposer.donateSelected(host, host, host, host, speed, steering);
+                    assertSame(host.audio(), result.audio());
+                    var original = host.rules();
+                    var rules = result.rules();
+                    for (var field : GameRules.class.getRecordComponents()) {
+                        if (!field.getName().equals("playerMovement")) {
+                            assertSame(field.getAccessor().invoke(original), field.getAccessor().invoke(rules), field.getName());
+                        }
+                    }
+                    for (var field : PlayerMovementRules.class.getRecordComponents()) {
+                        if (field.getName().equals("air")) continue;
+                        var expected = field.getName().equals("inputAlwaysCapsGroundSpeed") ? speed.rules() : original;
+                        assertEquals(field.getAccessor().invoke(expected.playerMovement()),
+                                field.getAccessor().invoke(rules.playerMovement()), field.getName());
+                    }
+                    for (var field : PlayerAirMovementRules.class.getRecordComponents()) {
+                        var expected = field.getName().equals("rollJumpKeepsAirControl") ? steering.rules() : original;
+                        assertEquals(field.getAccessor().invoke(expected.playerMovement().air()),
+                                field.getAccessor().invoke(rules.playerMovement().air()), field.getName());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void absentCapabilitiesReturnTheHostAndMissingPoliciesFail() {
         GamePolicies host = new Sonic2GameModule().getPolicies();
         GamePolicies donor = new Sonic3kGameModule().getPolicies();
@@ -95,18 +128,21 @@ class TestCrossGamePolicyComposer {
 
     /**
      * A caller cannot express "the donor's collision (or camera, ring, audio...) under
-     * this host": the only public composer takes whole policies plus the capability
-     * declaration, and the aggregate has no category-replacement method.
+     * this host": both public entry points take only whole policies and
+     * the preset's capability declaration, and the aggregate has no category-replacement method.
      */
     @Test
     void invalidCategoryMixturesAreNotRepresentableThroughThePublicComposer() {
         List<Method> publicMethods = Arrays.stream(CrossGamePolicyComposer.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .toList();
-        assertEquals(1, publicMethods.size(), "one public donation entry point: " + publicMethods);
-        assertEquals(List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class),
-                List.of(publicMethods.get(0).getParameterTypes()));
-        assertEquals(GamePolicies.class, publicMethods.get(0).getReturnType());
+        assertEquals(2, publicMethods.size(), "only a preset and a custom selection: " + publicMethods);
+        for (Method method : publicMethods) {
+            var expected = method.getName().equals("donateSelected") ? java.util.Collections.nCopies(6, GamePolicies.class)
+                    : List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
+            assertEquals(expected, List.of(method.getParameterTypes()));
+            assertEquals(GamePolicies.class, method.getReturnType());
+        }
         assertEquals(0, CrossGamePolicyComposer.class.getConstructors().length, "no instances");
 
         Set<String> accessors = Arrays.stream(GamePolicies.class.getRecordComponents())

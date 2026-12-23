@@ -229,14 +229,6 @@
       "reviewed": false
     }
   },
-  "launch.global_aspect_help": "Global sigue a Configuración > Pantalla ({aspect}).",
-  "@launch.global_aspect_help": {
-    "x-openggf": {
-      "sourceHash": "6c3efa48bf3fd9d19286fcf28e622282f61d99405630bc0e46e28400e16386f5",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "menu.isolated.mods": "Mods",
   "@menu.isolated.mods": {
     "x-openggf": {

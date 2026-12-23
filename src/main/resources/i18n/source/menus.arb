@@ -2175,9 +2175,33 @@
   "@launch.item.character": {
     "description": "OpenGGF host UI: launch.item.character. Translate the complete message; preserve named arguments."
   },
-  "launch.item.sidekick": "Sidekick",
-  "@launch.item.sidekick": {
-    "description": "OpenGGF host UI: launch.item.sidekick. Translate the complete message; preserve named arguments."
+  "launch.team.sprites": "Sprites",
+  "@launch.team.sprites": {
+    "description": "Per-player source of the character artwork, animations and colours."
+  },
+  "launch.team.moves": "Moves",
+  "@launch.team.moves": {
+    "description": "Per-player source of the character's default abilities."
+  },
+  "launch.team.charge": "Charge moves",
+  "@launch.team.charge": {
+    "description": "Source of the spin dash and, for Sonic CD, the Super Peel-Out."
+  },
+  "launch.team.shield": "Insta-Shield",
+  "@launch.team.shield": {
+    "description": "Source of Sonic's brief mid-air shield attack."
+  },
+  "launch.team.speed": "Keep extra speed",
+  "@launch.team.speed": {
+    "description": "Shared rule. Keep speed above the normal maximum when holding a direction."
+  },
+  "launch.team.steering": "Roll-jump steering",
+  "@launch.team.steering": {
+    "description": "Shared rule. Allow steering in the air after jumping out of a roll."
+  },
+  "launch.team.save": "Save screen",
+  "@launch.team.save": {
+    "description": "Source of the save selection screen used to start a game."
   },
   "launch.item.team": "Team",
   "@launch.item.team": {
@@ -2237,100 +2261,12 @@
       }
     }
   },
-  "launch.team_editor.title": "Sidekicks",
-  "@launch.team_editor.title": {
-    "description": "Game Setup title for the ordered sidekick editor."
-  },
-  "launch.team_editor.done_help": "Keeps this team. Save changes in Game Setup to store it.",
-  "@launch.team_editor.done_help": {
-    "description": "Help for Done in the Game Setup sidekick editor."
-  },
-  "launch.team_editor.edit_caps": "EDIT SIDEKICKS",
-  "@launch.team_editor.edit_caps": {
-    "description": "Game Setup footer action to open the ordered sidekick editor."
-  },
-  "launch.team_editor.follow_help": "Edit the sidekicks in follow order. An empty team plays solo.",
-  "@launch.team_editor.follow_help": {
-    "description": "Game Setup help for the Sidekick row."
-  },
-  "launch.stock_sidekick": "Stock for {game}: {sidekick}.",
-  "@launch.stock_sidekick": {
-    "description": "OpenGGF host UI: launch.stock_sidekick. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      },
-      "sidekick": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.global_aspect_help": "Global follows Settings > Display ({aspect}).",
-  "@launch.global_aspect_help": {
-    "description": "OpenGGF host UI: launch.global_aspect_help. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "aspect": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.rewind_effective": "All games: {global}.  {game}: {effective}.",
-  "@launch.rewind_effective": {
-    "description": "OpenGGF host UI: launch.rewind_effective. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "global": {
-        "type": "String"
-      },
-      "game": {
-        "type": "String"
-      },
-      "effective": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.debug_effective": "All games: {global}.  {game}: {effective}.",
-  "@launch.debug_effective": {
-    "description": "OpenGGF host UI: launch.debug_effective. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "global": {
-        "type": "String"
-      },
-      "game": {
-        "type": "String"
-      },
-      "effective": {
-        "type": "String"
-      }
-    }
-  },
   "launch.save_count": "Save {count, plural, one {# change} other {# changes}} and return to the menu.",
   "@launch.save_count": {
     "description": "OpenGGF host UI: launch.save_count. Translate the complete message; preserve named arguments.",
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "launch.no_mods_change_game": "No enabled mods change {game}.",
-  "@launch.no_mods_change_game": {
-    "description": "OpenGGF host UI: launch.no_mods_change_game. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.mods_change_game": "{count, plural, one {# enabled mod changes {game}} other {# enabled mods change {game}}}.",
-  "@launch.mods_change_game": {
-    "description": "OpenGGF host UI: launch.mods_change_game. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "game": {
-        "type": "String"
       }
     }
   },
@@ -2442,18 +2378,6 @@
   "@launch.ui.save_or_discard_caps": {
     "description": "OpenGGF host UI: launch.ui.save_or_discard_caps. Translate the complete message; preserve named arguments."
   },
-  "launch.ui.none_for_this_game_caps": "NONE FOR THIS GAME",
-  "@launch.ui.none_for_this_game_caps": {
-    "description": "OpenGGF host UI: launch.ui.none_for_this_game_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.chosen_on_save_screen_caps": "CHOSEN ON SAVE SCREEN",
-  "@launch.ui.chosen_on_save_screen_caps": {
-    "description": "OpenGGF host UI: launch.ui.chosen_on_save_screen_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.manage_mods_caps": "MANAGE MODS",
-  "@launch.ui.manage_mods_caps": {
-    "description": "OpenGGF host UI: launch.ui.manage_mods_caps. Translate the complete message; preserve named arguments."
-  },
   "launch.ui.use_global_caps": "USE GLOBAL",
   "@launch.ui.use_global_caps": {
     "description": "OpenGGF host UI: launch.ui.use_global_caps. Translate the complete message; preserve named arguments."
@@ -2462,53 +2386,9 @@
   "@launch.ui.use_stock_caps": {
     "description": "OpenGGF host UI: launch.ui.use_stock_caps. Translate the complete message; preserve named arguments."
   },
-  "launch.ui.using_global_caps": "USING GLOBAL",
-  "@launch.ui.using_global_caps": {
-    "description": "OpenGGF host UI: launch.ui.using_global_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.already_stock_caps": "ALREADY STOCK",
-  "@launch.ui.already_stock_caps": {
-    "description": "OpenGGF host UI: launch.ui.already_stock_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.who_you_play_as_borrow_from_changes_choices": "Who you play as. Borrow from changes choices.",
-  "@launch.ui.who_you_play_as_borrow_from_changes_choices": {
-    "description": "OpenGGF host UI: launch.ui.who_you_play_as_borrow_from_changes_choices. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": "Tails needs Sonic 2 or 3&K; Knuckles needs 3&K.",
-  "@launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": {
-    "description": "OpenGGF host UI: launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.the_partner_who_follows_you_none_plays_solo": "The partner who follows you. None plays solo.",
-  "@launch.ui.the_partner_who_follows_you_none_plays_solo": {
-    "description": "OpenGGF host UI: launch.ui.the_partner_who_follows_you_none_plays_solo. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.the_sonic_3_k_save_screen_picks_your_team": "The Sonic 3&K save screen picks your team.",
-  "@launch.ui.the_sonic_3_k_save_screen_picks_your_team": {
-    "description": "OpenGGF host UI: launch.ui.the_sonic_3_k_save_screen_picks_your_team. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.wider_screens_show_more_of_each_level": "Wider screens show more of each level.",
-  "@launch.ui.wider_screens_show_more_of_each_level": {
-    "description": "OpenGGF host UI: launch.ui.wider_screens_show_more_of_each_level. Translate the complete message; preserve named arguments."
-  },
   "launch.ui.21_9_and_32_9_are_experimental": "21:9 and 32:9 are EXPERIMENTAL.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "description": "OpenGGF host UI: launch.ui.21_9_and_32_9_are_experimental. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.hold_the_rewind_key_to_step_back_in_time": "Hold the rewind key to step back in time.",
-  "@launch.ui.hold_the_rewind_key_to_step_back_in_time": {
-    "description": "OpenGGF host UI: launch.ui.hold_the_rewind_key_to_step_back_in_time. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.use_another_game_s_sprites_spindash_and_sounds": "Use another game's sprites, spindash and sounds.",
-  "@launch.ui.use_another_game_s_sprites_spindash_and_sounds": {
-    "description": "OpenGGF host UI: launch.ui.use_another_game_s_sprites_spindash_and_sounds. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.sonic_3_k_also_brings_its_save_screen": "Sonic 3&K also brings its save screen.",
-  "@launch.ui.sonic_3_k_also_brings_its_save_screen": {
-    "description": "OpenGGF host UI: launch.ui.sonic_3_k_also_brings_its_save_screen. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.debug_view_and_developer_tools_while_playing": "Debug view and developer tools while playing.",
-  "@launch.ui.debug_view_and_developer_tools_while_playing": {
-    "description": "OpenGGF host UI: launch.ui.debug_view_and_developer_tools_while_playing. Translate the complete message; preserve named arguments."
   },
   "launch.ui.your_paused_game_takes_this_when_it_resumes": "Your paused game takes this when it resumes.",
   "@launch.ui.your_paused_game_takes_this_when_it_resumes": {
@@ -4183,18 +4063,6 @@
   "launch.value.sonic_3_k": "Sonic 3&K",
   "@launch.value.sonic_3_k": {
     "description": "OpenGGF host UI: launch.value.sonic_3_k. Preserve the complete message and its named arguments."
-  },
-  "launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": "Who you play as. Borrow from (above) sets the choices.",
-  "@launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": {
-    "description": "OpenGGF host UI: launch.ui.who_you_play_as_borrow_from_above_sets_the_choices. Preserve the complete message and its named arguments."
-  },
-  "launch.ui.already_the_stock_setting": "Already the stock setting",
-  "@launch.ui.already_the_stock_setting": {
-    "description": "OpenGGF host UI: launch.ui.already_the_stock_setting. Preserve the complete message and its named arguments."
-  },
-  "launch.ui.using_the_global_setting": "Using the global setting",
-  "@launch.ui.using_the_global_setting": {
-    "description": "OpenGGF host UI: launch.ui.using_the_global_setting. Preserve the complete message and its named arguments."
   },
   "menu.details.scroll": "SCROLL",
   "@menu.details.scroll": {

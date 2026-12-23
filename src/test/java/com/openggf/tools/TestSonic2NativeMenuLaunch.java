@@ -7,9 +7,14 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.session.EngineTiming;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.levelselect.LevelSelectManager;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.sonic2.scroll.SwScrlCpz;
+import com.openggf.game.sonic2.titlecard.TitleCardManager;
+import com.openggf.game.sonic2.titlecard.TitleCardState;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.integration.presence.PresenceFormatter;
@@ -55,6 +60,81 @@ class TestSonic2NativeMenuLaunch {
             for (int i = 0; i < 30; i++) session.step(null);
             assertEquals(enterCheat ? 15 : 0, GameServices.gameState().getContinues(),
                     "continue count after level setup");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7})
+    void chemicalPlantCarriesTheRippleAcrossTheReturnToTitleAndLevelSelect(int extraWaits) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            enterOptions(session);
+            press(session, INPUT_RIGHT, false); // Sonic alone.
+            press(session, INPUT_UP, false);
+            playOptionsSounds(session, 0x19, 0x65, 9, 0x17);
+            press(session, INPUT_DOWN, false);
+            press(session, 0, true);
+            awaitLevel(session);
+
+            var clock = EngineTiming.vIntRunCounter();
+            var plant = (SwScrlCpz) GameServices.parallax().getHandler(Sonic2ZoneConstants.ZONE_CPZ);
+            assertEquals(0, plant.getRipplePhase(), "Emerald Hill cleared the first title's ripple");
+            for (int i = 0; i < 37; i++) session.step(null);
+            // Pause_Loop (s2.asm:1595-1608) can service an eighth wait
+            // without ever scrolling. A returns to the title with the cheat on.
+            press(session, 0, true);
+            int held = GameServices.level().getFrameCounter();
+            int phase = plant.getRipplePhase();
+            long paused = clock.value();
+            for (int i = 0; i < 10; i++) session.step(null);
+            assertEquals(held, GameServices.level().getFrameCounter());
+            assertEquals(paused + 10, clock.value());
+            assertEquals(phase, plant.getRipplePhase());
+            press(session, 0, ACTION_A, false);
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
+            var title = session.loop().getTitleScreenProvider();
+            for (int i = 0; i < 1000 && title.getState() != TitleScreenProvider.State.ACTIVE; i++) {
+                session.step(null);
+            }
+            assertEquals(TitleScreenProvider.State.ACTIVE, title.getState());
+            assertEquals(-5, plant.getRipplePhase(), "The title prelude and fades hold the Emerald Hill ripple");
+            long first = clock.value();
+            press(session, 0, true); // Skip the intro.
+            for (int i = 0; i < 13; i++) session.step(null);
+            press(session, 0, ACTION_A, true);
+            assertEquals(GameMode.LEVEL_SELECT, session.loop().getCurrentGameMode());
+            assertEquals(first + 17, clock.value(), "A retained level must not freeze the menu clock");
+            int expected = -7; // Sixteen active title services, then one level-select wait.
+            assertEquals(expected, plant.getRipplePhase());
+
+            var select = (LevelSelectManager) session.loop().getLevelSelectProvider();
+            for (int i = 0; i < 60 && select.getState() != LevelSelectManager.State.ACTIVE; i++) session.step(null);
+            assertEquals(LevelSelectManager.State.ACTIVE, select.getState());
+            press(session, INPUT_DOWN, false);
+            press(session, INPUT_DOWN, false);
+            for (int i = 0; i < extraWaits; i++) session.step(null);
+            assertEquals(expected, plant.getRipplePhase(), "Level Select holds the ripple");
+            long beforeLaunch = clock.value();
+            press(session, 0, true);
+            var card = (TitleCardManager) session.loop().getTitleCardProvider();
+            boolean sawUpload = false, sawBackgroundExit = false;
+            for (int i = 0; i < 500 && session.loop().getCurrentGameMode() != GameMode.LEVEL; i++) {
+                boolean load = !sawUpload && card.getState() == TitleCardState.ZONE_TILE_UPLOAD;
+                boolean exit = card.isFirstBackgroundLeavePass();
+                sawUpload |= load;
+                sawBackgroundExit |= exit;
+                session.step(null);
+                assertEquals(beforeLaunch + 3 + i, clock.value(), "Each represented menu and title wait counts once");
+                if ((load || exit) && (clock.value() & 7) == 0) expected--;
+                assertEquals(expected, plant.getRipplePhase(), "Only the two pre-game scroll calls can advance");
+            }
+            assertTrue(sawUpload && sawBackgroundExit);
+            assertEquals(GameMode.LEVEL, session.loop().getCurrentGameMode());
+            assertEquals(Sonic2ZoneConstants.ZONE_CPZ, GameServices.level().getCurrentZone());
+            for (int i = 0; i < 8; i++) session.step(null);
+            assertEquals(expected - 1, plant.getRipplePhase());
         }
     }
 

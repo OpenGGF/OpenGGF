@@ -84,6 +84,44 @@ public final class CrossGameRuleComposer {
                 base.paletteWhiteFade());
     }
 
+    // A custom choice replaces the entire charge model (including a timed host's peel-out).
+    // The legacy preset below deliberately retains the timed host's standing input routine.
+    static GameRules composeSelected(GameRules host, GameRules moves, GameRules charge, GameRules shield,
+                                     GameRules speed, GameRules steering) {
+        var base = host.playerCapability();
+        var abilities = moves.playerCapability();
+        var dash = charge.playerCapability();
+        var capability = moves == host && charge == host && shield == host ? base : new PlayerCapabilityRules(
+                dash.spindashEnabled(), dash.spindashSpeedTable(), abilities.elementalShieldsEnabled(),
+                shield.playerCapability().instaShieldEnabled(), abilities.tailsFlightEnabled(),
+                base.jumpRepressClearsRollJumpBeforeAbility(), abilities.lightningShieldEnabled(),
+                dash.superSpindashSpeedTable(), abilities.glideAttacksEnabled(), dash.timedChargeMoves(),
+                base.rollEntryRaisesForwardSpeedToMinimum());
+        var movement = selectMovement(host.playerMovement(), speed.playerMovement().inputAlwaysCapsGroundSpeed(),
+                steering.playerMovement().air().rollJumpKeepsAirControl());
+        return new GameRules(movement, capability, host.collision(), host.playerAnimation(), host.camera(),
+                host.ring(), host.objectInteraction(), host.sidekickCpu(), host.powerUp(), host.drowningBubble(),
+                host.dynamicArtDmaService(), host.paletteWhiteFade());
+    }
+
+    private static PlayerMovementRules selectMovement(PlayerMovementRules host, boolean cap, boolean steer) {
+        var air = host.air();
+        if (cap == host.inputAlwaysCapsGroundSpeed() && steer == air.rollJumpKeepsAirControl()) return host;
+        if (steer != air.rollJumpKeepsAirControl()) {
+            air = new PlayerAirMovementRules(air.airSuperspeedPreserved(), air.glideRestoresStandingRadiiAfterCollision(),
+                    air.idleWallClimbChecksFloor(), air.airAbilityAcceptsOverlappingJumpPress(),
+                    air.glideFloorContactPrecedesWallGrab(), steer, air.fallSpeedCap(), air.rollJumpKeepsRollRadii());
+        }
+        return new PlayerMovementRules(host.fixedAnglePosThreshold(), cap, host.angleDiffCardinalSnap(),
+                host.groundPose(), air, host.slopeResistStartsFromRest(), host.slopeRepelChecksOnObject(),
+                host.slopeRepelUsesS3kSlipKick(), host.landing(), host.levelBoundary(),
+                host.rollingJumpPinballGateRequiresSpindashFlag(), host.rollStopsBelowMinimumSpeed(),
+                host.rollControlledDecelUsesEffectiveDecelQuarter(), host.controlLockLatchesLogicalInput(),
+                host.hurtRoutineLatchesLogicalInput(), host.waterExitBoostSkipsFastUpwardVelocity(),
+                host.slopeResistAppliesAtZeroInertia(), host.tailsRollSpeedUsesEffectiveDecelQuarter(),
+                host.waterVelocityChangeGatedByObjectControl(), host.poweredRollFriction());
+    }
+
     public static GameRules compose(GameRules host, GameRules donor, DonorCapabilities donorCapabilities) {
         if (host == null) {
             throw new IllegalArgumentException("Host GameRules are required");

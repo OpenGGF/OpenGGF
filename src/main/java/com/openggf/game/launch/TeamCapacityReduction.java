@@ -67,8 +67,10 @@ public final class TeamCapacityReduction {
             if (team.sidekicks().size() <= fittingSidekicks) return fixed(fittingSidekicks);
             Offer slot = saveSlot(save, team, fittingSidekicks, saves);
             if (slot != null) return slot;
-            Offer extra = extraTeam(config, team, fittingSidekicks);
-            if (extra != null) return extra;
+            if (!custom(config)) {
+                Offer extra = extraTeam(config, team, fittingSidekicks);
+                if (extra != null) return extra;
+            }
             // A session team that is not the configured one belongs to a mod, editor or recording.
             if (!team.equals(new SelectedTeam(ActiveGameplayTeamResolver.resolveMainCharacterCode(null, config),
                     configuredSidekicks(config)))) {
@@ -119,9 +121,25 @@ public final class TeamCapacityReduction {
         if (sidekicks.size() <= fit) return fixed(fit);
         String reduced = String.join(",", sidekicks.subList(0, fit));
         SonicConfiguration team = SonicConfiguration.SIDEKICK_CHARACTER_CODE;
+        SonicConfiguration donations = SonicConfiguration.CROSS_GAME_DONATIONS;
+        String selected = config.getString(donations);
+        String trimmed = null;
+        if (custom(config)) {
+            var roster = new ArrayList<String>();
+            roster.add(ActiveGameplayTeamResolver.resolveMainCharacterCode(null, config));
+            roster.addAll(sidekicks);
+            try {
+                var plan = DonationPlan.parse(com.openggf.game.GameId.fromCode(gameId), roster, selected);
+                trimmed = plan.withMembers(plan.members().subList(0, fit + 1)).encode();
+            } catch (IllegalArgumentException invalid) {
+                return fixed(fit);
+            }
+        }
+        final String choices = trimmed;
         if (!config.hasSessionOverride(team)) {
-            return new Offer(fit, Source.CONFIGURED_TEAM,
-                    () -> ConfigurationPersistence.apply(config, Map.of(team, reduced)));
+            if (choices != null && config.hasSessionOverride(donations)) return fixed(fit);
+            return new Offer(fit, Source.CONFIGURED_TEAM, () -> ConfigurationPersistence.apply(config,
+                    choices == null ? Map.of(team, reduced) : Map.of(team, reduced, donations, choices)));
         }
         // A session override belongs to whoever wrote it. Only the hub's launch profile is the
         // player's; recordings, mod scenes and Stageplay write the same keys without its claim.
@@ -141,11 +159,25 @@ public final class TeamCapacityReduction {
                 || !profileSidekicks.equals(sidekicks)) {
             return fixed(fit);
         }
+        var sourceKey = LaunchProfileStore.sourceKey(entry);
+        var donationsKey = LaunchProfileStore.donationsKey(entry);
+        if (config.hasSessionOverride(sourceKey) || config.hasSessionOverride(donationsKey)
+                || DonationPlan.CUSTOM.equals(config.getString(sourceKey)) != (choices != null)
+                || choices != null && !Objects.equals(selected, config.getString(donationsKey))) {
+            return fixed(fit);
+        }
+        String saved = reduced.isEmpty() ? "none" : reduced;
         return new Offer(fit, Source.LAUNCH_PROFILE, () -> {
-            ConfigurationPersistence.apply(config, Map.of(key, reduced.isEmpty() ? "none" : reduced));
+            ConfigurationPersistence.apply(config, choices == null ? Map.of(key, saved)
+                    : Map.of(key, saved, donationsKey, choices));
+            if (choices != null) config.setSessionOverride(donations, choices);
             config.setSessionOverride(team, reduced);
             ConfigurationInternalAccess.claimSessionTeam(config, owner);
         });
+    }
+
+    private static boolean custom(SonicConfigurationService config) {
+        return DonationPlan.CUSTOM.equals(config.getString(SonicConfiguration.CROSS_GAME_SOURCE));
     }
 
     private static String normalized(String code) {

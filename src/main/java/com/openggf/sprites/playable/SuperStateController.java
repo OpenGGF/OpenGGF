@@ -32,6 +32,8 @@ public abstract class SuperStateController {
     private boolean teamFormMember;
     @com.openggf.game.rewind.RewindTransient(reason = "level-load art binding; the art initializer rebinds it at every level load and art refresh")
     private RenderContext ownPaletteContext;
+    @com.openggf.game.rewind.RewindTransient(reason = "stage binding only; PaletteColorStateAdapter captures and restores its live colours")
+    SuperStateInternalAccess.TeamWater teamWater;
 
     protected SuperStateController(AbstractPlayableSprite player) {
         this.player = player;

@@ -33,6 +33,7 @@ import java.util.Map;
  * </ul>
  */
 public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.openggf.audio.NativeAudioEffectCues,
+        com.openggf.audio.NativeAudioEffectCues.SuperTransformation,
         com.openggf.audio.NativeMailboxMusicRoutes, com.openggf.audio.NativeMusicOverridePort.TitleSoundtrack {
     // mus_AIZ1 through mus_Ending are native $01-$32
     // (sonic3k.constants.asm:1463-1512). Engine-only S3 driver variants are excluded.
@@ -77,6 +78,7 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
                 && musicId <= resources.musicId(Sonic3kMusic.DEZ2.id);
     }
     @Override public boolean permitsLandingCue(int sfxId) { return sfxId == Sonic3kSfx.THUMP.id; }
+    @Override public int transformationSfxId() { return Sonic3kSfx.SUPER_TRANSFORM.id; }
     @Override public int groundSlideSfxId() { return Sonic3kSfx.GROUND_SLIDE.id; }
     @Override public boolean isWarningCue(int sfxId) {
         return sfxId == Sonic3kSfx.AIR_DING.id || sfxId == Sonic3kSfx.ALARM.id

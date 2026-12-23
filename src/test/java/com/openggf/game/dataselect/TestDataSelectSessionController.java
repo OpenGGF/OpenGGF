@@ -2,8 +2,11 @@ package com.openggf.game.dataselect;
 
 import com.openggf.game.CharacterDefinition;
 import com.openggf.game.CharacterKey;
+import com.openggf.game.GameId;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.launch.DonationPlan;
+import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SaveSlotSummary;
 import com.openggf.game.save.SelectedTeam;
@@ -24,6 +27,35 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestDataSelectSessionController {
+
+    @Test
+    void customTeamOnlyReplacesAnUnsupportedSavedRosterForThisLaunch() {
+        var plan = DonationPlan.parse(GameId.S1,
+                List.of("tails", "knuckles"), "s2,s3k;save=s3k");
+        var original = new SelectedTeam("knuckles", List.of("tails"));
+        var save = SaveSessionContext.forSlot("s1", 2, original, 3, 1);
+        var launch = NativeDataSelectLaunchFlow.customLaunchContext(save, List.of("sonic"), plan);
+        assertEquals(new SelectedTeam("tails", List.of("knuckles")), launch.selectedTeam());
+        assertEquals(original, save.selectedTeam());
+        assertEquals(2, launch.activeSlot().orElseThrow());
+        assertEquals(3, launch.startZone());
+        assertEquals(1, launch.startAct());
+        var nativeSave = SaveSessionContext.forSlot("s1", 3,
+                new SelectedTeam("sonic", List.of()), 3, 1);
+        assertSame(nativeSave, NativeDataSelectLaunchFlow.customLaunchContext(nativeSave, List.of("sonic"), plan));
+        assertSame(launch, NativeDataSelectLaunchFlow.customLaunchContext(launch, List.of("sonic"), plan));
+    }
+
+    @Test
+    void aLeaderOnlyPatchCannotSupplyASavedSidekick() {
+        var plan = DonationPlan.parse(GameId.S2,
+                List.of("sonic", "tails"), "s2,s2;save=s3k");
+        var savedTeam = new SelectedTeam("sonic", List.of("knuckles"));
+        var save = SaveSessionContext.forSlot("s2", 1, savedTeam, 2, 0);
+        var launch = NativeDataSelectLaunchFlow.customLaunchContext(save, List.of("sonic", "tails", "knuckles"), plan);
+        assertEquals(new SelectedTeam("sonic", List.of("tails")), launch.selectedTeam());
+        assertEquals(savedTeam, save.selectedTeam());
+    }
 
     @Test
     void noSaveStartUsesHostNewGameDestination() {

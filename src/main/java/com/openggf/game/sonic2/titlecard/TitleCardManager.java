@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.titlecard;
 
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
@@ -813,6 +814,16 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      * VBlank per DMA chunk.
      */
     private void updateZoneTileUpload() {
+        // Level_TtlCard (s2.asm:4925-4938) returns from one last wait, then
+        // runs LevelSizeLoad and DeformBgLayer BEFORE the zone art upload.
+        if (stateTimer == POST_ARRIVAL_VBLANKS && GameServices.hasRuntime()
+                && (currentZone == Sonic2ZoneConstants.ZONE_EHZ || currentZone == Sonic2ZoneConstants.ZONE_CPZ)) {
+            var ripple = GameServices.module().getGameService(Sonic2Ripple.class);
+            if (ripple != null) {
+                if (currentZone == Sonic2ZoneConstants.ZONE_EHZ) ripple.clear();
+                ripple.deform(frameCounter);
+            }
+        }
         if (zoneTileUploadFramesLeft > 0) {
             zoneTileUploadFramesLeft--;
         }
@@ -1218,6 +1229,13 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     @Override
     public boolean shouldRunLevelObjectsDuringLockedPhase() {
         return leavePass > 0;
+    }
+
+    @Override
+    public boolean countsTitleWaitDuringFade() {
+        // The palette loop owns the upload, but VintRet (s2.asm:507-510)
+        // counts its service just as it does a Vint_TitleCard wait.
+        return true;
     }
 
     @Override
