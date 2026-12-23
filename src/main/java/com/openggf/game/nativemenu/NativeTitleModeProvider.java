@@ -4,6 +4,9 @@ package com.openggf.game.nativemenu;
 public interface NativeTitleModeProvider {
     NativeMenuScreen optionsScreen();
 
+    /** Keep the attached level's V-int clock running during a return visit to the menus. */
+    default boolean countsRetainedMenuWaits() { return false; }
+
     /** Optional native options choice retained when returning through SEGA/title. */
     default NativeMenuScreen.Exit singlePlayerTitleExit() { return NativeMenuScreen.Exit.NONE; }
 

@@ -108,7 +108,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                 steps.get("InitArt"), steps.get("InitBackgroundRenderer"),
                 steps.get("InitPlayerAndCheckpoint"), steps.get("RestoreCheckpoint"),
                 steps.get("SpawnPlayer"), steps.get("ResetPlayerState"), steps.get("InitCamera"),
-                steps.get("ResetSkyChaseScroll"), steps.get("InitLevelEvents"),
+                steps.get("InitLevelScroll"), steps.get("InitLevelEvents"),
                 steps.get("SpawnSidekick"), steps.get("InitNativePlayerSpeedWords")));
         leading.addAll(List.of(
                 phase(Phase.LEVEL_SETUP, program.setup(), setup),

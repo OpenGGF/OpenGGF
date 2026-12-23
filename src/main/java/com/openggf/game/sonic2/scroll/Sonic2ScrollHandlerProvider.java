@@ -4,10 +4,10 @@ import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.ScrollHandlerProvider;
-import com.openggf.game.session.EngineTiming;
 import com.openggf.game.sonic2.DynamicHtz;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
+import com.openggf.level.render.PreparedRunwayBackground;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
@@ -23,7 +23,7 @@ import java.util.logging.Logger;
  * ParallaxManager delegates to this provider without any game-specific
  * knowledge.
  */
-public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
+public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider, PreparedRunwayBackground.ArrivalScroll {
     /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
     public static void linkHostedEntryTypes() {
         com.openggf.level.resources.HostedEntryLinkage.prepare(
@@ -36,22 +36,28 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
 
     private final boolean writesFinalTwoEhzLines;
     private final boolean detached;
+    private final Sonic2Ripple ripple;
 
     public Sonic2ScrollHandlerProvider() {
         this(false);
     }
 
     public Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines) {
-        this(writesFinalTwoEhzLines, false);
+        this(writesFinalTwoEhzLines, Sonic2Ripple.live());
     }
 
-    private Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, boolean detached) {
+    public Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, Sonic2Ripple ripple) {
+        this(writesFinalTwoEhzLines, false, ripple);
+    }
+
+    private Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, boolean detached, Sonic2Ripple ripple) {
+        this.ripple = ripple;
         this.writesFinalTwoEhzLines = writesFinalTwoEhzLines;
         this.detached = detached;
     }
 
     public static Sonic2ScrollHandlerProvider detached(Rom rom) throws IOException {
-        var provider = new Sonic2ScrollHandlerProvider(false, true);
+        var provider = new Sonic2ScrollHandlerProvider(false, true, new Sonic2Ripple());
         provider.load(rom);
         return provider;
     }
@@ -92,11 +98,9 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
 
             arzHandler = detached ? new SwScrlArz(tables, () -> false) : new SwScrlArz(tables);
             cnzHandler = new SwScrlCnz(tables);
-            cpzHandler = detached ? new SwScrlCpz(tables)
-                    : new SwScrlCpz(tables, tick -> GameServices.hasRuntime()
-                            ? (int) EngineTiming.vIntRunCounter().value() : tick);
+            cpzHandler = new SwScrlCpz(tables, ripple);
             dezHandler = new SwScrlDez(tables, bgCamera);
-            ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines);
+            ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines, ripple);
             htzHandler = new SwScrlHtz(tables, bgCamera, detached);
             mczHandler = detached ? new SwScrlMcz(tables, () -> false) : new SwScrlMcz(tables);
             mtzHandler = new SwScrlMtz(bgCamera);
@@ -201,6 +205,18 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
         if (currentZone == Sonic2ZoneConstants.ZONE_HTZ
                 && dynamicHtz != null && level != null && htzHandler != null) {
             dynamicHtz.update(level, cameraX, htzHandler);
+        }
+    }
+
+    @Override
+    public void prepareArrival(int zone, ScrollHandlerProvider source) {
+        if (!detached) throw new IllegalStateException("Arrival projection requires a detached scroll provider");
+        // InitCam_CPZ preserves the outgoing phase. Project the upcoming
+        // service from a copy, even if the worker prepared the art much earlier.
+        if (zone == Sonic2ZoneConstants.ZONE_CPZ && source instanceof Sonic2ScrollHandlerProvider live) {
+            ripple.restore(live.ripple.capture());
+        } else {
+            ripple.clear();
         }
     }
 

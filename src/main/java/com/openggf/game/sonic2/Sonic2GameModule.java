@@ -27,6 +27,7 @@ import com.openggf.game.sonic2.objects.BonusBlockObjectInstance;
 import com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance;
 import com.openggf.game.sonic2.objects.SmashableGroundObjectInstance;
 import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
@@ -149,7 +150,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private final LevelInitProfile levelInitProfile = new Sonic2LevelInitProfile(
             levelEventManager, playerArtModeAuthority, levelMusicScheduler);
     private final TitleCardManager titleCardProvider = new TitleCardManager();
-    private final TitleScreenManager titleScreenProvider = new TitleScreenManager();
+    private final Sonic2Ripple ripple = Sonic2Ripple.live();
+    private final TitleScreenManager titleScreenProvider = new TitleScreenManager(null, ripple);
     private final com.openggf.game.sonic2.options.Sonic2NativeModeProvider nativeModes =
             new com.openggf.game.sonic2.options.Sonic2NativeModeProvider();
     private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls =
@@ -379,7 +381,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
         if (scrollHandlerProvider == null) {
-            scrollHandlerProvider = new Sonic2ScrollHandlerProvider();
+            scrollHandlerProvider = new Sonic2ScrollHandlerProvider(false, ripple);
         }
         return scrollHandlerProvider;
     }
@@ -485,6 +487,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return type.cast(com.openggf.game.internal.StandingInputPolicy.UP_FIRST);
         if (type == com.openggf.data.RetailRomRevision.class) return type.cast(retailRevision());
         if (type == Sonic2RevisionProfile.class) return type.cast(revisionProfile);
+        if (type == Sonic2Ripple.class) return type.cast(ripple);
         boolean verifiedStock = getClass() == Sonic2GameModule.class
                 && revisionProfile.revision().belongsTo(com.openggf.data.RomIdentity.S2);
         if (type == com.openggf.game.internal.TitleAttractDemo.class && verifiedStock) {
@@ -577,6 +580,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     public void resetModuleScopedState() {
         plcService = null;
         attractProgram = null;
+        ripple.clear();
         // A new parallax owner needs fresh handlers, background camera and dynamic HTZ art.
         scrollHandlerProvider = null;
     }
