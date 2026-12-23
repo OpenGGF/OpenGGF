@@ -23,6 +23,9 @@ matching area heading; see the
   Signed release builds keep the whole engine like the tested local builds.
   The previous release rules renamed fields that rewind reads by name, so the
   first rewind capture in a level closed the app.
+  **Extras → Open-source licences** shows the licences and notices the APK carries,
+  listing each bundled library with its licence. The setup guide says the app keeps its
+  own copy of each imported game, and the app shows the version the APK was released under.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution

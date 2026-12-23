@@ -546,6 +546,10 @@
   "@menu.onboarding.your_files_stay_where_they_are": {
     "description": "OpenGGF host UI: menu.onboarding.your_files_stay_where_they_are. Translate the complete message; preserve named arguments."
   },
+  "menu.onboarding.keeps_its_own_copy": "OpenGGF makes its own copy and leaves your file alone.",
+  "@menu.onboarding.keeps_its_own_copy": {
+    "description": "First-run setup guide, on hosts such as Android that copy each imported game into private app storage. Say plainly that the app keeps a copy and the player's original file is not changed or moved."
+  },
   "menu.onboarding.continue": "Continue",
   "@menu.onboarding.continue": {
     "description": "OpenGGF host UI: menu.onboarding.continue. Translate the complete message; preserve named arguments."
@@ -867,6 +871,22 @@
   "menu.setup.extras.entry": "Setup guide",
   "@menu.setup.extras.entry": {
     "description": "First-run setup guide: Extras menu entry that opens the setup guide again."
+  },
+  "menu.licences.entry": "Open-source licences",
+  "@menu.licences.entry": {
+    "description": "Hub Extras row that opens the licence texts and notices bundled with the app."
+  },
+  "menu.licences.title": "Open-source licences",
+  "@menu.licences.title": {
+    "description": "Title of the page showing the licence texts and notices bundled with the app."
+  },
+  "menu.licences.intro": "OpenGGF is free software under the GNU General Public License, version 3. This app includes the parts listed below. Their licences and notices follow in full.",
+  "@menu.licences.intro": {
+    "description": "Opening paragraph of the open-source licences page. Keep licence names in English where they are proper names."
+  },
+  "menu.licences.included": "Included in this app",
+  "@menu.licences.included": {
+    "description": "Heading over the list of bundled software and its licence on the open-source licences page."
   },
   "menu.setup.upgrade.kept": "Your games and settings came with you.",
   "@menu.setup.upgrade.kept": {

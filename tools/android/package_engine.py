@@ -11,6 +11,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -22,6 +23,26 @@ JACKSON_DATABIND_VERSION = "2.22.4"
 JACKSON_DATABIND_METADATA = "META-INF/maven/com.fasterxml.jackson.core/jackson-databind/pom.properties"
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
 EXAMPLES_JAR = OUTPUT / "openggf-engine-android-examples.jar"
+LICENCE_ROOT = "META-INF/openggf/"
+LICENCE_INDEX = LICENCE_ROOT + "licences.index"
+# Notices for LWJGL and the native libraries it loads on desktop: GLFW, OpenAL Soft, FreeType and
+# HarfBuzz with their libpng and zlib, libffi, liburing, stb and the Khronos OpenGL definitions.
+# Android uses the platform's OpenGL ES, audio and text shaping and packs no native code.
+DESKTOP_ONLY_LICENCES = {LICENCE_ROOT + "LICENSES/" + name for name in (
+    "FreeType-FTL.txt", "HarfBuzz-MIT.txt", "GLFW.txt", "Khronos.txt", "LWJGL-BSD-3-Clause.txt",
+    "LGPL-2.0.txt", "OpenAL-Soft-ThirdParty.txt", "libffi-MIT.txt", "liburing-MIT.txt", "libpng.txt",
+    "stb.txt", "zlib.txt")}
+# The licence of each third-party group the Android package keeps. A new dependency stops
+# packaging until its licence is reviewed here and its notices are confirmed in NOTICE.md.
+LIBRARY_LICENCES = {
+    "com.fasterxml.jackson.core": "Apache-2.0",
+    "com.fasterxml.jackson.dataformat": "Apache-2.0",
+    "com.ibm.icu": "Unicode-3.0",
+    "io.nayuki": "MIT",
+    "org.objectweb.asm": "BSD-3-Clause",
+    "org.apache.commons": "Apache-2.0",
+    "org.yaml": "Apache-2.0",
+}
 
 
 def require_jackson_record_accessor_version(libraries):
@@ -77,13 +98,34 @@ def add_example_mods(output, classes, seen):
                 seen.add(name)
 
 
+def library_identity(library, archive):
+    for name in archive.namelist():
+        if name.startswith("META-INF/maven/") and name.endswith("/pom.properties"):
+            properties = dict(line.split("=", 1) for line in archive.read(name).decode("iso-8859-1").splitlines()
+                              if "=" in line and not line.startswith("#"))
+            if library.stem == f"{properties.get('artifactId')}-{properties.get('version')}":
+                return properties["groupId"], properties["artifactId"], properties["version"]
+    # ASM publishes an OSGi manifest instead of Maven metadata.
+    manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8") if "META-INF/MANIFEST.MF" in archive.namelist() else ""
+    bundle = re.search(r"^Bundle-SymbolicName: ([^;\s]+)", manifest, re.MULTILINE)
+    version = re.search(r"^Bundle-Version: (\S+)", manifest, re.MULTILINE)
+    if bundle and version and library.stem.endswith("-" + version[1]):
+        return bundle[1], library.stem.removesuffix("-" + version[1]), version[1]
+    raise SystemExit(f"{library.name} has no Maven identity. Review its licence before packaging it for Android.")
+
+
 def merge(classes, libraries, destination, *, with_example_mods=False):
     seen = set()
     services = defaultdict(dict)
+    # Packages built from the engine carry its notices; index what this package actually holds.
+    inventory = (classes / LICENCE_ROOT / "LICENSE").is_file()
+    entries = []
 
     def add(name, data):
         # A desktop package left in target/classes must never enable Android mods.
         if name == BUNDLED_MANIFEST or name.startswith("openggf-bundled/"):
+            return
+        if name in DESKTOP_ONLY_LICENCES or name == LICENCE_INDEX:
             return
         # javac discovers this desktop mod compiler plugin from its compile classpath.
         # It is not an Android runtime service.
@@ -114,9 +156,26 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
                 add(path.relative_to(classes).as_posix(), path.read_bytes())
         for library in libraries:
             with ZipFile(library) as archive:
+                if inventory:
+                    group, artifact, version = library_identity(library, archive)
+                    if group not in LIBRARY_LICENCES:
+                        raise SystemExit(f"Review the licence of {group}:{artifact} and add it to LIBRARY_LICENCES.")
+                    entries.append(f"library\t{artifact}\t{version}\t{LIBRARY_LICENCES[group]}")
                 for name in archive.namelist():
                     if not name.endswith("/"):
                         add(name, archive.read(name))
+        if inventory:
+            root = classes / LICENCE_ROOT
+            texts = sorted(path.relative_to(root).as_posix() for path in (root / "LICENSES").glob("*")
+                           if path.is_file() and LICENCE_ROOT + path.relative_to(root).as_posix()
+                           not in DESKTOP_ONLY_LICENCES)
+            # NOTICE.md maps each library to its texts in LICENSES/, including their own notices.
+            documents = ["NOTICE.md", "LICENSE", *texts, "CREDITS.md"]
+            missing = [document for document in documents if not (root / document).is_file()]
+            if missing:
+                raise SystemExit(f"Missing engine licence texts: {', '.join(missing)}")
+            entries += [f"document\t{document}" for document in documents]
+            output.writestr(LICENCE_INDEX, "".join(entry + "\n" for entry in entries))
         for name, providers in sorted(services.items()):
             output.writestr(name, "".join(provider + "\n" for provider in providers))
         if with_example_mods:

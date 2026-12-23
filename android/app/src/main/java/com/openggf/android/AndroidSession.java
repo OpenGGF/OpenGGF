@@ -47,6 +47,8 @@ final class AndroidSession {
     private volatile double requestedRate;
 
     private AndroidSession(Application application) {
+        // Players see the version the APK was released under, as Android's app info shows it.
+        System.setProperty(com.openggf.version.AppVersion.RELEASE_NAME_PROPERTY, BuildConfig.VERSION_NAME);
         host = new AndroidHost(this, application);
         gamepads = new AndroidGamepads(application, ui);
     }

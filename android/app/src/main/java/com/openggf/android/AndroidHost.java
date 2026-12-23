@@ -77,6 +77,7 @@ final class AndroidHost implements PlatformHost {
     }
 
     @Override public boolean gameFolderPickerRestricted() { return true; }
+    @Override public boolean importsGameCopies() { return true; }
     @Override public HostGamepads gamepads() { return session.gamepads; }
     @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
     @Override public FontShaper fontShaper() { return AndroidFont::new; }

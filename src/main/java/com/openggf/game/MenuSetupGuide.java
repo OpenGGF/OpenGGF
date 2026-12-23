@@ -582,7 +582,7 @@ public final class MenuSetupGuide {
             if (notice != null) text.add(notice);
             text.add(UiMessages.text("menu.setup.games.cd_hint"));
             text.add(UiMessages.text("menu.setup.games.locate_note"));
-            text.add(UiMessages.text("menu.onboarding.your_files_stay_where_they_are"));
+            text.add(MenuGameOnboarding.filesNote());
             details = new MenuDetailsScreen(UiMessages.text("menu.setup.games.scan_details_caps"), String.join("\n", text));
         }
     }
@@ -823,7 +823,7 @@ public final class MenuSetupGuide {
         int head = Math.floorMod(frame * 2, track + run) - run;
         int from = Math.max(0, head), to = Math.min(track, head + run);
         if (to > from) MenuChrome.fill(font, tx + from, meter, to - from, 2, MenuChrome.CYAN);
-        paragraph(font, UiMessages.text("menu.onboarding.your_files_stay_where_they_are"), 20, meter + 10, width - 40, MenuChrome.MUTED, true);
+        paragraph(font, MenuGameOnboarding.filesNote(), 20, meter + 10, width - 40, MenuChrome.MUTED, true);
     }
 
     /** Where each block of the games page goes this frame; shared by drawing and the overlap test. */
@@ -974,7 +974,7 @@ public final class MenuSetupGuide {
         target(2, (width - cw) / 2, cy, cw, bh);
         if (layout.reassurance())
             paragraph(font, problem != null ? UiMessages.text("menu.setup.games.optional")
-                    : UiMessages.text("menu.onboarding.your_files_stay_where_they_are"), x0, cy + bh + 4, w, MenuChrome.MUTED, true);
+                    : MenuGameOnboarding.filesNote(), x0, cy + bh + 4, w, MenuChrome.MUTED, true);
     }
 
     private int renderProblem(PixelFont font, SetupGuideLibrary.Finding problem, int x, int y, int w, int lines, boolean withFix) {

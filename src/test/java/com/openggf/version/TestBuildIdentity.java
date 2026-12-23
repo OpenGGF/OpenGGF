@@ -115,4 +115,16 @@ class TestBuildIdentity {
     void appVersionGetReturnsLoadedIdentityDisplay() {
         assertEquals(AppVersion.identity().displayVersion(), AppVersion.get());
     }
+
+    @Test
+    void packagedReleaseNameReplacesThePrereleaseLabelPlayersSee() {
+        BuildIdentity built = new BuildIdentity("0.9.prerelease", "5b41068aa", false);
+
+        BuildIdentity released = AppVersion.withReleaseName(built, " 0.9.0-beta.1 ");
+
+        assertEquals("0.9.0-beta.1", released.displayVersion());
+        assertEquals("5b41068aa", released.commit());
+        assertEquals(built, AppVersion.withReleaseName(built, null));
+        assertEquals(built, AppVersion.withReleaseName(built, " "));
+    }
 }
