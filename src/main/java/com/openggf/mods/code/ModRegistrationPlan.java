@@ -37,7 +37,10 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                                   Map<String, com.openggf.level.LevelPatch> decodedLevelPatches,
                                   int contributionLimit,
                                   Map<String, com.openggf.mods.mutators.OwnedMutator> mutators,
-                                  Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements) {
+                                  Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements,
+                                  Map<com.openggf.game.PlayableArtOverrideKey, BakedSheetRef> playableArt,
+                                  Map<com.openggf.game.PlayableArtOverrideKey,
+                                          com.openggf.game.PlayableSkinValidation.NormalizedPose> preparedPlayableArt) {
     public ModRegistrationPlan {
         if (contributionLimit < 1 || contributionLimit > com.openggf.io.ModInputLimits.production().maxCollectionEntries())
             throw new IllegalArgumentException("Invalid contribution limit");
@@ -85,6 +88,19 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                 Objects.requireNonNull(objectArt, "objectArt")));
         preparedObjectArt = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
                 Objects.requireNonNull(preparedObjectArt, "preparedObjectArt")));
+        playableArt = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
+                Objects.requireNonNull(playableArt, "playableArt")));
+        preparedPlayableArt = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
+                Objects.requireNonNull(preparedPlayableArt, "preparedPlayableArt")));
+        if (playableArt.size() > contributionLimit) {
+            throw new IllegalArgumentException("Owner playable-skin contribution limit exceeded");
+        }
+        if (baseGameId == null && !playableArt.isEmpty()) {
+            throw new IllegalArgumentException("Playable skin overrides require a stock-game patch owner");
+        }
+        if (!preparedPlayableArt.isEmpty() && !preparedPlayableArt.keySet().equals(playableArt.keySet())) {
+            throw new IllegalArgumentException("Prepared playable-art keys must match declared keys");
+        }
         objectPreviewArtKeys = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
                 Objects.requireNonNull(objectPreviewArtKeys, "objectPreviewArtKeys")));
         characters = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(
@@ -145,6 +161,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
         }
         // Shared title entries live in ModContext and do not require a startup scene here.
         if ("any".equals(baseGameId) && (!zones.isEmpty()
+                || !playableArt.isEmpty()
                 || !romObjectArt.isEmpty()
                 || !launchTeams.isEmpty() || !inputFilters.isEmpty() || !hudProfiles.isEmpty()
                 || !decodedLevelPatches.isEmpty() || !levelPlacements.isEmpty()
@@ -161,7 +178,8 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                 explicitPatches.stream().filter(patch -> game.equals(patch.baseGameId())).toList(),
                 zones, preparedZones, objectPreviewArtKeys, characters, null, romObjectArt,
                 launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect,
-                serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements)).toList();
+                serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements,
+                playableArt, preparedPlayableArt)).toList();
     }
 
     private static void validatePolicies(String ownerModId,
@@ -176,6 +194,38 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                 throw new IllegalArgumentException("Null " + policyName + " policy");
             }
         }
+    }
+
+    /** Compatibility constructor for the canonical shape before sparse playable skin overrides. */
+    public ModRegistrationPlan(String ownerModId,
+            String baseGameId,
+            Map<String, ObjectFactory> objectFactories,
+            Map<String, BakedSheetRef> objectArt,
+            Map<String, BakedSheetReader.BakedSheet> preparedObjectArt,
+            List<GamePatch> explicitPatches,
+            List<ModZoneContribution> zones,
+            List<PreparedModZone> preparedZones,
+            Map<String, String> objectPreviewArtKeys,
+            Map<CharacterKey, CharacterDefinition> characters,
+            com.openggf.game.GameModule standaloneModule,
+            Map<String, RomArtRequest> romObjectArt,
+            Map<com.openggf.game.ZoneKey.Mod,
+                    com.openggf.game.GameplayLaunchTeam> launchTeams,
+            Map<com.openggf.game.ZoneKey.Mod,
+                    com.openggf.game.GameplayInputFilter> inputFilters,
+            Map<com.openggf.game.ZoneKey.Mod,
+                    com.openggf.level.objects.HudProfile> hudProfiles,
+            com.openggf.mods.scene.ModSceneFactory startupScene,
+            String requiredDisplayAspect,
+            Map<String, java.util.function.Supplier<com.openggf.game.GameServiceBundle>> serviceBundles,
+            Map<String, com.openggf.level.LevelPatch> decodedLevelPatches,
+            int contributionLimit,
+            Map<String, com.openggf.mods.mutators.OwnedMutator> mutators,
+            Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements) {
+        this(ownerModId, baseGameId, objectFactories, objectArt, preparedObjectArt, explicitPatches, zones,
+                preparedZones, objectPreviewArtKeys, characters, standaloneModule, romObjectArt, launchTeams,
+                inputFilters, hudProfiles, startupScene, requiredDisplayAspect, serviceBundles,
+                decodedLevelPatches, contributionLimit, mutators, levelPlacements, Map.of(), Map.of());
     }
 
     /** Compatibility constructor for the canonical shape before native placement plans. */
@@ -397,7 +447,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
     }
 
     public boolean hasContent() {
-        return !objectFactories.isEmpty() || !objectArt.isEmpty() || !zones.isEmpty()
+        return !objectFactories.isEmpty() || !objectArt.isEmpty() || !playableArt.isEmpty() || !zones.isEmpty()
                 || !characters.isEmpty() || !romObjectArt.isEmpty()
                 || !launchTeams.isEmpty() || !inputFilters.isEmpty() || !hudProfiles.isEmpty()
                 || startupScene != null || requiredDisplayAspect != null || !mutators.isEmpty()
@@ -407,7 +457,7 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
     /** Resolves and validates all declared sheets before the contribution is published. */
     ModRegistrationPlan prepareObjectArt(ModAssetRoot assets) {
         Objects.requireNonNull(assets, "assets");
-        if (objectArt.isEmpty()) return this;
+        if (objectArt.isEmpty() && playableArt.isEmpty()) return this;
         Map<String, BakedSheetReader.BakedSheet> prepared = new java.util.LinkedHashMap<>();
         for (Map.Entry<String, BakedSheetRef> entry : objectArt.entrySet()) {
             String path = entry.getValue().entryPath();
@@ -419,10 +469,26 @@ public record ModRegistrationPlan(String ownerModId, String baseGameId,
                         "Missing or invalid object-art asset: " + path, path, error);
             }
         }
+        Map<com.openggf.game.PlayableArtOverrideKey, com.openggf.game.PlayableSkinValidation.NormalizedPose> poses =
+                new java.util.LinkedHashMap<>();
+        for (Map.Entry<com.openggf.game.PlayableArtOverrideKey, BakedSheetRef> entry : playableArt.entrySet()) {
+            com.openggf.game.PlayableArtOverrideKey key = entry.getKey();
+            String path = entry.getValue().entryPath();
+            try {
+                com.openggf.game.PlayableSkinValidation.validateKey(baseGameId, key.canonicalKey());
+                byte[] bytes = assets.readBounded(path, assets.limits().maxAssetBytes());
+                BakedSheetReader.BakedSheet sheet = BakedSheetReader.read(bytes, assets.limits());
+                poses.put(key, com.openggf.game.PlayableSkinValidation.validateAndNormalize(sheet));
+            } catch (java.io.IOException | IllegalArgumentException | SecurityException error) {
+                throw new ModRegistrationException(ownerModId, "MOD_PLAYABLE_SKIN_INVALID",
+                        "Missing or invalid playable skin asset: " + path, path, error);
+            }
+        }
         return new ModRegistrationPlan(ownerModId, baseGameId, objectFactories, objectArt,
-                prepared, explicitPatches, zones, preparedZones,objectPreviewArtKeys,characters,
+                prepared, explicitPatches, zones, preparedZones, objectPreviewArtKeys, characters,
                 standaloneModule, romObjectArt, launchTeams, inputFilters, hudProfiles, startupScene,
-                requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators, levelPlacements);
+                requiredDisplayAspect, serviceBundles, decodedLevelPatches, contributionLimit, mutators,
+                levelPlacements, playableArt, poses);
     }
 
     /** Resolves all level exports while the bounded creator view is still alive. */

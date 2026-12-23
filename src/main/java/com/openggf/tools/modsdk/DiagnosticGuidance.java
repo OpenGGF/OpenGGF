@@ -32,6 +32,8 @@ final class DiagnosticGuidance {
                     "Update audioOverrides in META-INF/openggf-mod.yaml to use a valid decimal stock music id from ggfmod music-tracks --game <baseGame>, then rebuild.");
             case "AUDIO_OVERRIDE_TRACK_MISSING" -> guide("#asset-level-and-audio-findings",
                     "Match the local track id in META-INF/openggf-mod.yaml audioOverrides with a track declared in audio/audio-manifest.yaml, then rebuild.");
+            case "PLAYABLE_SKIN_KEY_INVALID" -> guide("#asset-level-and-audio-findings",
+                    "Use ggfmod skin poses --game <baseGame> to select a stock character and frame for playable:<character>:<frame>.");
             case "MOD_SETTINGS_SCHEMA_INVALID" -> guide("#asset-level-and-audio-findings",
                     "Correct the setting in META-INF/openggf-settings.yaml and rebuild. Invalid settings are hidden.");
             case "UNKNOWN_ART_OVERRIDE_KEY" -> guide("#asset-level-and-audio-findings",

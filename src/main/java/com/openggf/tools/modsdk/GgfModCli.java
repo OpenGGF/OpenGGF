@@ -46,6 +46,7 @@ public final class GgfModCli {
         // Local creator tools report input and file errors. Surface unexpected engine faults.
         try {
             switch (args[0]) {
+                case "skin" -> { return PlayableSkinTool.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
                 case "preview" -> { return CreatorPreview.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
                 case "music-tracks" -> { return musicTracks(args, output); }
             }
@@ -445,6 +446,8 @@ public final class GgfModCli {
                 + String.join("|", StockGameCatalog.stockCodes()) + "] [--track <id|key|label>]");
         output.println("       ggfmod preview audio --project <dir> [--track <id> | --sfx <id>] [--once | --no-audio]");
         output.println("       ggfmod preview sprite [--playable] (--project <dir> | --image <png> --sheet <yaml>) [--out <png>] [--once]");
+        output.println("       ggfmod skin poses --game <game> [--rom <file> --char <name>]");
+        output.println("       ggfmod skin template --game <game> --rom <file> --char <name> --frame <index> --out-dir <dir> [--id <mod-id>] [--include-reference]");
         output.println("       ggfmod convert art [--playable] --image <png> --sheet <yaml> --out <ggfs|ggfp>");
         output.println("       ggfmod convert level --from-export <dir> --out <dir>");
         output.println("       ggfmod convert level --from-tmx <map.tmx> --palette <GPAL>"

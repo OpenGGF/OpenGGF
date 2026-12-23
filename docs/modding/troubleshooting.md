@@ -90,6 +90,7 @@ the remaining rows can be produced while validating one packed jar.
 
 | Code | What to fix |
 |---|---|
+| `PLAYABLE_SKIN_KEY_INVALID` | Use `ggfmod skin poses --game <baseGame>` and choose a character and frame from the list. See [playable skins](quickstarts/playable-skin.md). |
 | `MOD_SETTINGS_SCHEMA_INVALID` | Fix the reported field in [the settings file](settings.md) and rebuild. The host hides a malformed settings page. |
 | `UNKNOWN_ART_OVERRIDE_KEY` | Check the exact case-sensitive stock key with `ggfmod art-keys --game <baseGame>`; an unrequested key has no visible effect. |
 | `ASSET_MISSING` / `ASSET_FORMAT_INVALID` | Include the declared baked asset and regenerate it with the matching converter. |

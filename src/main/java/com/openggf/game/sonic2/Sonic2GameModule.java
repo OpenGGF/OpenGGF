@@ -475,6 +475,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return type.cast((PlayableNativeFloorReset.AnimationPolicy) Sonic2GameModule::resetFloorAnimation);
         }
         if (type == com.openggf.game.arena.RaceSwapApplier.class) return type.cast(raceSwaps);
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", 214, "tails", 139)));
+        }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             return type.cast(new com.openggf.game.resources.PlayerArtTransferPlan(java.util.Map.of(
                     "sonic", new com.openggf.game.resources.PlayerArtBank(

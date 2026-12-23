@@ -160,14 +160,35 @@ public final class ModCatalogValidator {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
             return null;
         }
-        String artGame = descriptor.manifest().baseGame() == null ? "any" : descriptor.manifest().baseGame();
-        descriptor.manifest().artOverrides().keySet().stream().sorted()
-                .filter(key -> !StockArtOverrideCatalog.contains(artGame, key)).forEach(key -> findings.add(
-                        new ModFinding(ModFindingSeverity.WARNING, "UNKNOWN_ART_OVERRIDE_KEY",
-                                "Unknown stock art key '" + key + "' for " + artGame
-                                        + "; override may never be requested. Use ggfmod art-keys --game " + artGame + ".",
-                                "META-INF/openggf-mod.yaml")));
         List<String> names = assets.validatedEntryNames();
+        String artGame = descriptor.manifest().baseGame() == null ? "any" : descriptor.manifest().baseGame();
+        for (String key : descriptor.manifest().artOverrides().keySet().stream().sorted().toList()) {
+            if (com.openggf.game.PlayableArtOverrideKey.isPlayableKey(key)) {
+                try {
+                    com.openggf.game.PlayableSkinValidation.validateKey(descriptor.manifest().baseGame(), key);
+                } catch (IllegalArgumentException invalid) {
+                    findings.add(error("PLAYABLE_SKIN_KEY_INVALID", safeMessage(invalid),
+                            "META-INF/openggf-mod.yaml"));
+                }
+                String path = descriptor.manifest().artOverrides().get(key);
+                if (!names.contains(path)) {
+                    findings.add(error("ASSET_MISSING", "Declared art asset is missing", path));
+                } else {
+                    try {
+                        var sheet = com.openggf.level.objects.BakedSheetReader.read(
+                                assets.readBounded(path, limits.maxAssetBytes()), limits);
+                        com.openggf.game.PlayableSkinValidation.validateSheet(sheet);
+                    } catch (IOException | IllegalArgumentException | SecurityException failure) {
+                        findings.add(error("ASSET_FORMAT_INVALID", safeMessage(failure), path));
+                    }
+                }
+            } else if (!StockArtOverrideCatalog.contains(artGame, key)) {
+                findings.add(new ModFinding(ModFindingSeverity.WARNING, "UNKNOWN_ART_OVERRIDE_KEY",
+                        "Unknown stock art key '" + key + "' for " + artGame
+                                + "; override may never be requested. Use ggfmod art-keys --game " + artGame + ".",
+                        "META-INF/openggf-mod.yaml"));
+            }
+        }
         // The mod's own text catalog: problems are warnings and fall back to English.
         metadata.messages = ModMessageCatalog.load(descriptor.manifest().id(), assets, names, limits);
         findings.addAll(metadata.messages.findings());

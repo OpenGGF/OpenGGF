@@ -166,6 +166,9 @@ matching area heading; see the
   with `ggfmod preview`. Save to reload. If an edit fails, the last working
   preview stays available. Use `ggfmod run --zone` with `--act` to start
   a local data pack in a chosen act.
+- [Redraw one playable pose](docs/modding/quickstarts/playable-skin.md)
+  without writing Java. Make a blank template from your cartridge ROM,
+  add `--id` to generate the manifest and package just the new art.
 - Mods can add [switches, choices and sliders](docs/modding/settings.md)
   to **Settings → Mods**. Try the ring count, colours and jump height in
   [Hello Scene](examples/hello-scene/README.md). Each mod saves its own choices.

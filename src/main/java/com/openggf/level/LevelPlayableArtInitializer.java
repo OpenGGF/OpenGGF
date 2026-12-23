@@ -181,7 +181,8 @@ final class LevelPlayableArtInitializer {
             return;
         }
         try {
-            SpriteArtSet mainArt = loadPlayableArt(playable, artProvider);
+            SpriteArtSet stockMainArt = loadRawPlayableArt(playable, artProvider);
+            SpriteArtSet mainArt = applyPlayableArtOverlay(playable, playable.characterKey().persisted(), stockMainArt);
             Palette mainPalette = loadCharacterPalette(playable,
                     playable.characterKey().persisted(), artProvider);
             Palette mainWaterPalette = loadNativeDonorWater(playable,
@@ -208,7 +209,9 @@ final class LevelPlayableArtInitializer {
             }
             TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
             var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserveUncharged);
-            Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
+            boolean mainBankExpanded = stockMainArt != null && mainArt.bankSize() > stockMainArt.bankSize();
+            Integer mainShiftedBase = (!playable.characterKey().isBuiltin() || mainBankExpanded)
+                    ? budget.reserve(mainArt) : null;
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
             boolean[] mayShare = new boolean[sidekicks.size()];
             for (int i = 0; i < mayShare.length; i++) mayShare[i] = followerMayShareArt(i, sidekicks.get(i));
@@ -361,11 +364,17 @@ final class LevelPlayableArtInitializer {
         AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.gameModule);
         PlayerSpriteArtProvider mainProvider = artProviderFor(playable, artProvider);
         if (mainProvider == null) return;
-        SpriteArtSet mainArt = loadBuiltinMainArt(playable, mainProvider);
+        SpriteArtSet stockMainArt = loadBuiltinMainArt(playable, mainProvider);
+        SpriteArtSet mainArt = applyPlayableArtOverlay(playable, playable.characterKey().persisted(), stockMainArt);
+        Integer mainShiftedBase = null;
         PreparedAuxiliaryArt mainAuxiliary = null;
         LoadedAuxiliaryArt mainLoaded = null;
         if (validArt(mainArt)) {
-            budget.includeFixed(mainArt);
+            if (stockMainArt != null && mainArt.bankSize() > stockMainArt.bankSize()) {
+                mainShiftedBase = budget.reserve(mainArt);
+            } else {
+                budget.includeFixed(mainArt);
+            }
             mainLoaded = auxiliaryBanks.loadBuiltin(playable, mainArt);
             mainAuxiliary = auxiliaryBanks.place(playable, mainLoaded, -1, -1);
         }
@@ -376,7 +385,9 @@ final class LevelPlayableArtInitializer {
                 auxiliaryBanks, mainLoaded, mayShare);
         admitTeamArt(budget, shared, playable, team, mayShare, levelManager.gameModule);
 
-        initializeMainPlayableLegacy(playable, mainArt, artSource(playable), mainAuxiliary);
+        SpriteArtSet publishedMainArt = mainShiftedBase == null || !validArt(mainArt)
+                ? mainArt : shiftToBank(mainArt, mainShiftedBase);
+        initializeMainPlayableLegacy(playable, publishedMainArt, artSource(playable), mainAuxiliary);
         Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
         String mainName = resolveMainCharacterCode();
         for (PreparedBuiltinSidekick sidekick : sidekicks) {
@@ -416,6 +427,9 @@ final class LevelPlayableArtInitializer {
         }
         try {
             SpriteArtSet artSet = artProvider.loadPlayerSpriteArt(character);
+            if (!CrossGameFeatureProvider.isActive()) {
+                artSet = applyPlayableArtOverlay(character, artSet);
+            }
             if (artSet == null || artSet.bankSize() <= 0 || artSet.dplcFrames().isEmpty()) {
                 return null;
             }
@@ -517,14 +531,16 @@ final class LevelPlayableArtInitializer {
         List<SpriteArtSet> sidekickSourceArts = new ArrayList<>(sidekicks.size());
         for (int i = 0; i < sidekicks.size(); i++) {
             String sidekickCharName = sidekickCharNames.get(i);
-            PlayerSpriteArtProvider provider = artProviderFor(sidekicks.get(i), artProvider);
+            AbstractPlayableSprite sidekickSprite = sidekicks.get(i);
+            PlayerSpriteArtProvider provider = artProviderFor(sidekickSprite, artProvider);
             sidekickProviders.add(provider);
             Map<String, SpriteArtSet> artCache = artCaches.computeIfAbsent(provider, ignored -> new HashMap<>());
             SpriteArtSet sourceArt = artCache.computeIfAbsent(
                     sidekickCharName.toLowerCase(Locale.ROOT),
                     key -> {
                         try {
-                            return provider == null ? null : provider.loadPlayerSpriteArt(key);
+                            SpriteArtSet loaded = provider == null ? null : provider.loadPlayerSpriteArt(key);
+                            return applyPlayableArtOverlay(sidekickSprite, key, loaded);
                         } catch (IOException e) {
                             LOGGER.log(SEVERE, "Failed to load art for sidekick character: " + key, e);
                             return null;
@@ -741,6 +757,12 @@ final class LevelPlayableArtInitializer {
 
     private SpriteArtSet loadPlayableArt(AbstractPlayableSprite playable,
                                          PlayerSpriteArtProvider fallback) throws IOException {
+        SpriteArtSet raw = loadRawPlayableArt(playable, fallback);
+        return applyPlayableArtOverlay(playable, playable.characterKey().persisted(), raw);
+    }
+
+    private SpriteArtSet loadRawPlayableArt(AbstractPlayableSprite playable,
+                                            PlayerSpriteArtProvider fallback) throws IOException {
         CharacterDefinition definition = activeRegistry().find(playable.characterKey()).orElse(null);
         if (definition != null && !definition.key().isBuiltin()) {
             var art = definition.artSupplier().load(playable.characterKey().persisted());
@@ -817,6 +839,37 @@ final class LevelPlayableArtInitializer {
 
     private com.openggf.game.PlayableCharacterRegistry activeRegistry() {
         return levelManager.playableCharacterRegistry();
+    }
+
+    private com.openggf.game.PlayableArtOverlay activePlayableArtOverlay() {
+        GameModule module = levelManager.activeGameModule();
+        return module == null ? null : module.getGameService(com.openggf.game.PlayableArtOverlay.class);
+    }
+
+    private SpriteArtSet applyPlayableArtOverlay(AbstractPlayableSprite playable,
+                                                 String characterCode,
+                                                 SpriteArtSet stockArt) {
+        if (stockArt == null || !validArt(stockArt) || playable == null
+                || !playable.characterKey().isBuiltin() || usesDonation(playable)) {
+            return stockArt;
+        }
+        return applyPlayableArtOverlay(characterCode, stockArt);
+    }
+
+    private SpriteArtSet applyPlayableArtOverlay(String characterCode, SpriteArtSet stockArt) {
+        if (stockArt == null || !validArt(stockArt) || characterCode == null) {
+            return stockArt;
+        }
+        com.openggf.game.PlayableArtOverlay overlay = activePlayableArtOverlay();
+        if (overlay == null || !overlay.hasOverridesFor(characterCode)) {
+            return stockArt;
+        }
+        try {
+            return overlay.apply(characterCode, stockArt);
+        } catch (IllegalArgumentException invalid) {
+            LOGGER.warning("Skipping playable skin overlay for " + characterCode + ": " + invalid.getMessage());
+            return stockArt;
+        }
     }
 
     private static boolean validArt(SpriteArtSet art) {

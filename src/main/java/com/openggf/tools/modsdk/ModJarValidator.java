@@ -174,7 +174,10 @@ public final class ModJarValidator {
 
     private void validateDeclaredArt(PackedModAssetRoot assets, List<String> inventory,
                                      ModManifest manifest, List<Finding> findings) {
-        manifest.artOverrides().values().stream().sorted().forEach(path -> {
+        // Playable poses are checked with their keys in ModCatalogValidator for both boot and CLI.
+        manifest.artOverrides().entrySet().stream()
+                .filter(entry -> !com.openggf.game.PlayableArtOverrideKey.isPlayableKey(entry.getKey()))
+                .map(java.util.Map.Entry::getValue).sorted().forEach(path -> {
             if (!inventory.contains(path)) {
                 findings.add(error("ASSET_MISSING", path, "", "Declared art asset is missing"));
                 return;

@@ -163,6 +163,10 @@ public final class ModBackedGamePatch implements GamePatch {
                 && !plan.preparedObjectArt().keySet().equals(plan.objectArt().keySet())) {
             throw new IllegalArgumentException("Backing patch requires validated object art");
         }
+        if (!plan.playableArt().isEmpty()
+                && !plan.preparedPlayableArt().keySet().equals(plan.playableArt().keySet())) {
+            throw new IllegalArgumentException("Backing patch requires validated playable art");
+        }
         if (!plan.preparedZones().isEmpty() && plan.preparedZones().size() != plan.zones().stream().mapToInt(zone -> zone.acts().size()).sum()) {
             throw new IllegalArgumentException("Backing patch requires validated mod zones");
         }
@@ -244,6 +248,8 @@ public final class ModBackedGamePatch implements GamePatch {
         Map<String, ObjectSpriteSheet> romSheets = plan.romObjectArt().isEmpty()
                 ? Map.of()
                 : romArtSource.materialize(plan.ownerModId(), plan.romObjectArt(), context);
+        com.openggf.game.PlayableArtOverlay localPlayableArt = plan.preparedPlayableArt().isEmpty()
+                ? null : com.openggf.game.PlayableArtOverlay.of(plan.preparedPlayableArt());
         GameModule decorated = new DelegatingGameModule(base, id()) {
             private final com.openggf.level.RegisteredLevelPlacements registeredPlacements =
                     plan.levelPlacements().isEmpty() ? null : publishLevelPlacements(
@@ -416,6 +422,10 @@ public final class ModBackedGamePatch implements GamePatch {
                 }
                 if (type == com.openggf.level.RegisteredLevelPlacements.class && !plan.levelPlacements().isEmpty()) {
                     return type.cast(registeredPlacements);
+                }
+                if (type == com.openggf.game.PlayableArtOverlay.class && localPlayableArt != null) {
+                    var inherited = super.getGameService(com.openggf.game.PlayableArtOverlay.class);
+                    return type.cast(inherited == null ? localPlayableArt : inherited.merge(localPlayableArt));
                 }
                 return super.getGameService(type);
             }

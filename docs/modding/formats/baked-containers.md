@@ -8,7 +8,12 @@ and runtime validation is in
 The [reskin sample](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml)
 exercises this path.
 
-Playable art uses `GGFP` v2. The fixed section tags/order and version are defined by
+A [replacement for one stock pose](../quickstarts/playable-skin.md) uses a
+single-frame `GGFS` v1 sheet with one or more pieces and at most 64 packed
+tiles. Its palette line and each piece's palette index must be zero. Leave
+the priority flag clear.
+
+A complete playable character uses `GGFP` v2. The fixed section tags/order and version are defined by
 [`PlayableSheetWriter`](../../../src/main/java/com/openggf/tools/modsdk/PlayableSheetWriter.java)
 and checked by
 [`PlayableSheetReader`](../../../src/main/java/com/openggf/level/objects/PlayableSheetReader.java).
