@@ -4,4 +4,5 @@
     <exclude domain="file" path="mods/.catalogue/" />
     <exclude domain="file" path="crash-reports/" />
     <exclude domain="file" path="recordings/" />
+    <exclude domain="file" path="machine-state/" />
 </full-backup-content>

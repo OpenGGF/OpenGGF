@@ -93,6 +93,7 @@ public final class ChdDiscImage implements DiscImage {
     private final FileChannel channel;
     private final ChdHunkDecoder decoder;
     private final byte[] rawSha1;
+    private final byte[] overallSha1;
     private final byte[] descriptorBytes;
     private final List<DiscTrack> tracks;
     private final long[] storedStartByTrack;
@@ -108,13 +109,15 @@ public final class ChdDiscImage implements DiscImage {
     private boolean closed;
 
     private ChdDiscImage(Path path, Stamp stamp, FileChannel channel, ChdHunkDecoder decoder, byte[] rawSha1,
-                         byte[] descriptorBytes, List<DiscTrack> tracks, long[] storedStartByTrack) {
+                         byte[] overallSha1, byte[] descriptorBytes, List<DiscTrack> tracks,
+                         long[] storedStartByTrack) {
         this.path = path;
         this.name = path.getFileName().toString();
         this.stamp = stamp;
         this.channel = channel;
         this.decoder = decoder;
         this.rawSha1 = rawSha1;
+        this.overallSha1 = overallSha1;
         this.descriptorBytes = descriptorBytes;
         this.tracks = List.copyOf(tracks);
         this.storedStartByTrack = storedStartByTrack;
@@ -228,7 +231,8 @@ public final class ChdDiscImage implements DiscImage {
         }
         ChdHunkDecoder decoder = ChdHunkDecoder.open(channel, fileSize, compressors, (int) hunkBytes,
                 (int) hunkCount, logicalBytes, mapOffset);
-        return new ChdDiscImage(path, stamp, channel, decoder, rawSha1, metadata.descriptor(), tracks, storedStart);
+        return new ChdDiscImage(path, stamp, channel, decoder, rawSha1, sha1, metadata.descriptor(), tracks,
+                storedStart);
     }
 
     private record Metadata(List<TrackSpec> tracks, byte[] descriptor, List<byte[]> checksummed) {
@@ -405,6 +409,16 @@ public final class ChdDiscImage implements DiscImage {
     }
 
     /** Unverified raw-data SHA-1 declared by the CHD v5 header. */
+    /** The header's overall SHA-1 (raw data plus checksummed metadata), checked at open; zeros when absent. */
+    public String overallSha1Hex() {
+        return HexBytes.format(overallSha1);
+    }
+
+    /** Whether every hunk this CHD decodes is checked against its CRC-16 (a compressed CHD's map). */
+    public boolean hunksChecksummed() {
+        return decoder.checksummed();
+    }
+
     public String rawDataSha1Hex() {
         return HexBytes.format(rawSha1);
     }

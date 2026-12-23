@@ -33,6 +33,13 @@ matching area heading; see the
   once. The check itself is unchanged. The setup guide counts a found Sonic CD disc
   among the games ready, as its row's check mark already did.
 
+- Start Sonic CD without re-checking an unchanged disc. After a CHD passes the
+  whole-disc check, the app keeps a machine-local note of the file's path, size,
+  modification time, file key and header hashes, and the player's later starts,
+  title preview and menu music reuse the result while every field still matches.
+  Each hunk is still checked against its own CRC as it is read. CUE/BIN sets,
+  uncompressed CHDs, tools, tests and replays always check the whole disc.
+
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution
   and reuse matching tiles to hide sprites. Scaling that picture takes less
