@@ -18,7 +18,7 @@ python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 Run the packaged tool from that same root (use absolute ROM paths):
 
 ```sh
-java -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
+java -cp target/OpenGGF-0.8.20261225-jar-with-dependencies.jar \
   com.openggf.tools.challenge.ThreeOpeningsTool \
   --s1 '/absolute/path/Sonic The Hedgehog (W) (REV01) [!].gen' \
   --s2 '/absolute/path/Sonic The Hedgehog 2 (W) (REV01) [!].gen' \
@@ -95,7 +95,7 @@ presentation; it never drops samples or adds sibling catch-up steps.
 For an automated visible run with screenshots, synchronized state and PCM:
 
 ```sh
-java -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
+java -cp target/OpenGGF-0.8.20261225-jar-with-dependencies.jar \
   com.openggf.tools.challenge.ThreeOpeningsTool \
   --s1 /absolute/s1.gen --s2 /absolute/s2.gen --s3k /absolute/s3k.gen \
   --program examples/three-openings/common.pad \
@@ -128,7 +128,7 @@ survivor media against an independently booted oracle. A separately managed S1
 checkpoint/replay diagnostic must also complete while survivor media stays equal:
 
 ```sh
-java -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
+java -cp target/OpenGGF-0.8.20261225-jar-with-dependencies.jar \
   com.openggf.tools.challenge.ChallengeProbe \
   /absolute/s1.gen /absolute/s2.gen /absolute/s3k.gen \
   examples/three-openings/common.pad /absolute/outside-repository/isolation
@@ -145,7 +145,7 @@ unloads only its owned audio module. Supply the same three ROMs and program:
 
 ```sh
 python3 tools/challenge/capture_host.py \
-  --classpath "$PWD/target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar" \
+  --classpath "$PWD/target/OpenGGF-0.8.20261225-jar-with-dependencies.jar" \
   --s1 /absolute/s1.gen --s2 /absolute/s2.gen --s3k /absolute/s3k.gen \
   --program examples/three-openings/common.pad \
   --output /absolute/outside-repository/three-openings-device
@@ -180,7 +180,7 @@ play to pause to title, missing ROM and repeated exit through actual UI keys:
 
 ```sh
 python3 tools/challenge/check_host_lifecycle.py \
-  --classpath "$PWD/target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar" \
+  --classpath "$PWD/target/OpenGGF-0.8.20261225-jar-with-dependencies.jar" \
   --s1 /absolute/s1.gen --s2 /absolute/s2.gen --s3k /absolute/s3k.gen \
   --output /absolute/outside-repository/three-openings-lifecycle
 ```
@@ -195,7 +195,7 @@ changing anything:
 
 ```sh
 python3 tools/challenge/check_window_startup.py \
-  --classpath "$PWD/target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar" \
+  --classpath "$PWD/target/OpenGGF-0.8.20261225-jar-with-dependencies.jar" \
   --s1 /absolute/s1.gen --s2 /absolute/s2.gen --s3k /absolute/s3k.gen \
   --output /absolute/outside-repository/three-openings-startup
 ```
@@ -210,7 +210,7 @@ evidence. Title cues go to a private null sink and gameplay never starts.
 Run the process-local S1 checkpoint diagnostic independently in a fresh JVM:
 
 ```sh
-java -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
+java -cp target/OpenGGF-0.8.20261225-jar-with-dependencies.jar \
   com.openggf.tools.challenge.WorkerReplayDiagnostic \
   --game s1 --rom /absolute/s1.gen \
   --output /absolute/outside-repository/new-checkpoint-directory

@@ -23,9 +23,10 @@ and [standalone](../../../src/test/resources/mods/sample-standalone-src/project/
 manifests. They exercise the maintained API range across patch/standalone,
 music/art maps, entrypoints, and progression.
 
-Manifest format version `1` is independent of the engine Mod API version. The
-current unpublished candidate is Mod API `0.7.0`; maintained manifests use
-`>=0.7.0 <0.8.0`.
+Manifest format version `1` is independent of the engine Mod API version.
+OpenGGF 0.8 publishes Mod API `0.8.0`. Maintained manifests use
+`>=0.8.0 <0.9.0`. Rebuild any code compiled against the 0.7.0 candidate
+with the 0.8 Creator Kit before declaring that range.
 
 `composition` describes optional application order and explicit incompatible or
 exclusive contributions. Omit it to preserve ordinary enablement order.

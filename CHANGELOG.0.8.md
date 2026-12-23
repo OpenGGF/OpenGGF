@@ -1,8 +1,8 @@
-# OpenGGF 0.8.prerelease — Development changelog
+# OpenGGF 0.8.20261225
 
-Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add entries
-under the matching area heading; see the
-[documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
+25 December 2026. Changes since [0.7.20261105](CHANGELOG.0.7.md).
+For downloads, upgrade instructions and known limits, see the
+[release summary](docs/changelog/v0.8-release-summary.md).
 
 ## Frame-deadline performance
 
@@ -2994,8 +2994,7 @@ under the matching area heading; see the
 - **S2 and KiS2 touch checks reach off-screen objects:** the ROM's touch scan
   has no on-screen test, so objects outside the main camera can now hurt,
   give rings or be destroyed. Sonic 1 keeps its on-screen test. The rule is a
-  new `ObjectInteractionRules` component, which changes that record in the
-  unpublished 0.7 candidate Mod API.
+  new `ObjectInteractionRules` component in Mod API 0.8.0.
 
 - **S2 Casino Night conveyor belts carry the sidekick:** `Obj72` moves both
   players, as the ROM does, so a CPU sidekick rides the belts too, in Sonic 2
@@ -3087,6 +3086,13 @@ under the matching area heading; see the
     five laps.
 
 ## Modding and tools
+
+- **Mod API 0.8.0** is the first published contract. Rebuild code mods made
+  with the 0.7.0 candidate using the engine and SDK in `OpenGGF-creator-kit.zip`.
+  Set `engineApiRange` to `">=0.8.0 <0.9.0"` and test the new JAR.
+  The [creator handbook](docs/modding/getting-started.md#updating-an-older-project)
+  covers the import changes. The development entries below describe the API
+  as it was when each change landed.
 
 - **The level editor keeps your terrain edits when you save again.** After reopening
   a stage, pressing `Ctrl+S` could erase changes you had saved earlier. The editor
@@ -3989,8 +3995,7 @@ under the matching area heading; see the
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state
-  restoration also restores the native/streamed music selection. This extends
-  unpublished API candidate 0.7.0.
+  restoration also restores the native/streamed music selection.
 
 
 - **Game rules belong to the module:** `GameModule.getPolicies()` now returns an
@@ -4003,7 +4008,7 @@ under the matching area heading; see the
   `getPolicies()` instead of wrapping physics. Cross-game donation goes through
   one composer that takes whole policies and the donor's declared capabilities,
   so only the listed player abilities can come from the donor. Gameplay is
-  unchanged. Compiled mods need rebuilding against the 0.7.0 candidate; see the
+  unchanged. Rebuild compiled mods with the 0.8 Creator Kit. See the
   [migration note](docs/architecture/mod-api-compatibility.md#game-policy-ownership-candidate-migration).
   The same record now holds `AudioRules` for playback modes and SMPS fade timing.
   Audio profiles keep the ROM catalogue and driver services. Patches that change

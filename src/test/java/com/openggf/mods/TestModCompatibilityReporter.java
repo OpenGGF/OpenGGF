@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static com.openggf.mods.ModCompatibilityDiagnostic.Level.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -112,7 +113,7 @@ class TestModCompatibilityReporter {
     void requiredDependentFailureNamesOnlyTheActualDependencyRelationship() {
         var a = mod("a");
         var dependentManifest = new ModManifest(1, "dependent", "Dependent", SemanticVersion.parse("1.0.0"),
-                List.of("Author"), "Test", VersionRange.parse(">=0.7.0 <0.8.0"), ModType.PATCH,
+                List.of("Author"), "Test", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH,
                 "s2", null, List.of(new ModDependency("a", VersionRange.parse("*"))), Map.of(), Map.of(),
                 null, OptionalInt.empty());
         var dependent = new ModDescriptor(Path.of("dependent.jar"), dependentManifest, "c".repeat(64), false, List.of());
@@ -190,14 +191,14 @@ class TestModCompatibilityReporter {
 
     static ModDescriptor mod(String id, ModCompositionMetadata composition) {
         var manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"), List.of("Author"),
-                "Test", VersionRange.parse(">=0.7.0 <0.8.0"), ModType.PATCH, "s2", null,
+                "Test", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
                 List.of(), Map.of(), Map.of(), null, OptionalInt.empty(), composition);
         return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), false, List.of());
     }
 
     private static ModDescriptor scopedMod(String id, ModType type, String baseGame) {
         var manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"), List.of("Author"),
-                "Test", VersionRange.parse(">=0.7.0 <0.8.0"), type, baseGame, "example.Entry",
+                "Test", VersionRange.parse(CURRENT_API_RANGE), type, baseGame, "example.Entry",
                 List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
         return new ModDescriptor(Path.of(id + ".jar"), manifest, "b".repeat(64), true, List.of());
     }

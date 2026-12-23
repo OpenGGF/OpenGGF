@@ -69,7 +69,7 @@ version: 0.1.0
 authors:
   - Your Name
 description: What the mod does, in a sentence or two.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k
 entrypoint: hello.HelloSceneMod

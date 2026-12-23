@@ -1,8 +1,7 @@
 # Getting Started
 
-This guide follows the `develop` branch (`0.8.prerelease`). The latest release,
-0.7.20261105, may have different menus; use the documentation included with your
-download for that release.
+This guide covers [OpenGGF 0.8.20261225](../../changelog/v0.8-release-summary.md).
+Earlier versions may have different menus.
 
 ```mermaid
 flowchart LR
@@ -14,9 +13,8 @@ flowchart LR
 
 ## What You Need
 
-- **A graphics driver that supports OpenGL core.** On Windows and Linux, the
-  development build tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
-  The 0.7 release requires 4.1 on all platforms.
+- **A graphics driver that supports OpenGL core.** On Windows and Linux,
+  OpenGGF tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
   Support depends on both the GPU and its operating-system driver.
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
@@ -86,15 +84,15 @@ Choose one option. Native release packages need no Java install.
    |---|---|---|
    | Windows | `OpenGGF-windows.zip` | Double-click `OpenGGF.exe`, or run `.\OpenGGF.exe` in a terminal |
    | Linux | `OpenGGF-linux.tar.gz` | `cd OpenGGF` then `./OpenGGF` |
-   | macOS | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
-   | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
+   | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
+   | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
+   Choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
    in one download, including the Advent showcase mods. Use the same Java command with
    the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
    the Mod Manager and choose **Apply**.
 
-   The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
+   If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
    from the folder where you want to keep your settings and saves.
 3. Put your game files in that folder or locate them from the game picker.
@@ -102,7 +100,7 @@ Choose one option. Native release packages need no Java install.
    `config.yaml.example` as a reference.
 4. Start OpenGGF with the command in the table.
 5. If a game card says its ROM is missing, set the path in Settings or `config.yaml`.
-   In development builds, **Locate ROM** and **Add your games** also locate images
+   **Locate ROM** and **Add your games** also locate images
    or scan a folder; filenames need not match the defaults.
 
 **Upgrading from an earlier release?** Close OpenGGF and back up your
@@ -119,10 +117,10 @@ Source builds also need Git, Python 3 and Maven; see
 terminal:
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261225 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
+python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
 ```
 
 The last command packages without running tests. For development validation,
@@ -136,7 +134,7 @@ Place your ROM files in the project root directory (next to `pom.xml`); any file
 works. Then run:
 
 ```bash
-java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261225-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the

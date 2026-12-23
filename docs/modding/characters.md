@@ -31,7 +31,7 @@ name: My Character Pack
 version: 1.0.0
 authors: [Mod Author]
 description: Adds an original runner to Sonic 2.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s2
 entrypoint: example.characters.MyCharacterMod

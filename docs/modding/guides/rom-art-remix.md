@@ -13,12 +13,12 @@ Build OpenGGF before the sample so both artifacts expected by the scripts exist:
 python tools/testing/maven_queue.py -Dmse=off -DskipTests package
 $out = Join-Path $PWD ("target/sample-remix-" + [guid]::NewGuid())
 & .\src\test\resources\mods\sample-rom-art-remix-src\build.ps1 `
-  (Resolve-Path "target/OpenGGF-0.8.prerelease.jar") `
-  (Resolve-Path "target/OpenGGF-0.8.prerelease-openggf-mod-sdk.jar") `
+  (Resolve-Path "target/OpenGGF-0.8.20261225.jar") `
+  (Resolve-Path "target/OpenGGF-0.8.20261225-openggf-mod-sdk.jar") `
   $out
 ```
 
-The project targets the Mod API range `>=0.7.0 <0.8.0`, whose
+The project targets the Mod API range `>=0.8.0 <0.9.0`, whose
 surface includes ROM-art intake. Start from the checked-in source rather than copying a built jar;
 its registration, object, level source, build scripts, and package checks are all
 part of the maintained example.

@@ -49,19 +49,19 @@ class TestExternalContentPolicy {
     @TempDir Path temp;
 
     @Test
-    void maintainedModApiDocumentationDescribesCandidateReleasePolicy() throws Exception {
+    void maintainedModApiDocumentationDescribesPublishedReleasePolicy() throws Exception {
         String compatibility = Files.readString(Path.of(
                 "docs/architecture/mod-api-compatibility.md"));
         String contentMods = Files.readString(Path.of("docs/modding/content-mods.md"));
         String manifest = Files.readString(Path.of("docs/modding/formats/manifest.md"));
         String directive = "`mod-api-release-policy.properties` is the sole authority";
 
-        assertTrue(compatibility.contains("unpublished, mutable compiled-mod candidate"));
-        assertTrue(compatibility.contains("current descriptor has an empty published set"));
+        assertTrue(compatibility.contains("Mod API `0.8.0` is the first published contract"));
+        assertTrue(compatibility.contains("`publishedBaselines=0.8.0`"));
         assertTrue(compatibility.contains("mod-api-signatures-MAJOR.MINOR.PATCH.txt"));
         assertTrue(contentMods.replaceAll("\\s+", " ")
-                .contains("no creator contract has been published yet"));
-        assertTrue(manifest.contains("current unpublished candidate is Mod API `0.7.0`"));
+                .contains("Mod API `0.8.0` is the first published contract"));
+        assertTrue(manifest.contains("OpenGGF 0.8 publishes Mod API `0.8.0`"));
         assertTrue(Files.readString(Path.of("AGENTS.md")).contains(directive));
     }
 

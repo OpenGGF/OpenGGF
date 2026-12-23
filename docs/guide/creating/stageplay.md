@@ -15,13 +15,12 @@ own physics, so you give it directions and it walks, jumps, skids and lands the
 way it does in the game. You can also pose characters exactly, frame by frame,
 when a moment calls for it.
 
-This guide follows the **0.8.prerelease development line**; Stageplay first shipped in 0.7.20261105. It is
-experimental; use engine build 0.7.20261105 or later and, if you want it, the
-desktop editor.
+This guide covers Stageplay in **OpenGGF 0.8.20261225**. Stageplay is
+experimental. The desktop editor is optional.
 
 ## What you need
 
-- OpenGGF 0.7.20261105 or later.
+- OpenGGF 0.8.20261225.
 - Your own ROMs for each game you use. OpenGGF reads all art, music and
   sounds from them; scene files contain none.
 - For films: FFmpeg on your `PATH`.

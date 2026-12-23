@@ -1,7 +1,7 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers the 0.7.20261105 release and the 0.8 development line that follows it. Items
+covers OpenGGF 0.8.20261225. Items
 marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
 have limits listed in their guides and may change.
 
@@ -284,11 +284,11 @@ Time Attack comes with every build, including the native packages. See
 
 ## Platforms and builds
 
-- **Operating systems.** Development builds need OpenGL 3.3 core or later on
-  Windows and Linux, and 4.1 core on macOS. The 0.7 release needs 4.1 everywhere.
-- **Native packages.** Packages for Windows x64, Linux x64 and Apple Silicon macOS
-  need no Java install. The 0.7.20261105 release has Windows and Linux packages
-  only; use the `.jar` build on macOS for that release. They load mods that contain code and include Time Attack.
+- **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
+  Windows and Linux, and 4.1 core on macOS.
+- **Native packages.** Windows x64 and Linux x64 packages run without
+  Java. On Apple Silicon, check the release for `OpenGGF-macos.zip` or
+  use the universal JAR. Native packages include Time Attack and load code mods.
   This support is new, so a mod that relies on unusual Java features may still need
   the `.jar` build.
 - **The JVM build.** The `.jar` build needs Java 25. It runs on every platform,

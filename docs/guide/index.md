@@ -8,9 +8,7 @@ assets are included. You must supply your own legally obtained ROM files.
 The engine currently supports Sonic the Hedgehog (S1), Sonic the Hedgehog 2 (S2), and
 Sonic 3 & Knuckles (S3K) at varying levels of completeness, with Sonic CD in development
 from the user's own disc image ([status](playing/game-status.md#sonic-cd-development-preview)).
-This guide follows the `0.8.prerelease`
-development line, after the 0.7.20261105 release; the [0.7 release summary](../changelog/v0.7-release-summary.md)
-records its scope and limits.
+This guide covers [OpenGGF 0.8.20261225](../changelog/v0.8-release-summary.md).
 
 For a tour of everything the engine can do, see [Features](features.md).
 
@@ -74,8 +72,8 @@ You want to add objects, bosses, zones, or engine improvements.
 ### I want to create mods
 
 Start with the [creator handbook](../modding/index.md) for the maintained workflow,
-formats, and samples. Mod API 0.7.0 is an unpublished, mutable candidate; use
-matching engine and SDK artifacts from one commit. The
+formats and samples. Use the engine and SDK from the 0.8 Creator Kit for
+Mod API 0.8.0. Rebuild mods compiled with the earlier candidate. The
 [release-policy descriptor](../../mod-api-release-policy.properties) owns the
 current API version and publication status; the
 [compatibility guide](../architecture/mod-api-compatibility.md) explains the contract.

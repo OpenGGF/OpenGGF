@@ -3,8 +3,8 @@
 OpenGGF's documentation is organized by audience and purpose. Start with the
 [user guide](guide/index.md) for playing, creating, contributing or cross-referencing,
 or the [features page](guide/features.md) for an overview of what the engine does.
-Live guides follow the `0.8.prerelease` development line, after the `0.7.20261105` release; dated engineering and
-release records describe their recorded commits, not current verification.
+The guides describe [OpenGGF 0.8.20261225](changelog/v0.8-release-summary.md).
+Dated engineering reports describe the commits they tested.
 
 Level authors can start with the [level editor guide](guide/creating/level-editor.md)
 for project creation, safe saves, playtesting, and all-game exports.
@@ -33,7 +33,7 @@ Maintainers publishing a release should start with
 - [Changelog](changelog/) contains detailed release history.
 - [Guide](guide/) contains player, level-author, contributor, and ROM cross-referencing
   documentation.
-- [Modding](modding/index.md) contains the unpublished candidate API handbook,
+- [Modding](modding/index.md) contains the Mod API 0.8.0 handbook,
   formats, quickstarts and maintained samples.
 - [Project](project/) contains project history, roadmaps, and process
   direction.

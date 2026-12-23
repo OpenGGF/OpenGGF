@@ -290,7 +290,7 @@ gameplay and memory qualification remain unverified there. Earlier Windows
 PE/Wine checks are source/recipe-specific. A build or normal-boot Time Attack
 check does not establish hosted races, arbitrary code-mod compatibility or
 platform-wide gameplay support. Qualify the actual package and services before
-advertising those outcomes. The Mod API remains an unpublished candidate.
+advertising those outcomes. Rebuild the mod against the published 0.8.0 API.
 
 ## Running the server tools
 
