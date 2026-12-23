@@ -64,6 +64,20 @@ class TestNativeImageResourceGuard {
     }
 
     @Test
+    void feedSettingsDoNotPullOtherDistributionFilesIntoTheNativeImage() throws IOException {
+        // The build recipe adds the bundled manifest separately. The shared rules should
+        // match the two public settings files without admitting the whole directory.
+        List<Pattern> includes = readIncludePatterns();
+        for (String file : List.of("bundled-mods.json", "other.properties", "extras/mod.jar",
+                "webzone-catalogue.properties.bak", "isolated-catalogXproperties")) {
+            String path = "META-INF/openggf/" + file;
+            for (Pattern pattern : includes) {
+                assertFalse(pattern.matcher(path).matches(), () -> pattern + " also includes " + path);
+            }
+        }
+    }
+
+    @Test
     void animationProfileRecordsExposeJacksonReflectionMetadata() throws IOException {
         var required = new java.util.HashSet<>(List.of(
                 com.openggf.game.AnimationFamilies.Binding.class.getName(),

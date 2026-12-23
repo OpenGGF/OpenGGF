@@ -24,6 +24,7 @@
       { "pattern": "\\QMETA-INF/services/com.openggf.platform.gl.GlDriver\\E" },
       { "pattern": "\\QMETA-INF/services/com.openggf.platform.PlatformHost\\E" },
       { "pattern": "\\QMETA-INF/services/com.sun.source.util.Plugin\\E" },
+      { "pattern": "META-INF/openggf/(isolated-catalog|webzone-catalogue)\\.properties" },
       { "pattern": "\\QMETA-INF/openggf-mod-sdk/templates/\\E.*" },
       { "pattern": "\\QMETA-INF/openggf-mod-sdk/starters/\\E.*" },
       { "pattern": "\\QMETA-INF/services/com.openggf.level.resources.AuthoredLevelDecoder\\E" },
