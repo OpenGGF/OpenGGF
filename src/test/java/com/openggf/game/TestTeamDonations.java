@@ -20,8 +20,12 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
@@ -335,13 +339,17 @@ class TestTeamDonations {
         assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
     }
 
-    @Test
-    void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
+    private void configureCdTeam(String choices) {
         var config = GameServices.configuration();
         var game = MasterTitleScreen.GameEntry.SONIC_CD;
-        var plan = DonationPlan.parse(GameId.SCD, List.of("sonic", "sonic"), "scd,scd+moves=s2");
+        var plan = DonationPlan.parse(GameId.SCD, List.of("sonic", "sonic"), choices);
         new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
         config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+    }
+
+    @Test
+    void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
+        configureCdTeam("scd,scd+moves=s2");
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {
             var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
@@ -360,6 +368,37 @@ class TestTeamDonations {
             for (int i = 0; i < 50; i++) loop.step();
             assertTrue(normal.dataEquals(firstPalette), "The CD stage line still belongs to the first Sonic");
             assertFalse(normal.dataEquals(ownPalette));
+        }
+    }
+
+    @Test
+    void tidalTempestKeepsTheSecondSonicsUnderwaterColoursWhenTheLeaderTransforms() throws Exception {
+        configureCdTeam("scd+moves=s2,scd");
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            int zone = SonicCdZoneRegistry.zoneIndex(CdStagePayload.R41A);
+            int act = SonicCdZoneRegistry.actIndex(CdStagePayload.R41A);
+            var loop = boot.boot(disc, new SonicCdGameModule(), zone, act);
+            for (int i = 0; i < 240; i++) loop.step();
+            var team = SessionManager.getCurrentGameplayMode().getHeroesMode().team();
+            var follower = team.getLast().getSpriteRenderer().getRenderContext();
+            int row = follower.getEffectivePaletteLine(0);
+            var first = GameServices.level().getCurrentLevel().getPalette(0);
+            var normal = first.deepCopy();
+            var water = GameServices.waterOrNull().getUnderwaterPalette(zone, act);
+            var graphics = new GraphicsManager();
+            graphics.initHeadless();
+            var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            var nativeColours = upload.paletteLine(0);
+            var before = upload.paletteLine(row);
+
+            team.getFirst().getSuperStateController().debugActivate();
+            for (int i = 0; i < 50; i++) loop.step();
+            assertFalse(normal.dataEquals(first), "The leader must have changed colour");
+            graphics.cacheUnderwaterPaletteTexture(water, first);
+            assertArrayEquals(before, upload.paletteLine(row), "The follower keeps its own submerged colours");
+            assertArrayEquals(nativeColours, before, "Both Sonics start with Tidal Tempest's native colours");
         }
     }
 

@@ -183,7 +183,7 @@ final class LevelPlayableArtInitializer {
             SpriteArtSet mainArt = loadPlayableArt(playable, artProvider);
             Palette mainPalette = loadCharacterPalette(playable,
                     playable.characterKey().persisted(), artProvider);
-            Palette mainWaterPalette = loadNativeDonorWater(playable,
+            Palette mainWaterPalette = loadPlayableWaterPalette(playable,
                     playable.characterKey().persisted());
             List<AbstractPlayableSprite> sidekicks = SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager);
             List<SpriteArtSet> sidekickArts = new ArrayList<>(sidekicks.size());
@@ -198,7 +198,7 @@ final class LevelPlayableArtInitializer {
                 sidekickNames.add(name);
                 sidekickArts.add(loadPlayableArt(sidekick, artProvider));
                 sidekickPalettes.add(loadCharacterPalette(sidekick, name, artProvider));
-                sidekickWaterPalettes.add(loadNativeDonorWater(sidekick, name));
+                sidekickWaterPalettes.add(loadPlayableWaterPalette(sidekick, name));
             }
             if (!validArt(mainArt) || sidekickArts.stream().anyMatch(art -> !validArt(art))) {
                 LOGGER.warning("No playable sprite art published: the art of "
@@ -268,7 +268,7 @@ final class LevelPlayableArtInitializer {
                 && !SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable);
     }
 
-    private Palette loadNativeDonorWater(AbstractPlayableSprite playable, String character) {
+    private Palette loadPlayableWaterPalette(AbstractPlayableSprite playable, String character) {
         CharacterDefinition definition = activeRegistry().find(playable.characterKey()).orElse(null);
         if (definition != null && !definition.key().isBuiltin() && definition.underwaterPaletteSupplier() != null) {
             try {
@@ -277,8 +277,21 @@ final class LevelPlayableArtInitializer {
                 throw new java.io.UncheckedIOException(failure);
             }
         }
-        return playable.characterKey().isBuiltin() && usesDonation(playable)
-                ? artSource(playable).loadUnderwaterCharacterPalette(character) : null;
+        if (!playable.characterKey().isBuiltin()) return null;
+        if (usesDonation(playable)) return artSource(playable).loadUnderwaterCharacterPalette(character);
+        if (CrossGameFeatureInternalAccess.customTeam() == null || definition == null
+                || playable == SpriteManagerInternalAccess.builtInMainBody(spriteManager)
+                || levelManager.hasContributedZoneRuntime() || levelManager.gameModule == null) return null;
+
+        // Art loads before InitWater. Use the stage's original character line,
+        // so the renderer never tints this teammate from a changing Super leader.
+        var water = levelManager.gameModule.getWaterDataProvider();
+        int zone = levelManager.getFeatureZoneId();
+        int act = levelManager.getFeatureActId();
+        if (water == null || !water.hasWater(zone, act, definition.behavesLike())) return null;
+        var rows = water.getUnderwaterPalette(levelManager.worldDataSource().rom().orElse(null),
+                zone, act, definition.behavesLike());
+        return rows == null || rows.length == 0 || rows[0] == null ? null : rows[0].deepCopy();
     }
 
     private static boolean sameNativeWater(Palette first, Palette second) {
@@ -346,7 +359,7 @@ final class LevelPlayableArtInitializer {
         admitTeamArt(budget, shared, playable, team, mayShare, levelManager.gameModule);
 
         initializeMainPlayableLegacy(playable, mainArt, artSource(playable), mainAuxiliary);
-        Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
+        Palette mainWaterPalette = loadPlayableWaterPalette(playable, playable.characterKey().persisted());
         String mainName = resolveMainCharacterCode();
         for (PreparedBuiltinSidekick sidekick : sidekicks) {
             initializeSidekickLegacy(sidekick, mainName, mainProvider, artSource(sidekick.sprite()), mainWaterPalette);
@@ -545,7 +558,7 @@ final class LevelPlayableArtInitializer {
         PlayerSpriteRenderer sidekickRenderer = prepared.shiftedBase() == null
                 ? sharedFollowerArt.renderer(sidekickArt, graphicsManager)
                 : new PlayerSpriteRenderer(sidekickArt);
-        Palette sidekickWaterPalette = loadNativeDonorWater(sidekick, sidekickCharName);
+        Palette sidekickWaterPalette = loadPlayableWaterPalette(sidekick, sidekickCharName);
         RenderContext sidekickPaletteCtx = createSidekickPaletteContextLegacy(
                 prepared.provider(), mainArtProvider, sidekickCharName, mainCharName,
                 usesDonation(sidekick) ? mainWaterPalette : null, sidekickWaterPalette);

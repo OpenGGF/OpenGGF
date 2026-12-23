@@ -23087,7 +23087,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_earlier": "Переместить выше",
+  "settings.sidekicks.move_earlier": "Сдвинуть выше",
   "@settings.sidekicks.move_earlier": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -23095,7 +23095,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_later": "Переместить ниже",
+  "settings.sidekicks.move_later": "Сдвинуть ниже",
   "@settings.sidekicks.move_later": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -33335,7 +33335,7 @@
       "reviewed": false
     }
   },
-  "launch.team.steering": "Рулить в прыжке из кувырка",
+  "launch.team.steering": "Рулить в прыжке шаром",
   "@launch.team.steering": {
     "x-openggf": {
       "sourceHash": "e6f99e8e9c9db26edd1e129a83032772adfad6db9fae0756225f4445471c39ce",

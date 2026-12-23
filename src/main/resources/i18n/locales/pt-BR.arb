@@ -23087,7 +23087,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_earlier": "Mover para cima",
+  "settings.sidekicks.move_earlier": "Subir",
   "@settings.sidekicks.move_earlier": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -23095,7 +23095,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_later": "Mover para baixo",
+  "settings.sidekicks.move_later": "Descer",
   "@settings.sidekicks.move_later": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",

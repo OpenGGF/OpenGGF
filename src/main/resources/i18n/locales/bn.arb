@@ -33335,7 +33335,7 @@
       "reviewed": false
     }
   },
-  "launch.team.steering": "গড়িয়ে লাফের দিক নিয়ন্ত্রণ",
+  "launch.team.steering": "গড়িয়ে লাফে দিক নিয়ন্ত্রণ",
   "@launch.team.steering": {
     "x-openggf": {
       "sourceHash": "e6f99e8e9c9db26edd1e129a83032772adfad6db9fae0756225f4445471c39ce",

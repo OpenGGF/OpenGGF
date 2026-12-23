@@ -33327,7 +33327,7 @@
       "reviewed": false
     }
   },
-  "launch.team.speed": "Conservar velocidad extra",
+  "launch.team.speed": "Retener velocidad extra",
   "@launch.team.speed": {
     "x-openggf": {
       "sourceHash": "9f5ae39d61866d550418b28ec14a6e027c654dd2c8ce7754e835d0a18cbb6be3",

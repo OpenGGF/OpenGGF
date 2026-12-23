@@ -23087,7 +23087,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_earlier": "Nach oben verschieben",
+  "settings.sidekicks.move_earlier": "Nach vorn",
   "@settings.sidekicks.move_earlier": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
@@ -23095,7 +23095,7 @@
       "reviewed": false
     }
   },
-  "settings.sidekicks.move_later": "Nach unten verschieben",
+  "settings.sidekicks.move_later": "Nach hinten",
   "@settings.sidekicks.move_later": {
     "x-openggf": {
       "origin": "claude-haiku-5-5",
