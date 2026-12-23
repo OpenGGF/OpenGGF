@@ -3,8 +3,12 @@
 To try it, select [Hello Scene](../../examples/hello-scene/README.md)
 in **Mods**. Choose **Play**, grant **Sonic 3 & Knuckles** and choose
 **Open game menu**. Inside the session, open **Settings → Mods → Hello
-Scene**, change **Rings per wave** and save. Start Sonic 3 & Knuckles
-from the game shelf to see the new count.
+Scene**. Change **Rings per wave** with Left or Right, then press Up
+and confirm **Save changes**.
+
+You're back in Settings. Press **Esc** or the controller's **Back** button
+to pause the player, then choose **Send Back to game** to close Settings.
+Start Sonic 3 & Knuckles from the game shelf to see the new count.
 
 Use **Save and exit** in the player's pause menu to finish. The player
 keeps saves for the same packages, order and cartridge selection.
@@ -133,8 +137,9 @@ Select a mod with the keyboard, a controller or the pointer. Left and Right
 adjust a value. Confirm toggles a switch or opens the list of choices.
 **Details** (F1 or the controller's north button) shows the help, default
 and timing. **Reset defaults** changes the draft. When there are unsaved
-changes, **Back** offers **Save**,
-**Discard** and **Keep editing**.
+changes, **Back** offers **Save**, **Discard** and **Keep editing**.
+In an isolated session, choose **Send Back to game** from the player's
+[pause menu](installing-mods.md#leave-a-session) to send that command.
 
 Each mod has a separate file under the active save root at
 `mods/<mod-id>/settings.txt`. Two mods can use the same option ID.

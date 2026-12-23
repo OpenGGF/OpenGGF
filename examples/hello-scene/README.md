@@ -25,7 +25,10 @@ and a ROM sprite by address, the controller and the mouse, music and sound effec
 `META-INF/openggf-settings.yaml` declares three controls (`ring-count`, `sky-theme`, and
 `high-jump`) with no custom menu code. Choose **Play**, grant **Sonic 3 & Knuckles** and
 choose **Open game menu**. In that session, open **Settings → Mods → Hello Scene** to adjust,
-reset or save the controls. Start Sonic 3 & Knuckles from the game shelf to try the change.
+reset or save the controls. After saving, press **Esc** or the controller's **Back** button.
+Choose **Send Back to game** to close Settings, then start Sonic 3 & Knuckles from the
+game shelf to try the change.
+
 OpenGGF validates the schema, renders standard switches,
 choices, and bounded sliders, and writes the saved values to this mod's owner-scoped
 `settings.txt`. `HelloScene.loadSettings` reads that file from `ctx.storage()` with
@@ -47,8 +50,9 @@ python3 examples/build_example.py hello-scene         # just package target/exam
 `--run` launches an unsandboxed development session with your own privileges for
 trusted local source. To play the packaged JAR as a player, open **Mods** on the
 game shelf, import `target/examples/hello-scene/hello-scene.jar` (or place it in
-`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
-**Try once**, and choose **Start game**. Launching a mod session requires a
+`mods/` on desktop), choose **Play** or **Try once** and grant **Sonic 3 & Knuckles**.
+Choose **Start game** to play immediately or **Open game menu** to change settings
+first. Launching a mod session requires a
 matching [isolation runtime](../../tools/mod-isolation/README.md), with no
 in-process fallback. Leave the session from the player's pause menu to return to
 the ordinary game.
