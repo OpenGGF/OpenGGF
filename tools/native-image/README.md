@@ -11,7 +11,7 @@ Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
 `-Os`, a 5.5 GiB compiler heap (`-J-Xmx5632m`) and compact object headers
 on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
-allows 90 minutes for this step. The game keeps its existing runtime settings
+allows 150 minutes for this step. The game keeps its existing runtime settings
 and the same mod retention policy as Linux and Windows.
 
 In the [Apple Silicon build at `07585bdb45`](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542),
