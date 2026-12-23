@@ -131,6 +131,7 @@ android {
         }
         // Optional qualification fixture. Only the instrumentation APK can contain it.
         androidTest.assets.srcDir rootProject.file('../target/android/isolated-test-assets')
+        androidTest.assets.srcDir rootProject.file('../src/test/resources/mods/audio-fixtures')
         androidTest.java.srcDir rootProject.file('../tools/mod-isolation/timing')
     }
 
@@ -161,12 +162,28 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     }
 }
 
+// R8 reads the Java Sound service descriptor before APK resource filtering and
+// keeps its provider. Give the worker only the stream decoder and its Ogg reader.
+def vorbisSource = configurations.create('vorbisSource') {
+    canBeConsumed = false
+    transitive = false
+}
+def workerVorbis = tasks.register('workerVorbis', Jar) {
+    archiveFileName.set('worker-vorbis.jar')
+    destinationDirectory.set(layout.buildDirectory.dir('worker-libs'))
+    from { zipTree(vorbisSource.singleFile) }
+    include 'de/jarnbjo/**/*.class'
+    exclude 'de/jarnbjo/vorbis/VorbisAudioFileReader*.class'
+}
+
 dependencies {
+    add(vorbisSource.name, 'com.github.stephengold:j-ogg-vorbis:1.0.6')
     ['debug', 'localRelease', 'exampleMods', 'sideload'].each { variant ->
         // Android's JCA only guarantees Ed25519 from API 33. Keep verification local to sideload builds.
         add("${variant}Implementation", 'org.bouncycastle:bcprov-jdk15to18:1.87')
         add("${variant}Implementation", 'com.google.jimfs:jimfs:1.3.0')
         add("${variant}Implementation", 'com.google.guava:guava:33.4.8-android')
+        add("${variant}Implementation", files(workerVorbis))
     }
     debugImplementation files(engineJar)
     localReleaseImplementation files(engineJar)

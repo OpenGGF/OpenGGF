@@ -19,9 +19,9 @@ public record InstalledPackageStatus(
         VersionRange modApiRange,
         ArtifactDescriptor artifact,
         List<PinnedDependency> dependencies,
-        boolean enabled,
         boolean explicitlyInstalled,
         Instant installedAt,
+        List<String> orderedDigests,
         PackageHealthStatus healthStatus,
         Optional<String> diagnostic) {
 
@@ -32,6 +32,7 @@ public record InstalledPackageStatus(
         artifact = Objects.requireNonNull(artifact, "artifact");
         dependencies = List.copyOf(Objects.requireNonNull(dependencies, "dependencies"));
         installedAt = Objects.requireNonNull(installedAt, "installedAt");
+        orderedDigests = List.copyOf(orderedDigests);
         healthStatus = Objects.requireNonNull(healthStatus, "healthStatus");
         diagnostic = Objects.requireNonNull(diagnostic, "diagnostic");
     }

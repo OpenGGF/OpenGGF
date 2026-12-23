@@ -64,7 +64,6 @@ final class StoreStateCodec {
             VersionRange modApiRange,
             ArtifactDescriptor artifact,
             List<PinnedDependency> dependencies,
-            boolean enabled,
             boolean explicitlyInstalled,
             Instant installedAt) {
 
@@ -82,18 +81,6 @@ final class StoreStateCodec {
                     throw new IllegalArgumentException("Invalid or duplicate dependency on " + modId);
                 }
             }
-        }
-
-        StoredPackage withEnabled(boolean nextEnabled) {
-            return new StoredPackage(
-                    modId, version, modApiRange, artifact, dependencies,
-                    nextEnabled, explicitlyInstalled, installedAt);
-        }
-
-        StoredPackage withExplicitlyInstalled(boolean nextExplicit) {
-            return new StoredPackage(
-                    modId, version, modApiRange, artifact, dependencies,
-                    enabled, nextExplicit, installedAt);
         }
     }
 
@@ -292,7 +279,6 @@ final class StoreStateCodec {
             gen.writeEndObject();
         }
         gen.writeEndArray();
-        gen.writeBooleanField("enabled", pkg.enabled());
         gen.writeBooleanField("explicitlyInstalled", pkg.explicitlyInstalled());
         gen.writeStringField("installedAt", pkg.installedAt().toString());
         gen.writeEndObject();
@@ -385,7 +371,6 @@ final class StoreStateCodec {
         VersionRange modApiRange = null;
         ArtifactDescriptor artifact = null;
         List<PinnedDependency> dependencies = null;
-        Boolean enabled = null;
         Boolean explicitlyInstalled = null;
         Instant installedAt = null;
         Set<String> seen = new HashSet<>();
@@ -424,7 +409,7 @@ final class StoreStateCodec {
                     if (token != JsonToken.VALUE_TRUE && token != JsonToken.VALUE_FALSE) {
                         throw corruptState("enabled must be boolean");
                     }
-                    enabled = parser.getBooleanValue();
+                    // Earlier development builds persisted this flag. Only the user's selection starts a session.
                 }
                 case "explicitlyInstalled" -> {
                     if (token != JsonToken.VALUE_TRUE && token != JsonToken.VALUE_FALSE) {
@@ -441,11 +426,11 @@ final class StoreStateCodec {
         }
         expect(parser.currentToken(), JsonToken.END_OBJECT, "Expected end of stored package");
         if (modId == null || version == null || modApiRange == null || artifact == null
-                || dependencies == null || enabled == null || explicitlyInstalled == null || installedAt == null) {
+                || dependencies == null || explicitlyInstalled == null || installedAt == null) {
             throw corruptState("Stored package missing required fields");
         }
         return new StoredPackage(modId, version, modApiRange, artifact, dependencies,
-                enabled, explicitlyInstalled, installedAt);
+                explicitlyInstalled, installedAt);
     }
 
     private static ArtifactDescriptor parseArtifact(JsonParser parser)

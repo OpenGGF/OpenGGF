@@ -194,6 +194,15 @@ public final class CatalogueClient {
         });
     }
 
+    /** Withdrawals follow the bytes even when no feed/key is configured on this launch. */
+    public static Set<String> sessionWithdrawals(Path files, CatalogueClient client) throws IOException {
+        Path state = files.toAbsolutePath().normalize().resolve("webzone-packs");
+        CatalogueFiles.requireSafePath(state);
+        if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return Set.of();
+        return CatalogueVerifier.locked(state, () -> client == null
+                ? CatalogueVerifier.withdrawals(state) : client.verifier.sessionWithdrawals());
+    }
+
     /** Recheck the receipt, current selection and withdrawal floor before sending the pinned stream. */
     public InputStream openSessionPack(Release expected) throws IOException {
         if (worker == null || reserved.contains(expected.id()) || !eligible(expected))

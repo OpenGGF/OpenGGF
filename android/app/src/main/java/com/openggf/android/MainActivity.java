@@ -279,22 +279,32 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         }
         var application = getApplication();
         AndroidSession owner = session;
+        var mod = request == PICK_MOD ? owner.host.beginModCopy() : null;
+        if (request == PICK_MOD && mod == null) return;
         new Thread(() -> {
             List<Path> files = Collections.emptyList();
+            String error = null;
             try {
-                var copies = request == PICK_MOD ? RomImport.mod(application, data)
+                var copies = mod != null ? RomImport.mod(application, data, mod)
                         : RomImport.copy(application, data, request == PICK_FOLDER);
                 files = copies.files();
                 if (copies.failed() != 0) {
-                    String message = "Could not import " + copies.failed() + " selected file(s). " + copies.reason();
-                    owner.withActivity(activity -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
+                    error = "Could not import " + copies.failed() + " selected file(s). " + copies.reason();
                 }
             } catch (RuntimeException failure) {
                 Log.e("OpenGGF", "Document import failed", failure);
-                owner.withActivity(activity -> Toast.makeText(activity,
-                        "Could not import the selected files.", Toast.LENGTH_LONG).show());
+                error = "Could not import the selected files.";
             } finally {
-                owner.host.pickerFinished(files);
+                String message = error;
+                Runnable report = () -> {
+                    if (message != null) owner.withActivity(activity ->
+                            Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
+                };
+                if (mod != null) owner.host.modCopyFinished(mod, files, report);
+                else {
+                    report.run();
+                    owner.host.pickerFinished(files);
+                }
             }
         }, "OpenGGF document import").start();
     }

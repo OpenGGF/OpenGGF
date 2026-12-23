@@ -74,7 +74,9 @@ public final class SessionCatalog implements AutoCloseable {
 
     /** Metadata for the exact eligible release and its pinned dependencies, without fetching any files. */
     public record Offer(String summary, String version, long bytes, boolean includesCode, boolean installable) { }
-    public record Listing(Item item, Offer offer) { }
+    public record Listing(Item item, Offer offer, List<String> orderedDigests) {
+        public Listing { orderedDigests = List.copyOf(orderedDigests); }
+    }
 
     private static Offer offer(CatalogPackage pack, ReleaseSelection selection, boolean installable) {
         if (selection.eligibleRelease == null) return null;
@@ -249,7 +251,7 @@ public final class SessionCatalog implements AutoCloseable {
                     available = offer(remotePkg, selection, update);
             }
             items.add(new Listing(new Item(id, name, status.version().toString(), true, update, revoked,
-                    revoked || status.healthStatus() != PackageHealthStatus.VERIFIED), available));
+                    revoked || status.healthStatus() != PackageHealthStatus.VERIFIED), available, status.orderedDigests()));
         }
 
         if (remote != null) {
@@ -265,7 +267,8 @@ public final class SessionCatalog implements AutoCloseable {
                             selection.eligibleRelease.version().toString(),
                             false,
                             false,
-                            false), offer(remotePkg, selection, dependenciesFit(selection.eligibleClosure, installedById))));
+                            false), offer(remotePkg, selection, dependenciesFit(selection.eligibleClosure, installedById)),
+                            selection.eligibleClosure.stream().map(release -> release.artifact().sha256()).toList()));
                 } else if (selection.latestCompatibleRevoked != null) {
                     items.add(new Listing(new Item(
                             remotePkg.modId(),
@@ -273,7 +276,7 @@ public final class SessionCatalog implements AutoCloseable {
                             selection.latestCompatibleRevoked.version().toString(),
                             false,
                             false,
-                            true), null));
+                            true), null, List.of()));
                 }
             }
         }
@@ -336,7 +339,7 @@ public final class SessionCatalog implements AutoCloseable {
 
         try {
             if (existing == null) {
-                manager.install(remote, validId, target.version(), true, streamSource);
+                manager.install(remote, validId, target.version(), streamSource);
                 return;
             }
             int cmp = target.version().compareTo(existing.version());
@@ -346,7 +349,7 @@ public final class SessionCatalog implements AutoCloseable {
             }
             if (cmp == 0) {
                 if (!existing.explicitlyInstalled()) {
-                    manager.install(remote, validId, target.version(), true, streamSource);
+                    manager.install(remote, validId, target.version(), streamSource);
                     return;
                 }
                 if (existing.healthStatus() == PackageHealthStatus.VERIFIED) {
@@ -385,6 +388,18 @@ public final class SessionCatalog implements AutoCloseable {
         } catch (PackageIntegrityException ex) {
             throw asIoException("Unable to inspect rollback history", ex);
         }
+    }
+
+    /** Keep the complete set the user reviewed pinned across concurrent installs or updates. */
+    public synchronized List<SessionPlan.Artifact> prepare(Listing selection) throws IOException {
+        Item item = selection.item();
+        if (item.unavailable() || selection.orderedDigests().isEmpty()) throw new IOException("Unavailable package");
+        var artifacts = prepare(item.id(), !item.installed());
+        if (!selection.orderedDigests().equals(artifacts.stream().map(SessionPlan.Artifact::sha256).toList())) {
+            if (!item.installed()) releaseTrial();
+            throw new IOException("Selection changed since it was listed");
+        }
+        return artifacts;
     }
 
     public synchronized List<SessionPlan.Artifact> prepare(String id, boolean trial) throws IOException {

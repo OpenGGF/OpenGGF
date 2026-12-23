@@ -132,9 +132,12 @@ matching area heading; see the
   to the [Android examples](android/README.md#build-with-example-mods).
   A [separate Android build](android/README.md#build-a-sideload-distribution)
   supports sideloaded mods and has its own app ID and saves.
-  Try a mod without sharing existing saves, or keep a separate save for each
-  selection. See [installation and recovery](docs/modding/installing-mods.md).
+  Choose any pair of cartridges for two-game routes. Try a mod without
+  sharing existing saves, or keep a separate save for each selection.
+  Android sessions can check and play Ogg Vorbis music packs.
+  See [installation and recovery](docs/modding/installing-mods.md).
 - Desktop players can pair two controllers without giving a mod network access.
+  Each player keeps a separate save even when both run from the same folder.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
@@ -157,7 +160,8 @@ matching area heading; see the
   and one-version rollback. **Marketplace** offers isolated trials, installs
   and updates with pinned dependencies. Desktop and Android session builds
   include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
-  The player only contacts the source you choose.
+  The player only contacts the source you choose. It checks for changed
+  dependencies and honours known withdrawals even for local copies.
 - Start a [music pack](docs/modding/quickstarts/music-pack.md) for Angel Island
   with `ggfmod init island-song --id island-song --kind music --game s3k`.
   Use `ggfmod music-tracks` to pick another song by name. A bad track number

@@ -109,8 +109,8 @@ class TestIsolatedPackageLifecycle {
         VerifiedCatalog catalog = manager.verifyAndRecordCatalog(signEnvelope(doc, kp));
         assertEquals(1L, manager.catalogWatermark("main-catalog").orElseThrow().catalogVersion());
 
-        // Install cool-mod@1.0.0 enabled=true -> pulls core-lib@1.0.0 implicitly in topological order.
-        VerifiedPackageSnapshot snap1 = manager.install(catalog, "cool-mod", SemanticVersion.parse("1.0.0"), true, source);
+        // Install cool-mod@1.0.0 -> pulls core-lib@1.0.0 implicitly in topological order.
+        VerifiedPackageSnapshot snap1 = manager.install(catalog, "cool-mod", SemanticVersion.parse("1.0.0"), source);
         assertEquals(2, snap1.orderedArtifacts().size());
         assertEquals("core-lib", snap1.orderedArtifacts().get(0).modId());
         assertEquals("cool-mod", snap1.orderedArtifacts().get(1).modId());
@@ -127,13 +127,6 @@ class TestIsolatedPackageLifecycle {
         assertEquals(appV1Bytes.length, copiedLen);
         assertArrayEquals(appV1Bytes, copied.toByteArray());
 
-        // Activation plan includes cool-mod and its topological dependency core-lib.
-        ActivationPlan plan1 = manager.resolveActivationPlan();
-        assertTrue(plan1.isHealthy());
-        assertEquals(1, plan1.activePackages().size());
-        assertEquals(List.of("core-lib", "cool-mod"),
-                plan1.orderedArtifacts().stream().map(VerifiedArtifact::modId).toList());
-
         // Cannot uninstall core-lib while cool-mod depends on it.
         PackageIntegrityException depBlock = assertThrows(PackageIntegrityException.class, () ->
                 manager.uninstall("core-lib", true));
@@ -141,7 +134,7 @@ class TestIsolatedPackageLifecycle {
 
         // Cannot re-install already installed package.
         PackageIntegrityException dupInstall = assertThrows(PackageIntegrityException.class, () ->
-                manager.install(catalog, "cool-mod", SemanticVersion.parse("1.0.0"), true, source));
+                manager.install(catalog, "cool-mod", SemanticVersion.parse("1.0.0"), source));
         assertEquals(PackageIntegrityException.ErrorCode.ALREADY_INSTALLED, dupInstall.errorCode());
 
         // Update cool-mod 1.0.0 -> 2.0.0 swaps implicit dependency core-lib 1.0.0 -> 2.0.0.
@@ -164,7 +157,6 @@ class TestIsolatedPackageLifecycle {
         // Uninstall cool-mod with pruneUnusedDependencies removes both cool-mod and implicit core-lib.
         ProfileSnapshot afterUninstall = manager.uninstall("cool-mod", true);
         assertTrue(afterUninstall.packages().isEmpty());
-        assertTrue(manager.resolveActivationPlan().activePackages().isEmpty());
 
         // GC preserves blobs still referenced by rollback history.
         assertEquals(0, manager.garbageCollectUnreferencedBlobs());
@@ -221,7 +213,7 @@ class TestIsolatedPackageLifecycle {
             }
         };
         PackageIntegrityException oversizeEx = assertThrows(PackageIntegrityException.class, () ->
-                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), true, infiniteSource));
+                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), infiniteSource));
         assertEquals(PackageIntegrityException.ErrorCode.ARTIFACT_SIZE_MISMATCH, oversizeEx.errorCode());
         assertTrue(bytesReadFromInfiniteStream.get() <= 256,
                 "Expected bounded early abort, read " + bytesReadFromInfiniteStream.get() + " bytes");
@@ -230,19 +222,19 @@ class TestIsolatedPackageLifecycle {
         // 2. Truncated stream rejected cleanly.
         ArtifactStreamSource truncated = rel -> new ByteArrayInputStream(new byte[]{1, 2, 3});
         PackageIntegrityException truncEx = assertThrows(PackageIntegrityException.class, () ->
-                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), true, truncated));
+                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), truncated));
         assertEquals(PackageIntegrityException.ErrorCode.ARTIFACT_SIZE_MISMATCH, truncEx.errorCode());
 
         // 3. Wrong SHA-256 of exact same length rejected cleanly.
         byte[] wrongSameLen = new byte[v1Bytes.length];
         java.util.Arrays.fill(wrongSameLen, (byte) 'Z');
         PackageIntegrityException hashEx = assertThrows(PackageIntegrityException.class, () ->
-                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), true,
+                manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"),
                         rel -> new ByteArrayInputStream(wrongSameLen)));
         assertEquals(PackageIntegrityException.ErrorCode.ARTIFACT_HASH_MISMATCH, hashEx.errorCode());
 
         // 4. Clean install v1 succeeds.
-        manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"), true,
+        manager.install(catalog, "my-mod", SemanticVersion.parse("1.0.0"),
                 rel -> new ByteArrayInputStream(v1Bytes));
         assertEquals(1L, manager.currentProfileGeneration());
 
@@ -261,7 +253,7 @@ class TestIsolatedPackageLifecycle {
     }
 
     @Test
-    void detectsOnDiskTamperingAndEnforcesRevocationsAcrossReadsActivationAndRollback(@TempDir Path tmp)
+    void detectsOnDiskTamperingAndEnforcesRevocationsAcrossReadsAndRollback(@TempDir Path tmp)
             throws Exception {
         KeyPair kp = ephemeralEd25519();
         CatalogTrustPolicy policy = CatalogTrustPolicy.builder()
@@ -288,12 +280,12 @@ class TestIsolatedPackageLifecycle {
 
         // API-incompatible release is rejected on install.
         PackageIntegrityException apiEx = assertThrows(PackageIntegrityException.class, () ->
-                manager.install(cat1, "old-api-mod", SemanticVersion.parse("1.0.0"), true,
+                manager.install(cat1, "old-api-mod", SemanticVersion.parse("1.0.0"),
                         rel -> new ByteArrayInputStream(v1Bytes)));
         assertEquals(PackageIntegrityException.ErrorCode.API_INCOMPATIBLE, apiEx.errorCode());
 
         // Install v1 then update to v2.
-        manager.install(cat1, "tamper-mod", SemanticVersion.parse("1.0.0"), true,
+        manager.install(cat1, "tamper-mod", SemanticVersion.parse("1.0.0"),
                 rel -> new ByteArrayInputStream(v1Bytes));
         VerifiedPackageSnapshot v2Snap = manager.update(cat1, "tamper-mod", SemanticVersion.parse("2.0.0"),
                 rel -> new ByteArrayInputStream(v2Bytes));
@@ -303,7 +295,7 @@ class TestIsolatedPackageLifecycle {
         corrupted[0] ^= 0x01;
         Files.write(v2Snap.primaryArtifact().verifiedPath(), corrupted);
 
-        // Reader, readVerifiedPackage, listInstalledPackages, and resolveActivationPlan all catch tampering!
+        // Reader, readVerifiedPackage, and listInstalledPackages all catch tampering!
         PackageIntegrityException readerEx = assertThrows(PackageIntegrityException.class, () ->
                 VerifiedArtifactReader.verify(v2Snap.primaryArtifact(), storeRoot, Set.of()));
         assertEquals(PackageIntegrityException.ErrorCode.ARTIFACT_HASH_MISMATCH, readerEx.errorCode());
@@ -316,14 +308,9 @@ class TestIsolatedPackageLifecycle {
         assertEquals(1, statuses.size());
         assertEquals(PackageHealthStatus.TAMPERED, statuses.get(0).healthStatus());
 
-        ActivationPlan tamperedPlan = manager.resolveActivationPlan();
-        assertFalse(tamperedPlan.isHealthy());
-        assertTrue(tamperedPlan.activePackages().isEmpty());
-        assertEquals(PackageHealthStatus.TAMPERED, tamperedPlan.rejectedPackages().get(0).reason());
-
         // Restore v2 bytes, then publish catalog v2 revoking v1 (blocks rollback!) and later revoking v2!
         Files.write(v2Snap.primaryArtifact().verifiedPath(), v2Bytes);
-        assertTrue(manager.resolveActivationPlan().isHealthy());
+        assertEquals(PackageHealthStatus.VERIFIED, manager.listInstalledPackages().getFirst().healthStatus());
 
         ModCatalogDocument doc2RevokeV1 = new ModCatalogDocument(
                 1, "cat", 2, T0.minusSeconds(30), T0.plus(Duration.ofDays(10)),
@@ -336,7 +323,7 @@ class TestIsolatedPackageLifecycle {
                 manager::rollbackToPreviousGeneration);
         assertEquals(PackageIntegrityException.ErrorCode.DIGEST_REVOKED, rollbackRevoked.errorCode());
 
-        // Catalog v3 revokes v2 -> live activation plan and readVerifiedPackage immediately block v2!
+        // Catalog v3 revokes v2 -> listInstalledPackages and readVerifiedPackage immediately block v2!
         ModCatalogDocument doc3RevokeV2 = new ModCatalogDocument(
                 1, "cat", 3, T0.minusSeconds(10), T0.plus(Duration.ofDays(10)),
                 List.of(new CatalogPackage("tamper-mod", "Tamper Mod", "", List.of(r1, r2))),
@@ -348,11 +335,7 @@ class TestIsolatedPackageLifecycle {
         PackageIntegrityException revokedRead = assertThrows(PackageIntegrityException.class, () ->
                 manager.readVerifiedPackage("tamper-mod"));
         assertEquals(PackageIntegrityException.ErrorCode.DIGEST_REVOKED, revokedRead.errorCode());
-
-        ActivationPlan revokedPlan = manager.resolveActivationPlan();
-        assertFalse(revokedPlan.isHealthy());
-        assertTrue(revokedPlan.activePackages().isEmpty());
-        assertEquals(PackageHealthStatus.REVOKED, revokedPlan.rejectedPackages().get(0).reason());
+        assertEquals(PackageHealthStatus.REVOKED, manager.listInstalledPackages().getFirst().healthStatus());
     }
 
     @Test
@@ -401,8 +384,8 @@ class TestIsolatedPackageLifecycle {
                 .maxRollbackHistory(1)
                 .build();
         VerifiedCatalog catV2 = manager1.verifyAndRecordCatalog(signEnvelope(docV2, kp));
-        manager1.install(catV2, "mod-a", SemanticVersion.parse("1.0.0"), true, source);
-        manager1.install(catV2, "mod-b", SemanticVersion.parse("1.0.0"), true, source);
+        manager1.install(catV2, "mod-a", SemanticVersion.parse("1.0.0"), source);
+        manager1.install(catV2, "mod-b", SemanticVersion.parse("1.0.0"), source);
 
         // Updating mod-a to 2.0.0 requires shared-lib@2.0.0, which conflicts with mod-b pinning shared-lib@1.0.0.
         PackageIntegrityException conflictEx = assertThrows(PackageIntegrityException.class, () ->
@@ -413,12 +396,6 @@ class TestIsolatedPackageLifecycle {
         PackageIntegrityException pinEx = assertThrows(PackageIntegrityException.class, () ->
                 manager1.update(catV2, "shared-lib", SemanticVersion.parse("2.0.0"), source));
         assertEquals(PackageIntegrityException.ErrorCode.DEPENDENCY_MISMATCH, pinEx.errorCode());
-
-        // Disabling mod-b removes it from activation plan while keeping mod-a active.
-        manager1.setEnabled("mod-b", false);
-        ActivationPlan planAfterDisable = manager1.resolveActivationPlan();
-        assertEquals(1, planAfterDisable.activePackages().size());
-        assertEquals("mod-a", planAfterDisable.activePackages().get(0).modId());
 
         // Reopen fresh manager on same storeRoot: watermark blocks older catalog v1!
         IsolatedPackageManager manager2 = IsolatedPackageManager.builder(storeRoot, policy, HOST_API)

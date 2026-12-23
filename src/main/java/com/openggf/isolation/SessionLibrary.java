@@ -29,11 +29,14 @@ import java.util.Objects;
 final class SessionLibrary implements AutoCloseable {
     enum Source { INCLUDED, LOCAL, INSTALLED, CATALOGUE, PICKED, WEBZONE }
     record Entry(Source origin, String id, String label, String version, boolean update, boolean unavailable,
-                 SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display, SessionCatalog.Offer offer) {
+                 SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display,
+                 SessionCatalog.Listing selection) {
+        SessionCatalog.Offer offer() { return selection == null ? null : selection.offer(); }
         boolean catalog() { return origin == Source.CATALOGUE || origin == Source.INSTALLED; }
 
         boolean sameInstallation(Entry next) {
             return !next.unavailable && origin == next.origin && id.equals(next.id) && version.equals(next.version)
+                    && (selection == null || selection.orderedDigests().equals(next.selection.orderedDigests()))
                     && Objects.equals(path, next.path) && (bundle == null || bundle.sha256().equals(next.bundle.sha256()));
         }
     }
@@ -98,7 +101,7 @@ final class SessionLibrary implements AutoCloseable {
             if (unsupported && !item.installed()) continue;
             items.add(new Entry(item.installed() ? Source.INSTALLED : Source.CATALOGUE, item.id(),
                     clean(item.name()), item.version(), item.update() && !unsupported, item.unavailable(), null, null,
-                    null, unsupported ? null : row.offer()));
+                    null, unsupported ? new SessionCatalog.Listing(item, null, row.orderedDigests()) : row));
         }
         return new Listing(List.copyOf(items), catalog.configured(), catalog.canRollback(), games, webZone, packError);
     }
@@ -163,7 +166,7 @@ final class SessionLibrary implements AutoCloseable {
         }
         if (entry.origin() != Source.PICKED) throw new IOException("Invalid source");
         var selected = SessionPlan.Artifact.local(entry.path());
-        catalog.checkRevocations(List.of(selected));
+        checkRevocations(List.of(selected));
         Files.createDirectories(imports);
         if (!Files.isDirectory(imports, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid imports");
         String name = entry.label().replaceAll("[^a-zA-Z0-9_.-]", "_");
@@ -220,6 +223,24 @@ final class SessionLibrary implements AutoCloseable {
     void releaseTrial() { if (catalog != null) catalog.releaseTrial(); }
     @Override public void close() { if (catalog != null) catalog.close(); }
 
+    private void checkRevocations(Iterable<SessionPlan.Artifact> artifacts) throws IOException {
+        catalog.checkRevocations(artifacts);
+        var withdrawn = CatalogueClient.sessionWithdrawals(storage.files(), webZone);
+        for (var artifact : artifacts) {
+            if (withdrawn.contains(artifact.sha256())) throw new IOException("Package has been withdrawn");
+        }
+    }
+
+    /** Pairing and permission prompts may outlive either catalogue's last accepted revision. */
+    SessionLauncher launcher(SessionPlan plan) {
+        var launcher = player.sessionLauncher();
+        if (launcher == null) return null;
+        return () -> {
+            checkRevocations(plan.artifacts());
+            return launcher.launch();
+        };
+    }
+
     SessionPlan prepare(List<Entry> chosen, List<RomIdentity> grants, boolean hub, boolean trial) throws IOException {
         var packages = new LinkedHashMap<String, SessionPlan.Artifact>();
         for (Entry entry : chosen) {
@@ -228,7 +249,8 @@ final class SessionLibrary implements AutoCloseable {
             }
             if (entry.catalog()) {
                 if (trial && chosen.size() > 1) throw new IOException("Trial requires one catalogue selection");
-                var pins = catalog.prepare(entry.id(), trial && entry.origin() == Source.CATALOGUE);
+                if (!trial && entry.origin() == Source.CATALOGUE) throw new IOException("Package is not installed");
+                var pins = catalog.prepare(entry.selection());
                 if (trial && player.requiresMarketplaceCheck()) DataPackCheck.marketplace(player.sessionLauncher(), pins);
                 for (var pin : pins) {
                     var previous = packages.get(pin.sha256());
@@ -249,7 +271,7 @@ final class SessionLibrary implements AutoCloseable {
                 packages.putIfAbsent(pin.sha256(), pin);
             }
         }
-        catalog.checkRevocations(packages.values());
+        checkRevocations(packages.values());
         var cartridges = new ArrayList<SessionPlan.Cartridge>();
         for (var grant : grants) cartridges.add(new SessionPlan.Cartridge(grant, roms.openLogicalRom(grant)));
         return new SessionPlan(List.copyOf(packages.values()), cartridges, hub);

@@ -95,7 +95,7 @@ class TestIsolatedStoreSecurityAndTrials {
                 IsolatedPackageManager.builder(symlinkRoot, policy, HOST_API).build());
         assertEquals(PackageIntegrityException.ErrorCode.UNSAFE_PATH, symRoot.errorCode());
 
-        // 5. Symlinked blob inside an initialized store is rejected on read and activation.
+        // 5. Symlinked blob inside an initialized store is rejected on read.
         Path storeRoot = tmp.resolve("good-store");
         IsolatedPackageManager manager = IsolatedPackageManager.builder(storeRoot, policy, HOST_API)
                 .legacyModsRoot(legacyMods)
@@ -108,7 +108,7 @@ class TestIsolatedStoreSecurityAndTrials {
                 List.of(new CatalogPackage("safe-mod", "Safe Mod", "", List.of(rel))), List.of());
         VerifiedCatalog catalog = manager.verifyAndRecordCatalog(signEnvelope(doc, kp));
         VerifiedPackageSnapshot snap = manager.install(
-                catalog, "safe-mod", SemanticVersion.parse("1.0.0"), true,
+                catalog, "safe-mod", SemanticVersion.parse("1.0.0"),
                 r -> new ByteArrayInputStream(modBytes));
 
         // Assert no modstate.json exists anywhere in storeRoot or legacyMods.
@@ -179,7 +179,7 @@ class TestIsolatedStoreSecurityAndTrials {
         ArtifactStreamSource source = r -> new ByteArrayInputStream(blobs.get(r.artifact().sha256()));
 
         VerifiedCatalog cat1 = manager.verifyAndRecordCatalog(signEnvelope(doc1, kp));
-        manager.install(cat1, "installed-mod", SemanticVersion.parse("1.0.0"), true, source);
+        manager.install(cat1, "installed-mod", SemanticVersion.parse("1.0.0"), source);
 
         // Snapshot exact bytes of profile.json before any trial operations.
         Path profilePath = storeRoot.resolve("state").resolve("profile.json");

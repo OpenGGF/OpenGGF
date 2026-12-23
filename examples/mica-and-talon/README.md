@@ -56,8 +56,10 @@ All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.
 
 For the full song, open Level Select in Sonic 3 & Knuckles with either
-character as your default leader. With debug tools enabled, press **F9**
-during a level. Press **Up** from the first row to reach **Sound Test**.
+character as your default leader. In a mod session, use the
+[Angel Island vine code](../../docs/guide/playing/controls.md#level-select).
+In an authoring run with debug tools enabled, **F9** during a level also
+opens Level Select. Press **Up** from the first row to reach **Sound Test**.
 From **00**, tap **A** twice, then **Right** five times for **25**. Press
 **C** to play. These are Mega Drive buttons. Bind **C** if you play on a
 keyboard. The performance runs for about 2 minutes 47 seconds and ends on

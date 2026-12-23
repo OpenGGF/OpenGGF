@@ -130,8 +130,13 @@ public record SessionPlan(List<Artifact> artifacts, List<Cartridge> cartridges, 
 
     /** Ordering, grant set and cartridge revision are part of the save and multiplayer identity. */
     public String profile() {
+        return saveProfile(false);
+    }
+
+    /** A paired guest may share the host's installation. Only the wire identity is shared. */
+    String saveProfile(boolean guest) {
         var digest = digest();
-        digest.update((byte) 1);
+        digest.update(guest ? (byte) 2 : (byte) 1);
         digest.update((byte) artifacts.size());
         for (Artifact artifact : artifacts) digest.update(artifact.sha256.getBytes(StandardCharsets.US_ASCII));
         for (Cartridge cartridge : cartridges) {

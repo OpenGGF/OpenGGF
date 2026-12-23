@@ -344,9 +344,17 @@ public class TestSessionCatalogLifecycle {
 
             assertFalse(catalog.listings().get(2).offer().installable(), "trial only while core-lib v1 is installed");
 
+            // A review page cannot silently follow an update in another window.
+            var reviewed = catalog.listings().getFirst();
+            assertEquals(sha256(libV1), catalog.prepare(reviewed).getFirst().sha256());
+            var wrongDependency = new SessionCatalog.Listing(reviewed.item(), reviewed.offer(),
+                    List.of(sha256(libV2), sha256(appV1)));
+            assertThrows(IOException.class, () -> catalog.prepare(wrongDependency));
+
             // Update cool-mod to 2.0.0 -> replaces dep with core-lib@2.0.0.
             catalog.installOrUpdate("cool-mod");
-            List<SessionPlan.Artifact> v2Artifacts = catalog.prepare("cool-mod", false);
+            assertThrows(IOException.class, () -> catalog.prepare(reviewed));
+            List<SessionPlan.Artifact> v2Artifacts = catalog.prepare(catalog.listings().getFirst());
             assertTrue(catalog.listings().get(2).offer().installable());
             assertEquals(sha256(libV2), v2Artifacts.get(0).sha256());
             assertEquals(sha256(appV2), v2Artifacts.get(1).sha256());

@@ -28,7 +28,7 @@ For legacy in-process executable-mod trust rules, see [Executable-mod trust](con
 5. **Bounded ingestion and exact integrity:** Incoming streams are read in fixed chunks up to the
    release's exact pinned `sizeBytes` (and policy `maxArtifactBytes`). Oversized streams abort
    immediately; truncated or SHA-256-mismatched streams leave no partial blobs or profile mutations.
-6. **Mandatory reader reverification:** Listing, reading, activating, rolling back, and consuming
+6. **Mandatory reader reverification:** Listing, reading, launching, rolling back, and consuming
    trials re-open files with `LinkOption.NOFOLLOW_LINKS`, reject symlinks and path escapes, and
    reverify exact byte length, constant-time SHA-256, API compatibility, and revocations on disk.
 
@@ -43,7 +43,7 @@ This verifier is intentionally compact and does **not** claim full compliance wi
 | Strict bounded parsing | Yes (Jackson `STRICT_DUPLICATE_DETECTION`, unknown/duplicate field rejection, size/depth bounds) | Canonical metadata rules |
 | Expiry and freshness | Yes (`publishedAt`, `expiresAt`, bounded `maxClockSkew` and `maxValidityWindow`) | Short-lived online Timestamp role |
 | Rollback and equivocation protection | Yes (persisted monotonic `catalogVersion`, `publishedAt`, and `payloadSha256` per `catalogId`) | Cross-role Snapshot/Timestamp consistency |
-| Digest revocation | Yes (signed `revocations[]` persisted monotonically and checked on install/update/rollback/trial/activation/read) | Target removal + metadata refresh |
+| Digest revocation | Yes (signed `revocations[]` persisted monotonically and checked on install/update/rollback/trial/launch/read) | Target removal + metadata refresh |
 | Immutable dependency pins | Yes (exact `modId`, `version`, `sha256`, `sizeBytes`, cycle/diamond/pin validation) | Delegated target metadata |
 | Role separation (Root / Timestamp / Snapshot / Targets) | **No** — single signed catalog role | Yes |
 | Automated root key rotation chain (`1.root -> 2.root`) | **No** — caller updates pinned keys in `CatalogTrustPolicy` | Yes |
@@ -211,10 +211,10 @@ All public types live in `com.openggf.mods.marketplace`:
 - `ArtifactStreamSource`: functional interface supplied by the trusted player's downloader to stream raw artifact bytes for a `CatalogRelease`.
 - `IsolatedPackageManager`: main thread-safe facade:
   - `verifyAndRecordCatalog(...)` / `verifyCatalogReadOnly(...)` / `catalogWatermark(...)` / `revokedDigests()`
-  - `install(...)` / `update(...)` / `uninstall(...)` / `rollbackToPreviousGeneration()` / `rollbackToGeneration(...)` / `setEnabled(...)`
+  - `install(...)` / `update(...)` / `uninstall(...)` / `rollbackToPreviousGeneration()` / `rollbackToGeneration(...)`
   - `listInstalledPackages()` -> `List<InstalledPackageStatus>` (live on-disk `PackageHealthStatus`)
   - `readVerifiedPackage(modId)` -> `VerifiedPackageSnapshot`
-  - `resolveActivationPlan()` -> `ActivationPlan` (verified `activePackages`, topologically ordered deduplicated `orderedArtifacts`, and `rejectedPackages`)
+  - The player selects packages for each session. Installation never starts a package or enables it for later sessions.
   - `stageTrial(...)` / `consumeTrial(trialId)` / `discardTrial(trialId)` / `cleanupExpiredTrials()`
   - `garbageCollectUnreferencedBlobs()`
 - `VerifiedArtifactReader`: standalone re-verifying reader (`verify`, `readVerifiedBytes`, `copyVerifiedTo`) enforcing `NOFOLLOW_LINKS`, store-root containment, exact length, constant-time SHA-256, and revocation checks.

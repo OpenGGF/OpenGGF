@@ -110,6 +110,19 @@ class TestMasterTitleHub {
         assertTrue(screen.isGameSelected(), "Start is the only action; the chooser offers New Game");
     }
 
+    @Test void insideAnIsolatedSessionOnlyThePlayerCanExitAndSave() {
+        var screen = screen();
+        screen.useFixedLibrary();
+        var quit = screen.hubLayout().tabs().getLast();
+        assertTrue(quit.x() + quit.w() <= 295, "the host intercepts the top-right 25 pixels for Pause");
+        press(screen, GLFW_KEY_ESCAPE);
+        assertTrue(screen.isQuitPromptOpenForTest());
+        press(screen, GLFW_KEY_DOWN);
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.isQuitPromptOpenForTest());
+        assertFalse(screen.consumeQuitRequest());
+    }
+
     @Test void quitIsExplicitCancelableAndDispatchedToTheHostOnce() {
         var screen = screen();
         var exits = new java.util.concurrent.atomic.AtomicInteger();

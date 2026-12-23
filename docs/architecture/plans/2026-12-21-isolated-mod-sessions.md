@@ -234,4 +234,29 @@ in place of Darwin events. It reproduced the old loop. The new code
 passed six cases covering launcher loss, normal shutdown, a different
 process start time, a split message, an exited worker and a launcher that
 died before registering a worker. These checks cover control flow.
-The hosted Mac must verify Seatbelt enforcement and real process cleanup.
+The [hosted runs at `0e2365b3c2`](../../../tools/mod-isolation/platforms.md#hosted-platform-checks)
+subsequently passed the macOS fixture checks and the Windows containment
+and game checks. The Mac helper still needs signed product qualification.
+
+## Review and integration on 23 December
+
+The first Android music check used WAV. With an Ogg fixture at `d5575815b5`,
+both emulators stalled waiting for `media.extractor` inside the isolated
+UID. Installing the Android decoder before inspection still left that
+service unreachable. Keep decoding in the worker and use J-Ogg for both
+inspection and playback. The JVM check of that adapter decoded 305 bundled
+voice files, a 400-frame mono fixture and separate 440 and 880 Hz channels.
+It rejected truncated and chained input.
+
+Two desktop players in one directory paired with the same Boss Rush
+package and S1 and S2 grants. Giving the guest a separate save digest
+kept the pairing identity intact. The pause menus showed distinct profile
+IDs and both players completed Save and exit. The same run showed Pause
+covering the end of Quit on the worker's game shelf. Reserve the last
+25 pixels of the header for the player's controls.
+
+The two-source browser arrived on `next` at `f8d0ce11da`. Keep its separate
+WebZone and Marketplace receipts and signed modes. Check known withdrawals
+across all sources before starting the worker. Checking only when the
+player selects a package leaves a gap while waiting for a second controller.
+The standard Android release stays offline even when feed settings exist.

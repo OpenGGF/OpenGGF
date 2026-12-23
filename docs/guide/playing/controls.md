@@ -99,9 +99,13 @@ playing until reset, just as on the cartridge. You can still unlock
 level select, but you won't hear the ring.
 
 In **Sonic 3 & Knuckles**, the bundled **MICA and TALON** mod includes the
-full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
-as your default leader and open Level Select. With debug tools enabled,
-press **F9** during a level. Press **Up** from the first row to reach
+full version of *Run Into the Sunshine*. Open **Mods**, select **MICA and TALON**
+and choose **Play**. Grant **S3K** and choose **Open game menu**.
+Set MICA or TALON as your default leader and start Angel Island Act 1.
+While hanging from a vine, tap **Left** three times, **Right** three times
+and **Up** three times. After the ring sound, press **Start** to pause
+the game and **A** to return to the title. Choose **Level Select**.
+Press **Up** from the first row to reach
 **Sound Test**. From **00**, tap **A** twice and **Right** five times to
 reach **25**, then press **C**. The title screen plays a shorter version.
 
@@ -389,13 +393,13 @@ OpenGGF is running with. Saved changes keep their badge until you restart OpenGG
 or restore the running value. Game Setup changes take effect on resume or the next
 game, as described in each row.
 
-Recordings, trace replays,
-editor playtests, mod scenes and standalone mod games still close when you hold Escape.
+Hold Escape to close recordings, trace replays and editor playtests.
 
-Mod scenes and standalone mod games often use a tap of Escape themselves (for
-example, to open their own pause menu). While one is running, a tap reaches the mod
-and shows no toast; the toast appears once Escape has been held for a quarter of a
-second, and the full one-second hold still returns to the master title.
+In an [isolated mod session](../../modding/installing-mods.md), tap Escape,
+press controller Back or tap **II** to pause. Choose **Send Back to game**
+for a mod's own menu or **Save and exit** to finish a regular session.
+In an authoring run, a tap reaches the mod directly and holding Escape for
+one second returns to the master title.
 
 ### Editor command menu
 

@@ -113,6 +113,10 @@ Open **Mods** and choose an included package. Choose **Play**, select a cartridg
 
 Use the pad and A, B, C and Start. Tap **II** to open the player's pause menu. Some mods require controls that are unavailable on a phone. See [installing mods](../docs/modding/installing-mods.md) for groups, save recovery and catalogue behaviour.
 
+The isolated worker uses [J-Ogg Vorbis](../NOTICE.md#android-isolated-sessions)
+for music pack checks and playback. It can decode a single Vorbis stream in
+memory without access to Android's media extractor service.
+
 ### Import a mod
 
 The debug, localRelease, exampleMods and sideload variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.

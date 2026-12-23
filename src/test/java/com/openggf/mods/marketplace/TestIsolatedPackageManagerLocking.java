@@ -163,19 +163,19 @@ class TestIsolatedPackageManagerLocking {
         AtomicReference<Throwable> t1Err = new AtomicReference<>();
         AtomicReference<Throwable> t2Err = new AtomicReference<>();
         AtomicReference<Throwable> t3Err = new AtomicReference<>();
-        AtomicReference<ActivationPlan> concurrentPlan = new AtomicReference<>();
+        AtomicReference<List<InstalledPackageStatus>> concurrentRead = new AtomicReference<>();
         AtomicBoolean m2Completed = new AtomicBoolean(false);
 
         Thread t1 = new Thread(() -> {
             try {
-                manager1.install(catalog, "mod-a", SemanticVersion.parse("1.0.0"), true, source);
+                manager1.install(catalog, "mod-a", SemanticVersion.parse("1.0.0"), source);
             } catch (Throwable ex) {
                 t1Err.set(ex);
             }
         }, "mgr1-install");
         Thread t2 = new Thread(() -> {
             try {
-                manager2.install(catalog, "mod-b", SemanticVersion.parse("1.0.0"), true, source);
+                manager2.install(catalog, "mod-b", SemanticVersion.parse("1.0.0"), source);
                 m2Completed.set(true);
             } catch (Throwable ex) {
                 t2Err.set(ex);
@@ -183,7 +183,7 @@ class TestIsolatedPackageManagerLocking {
         }, "mgr2-install");
         Thread t3 = new Thread(() -> {
             try {
-                concurrentPlan.set(manager2.resolveActivationPlan());
+                concurrentRead.set(manager2.listInstalledPackages());
             } catch (Throwable ex) {
                 t3Err.set(ex);
             }
@@ -222,10 +222,8 @@ class TestIsolatedPackageManagerLocking {
                 .map(InstalledPackageStatus::modId)
                 .collect(java.util.stream.Collectors.toSet());
         assertEquals(Set.of("mod-a", "mod-b"), installedIds);
-        assertNotNull(concurrentPlan.get());
-        assertTrue(concurrentPlan.get().isHealthy());
-        assertTrue(concurrentPlan.get().profileGeneration() >= 1L);
-
+        assertFalse(concurrentRead.get().isEmpty());
+        assertTrue(concurrentRead.get().stream().allMatch(pkg -> pkg.healthStatus() == PackageHealthStatus.VERIFIED));
         assertNoLockRetained(storeRoot);
     }
 
@@ -287,8 +285,8 @@ class TestIsolatedPackageManagerLocking {
                 .clock(Clock.fixed(T0, ZoneOffset.UTC))
                 .build();
 
-        // Seed v1 first so store exists.
-        manager1.verifyAndRecordCatalog(env1);
+        // Keep the verified v1 object in an open window while another player advances the floor.
+        VerifiedCatalog old = manager1.verifyAndRecordCatalog(env1);
 
         AtomicReference<Throwable> t1Err = new AtomicReference<>();
         AtomicReference<Throwable> t2Err = new AtomicReference<>();
@@ -344,6 +342,15 @@ class TestIsolatedPackageManagerLocking {
         assertNotNull(staleErr.get(), "Older catalog v1 must be rejected after v2/v3 watermark advance");
         assertEquals(PackageIntegrityException.ErrorCode.CATALOG_ROLLBACK, staleErr.get().errorCode());
 
+        ArtifactStreamSource unused = release -> { throw new AssertionError("Stale metadata reached download"); };
+        var rollback = PackageIntegrityException.ErrorCode.CATALOG_ROLLBACK;
+        assertEquals(rollback, assertThrows(PackageIntegrityException.class,
+                () -> manager1.install(old, modRel.modId(), modRel.version(), unused)).errorCode());
+        assertEquals(rollback, assertThrows(PackageIntegrityException.class,
+                () -> manager1.update(old, modRel.modId(), modRel.version(), unused)).errorCode());
+        assertEquals(rollback, assertThrows(PackageIntegrityException.class,
+                () -> manager1.stageTrial(old, modRel.modId(), modRel.version(), unused)).errorCode());
+
         // Now verify GC waits for an in-flight install on manager1 so newly published blobs are not deleted!
         VerifiedCatalog cat3 = manager2.verifyCatalogReadOnly(env3);
         pauseProfileWrite.set(true);
@@ -353,7 +360,7 @@ class TestIsolatedPackageManagerLocking {
 
         Thread installThread = new Thread(() -> {
             try {
-                manager1.install(cat3, "steady-mod", SemanticVersion.parse("1.0.0"), true,
+                manager1.install(cat3, "steady-mod", SemanticVersion.parse("1.0.0"),
                         r -> new ByteArrayInputStream(modBytes));
             } catch (Throwable ex) {
                 installErr.set(ex);
@@ -489,7 +496,7 @@ class TestIsolatedPackageManagerLocking {
                 assertEquals(1L, manager2.catalogWatermark("cat").orElseThrow().catalogVersion());
                 assertTrue(manager1.revokedDigests().isEmpty());
                 assertTrue(manager2.listInstalledPackages().isEmpty());
-                assertTrue(manager2.resolveActivationPlan().activePackages().isEmpty());
+                assertTrue(manager2.listInstalledPackages().isEmpty());
                 nestedChecksRan.set(true);
             } catch (PackageIntegrityException ex) {
                 throw new IOException("Nested call failed", ex);
@@ -497,7 +504,7 @@ class TestIsolatedPackageManagerLocking {
             return new ByteArrayInputStream(rel.version().equals(SemanticVersion.parse("1.0.0")) ? v1Bytes : v2Bytes);
         };
 
-        manager1.install(catalog, "nested-mod", SemanticVersion.parse("1.0.0"), true, reentrantSource);
+        manager1.install(catalog, "nested-mod", SemanticVersion.parse("1.0.0"), reentrantSource);
         assertTrue(nestedChecksRan.get());
         manager2.update(catalog, "nested-mod", SemanticVersion.parse("2.0.0"),
                 r -> new ByteArrayInputStream(v2Bytes));
@@ -536,7 +543,7 @@ class TestIsolatedPackageManagerLocking {
                 .clock(Clock.fixed(T0, ZoneOffset.UTC))
                 .build();
         VerifiedCatalog cat1 = manager.verifyAndRecordCatalog(signEnvelope(doc1, kp));
-        manager.install(cat1, "safe-mod", SemanticVersion.parse("1.0.0"), true,
+        manager.install(cat1, "safe-mod", SemanticVersion.parse("1.0.0"),
                 r -> new ByteArrayInputStream(modBytes));
         StagedTrial trial = manager.stageTrial(cat1, "safe-mod", SemanticVersion.parse("1.0.0"),
                 r -> new ByteArrayInputStream(modBytes));
@@ -690,7 +697,7 @@ class TestIsolatedPackageManagerLocking {
             AtomicReference<Throwable> installErr = new AtomicReference<>();
             Thread installer = new Thread(() -> {
                 try {
-                    manager.install(catalog, "cross-proc-mod", SemanticVersion.parse("1.0.0"), true,
+                    manager.install(catalog, "cross-proc-mod", SemanticVersion.parse("1.0.0"),
                             r -> new ByteArrayInputStream(modBytes));
                     installCompleted.countDown();
                 } catch (Throwable ex) {

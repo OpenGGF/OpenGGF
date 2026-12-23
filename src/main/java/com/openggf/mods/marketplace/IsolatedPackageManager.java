@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  *       handled strictly as bounded opaque byte streams verified for exact length and SHA-256.</li>
  *   <li>All installed artifacts, state files, staging files, and one-use trial artifacts remain
  *       outside legacy {@code mods/} discovery and never write or grant {@code modstate.json} trust.</li>
- *   <li>Install, update, rollback, uninstall, and enablement commit atomically via single-file
+ *   <li>Install, update, rollback, and uninstall commit atomically via single-file
  *       profile replacement.</li>
  *   <li>One-use trials never mutate the active profile and are atomically consumed at most once,
  *       with full on-disk reverification on read.</li>
@@ -231,7 +231,6 @@ public final class IsolatedPackageManager {
             VerifiedCatalog verifiedCatalog,
             String modId,
             SemanticVersion version,
-            boolean enabled,
             ArtifactStreamSource artifactSource) throws PackageIntegrityException {
         Objects.requireNonNull(verifiedCatalog, "verifiedCatalog");
         ModKeySyntax.requireManifestId(modId);
@@ -242,7 +241,7 @@ public final class IsolatedPackageManager {
         List<CatalogRelease> closure = verifiedCatalog.resolveDependencyClosure(modId, version);
         return fs.withInitializedStoreLock(root -> {
             Instant now = clock.instant();
-            requireCatalogUnexpired(verifiedCatalog, now);
+            requireCurrentCatalog(root, verifiedCatalog, now);
             Set<String> allRevocations = combinedRevocations(root, verifiedCatalog);
             validateClosureEligibility(closure, allRevocations);
 
@@ -285,10 +284,10 @@ public final class IsolatedPackageManager {
             for (int i = 0; i < closure.size() - 1; i++) {
                 CatalogRelease depRelease = closure.get(i);
                 if (!nextById.containsKey(depRelease.modId())) {
-                    nextById.put(depRelease.modId(), toStoredPackage(depRelease, false, false, now));
+                    nextById.put(depRelease.modId(), toStoredPackage(depRelease, false, now));
                 }
             }
-            nextById.put(modId, toStoredPackage(targetRelease, enabled, true, now));
+            nextById.put(modId, toStoredPackage(targetRelease, true, now));
             validateStoredProfileGraph(nextById);
 
             StoreStateCodec.ProfileDocument nextProfile = buildNextProfile(
@@ -324,8 +323,8 @@ public final class IsolatedPackageManager {
                         "Cannot update package that is not installed: " + modId);
             }
             Instant now = clock.instant();
-            requireCatalogUnexpired(verifiedCatalog, now);
             SafeStoreFs.RootIdentity root = fs.ensureInitializedRoot();
+            requireCurrentCatalog(root, verifiedCatalog, now);
             StoreStateCodec.ProfileDocument currentProfile = loadProfile(root);
             Map<String, StoreStateCodec.StoredPackage> currentById = indexPackages(currentProfile.packages());
             StoreStateCodec.StoredPackage existing = currentById.get(modId);
@@ -384,12 +383,12 @@ public final class IsolatedPackageManager {
             for (int i = 0; i < closure.size() - 1; i++) {
                 CatalogRelease depRelease = closure.get(i);
                 if (!nextById.containsKey(depRelease.modId())) {
-                    nextById.put(depRelease.modId(), toStoredPackage(depRelease, false, false, now));
+                    nextById.put(depRelease.modId(), toStoredPackage(depRelease, false, now));
                 }
             }
             CatalogRelease updatedRelease = closure.get(closure.size() - 1);
             nextById.put(modId, toStoredPackage(
-                    updatedRelease, existing.enabled(), existing.explicitlyInstalled(), now));
+                    updatedRelease, existing.explicitlyInstalled(), now));
             validateStoredProfileGraph(nextById);
 
             StoreStateCodec.ProfileDocument nextProfile = buildNextProfile(
@@ -542,46 +541,6 @@ public final class IsolatedPackageManager {
         });
     }
 
-    /**
-     * Atomically enables or disables an installed package inside the isolated profile.
-     * Enabling a package first reverifies the package and its entire transitive dependency closure
-     * on disk and checks revocations. Never modifies legacy {@code modstate.json}.
-     */
-    public ProfileSnapshot setEnabled(String modId, boolean enabled)
-            throws PackageIntegrityException {
-        ModKeySyntax.requireManifestId(modId);
-        return fs.withExistingStoreLock(maybeRoot -> {
-            SafeStoreFs.RootIdentity root = maybeRoot.orElseThrow(() -> new PackageIntegrityException(
-                    PackageIntegrityException.ErrorCode.PACKAGE_NOT_FOUND,
-                    "Package is not installed: " + modId));
-            StoreStateCodec.ProfileDocument currentProfile = loadProfile(root);
-            Map<String, StoreStateCodec.StoredPackage> currentById = indexPackages(currentProfile.packages());
-            StoreStateCodec.StoredPackage existing = currentById.get(modId);
-            if (existing == null) {
-                throw new PackageIntegrityException(
-                        PackageIntegrityException.ErrorCode.PACKAGE_NOT_FOUND,
-                        "Package is not installed: " + modId);
-            }
-            if (enabled) {
-                Set<String> revoked = loadRevocationMap(root).keySet();
-                buildVerifiedSnapshot(root, currentById, modId, revoked);
-            }
-            if (existing.enabled() == enabled) {
-                return toProfileSnapshot(root, currentProfile);
-            }
-            Map<String, StoreStateCodec.StoredPackage> nextById = new LinkedHashMap<>(currentById);
-            nextById.put(modId, existing.withEnabled(enabled));
-            Instant now = clock.instant();
-            StoreStateCodec.ProfileDocument nextProfile = buildNextProfile(
-                    currentProfile,
-                    new ArrayList<>(nextById.values()),
-                    now,
-                    (enabled ? "enable:" : "disable:") + modId);
-            fs.writeStateAtomically(root, fs.profilePath(), StoreStateCodec.encodeProfile(nextProfile));
-            return toProfileSnapshot(root, nextProfile);
-        });
-    }
-
     /** Lists all installed packages with live on-disk integrity, dependency, and revocation checks. */
     public List<InstalledPackageStatus> listInstalledPackages()
             throws PackageIntegrityException {
@@ -609,52 +568,6 @@ public final class IsolatedPackageManager {
             Map<String, StoreStateCodec.StoredPackage> byId = indexPackages(profile.packages());
             Set<String> revoked = loadRevocationMap(root).keySet();
             return buildVerifiedSnapshot(root, byId, modId, revoked);
-        });
-    }
-
-    /**
-     * Reverifies all enabled isolated packages and their pinned transitive dependencies on disk
-     * and returns an immutable {@link ActivationPlan} for the parent/isolated runtime.
-     */
-    public ActivationPlan resolveActivationPlan() throws PackageIntegrityException {
-        return fs.withExistingStoreLock(maybeRoot -> {
-            Instant now = clock.instant();
-            if (!maybeRoot.isPresent()) {
-                return new ActivationPlan(0L, now, List.of(), List.of(), List.of());
-            }
-            SafeStoreFs.RootIdentity root = maybeRoot.get();
-            StoreStateCodec.ProfileDocument profile = loadProfile(root);
-            Map<String, StoreStateCodec.StoredPackage> byId = indexPackages(profile.packages());
-            Set<String> revoked = loadRevocationMap(root).keySet();
-
-            List<VerifiedPackageSnapshot> active = new ArrayList<>();
-            Map<String, VerifiedArtifact> deduplicatedArtifacts = new LinkedHashMap<>();
-            List<ActivationPlan.ActivationRejection> rejected = new ArrayList<>();
-
-            for (StoreStateCodec.StoredPackage pkg : profile.packages()) {
-                if (!pkg.enabled()) {
-                    continue;
-                }
-                try {
-                    VerifiedPackageSnapshot snapshot = buildVerifiedSnapshot(root, byId, pkg.modId(), revoked);
-                    active.add(snapshot);
-                    for (VerifiedArtifact art : snapshot.orderedArtifacts()) {
-                        deduplicatedArtifacts.putIfAbsent(art.modId() + "@" + art.version() + ":" + art.sha256(), art);
-                    }
-                } catch (PackageIntegrityException ex) {
-                    rejected.add(new ActivationPlan.ActivationRejection(
-                            pkg.modId(),
-                            pkg.version(),
-                            mapErrorToHealth(ex.errorCode()),
-                            ex.getMessage()));
-                }
-            }
-            return new ActivationPlan(
-                    profile.generation(),
-                    now,
-                    active,
-                    new ArrayList<>(deduplicatedArtifacts.values()),
-                    rejected);
         });
     }
 
@@ -691,7 +604,7 @@ public final class IsolatedPackageManager {
         List<CatalogRelease> closure = verifiedCatalog.resolveDependencyClosure(modId, version);
         return fs.withInitializedStoreLock(root -> {
             Instant now = clock.instant();
-            requireCatalogUnexpired(verifiedCatalog, now);
+            requireCurrentCatalog(root, verifiedCatalog, now);
             Set<String> allRevocations = combinedRevocations(root, verifiedCatalog);
             validateClosureEligibility(closure, allRevocations);
 
@@ -1119,8 +1032,10 @@ public final class IsolatedPackageManager {
         for (StoreStateCodec.StoredPackage pkg : profile.packages()) {
             PackageHealthStatus health = PackageHealthStatus.VERIFIED;
             Optional<String> diagnostic = Optional.empty();
+            List<String> pins = List.of();
             try {
-                buildVerifiedSnapshot(root, byId, pkg.modId(), revoked);
+                pins = buildVerifiedSnapshot(root, byId, pkg.modId(), revoked).orderedArtifacts()
+                        .stream().map(VerifiedArtifact::sha256).toList();
             } catch (PackageIntegrityException ex) {
                 health = mapErrorToHealth(ex.errorCode());
                 diagnostic = Optional.of(ex.getMessage());
@@ -1131,9 +1046,9 @@ public final class IsolatedPackageManager {
                     pkg.modApiRange(),
                     pkg.artifact(),
                     pkg.dependencies(),
-                    pkg.enabled(),
                     pkg.explicitlyInstalled(),
                     pkg.installedAt(),
+                    pins,
                     health,
                     diagnostic));
         }
@@ -1169,6 +1084,14 @@ public final class IsolatedPackageManager {
                 now,
                 nextPackages,
                 nextHistory);
+    }
+
+    /** A second player can advance the floor while this window is showing a release. */
+    private void requireCurrentCatalog(SafeStoreFs.RootIdentity root, VerifiedCatalog catalog, Instant now)
+            throws PackageIntegrityException {
+        requireCatalogUnexpired(catalog, now);
+        CatalogVerifier.requireWatermark(catalog.document(), catalog.payloadSha256(),
+                Optional.ofNullable(loadWatermarkMap(root).get(catalog.document().catalogId())));
     }
 
     private void requireCatalogUnexpired(VerifiedCatalog catalog, Instant now) throws PackageIntegrityException {
@@ -1259,7 +1182,6 @@ public final class IsolatedPackageManager {
 
     private static StoreStateCodec.StoredPackage toStoredPackage(
             CatalogRelease release,
-            boolean enabled,
             boolean explicitlyInstalled,
             Instant installedAt) {
         return new StoreStateCodec.StoredPackage(
@@ -1268,7 +1190,6 @@ public final class IsolatedPackageManager {
                 release.modApiRange(),
                 release.artifact(),
                 release.dependencies(),
-                enabled,
                 explicitlyInstalled,
                 installedAt);
     }

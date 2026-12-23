@@ -32,6 +32,9 @@ public interface PlayerPlatform extends ModExecutionHost {
 
     default SessionPairing pairing() { return null; }
 
+    /** Cancel the private copy after the system picker returns. Its callback must then be suppressed. */
+    default boolean cancelModImport() { return false; }
+
     /** Release only temporary documents owned by the picker. Desktop paths belong to the user. */
     default void releasePickedFiles() { }
 }

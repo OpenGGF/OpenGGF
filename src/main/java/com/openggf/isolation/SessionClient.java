@@ -25,6 +25,7 @@ public final class SessionClient implements AutoCloseable {
     private volatile Stage stage = Stage.OPEN_SAVE;
     private final SessionLauncher launcher;
     private final SessionPlan plan;
+    private final String profile;
     private final SessionProfiles profiles;
     private final Supplier<PcmDevice> audio;
     private final SessionSettings settings;
@@ -48,14 +49,16 @@ public final class SessionClient implements AutoCloseable {
     /** Pass null profiles for a trial. No host save read or write is then possible. */
     public SessionClient(SessionLauncher launcher, SessionPlan plan, SessionProfiles profiles,
                          Supplier<PcmDevice> audio) {
-        this(launcher, plan, profiles, audio, SessionSettings.DEFAULT, 60_000, 12_000);
+        this(launcher, plan, profiles, audio, SessionSettings.DEFAULT, false, 60_000, 12_000);
     }
 
     SessionClient(SessionLauncher launcher, SessionPlan plan, SessionProfiles profiles,
-                  Supplier<PcmDevice> audio, SessionSettings settings, long startupMillis, long frameMillis) {
+                  Supplier<PcmDevice> audio, SessionSettings settings, boolean guest,
+                  long startupMillis, long frameMillis) {
         this.launcher = Objects.requireNonNull(launcher);
         this.plan = Objects.requireNonNull(plan);
         this.profiles = profiles;
+        profile = profiles == null ? null : plan.saveProfile(guest);
         this.audio = audio;
         this.settings = Objects.requireNonNull(settings);
         startupBudget = TimeUnit.MILLISECONDS.toNanos(startupMillis);
@@ -72,6 +75,7 @@ public final class SessionClient implements AutoCloseable {
         thread.start();
     }
 
+    String saveProfile() { return profile; }
     public State state() { return state.get(); }
     public Stage stage() { return stage; }
     public long acceptedFrames() { return accepted; }
@@ -164,7 +168,6 @@ public final class SessionClient implements AutoCloseable {
         PcmDevice device = null;
         try {
             if (!active()) return;
-            String profile = plan.profile();
             byte[] prior = profiles == null ? new byte[0] : profiles.begin(profile);
             stage = Stage.LAUNCH;
             SessionTransport endpoint = Objects.requireNonNull(launcher.launch());
@@ -197,7 +200,7 @@ public final class SessionClient implements AutoCloseable {
                 if (profiles != null && state.get() == State.PLAYING && (checkpoint
                         || !paused && System.nanoTime() - nextCheckpoint >= 0)) {
                     checkpoint = false;
-                    prior = save(in, out, profile, prior, SessionWire.CHECKPOINT);
+                    prior = save(in, out, prior, SessionWire.CHECKPOINT);
                     stage = Stage.GAME;
                     nextCheckpoint = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
                     deadline = System.nanoTime() + frameBudget;
@@ -232,7 +235,7 @@ public final class SessionClient implements AutoCloseable {
                 LockSupport.parkNanos(11_111_111L - (System.nanoTime() - start));
             }
             if (profiles != null && state.get() == State.SAVING) {
-                save(in, out, profile, prior, SessionWire.SAVE_AND_EXIT);
+                save(in, out, prior, SessionWire.SAVE_AND_EXIT);
                 end(State.FINISHED);
             }
         } catch (IOException | IllegalStateException | IllegalArgumentException | SecurityException | LinkageError failed) {
@@ -244,7 +247,7 @@ public final class SessionClient implements AutoCloseable {
         }
     }
 
-    private byte[] save(DataInputStream in, DataOutputStream out, String profile, byte[] prior, int command)
+    private byte[] save(DataInputStream in, DataOutputStream out, byte[] prior, int command)
             throws IOException {
         stage = Stage.SAVE;
         out.writeByte(command);

@@ -7,8 +7,9 @@ public interface SessionPairing extends AutoCloseable {
     String invite(String profile) throws IOException;
     String inspect(String profile, String invitation) throws IOException;
     void connect() throws IOException;
-    boolean needsConsent();
-    boolean accept();
+    /** Returns the opaque id of the current prompt, or null when no peer awaits consent. */
+    String pendingRequestId();
+    boolean accept(String requestId);
     boolean connected();
     SessionInput sample(SessionInput local);
     @Override void close();

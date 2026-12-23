@@ -17,10 +17,14 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** A single disposable document. No system registration, storage permission or user files. */
 final class ModDocumentCheck extends ContentProvider {
     private final Path document;
+    private final CountDownLatch waiting = new CountDownLatch(1);
+    private final CountDownLatch resume = new CountDownLatch(1);
     private boolean opened;
 
     private ModDocumentCheck(Path document) { this.document = document; }
@@ -33,7 +37,25 @@ final class ModDocumentCheck extends ContentProvider {
             @Override public ContentResolver getContentResolver() { return resolver; }
         };
         var chosen = new Intent().setData(Uri.parse("content://test.invalid/item/1"));
-        var imported = RomImport.mod(context, chosen);
+        // The original provider ignores cancellation. A new selection must still finish and
+        // remain intact when the stalled request eventually returns.
+        var stalled = new RomImport.ModCopy();
+        var prior = new java.util.concurrent.FutureTask<>(() -> RomImport.mod(context,
+                new Intent().setData(Uri.parse("content://test.invalid/stalled")), stalled));
+        new Thread(prior, "Test stalled document").start();
+        RomImport.Result imported;
+        try {
+            if (!provider.waiting.await(5, TimeUnit.SECONDS)) throw new AssertionError("Copy never started");
+            stalled.cancel();
+            imported = RomImport.mod(context, chosen, new RomImport.ModCopy());
+            provider.resume.countDown();
+            if (!prior.get(5, TimeUnit.SECONDS).files().isEmpty())
+                throw new AssertionError("Cancelled picker delivered a late result");
+        } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new AssertionError(e);
+        } finally {
+            provider.resume.countDown();
+        }
         if (!provider.opened || imported.failed() != 0 || imported.files().size() != 1) {
             throw new AssertionError("Picker refused a data-only package");
         }
@@ -44,7 +66,8 @@ final class ModDocumentCheck extends ContentProvider {
             throw new AssertionError("Missing or changed picker copy");
         }
         provider.opened = false;
-        var rejected = RomImport.mod(context, new Intent().setData(Uri.fromFile(file.toFile())));
+        var rejected = RomImport.mod(context, new Intent().setData(Uri.fromFile(file.toFile())),
+                new RomImport.ModCopy());
         if (rejected.failed() != 1 || provider.opened) throw new AssertionError("Accepted a file URI");
         return copy;
     }
@@ -60,6 +83,14 @@ final class ModDocumentCheck extends ContentProvider {
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new FileNotFoundException();
+        if ("/stalled".equals(uri.getPath())) {
+            waiting.countDown();
+            try {
+                if (!resume.await(10, TimeUnit.SECONDS)) throw new AssertionError("Second copy stalled");
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        }
         opened = true;
         return ParcelFileDescriptor.open(document.toFile(), ParcelFileDescriptor.MODE_READ_ONLY);
     }

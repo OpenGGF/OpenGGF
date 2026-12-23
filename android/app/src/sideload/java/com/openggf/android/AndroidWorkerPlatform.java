@@ -54,7 +54,7 @@ final class AndroidWorkerPlatform implements WorkerPlatform, IsolatedModLoader {
         return com.google.common.jimfs.Jimfs.newFileSystem(options).getPath("/saves");
     }
 
-    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
+    @Override public VorbisDecoder vorbisDecoder() { return new WorkerVorbisDecoder(); }
 
     @Override public boolean admitsExternalCode() {
         return BuildConfig.SIDELOAD_CODE && Build.VERSION.SDK_INT >= 34 && Process.isIsolated();

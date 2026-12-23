@@ -576,9 +576,16 @@ after exec.
 started HotSpot and passed 39 of 42 checks, including the directory checks.
 The worker loaded a copied library from scratch. Killing the launcher left
 the worker running and its scratch directory in place. The runner also had
-to stop the reaper. The revised mapping rules and cleanup sequence require
-a fresh native run. An ad hoc build remains experimental even if all
-fixture checks pass.
+to stop the reaper.
+
+With the revised mapping rules and cleanup sequence at `0e2365b3c2`,
+[macOS 15](https://github.com/OpenGGF/OpenGGF/actions/runs/50957099919/job/157310379630)
+passed all 43 fixture checks, including teardown after launcher and reaper
+loss. This ad hoc build remains experimental. The fixture does not qualify a
+signed game distribution. On the same revision,
+[Windows](https://github.com/OpenGGF/OpenGGF/actions/runs/50957099919/job/157310380189)
+passed all 31 containment checks, the Mesa readback, the file and loopback
+denials, profile recovery after a trial and the packaged Boss Rush visit.
 
 ## Qualification probe
 

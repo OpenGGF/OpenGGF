@@ -1,6 +1,6 @@
-# Retain the whole engine, including reflection-visible members. Only the optional
-# verifier library can shrink. Its unrelated LDAP provider would require JNDI.
--keep class !org.bouncycastle.**,** { *; }
+# Retain the whole engine, including reflection-visible members. Shrink the verifier
+# and Vorbis libraries to drop the LDAP provider and unused URL readers.
+-keep class !org.bouncycastle.**,!de.jarnbjo.**,** { *; }
 -dontoptimize
 -dontobfuscate
 -keepattributes *

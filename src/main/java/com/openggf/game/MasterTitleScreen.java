@@ -1157,6 +1157,12 @@ public class MasterTitleScreen {
 
     private void updateQuitPrompt() {
         if (navigation.back() || backClicked()) { quitPrompt = false; playCancelSound(); return; }
+        if (fixedLibrary) {
+            // Only the player's pause menu can request the final save and close the session.
+            if (navigation.accept() || pointer != null && pointer.click() && choiceOptionBounds(0).contains(pointer))
+                confirmQuitPrompt();
+            return;
+        }
         if (pointer != null) {
             // The same semantic choice rectangles that drawQuitPrompt uses.
             for (int option = 0; option < 2; option++) {
@@ -1724,8 +1730,10 @@ public class MasterTitleScreen {
     }
 
     private void drawQuitPrompt() {
-        drawChoicePrompt(UiMessages.text("hub.ui.quit_openggf_caps"), suspended == null ? UiMessages.text("hub.ui.openggf_will_close") : UiMessages.text("hub.ui.your_paused_game_will_end"),
-                new String[] { UiMessages.text("hub.ui.stay_in_openggf"), UiMessages.text("hub.ui.quit_to_desktop") }, quitSelected, UiMessages.text("hub.ui.stay_caps"));
+        String detail = fixedLibrary ? "Esc / II  >  " + UiMessages.text("touch.help.pause")
+                : suspended == null ? UiMessages.text("hub.ui.openggf_will_close") : UiMessages.text("hub.ui.your_paused_game_will_end");
+        drawChoicePrompt(UiMessages.text(fixedLibrary ? "hub.ui.quit_caps" : "hub.ui.quit_openggf_caps"),
+                detail, choiceOptions(), quitSelected, UiMessages.text("hub.ui.stay_caps"));
     }
 
     /** Top of the two choice-prompt options; the pointer hit-tests the same rows. */
@@ -1744,7 +1752,8 @@ public class MasterTitleScreen {
         MenuChrome.fill(font, 0, 0, w, SCREEN_H, new float[] {0, 0, 0}, .62f);
         int bw = Math.min(w - 24, Math.max(192, choiceOptionBounds(0).w() + 32));
         int bx = (w - bw) / 2;
-        int bottom = choiceOptionBounds(1).y() + choiceOptionBounds(1).h() + 10;
+        Rect last = choiceOptionBounds(options.length - 1);
+        int bottom = last.y() + last.h() + 10;
         MenuChrome.fill(font, bx, 56, bw, bottom - 56, MenuChrome.NAVY, .98f);
         MenuChrome.outline(font, bx, 56, bw, bottom - 56, MenuChrome.GOLD, 1f, 1);
         title = hubControlText(title, bw - 16, true, true);
@@ -1753,7 +1762,7 @@ public class MasterTitleScreen {
         detail = hubControlText(detail, bw - 8, true, false);
         MenuChrome.compact(font, detail, (w - MenuChrome.compactWidth(detail)) / 2,
                 77 + Math.max(0, MenuChrome.labelLineHeight() - 10) + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < options.length; i++) {
             Rect row = choiceOptionBounds(i);
             int y = row.y();
             boolean sel = secondSelected == (i == 1);
@@ -1787,6 +1796,7 @@ public class MasterTitleScreen {
     }
 
     private String[] choiceOptions() {
+        if (fixedLibrary && !endPrompt) return new String[] { UiMessages.text("hub.ui.stay_in_openggf") };
         return endPrompt ? new String[] { UiMessages.text("hub.ui.keep_it_paused"), UiMessages.text("hub.ui.end_game") }
                 : new String[] { UiMessages.text("hub.ui.stay_in_openggf"), UiMessages.text("hub.ui.quit_to_desktop") };
     }
@@ -1954,12 +1964,13 @@ public class MasterTitleScreen {
     HubLayout hubLayout() {
         int w = viewportWidth;
         List<Rect> tabs = new ArrayList<>();
-        int x = w - 8;
+        // The player draws Pause over the worker's top-right corner and owns the last 25 pixels.
+        int x = w - (fixedLibrary ? 28 : 8);
         TitleHubNavigation.Tab[] visibleTabs = navigation.tabs();
         int[] tabX = new int[visibleTabs.length];
         int[] tabWidths = java.util.Arrays.stream(visibleTabs).mapToInt(tab -> MenuChrome.compactWidth(tabLabel(tab)) + 10).toArray();
         int tabGap = 4;
-        int excess = java.util.Arrays.stream(tabWidths).sum() + (tabWidths.length - 1) * tabGap - (w - 88); // reserve the native branding area
+        int excess = java.util.Arrays.stream(tabWidths).sum() + (tabWidths.length - 1) * tabGap - (x - 80); // reserve the native branding area
         if (excess > 0) {
             // Long translated words: the frames close up and the logo gives way a little first.
             tabGap = 2;
