@@ -4,6 +4,11 @@
 `com.openggf.mods.marketplace.IsolatedPackageManager` over a strict HTTPS transport and
 an atomic local signed catalog cache.
 
+Choose **Mods → Discover → Online mods → Marketplace** to refresh this
+source. The adjacent [WebZone packs](../../../docs/modding/formats/catalogue.md)
+browser uses a separate signed index and public key. Configuring either
+source leaves the other independent.
+
 No catalog endpoints or signing keys are hardcoded in OpenGGF. When no distribution
 configuration is packaged, `SessionCatalog.configured()` returns `false`, no network
 requests are ever issued, and locally installed isolated packages continue to list, play,

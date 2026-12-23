@@ -14,6 +14,7 @@ import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -39,12 +40,14 @@ final class CatalogueStore {
     private final Path index;
     private final CatalogueVerifier verifier;
     private final ModStateStore preferences;
+    private final CatalogueClient.PackageCheck worker;
 
-    CatalogueStore(Path state, CatalogueVerifier verifier) {
+    CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueClient.PackageCheck worker) {
         this.state = state;
         index = state.resolve("installed.json");
         this.verifier = verifier;
-        preferences = new ModStateStore(state.getParent());
+        this.worker = worker;
+        preferences = worker == null ? new ModStateStore(state.getParent()) : null;
     }
 
     private record Copy(Release release, String receipt) {
@@ -106,6 +109,17 @@ final class CatalogueStore {
 
     Map<String, CatalogueClient.Installed> installed() throws IOException {
         var library = load();
+        if (worker != null && !library.installed.isEmpty()) {
+            // The pointers are mutable. Authenticate the metadata before using it as player-facing text.
+            var floor = verifier.cached().index();
+            var groups = new LinkedHashMap<String, List<Copy>>();
+            for (var copies : List.of(library.installed, library.previous))
+                for (Copy copy : copies) groups.computeIfAbsent(copy.receipt, ignored -> new ArrayList<>()).add(copy);
+            for (var group : groups.entrySet()) {
+                var signed = proof(group.getKey(), floor);
+                for (Copy copy : group.getValue()) requireListed(copy, signed);
+            }
+        }
         var result = new LinkedHashMap<String, CatalogueClient.Installed>();
         for (Copy copy : library.installed) {
             Copy previous = library.find(copy.release.id(), library.previous);
@@ -156,14 +170,38 @@ final class CatalogueStore {
         return proof.index();
     }
 
-    private ModDescriptor inspect(Copy copy, ModCatalogue signed, ModCatalogue floor, CataloguePack.Check check)
-            throws IOException {
+    private static void requireListed(Copy copy, ModCatalogue signed) throws IOException {
+        if (!signed.releases().contains(copy.release)) throw new IOException("Release missing from signed receipt");
+    }
+
+    private Path verifiedPath(Copy copy, ModCatalogue signed, ModCatalogue floor) throws IOException {
         Release release = copy.release;
         if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
-        if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
+        requireListed(copy, signed);
         Path file = state.resolve(release.fileName());
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
+            throw new IOException("Installed package is missing or resized");
+        return file;
+    }
+
+    InputStream openPack(Release release) throws IOException {
+        var copy = expected(load(), release.id(), release);
+        var floor = verifier.cached().index();
+        var file = verifiedPath(copy, proof(copy.receipt, floor), floor);
+        return Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS);
+    }
+
+    private ModDescriptor inspect(Copy copy, ModCatalogue signed, ModCatalogue floor, CataloguePack.Check check)
+            throws IOException {
+        var file = verifiedPath(copy, signed, floor);
+        var release = copy.release;
         checkFile(file, release);
         return validate(file, release, check);
+    }
+
+    void checkInstall(Path file, Release release) throws IOException {
+        if (worker != null) worker.verify(file, release);
+        else validate(file, release, CataloguePack.Check.INSTALL);
     }
 
     private static void checkFile(Path file, Release release) throws IOException {
@@ -236,7 +274,9 @@ final class CatalogueStore {
         var restore = before.find(expected.id(), before.previous);
         if (restore == null || !restore.release.equals(previous) || !newer(expected, previous))
             throw new IOException("No matching rollback available");
-        inspect(restore, proof(restore.receipt, floor), floor, CataloguePack.Check.INSTALL);
+        var file = verifiedPath(restore, proof(restore.receipt, floor), floor);
+        checkFile(file, previous);
+        checkInstall(file, previous);
         commit(expected.id(), before, before.replace(expected.id(), restore, null));
     }
 
@@ -252,7 +292,7 @@ final class CatalogueStore {
         // Stage the whole index before touching the player's settings. The new bytes
         // must never become visible with enablement or trust inherited from the old ID.
         try (var staged = CatalogueFiles.stage(index, bytes)) {
-            if (disableId == null) staged.publish();
+            if (disableId == null || worker != null) staged.publish();
             else publishDisabled(disableId, staged);
         }
         discard(before.files(state), after);

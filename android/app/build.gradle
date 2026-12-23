@@ -10,6 +10,11 @@ def setting = { String property, String environment ->
 def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNull
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
+// Accept the WebZone build's public pair only when there is no Android override.
+if (catalogueUrl.isEmpty() && catalogueKey.isEmpty()) {
+    catalogueUrl = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_URL').orElse('').get()
+    catalogueKey = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_KEY').orElse('').get()
+}
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
 if (hasCatalogue) {
     def location = new URI(catalogueUrl)
@@ -38,10 +43,6 @@ android {
         targetSdk 37
         testInstrumentationRunner 'com.openggf.android.SessionIsolationCheck'
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
-        if (hasCatalogue) {
-            buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
-            buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
-        }
         // A compile-time constant: Play builds contain no creator-bytecode loader at all.
         buildConfigField 'boolean', 'SIDELOAD_CODE', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
@@ -122,6 +123,10 @@ android {
     // The standard release has no worker or network permission. Only session builds can use a feed.
     buildTypes.each { variant ->
         def enabled = hasCatalogue && variant.name != 'release'
+        if (enabled) {
+            variant.buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
+            variant.buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
+        }
         sourceSets.getByName(variant.name).java.srcDir(enabled ? 'src/catalogue/java' : 'src/offline/java')
     }
 }

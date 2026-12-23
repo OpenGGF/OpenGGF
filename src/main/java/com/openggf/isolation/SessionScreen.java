@@ -1,5 +1,7 @@
 package com.openggf.isolation;
 
+import com.openggf.ModManagerScreenHost;
+import com.openggf.ModManagerScreenHost.Pointer;
 import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
@@ -12,8 +14,11 @@ import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuPathBrowser;
 import com.openggf.game.MenuStyle;
+import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.mods.ui.ModManagerScreen;
+import com.openggf.mods.ui.PlayerModBrowser;
 import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
@@ -21,11 +26,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static com.openggf.isolation.SessionLibrary.*;
 import static com.openggf.isolation.SessionText.*;
@@ -34,9 +42,6 @@ import static com.openggf.isolation.SessionText.*;
 public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private static final int ROW_Y = 47, ROW_H = 22, VISIBLE = 6;
     private record Row(String label, String note, Runnable choose) { }
-    private record Click(int x, int y, boolean moved, boolean click, boolean back, int wheel) {
-        static final Click NONE = new Click(-1, -1, false, false, false, 0);
-    }
     private final PixelFont font;
     private final AudioManager audio;
     private final PlayerPlatform player;
@@ -50,7 +55,13 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         thread.setDaemon(true);
         return thread;
     });
-    private Listing listing = new Listing(List.of(), false, false, List.of());
+    private Listing listing = new Listing(List.of(), false, false, List.of(), null, false);
+    private final ModManagerScreen.TextSink browserText;
+    private PlayerModBrowser discover;
+    private Map<String, Boolean> cartridges = Map.of();
+    private Map<String, Boolean> gameBadges = Map.of();
+    private String locateRom, lastBundle, lastMarket;
+    private int onlineFocus;
     private String title = MODS.text(), subtitle = "";
     private String message = "";
     private String accept = "Enter", cancel = "Esc";
@@ -59,7 +70,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private boolean close, closed, neutral, controller, picking, trial, paused;
     private SessionText failure;
     private Future<Runnable> work;
-    private Click pointer = Click.NONE;
+    private Pointer pointer = Pointer.NONE;
     private MenuPathBrowser browser;
     private SessionClient game;
     private SessionPairing pair;
@@ -72,10 +83,16 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private SessionInput pulse;
 
     public SessionScreen(PixelFont font, RomManager roms, AudioManager audio) {
+        this(font, audio, (PlayerPlatform) PlatformRuntime.host(),
+                new SessionLibrary((PlayerPlatform) PlatformRuntime.host(), roms));
+    }
+
+    SessionScreen(PixelFont font, AudioManager audio, PlayerPlatform player, SessionLibrary library) {
         this.font = font;
+        this.browserText = ModManagerScreenHost.textSink(font);
         this.audio = audio;
-        this.player = (PlayerPlatform) PlatformRuntime.host();
-        library = new SessionLibrary(player, roms);
+        this.player = player;
+        this.library = library;
         profiles = new SessionProfiles(player.storage().files());
         reload();
     }
@@ -84,6 +101,30 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (game == null) return;
         for (var id : SessionPlan.GAMES) if (id.name().equalsIgnoreCase(game)) preferred = id;
     }
+
+    @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
+        cartridges = Map.copyOf(availability);
+        updateGameBadges();
+    }
+
+    private List<RomIdentity> availableGames() {
+        return SessionPlan.GAMES.stream().filter(game -> cartridges.getOrDefault(
+                game.name().toLowerCase(Locale.ROOT), listing.games().contains(game))).toList();
+    }
+
+    private void updateGameBadges() {
+        var available = availableGames();
+        gameBadges = SessionPlan.GAMES.stream().collect(Collectors.toUnmodifiableMap(
+                game -> game.name().toLowerCase(Locale.ROOT), available::contains));
+    }
+
+    @Override public String consumeLocateRomRequest() {
+        String result = locateRom;
+        locateRom = null;
+        return result;
+    }
+
+    @Override public Image screenshot() { return discover == null ? null : discover.screenshot(); }
 
     private <T> void read(Callable<T> task, Consumer<T> success, SessionText error) {
         if (work != null || closed) return;
@@ -129,22 +170,27 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void home() { home(null); }
 
     private void home(Entry installed) {
+        updateGameBadges();
         page(MODS.text(), group.isEmpty() ? ENTRY.text() : GROUP_INFO.text(), this::exit);
         if (!group.isEmpty()) {
             row(GROUP.text(), Integer.toString(group.size()), () -> chooseMedia(List.copyOf(group), false));
             action(CLEAR, () -> { group.clear(); home(); });
         }
-        if (listing.configured()) action(REFRESH, () -> change(library::refresh, CATALOG_FAILED));
+        if (player.acceptsExternalPackages() || listing.items().stream().anyMatch(item -> item.origin() == Source.INCLUDED)) {
+            row(DISCOVER.text(), player.acceptsExternalPackages() ? ONLINE.text() : INCLUDED.text(),
+                    () -> { lastSelection = focus; discovery(); });
+        }
         if (player.acceptsExternalPackages()) action(IMPORT_FILE, this::pick);
         action(SAVES, this::manageSaves);
         if (listing.rollback()) action(ROLLBACK, () -> confirm(ROLLBACK_CONFIRM, () -> change(library::rollback, STORE_FAILED)));
         for (var entry : listing.items()) {
+            if (entry.origin() == Source.CATALOGUE) continue;
             if (entry.equals(installed)) lastSelection = rows.size();
             String badge = switch (entry.origin()) {
                 case INCLUDED -> INCLUDED.text();
                 case LOCAL, PICKED -> LOCAL.text();
-                case INSTALLED -> INSTALLED.text();
-                case CATALOGUE -> AVAILABLE.text();
+                case INSTALLED, CATALOGUE -> MARKETPLACE.text();
+                case WEBZONE -> WEBZONE.text();
             };
             row((group.contains(entry) ? "+ " : "") + entry.label(),
                     entry.revoked() ? UNAVAILABLE.text() : entry.update() ? UPDATE_READY.text() : badge,
@@ -153,9 +199,128 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (rows.isEmpty()) action(BACK, this::exit);
         select(Math.min(lastSelection, rows.size() - 1));
         if (installed != null) message = INSTALLED.text();
+        else if (listing.packError()) message = PACK_ERROR.text();
         else if (player.sessionLauncher() == null) message = MISSING.text();
         else if (player.acceptsExternalPackages() && !player.acceptsCreatorCode()) message = DATA_ONLY.text();
         else if (listing.items().isEmpty()) message = EMPTY.text();
+    }
+
+    private void discovery() {
+        page(DISCOVER.text(), BROWSE.text(), this::home);
+        if (player.acceptsExternalPackages()) action(ONLINE, this::online);
+        var bundles = listing.items().stream().filter(item -> item.origin() == Source.INCLUDED)
+                .filter(item -> preferred == null || item.display() == null || item.display().baseGame() == null
+                        || "any".equals(item.display().baseGame()) || preferred.name().equalsIgnoreCase(item.display().baseGame()))
+                .toList();
+        if (!bundles.isEmpty()) row(BUNDLED.text(), Integer.toString(bundles.size()), () -> cards(bundles, false));
+        action(BACK, this::home);
+    }
+
+    private void online() {
+        page(ONLINE.text(), SOURCE.text(), this::discovery);
+        row(WEBZONE.text(), listing.webZone() == null ? UNCONFIGURED.text() : PACKS.text(), () -> {
+            onlineFocus = focus;
+            if (listing.webZone() == null) { message = NO_PACKS.text(); return; }
+            var installed = listing.items().stream().filter(entry -> entry.origin() == Source.WEBZONE)
+                    .map(entry -> entry.bundle().sha256()).collect(Collectors.toUnmodifiableSet());
+            open(new PlayerModBrowser(listing.webZone(), gameBadges, installed,
+                    player.sessionLauncher() != null), this::online);
+        });
+        row(MARKETPLACE.text(), listing.configured() ? TRIALS.text() : UNCONFIGURED.text(), () -> {
+            onlineFocus = focus;
+            if (!listing.configured()) { message = NO_MARKET.text(); return; }
+            refreshMarketplace();
+        });
+        action(BACK, this::discovery);
+        select(onlineFocus);
+        if (listing.webZone() == null && !listing.configured()) message = OFFLINE_BUILD.text();
+    }
+
+    private record Refresh(Listing listing, boolean offline) { }
+
+    private void refreshMarketplace() {
+        read(() -> {
+            boolean offline = false;
+            try { library.refresh(); }
+            catch (IOException unavailable) { offline = true; }
+            // Re-read even after a failed refresh. Expired offers must disappear.
+            return new Refresh(library.list(), offline);
+        }, result -> {
+            // Browsing listings alone must not discard a group the player is assembling.
+            var next = result.listing();
+            var selected = new LinkedHashSet<Entry>();
+            for (var member : group) {
+                next.items().stream().filter(member::sameInstallation).findFirst().ifPresent(selected::add);
+            }
+            listing = next;
+            int previousCount = group.size();
+            group.clear();
+            if (selected.size() == previousCount) group.addAll(selected);
+            var offers = listing.items().stream().filter(entry -> entry.offer() != null).toList();
+            if (result.offline() || offers.isEmpty()) {
+                page(MARKETPLACE.text(), result.offline() ? CATALOG_FAILED.text() : NO_OFFERS.text(), this::online);
+                if (!offers.isEmpty()) action(CACHED, () -> cards(offers, true));
+                action(REFRESH, this::refreshMarketplace);
+                action(BACK, this::online);
+            } else cards(offers, true);
+        }, CATALOG_FAILED);
+    }
+
+    private void cards(List<Entry> items, boolean marketplace) {
+        var cards = items.stream().map(item -> {
+            var offer = item.offer();
+            if (offer != null) return new PlayerModBrowser.Card(item.id(), item.label(), offer.version(), "",
+                    offer.summary(), null, new PlayerModBrowser.Offer(offer.bytes(), offer.includesCode(),
+                            item.origin() == Source.INSTALLED, item.update()));
+            var info = item.display();
+            return new PlayerModBrowser.Card(item.id(), item.label(), item.version(), info == null ? "" : info.authors(),
+                    info == null ? "" : info.description(), info == null ? null : info.baseGame(), null);
+        }).toList();
+        open(new PlayerModBrowser(cards, marketplace ? lastMarket : lastBundle), marketplace ? this::online : this::discovery);
+    }
+
+    private void open(PlayerModBrowser browser, Runnable parent) {
+        browser.resetInput();
+        discover = browser;
+        back = parent;
+        neutral = true;
+        tick = 0;
+    }
+
+    private void updateDiscover(InputHandler input, Pointer pointer) {
+        var active = discover;
+        var result = active.update(ModManagerScreenHost.menuInput(input, pointer), gameBadges,
+                event -> MenuFeedback.emit(MenuFeedback.Cue.valueOf(event.name())));
+        if (result == PlayerModBrowser.Result.NONE) return;
+        if (result == PlayerModBrowser.Result.LOCATE) { locateRom = active.selectedGame(); return; }
+        String id = active.selectedId();
+        discover = null;
+        neutral = true;
+        if (result == PlayerModBrowser.Result.OPTIONS) {
+            boolean market = active.marketplace();
+            if (market) lastMarket = id;
+            else lastBundle = id;
+            var entry = listing.items().stream().filter(item -> item.id().equals(id)
+                    && (market ? item.offer() != null : item.origin() == Source.INCLUDED)).findFirst().orElseThrow();
+            Runnable parent = back;
+            options(entry, () -> open(active, parent));
+            return;
+        }
+        active.close();
+        if (result == PlayerModBrowser.Result.CLOSE) back.run();
+        else if (result == PlayerModBrowser.Result.MANAGE) focusPack(id, false);
+        else read(library::list, next -> {
+            listing = next;
+            group.clear();
+            focusPack(id, true);
+        }, FILE_FAILED);
+    }
+
+    private void focusPack(String id, boolean changed) {
+        var pack = listing.items().stream().filter(entry -> entry.origin() == Source.WEBZONE && entry.id().equals(id))
+                .findFirst().orElse(null);
+        home(pack);
+        if (pack != null && !changed) message = "";
     }
 
     private void manageSaves() {
@@ -186,7 +351,11 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     private void options(Entry entry) {
-        page(entry.label(), entry.revoked() ? REJECTED.text() : entry.version(), this::home);
+        options(entry, this::home);
+    }
+
+    private void options(Entry entry, Runnable parent) {
+        page(entry.label(), entry.revoked() ? REJECTED.text() : entry.version(), parent);
         if (!entry.revoked() && entry.origin() != Source.INCLUDED && !player.acceptsCreatorCode()) {
             message = DATA_ONLY.text();
         }
@@ -208,7 +377,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (library.removable(entry)) {
             action(UNINSTALL, () -> confirm(REMOVE_CONFIRM, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
         }
-        action(BACK, this::home);
+        action(BACK, parent);
     }
 
     private void install(Entry entry) {
@@ -263,7 +432,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void chooseMedia(List<Entry> selection, boolean once) {
         if (player.sessionLauncher() == null) { failed(MISSING); return; }
         page(CHOOSE_MEDIA.text(), GRANT.text(), this::home);
-        var games = new ArrayList<>(listing.games());
+        var games = new ArrayList<>(availableGames());
         if (games.isEmpty()) {
             review(selection, List.of(), once);
             return;
@@ -284,7 +453,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void review(List<Entry> selection, List<RomIdentity> grants, boolean once) {
         String label = selection.size() == 1 ? selection.get(0).label() : GROUP.text() + " (" + selection.size() + ")";
         String media = grants.isEmpty() ? NONE.text() : String.join(" + ", grants.stream().map(Enum::name).toList());
-        page(label, ACCESS.text() + "   " + media, listing.games().isEmpty()
+        page(label, ACCESS.text() + "   " + media, availableGames().isEmpty()
                 ? this::home : () -> chooseMedia(selection, once));
         message = (once ? TRIAL : NORMAL).text();
         if (!grants.isEmpty()) action(START, () -> prepare(selection, grants, once, false, null));
@@ -395,7 +564,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         // The title loop may stop ticking for the entire background interval.
         typing = false;
         pulse = null;
-        pointer = Click.NONE;
+        pointer = Pointer.NONE;
         if (game != null && !paused && (game.state() == SessionClient.State.PLAYING
                 || game.state() == SessionClient.State.STARTING)) pause();
     }
@@ -426,7 +595,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
 
     private void resume() { paused = false; neutral = true; game.pause(false); }
 
-    private boolean updateGame(InputHandler input, Click p) {
+    private boolean updateGame(InputHandler input, Pointer p) {
         switch (game.state()) {
             case CANCELLED, FINISHED, FAILED, TIMEOUT -> {
                 var terminal = game.state();
@@ -449,13 +618,13 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             }
             case SAVING -> { return true; }
             case STARTING -> {
-                if (MenuInput.back(input) || p.back()) game.close();
+                if (MenuInput.back(input) || p.backClick()) game.close();
                 return true;
             }
             case PLAYING -> {
                 if (paused) return false;
                 if (input.isKeyPressed(com.openggf.mods.scene.SceneKeys.ESCAPE) || input.isGamepadBackButtonPressed()
-                        || p.back() || !player.capabilities().touch() && p.click() && p.x() >= 295 && p.y() < 20) {
+                        || p.backClick() || !player.capabilities().touch() && p.click() && p.x() >= 295 && p.y() < 20) {
                     pause();
                     return true;
                 }
@@ -489,10 +658,10 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
 
     @Override public void update(InputHandler input) {
         tick++;
-        Click p = pointer;
-        pointer = Click.NONE;
+        Pointer p = pointer;
+        pointer = Pointer.NONE;
         if (work != null) {
-            if (MenuInput.back(input) || p.back()) exit();
+            if (MenuInput.back(input) || p.backClick()) exit();
             else poll();
             return;
         }
@@ -515,10 +684,11 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             return;
         }
         if (game != null && updateGame(input, p)) return;
+        if (discover != null) { updateDiscover(input, p); return; }
         controller = MenuChrome.controller(input);
         accept = MenuChrome.confirmKey(input);
         cancel = MenuChrome.backKey(input);
-        if (MenuInput.back(input) || p.back()) {
+        if (MenuInput.back(input) || p.backClick()) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             back.run();
             return;
@@ -548,7 +718,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     @Override public void pointer(int x, int y, boolean moved, boolean click, boolean right, int wheel) {
-        pointer = new Click(x, y, moved, click, right, wheel);
+        pointer = new Pointer(x, y, moved, click, right, wheel);
         if (browser != null) browser.pointer(x, y, moved, click, right, wheel);
     }
 
@@ -570,6 +740,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     @Override public void render() {
+        if (discover != null) { discover.render(browserText, gameBadges, tick); return; }
         if (browser != null) { browser.render(font, 320); return; }
         String busy = work != null || picking ? PROGRESS.text()
                 : game != null && !paused ? (game.state() == SessionClient.State.SAVING ? SAVING : LOADING).text() : null;
@@ -614,6 +785,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (closed) return;
         closed = true;
         if (browser != null) browser.cancel();
+        if (discover != null) discover.close();
         if (work != null) work.cancel(true);
         cleanupGame();
         io.submit(library::close);

@@ -4,6 +4,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
+import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.platform.HexBytes;
 
 import java.io.DataOutputStream;
@@ -50,11 +51,22 @@ public record SessionPlan(List<Artifact> artifacts, List<Cartridge> cartridges, 
     public interface Source { InputStream open() throws IOException; }
 
     /** No manifest parsing in the player. Only approved, bounded bytes enter the stream. */
-    public record Artifact(long size, String sha256, Source source) {
+    public record Artifact(long size, String sha256, Source source, ModCatalogue.Release dataPack) {
+        public Artifact(long size, String sha256, Source source) {
+            this(size, sha256, source, null);
+        }
+
+        static Artifact dataPack(ModCatalogue.Release release, Source source) {
+            return new Artifact(release.size(), release.sha256(), source, release);
+        }
+
         public Artifact {
             Objects.requireNonNull(source);
             if (size < 1 || size > MAX_PACKAGE_BYTES || !sha256.matches("[0-9a-f]{64}")) {
                 throw new IllegalArgumentException("Bad artifact pin");
+            }
+            if (dataPack != null && (size != dataPack.size() || !sha256.equals(dataPack.sha256()))) {
+                throw new IllegalArgumentException("Data pack pin mismatch");
             }
         }
 
@@ -72,6 +84,7 @@ public record SessionPlan(List<Artifact> artifacts, List<Cartridge> cartridges, 
         void send(DataOutputStream output) throws IOException {
             output.writeInt((int) size);
             output.write(sha256.getBytes(StandardCharsets.US_ASCII));
+            SessionWire.writeListing(output, dataPack);
             if (!sha256.equals(transfer(source, (int) size, output))) {
                 throw new IOException("Package changed since selection");
             }

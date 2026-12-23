@@ -6,6 +6,7 @@ import com.openggf.isolation.catalog.SessionCatalog;
 import com.openggf.mods.marketplace.Ed25519SignatureProvider;
 import com.openggf.mods.BundledModManifest;
 import com.openggf.mods.BundledModSource;
+import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.platform.StorageLocations;
 
 import java.io.IOException;
@@ -19,18 +20,25 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Runs on the player I/O thread. A package is opaque even when bundled. Display text
  * comes from trusted metadata or a filename. A mod manifest is never read here.
  */
 final class SessionLibrary implements AutoCloseable {
-    enum Source { INCLUDED, LOCAL, INSTALLED, CATALOGUE, PICKED }
+    enum Source { INCLUDED, LOCAL, INSTALLED, CATALOGUE, PICKED, WEBZONE }
     record Entry(Source origin, String id, String label, String version, boolean update, boolean revoked,
-                 SessionPlan.Artifact bundle, Path path) {
+                 SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display, SessionCatalog.Offer offer) {
         boolean catalog() { return origin == Source.CATALOGUE || origin == Source.INSTALLED; }
+
+        boolean sameInstallation(Entry next) {
+            return !next.revoked && origin == next.origin && id.equals(next.id) && version.equals(next.version)
+                    && Objects.equals(path, next.path) && (bundle == null || bundle.sha256().equals(next.bundle.sha256()));
+        }
     }
-    record Listing(List<Entry> items, boolean configured, boolean rollback, List<RomIdentity> games) { }
+    record Listing(List<Entry> items, boolean configured, boolean rollback, List<RomIdentity> games,
+                   CatalogueClient webZone, boolean packError) { }
     record Installation(Listing listing, Entry installed) { }
     private static final int FILES_PER_DIRECTORY = 256;
 
@@ -39,9 +47,17 @@ final class SessionLibrary implements AutoCloseable {
     private final Ed25519SignatureProvider signatures;
     private final Path imports;
     private final RomManager roms;
+    private final PlayerPlatform player;
+    private CatalogueClient webZone;
     private SessionCatalog catalog;
 
     SessionLibrary(PlayerPlatform player, RomManager roms) {
+        this(player, roms, null);
+    }
+
+    SessionLibrary(PlayerPlatform player, RomManager roms, SessionCatalog catalog) {
+        this.player = player;
+        this.catalog = catalog;
         this.storage = player.storage();
         this.external = player.acceptsExternalPackages();
         this.signatures = player.catalogSignatures();
@@ -55,14 +71,36 @@ final class SessionLibrary implements AutoCloseable {
         if (catalog == null) catalog = SessionCatalog.open(storage.files().toAbsolutePath().normalize(),
                 storage.mods().toAbsolutePath().normalize(), signatures);
         var games = SessionPlan.GAMES.stream().filter(roms::isLogicalRomAvailable).toList();
-        if (!external) return new Listing(List.copyOf(items), false, false, games);
+        if (!external) return new Listing(List.copyOf(items), false, false, games, null, false);
+        var reserved = items.stream().map(Entry::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var webZone = CatalogueClient.forSessions(storage.files().toAbsolutePath().normalize(), reserved,
+                player.catalogueFeed(), player.allowsCatalogueProperties(),
+                (file, expected) -> DataPackCheck.verify(player.sessionLauncher(), file, expected));
+        boolean packError = false;
+        if (webZone != null) {
+            try {
+                for (var release : webZone.sessionPacks()) {
+                    var pin = SessionPlan.Artifact.dataPack(release, () -> webZone.openSessionPack(release));
+                    items.add(new Entry(Source.WEBZONE, release.id(), clean(release.name()), release.version(),
+                            false, false, pin, null, null, null));
+                }
+            } catch (IOException invalidStore) {
+                // Never trust an unreadable receipt. Keep independent sources usable.
+                packError = true;
+            }
+        }
+        this.webZone = webZone;
         addFiles(storage.mods(), items);
         addFiles(imports, items);
-        for (var item : catalog.list()) {
+        for (var row : catalog.listings()) {
+            var item = row.item();
+            boolean unsupported = row.offer() != null && row.offer().includesCode() && !player.acceptsCreatorCode();
+            if (unsupported && !item.installed()) continue;
             items.add(new Entry(item.installed() ? Source.INSTALLED : Source.CATALOGUE, item.id(),
-                    clean(item.name()), item.version(), item.update(), item.revoked(), null, null));
+                    clean(item.name()), item.version(), item.update() && !unsupported, item.revoked(), null, null,
+                    null, unsupported ? null : row.offer()));
         }
-        return new Listing(List.copyOf(items), catalog.configured(), catalog.canRollback(), games);
+        return new Listing(List.copyOf(items), catalog.configured(), catalog.canRollback(), games, webZone, packError);
     }
 
     private void addIncluded(List<Entry> entries) throws IOException {
@@ -79,8 +117,9 @@ final class SessionLibrary implements AutoCloseable {
                             .resolve(BundledModSource.BUNDLED_DIRECTORY);
                     return Files.newInputStream(dir.resolve(mod.file()), LinkOption.NOFOLLOW_LINKS);
                 });
-                entries.add(new Entry(Source.INCLUDED, mod.id(), mod.id().replace('-', ' '),
-                        mod.version().toString(), false, false, bundle, null));
+                String label = mod.listing() == null ? mod.id().replace('-', ' ') : clean(mod.listing().name());
+                entries.add(new Entry(Source.INCLUDED, mod.id(), label,
+                        mod.version().toString(), false, false, bundle, null, mod.listing(), null));
             }
         }
     }
@@ -105,7 +144,7 @@ final class SessionLibrary implements AutoCloseable {
         if (!packageName(path)) throw new IllegalArgumentException("Choose a mod package");
         String name = path.getFileName().toString();
         String label = name.replaceFirst("^[0-9a-f]{64}-", "");
-        return new Entry(source, name, clean(label), "", false, false, null, path);
+        return new Entry(source, name, clean(label), "", false, false, null, path, null, null);
     }
 
     private static String clean(String text) {
@@ -164,13 +203,14 @@ final class SessionLibrary implements AutoCloseable {
     }
 
     boolean removable(Entry entry) {
-        return entry.origin() == Source.INSTALLED || (entry.origin() == Source.LOCAL
+        return entry.origin() == Source.WEBZONE || entry.origin() == Source.INSTALLED || (entry.origin() == Source.LOCAL
                 && imports.equals(entry.path().getParent()) && entry.id().matches("[a-f0-9]{64}-[a-zA-Z0-9_.-]+"));
     }
 
     void uninstall(Entry entry) throws IOException {
         if (!removable(entry)) throw new IOException("Not managed");
         if (entry.origin() == Source.INSTALLED) catalog.uninstall(entry.id());
+        else if (entry.origin() == Source.WEBZONE) webZone.remove(entry.bundle().dataPack());
         else if (Files.isDirectory(imports, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(entry.path());
     }
 
@@ -189,6 +229,12 @@ final class SessionLibrary implements AutoCloseable {
                 if (trial && chosen.size() > 1) throw new IOException("Trial requires one catalogue selection");
                 for (var pin : catalog.prepare(entry.id(), trial && entry.origin() == Source.CATALOGUE)) {
                     packages.putIfAbsent(pin.sha256(), pin);
+                }
+            } else if (entry.origin() == Source.WEBZONE) {
+                var pin = entry.bundle();
+                // A group may also name these bytes as a loose package. Always enforce the data-only contract.
+                try (var ignored = webZone.openSessionPack(pin.dataPack())) {
+                    packages.put(pin.sha256(), pin);
                 }
             } else {
                 var pin = entry.bundle() != null ? entry.bundle() : SessionPlan.Artifact.local(entry.path());

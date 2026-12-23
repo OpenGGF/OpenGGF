@@ -206,8 +206,9 @@ The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
 **Mods** opens the isolated mod library, including **Included** first-party modes
-such as Time Attack, imported files, desktop files in `mods/` and any configured
-signed catalogue. Open **Discover → Online mods** to browse the connected feeds.
+such as Time Attack, imported files, desktop files in `mods/` and installed
+downloads. Open **Discover → Online mods** and select **WebZone packs** or
+**Marketplace** to check the configured source for signed listings.
 Choosing a package or group starts a separate isolated game
 session with explicit cartridge grants. Selecting **Open game menu** inside a mod
 session shows mod-added items in **Extras**. See

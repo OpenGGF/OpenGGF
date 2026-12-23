@@ -111,9 +111,7 @@ matching area heading; see the
   supports sideloaded mods and has its own app ID and saves.
   Try a mod without sharing existing saves, or keep a separate save for each
   selection. See [installation and recovery](docs/modding/installing-mods.md).
-- Add signed catalogue installation, trials, updates and rollback for builds
-  with a configured catalogue. Desktop players can pair two controllers
-  without giving a mod network access.
+- Desktop players can pair two controllers without giving a mod network access.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
@@ -131,11 +129,11 @@ matching area heading; see the
   Choose it in Mods on a supported installation. The standard download still includes three mods.
 - [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
   lets you browse bundled mods offline by category, read their descriptions
-  and locate a missing base ROM. **Show in Mods** selects the installed mod
-  without changing your settings. With a configured catalogue, desktop and
-  Android players can [browse and install data packs](docs/modding/installing-mods.md#discover-a-data-pack),
-  view screenshots on demand, update, roll back one version or remove a pack.
-  Downloads start switched off. The default build has no catalogue endpoint.
+  and locate a missing base ROM. Open [Online mods](docs/modding/installing-mods.md#online-mods)
+  to choose a signed source. **WebZone packs** offers data packs, screenshots
+  and one-version rollback. **Marketplace** offers isolated trials, installs
+  and updates with pinned dependencies. Each source needs its own configuration.
+  Neither contacts a server until you select it.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

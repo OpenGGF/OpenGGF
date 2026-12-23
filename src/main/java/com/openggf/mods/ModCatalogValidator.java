@@ -86,7 +86,7 @@ public final class ModCatalogValidator {
     }
 
     /** Validates one descriptor against an already-retained immutable packed snapshot. */
-    public PackedValidation validatePacked(ModDescriptor descriptor, PackedModAssetRoot assets) {
+    public PackedValidation validatePacked(ModDescriptor descriptor, SnapshotModAssetRoot assets) {
         Objects.requireNonNull(descriptor, "descriptor");
         Objects.requireNonNull(assets, "assets");
         List<ModFinding> findings = new ArrayList<>(descriptor.findings());

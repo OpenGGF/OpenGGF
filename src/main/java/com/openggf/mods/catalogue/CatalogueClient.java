@@ -10,10 +10,12 @@ import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.VersionRange;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -49,6 +51,13 @@ public final class CatalogueClient {
     private final Clock clock;
     private final Set<String> reserved;
     private final boolean manual;
+    private final PackageCheck worker;
+
+    /** An isolated player must hand data validation to a disposable worker before publication. */
+    @FunctionalInterface
+    public interface PackageCheck {
+        void verify(Path file, Release expected) throws IOException;
+    }
 
     public record Installed(Release current, Release previous) {
         public boolean updateAvailable(Release release) { return CatalogueStore.newer(release, current); }
@@ -68,36 +77,59 @@ public final class CatalogueClient {
 
     /** Public configuration comes from the host. The downloaded repository supplies no trust material. */
     public static CatalogueClient configured(Path mods, Set<String> reserved, boolean manual) {
-        Path state = mods.resolve(".catalogue");
         var host = PlatformRuntime.host();
+        return configured(mods.resolve(".catalogue"), reserved, manual, host == null ? null : host.catalogueFeed(),
+                manual, null);
+    }
+
+    /** Separate from loose packages and the old enable/trust file. Never scan archives in the player. */
+    public static CatalogueClient forSessions(Path files, Set<String> reserved, PlatformHost.CatalogueFeed feed,
+                                               boolean desktopProperties, PackageCheck worker) {
+        return configured(files.resolve("webzone-packs"), reserved, false, feed, desktopProperties,
+                java.util.Objects.requireNonNull(worker));
+    }
+
+    private static CatalogueClient configured(Path state, Set<String> reserved, boolean manual,
+                                               PlatformHost.CatalogueFeed feed, boolean desktopProperties,
+                                               PackageCheck worker) {
         try {
-            var feed = host == null ? null : host.catalogueFeed();
             if (feed != null) {
                 return new CatalogueClient(state, CatalogueSource.https(feed.url()),
-                        new CatalogueVerifier(feed.verifies()::test, state), Clock.systemUTC(), reserved, manual);
+                        new CatalogueVerifier(feed.verifies()::test, state), Clock.systemUTC(), reserved, manual, worker);
             }
-            if (!manual) return null;
+            if (!desktopProperties) return null;
             String url = System.getProperty(URL_PROPERTY, "");
             String directory = System.getProperty(DIRECTORY_PROPERTY, "");
             String pin = System.getProperty(KEY_PROPERTY, "");
+            // Use WebZone's public settings as a pair. Never complete a partial override with a different pin.
+            if (worker != null && url.isEmpty() && directory.isEmpty() && pin.isEmpty()) {
+                url = System.getenv().getOrDefault("PUBLIC_MOD_CATALOGUE_URL", "");
+                pin = System.getenv().getOrDefault("PUBLIC_MOD_CATALOGUE_KEY", "");
+            }
             if (url.isEmpty() && directory.isEmpty() && pin.isEmpty()) return null;
             if (url.isEmpty() == directory.isEmpty() || pin.isEmpty() || pin.length() > 1024)
                 throw new IllegalArgumentException("Expected one catalogue source and an independent public key");
             var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pin)));
             var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory)) : CatalogueSource.https(url);
-            return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, true);
+            return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, manual, worker);
         } catch (IllegalArgumentException | GeneralSecurityException invalid) {
-            LOG.log(Level.WARNING, "Invalid mod catalogue configuration. Discover will show bundled mods only.", invalid);
+            LOG.log(Level.WARNING, "Invalid WebZone catalogue configuration. Data packs are unavailable.", invalid);
             return null;
         }
     }
 
     CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
                     Set<String> reserved, boolean manual) {
+        this(state, source, verifier, clock, reserved, manual, null);
+    }
+
+    private CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
+                            Set<String> reserved, boolean manual, PackageCheck worker) {
         this.state = state;
         this.source = source;
         this.verifier = verifier;
-        this.store = new CatalogueStore(state, verifier);
+        this.worker = worker;
+        this.store = new CatalogueStore(state, verifier, worker);
         this.cache = new PreviewCache(state);
         this.clock = clock;
         this.reserved = Set.copyOf(reserved);
@@ -110,6 +142,7 @@ public final class CatalogueClient {
     }
 
     public List<ModCatalogEntry> scanInstalled() {
+        if (worker != null) throw new IllegalStateException("The player cannot scan pack archives");
         try {
             CatalogueFiles.requireSafePath(state);
             if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return List.of();
@@ -119,6 +152,33 @@ public final class CatalogueClient {
             return List.of(new RepositoryScanFailure(state, List.of(new ModFinding(ModFindingSeverity.ERROR,
                     "CATALOGUE_STATE_INVALID", "Could not verify installed catalogue packs", null))));
         }
+    }
+
+    public boolean usesWorker() { return worker != null; }
+
+    /** Read only authenticated receipt metadata. The player never opens the archive as a JAR. */
+    public List<Release> sessionPacks() throws IOException {
+        if (worker == null) throw new IllegalStateException("Expected the isolated player");
+        CatalogueFiles.requireSafePath(state);
+        if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        return verifier.locked(() -> {
+            var installed = store.installed();
+            if (installed.isEmpty()) return List.of();
+            var floor = verifier.cached().index();
+            return installed.values().stream().map(Installed::current)
+                    .filter(pack -> !reserved.contains(pack.id()) && eligible(pack)
+                            && !floor.revokedSha256().contains(pack.sha256()))
+                    .sorted(java.util.Comparator.comparing(Release::name, String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(Release::id)).toList();
+        });
+    }
+
+    /** Recheck the receipt, current selection and withdrawal floor before sending the pinned stream. */
+    public InputStream openSessionPack(Release expected) throws IOException {
+        if (worker == null || reserved.contains(expected.id()) || !eligible(expected))
+            throw new IOException("Not a playable data pack");
+        CatalogueFiles.requireSafePath(state);
+        return verifier.locked(() -> store.openPack(expected));
     }
 
     public Shelf refresh() throws IOException {
@@ -207,10 +267,14 @@ public final class CatalogueClient {
         return ModApiVersion.supports(VersionRange.parse(release.engineApiRange()));
     }
 
+    private boolean eligible(Release release) {
+        return compatible(release) && (worker == null || com.openggf.catalog.StockGameCatalog.isCartridgeCode(release.baseGame()));
+    }
+
     private CatalogueVerifier.Receipt current(Release release) throws IOException {
         CatalogueFiles.requireSafePath(state);
         var accepted = verifier.cached();
-        if (expired(accepted.index()) || !accepted.index().releases().contains(release) || !compatible(release)
+        if (expired(accepted.index()) || !accepted.index().releases().contains(release) || !eligible(release)
                 || reserved.contains(release.id()))
             throw new IOException("Release is no longer eligible");
         return accepted;
@@ -226,7 +290,7 @@ public final class CatalogueClient {
                  var out = Files.newOutputStream(pending, LinkOption.NOFOLLOW_LINKS)) {
                 CatalogueFiles.copyPackage(in, out, release);
             }
-            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL);
+            store.checkInstall(pending, release);
             verifier.locked(() -> {
                 checkCancelled();
                 checkDestination(release, expected);
@@ -276,7 +340,7 @@ public final class CatalogueClient {
         CatalogueFiles.requireSafePath(state);
         verifier.locked(() -> {
             var index = verifier.cached().index();
-            if (expired(index) || reserved.contains(expected.id()) || !compatible(previous))
+            if (expired(index) || reserved.contains(expected.id()) || !eligible(previous))
                 throw new IOException("Rollback unavailable");
             checkRepository(previous, store.installed());
             store.rollback(expected, previous, index);

@@ -37,7 +37,8 @@ public record BundledModManifest(List<Entry> mods) {
     private static final Pattern FILE = Pattern.compile("[a-z0-9][a-z0-9._-]{0,123}\\.jar");
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
     private static final Set<String> ROOT_FIELDS = Set.of("formatVersion", "mods");
-    private static final Set<String> ENTRY_FIELDS = Set.of("id", "version", "file", "sha256", "size", "enabledByDefault");
+    private static final Set<String> ENTRY_FIELDS = Set.of("id", "version", "file", "sha256", "size", "enabledByDefault",
+            "name", "authors", "description", "baseGame");
 
     public BundledModManifest {
         mods = List.copyOf(Objects.requireNonNull(mods, "mods"));
@@ -59,8 +60,21 @@ public record BundledModManifest(List<Entry> mods) {
 
     public boolean isEmpty() { return mods.isEmpty(); }
 
-    /** One shipped jar: its manifest identity, file name, exact SHA-256 and byte size. */
-    public record Entry(String id, SemanticVersion version, String file, String sha256, long size, boolean enabledByDefault) {
+    /** Display metadata copied at build time. The player must never open a package to describe it. */
+    public record Listing(String name, String authors, String description, String baseGame) {
+        public Listing {
+            if (name == null || name.isBlank() || authors == null || description == null) {
+                throw new IllegalArgumentException("Incomplete bundled listing");
+            }
+        }
+    }
+
+    /** Older lists have no editorial fields. The byte pins remain authoritative in either case. */
+    public record Entry(String id, SemanticVersion version, String file, String sha256, long size,
+                        boolean enabledByDefault, Listing listing) {
+        public Entry(String id, SemanticVersion version, String file, String sha256, long size, boolean enabledByDefault) {
+            this(id, version, file, sha256, size, enabledByDefault, null);
+        }
         public Entry(String id, SemanticVersion version, String file, String sha256, long size) {
             this(id, version, file, sha256, size, true);
         }
@@ -90,7 +104,7 @@ public record BundledModManifest(List<Entry> mods) {
         JsonFactory factory = JsonFactory.builder()
                 .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(StreamReadConstraints.builder()
-                        .maxNestingDepth(8).maxStringLength(1024).maxNumberLength(20).build())
+                        .maxNestingDepth(8).maxStringLength(4096).maxNumberLength(20).build())
                 .build();
         try (JsonParser parser = factory.createParser(json)) {
             expect(parser.nextToken(), JsonToken.START_OBJECT);
@@ -134,6 +148,7 @@ public record BundledModManifest(List<Entry> mods) {
 
     private static Entry parseEntry(JsonParser parser) throws IOException {
         String id = null, version = null, file = null, sha256 = null;
+        String name = null, authors = null, description = null, baseGame = null;
         Long size = null;
         boolean enabledByDefault = true;
         Set<String> seen = new HashSet<>();
@@ -157,7 +172,11 @@ public record BundledModManifest(List<Entry> mods) {
                     case "id" -> id = parser.getText();
                     case "version" -> version = parser.getText();
                     case "file" -> file = parser.getText();
-                    default -> sha256 = parser.getText();
+                    case "sha256" -> sha256 = parser.getText();
+                    case "name" -> name = parser.getText();
+                    case "authors" -> authors = parser.getText();
+                    case "description" -> description = parser.getText();
+                    case "baseGame" -> baseGame = parser.getText();
                 }
             }
         }
@@ -165,7 +184,9 @@ public record BundledModManifest(List<Entry> mods) {
         if (!seen.containsAll(Set.of("id", "version", "file", "sha256", "size"))) {
             throw new IllegalArgumentException("Bundled mod entry requires " + ENTRY_FIELDS);
         }
-        return new Entry(id, SemanticVersion.parse(version), file, sha256, size, enabledByDefault);
+        Listing listing = name == null && authors == null && description == null && baseGame == null
+                ? null : new Listing(name, authors, description, baseGame);
+        return new Entry(id, SemanticVersion.parse(version), file, sha256, size, enabledByDefault, listing);
     }
 
     private static void expect(JsonToken actual, JsonToken expected) {
@@ -190,6 +211,13 @@ public record BundledModManifest(List<Entry> mods) {
                 out.writeStringField("sha256", entry.sha256());
                 out.writeNumberField("size", entry.size());
                 out.writeBooleanField("enabledByDefault", entry.enabledByDefault());
+                if (entry.listing() != null) {
+                    Listing listing = entry.listing();
+                    out.writeStringField("name", listing.name());
+                    out.writeStringField("authors", listing.authors());
+                    out.writeStringField("description", listing.description());
+                    if (listing.baseGame() != null) out.writeStringField("baseGame", listing.baseGame());
+                }
                 out.writeEndObject();
             }
             out.writeEndArray();

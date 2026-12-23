@@ -5,7 +5,7 @@
     <exclude domain="file" path="isolated-packages/" />
     <exclude domain="file" path="isolated-imports/" />
     <exclude domain="file" path="saves/image-cache/" />
-    <exclude domain="file" path="mods/.catalogue/" />
+    <exclude domain="file" path="webzone-packs/" />
     <exclude domain="file" path="crash-reports/" />
     <exclude domain="file" path="recordings/" />
 </full-backup-content>

@@ -12,6 +12,8 @@ import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
+import com.openggf.mods.catalogue.CataloguePack;
+import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.platform.HexBytes;
 
 import java.io.DataInputStream;
@@ -30,6 +32,12 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
                      RomImageCatalogue catalogue, RomIdentity primary,
                      byte[] save) implements AutoCloseable {
 
+    static void checkPack(DataInputStream input, Path modsRoot, boolean files) throws IOException {
+        int size = bounded(input.readInt(), 1, (int) ModCatalogue.MAX_PACKAGE_BYTES);
+        var pack = receive(input, files, modsRoot.resolve("check.jar"), size, true);
+        pack.retainedSource().close();
+    }
+
     static WorkerPayload read(DataInputStream input, Path modsRoot, boolean files) throws IOException {
         SessionSettings settings = SessionSettings.read(input);
         boolean hub = input.readBoolean();
@@ -42,11 +50,8 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
             for (int i = 0; i < count; i++) {
                 int size = bounded(input.readInt(), 1, Math.min(SessionPlan.MAX_PACKAGE_BYTES, allowance));
                 allowance -= size;
-                byte[] pin = new byte[64];
-                input.readFully(pin);
-                String digest = new String(pin, StandardCharsets.US_ASCII);
                 Path label = modsRoot.resolve(i + ".jar");
-                var descriptor = receive(input, files, label, size, digest);
+                var descriptor = receive(input, files, label, size, false);
                 mods.add(descriptor);
                 if (!ids.add(descriptor.manifest().id())) throw new IOException("Duplicate mod identity");
             }
@@ -73,9 +78,16 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
         }
     }
 
-    private static ModDescriptor receive(DataInputStream input, boolean files, Path label, int size, String pin)
+    private static ModDescriptor receive(DataInputStream input, boolean files, Path label, int size, boolean checking)
             throws IOException {
-        ModInputLimits limits = ModInputLimits.production();
+        byte[] digest = new byte[64];
+        input.readFully(digest);
+        String pin = new String(digest, StandardCharsets.US_ASCII);
+        var listing = SessionWire.readListing(input);
+        if (checking && listing == null) throw new IOException("Missing signed pack listing");
+        if (listing != null && (size != listing.size() || !listing.sha256().equals(pin)))
+            throw new IOException("Data pack pin mismatch");
+        ModInputLimits limits = listing == null ? ModInputLimits.production() : CataloguePack.LIMITS;
         SnapshotModAssetRoot snapshot;
         if (files) {
             snapshot = ModAssetSnapshot.receiveJar(input, size, pin, limits);
@@ -83,10 +95,14 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
             byte[] archive = new byte[size];
             input.readFully(archive);
             if (!HexBytes.format(SessionPlan.digest().digest(archive)).equals(pin)) throw new IOException("Bad pin");
-            snapshot = new WorkerArchive(label, archive);
+            snapshot = new WorkerArchive(label, archive, limits);
         }
         try {
             if (!pin.equals(snapshot.immutableSha256())) throw new IOException("Bad package hash");
+            if (listing != null) {
+                var manifest = CataloguePack.verifySessionPack(snapshot, size, listing, checking);
+                return new ModDescriptor(label, manifest, pin, false, List.of(), snapshot);
+            }
             var manifest = new ModManifestParser(limits).parse(snapshot.readBounded(
                     DefaultModRepositoryScanner.MANIFEST_PATH, limits.maxMetadataBytes()));
             boolean code = snapshot.validatedEntryNames().stream()

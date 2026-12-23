@@ -10,6 +10,7 @@ import com.openggf.mods.marketplace.CatalogRelease;
 import com.openggf.mods.marketplace.CatalogTrustPolicy;
 import com.openggf.mods.marketplace.Ed25519SignatureProvider;
 import com.openggf.mods.marketplace.InstalledPackageStatus;
+import com.openggf.mods.marketplace.IsolationMode;
 import com.openggf.mods.marketplace.IsolatedPackageManager;
 import com.openggf.mods.marketplace.PackageHealthStatus;
 import com.openggf.mods.marketplace.PackageIntegrityException;
@@ -65,6 +66,21 @@ public final class SessionCatalog implements AutoCloseable {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(version, "version");
         }
+    }
+
+    /** Metadata for the exact eligible release and its pinned dependencies, without fetching any files. */
+    public record Offer(String summary, String version, long bytes, boolean includesCode) { }
+    public record Listing(Item item, Offer offer) { }
+
+    private static Offer offer(CatalogPackage pack, ReleaseSelection selection) {
+        if (selection.eligibleRelease == null) return null;
+        long bytes = 0;
+        boolean code = false;
+        for (CatalogRelease release : selection.eligibleClosure) {
+            bytes += release.artifact().sizeBytes();
+            code |= release.artifact().isolationMode() == IsolationMode.ISOLATED_CODE;
+        }
+        return new Offer(pack.summary(), selection.eligibleRelease.version().toString(), bytes, code);
     }
 
     private static final String STORE_DIR_NAME = "isolated-packages";
@@ -178,7 +194,11 @@ public final class SessionCatalog implements AutoCloseable {
         return config != null;
     }
 
-    public synchronized List<Item> list() throws IOException {
+    public List<Item> list() throws IOException {
+        return listings().stream().map(Listing::item).toList();
+    }
+
+    public synchronized List<Listing> listings() throws IOException {
         List<InstalledPackageStatus> installedList;
         Set<String> persistedRevocations;
         try {
@@ -203,7 +223,7 @@ public final class SessionCatalog implements AutoCloseable {
             }
         }
 
-        List<Item> items = new ArrayList<>();
+        List<Listing> items = new ArrayList<>();
         Set<String> emitted = new HashSet<>();
 
         for (InstalledPackageStatus status : installedList) {
@@ -214,14 +234,17 @@ public final class SessionCatalog implements AutoCloseable {
             boolean revoked = status.healthStatus() == PackageHealthStatus.REVOKED
                     || isRevoked(status.artifact().sha256(), allRevocations);
             boolean update = false;
+            Offer available = null;
             if (remote != null && remotePkg != null) {
                 ReleaseSelection selection = selectLatestRelease(remote, remotePkg, allRevocations);
                 if (selection.eligibleRelease != null
                         && canApplyUpdate(status, selection.eligibleRelease, selection.eligibleClosure, installedById)) {
                     update = true;
                 }
+                if (update || selection.eligibleRelease != null && matchesRelease(status, selection.eligibleRelease))
+                    available = offer(remotePkg, selection);
             }
-            items.add(new Item(id, name, status.version().toString(), true, update, revoked));
+            items.add(new Listing(new Item(id, name, status.version().toString(), true, update, revoked), available));
         }
 
         if (remote != null) {
@@ -231,26 +254,26 @@ public final class SessionCatalog implements AutoCloseable {
                 }
                 ReleaseSelection selection = selectLatestRelease(remote, remotePkg, allRevocations);
                 if (selection.eligibleRelease != null) {
-                    items.add(new Item(
+                    items.add(new Listing(new Item(
                             remotePkg.modId(),
                             remotePkg.displayName(),
                             selection.eligibleRelease.version().toString(),
                             false,
                             false,
-                            false));
+                            false), offer(remotePkg, selection)));
                 } else if (selection.latestCompatibleRevoked != null) {
-                    items.add(new Item(
+                    items.add(new Listing(new Item(
                             remotePkg.modId(),
                             remotePkg.displayName(),
                             selection.latestCompatibleRevoked.version().toString(),
                             false,
                             false,
-                            true));
+                            true), null));
                 }
             }
         }
 
-        items.sort(Comparator.comparing(Item::id));
+        items.sort(Comparator.comparing(row -> row.item().id()));
         return Collections.unmodifiableList(items);
     }
 

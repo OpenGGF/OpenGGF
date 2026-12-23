@@ -12,6 +12,7 @@ import com.openggf.mods.ModDescriptor;
 import com.openggf.game.MusicReference;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
+import com.openggf.io.SnapshotModAssetRoot;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.mods.ModAudioManifestParser;
 import com.openggf.mods.ModCatalogValidator;
@@ -58,6 +59,18 @@ public final class CataloguePack {
     record Validated(Release release, ModManifest manifest) { }
 
     static Validated validate(PackedModAssetRoot assets, Check check) throws IOException {
+        return validate(assets, check, Files.size(assets.immutableContentPath()));
+    }
+
+    /** The worker may hold the verified archive entirely in memory. Its label is not a file. */
+    public static ModManifest verifySessionPack(SnapshotModAssetRoot assets, long byteCount, Release expected,
+                                                boolean installing) throws IOException {
+        var checked = validate(assets, installing ? Check.INSTALL : Check.BOOT, byteCount);
+        if (!checked.release().equals(expected)) throw new IOException("Data pack differs from its signed listing");
+        return checked.manifest();
+    }
+
+    private static Validated validate(SnapshotModAssetRoot assets, Check check, long byteCount) throws IOException {
         try {
             ModManifest manifest = new ModManifestParser(LIMITS).parse(
                     assets.readBounded(MANIFEST_PATH, LIMITS.maxMetadataBytes()));
@@ -104,7 +117,7 @@ public final class CataloguePack {
 
             return new Validated(new Release(manifest.id(), manifest.version().toString(), manifest.name(), manifest.authors(),
                     manifest.description(), manifest.baseGame(), manifest.engineApiRange().toString(), kind,
-                    Files.size(jar), descriptor.sha256()), manifest);
+                    byteCount, descriptor.sha256()), manifest);
         } catch (ModManifestException | IllegalArgumentException | ArithmeticException invalid) {
             throw new IOException("Invalid catalogue package: " + invalid.getMessage(), invalid);
         }
@@ -130,7 +143,7 @@ public final class CataloguePack {
         }
     }
 
-    private static Kind inventory(PackedModAssetRoot assets, ModManifest manifest, Set<String> allowed)
+    private static Kind inventory(SnapshotModAssetRoot assets, ModManifest manifest, Set<String> allowed)
             throws IOException, ModManifestException {
         boolean music = !manifest.audioOverrides().isEmpty();
         boolean art = !manifest.artOverrides().isEmpty();

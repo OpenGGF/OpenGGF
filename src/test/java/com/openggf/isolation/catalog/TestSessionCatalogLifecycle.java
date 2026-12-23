@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class TestSessionCatalogLifecycle {
+public class TestSessionCatalogLifecycle {
     private static final Instant T0 = Instant.parse("2026-12-21T12:00:00Z");
     private static final SemanticVersion HOST_API = SemanticVersion.parse("0.7.0");
     private static final URI CATALOG_URL = URI.create(
@@ -186,6 +186,23 @@ class TestSessionCatalogLifecycle {
         }
     }
 
+    /** Use the same verified redirect and transport path from the player menu tests. */
+    public record Feed(SessionCatalog catalog, AtomicInteger requests, Runnable disconnect) { }
+
+    public static Feed menuFeed(Path root, String id) throws Exception {
+        var key = ephemeralEd25519();
+        var origin = new FakeCatalogOrigin();
+        byte[] bytes = "opaque marketplace package".getBytes(StandardCharsets.UTF_8);
+        var release = release(id, "2.0.0", ">=0.7.0 <0.8.0", bytes, List.of());
+        origin.putAssetViaRedirect(release, bytes);
+        var doc = new ModCatalogDocument(1, "openggf-test", 1, T0.minusSeconds(60), T0.plus(Duration.ofDays(1)),
+                List.of(new CatalogPackage(id, "Hill Climb", "Race to the summit.", List.of(release))), List.of());
+        origin.catalogEnvelope.set(signEnvelope(doc, "release-key-1", key));
+        var catalog = SessionCatalog.openForTesting(root, root.resolve("mods"), distributionConfig(key), origin,
+                HOST_API, Clock.fixed(T0, ZoneOffset.UTC), System::nanoTime);
+        return new Feed(catalog, origin.requestCount, () -> origin.catalogEnvelope.set(null));
+    }
+
     @Test
     void unconfiguredCatalogAllowsLocalStoreAndNeverTouchesNetwork(@TempDir Path tmp) throws Exception {
         Path appFiles = tmp.resolve("app-files");
@@ -249,6 +266,9 @@ class TestSessionCatalogLifecycle {
 
             List<SessionCatalog.Item> remoteItems = catalog.list();
             assertEquals(2, remoteItems.size());
+            assertEquals(new SessionCatalog.Offer("Main mod", "1.0.0", appV1.length + libV1.length, true),
+                    catalog.listings().getFirst().offer());
+            assertEquals(2, origin.requestCount.get(), "describing the dependency set requires no downloads");
             assertEquals(new SessionCatalog.Item("cool-mod", "Cool Mod", "1.0.0", false, false, false),
                     remoteItems.get(0));
             assertEquals(new SessionCatalog.Item("core-lib", "Core Library", "1.0.0", false, false, false),

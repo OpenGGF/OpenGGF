@@ -71,9 +71,9 @@ future updates. This build has no default catalogue endpoint.
 
 ## Build with a data pack catalogue
 
-The default app has no catalogue endpoint or internet permission. To enable
-[Discover](../docs/modding/installing-mods.md#discover-a-data-pack) for a
-reviewed feed, set both variables before building. Obtain the public key
+The standard release has no internet permission. To enable
+[WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack)
+on a session build, set both variables before building. Obtain the public key
 independently from the operator. Use the HTTPS directory for the signed
 assets and the Base64 Ed25519 public key (X.509 SPKI DER).
 
@@ -84,13 +84,16 @@ python3 tools/android/build_apk.py --non-debuggable
 ```
 
 The equivalent Gradle properties are `openggfCatalogueUrl` and
-`openggfCatalogueKey`. A configured APK adds internet permission and a
-signature verifier for API 29+. It stores data packs in private app storage,
-excluded from backup. Opening Discover checks for listings. Tap a pack for
-details and confirm the install, then enable it in Mods and choose **Apply**.
-Updates keep one eligible previous version. Android ignores loose JARs.
-Downloaded packages cannot add Java classes or native libraries. The
-example build continues to run only the code already compiled into the APK.
+`openggfCatalogueKey`. With neither set through Gradle or the Android
+environment, the build also accepts WebZone's `PUBLIC_MOD_CATALOGUE_URL`
+and `PUBLIC_MOD_CATALOGUE_KEY` pair. The standard release ignores these feeds.
+
+Choose **Mods → Discover → Online mods → WebZone packs**. Tap a pack for
+details and confirm the install. The worker checks the pack before it
+enters the private library. WebZone packs cannot add Java or native code.
+Choose **Play** in Mods and grant the required game. Updates keep one
+eligible previous version. The [Marketplace](../tools/mod-isolation/catalog/README.md)
+uses a separate signed source. Both stores are excluded from backup.
 
 ## Build with example mods
 

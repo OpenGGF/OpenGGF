@@ -13,6 +13,9 @@ public interface PlayerPlatform extends ModExecutionHost {
     /** Document import and catalogues are separate from worker bytecode admission. */
     default boolean acceptsExternalPackages() { return false; }
 
+    /** Mobile builds accept only the signed feed selected at build time. */
+    default boolean allowsCatalogueProperties() { return false; }
+
     /** Use one verifier per platform, including Android versions without Ed25519 in JCA. */
     default Ed25519SignatureProvider catalogSignatures() { return Ed25519SignatureProvider.jdkDefault(); }
 

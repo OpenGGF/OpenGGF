@@ -26,7 +26,7 @@ class TestSessionClient {
     @TempDir Path root;
 
     /** A peer at the exact wire boundary. Closing its end wakes both blocked directions. */
-    private static final class Pipes implements SessionTransport {
+    static final class Pipes implements SessionTransport {
         final PipedInputStream commands = new PipedInputStream(65536);
         final PipedOutputStream requests = new PipedOutputStream(commands);
         final PipedInputStream responses = new PipedInputStream(65536);
@@ -41,6 +41,7 @@ class TestSessionClient {
             SessionWire.checkVersion(in);
             out.writeInt(SessionWire.HELLO);
             out.flush();
+            SessionWire.expect(in.readUnsignedByte(), SessionWire.START_GAME);
             return WorkerPayload.read(in, root, false);
         }
 

@@ -21,7 +21,7 @@ import java.util.zip.ZipInputStream;
 /** For isolated UIDs with no writable filesystem. Never constructed by the player. */
 final class WorkerArchive implements SnapshotModAssetRoot {
     private static final int MAX_INFLATED_BYTES = 64 << 20;
-    private final ModInputLimits limits = ModInputLimits.production();
+    private final ModInputLimits limits;
     private final Map<String, byte[]> entries = new LinkedHashMap<>();
     private final String hash;
     private final Path label;
@@ -29,6 +29,11 @@ final class WorkerArchive implements SnapshotModAssetRoot {
     private boolean closed;
 
     WorkerArchive(Path label, byte[] bytes) throws IOException {
+        this(label, bytes, ModInputLimits.production());
+    }
+
+    WorkerArchive(Path label, byte[] bytes, ModInputLimits limits) throws IOException {
+        this.limits = limits;
         this.label = label;
         hash = HexBytes.format(SessionPlan.digest().digest(bytes));
         int total = 0;

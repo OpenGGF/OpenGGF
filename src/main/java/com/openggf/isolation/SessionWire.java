@@ -1,5 +1,7 @@
 package com.openggf.isolation;
 
+import com.openggf.mods.catalogue.ModCatalogue;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -12,7 +14,9 @@ import java.nio.ByteBuffer;
 final class SessionWire {
     private SessionWire() { }
 
-    static final int MAGIC = 0x47474605;
+    static final int MAGIC = 0x47474606;
+    static final int PACK_CHECKED = 0x50414301;
+    private static final int MAX_LISTING_BYTES = 64 * 1024;
     static final int HELLO = 0x48454c01;
     static final int READY = 0x52445901;
     static final int STEP = 1;
@@ -20,6 +24,8 @@ final class SessionWire {
     static final int FRAME = 3;
     static final int SAVED = 4;
     static final int CHECKPOINT = 5;
+    static final int START_GAME = 6;
+    static final int CHECK_PACK = 7;
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     static final int VIDEO_BYTES = WIDTH * HEIGHT * 4;
@@ -49,6 +55,7 @@ final class SessionWire {
 
     static void start(DataOutputStream out, SessionPlan selection, byte[] save, SessionSettings settings)
             throws IOException {
+        out.writeByte(START_GAME);
         settings.send(out);
         out.writeBoolean(selection.startAtHub());
         out.writeByte(selection.artifacts().size());
@@ -57,6 +64,32 @@ final class SessionWire {
         for (var cartridge : selection.cartridges()) cartridge.send(out);
         writeSave(out, save);
         out.flush();
+    }
+
+    /** A validation request sends only one signed data pack. No settings, game bytes or save. */
+    static void checkPack(DataOutputStream out, SessionPlan.Artifact pack) throws IOException {
+        if (pack.dataPack() == null) throw new IOException("Expected a data pack");
+        out.writeByte(CHECK_PACK);
+        pack.send(out);
+        out.flush();
+    }
+
+    static void writeListing(DataOutputStream out, ModCatalogue.Release listing) throws IOException {
+        if (listing == null) {
+            out.writeInt(0);
+            return;
+        }
+        byte[] json = ModCatalogue.mapper().writeValueAsBytes(listing);
+        out.writeInt(bounded(json.length, 1, MAX_LISTING_BYTES));
+        out.write(json);
+    }
+
+    static ModCatalogue.Release readListing(DataInputStream in) throws IOException {
+        int length = bounded(in.readInt(), 0, MAX_LISTING_BYTES);
+        if (length == 0) return null;
+        byte[] bytes = new byte[length];
+        in.readFully(bytes);
+        return ModCatalogue.mapper().readValue(bytes, ModCatalogue.Release.class);
     }
 
     static void expect(int actual, int expected) throws IOException {

@@ -52,6 +52,12 @@ This verifier is intentionally compact and does **not** claim full compliance wi
 
 The default build has no catalogue URL or signing keys. A distributor can supply the [pinned configuration](../../tools/mod-isolation/catalog/README.md). The player refreshes only by explicit request and rechecks signed cached metadata offline. An expired catalogue cannot authorise new installs. Revocations last across updates and cover local files with matching digests. A new installation cannot know about revocations it has never received.
 
+In **Mods → Discover → Online mods → Marketplace**, the player shows the
+signed name, summary, eligible version, code requirement and size of the
+dependency set. Selecting **Options** opens the isolated player actions.
+The [WebZone packs](formats/catalogue.md) browser has a different index,
+trust pin and store. An identical mod ID never selects a different feed.
+
 ## Serialized Metadata Schemas
 
 See `tools/mod-isolation/catalog/example-catalog-v1.json` for a standalone synthetic catalog payload

@@ -74,6 +74,10 @@ class TestBundledModPackager {
 
         BundledModManifest.Entry entry = manifest.mods().getFirst();
         assertEquals("hello-scene", entry.id());
+        assertEquals("Hello Scene", entry.listing().name());
+        assertEquals("s3k", entry.listing().baseGame());
+        assertEquals("OpenGGF contributors", entry.listing().authors());
+        assertFalse(entry.listing().description().isBlank());
         assertEquals("hello-scene-" + entry.version() + ".jar", entry.file());
         assertEquals(manifest, BundledModManifest.parse(Files.readAllBytes(manifestFile)));
         byte[] jar = Files.readAllBytes(install.resolve("bundled").resolve(entry.file()));

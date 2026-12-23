@@ -12,7 +12,7 @@
   "@menu.isolated.included": {
     "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
   },
-  "menu.isolated.available": "Get mods",
+  "menu.isolated.available": "Available",
   "@menu.isolated.available": {
     "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
   },
@@ -6457,6 +6457,95 @@
   "menu.mods.catalogue.start": "No mods here yet. Open Discover to browse.",
   "@menu.mods.catalogue.start": {
     "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.discover.online": "Online mods",
+  "@menu.mods.discover.online": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.webzone": "WebZone packs",
+  "@menu.mods.discover.webzone": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.marketplace": "Marketplace",
+  "@menu.mods.discover.marketplace": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.source": "Choose a source to check for mods.",
+  "@menu.mods.discover.source": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.browse": "Choose a collection to browse.",
+  "@menu.mods.discover.browse": {
+    "description": "Subtitle on the Discover menu for bundled and online mods."
+  },
+  "menu.mods.discover.packs": "Music, art, levels",
+  "@menu.mods.discover.packs": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.trials": "Try or install",
+  "@menu.mods.discover.trials": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.unconfigured": "Not set up",
+  "@menu.mods.discover.unconfigured": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.noPacks": "This build has no WebZone feed.",
+  "@menu.mods.discover.noPacks": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.noMarket": "This build has no marketplace feed.",
+  "@menu.mods.discover.noMarket": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.offlineBuild": "No online sources are set up.",
+  "@menu.mods.discover.offlineBuild": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.noOffers": "No compatible releases are listed.",
+  "@menu.mods.discover.noOffers": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.cached": "Browse saved listings",
+  "@menu.mods.discover.cached": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.packError": "Could not verify installed WebZone packs.",
+  "@menu.mods.discover.packError": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.code": "Includes code",
+  "@menu.mods.discover.code": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.data": "Data only",
+  "@menu.mods.discover.data": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.discover.options": "Options",
+  "@menu.mods.discover.options": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.catalogue.packInstall": "Install this data pack? Choose Play in Mods to start a session.",
+  "@menu.mods.catalogue.packInstall": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.catalogue.packUpdate": "Update this pack? You can restore the previous version unless it is withdrawn.",
+  "@menu.mods.catalogue.packUpdate": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
+  },
+  "menu.mods.catalogue.packUndo": "Restore version {version} from this device and remove the newer copy?",
+  "@menu.mods.catalogue.packUndo": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.noGrant": "This session player cannot share the required game.",
+  "@menu.mods.catalogue.noGrant": {
+    "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
   },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {

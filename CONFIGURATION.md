@@ -1592,10 +1592,12 @@ stored in `config.yaml`.
 
 ### Optional mod catalogue
 
-A desktop player or distributor can set these JVM system properties to use
-a [signed catalogue](docs/modding/formats/catalogue.md) in **Mods → Discover**.
-Supply one source and an independently obtained public key. All three default
-to empty. An absent or invalid configuration leaves bundled browsing available.
+**Mods → Discover → Online mods** lists two independent sources on builds
+that support external mods. Neither has a default endpoint. Selecting a
+source requests signed metadata. Browsing bundled mods works offline.
+
+For **WebZone packs**, supply a [signed catalogue](docs/modding/formats/catalogue.md)
+and an independently obtained public key. Desktop accepts these JVM properties.
 
 | Property | Value |
 | --- | --- |
@@ -1603,13 +1605,20 @@ to empty. An absent or invalid configuration leaves bundled browsing available.
 | `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
 | `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
 
-The client reads installed packs offline at normal boot. Opening Discover
-requests metadata. Screenshots and packages load only on request. The preview
-limit defaults to 128 MiB. Change it or clear downloaded previews in
-**Discover → Storage**. The cache, receipts, withdrawal history and installed
-versions live in `mods/.catalogue/`. Keep the same source and key for that
-profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
-pin the URL and key at build time.
+When all three are empty, desktop also accepts WebZone's public environment
+pair `PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY`. A partial
+override disables the feed. [Android session builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time. Keep the same source and key for the
+profile. Signed receipts, withdrawals, previews and installed versions live
+in `webzone-packs/`. **WebZone packs → Storage** controls the preview cache,
+which defaults to 128 MiB. Screenshots load only on request.
+
+For **Marketplace**, the distributor supplies a separate
+[`META-INF/openggf/isolated-catalog.properties`](tools/mod-isolation/catalog/README.md)
+with the exact signed envelope URL, allowed HTTPS origins and trusted keys.
+The player keeps this catalogue and its packages in `isolated-packages/`.
+Both sources require a matching [isolated runtime](tools/mod-isolation/README.md)
+for play. WebZone also uses that runtime to validate downloaded packs.
 
 ### Build properties for bundled mods
 

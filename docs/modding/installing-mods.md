@@ -2,11 +2,33 @@
 
 Open **Mods** on the game shelf. On a supported installation, a fresh game process runs your selection. Closing that session returns to the ordinary game. The player never enables a package just because you put a file in a folder or installed an update.
 
+## Online mods
+
+Choose **Mods → Discover → Online mods**. On desktop and Android builds
+with external packages, each source shows whether it is set up. Opening
+Mods, Discover or the source list works offline. Selecting a source checks
+its signed listings. No package downloads until you choose to install,
+update or start a trial.
+
+- **WebZone packs** has reviewed music, reskins and campaigns. See
+  [Discover a data pack](#discover-a-data-pack) below.
+- **Marketplace** has [isolated packages](isolated-catalog.md). Browse by
+  content type and open a listing for its summary, version and total size
+  including dependencies. **Options** offers **Try once** or **Install**.
+  Installed items have **Play** and show **Update** when available.
+  If a refresh fails, **Browse saved listings** uses the previous verified
+  catalogue while it is valid. A new download still needs a connection.
+
+Each source has its own keys, installation history and storage. If both
+list the same ID, check the source beside the name in Mods. Removing a copy
+from one source leaves the other in place. A session cannot load two
+packages with the same ID. An unconfigured source shows **Not set up**.
+Distributors can [configure either or both sources](../../CONFIGURATION.md#optional-mod-catalogue).
+
 ## Discover a data pack
 
-Open **Mods → Discover**. With a configured [catalogue](formats/catalogue.md),
-this checks for new listings. Apply or discard pending changes in Mods first.
-The first visit only requests a small signed index and its signature.
+Open **Online mods → WebZone packs**. The first visit requests the
+[signed index](formats/catalogue.md) and its signature.
 
 - Switch filters with Left and Right or a sideways swipe. **Compatible**
   checks for the required game on this device and a supported Mod API.
@@ -16,12 +38,11 @@ The first visit only requests a small signed index and its signature.
   and release notes. Scroll with Up and Down. Choose **Screenshots** to
   load the first image, then use Left and Right to see the others.
 - Choose **Install** and confirm the name, ID, size and version.
-  Discover checks the download before adding it. In Mods, switch the pack
-  on and choose **Apply**. An install never grants permission to run code.
+  A separate worker checks the data pack before installation. In Mods,
+  choose **Play** and select the required cartridge to start a session.
 - Check **Updates** for newer versions. **Update** keeps one previous copy
   when eligible. **Roll back** restores it and discards the newer one.
-  Both leave the restored or updated pack switched off until you enable it.
-  No pack downloads in the background.
+  Neither starts a session.
 - In **Installed**, choose a pack and **Remove** to delete both local
   versions. This works even after a listing disappears. Saves are kept.
   If a manual or bundled mod later claims the same ID, **Remove** still
@@ -35,16 +56,16 @@ Offline, Discover shows the last verified listings and cached screenshots.
 An expired index blocks new installs, updates and rollback until refreshed.
 Existing verified packs can still run. A signed withdrawal blocks the exact
 affected version once the device learns about it. Open **Storage → Refresh**
-to check again. A missing game, unsupported API or conflict with a manual or
-bundled ID can prevent installation.
+to check again. A missing or unsupported game, an incompatible API or a
+reserved bundled ID can prevent installation.
 
-Keep `mods/.catalogue/` together. It holds the signed history, installed
-packages, receipts, rollback copies and preview cache. Moving a JAR out into
-`mods/` bypasses catalogue management and can cause an ID conflict.
+Keep `webzone-packs/` together. It holds the signed history, installed
+packages, receipts, rollback copies and preview cache. The marketplace
+stores its packages separately in `isolated-packages/`.
 
 ## Install a local JAR
 
-1. Choose an **Included** package, **Import a file**, or a catalogue item. The catalogue appears only when a distributor supplies a signed source. You can still browse your own files offline.
+1. Choose an **Included** package, **Import a file**, or an installed package. You can browse your own files offline.
 2. **Try once** starts with an empty save area and discards it afterwards. **Install** keeps the package. For an installed, included or local file, choose **Play** to use its separate saves.
 3. Choose which available cartridge to share. **No game** opens the game menu without cartridge access. With no cartridges installed, the player goes straight to the **No game** review. Pick **All three games** only when the mod needs all three and you have all three. Every mod in the selection can read the games and saves you share.
 4. Choose **Start game** for a title replacement, patch or gameplay mod. **Open game menu** starts at the shelf inside the session, where mods can add items to Extras. Try one startup replacement at a time.
@@ -99,20 +120,20 @@ A clean compatibility report covers only the cases that ran. A combination can s
 
 ## Mods bundled with OpenGGF
 
-Open **Mods → Discover** to browse the examples included in your build. Use
+Open **Mods → Discover → Bundled with OpenGGF** to browse the examples included in your build. Use
 Left and Right to change category, then Up and Down to preview a mod. Select
 it to read the full description, credits and version. You can also tap the
 category arrows and a listing. **Back** returns to the same place in the list.
 
 **Locate ROM** opens the usual file picker when the title cannot find the
 mod's base cartridge. Some mods need more than one game, so check the
-description too. **Show in Mods** highlights the installed entry.
+description too. Choose **Options** to play the mod or add it to a group.
 
 **Included** means the engine build supplied the package. The player checks its size and SHA-256 before use. It runs with the same isolation requirements as other packages. Update it by replacing the whole OpenGGF installation with a matching release. Time Attack and other first-party modes have to be selected in **Mods** too. Features that need direct network access are unavailable in a mod session.
 
 ## Update or roll back
 
-**Refresh catalogue** fetches signed metadata. **Update** replaces an installed version and checks exact dependency pins. **Undo last catalogue change** restores the preceding package selection if it is still eligible. Known revoked digests are blocked even if the same package arrives by another route. Offline installations only know about revocations received so far.
+Open **Online mods → Marketplace** to check for updates. **Update** replaces an installed version and checks exact dependency pins. **Undo last catalogue change** restores the preceding marketplace selection if it is still eligible. Known marketplace revocations block the same bytes even if they arrive by another route. Offline installations only know about revocations received so far.
 
 Each combination of package hashes, order and cartridge grants gets a separate save profile. Note the 12-character ID in the pause menu before updating. To transfer progress, select the new version and games, then **Use a previous save**. Choose the previous ID and date. The new combination can read that data. The player keeps the original, and only copies into an empty destination. A mod update might use a different save format.
 

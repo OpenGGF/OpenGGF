@@ -2,6 +2,7 @@ package com.openggf.isolation;
 
 import com.openggf.Engine;
 import com.openggf.platform.StorageLocations;
+import com.openggf.platform.VorbisDecoder;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -35,6 +36,20 @@ public final class SessionWorker {
         };
         out.writeInt(SessionWire.HELLO);
         out.flush();
+        int request = in.readUnsignedByte();
+        if (request == SessionWire.CHECK_PACK) {
+            // No game host is installed for this short-lived request. Android has no desktop fallback.
+            VorbisDecoder.install(platform.vorbisDecoder());
+            try {
+                WorkerPayload.checkPack(in, storage.mods(), files);
+            } finally {
+                VorbisDecoder.clear();
+            }
+            out.writeInt(SessionWire.PACK_CHECKED);
+            out.flush();
+            return;
+        }
+        SessionWire.expect(request, SessionWire.START_GAME);
         try (var payload = WorkerPayload.read(in, storage.mods(), files)) {
             WorkerSaves.restore(storage.saves(), payload.save());
             var host = new WorkerHost(platform, storage, payload, in, out);

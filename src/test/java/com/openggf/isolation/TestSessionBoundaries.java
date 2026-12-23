@@ -66,6 +66,7 @@ class TestSessionBoundaries {
     private WorkerPayload read(byte[] bytes, boolean files) throws IOException {
         var data = new DataInputStream(new ByteArrayInputStream(bytes));
         SessionWire.checkVersion(data);
+        SessionWire.expect(data.readUnsignedByte(), SessionWire.START_GAME);
         return WorkerPayload.read(data, root.resolve("worker/mods"), files);
     }
 

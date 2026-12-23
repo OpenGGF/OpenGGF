@@ -40,6 +40,7 @@ public final class DesktopHost implements PlayerPlatform {
     }
     @Override public SessionLauncher sessionLauncher() { return DesktopSessionLauncher.installed(); }
     @Override public boolean acceptsExternalPackages() { return true; }
+    @Override public boolean allowsCatalogueProperties() { return true; }
     @Override public com.openggf.isolation.SessionPairing pairing() { return new DesktopPairing(); }
     private final boolean mouseTouch = Boolean.getBoolean("openggf.touch.mouse");
     private final StorageLocations storage = StorageLocations.desktopPaths();
