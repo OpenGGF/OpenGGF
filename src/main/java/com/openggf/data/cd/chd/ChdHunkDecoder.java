@@ -271,6 +271,14 @@ public final class ChdHunkDecoder {
         return map;
     }
 
+    /**
+     * Whether every hunk read is checked against a CRC-16 from the compressed map. An uncompressed CHD
+     * has no map and no hunk checksums.
+     */
+    public boolean checksummed() {
+        return map != null;
+    }
+
     public int hunkBytes() {
         return hunkBytes;
     }

@@ -58,7 +58,7 @@ public final class HostedMediaLaunch implements AutoCloseable {
     public Opened open(GameId game, SonicConfigurationService config, Path saveRoot, MediaCheckProgress progress)
             throws IOException {
         Objects.requireNonNull(saveRoot, "saveRoot");
-        Opened opened = openSession(game, config, progress);
+        Opened opened = openSession(game, config, progress, true);
         DurableSaveHost saves = opened.module().getGameService(DurableSaveHost.class);
         if (saves != null) saves.attachDurableSaves(saveRoot);
         return opened;
@@ -66,11 +66,11 @@ public final class HostedMediaLaunch implements AutoCloseable {
 
     /** Open a fresh module with session-local progress for a non-saving run. */
     public Opened openSession(GameId game, SonicConfigurationService config) throws IOException {
-        return openSession(game, config, MediaCheckProgress.NONE);
+        return openSession(game, config, MediaCheckProgress.NONE, false);
     }
 
-    private Opened openSession(GameId game, SonicConfigurationService config, MediaCheckProgress progress)
-            throws IOException {
+    private Opened openSession(GameId game, SonicConfigurationService config, MediaCheckProgress progress,
+                               boolean player) throws IOException {
         Objects.requireNonNull(config, "config");
         Objects.requireNonNull(progress, "progress");
         close();
@@ -78,7 +78,8 @@ public final class HostedMediaLaunch implements AutoCloseable {
         HostedGameMedia media = HostedGameMedia.of(module);
         if (media == null) throw new IOException(game + " registers no hosted media");
         progress.begin(media.displayName());
-        GameDataSource source = media.openConfiguredMedia(config, progress);
+        GameDataSource source = player ? media.openForPlayer(config, progress)
+                : media.openConfiguredMedia(config, progress);
         open = source;
         LOGGER.info("Opened " + media.displayName() + " from " + source.identity());
         return new Opened(module, source);
