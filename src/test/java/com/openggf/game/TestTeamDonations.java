@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomGame;
 import com.openggf.game.dataselect.DataSelectSessionController;
@@ -24,6 +25,9 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -273,23 +277,92 @@ class TestTeamDonations {
         fixture.stepIdleFrames(6);
         assertTrue(player.getTailsFlightController().isActive());
         assertNotNull(player.getSpriteRenderer());
+        var pose = player.getAnimationId();
+        player.getSuperStateController().debugActivate();
+        assertEquals(com.openggf.sprites.playable.SuperState.TRANSFORMING, player.getSuperStateController().getState());
+        assertEquals(pose, player.getForcedAnimationId(), "The S2 sheet has no Super Tails transformation");
     }
 
-    @Test
-    void sonic2SuperPhysicsDoNotInstallSonic2ScriptsOnTheSonic1Sheet() {
-        var fixture = boot(List.of("sonic"), "s1+moves=s2");
-        var player = GameServices.sprites().getMainPlayable();
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    void borrowedSuperPhysicsKeepTheSonic1Sheet(String moves) {
+        var fixture = boot(List.of("sonic"), "s1+moves=" + moves);
+        var player = fixture.sprite();
         var scripts = player.getAnimationSet();
         var art = player.getSpriteRenderer();
-        var controller = assertInstanceOf(com.openggf.game.sonic2.Sonic2SuperStateController.class,
-                player.getSuperStateController());
+        var controller = player.getSuperStateController();
         controller.debugActivate();
+        assertSame(art, player.getSpriteRenderer());
+        assertSame(scripts, player.getAnimationSet());
         fixture.stepIdleFrames(60);
         assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
         assertSame(art, player.getSpriteRenderer());
         assertSame(scripts, player.getAnimationSet());
+        var powered = controller.captureRewindState();
         controller.debugDeactivate();
+        controller.restoreRewindState(powered);
+        assertSame(art, player.getSpriteRenderer());
         assertSame(scripts, player.getAnimationSet());
+        if (moves.equals("s3k")) {
+            GameServices.level().refreshPlayableSpriteArt();
+            assertSame(controller, player.getSuperStateController());
+            assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
+            assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
+        }
+    }
+
+    @Test
+    void switchingToASonicWithBorrowedMovesDoesNotRecolourTheFirstSonic() {
+        var fixture = boot(List.of("sonic", "sonic"), "s1,s1+moves=s2");
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        var second = heroes.team().getLast();
+        fixture.stepIdleFrames(30);
+        heroes.requestSwitch(1);
+        fixture.stepIdleFrames(1);
+        assertSame(second, GameServices.sprites().getMainPlayable());
+        var firstPalette = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = firstPalette.deepCopy();
+        second.getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertTrue(normal.dataEquals(firstPalette), "Only the second Sonic can transform");
+        assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s3k+sound=s2, s2", "s2+sound=s3k, s3k", "s3k+sound=s1, s3k"})
+    void transformationUsesTheSelectedCueOrFallsBackToTheMove(String selection, String source) {
+        var player = boot(List.of("sonic"), selection).sprite();
+        var timeline = GameServices.audio().commandTimeline();
+        int start = timeline.entryCount();
+        player.getSuperStateController().debugActivate();
+        var effect = timeline.entries().stream().skip(start).map(entry -> entry.command())
+                .filter(AudioCommand.PlaySfx.class::isInstance).map(AudioCommand.PlaySfx.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(source, effect.donorGameId());
+        assertEquals(source.equals("s2") ? com.openggf.game.sonic2.audio.Sonic2Sfx.SUPER_TRANSFORM.id
+                : com.openggf.game.sonic3k.audio.Sonic3kSfx.SUPER_TRANSFORM.id, effect.sfxId());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void unavailableTransformationAudioDoesNotInterruptNativeSuperActivation() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var controller = fixture.sprite().getSuperStateController();
+        var requests = new java.util.ArrayList<Integer>();
+        var audio = GameServices.audio();
+        try {
+            audio.setRequestObserver((kind, id) -> {
+                if (id == com.openggf.game.sonic3k.audio.Sonic3kSfx.SUPER_TRANSFORM.id) {
+                    requests.add(id);
+                    throw new IllegalStateException("Unavailable transformation cue");
+                }
+            });
+            controller.debugActivate();
+        } finally {
+            audio.setRequestObserver(com.openggf.audio.AudioRequestObserver.NONE);
+        }
+        assertEquals(1, requests.size());
+        assertEquals(com.openggf.sprites.playable.SuperState.TRANSFORMING, controller.getState());
     }
 
     @Test

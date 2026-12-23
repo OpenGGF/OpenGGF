@@ -631,7 +631,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private void installPoweredMappingPresentation() {
-        if (!usesSonicFormPresentation()) return;
+        if (!usesSonicFormPresentation() || CrossGameFeatureInternalAccess.separateMoveArt(player)) return;
         if (superAnimSet != null) {
             if (normalAnimSet == null) normalAnimSet = player.getAnimationSet();
             player.setAnimationSet(effectiveSuperAnimSet());
@@ -830,6 +830,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     @Override
     protected int getTransformationAnimationId() {
+        // Transform scripts belong to the S3K mappings. A foreign sheet keeps its current pose.
+        if (CrossGameFeatureInternalAccess.separateMoveArt(player)) return player.getAnimationId();
         return player instanceof Tails ? 0x29 : super.getTransformationAnimationId();
     }
 
@@ -1118,11 +1120,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             playDoomsdaySfx();
             return;
         }
-        var source = CrossGameFeatureInternalAccess.movesFor(player);
-        if (source == null) {
-            GameServices.audio().playSfx(Sonic3kSfx.SUPER_TRANSFORM.id);
-        } else {
-            GameServices.audio().playDonorSfx(source.getDonorGameId(), Sonic3kSfx.SUPER_TRANSFORM.id);
+        try {
+            CrossGameFeatureInternalAccess.playTransformationSound(player,
+                    CrossGameFeatureInternalAccess.movesFor(player), Sonic3kSfx.SUPER_TRANSFORM.id);
+        } catch (IllegalStateException | UncheckedIOException failure) {
+            LOGGER.fine("Could not play transformation SFX: " + failure.getMessage());
         }
     }
 
@@ -1222,27 +1224,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (!doomsdayForm) {
             com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
             var source = CrossGameFeatureInternalAccess.movesFor(player);
-            if (source == null) {
-                GameServices.audio().playMusic(GameMusic.SUPER);
-            } else {
-                GameServices.audio().playDonorMusic(source.getDonorGameId(), GameMusic.SUPER);
+            try {
+                if (source == null) GameServices.audio().playMusic(GameMusic.SUPER);
+                else GameServices.audio().playDonorMusic(source.getDonorGameId(), GameMusic.SUPER);
+            } catch (IllegalStateException | UncheckedIOException failure) {
+                LOGGER.fine("Could not play Super Sonic music: " + failure.getMessage());
             }
         }
         player.setInvincibleFrames(0);
-        if (usesSonicFormPresentation() && superAnimSet != null) {
-            if (normalAnimSet == null) {
-                normalAnimSet = player.getAnimationSet();
-            }
-            player.setAnimationSet(effectiveSuperAnimSet());
-        }
-        // Swap to Super Sonic sprite renderer (different mappings/DPLCs)
-        if (usesSonicFormPresentation() && superRenderer != null) {
-            if (normalRenderer == null) {
-                normalRenderer = player.getSpriteRenderer();
-            }
-            ensurePoweredPatternBank();
-            player.setSpriteRenderer(superRenderer);
-        }
+        installPoweredMappingPresentation();
         player.setShieldVisible(false);
         LOGGER.info("Super Sonic activated (S3K)");
     }
@@ -1422,9 +1412,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             PlayerSpriteRenderer derived = com.openggf.sprites.render.SharedPlayableArt.derive(normal, superArtSet);
             if (derived != null) {
                 superRenderer = derived;
-                if (CrossGameFeatureInternalAccess.donatedArt(player)) {
-                    superRenderer.setRenderContext(player.currentCrossGameFeatures().getDonorRenderContext());
-                }
+                superRenderer.setRenderContext(normal.getRenderContext());
                 return;
             }
         }

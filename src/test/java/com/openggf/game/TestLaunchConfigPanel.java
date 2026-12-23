@@ -641,6 +641,9 @@ class TestLaunchConfigPanel {
         assertEquals("s1;speed=s3k;steer=s3k;save=s3k", draft.donations().encode());
         assertEquals("sonic", draft.mainCharacter());
         assertEquals("none", draft.sidekick());
+        panel.focus(LaunchProfile.Row.MAIN_CHARACTER);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertEquals(draft, panel.currentProfileForTest(), "Resetting the roster keeps the shared rules");
     }
 
     private static void click(LaunchConfigPanel panel, InputHandler input, int x, int y) {

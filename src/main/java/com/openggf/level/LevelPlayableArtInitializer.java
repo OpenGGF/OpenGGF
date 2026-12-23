@@ -569,27 +569,16 @@ final class LevelPlayableArtInitializer {
             PlayerSpriteArtProvider artProvider, PlayerSpriteArtProvider mainArtProvider,
             String sidekickCharName, String mainCharName,
             Palette mainWaterPalette, Palette sidekickWaterPalette) {
-        boolean sameWater = sameNativeWater(mainWaterPalette, sidekickWaterPalette);
-        if (artProvider == mainArtProvider && sidekickCharName.equalsIgnoreCase(mainCharName) && sameWater) {
+        boolean custom = CrossGameFeatureInternalAccess.customTeam() != null;
+        if (!custom && artProvider == mainArtProvider && sidekickCharName.equalsIgnoreCase(mainCharName)
+                && sameNativeWater(mainWaterPalette, sidekickWaterPalette)) {
             return null;
         }
         Palette sidekickPalette = artProvider.loadCharacterPalette(sidekickCharName);
-        if (sidekickPalette == null) {
-            return null;
-        }
-        Palette mainPalette = mainArtProvider == null ? null : mainArtProvider.loadCharacterPalette(mainCharName);
-        if (mainPalette != null && sidekickPalette.dataEquals(mainPalette) && sameWater) {
-            return null;
-        }
-        GameModule activeModule = levelManager.gameModule;
-        if (activeModule == null && GameServices.hasRuntime()) {
-            activeModule = GameServices.module();
-        }
-        GameId gameId = activeModule != null ? activeModule.getGameId() : null;
-        RenderContext ctx = RenderContext.createSidekickContext(gameId);
-        ctx.setPalette(0, sidekickPalette);
-        ctx.setUnderwaterPalette(0, sidekickWaterPalette);
-        return ctx;
+        if (sidekickPalette == null) return null;
+        Palette mainPalette = custom || mainArtProvider == null ? null : mainArtProvider.loadCharacterPalette(mainCharName);
+        return createSidekickPaletteContext(sidekickCharName, mainCharName, sidekickPalette, mainPalette,
+                mainWaterPalette, sidekickWaterPalette, null, 0);
     }
 
     private void initializeMainPlayable(AbstractPlayableSprite playable, SpriteArtSet artSet,
@@ -645,7 +634,7 @@ final class LevelPlayableArtInitializer {
 
     /**
      * A sidekick's Super palette cycle writes the context its body renders through; line 0 stays
-     * the main character's (null shares line 0, as a duplicate of the main character does).
+     * the main character's. A null context shares the main palette on ordinary teams.
      */
     private static void bindSuperPaletteContext(AbstractPlayableSprite sidekick, RenderContext ctx) {
         com.openggf.sprites.playable.SuperStateInternalAccess.bindOwnPaletteContext(
@@ -698,23 +687,15 @@ final class LevelPlayableArtInitializer {
             Palette sidekickPalette, Palette mainPalette,
             Palette mainWaterPalette, Palette sidekickWaterPalette,
             RenderContext mainCharacterContext, int paletteIndex) {
-        boolean sameName = sidekickCharName.equalsIgnoreCase(mainCharName);
-        boolean samePalette = mainPalette != null && sidekickPalette != null
-                && sidekickPalette.dataEquals(mainPalette);
-        boolean sameWater = sameNativeWater(mainWaterPalette, sidekickWaterPalette);
-        if (mainCharacterContext != null && (sameName || samePalette) && sameWater) {
+        if (sidekickPalette == null) return null;
+        // Identical colours can diverge when only one slot borrows a powered form.
+        if (CrossGameFeatureInternalAccess.customTeam() == null && sameNativeWater(mainWaterPalette, sidekickWaterPalette)
+                && (sidekickCharName.equalsIgnoreCase(mainCharName)
+                    || mainPalette != null && sidekickPalette.dataEquals(mainPalette))) {
+            if (mainCharacterContext == null) return null;
             Palette populated = mainCharacterContext.getPalette(paletteIndex);
-            if (populated != null && sidekickPalette != null
-                    && populated.dataEquals(sidekickPalette)) {
-                return mainCharacterContext;
-            }
+            if (populated != null && populated.dataEquals(sidekickPalette)) return mainCharacterContext;
         }
-        if (sameName && mainCharacterContext == null && sameWater
-                && CrossGameFeatureInternalAccess.customTeam() == null) return null;
-        if (sidekickPalette == null) {
-            return null;
-        }
-        if (samePalette && mainCharacterContext == null && sameWater) return null;
         GameModule activeModule = levelManager.gameModule;
         if (activeModule == null && GameServices.hasRuntime()) {
             activeModule = GameServices.module();

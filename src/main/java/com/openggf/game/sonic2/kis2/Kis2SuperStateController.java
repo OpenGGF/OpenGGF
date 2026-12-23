@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.kis2;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
@@ -65,7 +66,7 @@ public final class Kis2SuperStateController extends SuperStateController
         // KiS2 retains the fixBugs=0 roll/rolljump flags and radii on entry.
         player.setInvincibleFrames(0);
         player.setShieldVisible(false);
-        GameServices.audio().playSfx(Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
+        CrossGameFeatureInternalAccess.playTransformationSound(player, null, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
         GameServices.audio().playMusic(GameMusic.SUPER);
         var level = GameServices.levelOrNull();
         var objects = level == null ? null : level.getObjectManager();

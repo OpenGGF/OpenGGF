@@ -5,6 +5,7 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
@@ -234,12 +235,12 @@ public class Sonic2SuperStateController extends SuperStateController
         // Sonic_CheckGoSuper (s2.asm:37480-37487): timer zero and raw bit one are independent.
         player.setInvincibleFrames(0);
         PlayableSpriteInternalAccess.writeNativeSecondaryInvincibility(player, true);
-        if (CrossGameFeatureInternalAccess.movesFor(player) != null) {
-            startDonatedTransformationAudio();
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) {
+            startDonatedTransformationAudio(moves);
             return;
         }
-        // Play transformation SFX
-        GameServices.audio().playSfx(Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
+        CrossGameFeatureInternalAccess.playTransformationSound(player, null, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
         // This request follows PlaySound on the SAME Sonic_CheckGoSuper call,
         // not PalCycle_SuperSonic's later control release ($1AB90-$1ABA3).
         // Native $96 and the engine playlist ID are different namespaces:
@@ -265,11 +266,10 @@ public class Sonic2SuperStateController extends SuperStateController
      * first, as the 68K does, silenced it on the same frame. The driver's
      * one-pass delay of the sound is not reproduced.
      */
-    private void startDonatedTransformationAudio() {
-        String donorGameId = CrossGameFeatureInternalAccess.movesFor(player).getDonorGameId();
+    private void startDonatedTransformationAudio(CrossGameFeatureProvider moves) {
         com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
-        GameServices.audio().playDonorMusic(donorGameId, GameMusic.SUPER);
-        GameServices.audio().playDonorSfx(donorGameId, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
+        GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        CrossGameFeatureInternalAccess.playTransformationSound(player, moves, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
     }
 
     @Override

@@ -102,6 +102,22 @@ public final class CrossGameFeatureInternalAccess {
                 : plan.members().stream().anyMatch(member -> member.character().equals(key));
     }
 
+    /** Keep the move's own cue and driver unless the selected sound profile supplies a replacement. */
+    public static void playTransformationSound(AbstractPlayableSprite player, CrossGameFeatureProvider source, int cue) {
+        var team = CrossGameFeatureProvider.isActive() ? GameServices.crossGameFeatures().team() : null;
+        var member = team == null ? null : team.member(player);
+        if (member != null && member.sound() != member.moves()) {
+            var selected = team.sources().get(member.sound());
+            var profile = selected == null ? GameServices.module().getAudioProfile() : selected.sourceAudio();
+            if (profile instanceof com.openggf.audio.NativeAudioEffectCues.SuperTransformation effect) {
+                source = selected;
+                cue = effect.transformationSfxId();
+            }
+        }
+        if (source == null) GameServices.audio().playSfx(cue);
+        else GameServices.audio().playDonorSfx(source.getDonorGameId(), cue);
+    }
+
     public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
         var team = GameServices.crossGameFeatures().team();
         if (team != null) return team.playSound(player, audio, sound);

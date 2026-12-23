@@ -74,6 +74,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private TeamDonations team;
 
     TeamDonations team() { return team; }
+    GameAudioProfile sourceAudio() { return donorAudioProfile; }
     private RenderContext donorRenderContext;
     private PlayerSpriteRenderer instaShieldRenderer;
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =

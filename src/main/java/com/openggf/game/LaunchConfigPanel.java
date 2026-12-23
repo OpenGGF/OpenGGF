@@ -239,6 +239,7 @@ public final class LaunchConfigPanel {
             if (item != Item.TEAM && (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler))) profile = step(item, true);
             if (inputHandler.isKeyPressed(GLFW_KEY_BACKSPACE) || MenuInput.details(inputHandler)) {
                 profile = resetRow(item);
+                if (profile.donations() != null) customDraft = profile;
                 confirmCue = true;
             }
         }
@@ -331,8 +332,16 @@ public final class LaunchConfigPanel {
             case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(),
                     p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
             case BORROW -> p.withDonations(null);
-            case TEAM -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
-                    stock.mainCharacter(), stock.sidekick(), p.sonic3Music());
+            case TEAM -> {
+                if (p.donations() != null) {
+                    // Gameplay has its own reset. Only replace the cards here.
+                    var nativeTeam = DonationPlan.expand(p.donations().host(), stock);
+                    var resetTeam = p.donations().withMembers(nativeTeam.members());
+                    if (!resetTeam.equals(nativeTeam)) yield p.withDonations(resetTeam);
+                }
+                yield new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
+                        stock.mainCharacter(), stock.sidekick(), p.sonic3Music());
+            }
             case SOUNDTRACK -> p.withSonic3Music(stock.sonic3Music());
             default -> p;
         };
