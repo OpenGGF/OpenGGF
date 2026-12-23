@@ -540,11 +540,10 @@ public final class GameplayModeContext implements ModeContext {
     }
 
     private static Palette[] underwaterPalettesOrNull(WaterSystem waterSystem, LevelManager levelManager) {
-        Level level = levelManager.getCurrentLevel();
-        if (level == null) {
+        if (levelManager.getCurrentLevel() == null) {
             return null;
         }
-        return waterSystem.getUnderwaterPalette(level.getZoneIndex(), levelManager.getCurrentAct());
+        return waterSystem.getUnderwaterPalette(levelManager.getFeatureZoneId(), levelManager.getFeatureActId());
     }
 
     /**

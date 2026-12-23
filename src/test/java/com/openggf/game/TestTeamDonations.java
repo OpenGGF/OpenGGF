@@ -87,11 +87,16 @@ class TestTeamDonations {
     }
 
     private HeadlessTestFixture boot(MasterTitleScreen.GameEntry game, List<String> team, String choices) {
+        return boot(game, team, choices, 0, 0);
+    }
+
+    private HeadlessTestFixture boot(MasterTitleScreen.GameEntry game, List<String> team, String choices,
+                                     int zone, int act) {
         var config = GameServices.configuration();
         var profile = LaunchProfile.stockFor(game).withDonations(DonationPlan.parse(GameId.fromCode(game.gameId), team, choices));
         new LaunchProfileApplier(config).apply(profile, game);
         config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
-        return HeadlessTestFixture.builder().withZoneAndAct(0, 0).withCrossGameDonation(DonationPlan.CUSTOM).build();
+        return HeadlessTestFixture.builder().withZoneAndAct(zone, act).withCrossGameDonation(DonationPlan.CUSTOM).build();
     }
 
     @Test
@@ -339,6 +344,24 @@ class TestTeamDonations {
         fixture.stepIdleFrames(50);
         assertTrue(normal.dataEquals(firstPalette), "Only the second Sonic can transform");
         assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    @Test
+    void rewindRestoresTheScrapBrainAct3WaterPalette() {
+        var fixture = boot(SONIC_1, List.of("sonic"), "s1+moves=s2",
+                com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_SBZ, 2);
+        var level = GameServices.level();
+        assertNotEquals(level.getRomZoneId(), level.getFeatureZoneId());
+        var row = GameServices.waterOrNull().getUnderwaterPalette(
+                level.getFeatureZoneId(), level.getFeatureActId())[0];
+        var normal = row.deepCopy();
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var snapshot = rewind.capture();
+        fixture.sprite().getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertFalse(normal.dataEquals(row));
+        rewind.restore(snapshot);
+        assertTrue(normal.dataEquals(row), "Restore the water row the stage is displaying");
     }
 
     private void configureCdTeam(String choices) {
