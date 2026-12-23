@@ -103,6 +103,11 @@ public final class AudioManagerInternalAccess {
         else if (profile != null) manager.playMusic(profile.getExtraLifeMusicId());
     }
 
+    /** Substitute a donor cue without bypassing the native sound mailbox. */
+    public static void playDonorForNativeRequest(AudioManager manager, int nativeId, String donorGameId, int donorId) {
+        manager.playDonorForNativeRequest(nativeId, donorGameId, donorId);
+    }
+
     public static void playSecondaryNativeRequest(AudioManager manager, int nativeId) {
         Objects.requireNonNull(manager, "manager").playSecondaryNativeRequest(nativeId);
     }

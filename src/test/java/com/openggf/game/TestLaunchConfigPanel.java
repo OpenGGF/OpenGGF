@@ -27,6 +27,7 @@ import static com.openggf.game.launch.LaunchProfile.Row.WIDESCREEN;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -557,6 +558,11 @@ class TestLaunchConfigPanel {
         assertEquals(mixed, panel.currentProfileForTest(), "Cycling back to Custom restores its slots");
         store.save(game, mixed);
         assertEquals(mixed, store.load(game));
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_BACKSPACE);
+        panel.focus(LaunchProfile.Row.CROSS_GAME);
+        keys(panel, input, GLFW_KEY_A);
+        assertNull(panel.currentProfileForTest().donations(), "Resetting Team retires its custom draft");
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -110,6 +111,12 @@ public final class CrossGameFeatureInternalAccess {
             var selected = team.sources().get(member.sound());
             var profile = selected == null ? GameServices.module().getAudioProfile() : selected.sourceAudio();
             if (profile instanceof com.openggf.audio.NativeAudioEffectCues.SuperTransformation effect) {
+                if (source == null && selected != null) {
+                    // Native moves keep the host's request slot relative to Super music.
+                    AudioManagerInternalAccess.playDonorForNativeRequest(
+                            GameServices.audio(), cue, selected.getDonorGameId(), effect.transformationSfxId());
+                    return;
+                }
                 source = selected;
                 cue = effect.transformationSfxId();
             }

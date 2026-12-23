@@ -240,6 +240,7 @@ public final class LaunchConfigPanel {
             if (inputHandler.isKeyPressed(GLFW_KEY_BACKSPACE) || MenuInput.details(inputHandler)) {
                 profile = resetRow(item);
                 if (profile.donations() != null) customDraft = profile;
+                else if (item == Item.TEAM) customDraft = null;
                 confirmCue = true;
             }
         }

@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.level.Level;
+import com.openggf.level.Palette;
 import com.openggf.level.animation.AnimatedPaletteManager;
 import com.openggf.level.animation.AnimatedPaletteProvider;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -19,7 +20,6 @@ import com.openggf.sprites.art.SpriteArtSet;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -144,14 +144,31 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
 
     @Override
     public SpriteArtSet loadPlayerSpriteArt(String characterCode) throws IOException {
-        if (characterCode == null || !"sonic".equals(characterCode.trim().toLowerCase(Locale.ROOT))) {
-            return null;
+        if (characterCode == null || !"sonic".equalsIgnoreCase(characterCode.trim())) return null;
+        return CdPlayerArt.load(playerImage(), playerEntry());
+    }
+
+    @Override
+    public Palette loadCharacterPalette(String characterCode) {
+        if (characterCode == null || !"sonic".equalsIgnoreCase(characterCode.trim())) return null;
+        // A teammate may be transforming when we refresh art. Start from the
+        // original disc colours, before any fades or form colours are applied.
+        try {
+            return CdPlayerArt.normalPalette(playerImage(), playerEntry());
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
         }
-        // Authored terrain has no native stage load; read Sonic's art from the supplied disc.
-        if (currentDemo != null) return CdPlayerArt.load(demoImage, CdStageCatalogue.entry(currentDemo));
-        return currentImage == null
-                ? CdPlayerArt.load(loader.readStage(CdStagePayload.R11A), CdStageCatalogue.entry(CdStagePayload.R11A))
-                : CdPlayerArt.load(currentImage, CdStageCatalogue.entry(current.payload()));
+    }
+
+    private CdStageImage playerImage() throws IOException {
+        if (currentDemo != null) return demoImage;
+        // Authored terrain has no native stage load. Use the supplied disc's opening stage.
+        return currentImage != null ? currentImage : loader.readStage(CdStagePayload.R11A);
+    }
+
+    private CdStageCatalogue.Entry playerEntry() {
+        return currentDemo != null ? CdStageCatalogue.entry(currentDemo)
+                : CdStageCatalogue.entry(currentImage != null ? current.payload() : CdStagePayload.R11A);
     }
 
     @Override public int getMusicId(int levelIdx) {

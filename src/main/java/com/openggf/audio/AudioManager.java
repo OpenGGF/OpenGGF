@@ -2173,6 +2173,14 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public boolean playSfx(int sfxId, float pitch) {
+        return playSfx(sfxId, pitch, null);
+    }
+
+    void playDonorForNativeRequest(int nativeId, String donorGameId, int donorId) {
+        playSfx(nativeId, 1.0f, new DonorSfxBinding(donorGameId, donorId));
+    }
+
+    private boolean playSfx(int sfxId, float pitch, DonorSfxBinding replacement) {
         mutatorSfxIntent(sfxId);
         if (suppressingRewindReplay()) {
             return false;
@@ -2183,11 +2191,19 @@ public class AudioManager implements MusicRestoreSink {
             presentationBinding.ensureShadowPresentation();
             if (presentationBinding.ordinaryRequestService() != null) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(sfxId), sfxId);
-                var command = commandForNativeRequest(source, sfxId, pitch);
+                // The native operand owns priority and timing. Only the payload
+                // uses the replacement bank's ID when the driver dispatches it.
+                var command = replacement == null ? commandForNativeRequest(source, sfxId, pitch)
+                        : new AudioCommand.PlaySfx(replacement.sfxId(), null,
+                                AudioCommand.SfxRoute.DONOR_SMPS, pitch, replacement.gameId());
                 if (LevelMusicAccess.allowsEntryRequest(this, command))
                     presentationBinding.ordinaryRequestService().submitSound(sfxId, command);
                 return true;
             }
+        }
+        if (replacement != null) {
+            playDonorSfx(replacement.gameId(), replacement.sfxId());
+            return true;
         }
         if (profile != null && profile.handleSystemCommand(sfxId, this)) {
             diagnosticInstallation.requestObserver().onRequested(

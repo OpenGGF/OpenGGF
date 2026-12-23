@@ -1,5 +1,7 @@
 package com.openggf.game;
 
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomGame;
@@ -15,13 +17,18 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -326,6 +333,65 @@ class TestTeamDonations {
         fixture.stepIdleFrames(50);
         assertTrue(normal.dataEquals(firstPalette), "Only the second Sonic can transform");
         assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    @Test
+    void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
+        var config = GameServices.configuration();
+        var game = MasterTitleScreen.GameEntry.SONIC_CD;
+        var plan = DonationPlan.parse(GameId.SCD, List.of("sonic", "sonic"), "scd,scd+moves=s2");
+        new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
+            var second = heroes.team().getLast();
+            assertEquals(2, heroes.team().size());
+            for (int i = 0; i < 240; i++) loop.step();
+            heroes.requestSwitch(1);
+            loop.step();
+            assertSame(second, GameServices.sprites().getMainPlayable());
+            var firstPalette = GameServices.level().getCurrentLevel().getPalette(0);
+            var normal = firstPalette.deepCopy();
+            var ownPalette = second.getSpriteRenderer().getRenderContext().getPalette(0);
+            assertTrue(normal.dataEquals(ownPalette));
+            second.getSuperStateController().debugActivate();
+            for (int i = 0; i < 50; i++) loop.step();
+            assertTrue(normal.dataEquals(firstPalette), "The CD stage line still belongs to the first Sonic");
+            assertFalse(normal.dataEquals(ownPalette));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void sonic2ServicesTheBorrowedEffectAfterSuperMusic() throws Exception {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2+sound=s3k");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.sprite().getSuperStateController().debugActivate();
+        audio.presentFrame(PresentationMode.FORWARD);
+        var pending = audio.captureLogicalSnapshot();
+        assertEquals(Sonic2Music.SUPER_SONIC.id, pending.presentation().activeMusic().musicId());
+        assertBorrowedEffectOverSuperMusic(audio);
+        audio.restoreLogicalSnapshot(pending);
+        assertBorrowedEffectOverSuperMusic(audio);
+    }
+
+    private static void assertBorrowedEffectOverSuperMusic(com.openggf.audio.AudioManager audio) {
+        // The driver holds the queued effect until the music has loaded.
+        for (int i = 0; i < 30; i++) {
+            audio.presentFrame(PresentationMode.FORWARD);
+            var playing = audio.captureLogicalSnapshot().presentation().smpsLogical().sequencers();
+            if (playing.stream().anyMatch(entry -> entry.sfx() && "s3k".equals(entry.source().donorGameId())
+                    && entry.source().id() == Sonic3kSfx.SUPER_TRANSFORM.id)) {
+                assertTrue(playing.stream().anyMatch(entry -> !entry.sfx() && entry.source().id() == Sonic2Music.SUPER_SONIC.id));
+                return;
+            }
+        }
+        fail("The Sonic 3&K transformation sound never played over Sonic 2 Super music");
     }
 
     @ParameterizedTest
