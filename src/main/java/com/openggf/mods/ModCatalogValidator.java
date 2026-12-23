@@ -191,6 +191,7 @@ public final class ModCatalogValidator {
         ModAudioManifest audio = new ModAudioManifestParser(
                 descriptor.manifest().id(), limits).parse(bytes);
         Set<String> inventory = new HashSet<>(names);
+        Map<String, List<String>> missingAssets = new LinkedHashMap<>();
         for (ModAudioTrack track : audio.tracks()) {
             if (track.isSmpsPackage()) {
                 var warnings = new java.util.LinkedHashSet<String>();
@@ -208,15 +209,21 @@ public final class ModCatalogValidator {
                             track.key() + ": " + warning, track.smpsPackage()));
                 }
             } else if (!inventory.contains(track.assetPath())) {
-                findings.add(error("AUDIO_ASSET_MISSING",
-                        "Missing audio asset: " + track.assetPath(), track.assetPath()));
+                missingAssets.computeIfAbsent(track.assetPath(), ignored -> new ArrayList<>())
+                        .add("track " + track.key().modId() + ":" + track.key().localName());
             }
         }
         for (ModAudioSfx sfx : audio.sfx()) {
             if (!inventory.contains(sfx.assetPath())) {
-                findings.add(error("AUDIO_ASSET_MISSING",
-                        "Missing audio asset: " + sfx.assetPath(), sfx.assetPath()));
+                missingAssets.computeIfAbsent(sfx.assetPath(), ignored -> new ArrayList<>())
+                        .add("sound effect " + sfx.key().modId() + ":" + sfx.key().localName());
             }
+        }
+        for (Map.Entry<String, List<String>> missing : missingAssets.entrySet()) {
+            findings.add(error("AUDIO_ASSET_MISSING",
+                    "Missing audio asset '" + missing.getKey() + "' referenced by "
+                            + String.join(", ", missing.getValue()) + " in " + AUDIO_MANIFEST_PATH,
+                    missing.getKey()));
         }
         validateOverrides(descriptor, audio, findings);
         return audio;
@@ -281,9 +288,15 @@ public final class ModCatalogValidator {
                         "Override references undeclared track: " + override.getValue(), AUDIO_MANIFEST_PATH));
             }
             if (!validMusicId(descriptor.manifest().baseGame(), override.getKey())) {
-                findings.add(error("AUDIO_OVERRIDE_ID_INVALID",
-                        "Stock music id is outside the declared base-game music domain: " + override.getKey(),
-                        AUDIO_MANIFEST_PATH));
+                String baseGame = descriptor.manifest().baseGame();
+                String detail = baseGame == null
+                        ? "audioOverrides stock music id " + override.getKey()
+                                + " is outside the declared base-game music domain"
+                        : "audioOverrides stock music id " + override.getKey()
+                                + " is outside the declared baseGame '" + baseGame
+                                + "' music domain. Run ggfmod music-tracks --game " + baseGame + " for valid ids";
+                findings.add(error("AUDIO_OVERRIDE_ID_INVALID", detail,
+                        DefaultModRepositoryScanner.MANIFEST_PATH));
             }
         }
     }

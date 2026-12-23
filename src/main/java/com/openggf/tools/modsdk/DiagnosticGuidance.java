@@ -19,9 +19,21 @@ final class DiagnosticGuidance {
             case "MOD_JAR_INVALID", "JAR_SIZE_LIMIT", "JAR_READ_FAILED", "MALFORMED_JAR" ->
                     guide("#jar-manifest-dependency-and-budget-findings",
                             "Check the input path and rebuild a readable, bounded, regular non-symlink jar with safe unique entries.");
-            case "ASSET_MISSING", "ASSET_FORMAT_INVALID", "LEVEL_FORMAT_INVALID", "AUDIO_ASSET_MISSING", "AUDIO_ASSET_INVALID" ->
+            case "ASSET_MISSING", "ASSET_FORMAT_INVALID", "LEVEL_FORMAT_INVALID", "AUDIO_ASSET_INVALID" ->
                     guide("#asset-level-and-audio-findings",
                             "Include the declared asset at the reported path; regenerate invalid bytes with the matching SDK converter and repackage.");
+            case "AUDIO_ASSET_MISSING" -> guide("#asset-level-and-audio-findings",
+                    "Add the missing WAV/Ogg file under src/main/resources/ at the reported path or fix assetPath in audio/audio-manifest.yaml, then rebuild.");
+            case "AUDIO_MANIFEST_MISSING", "AUDIO_MANIFEST_INVALID" -> guide("#asset-level-and-audio-findings",
+                    "Include a valid audio/audio-manifest.yaml matching the declared tracks and rebuild.");
+            case "AUDIO_LOOP_INVALID" -> guide("#asset-level-and-audio-findings",
+                    "Keep loopStartFrame and loopEndFrame within the decoded source PCM frame count in audio/audio-manifest.yaml, then rebuild.");
+            case "AUDIO_OVERRIDE_ID_INVALID" -> guide("#asset-level-and-audio-findings",
+                    "Update audioOverrides in META-INF/openggf-mod.yaml to use a valid decimal stock music id from ggfmod music-tracks --game <baseGame>, then rebuild.");
+            case "AUDIO_OVERRIDE_TRACK_MISSING" -> guide("#asset-level-and-audio-findings",
+                    "Match the local track id in META-INF/openggf-mod.yaml audioOverrides with a track declared in audio/audio-manifest.yaml, then rebuild.");
+            case "MOD_SETTINGS_SCHEMA_INVALID" -> guide("#asset-level-and-audio-findings",
+                    "Correct the setting in META-INF/openggf-settings.yaml and rebuild. Invalid settings are hidden.");
             case "UNKNOWN_ART_OVERRIDE_KEY" -> guide("#asset-level-and-audio-findings",
                     "Run ggfmod art-keys --game <baseGame> and use an exact case-sensitive key requested by that game's consumer.");
             case "STATIC_STATE_UNSUPPORTED" -> guide("#compiled-code-and-rewind-findings",

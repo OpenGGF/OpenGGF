@@ -158,6 +158,10 @@ matching area heading; see the
   and updates with pinned dependencies. Desktop and Android session builds
   include both [feed settings](CONFIGURATION.md#optional-mod-catalogue).
   The player only contacts the source you choose.
+- Start a [music pack](docs/modding/quickstarts/music-pack.md) for Angel Island
+  with `ggfmod init island-song --id island-song --kind music --game s3k`.
+  Use `ggfmod music-tracks` to pick another song by name. A bad track number
+  now points to the field in the mod manifest.
 - Mods can add [switches, choices and sliders](docs/modding/settings.md)
   to **Settings → Mods**. Try the ring count, colours and jump height in
   [Hello Scene](examples/hello-scene/README.md). Each mod saves its own choices.
