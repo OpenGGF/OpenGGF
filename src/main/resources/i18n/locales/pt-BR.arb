@@ -33358,5 +33358,901 @@
       "sourceHash": "f022d4b635b88c950932455b0153cbf9947cb2aa246dd32ed9f712323ce30a17",
       "reviewed": false
     }
+  },
+  "menu.licences.entry": "Licenças de código aberto",
+  "@menu.licences.entry": {
+    "x-openggf": {
+      "sourceHash": "1aff0a6cd9dcfd1846b4a28607d9c3cd23d17a3accf704a638a9fa890f774b1a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.licences.included": "Incluído neste app",
+  "@menu.licences.included": {
+    "x-openggf": {
+      "sourceHash": "675c39cad1d7d24725fd85ac690bf2a7cc8547463b8e7a741b5e008016885e2c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.licences.intro": "O OpenGGF é software livre sob a GNU General Public License, versão 3. Este app inclui os componentes listados abaixo. Suas licenças e avisos seguem na íntegra.",
+  "@menu.licences.intro": {
+    "x-openggf": {
+      "sourceHash": "9fb2cf8bf53c1938d41bae74049068cc3d7a8e5aaaf70ec24c4fcf3c27864639",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.licences.title": "Licenças de código aberto",
+  "@menu.licences.title": {
+    "x-openggf": {
+      "sourceHash": "17762fa8498982f6b2d8cc62b3d867776f4a2f51bff802f306b1b0753b12467d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.all": "Todos os pacotes",
+  "@menu.mods.catalogue.all": {
+    "x-openggf": {
+      "sourceHash": "44a9e44cc98248908d52ca67ea871cc7146aff53590fe463463e3bb34ca21485",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.api": "API incompatível",
+  "@menu.mods.catalogue.api": {
+    "x-openggf": {
+      "sourceHash": "769acfa48c6cccf1dd8bf5a0894f31e9998a53de903ca0d9ca7c202ae2b147a6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.applying": "Atualizando arquivos...",
+  "@menu.mods.catalogue.applying": {
+    "x-openggf": {
+      "sourceHash": "12e20bd21e220de663170a5678aff449ed91c02aee8842f2990fc86cb762bb21",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.available": "Atualização",
+  "@menu.mods.catalogue.available": {
+    "x-openggf": {
+      "sourceHash": "2e3561f872daa32c04d43aeb7726ecace45188794615cc6e30ae97b52958bb46",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.blocked": "Um mod incluído ou instalado manualmente já usa este ID.",
+  "@menu.mods.catalogue.blocked": {
+    "x-openggf": {
+      "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.busy": "Verificando pacote...",
+  "@menu.mods.catalogue.busy": {
+    "x-openggf": {
+      "sourceHash": "57e4918236bcd0b14aa646c5048326528411935e573f73eab49c893a8f1381c4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.cacheNote": "As prévias mais antigas saem primeiro. Seus jogos salvos ficam.",
+  "@menu.mods.catalogue.cacheNote": {
+    "x-openggf": {
+      "sourceHash": "bfa0e80bed76c7dd26ba4b7412b1c906093a135dd4d31724568893f90b946239",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.campaigns": "Campanhas",
+  "@menu.mods.catalogue.campaigns": {
+    "x-openggf": {
+      "sourceHash": "d08428f6d163b43c41c17617414fbf7531c7400773837f49df0f5bdcb36ec5f0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.cancel": "Cancelar",
+  "@menu.mods.catalogue.cancel": {
+    "x-openggf": {
+      "sourceHash": "a8c47b0d1738752583502538f225108de7d554e9dc6c4740893076bbcf9e66c5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.cap": "Limite prévias",
+  "@menu.mods.catalogue.cap": {
+    "x-openggf": {
+      "sourceHash": "77a7da3c74adb26b6d628348ab2c229f84e524b4f0e3a98f494643f4edbcdb44",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.clean": "Limpar capturas baixadas? Seus pacotes e jogos salvos serão mantidos.",
+  "@menu.mods.catalogue.clean": {
+    "x-openggf": {
+      "sourceHash": "acd689ab0c41346172b1bdd94e754dfcc5398f27be32413328b9d7d92b0fcf5a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.clear": "Limpar prévias",
+  "@menu.mods.catalogue.clear": {
+    "x-openggf": {
+      "sourceHash": "ac6374d95e7ec60a2622a6744567d44bacdd009c13ce1e205bcc8c1357aed35a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.compatible": "Compatível",
+  "@menu.mods.catalogue.compatible": {
+    "x-openggf": {
+      "sourceHash": "af061e3512b54318b9b58b742d1c7c262c2a9d0671e5c1a80acfd15b71406629",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.conflict": "ID em uso",
+  "@menu.mods.catalogue.conflict": {
+    "x-openggf": {
+      "sourceHash": "004e921e17c51e4835d40fec5834a4c1fa3eb7254ee29d2ae01a815197c6915c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.credit": "Por {authors}",
+  "@menu.mods.catalogue.credit": {
+    "x-openggf": {
+      "sourceHash": "b1607dfe28ad2a05f2c36392876c687ec5a6f40d83ec1c7b2f112ab3281611b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.current": "Versão instalada {version}",
+  "@menu.mods.catalogue.current": {
+    "x-openggf": {
+      "sourceHash": "f5123a04c7754e49a5029437c2006f29553e36cea42a8b7c82b05659a46ae1b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.date": "Adicionado {date}  /  {licence}",
+  "@menu.mods.catalogue.date": {
+    "x-openggf": {
+      "sourceHash": "0130dfc5ede916f7afe0c8a07ba34f78f614304c21a8faab1a6b03aa720d4534",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.delete": "Remover este pacote e sua cópia de reversão deste dispositivo? Seus jogos salvos serão mantidos.",
+  "@menu.mods.catalogue.delete": {
+    "x-openggf": {
+      "sourceHash": "b0c1e37a78f98e29738d9e9729a141630f2da502b8b66d716ce9061d29e2663f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.dirty": "Aplique ou descarte as alterações antes de abrir Descobrir.",
+  "@menu.mods.catalogue.dirty": {
+    "x-openggf": {
+      "sourceHash": "6db34ad9c3d93c75c0eb9f820a43912248c144324ceec477f5b580f42f812d8f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.disabled": "Instalar este pacote desativado? Ative-o em Mods quando a lista recarregar.",
+  "@menu.mods.catalogue.disabled": {
+    "x-openggf": {
+      "sourceHash": "87c261e36f866eb6837b09beabc4d8490f0da4e305d829d37e0660fb47e53c14",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.empty": "Nenhum pacote publicado ainda.",
+  "@menu.mods.catalogue.empty": {
+    "x-openggf": {
+      "sourceHash": "b6b1f181a303a250c09b1fe4c2d616f31bd3d68dc51ca77818a85d41ddec1702",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.expired": "Expirado",
+  "@menu.mods.catalogue.expired": {
+    "x-openggf": {
+      "sourceHash": "eb8f5904fa2e3e4b2596c0450130b846fa8cd59b93ff2718a7b47b072e365cfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.featured": "Destaques",
+  "@menu.mods.catalogue.featured": {
+    "x-openggf": {
+      "sourceHash": "412246b6a6dfd4b316481ea2608a7a7210ad2aced80952406d128f5783882b98",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.imageBusy": "Carregando captura...",
+  "@menu.mods.catalogue.imageBusy": {
+    "x-openggf": {
+      "sourceHash": "4a9f1e5cce56c495d20dcc8aba05efddbef9138c5ca190382eaf2e129ed1f64d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.images": "Captura {number} de {count}",
+  "@menu.mods.catalogue.images": {
+    "x-openggf": {
+      "sourceHash": "62f1f51c2d031de9fdaf1ced9c6bb827d345cadd24e9605910ca038e9f861a6d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.install": "Instalar",
+  "@menu.mods.catalogue.install": {
+    "x-openggf": {
+      "sourceHash": "172b699420fdf7eebca977265c5066866d32bd9c519aad1d6c9abfa62ec1693a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.installed": "Instalado",
+  "@menu.mods.catalogue.installed": {
+    "x-openggf": {
+      "sourceHash": "5414d3348fcf2f8c866e995b50f41a713e7ea551813601fbec20ed023f788721",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.loading": "Verificando catálogo...",
+  "@menu.mods.catalogue.loading": {
+    "x-openggf": {
+      "sourceHash": "b87f1d581d010841e55b75f2d20589f1dc3763707919b491acdb27e29e1414f8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.local": "Explore os mods incluídos nesta versão do OpenGGF.",
+  "@menu.mods.catalogue.local": {
+    "x-openggf": {
+      "sourceHash": "7188140623d01b84a9bf5867db0aad66ad311bdf5f00c7c01f95819f274ff43f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.megabytes": "{amount} MiB",
+  "@menu.mods.catalogue.megabytes": {
+    "x-openggf": {
+      "sourceHash": "5ea743fdc5a66c40dbfc80335c5aa7ff92fc5c8ecca6583eb0da0239c6e3e03b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.missing": "Falta jogo",
+  "@menu.mods.catalogue.missing": {
+    "x-openggf": {
+      "sourceHash": "c30e249e1cb2ae7ee3da6b1ffebab3056c01049badbbad24d63077aa50a22022",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.music": "Música",
+  "@menu.mods.catalogue.music": {
+    "x-openggf": {
+      "sourceHash": "da0d1f1c9f3199b45ba5970f39a0ef7dd79db8ce24b19b05f08be55e7846ca62",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.needs": "Requer {game}",
+  "@menu.mods.catalogue.needs": {
+    "x-openggf": {
+      "sourceHash": "a1df1c6c956f48f2af528ec3f6b12cffccfd40a09d38b2b53ee3de0bd65b9401",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.noCache": "Desligado",
+  "@menu.mods.catalogue.noCache": {
+    "x-openggf": {
+      "sourceHash": "d23a1fd793868fb33b1b5648579baa91e62f267a1b69010fd7b39dcaa8a71f0f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.noFeed": "Catálogo indisponível. Verifique a conexão e tente novamente.",
+  "@menu.mods.catalogue.noFeed": {
+    "x-openggf": {
+      "sourceHash": "e2f194e06b54452bee5cf53dea381f86181e25c09720099c4afcbb609cad80c5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.noResults": "Nenhum pacote corresponde a este filtro.",
+  "@menu.mods.catalogue.noResults": {
+    "x-openggf": {
+      "sourceHash": "d53e375cc0689257956f2fc34b560b33a7ec5def3be2f66707c2ff0301a989cc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.offline": "Offline",
+  "@menu.mods.catalogue.offline": {
+    "x-openggf": {
+      "sourceHash": "5bce73cc92e3f0b5122ff1f161321648de659d59318ae1df846094be811340a2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.offlineNote": "Mostrando lista salva. Reconecte para instalar ou atualizar.",
+  "@menu.mods.catalogue.offlineNote": {
+    "x-openggf": {
+      "sourceHash": "97b55d5a0e4e753a0520066128a818c2ecf810a07deecd49078431a26471ba24",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.old": "Este catálogo expirou. Recarregue para instalar ou reverter.",
+  "@menu.mods.catalogue.old": {
+    "x-openggf": {
+      "sourceHash": "bb650d50ee6a7b8359a25fb2b9da0254f84f499e626e1989f897fc0787d6ee5b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.packageId": "ID do mod  {id}",
+  "@menu.mods.catalogue.packageId": {
+    "x-openggf": {
+      "sourceHash": "699f4ec25d7aa4b4f52e9a5ff40f50908c2377e506324be6721f614a07049a00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.preview": "Capturas",
+  "@menu.mods.catalogue.preview": {
+    "x-openggf": {
+      "sourceHash": "4158f22c9be708e3783eff227b8d8228f4f504186b4283a1280013ab3b8f3192",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.recent": "Recentes",
+  "@menu.mods.catalogue.recent": {
+    "x-openggf": {
+      "sourceHash": "09a64b6cf82a03d4e2951b4e697e72b369e842c36d32d268767c54bed84fd4bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.refresh": "Recarregar",
+  "@menu.mods.catalogue.refresh": {
+    "x-openggf": {
+      "sourceHash": "a66cff99df8cc87c0b4e8fcab267d9e81114867c2065527705671791d50619a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.release": "v{version}  /  {size}",
+  "@menu.mods.catalogue.release": {
+    "x-openggf": {
+      "sourceHash": "87349b4b6abbd42af0b49fdfedcd4657f6e3132561bf2f401bb26cf1be16308e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.remove": "Remover",
+  "@menu.mods.catalogue.remove": {
+    "x-openggf": {
+      "sourceHash": "28c9adb00752558086b05bfb360a015f5e78fe8fd37df10927738b71717b9691",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.replace": "Atualizar e desativar este pacote? Você pode voltar à cópia anterior, salvo se tiver sido retirada.",
+  "@menu.mods.catalogue.replace": {
+    "x-openggf": {
+      "sourceHash": "53dbb376e8cb6e661cc01487f4188904036830247f03e7808545213620da152a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.required": "{game}  /  Mod API {range}",
+  "@menu.mods.catalogue.required": {
+    "x-openggf": {
+      "sourceHash": "055d36331c70d71f1cf736223a2fb8db52933304893e77a38a195b4c1b081bfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.reskins": "Visuais",
+  "@menu.mods.catalogue.reskins": {
+    "x-openggf": {
+      "sourceHash": "b9324bc86e6c5ba9e70ede5153155620c44e24f88bfe9c944aca05c004666704",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.restricted": "O motor instalado não oferece suporte a esta Mod API.",
+  "@menu.mods.catalogue.restricted": {
+    "x-openggf": {
+      "sourceHash": "4d5b507ec730eec36095a8ca5c333059e11c8dbf846de95fa7f889d127a10293",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.retry": "Não foi possível concluir o pedido. Recarregue Descobrir e tente novamente.",
+  "@menu.mods.catalogue.retry": {
+    "x-openggf": {
+      "sourceHash": "dfbefc0a71814322a6dc3ed33048ea5c1e3669413d2cf6e511c4a723acf07291",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.rollback": "Reverter",
+  "@menu.mods.catalogue.rollback": {
+    "x-openggf": {
+      "sourceHash": "a8d0eddd739ef440e64a37c79ac04f20658ee99c341a9c06d37d80b7097fb80a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.size": "{amount} KiB",
+  "@menu.mods.catalogue.size": {
+    "x-openggf": {
+      "sourceHash": "a986b34f86150f1da9d138332dc8e2c6b8fb0cbc816b242d298cc34e8e8ed5aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.start": "Nenhum mod aqui ainda. Abra Descobrir para explorar.",
+  "@menu.mods.catalogue.start": {
+    "x-openggf": {
+      "sourceHash": "8e392ced52ef28ca31640ab0ddbab17fcc230c7261150fa670c2f6a9d0ab2137",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.storage": "Armazenamento",
+  "@menu.mods.catalogue.storage": {
+    "x-openggf": {
+      "sourceHash": "bbce8d4017b641b246fc2eee3a9c956797fd6e49d69ef51df9ac36c3ba6cced5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.total": "Pacotes e cópias de reversão usam {size}",
+  "@menu.mods.catalogue.total": {
+    "x-openggf": {
+      "sourceHash": "b3c1929efb66e8b8edd13dfceda1b81a489898389b4eb977dae330a696212414",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.unavailable": "Falha no pedido",
+  "@menu.mods.catalogue.unavailable": {
+    "x-openggf": {
+      "sourceHash": "f4b9f9808a250e06f317869c55601b485df46e41bd7517d0f899b14ed81e3146",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.undo": "Restaurar a versão {version} deste dispositivo? Isso desativa o pacote e remove a cópia mais nova.",
+  "@menu.mods.catalogue.undo": {
+    "x-openggf": {
+      "sourceHash": "bd1e3eef2c4ad33474678fef522b9795c579f5b21b47451a38214c8c4502ccb9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.update": "Atualizar",
+  "@menu.mods.catalogue.update": {
+    "x-openggf": {
+      "sourceHash": "59bef54f5899e947cecb28d3705b0eef6c7288dd57926683b9e381ff798d2dea",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.updates": "Atualizações",
+  "@menu.mods.catalogue.updates": {
+    "x-openggf": {
+      "sourceHash": "2db1410111f42689e5c213bff1056b2148533e7d745e745ac95eb769f015eb05",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.used": "Prévias {size}  /  Limite {limit}",
+  "@menu.mods.catalogue.used": {
+    "x-openggf": {
+      "sourceHash": "744f57ffb5bf47467dca877bf4bcd1f7b2473a4ac53121ea29c762c37ed94f8c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.withdrawn": "Retirado",
+  "@menu.mods.catalogue.withdrawn": {
+    "x-openggf": {
+      "sourceHash": "616d3e8c46f0f447b592c7c80f0928ae9643b7647cc4a975966ca7c56211853f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.withdrawnNote": "A versão instalada foi retirada e não pode ser carregada.",
+  "@menu.mods.catalogue.withdrawnNote": {
+    "x-openggf": {
+      "sourceHash": "e2fa7164fe87c2a33fcf7c58360f82d8fd5f19d97be00fc85420a4c319975fcf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.adventures": "Aventuras",
+  "@menu.mods.discover.adventures": {
+    "x-openggf": {
+      "sourceHash": "33432fcf14097fce680f2a2083cfaaa13d0ece76dc4f80064cbb923832a2abfa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.all": "Todas",
+  "@menu.mods.discover.all": {
+    "x-openggf": {
+      "sourceHash": "b2a7574eb788e50b89f74fdfdaff84f53ee4fe31a9bb368395d585b1b58c6d8b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.arcade": "Arcade",
+  "@menu.mods.discover.arcade": {
+    "x-openggf": {
+      "sourceHash": "f7d1545f8a6169836ed12fb9718ce1f5b4ec1d81e25842091d38e6a4ad773b46",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.bundled": "Incluído no OpenGGF",
+  "@menu.mods.discover.bundled": {
+    "x-openggf": {
+      "sourceHash": "6342b1bbc739b155edc2d371bd40b00a4bec9f29a741363c3d821b00de948531",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.byline": "Por {authors}  v{version}",
+  "@menu.mods.discover.byline": {
+    "x-openggf": {
+      "sourceHash": "fc20cf90de45e2ceae423c2f9f1882569b3583c0e3f666c511603f64263d791d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.category_caps": "CATEGORIA",
+  "@menu.mods.discover.category_caps": {
+    "x-openggf": {
+      "sourceHash": "f2d255a0250c28aa4c024b529616c7ea4799709aade5a09cf863a998d736716e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.challenges": "Desafios",
+  "@menu.mods.discover.challenges": {
+    "x-openggf": {
+      "sourceHash": "2fa69d243e7e95acbed2281f12aa62454f54f2cd66b06fb797aa016eabe89f44",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.characters": "Personagens",
+  "@menu.mods.discover.characters": {
+    "x-openggf": {
+      "sourceHash": "9b23d1b2efce2426cd720e4be80de50029dc68780d1e7fcbde7799cadd1b86a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.demos": "Demos",
+  "@menu.mods.discover.demos": {
+    "x-openggf": {
+      "sourceHash": "0027baee849669024520dfde87ed9c69c175e6c2905c5e05f80c33c8ec7ce0b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.extras": "Depois de ativar, abra Extras.",
+  "@menu.mods.discover.extras": {
+    "x-openggf": {
+      "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.manage": "Ver em Mods",
+  "@menu.mods.discover.manage": {
+    "x-openggf": {
+      "sourceHash": "2f7f9dd7dd5da7a9e12ea253a04b2fa3de244c7654fdb15869ebbe53deef10c2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.missing_caps": "SEM ROM",
+  "@menu.mods.discover.missing_caps": {
+    "x-openggf": {
+      "sourceHash": "e1a4762a4ea811d79398920a00c176f67cf4dc2ae8feeddf2b1897200e10ccc8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.other": "Outros",
+  "@menu.mods.discover.other": {
+    "x-openggf": {
+      "sourceHash": "0157c8b6a3a7474cc5938ad6676243bd6becd81b587b830e006b08802988c3c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.players": "Depois de ativar, escolha em Configuração do jogo.",
+  "@menu.mods.discover.players": {
+    "x-openggf": {
+      "sourceHash": "d7a08b412d248055b59bbbecc3a2af78c73271b2d64a0a8ae8b040912838a849",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.remixes": "Remixes",
+  "@menu.mods.discover.remixes": {
+    "x-openggf": {
+      "sourceHash": "777b63a4f788b43f203378aaa9f9f996316f210bc57bb94297b0527db33c8450",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.rom_found": "ROM de {game} encontrada",
+  "@menu.mods.discover.rom_found": {
+    "x-openggf": {
+      "sourceHash": "b6d352a513ac37106e599c598508df89491a6f789f92fce4fff68296968e77fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.rom_missing": "Falta ROM de {game}",
+  "@menu.mods.discover.rom_missing": {
+    "x-openggf": {
+      "sourceHash": "021aaf3317b08180078a009376c350564392d91b41b87520c98e288bd6a8e85e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.start": "Depois de ativar, inicie {game} na estante.",
+  "@menu.mods.discover.start": {
+    "x-openggf": {
+      "sourceHash": "bc2d23cec5bbdaee5077dee75b93a742a8bec4ef057b1005f540bc3b0258c2dc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.title": "Descobrir",
+  "@menu.mods.discover.title": {
+    "x-openggf": {
+      "sourceHash": "22cf4e0e5ab7dd1250fdf776fce405531b5772735db4eb67621f6356e11a2f6a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.onboarding.keeps_its_own_copy": "O OpenGGF guarda sua própria cópia e não mexe no seu arquivo.",
+  "@menu.onboarding.keeps_its_own_copy": {
+    "x-openggf": {
+      "sourceHash": "bf6017efdbf4698aaf7e3e2483573bc6a19c3a3f29d58161ca52065c6534c6ea",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.touch.jump": "Pular / Confirmar",
+  "@settings.touch.jump": {
+    "x-openggf": {
+      "sourceHash": "337ac60aff5ff3c8951dbde9537509ac86458d443b368047e720c18057e66526",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.touch.movement": "Direcional",
+  "@settings.touch.movement": {
+    "x-openggf": {
+      "sourceHash": "905e859239f6002b38dd634683df1d2c87de1419b907f23b8335d563f76b967c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.touch.pause": "Pausa / Voltar / Pular",
+  "@settings.touch.pause": {
+    "x-openggf": {
+      "sourceHash": "54b0211955e30ce7ec79f946ae939b343e3a5ca2e4f038228d3b388e195c3dc7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.touch.rewind": "Rebobinar",
+  "@settings.touch.rewind": {
+    "x-openggf": {
+      "sourceHash": "425e1c552be5781d6946975f980127d743a88e72f4b41ce252b3205d2aec9649",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.touch.swap": "Trocar lados",
+  "@settings.touch.swap": {
+    "x-openggf": {
+      "sourceHash": "2395c41667ee44108250044af45c143de2e55294ee2160db9ba8dbd09c52c4ee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.action": "Toque na seta redonda para cima com o outro polegar.",
+  "@touch.help.action": {
+    "x-openggf": {
+      "sourceHash": "0ad5d81e6a71cd5bfc64b7abd0278f966a5b51beec6b795f15f676501787155c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.back": "Voltar",
+  "@touch.help.back": {
+    "x-openggf": {
+      "sourceHash": "78b568a83016079ea8f13b1d675ec4f439703d9288d4d95ee9897f1f4a3551b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.browse": "Deslize pelos cartões de jogo ou suba e desça nas listas.",
+  "@touch.help.browse": {
+    "x-openggf": {
+      "sourceHash": "da5b1b2a3f139bda0760c7bc9d02dbab5bd12cb27ae6694c50f13a855dbc0657",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.hold_rewind": "Segure a seta dupla quando o rebobinar estiver disponível.",
+  "@touch.help.hold_rewind": {
+    "x-openggf": {
+      "sourceHash": "0c5e6f347b1f2a1044decb95abd7aa4ba4e57443b4c40aae7c0713b086250c32",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.jump": "Pular",
+  "@touch.help.jump": {
+    "x-openggf": {
+      "sourceHash": "d688a6c9f161e23c9e1890d35d1563eebd9516ea01f32f89aa6fb6945ff56c7a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.menus": "MENUS",
+  "@touch.help.menus": {
+    "x-openggf": {
+      "sourceHash": "742fe91b905cceb48b94c802979f34977ebf6a0c353f4036f7fe38dc5758c433",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.move": "Pressione o direcional e deslize. Segure para mover.",
+  "@touch.help.move": {
+    "x-openggf": {
+      "sourceHash": "5bfac15e0cb7a4a9d2da84514b5c2cd6e927b0583c81779de97d34da8d39c5d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.pause": "Pausar",
+  "@touch.help.pause": {
+    "x-openggf": {
+      "sourceHash": "cf32d4dc8d0fa256563ec7f257af1c5a54fb1241b45796547905c9d8fbd594eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.pause_menu": "Toque em pausa ou use Voltar do Android para opções.",
+  "@touch.help.pause_menu": {
+    "x-openggf": {
+      "sourceHash": "e0866db9fa456b85b36aa65aba327bf624dbfe6ab390641621c52a37a60d0efb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.play": "NO JOGO",
+  "@touch.help.play": {
+    "x-openggf": {
+      "sourceHash": "0c1bde057fba23ef5f5ada49b6957820b6ea077011e47176467608b2bd32c481",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.return": "Use a seta voltar ou Voltar do Android.",
+  "@touch.help.return": {
+    "x-openggf": {
+      "sourceHash": "5e8ca048af5390b3dc6d4c764615feedd894dd04128304e033e371f6673de46b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.rewind": "Rebobinar",
+  "@touch.help.rewind": {
+    "x-openggf": {
+      "sourceHash": "425e1c552be5781d6946975f980127d743a88e72f4b41ce252b3205d2aec9649",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.select": "Selecione uma linha. Toque de novo ou use o visto dourado.",
+  "@touch.help.select": {
+    "x-openggf": {
+      "sourceHash": "f83a9a125af6cb02ec9fe653cc3153ef187bbb9131b177001ac8a52ca3d867dd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.steer": "Mover",
+  "@touch.help.steer": {
+    "x-openggf": {
+      "sourceHash": "c554de6880b5c0c5ed08732e5e26042806c1a9e69bd232e4a8d092c2566ce474",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.summary": "Como usar os controles por toque e menus.",
+  "@touch.help.summary": {
+    "x-openggf": {
+      "sourceHash": "c314beffaba5cb763836c8d68d5cc0ec957f7c1fe2b1f604aa0c32e0c3d1a106",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.swipe": "Deslizar",
+  "@touch.help.swipe": {
+    "x-openggf": {
+      "sourceHash": "b5b30eb9337c1f94a16ef6a7ec039f5b8c3b73d0906d8bfff7991fe57ae05ead",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.help.tap": "Tocar",
+  "@touch.help.tap": {
+    "x-openggf": {
+      "sourceHash": "76136e2022c4151fd0c7f203981f5bcfc988a55e9b1ba1e709975ac8b41ecf4d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.pad.hold": "SEGURAR",
+  "@touch.pad.hold": {
+    "x-openggf": {
+      "sourceHash": "032a72b4bc3eb741098c56d527a648621aa41cba57b5ce6a7a324016d26bd769",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.pad.hold_slide": "SEGURAR + DESLIZAR",
+  "@touch.pad.hold_slide": {
+    "x-openggf": {
+      "sourceHash": "b6a8d51b8aa9fb76b0c951089032a0be8b6dd7d88ce1fc833e1d9465109c46fb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.pad.slide": "DESLIZAR",
+  "@touch.pad.slide": {
+    "x-openggf": {
+      "sourceHash": "d60c23a7ccbf2422469ae215ce089c0b830f7960e24c6eb12caaaa4bf2cea03c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "touch.shelf.browse": "Deslize para explorar. Toque no cartão central.",
+  "@touch.shelf.browse": {
+    "x-openggf": {
+      "sourceHash": "46cef88951cd09f284e854d0e2083c7ac4f91da7c7a4d0e25d509a74f3e2642e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
   }
 }
