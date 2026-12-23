@@ -490,6 +490,8 @@ under the matching area heading; see the
   back, backs up and restores it. `racing-server rehearse` drives two real
   clients through create, browse, join, race, leave, rejoin, private
   passwords, a stopped service, LAN and solo play against a staging master.
+  The guest follows the host's room ID when official rooms appear first
+  and checks that the private room stays off the public list.
   The server distribution no longer ships JUnit, Mockito, ArchUnit or Byte
   Buddy, and its build refuses a runtime library that contains them.
   Verification workers are now admitted one at a time. The shared
