@@ -20,17 +20,23 @@ python3 examples/hardened-s3k/build.py --run --rom '/absolute/path/to/your/Sonic
 The first command queues the engine build, compiles maintained creator Java with
 `javac --release 25`, checks source and bytecode against the supported Mod API,
 then packages and validates
-`target/hardened-s3k/hardened-s3k.jar`. The second launches through `ggfmod run`
-using an isolated `target/hardened-s3k/run/config.yaml`. It does not edit the
+`target/hardened-s3k/hardened-s3k.jar`. The second launches an unsandboxed
+development session for trusted local source through `ggfmod run`
+using a separate `target/hardened-s3k/run/config.yaml`. It does not edit the
 checkout's configuration or attach a stock save slot. `--skip-engine` reuses a
 previous engine build; use it only when that build matches the current sources.
 
 Only classes and the manifest are packaged. Supply the locked-on S3&K ROM with
 CRC32 `63522553` / SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` at runtime.
 No ROM bytes, images, music or disassembly files are included. A missing ROM
-argument fails before launch; an unrecognized or corrupt supplied ROM uses the
-engine's recovery screen. The engine and the code-bearing mod are two artifacts;
-arbitrary compiled JVM mods are not native-image compatible.
+argument fails before launch, and an unrecognised or corrupt supplied ROM uses
+the engine's recovery screen. To play the packaged JAR as a player, open **Mods**
+on the game shelf, import `target/hardened-s3k/hardened-s3k.jar` (or place it in
+`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Player launches require a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback, and native author qualification checks run trusted local source
+unsandboxed.
 
 ## Walkthrough and controls
 
@@ -114,8 +120,9 @@ authoring format; the blueprint's future YAML sketch is not a supported parser.
 
 If the package validator reports an API mismatch, rebuild both artifacts with
 the matching engine and SDK. For a candidate, use the same source commit because
-the signature pin can change without a version bump. Do not grant extra trust to
-silence a structural validation error. Code mods require explicit trust under the normal
+the signature pin can change without a version bump. Never bypass a structural
+validation error or open an untrusted package with `ggfmod run`. Player packages
+run inside a restricted worker under the
 [mod trust boundary](../../docs/modding/concepts/trust.md).
 
 If you see the ordinary master title, select S3&K using the supported solo/donor-off

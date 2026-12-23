@@ -141,8 +141,10 @@ public final class PressCounter implements ModScene {
   Finite `SceneMusic` preparation and start requests reject suspended or inactive
   visits with `IllegalStateException`; retained player controls cannot change playback.
   Resuming the same suspended visit restores those scene commands.
-- Every call runs inside the **fault boundary**. An exception disables the mod and returns
-  the player to the master title with a finding in the Mod Manager instead of crashing.
+- Every call runs inside the **fault boundary**. An exception disables the mod
+  inside the session and returns to the session's title screen safely. Detailed
+  findings appear in authoring tools and engine logs, while the isolated player
+  shows only host-defined failure messages.
 - **No mutable static state.** Keep gameplay state on the scene or its owned
   objects. Literal constants and verified immutable enums with primitive/String
   fields are accepted, as are javac assertion flags and enum-switch tables.
@@ -407,6 +409,11 @@ opens and refits the window, and the player's own setting comes back at the mast
 Slay the Robotnik asks for 400.
 
 ## Direct peer messaging
+
+Direct network features are unavailable inside an isolated **Mods** session
+because the worker has no network access. `ctx.network()` works only in an
+unsandboxed development launch (`ggfmod run`) or local test harness for trusted
+source.
 
 `ctx.network()` is a scene-owned text transport for explicit user Host/Connect
 actions. Obtaining it opens no socket. Keep the returned `ScenePeer` on your scene:
@@ -762,9 +769,9 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 
 | What you see | Why, and what to do |
 |---|---|
-| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; you are running a native build, which loads no code mods; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
+| The stock title screen opens instead of your scene | The package was launched with **Open game menu** or outside **Mods**, another package later in the selected group also registers a startup scene, or test mode is on (`debug.testMode.enabled`), which skips startup scenes. If the player refuses to launch the session, check that a matching [isolation runtime](../../../tools/mod-isolation/README.md) is installed. |
 | `ggfmod package` fails with `STATIC_STATE_UNSUPPORTED` | A mod class has mutable static state, an unsupported enum payload, a static collection or array, or arbitrary initialization. Move the state onto your scene or an object it owns; use `static final` numbers and strings for kinds. |
-| The mod is disabled and the Mod Manager shows a finding | One of your scene calls threw an exception. The finding and the engine log say which. |
+| The mod stops running in the session and the log shows a finding | One of your scene calls threw an exception. Check the engine log or run an unsandboxed local test with `ggfmod run` for your own source to inspect the finding. |
 | Reading a mod file from the scene fails | Mod files can only be read during `register`. Read them there and pass the bytes to the scene. |
 | A ROM sprite has the wrong colours or is scrambled | The palette line, palette address, compression or DPLC layout does not match the object. Check the request with `ggfmod sprites`, which draws every frame with your settings. |
 | Animations stand still in captures, or run fast | State changes in `draw`. The engine may skip or repeat `draw`; advance timers in `update` only. |

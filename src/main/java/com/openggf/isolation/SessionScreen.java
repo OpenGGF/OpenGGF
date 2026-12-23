@@ -1,0 +1,623 @@
+package com.openggf.isolation;
+
+import com.openggf.audio.AudioManager;
+import com.openggf.control.InputHandler;
+import com.openggf.control.MenuInput;
+import com.openggf.control.TouchControlContext;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomManager;
+import com.openggf.game.GameServices;
+import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.MenuChrome;
+import com.openggf.game.MenuFeedback;
+import com.openggf.game.MenuPathBrowser;
+import com.openggf.game.MenuStyle;
+import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.platform.PlatformRuntime;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
+
+import static com.openggf.isolation.SessionLibrary.*;
+import static com.openggf.isolation.SessionText.*;
+
+/** Trusted title-screen owner. Even the pause menu and the stop control are outside the worker. */
+public final class SessionScreen implements MasterTitleScreen.ModManagerView {
+    private static final int ROW_Y = 47, ROW_H = 22, VISIBLE = 6;
+    private record Row(String label, String note, Runnable choose) { }
+    private record Click(int x, int y, boolean moved, boolean click, boolean back, int wheel) {
+        static final Click NONE = new Click(-1, -1, false, false, false, 0);
+    }
+    private final PixelFont font;
+    private final AudioManager audio;
+    private final PlayerPlatform player;
+    private final SessionLibrary library;
+    private final SessionProfiles profiles;
+    private final SessionPicture picture = new SessionPicture();
+    private final List<Row> rows = new ArrayList<>();
+    private final LinkedHashSet<Entry> group = new LinkedHashSet<>();
+    private final java.util.concurrent.ExecutorService io = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "isolated-library");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private Listing listing = new Listing(List.of(), false, false, List.of());
+    private String title = MODS.text(), subtitle = "";
+    private String message = "";
+    private String accept = "Enter", cancel = "Esc";
+    private Runnable back = this::exit;
+    private int tick, focus, top, lastSelection;
+    private boolean close, closed, neutral, controller, picking, trial, paused;
+    private SessionText failure;
+    private Future<Runnable> work;
+    private Click pointer = Click.NONE;
+    private MenuPathBrowser browser;
+    private SessionClient game;
+    private SessionPairing pair;
+    private String copiedInvitation;
+    private String activeProfile;
+    private boolean typing;
+    private Runnable onConnected;
+    private long pairDeadline;
+    private RomIdentity preferred;
+    private SessionInput pulse;
+
+    public SessionScreen(PixelFont font, RomManager roms, AudioManager audio) {
+        this.font = font;
+        this.audio = audio;
+        this.player = (PlayerPlatform) PlatformRuntime.host();
+        library = new SessionLibrary(player, roms);
+        profiles = new SessionProfiles(player.storage().files());
+        reload();
+    }
+
+    @Override public void setGameFilter(String game) {
+        if (game == null) return;
+        for (var id : SessionPlan.GAMES) if (id.name().equalsIgnoreCase(game)) preferred = id;
+    }
+
+    private <T> void read(Callable<T> task, Consumer<T> success, SessionText error) {
+        if (work != null || closed) return;
+        failure = error;
+        work = io.submit(() -> {
+            T result = task.call();
+            return () -> success.accept(result);
+        });
+    }
+
+    private void poll() {
+        if (!work.isDone()) return;
+        var result = work;
+        work = null;
+        try {
+            result.get().run();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            exit();
+        } catch (ExecutionException | IllegalStateException | IllegalArgumentException | SecurityException failed) {
+            failed(failure);
+        }
+    }
+
+    private void reload() {
+        group.clear();
+        read(library::list, result -> { listing = result; home(); }, FILE_FAILED);
+    }
+
+    private void page(String name, String detail, Runnable onBack) {
+        rows.clear();
+        title = name;
+        subtitle = detail;
+        back = onBack;
+        tick = focus = top = 0;
+        message = "";
+        neutral = true;
+    }
+
+    private void action(SessionText label, Runnable choose) { row(label.text(), "", choose); }
+    private void row(String name, String tag, Runnable choose) { rows.add(new Row(name, tag, choose)); }
+
+    private void home() { home(null); }
+
+    private void home(Entry installed) {
+        page(MODS.text(), group.isEmpty() ? ENTRY.text() : GROUP_INFO.text(), this::exit);
+        if (!group.isEmpty()) {
+            row(GROUP.text(), Integer.toString(group.size()), () -> chooseMedia(List.copyOf(group), false));
+            action(CLEAR, () -> { group.clear(); home(); });
+        }
+        if (listing.configured()) action(REFRESH, () -> change(library::refresh, CATALOG_FAILED));
+        if (player.acceptsExternalPackages()) action(IMPORT_FILE, this::pick);
+        action(SAVES, this::manageSaves);
+        if (listing.rollback()) action(ROLLBACK, () -> confirm(ROLLBACK_CONFIRM, () -> change(library::rollback, STORE_FAILED)));
+        for (var entry : listing.items()) {
+            if (entry.equals(installed)) lastSelection = rows.size();
+            String badge = switch (entry.origin()) {
+                case INCLUDED -> INCLUDED.text();
+                case LOCAL, PICKED -> LOCAL.text();
+                case INSTALLED -> INSTALLED.text();
+                case CATALOGUE -> AVAILABLE.text();
+            };
+            row((group.contains(entry) ? "+ " : "") + entry.label(),
+                    entry.revoked() ? UNAVAILABLE.text() : entry.update() ? UPDATE_READY.text() : badge,
+                    () -> { lastSelection = focus; options(entry); });
+        }
+        if (rows.isEmpty()) action(BACK, this::exit);
+        select(Math.min(lastSelection, rows.size() - 1));
+        if (installed != null) message = INSTALLED.text();
+        else if (player.sessionLauncher() == null) message = MISSING.text();
+        else if (player.acceptsExternalPackages() && !player.acceptsCreatorCode()) message = DATA_ONLY.text();
+        else if (listing.items().isEmpty()) message = EMPTY.text();
+    }
+
+    private void manageSaves() {
+        read(profiles::list, slots -> {
+            page(SAVES.text(), SAVE_INFO.text(), this::home);
+            for (var slot : slots) {
+                String date = java.time.Instant.ofEpochMilli(slot.modified()).toString().substring(0, 10);
+                row(slot.profile().substring(0, 12), date,
+                        () -> confirm(RESET_CONFIRM, () -> change(() -> profiles.reset(slot.profile()), STORE_FAILED)));
+            }
+            action(BACK, this::home);
+        }, STORE_FAILED);
+    }
+
+    private void copySave(String target) {
+        read(profiles::list, slots -> {
+            page(COPY_SAVE.text(), target.substring(0, 12), this::home);
+            message = COPY_WARNING.text();
+            for (var slot : slots) {
+                if (slot.profile().equals(target)) continue;
+                String date = java.time.Instant.ofEpochMilli(slot.modified()).toString().substring(0, 10);
+                row(slot.profile().substring(0, 12), date,
+                        () -> confirm(COPY_CONFIRM, () -> change(() ->
+                                profiles.carryOver(slot.profile(), target), STORE_FAILED)));
+            }
+            action(BACK, this::home);
+        }, STORE_FAILED);
+    }
+
+    private void options(Entry entry) {
+        page(entry.label(), entry.revoked() ? REJECTED.text() : entry.version(), this::home);
+        if (!entry.revoked() && entry.origin() != Source.INCLUDED && !player.acceptsCreatorCode()) {
+            message = DATA_ONLY.text();
+        }
+        if (entry.revoked() && entry.update()) {
+            action(UPDATE, () -> install(entry));
+        }
+        if (!entry.revoked()) {
+            boolean available = entry.origin() != Source.CATALOGUE && entry.origin() != Source.PICKED;
+            if (available) action(PLAY, () -> chooseMedia(List.of(entry), false));
+            action(TRY_ONCE, () -> chooseMedia(List.of(entry), true));
+            if (!available || entry.update()) {
+                action(available ? UPDATE : INSTALL, () -> install(entry));
+            }
+            if (available) action(group.contains(entry) ? REMOVE : ADD, () -> {
+                if (!group.remove(entry)) group.add(entry);
+                home();
+            });
+        }
+        if (library.removable(entry)) {
+            action(UNINSTALL, () -> confirm(REMOVE_CONFIRM, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
+        }
+        action(BACK, this::home);
+    }
+
+    private void install(Entry entry) {
+        read(() -> library.install(entry), result -> {
+            listing = result.listing();
+            group.clear();
+            home(result.installed());
+        }, STORE_FAILED);
+    }
+
+    private void confirm(SessionText prompt, Runnable yes) {
+        page(MODS.text(), prompt.text(), this::home);
+        action(NO, this::home);
+        action(CONFIRM, yes);
+    }
+
+    @FunctionalInterface private interface Change { void apply() throws IOException; }
+
+    private void change(Change change, SessionText error) {
+        read(() -> { change.apply(); return library.list(); },
+                result -> { listing = result; group.clear(); home(); }, error);
+    }
+
+    private void pick() {
+        picking = true;
+        if (player.pickModFiles(this::picked)) return;
+        picking = false;
+        if (player.capabilities().touch() && !player.capabilities().externalProcesses()) {
+            failed(FILE_FAILED);
+            return;
+        }
+        browser = new MenuPathBrowser("", true, IMPORT_FILE.text(), CHOOSE.text());
+    }
+
+    private void picked(List<Path> paths) {
+        if (closed) return;
+        picking = false;
+        if (paths.isEmpty()) return;
+        try {
+            List<Entry> picked = paths.stream().limit(SessionPlan.MAX_PACKAGES)
+                    .map(path -> SessionLibrary.local(path, Source.PICKED)).toList();
+            if (picked.size() == 1) options(picked.get(0));
+            else {
+                page(IMPORT_FILE.text(), CHOOSE.text(), this::home);
+                for (var entry : picked) row(entry.label(), LOCAL.text(), () -> options(entry));
+            }
+        } catch (IllegalArgumentException invalid) {
+            failed(FILE_FAILED);
+        }
+    }
+
+    private void chooseMedia(List<Entry> selection, boolean once) {
+        if (player.sessionLauncher() == null) { failed(MISSING); return; }
+        page(CHOOSE_MEDIA.text(), GRANT.text(), this::home);
+        var games = new ArrayList<>(listing.games());
+        if (games.isEmpty()) {
+            review(selection, List.of(), once);
+            return;
+        }
+        if (games.remove(preferred)) {
+            games.add(0, preferred);
+        }
+        for (var id : games) {
+            row(id.name(), "", () -> review(selection, List.of(id), once));
+        }
+        if (games.size() == SessionPlan.GAMES.size()) {
+            action(ALL, () -> review(selection, List.copyOf(games), once));
+        }
+        action(NONE, () -> review(selection, List.of(), once));
+        action(BACK, this::home);
+    }
+
+    private void review(List<Entry> selection, List<RomIdentity> grants, boolean once) {
+        String label = selection.size() == 1 ? selection.get(0).label() : GROUP.text() + " (" + selection.size() + ")";
+        String media = grants.isEmpty() ? NONE.text() : String.join(" + ", grants.stream().map(Enum::name).toList());
+        page(label, ACCESS.text() + "   " + media, listing.games().isEmpty()
+                ? this::home : () -> chooseMedia(selection, once));
+        message = (once ? TRIAL : NORMAL).text();
+        if (!grants.isEmpty()) action(START, () -> prepare(selection, grants, once, false, null));
+        action(HUB, () -> prepare(selection, grants, once, true, null));
+        if (!once && player.capabilities().multiplayer()) {
+            action(HOST, () -> {
+                page(HOST.text(), INVITE_WARNING.text(), () -> review(selection, grants, false));
+                action(NO, back);
+                action(COPY_INVITE, () -> prepare(selection, grants, false, true, HOST));
+            });
+            action(GUEST, () -> prepare(selection, grants, false, true, GUEST));
+        }
+        if (!once) action(COPY_SAVE, () -> read(() -> library.prepare(selection, grants, true, false).profile(),
+                this::copySave, MEDIA_FAILED));
+        if (!once) action(RESET_SAVE, () -> confirm(RESET_CONFIRM, () -> change(() ->
+                profiles.reset(library.prepare(selection, grants, true, false).profile()), STORE_FAILED)));
+        action(BACK, back);
+    }
+
+    private void prepare(List<Entry> selection, List<RomIdentity> grants, boolean once, boolean hub, SessionText mode) {
+        trial = once;
+        read(() -> library.prepare(selection, grants, hub, once), plan -> {
+            if (mode == null) launch(plan);
+            else pair(plan, mode);
+        }, MEDIA_FAILED);
+    }
+
+    private void launch(SessionPlan plan) {
+        var launcher = player.sessionLauncher();
+        if (launcher == null) { failed(MISSING); return; }
+        paused = false;
+        pulse = null;
+        audio.pause();
+        activeProfile = trial ? null : plan.profile().substring(0, 12);
+        var config = GameServices.configuration();
+        boolean sound = config.getBoolean(com.openggf.configuration.SonicConfiguration.AUDIO_ENABLED);
+        game = new SessionClient(launcher, plan, trial ? null : profiles,
+                sound ? () -> player.openPcmDevice(true) : null, SessionSettings.from(config), 60_000, 12_000);
+        neutral = true;
+    }
+
+    private void pair(SessionPlan plan, SessionText mode) {
+        pair = player.pairing();
+        if (pair == null) { failed(PAIR_FAILED); return; }
+        var link = pair;
+        if (mode == HOST) {
+            read(() -> link.invite(plan.profile()), token -> {
+                if (!PlatformRuntime.window().writeClipboard(token)) { failed(CLIPBOARD_FAILED); return; }
+                copiedInvitation = token;
+                page(PAIR_WAIT.text(), HOST_INFO.text(), this::cancelPair);
+                action(NO, this::cancelPair);
+                message = MULTI_INFO.text();
+                pairDeadline = System.nanoTime() + 90_000_000_000L;
+                onConnected = () -> launch(plan);
+            }, PAIR_FAILED);
+        } else {
+            String token = PlatformRuntime.window().readClipboard();
+            read(() -> link.inspect(plan.profile(), token), peer -> {
+                page(GUEST_INFO.text(), peer, this::cancelPair);
+                message = MULTI_INFO.text();
+                action(NO, this::cancelPair);
+                action(GUEST_JOIN, () -> read(() -> { link.connect(); return plan; }, this::launch, PAIR_FAILED));
+            }, PAIR_FAILED);
+        }
+    }
+
+    private void pollInvite() {
+        if (pair.connected()) {
+            clearInvitation();
+            var callback = onConnected;
+            onConnected = null;
+            callback.run();
+        } else if (System.nanoTime() - pairDeadline > 0) {
+            failed(PAIR_FAILED);
+        } else if (pair.needsConsent() && rows.size() == 1) {
+            page(PAIR_WAIT.text(), INPUT.text(), this::cancelPair);
+            action(DENY, this::cancelPair);
+            action(ALLOW, () -> { if (!pair.accept()) failed(PAIR_FAILED); });
+        }
+    }
+
+    private void cancelPair() { releasePair(); home(); }
+
+    private void releasePair() {
+        clearInvitation();
+        onConnected = null;
+        if (pair != null) SessionClient.start("controller-stop", pair::close);
+        pair = null;
+    }
+
+    private void clearInvitation() {
+        var window = PlatformRuntime.window();
+        if (copiedInvitation != null && window != null && copiedInvitation.equals(window.readClipboard())) {
+            window.writeClipboard("");
+        }
+        copiedInvitation = null;
+    }
+
+    private void failed(SessionText error) {
+        releasePair();
+        io.submit(library::releaseTrial);
+        home();
+        message = error.text();
+        MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+    }
+
+    @Override public void suspend() {
+        // The title loop may stop ticking for the entire background interval.
+        typing = false;
+        pulse = null;
+        pointer = Click.NONE;
+        if (game != null && !paused && (game.state() == SessionClient.State.PLAYING
+                || game.state() == SessionClient.State.STARTING)) pause();
+    }
+
+    private void pause() {
+        paused = true;
+        game.pause(true);
+        page(PAUSED.text(), trial ? TRIAL.text() : PROFILE.text() + "  " + activeProfile, this::resume);
+        action(RESUME, this::resume);
+        if (pair == null) {
+            if (typing) action(STOP_TYPING, () -> { typing = false; resume(); });
+            else action(TYPING, () -> {
+                page(TYPING.text(), TYPE_WARNING.text(), this::pause);
+                action(NO, this::pause);
+                action(TYPE_ALLOW, () -> { typing = true; resume(); });
+            });
+        }
+        action(BACK_GAME, () -> { pulse = new SessionInput(0, 0, false, true, -1, -1, false, 0); resume(); });
+        action(trial ? STOP : FINISH, () -> { paused = false; game.finish(); });
+        if (!trial) action(ABORT, () -> {
+            page(DISCARD.text(), NORMAL.text(), this::pause);
+            action(NO, this::pause);
+            action(CONFIRM, () -> { paused = false; game.close(); });
+        });
+        if (game.audioUnavailable()) message = MUTED.text();
+        if (pair != null) message = (pair.connected() ? PEER : DISCONNECT).text();
+    }
+
+    private void resume() { paused = false; neutral = true; game.pause(false); }
+
+    private boolean updateGame(InputHandler input, Click p) {
+        switch (game.state()) {
+            case CANCELLED, FINISHED, FAILED, TIMEOUT -> {
+                var terminal = game.state();
+                var stage = game.stage();
+                cleanupGame();
+                home();
+                message = switch (terminal) {
+                    case FAILED -> switch (stage) {
+                        case OPEN_SAVE -> SAVE_FULL.text();
+                        case LAUNCH -> BAD_RUNTIME.text();
+                        case LOAD_PACKAGE -> BAD_PACKAGE.text();
+                        case GAME -> FAILED.text();
+                        case SAVE -> BAD_SAVE.text();
+                    };
+                    case TIMEOUT -> TIMEOUT.text();
+                    case FINISHED -> SAVED.text();
+                    default -> "";
+                };
+                return true;
+            }
+            case SAVING -> { return true; }
+            case STARTING -> {
+                if (MenuInput.back(input) || p.back()) game.close();
+                return true;
+            }
+            case PLAYING -> {
+                if (paused) return false;
+                if (input.isKeyPressed(com.openggf.mods.scene.SceneKeys.ESCAPE) || input.isGamepadBackButtonPressed()
+                        || p.back() || !player.capabilities().touch() && p.click() && p.x() >= 295 && p.y() < 20) {
+                    pause();
+                    return true;
+                }
+                boolean pressed = p.click() || input.isMouseButtonDown(0);
+                boolean focused = PlatformRuntime.window().focused();
+                if (!focused) typing = false;
+                SessionInput pad = new SessionInput(SessionInput.mask(input.logical().player1()),
+                        SessionInput.mask(input.logical().player2()), input.isRewindHeld(), false,
+                        p.x(), p.y(), pressed, p.wheel(),
+                        typing ? SessionKeyboard.sample(input) : SessionKeyboard.OFF);
+                if (pulse != null) { pad = pulse; pulse = null; }
+                if (!focused) pad = SessionInput.NONE;
+                game.update(pair == null ? pad : pair.sample(pad));
+                return true;
+            }
+            default -> throw new IllegalStateException();
+        }
+    }
+
+    private void cleanupGame() {
+        typing = false;
+        if (game != null) {
+            game.close();
+            game = null;
+            audio.resume();
+            picture.release();
+        }
+        releasePair();
+        io.submit(library::releaseTrial);
+    }
+
+    @Override public void update(InputHandler input) {
+        tick++;
+        Click p = pointer;
+        pointer = Click.NONE;
+        if (work != null) {
+            if (MenuInput.back(input) || p.back()) exit();
+            else poll();
+            return;
+        }
+        if (picking) return;
+        if (browser != null) {
+            browser.update(input);
+            if (browser.cancelled()) browser = null;
+            else if (browser.selected() != null) {
+                var path = Path.of(browser.selected());
+                browser = null;
+                picked(List.of(path));
+            }
+            return;
+        }
+        if (onConnected != null) pollInvite();
+        if (neutral) {
+            if (!MenuInput.accept(input) && !MenuInput.back(input) && !input.logical().player1().startHeld()) {
+                neutral = false;
+            }
+            return;
+        }
+        if (game != null && updateGame(input, p)) return;
+        controller = MenuChrome.controller(input);
+        accept = MenuChrome.confirmKey(input);
+        cancel = MenuChrome.backKey(input);
+        if (MenuInput.back(input) || p.back()) {
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+            back.run();
+            return;
+        }
+        if (rows.isEmpty()) return;
+        int old = focus;
+        if (MenuInput.down(input)) select((focus + 1) % rows.size());
+        if (MenuInput.up(input)) select(Math.floorMod(focus - 1, rows.size()));
+        // A swipe can deliver several wheel notches at once. Stop at the edge of the list.
+        if (p.wheel() != 0) select((int) Math.max(0, Math.min(rows.size() - 1L, (long) focus - p.wheel())));
+        if (MenuInput.left(input)) select(Math.max(0, focus - VISIBLE));
+        if (MenuInput.right(input)) select(Math.min(rows.size() - 1, focus + VISIBLE));
+        int over = top + (p.y() - ROW_Y) / ROW_H;
+        boolean inside = p.x() >= 8 && p.x() < 312 && p.y() >= ROW_Y && p.y() < ROW_Y + VISIBLE * ROW_H
+                && over >= top && over < rows.size();
+        if (inside && (p.moved() && p.wheel() == 0 || p.click())) select(over);
+        if (old != focus) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+        if (MenuInput.accept(input) || inside && p.click()) {
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            rows.get(focus).choose().run();
+        }
+    }
+
+    private void select(int index) {
+        focus = index;
+        top = Math.max(Math.min(top, focus), focus - VISIBLE + 1);
+    }
+
+    @Override public void pointer(int x, int y, boolean moved, boolean click, boolean right, int wheel) {
+        pointer = new Click(x, y, moved, click, right, wheel);
+        if (browser != null) browser.pointer(x, y, moved, click, right, wheel);
+    }
+
+    @Override public void renderOn(TexturedQuadRenderer renderer) {
+        if (playing() && renderer != null) {
+            picture.draw(game, renderer);
+            if (typing) {
+                String indicator = MenuStyle.pageText(TYPE_ACTIVE.text(), 188, MenuStyle.COMPACT, tick);
+                MenuChrome.panel(font, 4, 2, MenuChrome.compactWidth(indicator) + 10, 14);
+                MenuChrome.compact(font, indicator, 9, 5, MenuChrome.AMBER);
+            }
+            if (!player.capabilities().touch()) {
+                MenuChrome.panel(font, 299, 2, 18, 14);
+                MenuChrome.compact(font, "II", 303, 5, MenuChrome.GOLD);
+            }
+            return;
+        }
+        render();
+    }
+
+    @Override public void render() {
+        if (browser != null) { browser.render(font, 320); return; }
+        String busy = work != null || picking ? PROGRESS.text()
+                : game != null && !paused ? (game.state() == SessionClient.State.SAVING ? SAVING : LOADING).text() : null;
+        String count = rows.size() > VISIBLE ? (focus + 1) + "/" + rows.size() : null;
+        int titleWidth = count == null ? 300 : 280 - MenuChrome.compactWidth(count);
+        MenuChrome.page(font, 320, MenuStyle.pageText(title, titleWidth, 1f, tick), count,
+                MenuStyle.pageText(busy == null ? subtitle : busy, 300, MenuStyle.COMPACT, tick));
+        if (busy != null) return;
+        for (int n = top; n < Math.min(rows.size(), top + VISIBLE); n++) {
+            int y = ROW_Y + (n - top) * ROW_H;
+            var row = rows.get(n);
+            if (n == focus) MenuChrome.focus(font, 10, y, 300, 18, tick);
+            else MenuChrome.panel(font, 10, y, 300, 18);
+            String note = MenuStyle.pageText(row.note(), 138, MenuStyle.COMPACT, n == focus ? tick : 0);
+            int width = MenuChrome.compactWidth(note);
+            MenuChrome.compact(font, MenuStyle.pageText(row.label(), 274 - width, MenuStyle.COMPACT,
+                    n == focus ? tick : 0), 16, y + 5, n == focus ? MenuChrome.GOLD : MenuChrome.TEXT);
+            if (!note.isEmpty()) MenuChrome.compact(font, note, 304 - width, y + 5, MenuChrome.CYAN);
+        }
+        if (rows.size() > VISIBLE) MenuChrome.scrollbar(font, 313, ROW_Y, ROW_H * VISIBLE - 4, top, VISIBLE, rows.size());
+        if (!message.isEmpty()) {
+            MenuChrome.compact(font, MenuStyle.pageText(message, 300, MenuStyle.COMPACT, tick), 10, 183, MenuChrome.AMBER);
+        }
+        MenuChrome.footer(font, 320, null, List.of(MenuChrome.hint(accept, SELECT.text()),
+                MenuChrome.hint(cancel, BACK.text())), controller, tick);
+    }
+
+    private void exit() { close = true; }
+    @Override public TouchControlContext sessionControls() {
+        return game.controls() == SessionWire.Controls.MENU
+                ? TouchControlContext.SESSION_MENU : TouchControlContext.SCENE;
+    }
+    @Override public boolean sessionRewindAvailable() {
+        return game.controls() == SessionWire.Controls.BUTTONS_WITH_REWIND;
+    }
+    @Override public boolean playing() {
+        return game != null && !paused && game.state() == SessionClient.State.PLAYING;
+    }
+    @Override public boolean consumeCloseRequested() { return close; }
+    @Override public void suppressInputUntilNeutral() { neutral = true; }
+    @Override public void close() {
+        if (closed) return;
+        closed = true;
+        if (browser != null) browser.cancel();
+        if (work != null) work.cancel(true);
+        cleanupGame();
+        io.submit(library::close);
+        io.submit(player::releasePickedFiles);
+        io.shutdown();
+    }
+}

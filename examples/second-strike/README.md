@@ -87,9 +87,15 @@ Observed route support remains limited to the native Sonic, Tails and Knuckles
 cells in the evidence matrix; custom-character compatibility is not certified.
 
 Move, jump, spindash, fly and glide use your normal engine bindings. No custom
-retry button is needed: death and checkpoint respawn follow the game. Removing
-the patch restores stock content. Loading the jar manually uses the host's save
-root; use a separate profile for this difficulty mode.
+retry button is needed, as death and checkpoint respawn follow the game. To play
+the packaged JAR as a player, open **Mods** on the game shelf, import
+`target/second-strike/second-strike.jar` (or place it in `mods/` on desktop),
+grant **Sonic 3 & Knuckles**, choose **Play** or **Try once**, and choose
+**Start game**. Launching a mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. Each isolated selection keeps its own separate save profile, and
+leaving through the player's pause menu returns to stock content. The `--run`
+command runs trusted local source unsandboxed through `ggfmod run`.
 
 ## Prototype boundary
 

@@ -117,18 +117,25 @@ palette indices. Keys outside the manifest's game inventory produce
 `UNKNOWN_ART_OVERRIDE_KEY` warnings. A known key can still be absent in the
 selected game/zone; this list is a catalogue of identifiers, not a loading promise.
 
-`run <build-output>` is the only development-directory entry point. It launches the
-engine with `-Dggfmod.dev.modDir=<absolute-build-output>`. The engine snapshots that
-directory once into engine-owned immutable storage and never rereads the creator tree
-during the session. Merely enabling test mode does not enable directory loading.
-The development mod is enabled and trusted for that launch. Mods on the title
-screen shows its details and notices in a read-only view; enable/disable, ordering,
-and Apply remain available for normally installed mods. Development launches do
-not read or write installed-mod settings.
+`run <build-output>` is the only development-directory entry point. It launches an
+unsandboxed author session with your own privileges using
+`-Dggfmod.dev.modDir=<absolute-build-output>`. Use it only for your own source
+code and trusted test inputs. Never use `ggfmod run` or command-line flags to
+open a downloaded mod or bypass a package error. Setting `ggfmod.dev.modDir` in
+the ordinary player never turns the player into an author tool.
 
-A development run of a patch mod skips the game picker and opens the mod's `baseGame`
-directly (its startup scene, if it registers one); holding Escape still returns to the
-master title, and deterministic test mode keeps the configured startup.
+In a `ggfmod run` launch, the engine snapshots the build directory once into
+engine-owned immutable storage and never rereads the source tree during the
+session. Development launches skip installed-mod settings and stay separate from
+the normal player's **Mods** library. To test your finished JAR the way players
+run it, package it and launch it in an isolated session from **Mods** on the game
+shelf using a matching [OS isolation runtime](../../tools/mod-isolation/README.md).
+See [Installing mods](installing-mods.md) and [Executable-mod trust](concepts/trust.md).
+
+A development run of a patch mod skips the game picker and opens the mod's
+`baseGame` directly, including its startup scene when registered. Holding Escape
+returns to the master title, and deterministic test mode keeps the configured
+startup.
 
 `sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [...]` draws every mapping frame
 of a ROM sprite into one numbered PNG grid, with each frame's origin marked, so you can check a
@@ -229,11 +236,12 @@ campaigns. The strict JSON declaration has this shape:
 ]}
 ```
 
-There are 1–256 unique IDs and normalized baked-definition paths. Every next link
+There are 1–256 unique IDs and normalised baked-definition paths. Every next link
 must name the following entry and the last must be null. Unknown fields, mixed
-hosts and different required teams are errors. Normal mod scanning validates the
-assets and registers the existing multi-act contribution in the owner's transaction;
-no code trust or generated Java is needed. Completion ends at credits. Built-in
+hosts and different required teams are errors. When launched in an isolated
+**Mods** session, the worker validates the assets and registers the multi-act
+contribution in the owner's transaction with no generated Java. Completion ends
+at credits. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
 

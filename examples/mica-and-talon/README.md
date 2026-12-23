@@ -1,7 +1,13 @@
 # MICA and TALON
 
-MICA and TALON ships with OpenGGF as a bundled mod, turned off by default.
-Enable it in the mod manager to use the characters; your choice is saved.
+MICA and TALON ships with OpenGGF under **Included** in **Mods**. Open **Mods**
+on the game shelf, select **MICA and TALON**, grant the cartridge you want to
+play, choose **Play** or **Try once**, and choose **Start game**. Launching a
+mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback. Each session keeps its own separate saves, and leaving through the
+player's pause menu returns to the ordinary game. See
+[Installing mods](../../docs/modding/installing-mods.md).
 
 An official character-mod example for Sonic 1, Sonic 2 and Sonic 3 & Knuckles,
 with an in-level Sonic CD MVP (see [Sonic CD](#sonic-cd)).

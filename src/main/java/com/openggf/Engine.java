@@ -30,7 +30,7 @@ import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.DebugFailAfterFramesAudioHandle;
-import com.openggf.io.ModInputLimits;
+import com.openggf.isolation.WorkerHost;
 import com.openggf.capture.*;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.FrameRateResolver;
@@ -759,7 +759,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				configuration.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
 				configuration.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "FIT");
 			}
-			configuration.ensureConfigFileExists();
+			if (host instanceof WorkerHost worker) worker.configure(configuration);
+			else configuration.ensureConfigFileExists();
 
 			new Engine(services).runLive();
 		} finally {
@@ -770,6 +771,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void runLive() {
 		try {
 			init();
+			if (PlatformRuntime.host() instanceof WorkerHost worker)
+				worker.observeControls(() -> getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN, gameLoop::touchRewindAllowed);
 			loop();
 		} finally {
 			com.openggf.configuration.PendingRestart.clearAtShutdown();
@@ -877,6 +880,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void focused(boolean focused) {
 				observeWindowActivation();
 				if (!focused) cancelTouch();
+				if (!focused && masterTitleScreen != null) masterTitleScreen.suspendModSession();
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
@@ -886,6 +890,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void iconified(boolean iconified) {
 				observeWindowActivation();
+				if (iconified && masterTitleScreen != null) masterTitleScreen.suspendModSession();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
 				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
@@ -922,6 +927,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
 		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
+		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = masterTitleScreen.sessionControls();
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -931,9 +937,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return next;
 	}
 
+	private boolean touchRewindAvailable() {
+		return masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()
+				? masterTitleScreen.sessionRewindAvailable() : gameLoop.touchRewindAllowed();
+	}
+
 	private TouchControls.Layout touchLayout(TouchControlContext context) {
 		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
-				window.safeArea(), window.pixelsPerMillimetre(), context, gameLoop.touchRewindAllowed(), touchPreferences());
+				window.safeArea(), window.pixelsPerMillimetre(), context, touchRewindAvailable(), touchPreferences());
 	}
 
 	private TouchPreferences touchPreferences() {
@@ -983,6 +994,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
+		} else if (context == TouchControlContext.SESSION_MENU) {
+			touchPointer.touch(inputHandler, pointer, action, x, y, size.height() * layout.scale() / windowHeight);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context == TouchControlContext.MENU) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
@@ -1027,7 +1040,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void dispatchTouchCommand(TouchControlContext context) {
 		switch (context.secondary) {
-			case PAUSE -> openTouchPause();
+			case PAUSE -> {
+				if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession())
+					InputHandlerInternalAccess.backPointerPress(inputHandler);
+				else openTouchPause();
+			}
 			case BACK -> gameLoop.touchMenus.backFromTouchScreen();
 			case SKIP -> {
 				touchControls.noteTouch();
@@ -1105,6 +1122,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean suspending = event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended();
 		if (suspending) {
 			cancelTouch();
+			if (masterTitleScreen != null) masterTitleScreen.suspendModSession();
 			if (liveFrames != null) liveFrames.suspendOutput();
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
@@ -2547,22 +2565,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private java.util.function.Supplier<ModSubsystem> modCatalogLoader() {
-		return ModSubsystem.normalBootLoader(
-				() -> PlatformRuntime.storage().mods().toAbsolutePath().normalize(),
-				ModInputLimits.production(), StockMusicDomains::containsSupported,
-				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
-				com.openggf.mods.BundledModSource.Locator.production(), romManager::loadedRom);
+		return ModSubsystem.liveLoader(PlatformRuntime.host(), audioManager, romManager::loadedRom);
 	}
 
 	private void initializeExternalContentAtBoot() {
-		ExternalContentPolicy policy = new ExternalContentPolicy(PlatformRuntime.capabilities().modManager()
-				? externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED))
-				: ExternalContentMode.STARTUP_DETERMINISTIC);
+		ExternalContentPolicy policy = ModSubsystem.livePolicy(PlatformRuntime.host(),
+				externalContentBootMode(configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)));
 		ModSubsystem.installAtBoot(policy, modCatalogLoader());
 		try {
 			ModSubsystem subsystem = ModSubsystem.current();
 			installModRuntime(subsystem, subsystem.createRuntime());
 		} catch (IOException error) {
+			if (PlatformRuntime.host() instanceof WorkerHost) throw new java.io.UncheckedIOException(error);
 			LOGGER.log(java.util.logging.Level.WARNING, "Compiled-mod runtime initialization failed", error);
 		}
 	}
@@ -2616,7 +2630,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private com.openggf.game.SetupGuideSession setupGuideSession;
 
 	private MasterTitleScreen createMasterTitleScreen() {
-		if (setupGuideSession == null)
+		// The player owns first-run setup. A disposable game cannot save installation preferences.
+		if (setupGuideSession == null && !(PlatformRuntime.host() instanceof WorkerHost))
 			setupGuideSession = com.openggf.game.SetupGuideSession.forConfiguration(configService);
 		ensureMasterTitleAudioBackend();
 		ModuleResolutionService.LaunchPolicy policy =
@@ -2642,7 +2657,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
-		if (modsAtBoot) {
+		if (ModSubsystem.isPlayer(PlatformRuntime.host()) && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) {
+			screen.setModManagerScreenFactory(font -> new com.openggf.isolation.SessionScreen(font, romManager, audioManager));
+		} else if (modsAtBoot && !(PlatformRuntime.host() instanceof WorkerHost)) {
 			screen.setModManagerScreenFactory(font -> ModSubsystem.current().createManager(font));
 			screen.setModManagerApplyHandler(() -> {
 				String selectedId = TitleContentImportAccess.reloadSelection(screen);
@@ -2654,7 +2671,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<com.openggf.game.nativemenu.NativeExtra> extras =
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
-				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.capabilities().multiplayer()
+				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.host() instanceof WorkerHost
+						|| PlatformRuntime.capabilities().multiplayer()
 						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
@@ -2669,7 +2687,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int multiplayerEntry = -1;
 		for (int i = 0; i < titleEntries.size(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
-		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+		if (PlatformRuntime.host() instanceof WorkerHost) screen.useFixedLibrary();
+		else screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
 		return screen;
 	}
 
@@ -3640,7 +3659,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private FrameAdvance advanceWindowFrame() {
 		if (touchControls == null) return advanceFrame();
 		syncTouchContext();
-		touchControls.rewindAllowed(gameLoop.touchRewindAllowed());
+		touchControls.rewindAllowed(touchRewindAvailable());
 		GameMode mode = getCurrentGameMode();
 		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
 		try {

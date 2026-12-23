@@ -77,6 +77,7 @@ public final class TimeAttackMenuState {
     private final List<String> games;
     private final GhostStore ghostStore;
     private final PoolChoices pools;
+    private final boolean soloOnly;
     private boolean poolEditorRequested;
     private int gameIndex;
     private int trackIndex;
@@ -110,6 +111,12 @@ public final class TimeAttackMenuState {
 
     public TimeAttackMenuState(List<String> availableGameIds, String initialGameId, GhostStore ghostStore,
                                PoolChoices pools) {
+        this(availableGameIds, initialGameId, ghostStore, pools, false);
+    }
+
+    TimeAttackMenuState(List<String> availableGameIds, String initialGameId, GhostStore ghostStore,
+                        PoolChoices pools, boolean soloOnly) {
+        this.soloOnly = soloOnly;
         this.pools = Objects.requireNonNull(pools, "pools");
         this.games = List.copyOf(Objects.requireNonNull(availableGameIds, "availableGameIds"));
         if (this.games.isEmpty()) {
@@ -159,6 +166,11 @@ public final class TimeAttackMenuState {
     }
 
     public List<Row> visibleRows() {
+        if (soloOnly) {
+            return soloArena()
+                    ? List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.LAPS, Row.ITEMS)
+                    : List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER);
+        }
         if (!hosting()) {
             return mode() == Mode.SOLO && soloArena()
                     ? List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE, Row.LAPS, Row.ITEMS)

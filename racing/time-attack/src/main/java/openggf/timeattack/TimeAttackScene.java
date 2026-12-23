@@ -51,7 +51,9 @@ public final class TimeAttackScene implements ModScene {
     /** {@code PlayerIdentity}'s key file: its absence means this player has never raced online. */
     private static final String IDENTITY_KEY_FILE = "player-identity.key";
 
-    private final GhostStore ghostStore;
+    private final Path ghostsRoot;
+    /** Created on first entry: the host directory store, or the scene's own storage when isolated. */
+    private GhostStore ghostStore;
     private final Path identityDir;
     private final Path legacyConfigDirectory;
     private TimeAttackMenuState state;
@@ -84,6 +86,12 @@ public final class TimeAttackScene implements ModScene {
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private final String buildDefaultMaster;
 
+    /**
+     * The isolated scene uses private storage. Author runs retain the legacy directories.
+     *
+     * @param buildDefaultMaster this build's default master address, read once at registration
+     *                           (empty when the build has none)
+     */
     public TimeAttackScene(String buildDefaultMaster) {
         this(Path.of("ghosts"), Path.of("identity"), buildDefaultMaster, null);
     }
@@ -101,7 +109,7 @@ public final class TimeAttackScene implements ModScene {
     }
 
     TimeAttackScene(Path ghostsRoot, Path identityDir, String buildDefaultMaster, ModMessages messages) {
-        this.ghostStore = new GhostStore(ghostsRoot);
+        this.ghostsRoot = java.util.Objects.requireNonNull(ghostsRoot, "ghostsRoot");
         this.identityDir = identityDir;
         this.legacyConfigDirectory = ghostsRoot.toAbsolutePath().getParent();
         this.buildDefaultMaster = java.util.Objects.requireNonNull(buildDefaultMaster, "buildDefaultMaster");
@@ -153,8 +161,13 @@ public final class TimeAttackScene implements ModScene {
             }
         }
         storage = ctx.storage();
+        boolean soloOnly = isolated();
+        // An isolated session cannot reach (or keep) a host directory: its bests live in the
+        // scene's own storage. Trusted builds keep the original ghosts directory.
+        if (ghostStore == null) ghostStore = soloOnly ? GhostStore.inStorage(storage) : new GhostStore(ghostsRoot);
         try {
-            settings = LegacyTimeAttackSettings.loadOrImport(storage, legacyConfigDirectory);
+            settings = soloOnly ? TimeAttackSettings.load(storage)
+                    : LegacyTimeAttackSettings.loadOrImport(storage, legacyConfigDirectory);
             if (settings.pendingPublication()) {
                 setStatus(LocalizedText.Message.of("menu.status.previous_save_pending",
                         "Previous settings active - save pending"), MenuPage.Tone.WARNING);
@@ -177,16 +190,21 @@ public final class TimeAttackScene implements ModScene {
         List<String> games = ctx.gameplay().availableGames().stream()
                 .filter(game -> !TimeAttackTrackCatalog.eligibleFor(game).isEmpty()).toList();
         if (!games.isEmpty()) {
-            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices());
+            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices(), soloOnly);
         }
         // A new player names themselves before anything else. Profiles from before names were
         // asked for (an identity but no name) keep racing under their identity prefix.
-        if (state != null && settings.displayName().isEmpty()
+        if (!soloOnly && state != null && settings.displayName().isEmpty()
                 && !Files.exists(identityDir.resolve(IDENTITY_KEY_FILE))) {
             namePrompt = TextEntry.name(t("menu.prompt.choose_name.title", "CHOOSE YOUR NAME"), "")
                     .withMessages(messages)
                     .withPrompt(t("menu.prompt.choose_name.body", "Other racers see it. Any script works."));
         }
+    }
+
+    /** True in the isolated worker: solo only, no network, no host paths. */
+    private static boolean isolated() {
+        return Boolean.getBoolean("openggf.isolatedSession");
     }
 
     /** The menu's vote-pool row, backed by the saved custom pools and the per-game choice. */
@@ -217,7 +235,8 @@ public final class TimeAttackScene implements ModScene {
     }
 
     private TimeAttackRuntime newRuntime() {
-        TimeAttackRuntime run = new TimeAttackRuntime(ghostStore, identityDir, () -> false);
+        // Isolated solo runs race without a player identity (it names online racers only).
+        TimeAttackRuntime run = new TimeAttackRuntime(ghostStore, isolated() ? null : identityDir, () -> false);
         run.setMessages(messages);
         run.setRetryKey(settings::retryKey);
         run.setLookSource(settings::appearanceFor);

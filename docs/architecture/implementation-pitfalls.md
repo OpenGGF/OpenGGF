@@ -515,9 +515,7 @@ method references such as `List.forEach(registry::register)`. Preserve inherited
 owned adapters while validating fresh publication against its verified owner.
 Use the internal `EngineCallerAccess` inspection bridge for new admission gates;
 its immutable JDK walker comes from `EngineCallerInspectionBootstrap`, without
-locating a live gameplay session. Android's APK-only implementation requires
-that externally loaded creator classes stay disabled because API 29 exposes
-frame names without defining loaders. Keep lower-level consumers on the utility bridge
+locating a live gameplay session. On Android the isolated worker admits external Java only with exact frame identity on API 34 and later. Earlier API levels use prelinked examples. Keep lower-level consumers on the utility bridge
 and inspect a module-lineage provider's actual defining loader before calling it.
 Each inspection walks and allocates stack frames, so a per-tile or per-bucket
 gate on the draw path is a measurable garbage source. Hot engine loops take
@@ -527,6 +525,14 @@ a checked handle once per batch or render host (`PresentationGraphicsAccess.batc
 fields bound to that host (rewind-transient on objects, such as Sonic 1's placed
 rings); never cache a verdict keyed on a reported caller.
 Origin: [October 7 mod framework readiness](plans/2026-10-07-mod-framework-product-readiness.md).
+
+**Keep game ticks inside the isolated worker.** The game loop can update several
+times between pictures, or draw twice without an update. Keep input ownership
+and repeat behaviour there. Send only logical controls, and retain a tap until
+the next exchange. A fixed-size player buffer prevents a worker from choosing
+a texture size. Flush pending save writes before taking a checkpoint, and
+commit it only to the player-selected profile.
+See [the Android session check](../../android/README.md#check-session-isolation).
 
 **Returned concrete values can contain deferred creator callbacks.** An owned
 interface proxy does not automatically bind callbacks inside a returned record

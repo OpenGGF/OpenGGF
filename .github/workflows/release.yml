@@ -312,7 +312,12 @@ jobs:
         timeout-minutes: ${{ matrix.platform == 'macos' && 45 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
-      - name: Audit retention and load bundled code through normal native boot
+      - name: Stage restricted Linux game runtime
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: python tools/mod-isolation/package_worker.py target/OpenGGF-*-jar-with-dependencies.jar
+
+      - name: Audit retention and verify bundled package pins without loading mods
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/native-mod-check"
@@ -320,11 +325,11 @@ jobs:
           # --check-master-discovery: JNDI SRV lookup through the platform resolver (DNS only).
           if [[ "${{ matrix.platform }}" == "windows" ]]; then
             "$GITHUB_WORKSPACE/target/OpenGGF.exe" --audit
-            "$GITHUB_WORKSPACE/target/OpenGGF.exe" --check-engine time-attack
+            "$GITHUB_WORKSPACE/target/OpenGGF.exe" --check-bundle time-attack
             "$GITHUB_WORKSPACE/target/OpenGGF.exe" --check-master-discovery multi.openggf.com
           else
             "$GITHUB_WORKSPACE/target/OpenGGF" --audit
-            "$GITHUB_WORKSPACE/target/OpenGGF" --check-engine time-attack
+            "$GITHUB_WORKSPACE/target/OpenGGF" --check-bundle time-attack
             "$GITHUB_WORKSPACE/target/OpenGGF" --check-master-discovery multi.openggf.com
           fi
 
@@ -381,6 +386,7 @@ jobs:
           cp -R LICENSES "$DISTRIBUTION_ROOT/OpenGGF/LICENSES"
           cp -R "$BUILD_ROOT/native-licenses/GraalVM" "$DISTRIBUTION_ROOT/OpenGGF/LICENSES/"
           cp -R "$BUILD_ROOT/bundled" "$DISTRIBUTION_ROOT/OpenGGF/bundled"
+          cp -R "$BUILD_ROOT/isolation" "$DISTRIBUTION_ROOT/OpenGGF/isolation"
           tar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
           rm -rf "$DISTRIBUTION_ROOT/OpenGGF"
 
@@ -422,6 +428,10 @@ jobs:
               legal = "OpenGGF.app/Contents/Resources/LICENSES/" if platform == "macos" else "OpenGGF/LICENSES/"
               manifest = json.loads((build_root / "classes/META-INF/openggf/bundled-mods.json").read_text())
               required = {prefix + "bundled/" + mod["file"] for mod in manifest["mods"]}
+              if platform == "linux":
+                  required |= {prefix + "isolation/" + name for name in (
+                      "openggf-isolate", "runtime/bin/java", "runtime/bin/liblwjgl.so",
+                      "runtime/lib/openggf-worker.jar")}
               required |= {legal + "GraalVM/LICENSE.txt", legal + "GraalVM/THIRD_PARTY_LICENSE.txt"}
               missing = sorted(required - set(names))
               if missing:
@@ -537,8 +547,11 @@ jobs:
               missing = sorted(required - set(members))
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
-              if (members["OpenGGF/OpenGGF"].mode & stat.S_IXUSR) == 0:
-                  fail(f"{archive_path} OpenGGF/OpenGGF is not executable")
+              for executable in ("OpenGGF/OpenGGF", "OpenGGF/isolation/openggf-isolate",
+                                 "OpenGGF/isolation/runtime/bin/java"):
+                  member = members.get(executable)
+                  if member is None or not member.isfile() or (member.mode & stat.S_IXUSR) == 0:
+                      fail(f"{archive_path} needs an executable regular file at {executable}")
               if not any(name.startswith("OpenGGF/") and name.endswith(".so") for name in members):
                   fail(f"{archive_path} does not include packaged LWJGL .so libraries")
               require_bundled(archive_path, members)

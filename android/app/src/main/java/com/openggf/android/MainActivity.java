@@ -29,6 +29,7 @@ import java.util.List;
 public final class MainActivity extends Activity implements SurfaceHolder.Callback, DisplayManager.DisplayListener {
     private static final int PICK_FILES = 1;
     private static final int PICK_FOLDER = 2;
+    private static final int PICK_MOD = 3;
 
     private AndroidSession session;
     private GameView game;
@@ -248,6 +249,20 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         }
     }
 
+    @SuppressWarnings("deprecation")
+    void pickMod() {
+        if (!session.host.acceptsExternalPackages()) {
+            session.host.pickerFinished(Collections.emptyList());
+            return;
+        }
+        try {
+            startActivityForResult(filePicker(Intent.ACTION_OPEN_DOCUMENT)
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false), PICK_MOD);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            session.host.pickerFinished(Collections.emptyList());
+        }
+    }
+
     private static Intent filePicker(String action) {
         // Selected streams are copied during the activity's temporary read grant.
         return new Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
@@ -256,7 +271,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != PICK_FILES && request != PICK_FOLDER) return;
+        if (request != PICK_FILES && request != PICK_FOLDER && request != PICK_MOD) return;
         if (crashed || !session.host.hasPendingPicker()) return;
         if (result != RESULT_OK || data == null) {
             session.host.pickerFinished(Collections.emptyList());
@@ -267,20 +282,21 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         new Thread(() -> {
             List<Path> files = Collections.emptyList();
             try {
-                var copies = RomImport.copy(application, data, request == PICK_FOLDER);
+                var copies = request == PICK_MOD ? RomImport.mod(application, data)
+                        : RomImport.copy(application, data, request == PICK_FOLDER);
                 files = copies.files();
                 if (copies.failed() != 0) {
                     String message = "Could not import " + copies.failed() + " selected file(s). " + copies.reason();
                     owner.withActivity(activity -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show());
                 }
             } catch (RuntimeException failure) {
-                Log.e("OpenGGF", "ROM import failed", failure);
+                Log.e("OpenGGF", "Document import failed", failure);
                 owner.withActivity(activity -> Toast.makeText(activity,
                         "Could not import the selected files.", Toast.LENGTH_LONG).show());
             } finally {
                 owner.host.pickerFinished(files);
             }
-        }, "OpenGGF ROM import").start();
+        }, "OpenGGF document import").start();
     }
 
     void editText(boolean editing) { game.editText(editing); }

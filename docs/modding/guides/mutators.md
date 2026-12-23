@@ -316,8 +316,12 @@ timers use native ticks, while the scheduler's lease uses active presentations.
    ROMs for the games you will launch. Keep commercial bytes outside Git.
 2. Run `python3 examples/example-mutators/build.py` from this checkout. It queues
    the actual Maven build and `ggfmod package`; inspect the result and jar contents.
-3. Run the builder with `--run`, or install/enable/trust the jar in the JVM Mod
-   Manager and restart. Select a native game with Sonic as leader. Open How to
+3. Run the builder with `--run` for an unsandboxed local author session, or open
+   **Mods** on the game shelf, import the packaged JAR (or place it in `mods/`
+   on desktop), grant the target cartridge, choose **Play** or **Try once**, and
+   choose **Start game**. Launching a mod session requires a matching
+   [isolation runtime](../../../tools/mod-isolation/README.md), with no
+   in-process fallback. Select a native game with Sonic as leader. Open How to
    play, configure Gravity at 50%, enable it, then start that game's opening act.
 4. Jump/run through real terrain; Pause, hold Up, enable Stealth, and Resume. Collision,
    rings, targeting and sound remain. Pause, hold Up, turn effects off, Resume; restart

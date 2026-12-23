@@ -34,9 +34,13 @@ The portable modder kit includes this project at `examples/tide-circuit`.
 Inside an unpacked kit, follow `examples/tide-circuit/README.md` and use its
 Python build launcher; the Maven command above uses checkout project paths.
 
-The normal SDK package step validates the jar. Enable the result in the JVM Mod
-Manager, choose Apply, and complete EHZ Act 2 to enter Tide Circuit. The two acts follow
-one tagged destination `sample-tide-circuit:tide-circuit`; their `64`/`1024` export
+The normal SDK package step validates the JAR. Open **Mods** on the game shelf,
+import the result (or place it in `mods/` on desktop), grant **Sonic 2**, choose
+**Play** or **Try once**, choose **Start game**, and complete EHZ Act 2 to enter
+Tide Circuit. Launching a mod session requires a matching
+[isolation runtime](../../../tools/mod-isolation/README.md), with no in-process
+fallback. The two acts follow
+one tagged destination `sample-tide-circuit:tide-circuit`, and their `64`/`1024` export
 numbers can be reused by another mod and are never saved as global identity.
 
 `TideCircuitMod.register` is the complete registration path. `multiAct` takes the

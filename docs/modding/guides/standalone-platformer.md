@@ -598,7 +598,7 @@ pool**, are presentation-only, never enter the SMPS command timeline, and are
 suppressed during rewind (see
 [Music packs — "Runtime, rewind, and deterministic modes"](../music-packs.md#runtime-rewind-and-deterministic-modes)).
 
-## 8. Package, trust, play
+## 8. Package and play
 
 The checked-in project wires every conversion step into Maven's `generate-resources`
 phase via `exec-maven-plugin`, so a plain `mvn package` runs them all in order,
@@ -658,24 +658,26 @@ zone-scoped art, or any provider logic beyond baked sheets — and any
 and this sample was migrated to the engine path as its regression fixture. There is
 no workaround left to imitate.
 
-**Trust.** Because this mod carries an entrypoint and therefore executes creator
-code, the Mod Manager shows a code-trust prompt naming the jar's exact SHA-256 hash
-before it will run (see [Executable-mod trust](../concepts/trust.md)). That prompt
-reappears on **every rebuild** — `package` produces a deterministic jar from its
-input, but any change to source, art, or level bytes changes the resulting hash,
-which is a new grant as far as the trust store is concerned. Don't be surprised that
-re-enabling a mod you've already trusted once asks again after a rebuild.
+**Isolation and saves.** Every package runs inside a separate restricted worker
+process using a matching [isolation runtime](../../../tools/mod-isolation/README.md),
+with no in-process fallback (see [Executable-mod trust](../concepts/trust.md)).
+Save profiles are keyed by the package hash, order and cartridge grants, so a
+rebuilt JAR starts with a fresh profile unless you copy a previous save in
+**Mods**. Use `ggfmod run` only for unsandboxed local testing of your own source.
 
-**Playing it.** Drop the packaged jar into your engine's `mods/` directory, start the
-engine, open the Mod Manager, enable `Sample Platformer`, and choose Apply. From the
-master title, `sample-platformer` appears as its own entry after the three stock
-games — no ROM required to see or select it. **New Game** starts Bolt Plains fresh
-in namespaced slot 1 (`saves/sample-platformer/slot1.json`); **Continue** appears
-only once that slot holds a structurally valid payload whose team and zone/act
-topology still resolve. Reaching Bolt Plains' terminal act result (there is only the
-one act, so completing it *is* the terminal result) saves and returns to title;
-selecting Continue restores Bolt as the saved main character with an empty sidekick
-list (`PlatformerModule#supportsSidekick()` is `false`). See
+**Playing it.** Open **Mods** on the game shelf, choose **Import a file** for
+`target/sample-platformer-mod.jar` (or place it in `mods/` on desktop), choose
+**No game** since this standalone game needs no ROM, choose **Play** or
+**Try once**, and choose **Open game menu**. Inside the session's shelf,
+`sample-platformer` appears as its own entry. **New Game** starts Bolt Plains
+fresh in namespaced slot 1 (`saves/sample-platformer/slot1.json`) inside the
+session's save profile, and **Continue** appears once that slot holds a
+structurally valid payload whose team and zone/act topology still resolve.
+Reaching Bolt Plains' terminal act result (there is only the one act, so
+completing it *is* the terminal result) saves and returns to title, and
+selecting Continue restores Bolt as the saved main character with an empty
+sidekick list (`PlatformerModule#supportsSidekick()` is `false`). See
+[Installing mods](../installing-mods.md) and
 [Standalone games — "Master title and saves"](../standalone-games.md#master-title-and-saves)
 for the full contract this sample exercises.
 

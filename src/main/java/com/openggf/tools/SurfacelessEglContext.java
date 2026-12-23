@@ -27,7 +27,7 @@ import static org.lwjgl.system.MemoryUtil.memAddress;
  * Selected with {@code -Dopenggf.headless.gl=surfaceless-egl}. The project depends only on
  * LWJGL core, so the handful of EGL entry points are called through its generic JNI invokers.
  */
-final class SurfacelessEglContext implements AutoCloseable {
+public final class SurfacelessEglContext implements AutoCloseable {
     static final String PROPERTY = "openggf.headless.gl";
     static final String SURFACELESS = "surfaceless-egl";
 
@@ -59,7 +59,7 @@ final class SurfacelessEglContext implements AutoCloseable {
     }
 
     /** Creates and makes current a pbuffer-backed context, or throws without a display fallback. */
-    static SurfacelessEglContext create(int width, int height, boolean coreProfile) {
+    public static SurfacelessEglContext create(int width, int height, boolean coreProfile) {
         return create(width, height, coreProfile, false);
     }
 

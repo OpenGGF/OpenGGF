@@ -4,8 +4,9 @@ Start with [setup and your first project](getting-started.md). Recipients use
 [installing, updating and removing mods](installing-mods.md). Use one kit for the engine,
 SDK and testkit. Its `creator-kit.json` identifies the API version and status.
 
-OpenGGF's mod workflow is source-first and reproducible: author files, convert them
-with `ggfmod`, validate/package a jar, then enable it in the Mod Manager and choose Apply.
+OpenGGF uses a source-first and reproducible workflow. Author your files, convert them
+with `ggfmod`, validate and package a JAR, then test your own source build with `ggfmod run`
+or launch the finished package in an isolated session from **Mods** on the game shelf.
 Choose the smallest quickstart that matches your goal; they are ordered by typical
 effort. The Mod API includes exclusive fresh-game insertion plus destination-scoped,
 launch-only teams, deterministic input filters, and row-only HUD profiles; the
@@ -28,11 +29,18 @@ as a starting point and keep its `LICENSE` notice with the parts you reuse.
 
 ## Native builds vs. the JVM jar
 
-Native packages and the JVM jar load code mods (objects, characters, zones,
-scenes and standalone games) through the same mod classloader, validation,
-trust prompts and owner fault boundaries. Data-only music packs and reskins
-also work in both. Native packages include the same first-party bundled mods,
-including Time Attack; no separate Java installation is required.
+The normal player disables in-process mod discovery and the old Trust and Apply
+flow for every package, including data-only packs and first-party mods bundled
+with the build such as Time Attack. Opening **Mods** starts a separate isolated
+game process using a matching [OS isolation runtime](../../tools/mod-isolation/README.md)
+for code mods, data packs and included packages alike. The packaged Java client
+needs its separate matching OS runtime beside the JAR, and unqualified platforms
+refuse to start mod sessions. Inside an isolated session, direct network access
+is unavailable, so Time Attack and other modes that require unrestricted
+networking cannot use direct network features in the player. Desktop multiplayer
+uses player-owned [controller pairing](installing-mods.md#pair-a-second-controller).
+`ggfmod run` and native author qualification builds run unsandboxed with your own
+privileges for source code you control.
 
 Default native builds use pinned GraalVM Community 25.4.4.1.1+1.1 runtime class
 loading with generated API and service retention. The VM feature is still

@@ -32,9 +32,14 @@ python3 examples/build_example.py hello-scene --run   # build the engine and the
 python3 examples/build_example.py hello-scene         # just package target/examples/hello-scene/hello-scene.jar
 ```
 
-`--run` starts the engine with the mod as a development mod. To install the jar instead,
-copy it into `mods/` and enable it in the Mod Manager. Holding Escape returns to the master
-title, as everywhere else.
+`--run` launches an unsandboxed development session with your own privileges for
+trusted local source. To play the packaged JAR as a player, open **Mods** on the
+game shelf, import `target/examples/hello-scene/hello-scene.jar` (or place it in
+`mods/` on desktop), grant **Sonic 3 & Knuckles**, choose **Play** or
+**Try once**, and choose **Start game**. Launching a mod session requires a
+matching [isolation runtime](../../tools/mod-isolation/README.md), with no
+in-process fallback. Leave the session from the player's pause menu to return to
+the ordinary game.
 
 ## Translate it
 

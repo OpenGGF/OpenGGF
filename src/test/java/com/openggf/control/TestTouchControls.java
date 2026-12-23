@@ -202,6 +202,50 @@ class TestTouchControls {
     }
 
     @Test
+    void modControlsLeaveTheStandardSceneFooterReadableInLetterboxAndFullscreen() {
+        // The 960×640 emulator letterboxes a widescreen shelf. Check the native canvas too.
+        for (int viewportHeight : List.of(500, 640)) {
+            for (var preferences : List.of(TouchPreferences.DEFAULT, TouchPreferences.DEFAULT.swapSides())) {
+                var layout = TouchControls.Layout.fit(960, 640, 0, 960, viewportHeight,
+                        HostWindow.Insets.NONE, 240 / 25.4, TouchControlContext.SCENE, true, preferences);
+                double footer = (layout.height() - 224) / 2 + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
+                for (var disc : List.of(layout.pad(), layout.jump(), layout.scene().b(), layout.scene().c())) {
+                    assertTrue(disc.radius() > 0);
+                    assertTrue(disc.y() + disc.radius() + layout.hitPadding() <= footer, disc.toString());
+                }
+            }
+        }
+    }
+
+    @Test
+    void isolatedMenuLeavesThePictureClearAndGameRewindDoesNotCaptureStart() {
+        var controls = enabledControls();
+        for (var right : List.of(Set.of(Control.REWIND), Set.of(Control.PAUSE), EnumSet.allOf(Control.class))) {
+            var preferences = new TouchPreferences(125, 100, right, true);
+            var menu = TouchControls.Layout.fit(960, 640, 0, 960, 640, HostWindow.Insets.NONE,
+                    300 / 25.4, TouchControlContext.SESSION_MENU, false, preferences);
+            assertNull(menu.scene());
+            assertEquals(0, menu.rewind().radius());
+            assertEquals(0, menu.pad().radius());
+            assertTrue(menu.secondaryAt(menu.pause().x(), menu.pause().y()));
+            var layout = TouchControls.Layout.fit(960, 640, 0, 960, 640, HostWindow.Insets.NONE,
+                    300 / 25.4, TouchControlContext.SCENE, true, preferences);
+            controls.context(TouchControlContext.SCENE);
+            var rewind = layout.rewind();
+            var start = layout.scene().start();
+            assertFalse(layout.secondaryAt(rewind.x(), rewind.y()));
+            controls.touch(1, DOWN, layout, rewind.x(), rewind.y(), false);
+            assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+            assertFalse(sample(controls).buttonDown(GamepadInputManager.START_BUTTON));
+            controls.touch(2, DOWN, layout, start.x(), start.y(), false);
+            controls.rewindAllowed(false);
+            assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
+            assertTrue(sample(controls).buttonDown(GamepadInputManager.START_BUTTON));
+            controls.cancel();
+        }
+    }
+
+    @Test
     void floatingPadHasNeutralCentreEightDirectionsAndAWiderDownSector() {
         var controls = enabledControls();
         var layout = geometry(true);

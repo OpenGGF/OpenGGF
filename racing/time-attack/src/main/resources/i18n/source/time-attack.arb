@@ -2326,6 +2326,10 @@
   "@hud.save.existing_preserved": {
     "description": "Finish strip warning when an existing unreadable record was preserved rather than overwritten."
   },
+  "hud.save.storage_full": "GHOST STORAGE FULL",
+  "@hud.save.storage_full": {
+    "description": "Time Attack could not save a ghost because the session storage is full."
+  },
   "hud.save.not_confirmed": "SAVE NOT CONFIRMED",
   "@hud.save.not_confirmed": {
     "description": "Finish strip warning when saving the best ghost failed."

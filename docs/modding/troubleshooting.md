@@ -13,13 +13,15 @@ and, for multi-mod eligibility,
 
 ## Jar, manifest, dependency, and budget findings
 
-The single-jar CLI emits the direct jar, manifest, API, anchor, and pattern-budget
-findings below. `DUPLICATE_MOD_ID`, `DISABLED`, `CODE_TRUST_REQUIRED`,
-`DESCRIPTOR_INVALID`, and the `DEPENDENCY_*` findings are effective-catalog findings:
-they arise when the engine compares multiple discovered mods, not from validating one
-jar in isolation. The `REPOSITORY_*` findings likewise come from bounded multi-jar
-repository preflight rather than the single-jar CLI, and the `BUNDLED_*` findings come
-from boot-time checks of the mods shipped with the engine build.
+The single-JAR CLI emits the direct JAR, manifest, API, anchor and pattern-budget
+findings below. The normal player disables in-process discovery and the old
+Trust and Apply flow for every package, including bundled mods, and keeps
+creator-supplied findings inside the isolation boundary. `DUPLICATE_MOD_ID`,
+`DISABLED`, `CODE_TRUST_REQUIRED`, `DESCRIPTOR_INVALID` and the `DEPENDENCY_*`
+findings come from effective-catalogue checks in authoring, test or legacy
+in-process paths when comparing multiple mods. The `REPOSITORY_*` findings come
+from multi-JAR repository preflight, and the `BUNDLED_*` findings come from pin
+checks on packages shipped with the engine build.
 
 | Code | What to fix |
 |---|---|
@@ -28,8 +30,8 @@ from boot-time checks of the mods shipped with the engine build.
 | `MANIFEST_MISSING` / `MANIFEST_INVALID` | Add strict `META-INF/openggf-mod.yaml`; remove unknown/duplicate/alternate fields. |
 | `DUPLICATE_MOD_ID` | Give each discovered jar a unique manifest id. |
 | `ENGINE_API_INCOMPATIBLE` | Compile against a supported API and correct `engineApiRange`. |
-| `DISABLED` | Enable the mod in the manager and choose Apply. |
-| `CODE_TRUST_REQUIRED` | Review the source/findings, grant trust for this exact jar hash, and choose Apply. |
+| `DISABLED` | Legacy in-process catalogue state. In the normal player, select the package in **Mods** to start an isolated session, or use `ggfmod run` for your own source build. |
+| `CODE_TRUST_REQUIRED` | Legacy in-process catalogue state. The normal player runs every package in an isolated session with no trust prompt, and `ggfmod run` runs your own source build unsandboxed. |
 | `DEPENDENCY_MISSING` / `DEPENDENCY_DISABLED` / `DEPENDENCY_BLOCKED` | Install/enable/fix the named dependency first. |
 | `DEPENDENCY_VERSION_INCOMPATIBLE` / `DEPENDENCY_BASE_GAME_MISMATCH` | Align dependency version range and patch base game. |
 | `DEPENDENCY_CYCLE` | Remove a cycle from manifest dependencies. |
@@ -79,9 +81,11 @@ the remaining rows can be produced while validating one packed jar.
 
 ## Related runtime/discovery findings
 
-These use the same structured-finding vocabulary but are emitted during repository
-discovery, session preparation, registration, or callbacks rather than by the
-single-jar `ggfmod validate` command:
+These use the same structured-finding vocabulary during worker session
+preparation, registration, callbacks or authoring and legacy discovery paths.
+The normal player shows only host-defined failure messages across the isolation
+boundary, so inspect detailed findings with `ggfmod validate` or in your own
+authoring tests.
 
 | Code | What to fix |
 |---|---|
@@ -90,8 +94,8 @@ single-jar `ggfmod validate` command:
 | `MOD_ART_ASSET_INVALID` / `MOD_LEVEL_ASSET_INVALID` | Fix the owner contribution's bounded path/container before registration. |
 | `AUDIO_DEPENDENCY_FAILED` / `AUDIO_PREPARATION_FAILED` | Fix the upstream owner/asset; the stock fallback remains available. |
 | `MOD_REGISTRATION_FAILED` / `MOD_CALLBACK_FAILED` | Fix the throwing owner callback; registration is discarded or the owner is disabled for the session. |
-| `NATIVE_UNSUPPORTED` (older builds) | Older closed-world native packages rejected code mods. Current native builds load code mods with the same trust and validation as the JVM; upgrade to a current build. |
-| `MOD_REGISTRATION_DISABLE_SAVE_FAILED` / `TRUST_REVOCATION_SAVE_FAILED` | Check mod-state storage after a failed registration or trust revocation; the requested persisted disable/revocation did not save. |
+| `NATIVE_UNSUPPORTED` (older builds) | Older closed-world native packages rejected code mods. Current players run every mod in an isolated session with a matching [OS isolation runtime](../../tools/mod-isolation/README.md) and refuse on unqualified platforms. |
+| `MOD_REGISTRATION_DISABLE_SAVE_FAILED` / `TRUST_REVOCATION_SAVE_FAILED` | Legacy in-process mod-state storage error after a failed registration or trust revocation. Check directory permissions if encountered in legacy or test paths. |
 | `MOD_PATCH_METADATA_FAILED` / `MOD_PATCH_APPLY_FAILED` | Fix the patch owner's metadata/callback failure; the engine leaves that patch unapplied. |
 | `MOD_DECLARED_CONFLICT` | Advisory author declaration between enabled mods. Read the participants/evidence; it does not block the combination. |
 | `MOD_EXCLUSIVE_OVERLAP` | Advisory competing exclusive claim. The ordinary override policy still selects a winner. |

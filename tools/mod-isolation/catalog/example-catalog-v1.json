@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "catalogId": "openggf-isolated-example",
+  "catalogVersion": 1,
+  "publishedAt": "2026-12-21T00:00:00Z",
+  "expiresAt": "2027-01-20T00:00:00Z",
+  "packages": [
+    {
+      "modId": "shared-runtime-lib",
+      "displayName": "Shared Runtime Library",
+      "summary": "Synthetic example library package with no dependencies",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "modApiRange": ">=0.7.0 <0.8.0",
+          "artifact": {
+            "fileName": "shared-runtime-lib-1.0.0.jar",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sizeBytes": 4096,
+            "downloadUri": "packages/shared-runtime-lib/1.0.0/shared-runtime-lib-1.0.0.jar",
+            "isolationMode": "ISOLATED_CODE"
+          },
+          "dependencies": []
+        }
+      ]
+    },
+    {
+      "modId": "example-isolated-mod",
+      "displayName": "Example Isolated Mod",
+      "summary": "Synthetic example mod pinning shared-runtime-lib 1.0.0",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "modApiRange": ">=0.7.0 <0.8.0",
+          "artifact": {
+            "fileName": "example-isolated-mod-1.0.0.jar",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "sizeBytes": 16384,
+            "downloadUri": "packages/example-isolated-mod/1.0.0/example-isolated-mod-1.0.0.jar",
+            "isolationMode": "ISOLATED_CODE"
+          },
+          "dependencies": [
+            {
+              "modId": "shared-runtime-lib",
+              "version": "1.0.0",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "sizeBytes": 4096
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "revocations": [
+    {
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "reason": "Synthetic revoked artifact example",
+      "revokedAt": "2026-12-20T12:00:00Z"
+    }
+  ]
+}

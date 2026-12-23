@@ -41,6 +41,15 @@ class LinuxPackageTests(unittest.TestCase):
             (build / "libjvm.so").write_bytes(b"runtime-loading support fixture")
             (build / "bundled").mkdir()
             (build / "bundled/time-attack-1.0.0.jar").write_bytes(b"bundled mod fixture")
+            runtime = build / "isolation/runtime"
+            (runtime / "bin").mkdir(parents=True)
+            (runtime / "lib").mkdir()
+            worker_executables = ("isolation/openggf-isolate", "isolation/runtime/bin/java")
+            for name in worker_executables:
+                (build / name).write_bytes(payload)
+                (build / name).chmod(0o755)
+            (runtime / "bin/liblwjgl.so").write_bytes(b"offscreen renderer fixture")
+            (runtime / "lib/openggf-worker.jar").write_bytes(b"isolated engine fixture")
             notices = build / "native-licenses/GraalVM"
             (notices / "legal").mkdir(parents=True)
             (notices / "LICENSE.txt").write_text("Community license fixture\n")
@@ -76,7 +85,15 @@ class LinuxPackageTests(unittest.TestCase):
                     "OpenGGF/LICENSES/GraalVM/LICENSE.txt", "OpenGGF/LICENSES/GraalVM/SOURCE.txt",
                     "OpenGGF/LICENSES/GraalVM/legal/fixture.txt",
                 }
+                required.update("OpenGGF/" + name for name in worker_executables)
+                required.add("OpenGGF/isolation/runtime/bin/liblwjgl.so")
+                required.add("OpenGGF/isolation/runtime/lib/openggf-worker.jar")
                 self.assertTrue(required.issubset(archive.getnames()))
+                for name in worker_executables:
+                    entry = archive.getmember("OpenGGF/" + name)
+                    self.assertTrue(entry.isfile() and entry.mode & 0o100, name)
+                self.assertEqual(archive.extractfile("OpenGGF/isolation/runtime/lib/openggf-worker.jar").read(),
+                                 b"isolated engine fixture")
                 self.assertEqual(archive.extractfile("OpenGGF/OpenGGF").read(), payload)
                 self.assertEqual(archive.extractfile("OpenGGF/libjvm.so").read(),
                                  b"runtime-loading support fixture")

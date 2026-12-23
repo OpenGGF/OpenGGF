@@ -16,6 +16,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestTimeAttackMenuState {
 
     @Test
+    void isolatedMenuKeepsSoloTracksWithoutOfferingNetworkModes(@TempDir Path root) {
+        var state = new TimeAttackMenuState(List.of("s1", "s2"), "s2", new GhostStore(root),
+                TimeAttackMenuState.PoolChoices.none(), true);
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.MODE));
+        assertTrue(state.visibleRows().contains(TimeAttackMenuState.Row.TRACK));
+        for (int i = 0; i < 16; i++) {
+            state.moveFocus(1);
+            state.adjust(1);
+            assertEquals(TimeAttackMenuState.Mode.SOLO, state.mode());
+            assertNotEquals(TimeAttackMenuState.Row.MODE, state.focusedRow());
+        }
+        assertNotNull(state.currentTrack());
+    }
+
+    @Test
     void startsOnRequestedGameAndFirstTrack(@TempDir Path root) {
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s1", "s2", "s3k"), "s3k", new GhostStore(root));
 

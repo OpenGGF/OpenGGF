@@ -274,9 +274,9 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
 `-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
-projects under `examples/`. Add new top-level mods to its project list. Time Attack
-and Boss Rush start enabled in both editions. The Mod Manager can enable the
-other mods. Each distribution must carry the shared first-party MIT text in
+projects under `examples/`. Add new top-level mods to its project list.
+The player lists the supplied mods under **Included**. Players select the
+packages to run in an isolated game. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 Only list trusted source projects. Maven passes `bundled.python` to the first-party
@@ -287,18 +287,29 @@ these steps locally, run the all-mods profile above. The standard edition includ
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
-requires every manifest-listed jar and Community runtime notices on Windows,
-macOS and Linux. Each image also audits retained members and loads bundled Time
-Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
+with its pinned size and hash. It checks the package lists and manifest
+defaults for both editions. The native packaging check requires every listed
+jar and Community runtime notices on Windows, macOS and Linux. Each image
+audits retained members and checks the bundled Time Attack file against its
+pin without executing it.
+
+The Linux archive includes a separate `isolation/` installation. A Java
+player also needs its matching installed worker to run any package. Windows
+and macOS workers have separate [qualification
+requirements](../../tools/mod-isolation/platforms.md#packaging-and-qualification).
+Test [the real game and a disposable save](../../tools/mod-isolation/README.md#exercise-the-packaged-game-on-linux)
+before supporting a distribution. Keep the developer-only native author
+checks out of player archives.
+
+To check packaging locally with a test payload, run
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar \
     -Dopenggf.bundled.mods=examples/hello-scene package
 ```
 
-See [trust](../modding/concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)
-for why only the pinned hash is trusted by default.
+See [bundled mod trust](../modding/concepts/trust.md#bundled-mods)
+for the distinction between verifying a package and isolating its execution.
 
 ## Website refresh after publication
 

@@ -25,8 +25,16 @@ flowchart LR
   JDK 25. Download one from [Adoptium](https://adoptium.net/) or your preferred
   distribution, and run `java -version` to check.
 
-Native packages load code and data mods and include Time Attack, with the same
-trust prompts as the JVM. Keep the bundled folders and native libraries together.
+OpenGGF runs every mod, including data packs and **Included** first-party modes
+such as Time Attack, in a separate isolated game process launched from **Mods**
+on the game shelf. The normal player disables in-process mod discovery and the
+old Trust and Apply flow. Keep the bundled folders, native libraries and
+[OS isolation runtime](../../../tools/mod-isolation/README.md) together. The
+packaged Java client requires its separate matching OS runtime beside the JAR,
+and unqualified platforms refuse to launch mod sessions. Modes that rely on
+unrestricted networking run offline in the player, with
+[controller pairing](../../modding/installing-mods.md#pair-a-second-controller)
+available for desktop two-player sessions.
 
 ### Expected ROM Files
 
@@ -90,9 +98,12 @@ Choose one option. Native release packages need no Java install.
    | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
    When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
-   in one download, including the Advent showcase mods. Use the same Java command with
-   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
-   the Mod Manager and choose **Apply**.
+   in one download, including the Advent showcase mods. Pair the JAR with the
+   separate matching [OS isolation runtime](../../../tools/mod-isolation/README.md)
+   for your system, as unqualified platforms refuse mod sessions. Use the same Java
+   command with the all-mods filename, add the game ROMs each mod requires, then
+   open **Mods** on the game shelf to launch an **Included** package in an isolated
+   session. See [Installing mods](../../modding/installing-mods.md).
 
    The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
 2. Extract the native package to a writable folder. For a universal JAR, run it
@@ -130,7 +141,8 @@ follow the [testing guide](../contributing/testing.md).
 
 To build the all-mods universal JAR from source, add
 `-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
-versioned filename shown below.
+versioned filename shown below. To launch mods from the packaged JAR, also stage
+the matching [OS isolation runtime](../../../tools/mod-isolation/README.md).
 
 Place your ROM files in the project root directory (next to `pom.xml`); any filename
 works. Then run:
@@ -181,28 +193,27 @@ Each game card shows the game's original animated title logo. Under the card,
 **setup chips** show what Start will launch, such as `SONIC & TAILS`, `4:3` or
 `REWIND ON`; amber chips are set for that game only. The chips are status only;
 change them in **Game Setup**. If they do not all fit, a `+N MORE` chip counts the
-rest and the line under the buttons names them ("Also debug on, 12 mods") on the card
+rest and the line under the buttons names them on the card
 and on Start, with set-for-this-game values in amber.
 
 | From the game card | Reaches |
 |---|---|
 | Down | **Start**, **Game Setup** and **Recordings** |
-| Up | Engine-wide tabs: **Mods**, **Settings**, **Extras** (**Blue Spheres** and mod-added modes such as the bundled **Time Attack** mod), **Advanced** and **Quit** |
+| Up | Engine-wide tabs for **Mods**, **Settings**, **Extras** (such as **Blue Spheres**), **Advanced** and **Quit** |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
-Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
-to browse bundled examples by category when your build includes them.
-With a configured catalogue you can also
-[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
-New downloads start switched off.
-**Show in Mods** selects the example so you can enable it and choose **Apply**.
-A badge shows the target game for each mod. Shared mods are marked **ALL**.
-With audio enabled, navigation, confirmation and errors use short host-owned cues
-that do not depend on the selected game's ROM.
+**Mods** opens the isolated mod library, including **Included** first-party modes
+such as Time Attack, imported files, desktop files in `mods/` and any configured
+signed catalogue. Open **Discover → Online mods** to browse the connected feeds.
+Choosing a package or group starts a separate isolated game
+session with explicit cartridge grants. Selecting **Open game menu** inside a mod
+session shows mod-added items in **Extras**. See
+[Installing mods](../../modding/installing-mods.md). When audio is enabled,
+navigation, confirmation and errors use short host-owned cues that do not depend
+on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's
 title screen; use the paused card to resume a live session at its exact position.
@@ -227,9 +238,10 @@ open **Game Setup → Soundtrack**, choose **Sonic 3** and save. Start the game
 to hear the change. Both soundtracks are in the same ROM. Choose **Sonic 3&K**
 to switch back.
 
-Settings, Game Setup and Mods all keep a draft: the footer counts unsaved changes,
-and Back lists the old and new values before asking **Save**, **Discard** or
-**Keep editing**. Applied mod changes reload the mods at the title.
+Settings and Game Setup both keep a draft. The footer counts unsaved changes, and
+Back lists the old and new values before asking **Save**, **Discard** or
+**Keep editing**. Mods are launched in separate isolated sessions from **Mods**
+on the game shelf.
 
 <details>
 <summary>Navigating Settings and its editors</summary>

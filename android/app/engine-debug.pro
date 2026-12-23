@@ -18,3 +18,8 @@
 -dontwarn javax.naming.**
 -dontwarn javax.sound.sampled.**
 -dontwarn com.sun.management.ThreadMXBean
+
+# Compile-time annotations in Jimfs and Guava. No runtime method references these types.
+-dontwarn com.google.auto.service.AutoService
+-dontwarn javax.annotation.ParametersAreNonnullByDefault
+-dontwarn javax.lang.model.element.Modifier

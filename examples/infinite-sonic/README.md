@@ -239,12 +239,13 @@ python3 examples/infinite-sonic/build.py
 python3 examples/infinite-sonic/build.py --run
 ```
 
-`--run` uses the SDK's explicit development-mod launch. Select/configure your Sonic 1
-ROM in the engine as usual. For normal launches, copy
-`target/infinite-sonic/infinite-sonic.jar` into the root `mods/` directory and choose
-Apply in the master title's Mod Manager to rescan. Enable **Infinite Sonic**, grant
-code trust, and choose Apply again.
-Native-image builds cannot load code mods.
+`--run` uses the SDK's unsandboxed development launch with your own privileges
+for trusted local source. For normal play, open **Mods** on the game shelf,
+import `target/infinite-sonic/infinite-sonic.jar` (or place it in `mods/` on
+desktop), grant **Sonic 1**, choose **Play** or **Try once**, and choose
+**Start game**. Launching any mod session requires a matching
+[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
+fallback.
 
 The project builds from source against this checkout's Mod API.
 `build.py` queues the engine compilation, compiles this separate mod,

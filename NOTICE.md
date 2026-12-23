@@ -320,3 +320,15 @@ General Public License version 2 or later (`LICENSES/LGPL-2.0.txt`). The
 OpenAL Soft source distribution includes PFFFT, {fmt} and the Microsoft
 Guidelines Support Library. Their notices are in
 `LICENSES/OpenAL-Soft-ThirdParty.txt`.
+
+## Android isolated sessions
+
+The sideload builds use Jimfs 1.3.0 and Guava 33.4.8-android for the isolated
+worker's private in-memory files. Both projects use the Apache License 2.0
+in `LICENSES/Apache-2.0.txt`.
+[Jimfs](https://github.com/google/jimfs) and [Guava](https://github.com/google/guava)
+are maintained by Google and their contributors.
+
+The player verifies signed catalogues with the lightweight Ed25519 implementation
+in [Bouncy Castle](https://www.bouncycastle.org/) `bcprov-jdk15to18` 1.87.
+The distribution notice is in `LICENSES/Bouncy-Castle.txt`.

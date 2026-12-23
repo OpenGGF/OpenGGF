@@ -30,17 +30,20 @@ android {
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
     buildFeatures.buildConfig = true
-    sourceSets.main.java.srcDir(hasCatalogue ? 'src/catalogue/java' : 'src/offline/java')
+    testBuildType "exampleMods"
 
     defaultConfig {
         applicationId 'com.openggf.android'
         minSdk 29
         targetSdk 37
+        testInstrumentationRunner 'com.openggf.android.SessionIsolationCheck'
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
         if (hasCatalogue) {
             buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
             buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
         }
+        // A compile-time constant: Play builds contain no creator-bytecode loader at all.
+        buildConfigField 'boolean', 'SIDELOAD_CODE', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
         versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
     }
@@ -70,6 +73,8 @@ android {
             applicationIdSuffix '.dev'
             minifyEnabled true
             proguardFiles 'engine-debug.pro'
+            // Sideloaded local builds may link verified creator DEX in an isolated worker.
+            buildConfigField 'boolean', 'SIDELOAD_CODE', 'true'
         }
         localRelease {
             initWith debug
@@ -81,6 +86,14 @@ android {
             initWith localRelease
             buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
             versionNameSuffix '-examples'
+        }
+        // A separately installed distribution. Use the tested exampleMods engine and
+        // worker, but never inherit the development certificate or application ID.
+        sideload {
+            initWith exampleMods
+            applicationIdSuffix '.sideload'
+            versionNameSuffix '-sideload'
+            signingConfig = keystorePath ? signingConfigs.release : null
         }
         release {
             debuggable false
@@ -95,16 +108,26 @@ android {
             }
         }
     }
-
-    if (hasCatalogue) {
-        buildTypes.each { variant ->
-            sourceSets.getByName(variant.name).manifest.srcFile('src/catalogue/AndroidManifest.xml')
+    sourceSets {
+        // The sideload build type already owns these files by convention.
+        [debug, localRelease, exampleMods].each { variant ->
+            variant.manifest.srcFile 'src/sideload/AndroidManifest.xml'
+            variant.java.srcDir 'src/sideload/java'
         }
+        // Optional qualification fixture. Only the instrumentation APK can contain it.
+        androidTest.assets.srcDir rootProject.file('../target/android/isolated-test-assets')
+        androidTest.java.srcDir rootProject.file('../tools/mod-isolation/timing')
+    }
+
+    // The standard release has no worker or network permission. Only session builds can use a feed.
+    buildTypes.each { variant ->
+        def enabled = hasCatalogue && variant.name != 'release'
+        sourceSets.getByName(variant.name).java.srcDir(enabled ? 'src/catalogue/java' : 'src/offline/java')
     }
 }
 
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-    def examples = variant.buildType == 'exampleMods'
+    def examples = variant.buildType in ['exampleMods', 'sideload']
     def artifact = examples ? examplesJar : engineJar
     tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {
         doFirst {
@@ -117,10 +140,15 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
 }
 
 dependencies {
-    // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
-    if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    ['debug', 'localRelease', 'exampleMods', 'sideload'].each { variant ->
+        // Android's JCA only guarantees Ed25519 from API 33. Keep verification local to sideload builds.
+        add("${variant}Implementation", 'org.bouncycastle:bcprov-jdk15to18:1.87')
+        add("${variant}Implementation", 'com.google.jimfs:jimfs:1.3.0')
+        add("${variant}Implementation", 'com.google.guava:guava:33.4.8-android')
+    }
     debugImplementation files(engineJar)
     localReleaseImplementation files(engineJar)
     releaseImplementation files(engineJar)
     exampleModsImplementation files(examplesJar)
+    sideloadImplementation files(examplesJar)
 }

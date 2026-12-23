@@ -1,8 +1,6 @@
-# Install, update and remove mods
+# Installing mods
 
-A mod is a `.jar`; keep it intact. Native packages and the JVM jar both load
-code mods, music packs and object reskins. Code mods use the same trust prompts,
-validation and fault handling on either build.
+Open **Mods** on the game shelf. On a supported installation, a fresh game process runs your selection. Closing that session returns to the ordinary game. The player never enables a package just because you put a file in a folder or installed an update.
 
 ## Discover a data pack
 
@@ -46,42 +44,40 @@ packages, receipts, rollback copies and preview cache. Moving a JAR out into
 
 ## Install a local JAR
 
-1. Use its distribution directory as the **working directory**.
-   Launch the JVM jar with `cd /path/to/OpenGGF` followed by
-   `java -jar /path/to/OpenGGF/engine.jar` (or the supplied universal jar).
-2. Choose **Advanced → Import content** on the master title, then drop the mod or
-   mutator `.jar` onto the window. **Browse files** uses the same importer. Review
-   the package name/type and confirm **Install disabled**. A ZIP can contain a
-   packed mod or one JAR at its root or inside one enclosing folder. Mutators
-   are distributed as mods; they use the same install and trust flow.
-   The importer creates `mods/` in the working directory and refreshes the title
-   catalog. It preserves existing files and refuses conflicting mod IDs or saved
-   preferences. Use the update procedure below for an existing mod.
-   You can also copy a JAR directly into `mods/`, then open **MODS** and choose
-   Apply to rescan. Nested directories and exploded source projects are not
-   installed mods.
-3. In **MODS**, which opens after import, select the mod and accept
-   to enable it. Code mods ask you to review and trust the exact jar hash; accept
-   again to grant trust. Validation is structural; code runs with full permissions.
-4. Install the named compatible dependencies first and trust each code dependency
-   individually. Enable cascades never grant unseen dependencies code trust.
-5. Use Order to arrange independent mods. Dependencies load before their dependents;
-   later applicable art/music/startup-scene overrides win. Details/Notices explain
-   blocked entries and conflicts. Apply saves pending settings and reloads mods at the title.
+1. Choose an **Included** package, **Import a file**, or a catalogue item. The catalogue appears only when a distributor supplies a signed source. You can still browse your own files offline.
+2. **Try once** starts with an empty save area and discards it afterwards. **Install** keeps the package. For an installed, included or local file, choose **Play** to use its separate saves.
+3. Choose which available cartridge to share. **No game** opens the game menu without cartridge access. With no cartridges installed, the player goes straight to the **No game** review. Pick **All three games** only when the mod needs all three and you have all three. Every mod in the selection can read the games and saves you share.
+4. Choose **Start game** for a title replacement, patch or gameplay mod. **Open game menu** starts at the shelf inside the session, where mods can add items to Extras. Try one startup replacement at a time.
 
-If no mod appears, check working directory, `.jar` extension, manifest compatibility
-and whether deterministic test/trace/time-attack mode excludes external mods.
-If a mod is blocked, read Details and the [finding catalogue](troubleshooting.md).
-An incompatible or missing dependency is not fixed by changing the load order.
+For a combination, use **Add to group** on each package, then **Play selected group**. A catalogue package brings its pinned dependencies. For loose files, add dependencies yourself. Group members share one worker and can affect each other. Never combine private work with an unfamiliar mod.
 
-Dropping a package only inspects it; it does not enable or trust code. Imports
-of mods run at the master title. While editing, save or close the project and
-return to the title to install a mod or mutator. Deterministic launches exclude
-external content as before.
+On desktop, the library also lists regular `.jar` and `.ggfmod` files already in `mods/`. These are references to your own files. The file picker copies an installation into `isolated-imports/`. On [Android](../../android/README.md#build-a-sideload-distribution), a sideload build on Android 14 or newer can import a package with Android bytecode. A desktop-only Java JAR needs conversion by its author. A package without code needs no conversion. Android sideload builds support data packages from Android 10. After installation, the library selects the installed copy.
+
+If the player says the isolated runtime is unavailable, use a build with a [matching worker](../../tools/mod-isolation/README.md). A standalone Java download needs its companion runtime. Never run a downloaded mod with `java -jar`, a developer tool or an authoring command to get around a failure.
+
+A session can use only the games you granted when you started it. If you choose **No game** and a mod supplies only Extras, its Extras menu opens first. To change game access, leave the session and start a new one.
+
+## Leave a session
+
+Press **Esc**, use the controller Back button or tap **II**. **Send Back to game** passes Back to a game menu. **Resume** continues play. **Save and exit** asks the game to finish writing its files. The player also requests a checkpoint every 15 seconds and on pause. This preserves files the game has written. It cannot save an arbitrary moment of gameplay. A crash, timeout or forced exit can lose changes since the last checkpoint.
+
+A mod controls the picture inside its game. It can imitate a dialog. Leave through the player's own pause button before managing files or connections. OpenGGF never asks you to type account credentials into a mod.
+
+For a typing game, pause and choose **Typing controls**, then **Allow while focused**. The group receives printable ASCII and selected game keys. This option starts off, turns off when focus leaves the game, and is unavailable while paired.
+
+## Pair a second controller
+
+On desktop, both players choose the same package versions in the same order and grant the same games. Pairing defaults to the same computer. For a private LAN, the host can set `-Dopenggf.modPairAddress=192.168.1.23` when starting Java, substituting the computer's own private IPv4 address.
+
+1. The host chooses **Invite second controller**, then **Copy private invite**. Share it privately with the intended guest. The invitation contains a secret. Clipboard history or sync can retain it.
+2. The guest copies the invitation, chooses **Paste invite from clipboard**, checks the displayed address and chooses **Connect**.
+3. The host chooses **Allow second controller**. The player clears the copied invitation if it is still on the host clipboard.
+
+Each computer runs its own game. The peers exchange button states. They do not share a screen or a save, and the games can drift apart. A dropped connection releases the remote buttons. See the [controller protocol](../../tools/mod-isolation/multiplayer.md) for limits.
 
 ## Compatibility evidence
 
-Details and Notices distinguish three levels for the active mod configuration:
+The authoring tools and engine use three levels of evidence when diagnosing a combination. The player does not display creator-supplied findings across the isolation boundary.
 
 - **OVERLAP:** a published contribution replaces another mod's contribution.
   The evidence names the target, winner and replaced owners. Ordinary overrides
@@ -99,13 +95,7 @@ the combination. Mandatory validation and the existing failed-owner/dependent
 recovery still apply. A callback fault alone does not establish an incompatible
 pair or justify blacklisting every enabled mod.
 
-Reports include package versions/hashes and identify the active enablement/order
-configuration. Pending changes apply only after Apply. Registration reports are
-preparation evidence; audio overlaps use successful session publication and expire
-when that presentation is retired. The engine retains at most 512 producer-owned
-reports, preferring verified blockers when discarding old entries. A clean report
-means no conflict was detected in these observed paths; arbitrary code interactions,
-hangs and routes that become impossible are not certified compatible.
+A clean compatibility report covers only the cases that ran. A combination can still hang, corrupt its own saves or block a route.
 
 ## Mods bundled with OpenGGF
 
@@ -116,70 +106,18 @@ category arrows and a listing. **Back** returns to the same place in the list.
 
 **Locate ROM** opens the usual file picker when the title cannot find the
 mod's base cartridge. Some mods need more than one game, so check the
-description too. **Show in Mods** highlights the installed entry. Switch it
-on there and choose **Apply** to save your choices.
+description too. **Show in Mods** highlights the installed entry.
 
-Without a configured feed, Discover only appears when the current list
-contains a valid bundled mod. It works offline. With a feed, select the
-**Bundled with OpenGGF** filter and open the bundled list. Manual installs
-and damaged bundles stay in the manager, where **Details** explains any
-problems.
-
-Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
-**BUNDLED** badge. They are trusted by default, with no trust prompt, because
-the engine build itself pins their exact jar hashes; they are still validated like any
-other code mod. Time Attack starts enabled. MICA and TALON and the additional mods
-in `OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
-and choose Apply. For mods that replace a game's startup scene, enable one at a time.
-Saved choices survive upgrades
-(see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
-
-- Disable or re-enable one like any mod, then Apply and restart. Your choice is kept in
-  `mods/modstate.json` and survives engine upgrades. A bundled mod cannot be uninstalled
-  from the manager; disabling it is the supported opt-out.
-- The universal jar carries bundled mods inside itself and extracts them to
-  `saves/bundled-mod-cache/` (re-verified every start; safe to delete). A distribution
-  with a `bundled/` folder beside the engine jar or native executable reads them
-  from there instead. That folder is located from the application install directory;
-  set `-Dopenggf.installDir=<dir>` only if you moved the executable away from it.
-- Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
-  reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
-  (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.
-- Native packages carry the standard bundle of Time Attack and MICA and TALON.
-  Trace, test and other deterministic launches never load bundled mods.
+**Included** means the engine build supplied the package. The player checks its size and SHA-256 before use. It runs with the same isolation requirements as other packages. Update it by replacing the whole OpenGGF installation with a matching release. Time Attack and other first-party modes have to be selected in **Mods** too. Features that need direct network access are unavailable in a mod session.
 
 ## Update or roll back
 
-Replace the previous jar with the new one while at the master title. **Do not leave both
-versions in `mods/`**: duplicate manifest IDs block all copies, regardless of filename
-or which version you intended to enable. Keep a rollback copy outside `mods/`.
+**Refresh catalogue** fetches signed metadata. **Update** replaces an installed version and checks exact dependency pins. **Undo last catalogue change** restores the preceding package selection if it is still eligible. Known revoked digests are blocked even if the same package arrives by another route. Offline installations only know about revocations received so far.
 
-Choose Apply to rescan, select the updated code mod, and accept twice to renew trust for the new
-hash. Its existing enablement/order is preserved; Apply loads the update.
-Check dependencies again because their required ranges may have changed.
-Data-only updates need no trust grant. Existing gameplay sessions retain their loaded files;
-the title's Apply action rebuilds the catalog and runtime.
-To decline an updated code mod, open Details and accept **Disable without trust**,
-then Apply.
-
-For rollback, return to the title, replace the jar with the previous version, Apply to rescan,
-renew code trust if needed, and Apply again. Back up saves before changing versions when the author warns
-of a save-format migration. Restoring an old mod does not reverse a save migration.
+Each combination of package hashes, order and cartridge grants gets a separate save profile. Note the 12-character ID in the pause menu before updating. To transfer progress, select the new version and games, then **Use a previous save**. Choose the previous ID and date. The new combination can read that data. The player keeps the original, and only copies into an empty destination. A mod update might use a different save format.
 
 ## Disable or uninstall
 
-Disable in the manager, confirm any dependent cascade, and Apply. To
-uninstall, return to the title and remove only the selected jar, then Apply to rescan. Keep `mods/modstate.json` and
-saves unless you specifically want to reset your settings/progress.
+Leave the session to stop every selected mod. **Uninstall** removes an import or catalogue installation and keeps its saves. Rollback history can retain package bytes. Delete your own loose files from `mods/` yourself. **Manage session saves** lists profile IDs and dates. Deleting a profile there removes only that profile's progress.
 
-Missing-owner mod-zone saves are preserved and fall back to a safe stock destination.
-Reinstalling/re-enabling the owner can resolve their tagged destination again.
-Standalone game saves live under `saves/<mod-id>/`; scene storage is under
-`saves/mods/<mod-id>/`. A missing or incompatible standalone game has no playable
-Continue route. Keep those files for reinstalls; do not assume a different mod with
-the same display name shares its identity or save format.
-
-Building distributions now requires Python 3.11+ with Pillow (CI uses 13.0.0) to
-assemble the bundled character art. Override the Python executable with
-`-Dbundled.python=/path/to/python` or omit bundled packaging with
-`-Dopenggf.bundled.skip=true` for development-only builds.
+See [what the isolation boundary covers](concepts/trust.md) and [how catalogue releases are signed](isolated-catalog.md).
