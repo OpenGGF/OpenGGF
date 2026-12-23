@@ -34,7 +34,7 @@ All local variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
-For signed release packaging (`com.openggf.android`, R8 shrinking enabled),
+For signed release packaging (`com.openggf.android`, R8 keeping the whole engine like the local builds),
 supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
 `OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
 (or the matching `openggf*` Gradle properties) and run `./gradlew :app:assembleRelease`

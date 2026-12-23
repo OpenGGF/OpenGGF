@@ -20,6 +20,9 @@ matching area heading; see the
   ROM imports accept providers without file metadata, and ROM copies stay out of backups.
   Android's own text shaper draws Arabic, Bengali, Hindi, Thai and Urdu with
   the bundled fonts. These languages previously showed empty boxes.
+  Signed release builds keep the whole engine like the tested local builds.
+  The previous release rules renamed fields that rewind reads by name, so the
+  first rewind capture in a level closed the app.
 
 - Restore level terrain and fullscreen effects on Android emulators using SwiftShader.
   On large Android displays, ordinary levels draw terrain at game resolution
