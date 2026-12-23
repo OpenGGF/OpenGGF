@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.ClosedWatchServiceException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchEvent;
@@ -66,10 +67,16 @@ final class PreviewFileWatcher implements AutoCloseable {
             if (file == null) {
                 continue;
             }
-            Path normalized = file.toAbsolutePath().normalize();
-            nextFiles.add(normalized);
-            Path parent = normalized.getParent();
-            if (parent != null && Files.isDirectory(parent)) {
+            Path trigger = file.toAbsolutePath().normalize();
+            Path parent = trigger.getParent();
+            // A manifest may name a folder before it is saved. Each reload moves the
+            // watch down to the next missing component, then to the recording itself.
+            while (parent != null && Files.notExists(parent, LinkOption.NOFOLLOW_LINKS)) {
+                trigger = parent;
+                parent = parent.getParent();
+            }
+            if (parent != null && Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) {
+                nextFiles.add(trigger);
                 nextDirs.add(parent);
             }
         }

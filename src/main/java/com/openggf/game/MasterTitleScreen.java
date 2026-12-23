@@ -2800,8 +2800,8 @@ public class MasterTitleScreen {
     }
 
     /**
-     * Programmatic selection used by {@link com.openggf.TraceSessionLauncher}
-     * to force a game without user input. Must be called while state is
+     * Programmatic selection for trace playback and development mods.
+     * Select the cartridge or hosted game card. Must be called while state is
      * {@code ACTIVE}. Seeds the internal "selected" state so
      * {@link #isGameSelected()} returns true on the next tick.
      */
@@ -2811,7 +2811,7 @@ public class MasterTitleScreen {
         if (index < 0) throw new IllegalArgumentException("Stock entry is not present: " + entry.gameId);
         setSelectedIndex(index, false);
         if (!isEntryAvailable(selectedEntry())) {
-            throw new IllegalStateException("Selected ROM is unavailable: " + entry.gameId);
+            throw new IllegalStateException("Selected game media is unavailable: " + entry.gameId);
         }
         confirmLaunch(new MasterTitleEntry.Launch(selectedEntry(), MasterTitleEntry.Action.NEW_GAME), true);
     }
@@ -2940,7 +2940,9 @@ public class MasterTitleScreen {
 
     private int indexOfStock(GameEntry game) {
         for (int i = 0; i < entries.size(); i++) {
-            if (entries.get(i) instanceof MasterTitleEntry.Stock stock && stock.game() == game) return i;
+            MasterTitleEntry entry = entries.get(i);
+            if ((entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
+                    && entry.gameId().equals(game.gameId)) return i;
         }
         return -1;
     }

@@ -343,6 +343,18 @@ class TestCreatorPreview {
     }
 
     @Test
+    void fileWatcherNoticesAReplacementInANewFolder() throws Exception {
+        Path recording = temp.resolve("new/tracks/theme.wav");
+        Path incoming = Files.createDirectories(temp.resolve("incoming/tracks"));
+        Files.write(incoming.resolve("theme.wav"), wav16(8_000, 1, new short[]{1, 2}));
+        CountDownLatch saved = new CountDownLatch(1);
+        try (var watcher = new PreviewFileWatcher(List.of(recording), 25L, saved::countDown)) {
+            Files.move(incoming.getParent(), temp.resolve("new"));
+            assertTrue(saved.await(5, TimeUnit.SECONDS), "a new recording folder should trigger reload");
+        }
+    }
+
+    @Test
     void fileWatcherTriggersInPlaceReloadAndClosesCleanly() throws Exception {
         Path png = temp.resolve("watched.png");
         Path sheet = temp.resolve("watched-sheet.yaml");
