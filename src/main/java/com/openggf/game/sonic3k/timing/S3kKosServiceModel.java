@@ -1,10 +1,11 @@
 package com.openggf.game.sonic3k.timing;
 
+import com.openggf.platform.HexBytes;
+
 import java.util.Arrays;
 import java.util.Objects;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 
 /**
  * Pure, resumable model of the shipped S3K Kosinski queue service: {@code Process_Kos_Queue} through
@@ -388,7 +389,7 @@ public final class S3kKosServiceModel {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             digest.update(rom, start, end - start);
-            return MessageDigest.isEqual(HexFormat.of().parseHex(sha256), digest.digest());
+            return MessageDigest.isEqual(HexBytes.parse(sha256), digest.digest());
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 required for Kos instruction authentication", impossible);
         }

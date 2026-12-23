@@ -189,7 +189,7 @@ class TestStageplayStaging {
         var scene = staged();
         StageplayStore.write(mod.resolve("scenes/walk.stageplay"), scene);
         java.util.function.Function<int[], Void> picture = argb -> {
-            try { com.openggf.io.PngCodec.write(mod.resolve("scenes/props/sitar.png"), new com.openggf.io.PixelImage(48, 32, argb)); }
+            try { com.openggf.platform.image.PngCodec.write(mod.resolve("scenes/props/sitar.png"), new com.openggf.platform.image.PixelImage(48, 32, argb)); }
             catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
             return null;
         };

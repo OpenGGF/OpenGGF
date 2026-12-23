@@ -7,6 +7,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.internal.DurableSaveHost;
 import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.internal.MediaCheckProgress;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -50,8 +51,14 @@ public final class HostedMediaLaunch implements AutoCloseable {
      * @throws IOException saying why the media was refused (missing, unreadable, another release)
      */
     public Opened open(GameId game, SonicConfigurationService config, Path saveRoot) throws IOException {
+        return open(game, config, saveRoot, MediaCheckProgress.NONE);
+    }
+
+    /** {@link #open(GameId, SonicConfigurationService, Path)} showing the media check's progress. */
+    public Opened open(GameId game, SonicConfigurationService config, Path saveRoot, MediaCheckProgress progress)
+            throws IOException {
         Objects.requireNonNull(saveRoot, "saveRoot");
-        Opened opened = openSession(game, config);
+        Opened opened = openSession(game, config, progress);
         DurableSaveHost saves = opened.module().getGameService(DurableSaveHost.class);
         if (saves != null) saves.attachDurableSaves(saveRoot);
         return opened;
@@ -59,12 +66,19 @@ public final class HostedMediaLaunch implements AutoCloseable {
 
     /** Open a fresh module with session-local progress for a non-saving run. */
     public Opened openSession(GameId game, SonicConfigurationService config) throws IOException {
+        return openSession(game, config, MediaCheckProgress.NONE);
+    }
+
+    private Opened openSession(GameId game, SonicConfigurationService config, MediaCheckProgress progress)
+            throws IOException {
         Objects.requireNonNull(config, "config");
+        Objects.requireNonNull(progress, "progress");
         close();
         GameModule module = GameModuleRegistry.createStockModule(game);
         HostedGameMedia media = HostedGameMedia.of(module);
         if (media == null) throw new IOException(game + " registers no hosted media");
-        GameDataSource source = media.openConfiguredMedia(config);
+        progress.begin(media.displayName());
+        GameDataSource source = media.openConfiguredMedia(config, progress);
         open = source;
         LOGGER.info("Opened " + media.displayName() + " from " + source.identity());
         return new Opened(module, source);

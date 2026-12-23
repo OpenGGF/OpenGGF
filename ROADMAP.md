@@ -8,6 +8,26 @@ Master carries 0.7.20261105, develop 0.8.prerelease and next 0.9.prerelease. Imp
 additions keep their explicit experimental/support limits; 0.8 graduation does
 not require removing them from 0.7. See the [availability matrix](docs/project/v0.7-roadmap.md#feature-availability-during-07).
 
+## Additions to the 0.8 candidate
+
+The [experimental Android app](android/README.md) shares the desktop engine.
+It supports Android 10 and newer. The [signed catalogue](docs/modding/formats/catalogue.md)
+lets a host offer data packs through Discover. Default builds have no catalogue feed.
+
+### Preserve frame delivery under load
+
+- The experimental [live scheduler](docs/architecture/designs/2026-10-31-live-frame-pacing-design.md#automatic-recovery)
+  now lets overdue updates share a window picture with both controls on Auto.
+  It keeps ordered input, simulation, audio and rewind on each update.
+  Video capture and single steps keep individual pictures.
+- [Optional interpolation](docs/architecture/designs/2026-10-31-presentation-interpolation-design.md#scheduling)
+  yields first and returns after sustained headroom. If updates alone exceed
+  the budget, play can still slow down. Host load never sets ROM lag state.
+  Check [Android measurements](docs/architecture/validation/performance/2026-12-20-android-frame-pacing.md)
+  against physical devices, including act transitions. Display-shader bypass
+  stays deferred until constrained GPU measurements show a benefit after
+  interpolation has yielded.
+
 The proposal and retrospectives below record planning after `v0.4.20260304`;
 their dated measurements and former scope statements are historical.
 

@@ -599,14 +599,20 @@ public final class Sonic3kLevelTitlePlcService
         // spends spare budget on a successor, even if another entry is queued.
         int budget = Math.min(3, entry.remainingPatterns());
         int cursor = entry.totalPatterns() - entry.remainingPatterns();
-        for (int pattern = 0; pattern < budget; pattern++) {
-            int offset = Math.multiplyExact(cursor + pattern, 32);
-            byte[] wholePattern = java.util.Arrays.copyOfRange(bytes, offset, offset + 32);
-            // Native VDP destination and Nem_decomp_destination are 16-bit.
-            int destination = (entry.destinationTile() * 32 + offset) & 0xFFFF;
-            if (!Sonic3kPlcLoader.publishConfirmedPattern(journal, services, level,
-                    destination, wholePattern)) return;
-            consume(1); // Only a confirmed complete physical write retires a pattern.
+        var graphics = services.graphicsManager();
+        if (graphics != null) graphics.beginPatternAtlasBatch();
+        try {
+            for (int pattern = 0; pattern < budget; pattern++) {
+                int offset = Math.multiplyExact(cursor + pattern, 32);
+                byte[] wholePattern = java.util.Arrays.copyOfRange(bytes, offset, offset + 32);
+                // Native VDP destination and Nem_decomp_destination are 16-bit.
+                int destination = (entry.destinationTile() * 32 + offset) & 0xFFFF;
+                if (!Sonic3kPlcLoader.publishConfirmedPattern(journal, services, level,
+                        destination, wholePattern)) return;
+                consume(1); // Only a confirmed complete physical write retires a pattern.
+            }
+        } finally {
+            if (graphics != null) graphics.endPatternAtlasBatch();
         }
     }
 

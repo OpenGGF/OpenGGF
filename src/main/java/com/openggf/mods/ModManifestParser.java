@@ -1,5 +1,7 @@
 package com.openggf.mods;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -72,7 +74,7 @@ public final class ModManifestParser {
                 .loaderOptions(loaderOptions)
                 .streamReadConstraints(readConstraints)
                 .build();
-        mapper = new ObjectMapper(factory);
+        mapper = EngineMappers.json(factory);
     }
 
     public ModManifest parse(byte[] yamlBytes) throws ModManifestException {

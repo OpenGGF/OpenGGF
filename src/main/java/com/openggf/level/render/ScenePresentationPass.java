@@ -1,5 +1,6 @@
 package com.openggf.level.render;
 
+import com.openggf.platform.memory.MemoryStack;
 import com.openggf.game.mutators.TransientMutatorPolicySource.Entry;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
@@ -11,20 +12,10 @@ import com.openggf.mods.mutators.ScenePresentationPolicy;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 import java.util.List;
-import org.lwjgl.BufferUtils;
+import com.openggf.platform.memory.BufferUtils;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_BGRA;
-import static org.lwjgl.opengl.GL12.GL_UNSIGNED_INT_8_8_8_8_REV;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Private world composition. Terrain filtering finishes before the sprite pass; HUD is outside it. */
 public final class ScenePresentationPass {
@@ -35,7 +26,7 @@ public final class ScenePresentationPass {
     private int floorTexture, floorPhase;
     private int skyFbo;
     private int actorTexture;
-    private IntBuffer actorUpload, floorUpload;
+    private ByteBuffer actorUpload, floorUpload;
     private ZonePictureSource.Picture floorSource;
     // Match LineRate in shader_scene_presentation.frag. The normal logical
     // height is 224. A taller offscreen surface repeats the last supported row.
@@ -585,7 +576,7 @@ public final class ScenePresentationPass {
                 glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
                 boolean resize = floorSource == null || floorSource.width() != ground.width()
                         || floorSource.height() != ground.height();
-                if (floorUpload == null || resize) floorUpload = BufferUtils.createIntBuffer(ground.width() * ground.height());
+                if (floorUpload == null || resize) floorUpload = BufferUtils.createByteBuffer(ground.width() * ground.height() * 4);
                 uploadPicture(ground, floorTexture, floorUpload, resize);
                 if (floorSource == null) {
                     parallax = new float[Math.min(height, LINE_RATE_CAPACITY)];
@@ -683,28 +674,35 @@ public final class ScenePresentationPass {
     }
 
     private static void uploadPicture(ZonePictureSource.Picture picture, int texture) {
-        IntBuffer pixels = BufferUtils.createIntBuffer(picture.width() * picture.height());
+        ByteBuffer pixels = BufferUtils.createByteBuffer(picture.width() * picture.height() * 4);
         uploadPicture(picture, texture, pixels, true);
     }
 
     private static void uploadPicture(ZonePictureSource.Picture picture, int texture,
-                                      IntBuffer pixels, boolean allocate) {
+                                      ByteBuffer pixels, boolean allocate) {
         pixels.clear();
-        // Packed BGRA reversed reads each native int as 0xAARRGGBB. Copy
-        // complete rows upside down without four byte writes per pixel.
+        int[] argb = picture.argb();
+        int width = picture.width();
         for (int y = picture.height() - 1; y >= 0; y--) {
-            pixels.put(picture.argb(), y * picture.width(), picture.width());
+            int row = y * width;
+            for (int x = 0; x < width; x++) {
+                int c = argb[row + x];
+                pixels.put((byte) (c >>> 16));
+                pixels.put((byte) (c >>> 8));
+                pixels.put((byte) c);
+                pixels.put((byte) (c >>> 24));
+            }
         }
         pixels.flip(); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
         if (!allocate) {
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, picture.width(), picture.height(), GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, picture.height(), GL_RGBA, GL_UNSIGNED_BYTE, pixels);
             return;
         }
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width(), picture.height(), 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, picture.height(), 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     }
 
     private void drawTexture(int texture, Frame frame, int logicalWidth, int logicalHeight,
@@ -748,9 +746,9 @@ public final class ScenePresentationPass {
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
                 glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
                 glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-                int size = actor.width() * actor.height();
+                int size = actor.width() * actor.height() * 4;
                 boolean allocate = actorUpload == null || actorUpload.capacity() != size;
-                if (allocate) actorUpload = BufferUtils.createIntBuffer(size);
+                if (allocate) actorUpload = BufferUtils.createByteBuffer(size);
                 uploadPicture(actor, actorTexture, actorUpload, allocate);
             }
             // Keep the sampler layout stable even after the runner has
@@ -812,8 +810,7 @@ public final class ScenePresentationPass {
         final int[] viewport = new int[4],
                 cachedViewport = new int[4],
                 scissorBox = new int[4],
-                textures = new int[7],
-                textures1d = new int[7];
+                textures = new int[9]; // TilemapGpuRenderer binds the second atlas page on unit 8.
         final float[] clearColor = new float[4];
         final boolean[] colorMask = new boolean[4];
 
@@ -842,10 +839,10 @@ public final class ScenePresentationPass {
             glGetIntegerv(GL_VIEWPORT, viewport);
             glGetIntegerv(GL_SCISSOR_BOX, scissorBox);
             glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
-            ByteBuffer mask = BufferUtils.createByteBuffer(4);
-            glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-            for (int i = 0; i < 4; i++) {
-                colorMask[i] = mask.get(i) != 0;
+            try (var stack = MemoryStack.stackPush()) {
+                var mask = stack.malloc(4);
+                glGetBooleanv(GL_COLOR_WRITEMASK, mask);
+                for (int i = 0; i < 4; i++) colorMask[i] = mask.get(i) != 0;
             }
 
             cachedViewport[0] = graphics.getViewportX();
@@ -856,7 +853,6 @@ public final class ScenePresentationPass {
             for (int i = 0; i < textures.length; i++) {
                 glActiveTexture(GL_TEXTURE0 + i);
                 textures[i] = glGetInteger(GL_TEXTURE_BINDING_2D);
-                textures1d[i] = glGetInteger(GL_TEXTURE_BINDING_1D);
             }
             glActiveTexture(activeTexture);
         }
@@ -871,7 +867,7 @@ public final class ScenePresentationPass {
             glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
 
             glBindVertexArray(vao);
-            org.lwjgl.opengl.GL15.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
+            com.openggf.platform.gl.GL.glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
             glUseProgram(program);
             glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
@@ -887,7 +883,6 @@ public final class ScenePresentationPass {
             for (int i = 0; i < textures.length; i++) {
                 glActiveTexture(GL_TEXTURE0 + i);
                 glBindTexture(GL_TEXTURE_2D, textures[i]);
-                glBindTexture(GL_TEXTURE_1D, textures1d[i]);
             }
             glActiveTexture(activeTexture);
 

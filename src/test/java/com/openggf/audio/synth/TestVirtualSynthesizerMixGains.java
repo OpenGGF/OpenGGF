@@ -55,6 +55,57 @@ class TestVirtualSynthesizerMixGains {
 
     @ParameterizedTest
     @EnumSource(FmCoreSelection.class)
+    void rewindRestoresTheChannelOwnersButUsesTheCurrentVolumeSliders(FmCoreSelection core) {
+        VirtualSynthesizer synth = primed(core);
+        synth.markFmChannelRole(0, true);
+        VirtualSynthesizer.Snapshot target = synth.captureSynthSnapshot();
+
+        // After the target, music takes back FM and an effect borrows PSG.
+        synth.markFmChannelRole(0, false);
+        synth.markPsgChannelRole(0, true);
+        synth.setMixGains(0, FmChip.UNITY_GAIN);
+        synth.restoreSynthSnapshot(target);
+
+        VirtualSynthesizer expected = primed(core);
+        expected.setPsgMute(0, true);
+        assertArrayEquals(render(expected), render(synth),
+                "only the restored FM effect should be audible with music off");
+    }
+
+    @ParameterizedTest
+    @EnumSource(FmCoreSelection.class)
+    void abortedMutationCannotLeaveMusicPlayingAtEffectVolume(FmCoreSelection core) {
+        VirtualSynthesizer synth = primed(core);
+        synth.setMixGains(0, FmChip.UNITY_GAIN);
+        var backup = synth.createMutationBackup();
+        synth.captureMutation(backup);
+        synth.markFmChannelRole(0, true);
+        synth.markPsgChannelRole(0, true);
+        synth.restoreMutation(backup);
+
+        VirtualSynthesizer expected = primed(core);
+        expected.setMixGains(0, FmChip.UNITY_GAIN);
+        assertArrayEquals(render(expected), render(synth));
+    }
+
+    @ParameterizedTest
+    @EnumSource(FmCoreSelection.class)
+    void rejectedEffectRestoresOnlyTheChannelsItBorrowed(FmCoreSelection core) {
+        VirtualSynthesizer synth = primed(core);
+        synth.setMixGains(0, FmChip.UNITY_GAIN);
+        var before = synth.captureSfxAdmissionState(0, 1);
+        synth.markFmChannelRole(0, true);
+        synth.markPsgChannelRole(0, true);
+        synth.restoreSfxAdmissionState(before);
+
+        VirtualSynthesizer expected = primed(core);
+        expected.setPsgMute(0, true);
+        assertArrayEquals(render(expected), render(synth),
+                "restoring PSG must leave the independent FM effect playing");
+    }
+
+    @ParameterizedTest
+    @EnumSource(FmCoreSelection.class)
     void partialGainLowersTheLevel(FmCoreSelection core) {
         VirtualSynthesizer half = primed(core);
         half.setMixGains(FmChip.UNITY_GAIN / 2, FmChip.UNITY_GAIN);

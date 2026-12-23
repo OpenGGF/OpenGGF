@@ -74,7 +74,11 @@ differences and later rerelease patches are separate from this revision choice.
 
 ## Install and Run
 
-Choose one option. Native release packages need no Java install.
+The [experimental Android app](../../../android/README.md) runs on Android 10
+or newer with OpenGL ES 3.0. The app imports a copy of each game into
+private storage. Use the desktop version for online racing.
+
+For desktop, choose one of the two options below. Native packages need no Java install.
 
 ### Option A: Download a Release
 
@@ -159,9 +163,12 @@ controller button shown.
 The first time you reach the master title, the **setup guide** opens once. It
 asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
-want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
-original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. If OpenGGF finds your existing settings,
+want to play, then starts a game. **Stock** uses the original 4:3 view.
+**Balanced** keeps the original gameplay with a 16:9 picture on desktop.
+**Enhanced** adds smooth motion and rewind. On Android, both offer a
+[choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
+with the closest fit for your screen highlighted. Desktop players can also
+go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
 Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
@@ -189,9 +196,14 @@ The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. The Mods list labels each installed mod
-with its target game: S1, S2, S3K, S1/S2/S3K for all three, or Standalone. When
-audio is enabled, navigation, confirmation and errors use short host-owned cues
+header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
+to browse bundled examples by category when your build includes them.
+With a configured catalogue you can also
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
+New downloads start switched off.
+**Show in Mods** selects the example so you can enable it and choose **Apply**.
+A badge shows the target game for each mod. Shared mods are marked **ALL**.
+With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's

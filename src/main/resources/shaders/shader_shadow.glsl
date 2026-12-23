@@ -1,4 +1,3 @@
-#version 410 core
 
 // VDP Shadow/Highlight mode shader for Sonic 2 Special Stage
 //

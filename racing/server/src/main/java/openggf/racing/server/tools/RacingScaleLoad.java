@@ -46,6 +46,8 @@ final class RacingScaleLoad implements AutoCloseable {
                          List<String> jvmArguments) { }
 
     private static final int FPS = 60;
+    /** 20 finishes a second in each room: near the peak of a full round, which starts together. */
+    private static final int FINISH_SPACING_FRAMES = 3;
     private final RacingScaleTool.Config config;
     private final Path run;
     private final int roomIndex;
@@ -217,13 +219,7 @@ final class RacingScaleLoad implements AutoCloseable {
                 "measured traffic was not observed");
         check(browserRequests.get() > 0 && admissionConnections.get() > 0 && pings.report().samples() > 0,
                 "measured browser/admission/ping traffic was not observed");
-        for (Peer peer : peers) {
-            while (peer.frames < goalFrames) peer.publisher.onFrame(pose(peer.index, peer.frames++));
-            peer.publisher.finishAttempt();
-            peer.finishSent = true;
-            peer.connection.sendControl(new ControlMessage.AttemptFinish(1, goalFrames - 2, 1,
-                    goalFrames - 1, "ab".repeat(32), HexFormat.of().formatHex(peer.publisher.streamHashSha256()), null));
-        }
+        finishApart(goalFrames);
         await(() -> finished.size() == config.players(), "accepted finish for every player");
         for (Peer peer : peers) check(peer.observedGhostFrames > 0, "peer received no remote ghosts");
         peers.getFirst().connection.sendControl(new ControlMessage.StandingsPageRequest(0));
@@ -241,9 +237,38 @@ final class RacingScaleLoad implements AutoCloseable {
                 java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
     }
 
+    /**
+     * Each player runs a little longer than the one before, so finishes arrive one by one while
+     * the others keep streaming. Every finish is broadcast to the whole room: all of them in one
+     * instant, which real runs never do, overflows the clients' event queues.
+     */
+    private void finishApart(int firstGoal) throws Exception {
+        long until = RacingScaleTool.deadline(config.players() * FINISH_SPACING_FRAMES / FPS + config.timeoutSeconds());
+        while (peers.stream().anyMatch(peer -> !peer.finishSent)) {
+            long due = (System.currentTimeMillis() - window.trafficStartEpochMillis()) * FPS / 1000;
+            for (int index = 0; index < peers.size(); index++) {
+                Peer peer = peers.get(index);
+                if (peer.finishSent) continue;
+                int goal = firstGoal + index * FINISH_SPACING_FRAMES;
+                while (peer.frames < Math.min(goal, due)) {
+                    peer.publisher.onFrame(pose(peer.index, peer.frames++));
+                }
+                if (peer.frames < goal) continue;
+                peer.publisher.finishAttempt();
+                peer.finishSent = true;
+                peer.connection.sendControl(new ControlMessage.AttemptFinish(1, goal - 2, 1, goal - 1,
+                        "ab".repeat(32), HexFormat.of().formatHex(peer.publisher.streamHashSha256()), null));
+            }
+            drain();
+            check(System.nanoTime() < until, "finish generator deadline exceeded");
+            Thread.sleep(3);
+        }
+    }
+
     private ControlMessage.RoundConfig roundConfig() {
         return new ControlMessage.RoundConfig("s3k", 0, 0,
-                config.warmupSeconds() + config.durationSeconds() + 5, "OPEN", null);
+                config.warmupSeconds() + config.durationSeconds()
+                        + config.players() * FINISH_SPACING_FRAMES / FPS + 5, "OPEN", null);
     }
 
     private Peer connect(int index) throws Exception {
@@ -422,7 +447,8 @@ final class RacingScaleLoad implements AutoCloseable {
             check(allowDisconnect || peer.intentionallyClosed || peer.connection.isOpen(), "peer socket closed unexpectedly");
             long now = System.nanoTime();
             if (!allowDisconnect && !peer.intentionallyClosed && (window == null
-                    || System.currentTimeMillis() < window.trafficStartEpochMillis())
+                    || System.currentTimeMillis() < window.trafficStartEpochMillis()
+                    || System.currentTimeMillis() >= window.measureEndEpochMillis())
                     && now >= peer.nextPing && peer.pendingPings.isEmpty()) {
                 peer.pendingPings.put(now, now);
                 peer.connection.sendControl(new ControlMessage.Ping(now));

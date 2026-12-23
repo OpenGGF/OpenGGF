@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.timeline;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.tools.audio.timeline.S1GameplayAudioTimeline.*;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -30,7 +32,7 @@ import java.util.TreeSet;
 public final class S1GameplayAudioTimelineJsonl {
     private static final JsonFactory FACTORY = JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
-    private static final ObjectMapper JSON = new ObjectMapper(FACTORY);
+    private static final ObjectMapper JSON = EngineMappers.json(FACTORY);
     private static final int MAX_JSONL_RECORD_CHARS = 128 * 1024;
     private static final Set<String> METADATA_FIELDS = Set.of("type", "schema", "capture", "rom", "bk2",
             "producer", "segment_start_bk2_frame", "segment_end_bk2_frame", "terminal_frame_count",

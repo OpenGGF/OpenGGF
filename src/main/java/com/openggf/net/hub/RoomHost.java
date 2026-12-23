@@ -16,6 +16,8 @@ import com.openggf.net.protocol.ReadyRules;
 import com.openggf.net.protocol.RoomAccessPolicy;
 import com.openggf.net.protocol.RoomPassword;
 import com.openggf.net.protocol.AuthenticationTranscript;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -228,14 +230,14 @@ public final class RoomHost {
                     if (member != null) {
                         member.violationsThisRound++;
                     }
-                    System.getLogger(RoomHost.class.getName()).log(
-                            System.Logger.Level.WARNING,
+                    Logger.getLogger(RoomHost.class.getName()).log(
+                            Level.WARNING,
                             "ghost violation slot=" + slot + " fp=" + fingerprint + " "
                                     + kind + ": " + detail);
                 }, this.hooks.relevanceFiltering());
         this.lobby = new LobbyPresenceRelay(wallClockMillis, this.hooks.relevanceFiltering(),
-                (slot, detail) -> System.getLogger(RoomHost.class.getName()).log(
-                        System.Logger.Level.WARNING, "lobby presence violation slot=" + slot + ": " + detail));
+                (slot, detail) -> Logger.getLogger(RoomHost.class.getName()).log(
+                        Level.WARNING, "lobby presence violation slot=" + slot + ": " + detail));
         this.round = new HostRoundEngine(wallClockMillis, this::broadcast);
         round.setVerifiedRoom(config.verified());
         // D17 publishes casual claims explicitly as UNVERIFIED. The separate
@@ -1579,8 +1581,8 @@ public final class RoomHost {
 
     private void recordAttemptViolation(Member member, String detail) {
         member.violationsThisRound++;
-        System.getLogger(RoomHost.class.getName()).log(
-                System.Logger.Level.WARNING,
+        Logger.getLogger(RoomHost.class.getName()).log(
+                Level.WARNING,
                 "attempt violation slot=" + member.slot + " fp=" + member.fingerprint
                         + ": " + detail);
         if (member.violationsThisRound >= GhostStreamValidator.KICK_THRESHOLD) {

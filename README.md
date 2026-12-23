@@ -73,6 +73,7 @@ things the original developers never had to plan for.
 - Sonic 1, Sonic 2 and Sonic 3 & Knuckles, plus Knuckles in Sonic 2.
 - Physics, collision, objects and bosses built to match the original games.
 - Each game's own music and sound effects, played through emulated Mega Drive sound chips.
+- An [experimental Android app](android/README.md) with touch controls.
 - Live rewind, with the sound played backwards.
 - Widescreen modes, as well as the original 4:3 picture.
 - Features borrowed between games.
@@ -240,6 +241,9 @@ The universal JAR runs on all three platforms, including Intel Macs.
 See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
 for native packages and launch commands.
 
+The [experimental Android app](android/README.md) needs Android 10 or newer.
+It accepts touch, gamepad and keyboard input. Online racing remains desktop-only.
+
 Each release is a snapshot. Security updates for the libraries OpenGGF uses go into
 the next version, not into releases already published.
 
@@ -295,7 +299,7 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Latest release | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, improved rewind, Competition racing, translated menus and mods, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Latest release | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |
 | [0.5.20260411](CHANGELOG.0.5.md) | Released | A rebuilt engine design, more of Sonic 3 & Knuckles, the start of the editor, better graphics and sound, and more tests. |

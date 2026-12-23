@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.attract;
 
+import com.openggf.platform.HexBytes;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.data.Rom;
@@ -10,7 +11,6 @@ import com.openggf.game.GameplayLaunchTeam;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.IntStream;
@@ -63,7 +63,7 @@ final class Sonic2AttractData {
                                 : Sonic2AttractService.SessionKind.CAMPAIGN,
                         p1Address, scriptedP2 ? p2Address : -1, team);
             }).toList();
-            fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            fingerprint = HexBytes.format(MessageDigest.getInstance("SHA-256")
                     .digest(rom.slice(0, rom.size())));
         } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
             throw new IOException("Invalid Sonic 2 attract data in supplied ROM", e);

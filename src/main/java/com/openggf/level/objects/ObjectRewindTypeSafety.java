@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.platform.ClassKeyCache;
 import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.HashSet;
@@ -11,18 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Reflective proof used by the in-place object rewind restore fast path. */
 final class ObjectRewindTypeSafety {
     private static final Map<Class<?>, Boolean> CACHE = new ConcurrentHashMap<>();
-    private static final ClassValue<DispatchRoute> DISPATCH_ROUTES =
-            new ClassValue<>() {
-                @Override
-                protected DispatchRoute computeValue(Class<?> type) {
-                    return new DispatchRoute(
-                            usesNoContextOverride(type, "captureRewindState"),
-                            usesNoContextOverride(
-                                    type,
-                                    "restoreRewindState",
-                                    PerObjectRewindSnapshot.class));
-                }
-            };
+    private static final ClassKeyCache<DispatchRoute> DISPATCH_ROUTES =
+            new ClassKeyCache<>(type -> new DispatchRoute(
+                    usesNoContextOverride(type, "captureRewindState"),
+                    usesNoContextOverride(type, "restoreRewindState", PerObjectRewindSnapshot.class)));
     private static final Set<Class<?>> IMMUTABLE_VALUES = Set.of(
             Boolean.class, Byte.class, Character.class, Short.class,
             Integer.class, Long.class, Float.class, Double.class, String.class);

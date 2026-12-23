@@ -3,8 +3,8 @@ package com.openggf.tools;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

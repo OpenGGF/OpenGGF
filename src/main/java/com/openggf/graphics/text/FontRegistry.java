@@ -1,7 +1,8 @@
 package com.openggf.graphics.text;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,7 +57,7 @@ final class FontRegistry {
                     for (TextFace role : TextFace.values()) {
                         JsonNode size = node.path("roles").path((role == TextFace.FIXED ? TextFace.COMPACT : role).name());
                         if (size.isMissingNode()) continue;
-                        faces.put(role, new OpenTypeFace(id + "/" + role.name().toLowerCase(java.util.Locale.ROOT),
+                        faces.put(role, new LazyOpenTypeFace(id + "/" + role.name().toLowerCase(java.util.Locale.ROOT),
                                 size.path("resource").asText(), size.path("pixels").asInt(), scripts));
                     }
                 }
@@ -69,7 +70,7 @@ final class FontRegistry {
     static FontRegistry bundled() {
         try (InputStream in = FontRegistry.class.getClassLoader().getResourceAsStream(MANIFEST)) {
             if (in == null) throw new IOException("missing resource " + MANIFEST);
-            return new FontRegistry(new ObjectMapper().readTree(in));
+            return new FontRegistry(EngineMappers.json().readTree(in));
         } catch (IOException e) {
             throw new UncheckedIOException("host font manifest is unreadable", e);
         }

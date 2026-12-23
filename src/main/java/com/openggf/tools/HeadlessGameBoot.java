@@ -1,6 +1,6 @@
 package com.openggf.tools;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.desktop.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.GameLoop;

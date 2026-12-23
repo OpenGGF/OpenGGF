@@ -51,6 +51,7 @@ engine's test suite, see the [nine maintained samples](samples/index.md).
   and [`ggfmod` commands](ggfmod.md).
 - **Something went wrong.** [Find the symptom and try a fix](troubleshooting.md).
 - **Ready to share?** [Test the mod](testing.md) and [check the package and credits](getting-started.md#verify-and-share).
+- **Publishing data packs?** [Build and verify a signed catalogue](formats/catalogue.md).
 
 ## Native builds vs. the JVM jar
 

@@ -5,8 +5,12 @@ import com.openggf.data.RomBorrowedViewAccess;
 import com.openggf.data.RomChannel;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.data.compression.KosinskiReader;
+import com.openggf.level.Level;
+import com.openggf.level.PatternPackedInternalAccess.Watch;
+import com.openggf.level.resources.KosModuleTransferAccess.PatternTarget;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -150,11 +154,24 @@ public final class KosinskiModuleQueue
     private final DmaJournal baselineBytes = new DmaJournal();
     private final DmaJournal appliedBytes = new DmaJournal();
     private List<DmaWriteState> capturedPatternImage = List.of();
+    private long dmaRevision;
+    private long capturedRevision;
+    private WeakReference<Level> capturedOwner;
+    private int capturedPatternCount;
+    private Watch capturedPixels;
     private List<DmaWriteState> pendingRestoreBaseline;
     private List<DmaWriteState> pendingRestoreImage;
 
     public void bindDmaTarget(DmaTarget target) {
+        if (dmaTarget != target) invalidatePatternImage();
         this.dmaTarget = target;
+    }
+
+    private void invalidatePatternImage() {
+        dmaRevision++;
+        if (capturedPixels != null) capturedPixels.invalidate();
+        capturedPixels = null;
+        capturedOwner = null;
     }
 
     /**
@@ -360,6 +377,7 @@ public final class KosinskiModuleQueue
 
     public void clear() {
         if (nativeTransfer != null) nativeTransfer.clear();
+        invalidatePatternImage();
         archives.clear();
         phase = Phase.IDLE;
         pendingModuleData = null;
@@ -414,6 +432,7 @@ public final class KosinskiModuleQueue
     }
 
     private void recordAppliedBytes(int destination, byte[] before, byte[] bytes) {
+        dmaRevision++;
         baselineBytes.write(destination, before, false);
         appliedBytes.write(destination, bytes, true);
     }
@@ -452,13 +471,28 @@ public final class KosinskiModuleQueue
             return appliedBytes.snapshot();
         }
         List<DmaRange> ranges = appliedBytes.ranges();
+        if (ranges.isEmpty()) return List.of();
+        // A queue revision alone misses other writers to the same tiles. Native
+        // targets also certify in-place pixels and the current level identity.
+        // Never retain a replaced act or assume an arbitrary mod target is stable.
+        PatternTarget tracked = dmaTarget instanceof PatternTarget target ? target : null;
+        Level owner = tracked != null ? tracked.patternOwner() : null;
+        if (owner != null && capturedPixels != null && capturedPixels.isCurrent()
+                && capturedRevision == dmaRevision && capturedOwner.get() == owner
+                && capturedPatternCount == owner.getPatternCount()) {
+            return capturedPatternImage;
+        }
+        if (capturedPixels != null) capturedPixels.invalidate();
+        Watch watch = owner != null ? new Watch() : null;
         List<DmaWriteState> previous = capturedPatternImage;
         ArrayList<DmaWriteState> changed = ranges.size() == previous.size()
                 ? null : new ArrayList<>(ranges.size());
         for (int i = 0; i < ranges.size(); i++) {
             DmaRange range = ranges.get(i);
             int length = range.length();
-            byte[] current = dmaTarget.read(range.destination(), length);
+            byte[] current = watch == null
+                    ? dmaTarget.read(range.destination(), length)
+                    : tracked.read(range.destination(), length, watch);
             if (current == null || current.length != length) {
                 throw new IllegalStateException("DMA target returned "
                         + (current == null ? "null" : current.length + " bytes")
@@ -478,11 +512,18 @@ public final class KosinskiModuleQueue
             if (changed != null) changed.add(prior);
         }
         if (changed != null) capturedPatternImage = List.copyOf(changed);
+        capturedPixels = watch;
+        if (owner != null) {
+            if (capturedOwner == null || capturedOwner.get() != owner) capturedOwner = new WeakReference<>(owner);
+            capturedPatternCount = owner.getPatternCount();
+            capturedRevision = dmaRevision;
+        }
         return capturedPatternImage;
     }
 
     @Override
     public void restore(Snapshot snapshot) {
+        invalidatePatternImage();
         restorePatternWrites(snapshot);
         archives.clear();
         phase = Phase.IDLE;

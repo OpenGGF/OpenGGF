@@ -136,6 +136,10 @@ comparison data or authoritative recording state.
 
 ## Overload policy
 
+The proposal below describes the policy now used for caps below the region rate.
+For full-rate presentation, see the updated [live frame pacing
+design](2026-10-31-live-frame-pacing-design.md#cadence-one-owner-of-service-time).
+
 Catch up occasional slow frames by executing additional ticks and omitting
 intermediate renders. Bound work per outer iteration and continue polling events
 between batches. Retain short-term debt; after a documented long-stall threshold,

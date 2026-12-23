@@ -5,6 +5,8 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.control.MenuInput;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.LaunchToggle;
@@ -190,6 +192,22 @@ class TestLaunchConfigPanel {
         panel.focusMods();
         pressFrame(panel, input, GLFW_KEY_S);
         assertEquals(LaunchProfile.Row.CROSS_GAME, panel.selectedRowForTest(), "Down from Mods wraps to the first row");
+    }
+
+    @Test
+    void touchStepsAroundTheValueAndCanFocusALabelWithoutEditing() {
+        SonicConfigurationService config = configuredWasd();
+        var panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        InputHandlerInternalAccess.noteTouch(input);
+        int y = panel.rowY(LaunchConfigPanel.Item.REWIND) + 4;
+        panel.update(input, new MenuInput.Pointer(28, y, true, true, false, 0));
+        assertEquals(REWIND, panel.selectedRowForTest());
+        assertEquals(LaunchToggle.DEFAULT, panel.currentProfileForTest().rewind());
+        panel.update(input, new MenuInput.Pointer(300, y, true, true, false, 0));
+        assertEquals(LaunchToggle.ON, panel.currentProfileForTest().rewind());
+        panel.update(input, new MenuInput.Pointer(170, y, true, true, false, 0));
+        assertEquals(LaunchToggle.DEFAULT, panel.currentProfileForTest().rewind());
     }
 
     @Test

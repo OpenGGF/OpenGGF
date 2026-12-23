@@ -45,7 +45,7 @@ final class MovementClip {
                 }
             }
             var requested = new Key(rate, region, ids);
-            if (!requested.equals(key) || !source.refersTo(sourceIdentity) || !profileRef.refersTo(profile)
+            if (!requested.equals(key) || source.get() != sourceIdentity || profileRef.get() != profile
                     || (sourceGeneration >= 0 && sourceGeneration != generation)) {
                 var prepared = new EnumMap<GameSound, short[]>(GameSound.class);
                 for (var entry : ids.entrySet()) {

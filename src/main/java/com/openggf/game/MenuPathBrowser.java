@@ -63,7 +63,7 @@ public final class MenuPathBrowser {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 candidate = candidate.getParent();
             }
-            return read(candidate == null ? Path.of(".").toAbsolutePath().normalize() : candidate);
+            return read(candidate == null ? com.openggf.platform.PlatformRuntime.storage().recordingReadRoot().toAbsolutePath().normalize() : candidate);
         });
     }
     static boolean likelyRom(Path path) {

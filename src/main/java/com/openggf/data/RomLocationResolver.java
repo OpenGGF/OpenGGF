@@ -37,10 +37,7 @@ public final class RomLocationResolver {
 
     /** The process working directory, from {@code user.dir} when it is set. */
     static Path currentWorkingDirectory() {
-        String userDirectory = System.getProperty("user.dir");
-        return userDirectory == null || userDirectory.isBlank()
-                ? Path.of("").toAbsolutePath()
-                : Path.of(userDirectory);
+        return com.openggf.platform.PlatformRuntime.storage().roms();
     }
 
     public Optional<RomLocation> resolve(RomGame game) {

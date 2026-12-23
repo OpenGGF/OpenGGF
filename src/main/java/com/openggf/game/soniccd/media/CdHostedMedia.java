@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -40,7 +42,7 @@ import java.util.stream.Stream;
  * (1-4 act 1 Present, Past, Good Future, Bad Future; 5-8 act 2; 9-10 act 3 Good and Bad Future).
  */
 public final class CdHostedMedia implements HostedGameMedia {
-    private static final ObjectMapper TRACE_METADATA = new ObjectMapper()
+    private static final ObjectMapper TRACE_METADATA = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
@@ -77,9 +79,16 @@ public final class CdHostedMedia implements HostedGameMedia {
      */
     @Override
     public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
+        return openConfiguredMedia(config, com.openggf.game.internal.MediaCheckProgress.NONE);
+    }
+
+    @Override
+    public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config,
+                                                com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
         CdDiscLocator.Result found = CdDiscLocator.locate(config);
         if (!found.found()) throw new IOException(found.detail());
-        return openVerified(found.disc().orElseThrow());
+        return openVerified(found.disc().orElseThrow(), progress);
     }
 
     @Override
@@ -117,7 +126,12 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     /** Accepts a CUE sheet or a CHD only when its decoded content equals the USA release's record. */
     static CdDiscDataSource openVerified(Path disc) throws IOException {
-        CdDiscDataSource source = CdDiscDataSource.open(disc);
+        return openVerified(disc, com.openggf.game.internal.MediaCheckProgress.NONE);
+    }
+
+    static CdDiscDataSource openVerified(Path disc, com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
+        CdDiscDataSource source = CdDiscDataSource.open(disc, progress);
         try {
             requireUsa(source, disc.getFileName().toString());
             return source;

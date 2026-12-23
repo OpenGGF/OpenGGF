@@ -10,6 +10,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.graphics.PixelFont;
+import com.openggf.game.session.PatternWindowState;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModCatalog;
 import com.openggf.mods.ModDependency;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
@@ -41,8 +43,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LAST;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_M;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
@@ -260,6 +265,47 @@ class TestMasterTitleSecondaryActions {
     }
 
     @Test
+    void discoverOpensTheTitleRomLocatorAndReturnsToTheSameListingAndDraft() {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_PLAYER1, "auto");
+        config.setConfigValue(SonicConfiguration.CONTROLLER_PLAYER2, "none");
+        config.setConfigValue(SonicConfiguration.SONIC_2_ROM, tempDir.toString());
+        var title = activeScreen(config);
+        title.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, false);
+        var font = new RecordingFont();
+        var manager = managerScreen(font, tempDir.resolve("mods"), Set.of(Path.of("pack-title.jar")));
+        title.setModManagerScreenFactory(ignored -> new ModManagerScreenHost(manager));
+        title.openModManager();
+        var pad = new FakeGamepadStateSource();
+        var input = new InputHandler(InputBindingFactory.supplier(config), pad);
+        input.refreshLogicalSnapshot();
+        title.update(input);
+        // Change the draft, then open Actions, wrap past Apply to Discover, read the listing and locate.
+        for (int button : new int[]{GLFW_GAMEPAD_BUTTON_A, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT,
+                GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_A,
+                GLFW_GAMEPAD_BUTTON_A, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_A}) {
+            pad.setButtons(button);
+            input.refreshLogicalSnapshot();
+            title.update(input);
+            pad.setButtons();
+            input.update();
+            input.refreshLogicalSnapshot();
+            title.update(input);
+        }
+        assertTrue(title.isRomLocatorOpenForTest());
+        assertTrue(manager.pendingState().entries().getFirst().enabled());
+        var draft = manager.pendingState();
+        TestMasterTitleHub.press(title, GLFW_KEY_ESCAPE);
+        assertFalse(title.isRomLocatorOpenForTest());
+        assertTrue(title.isModManagerOpenForTest());
+        title.draw();
+        assertTrue(font.drawn.containsAll(List.of("Title Pack", "S2 ROM missing", "Show in Mods", "Locate ROM")));
+        assertEquals(draft, manager.pendingState());
+        assertFalse(Files.exists(tempDir.resolve("mods/modstate.json")));
+    }
+
+    @Test
     void managerSaveFailureRemainsOpenAndRendersBannerThroughTitleLifecycle() throws Exception {
         MasterTitleScreen title = activeScreen(SonicConfigurationService.createStandalone(tempDir));
         RecordingFont managerFont = new RecordingFont();
@@ -317,6 +363,10 @@ class TestMasterTitleSecondaryActions {
     }
 
     private ModManagerScreen managerScreen(PixelFont font, Path root) {
+        return managerScreen(font, root, Set.of());
+    }
+
+    private ModManagerScreen managerScreen(PixelFont font, Path root, Set<Path> bundled) {
         ModManifest manifest = new ModManifest(1, "pack-title", "Title Pack",
                 SemanticVersion.parse("1.0.0"), List.of("Alice"), "Title lifecycle fixture",
                 VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
@@ -331,7 +381,7 @@ class TestMasterTitleSecondaryActions {
         PendingModStateEditor editor = new PendingModStateEditor(state, catalog.scanned(),
                 new ModStateStore(root.toAbsolutePath().normalize()));
         return new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(),
-                ModManagerScreenHost.textSink(font));
+                ModManagerScreenHost.textSink(font), PatternWindowState.EMPTY, bundled);
     }
 
     private static final class RecordingFont extends PixelFont {

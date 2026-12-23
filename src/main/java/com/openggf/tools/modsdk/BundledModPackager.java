@@ -48,7 +48,8 @@ import java.util.stream.Stream;
  * This runs a project's optional {@code generate_resources.py} on its copied resources, just as
  * the Creator Kit does. The ordinary package and validation commands never run project scripts.
  * Additional generated assets are read from
- * {@code target/bundled-mod-resources/<project>}. Optional {@code bundled.properties}
+ * {@code bundled-mod-resources/<project>} beside the bundled jar output directory.
+ * Optional {@code bundled.properties}
  * in the project sets {@code enabledByDefault=true|false}. The fallback is true
  * and can be overridden with {@code --default-enabled=false}.
  *
@@ -150,7 +151,7 @@ public final class BundledModPackager {
             compile(root.resolve("src/main/java"), classes, classpath);
             copyTree(resources, classes);
             if (generatorPython != null) generateResources(base, root, classes, generatorPython, classpath);
-            Path generated = base.resolve("target/bundled-mod-resources").resolve(project);
+            Path generated = output.resolveSibling("bundled-mod-resources").resolve(project);
             if (Files.isDirectory(generated)) applyOverlay(generated, classes);
             if (overlay != null) applyOverlay(overlay, classes);
             ModManifest manifest;

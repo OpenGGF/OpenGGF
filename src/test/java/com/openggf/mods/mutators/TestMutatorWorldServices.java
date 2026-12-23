@@ -197,6 +197,36 @@ class TestMutatorWorldServices {
         assertEquals(0,service(fixture.world(),LevelMutatorRuntime.class).tryAdmit(StageEntryKind.SPECIAL));
     }
 
+    @org.junit.jupiter.api.Test void temporarySpeedTracksReplacementExpiryAndRewindOverChangingPersistentPolicies() {
+        var fixture = fixture("s3k");
+        var owner = fixture.owner();
+        owner.beforeAssembly(LevelLoadCause.FULL_LEVEL_ASSEMBLY);
+        var temporary = (TemporaryMutatorState) service(fixture.world(),
+                com.openggf.game.mutators.TransientMutatorPolicySource.class);
+        var gameplay = service(fixture.world(), GameplayMutatorPolicySource.class);
+        try (var port = temporary.open("fixture", Set.of(MutatorCapability.GAMEPLAY_SPEED))) {
+            long id = port.activate("speed", Map.of("percent", 50), 2).activationId();
+            assertEquals(50, gameplay.policy().gameplaySpeedPercent());
+            var initial = temporary.entries();
+            temporary.advancePresentation();
+            assertEquals(2, initial.getFirst().remainingPresentations());
+            assertEquals(1, temporary.entries().getFirst().remainingPresentations());
+            var captured = owner.capture();
+            assertTrue(port.replace(id, Map.of("percent", 25)).accepted());
+            assertEquals(25, gameplay.policy().gameplaySpeedPercent());
+            owner.state.requestEnabled("fixture:speed", true);
+            owner.state.requestOption("fixture:speed", "percent", 200);
+            assertTrue(owner.state.boundary(LIVE).accepted());
+            assertEquals(50, gameplay.policy().gameplaySpeedPercent());
+            temporary.advancePresentation();
+            assertEquals(200, gameplay.policy().gameplaySpeedPercent());
+            owner.restore(captured);
+            assertEquals(50, gameplay.policy().gameplaySpeedPercent());
+            assertTrue(port.cancel(id));
+            assertEquals(100, gameplay.policy().gameplaySpeedPercent());
+        }
+    }
+
     @org.junit.jupiter.api.Test void boundaryRevokesBeforeCreatorAndCleansNativeChildrenDespiteFailure() {
         var observer=new BoundaryObserver();
         var nativeChild=org.mockito.Mockito.mock(com.openggf.game.session.WorldSessionPolicyState.class);

@@ -11,7 +11,7 @@ Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
 `-Os`, a 5.5 GiB compiler heap (`-J-Xmx5632m`) and compact object headers
 on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
-allows 90 minutes for this step. The game keeps its existing runtime settings
+allows 150 minutes for this step. The game keeps its existing runtime settings
 and the same mod retention policy as Linux and Windows.
 
 In the [Apple Silicon build at `07585bdb45`](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542),
@@ -126,7 +126,17 @@ they do not certify all mods, drivers, routes or performance. The [feasibility r
 documents observed failures and coverage. No code-mod kind is rejected
 solely because the application is native.
 
-Qualification commands on the actual image are `--check-mods [owner-id]`,
+Use `--check-catalogue <directory> <public-key.der>` with the
+[local signed fixture](../../docs/modding/formats/catalogue.md) to exercise
+signature verification, preview decoding, data-only installation, boot
+scanning and removal in a disposable directory. This also checks that the
+HTTPS protocol is present without making a network request.
+To test a staging host, supply its HTTPS directory in place of the local
+path. This explicitly downloads **every listed package and preview** and
+checks each temporary install. Use a small test catalogue and an independent
+public key.
+
+Code-mod qualification commands on the actual image are `--check-mods [owner-id]`,
 `--check-engine owner-id` (normal boot, or a selected development directory), and
 `--check-gameplay slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [scene-command ...]`.
 They explicitly execute trusted local mods; use disposable working/save directories.

@@ -59,9 +59,85 @@ final class DormantObjectLayer {
 
     /** One drawable state: a detached instance with render buckets or formation parts. */
     record Frame(ObjectInstance instance, List<ObjectRenderParts.RenderEntry>[] buckets,
-                 List<DormantObjectFormation.Part> parts) {
+                 FormationBucket[] formations) {
         Frame(ObjectInstance instance, List<ObjectRenderParts.RenderEntry>[] buckets) {
-            this(instance, buckets, List.of());
+            this(instance, buckets, null);
+        }
+
+        boolean drawsIn(int index) {
+            return formations == null ? !buckets[index].isEmpty() : formations[index] != null;
+        }
+    }
+
+    /** A formation's anchor can be offscreen while one of its children is visible. */
+    private static final class FormationBucket {
+        final List<DormantObjectFormation.Part> parts = new ArrayList<>();
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+
+        static FormationBucket[] group(List<DormantObjectFormation.Part> parts) {
+            FormationBucket[] buckets = new FormationBucket[BUCKET_COUNT];
+            for (var part : parts) {
+                int index = part.bucket() - RenderPriority.MIN;
+                if (index < 0 || index >= BUCKET_COUNT) continue;
+                if (buckets[index] == null) buckets[index] = new FormationBucket();
+                buckets[index].add(part);
+            }
+            return buckets;
+        }
+
+        private void add(DormantObjectFormation.Part part) {
+            parts.add(part);
+            minX = Math.min(minX, part.x());
+            maxX = Math.max(maxX, part.x());
+            minY = Math.min(minY, part.y());
+            maxY = Math.max(maxY, part.y());
+        }
+
+        boolean intersects(int left, int right, int top, int bottom, int wrap) {
+            if (maxX < left || minX >= right) return false;
+            if (wrap <= 0) return maxY >= top && minY < bottom;
+            // Either the first row is inside the window, or the interval reaches
+            // the top of the next copy. Endpoints alone miss a straddling group.
+            int offset = Math.floorMod(minY - top, wrap);
+            return offset < bottom - top || maxY - minY >= wrap - offset;
+        }
+    }
+
+    /** Resolve live occurrence keys and surviving formation children only on demand. */
+    private static final class LiveLayout {
+        private final BitSet indices = new BitSet();
+        private boolean placedIndexed;
+        private boolean childrenIndexed;
+
+        void clear() {
+            indices.clear();
+            placedIndexed = childrenIndexed = false;
+        }
+
+        boolean contains(ObjectPopulation population, ObjectSpawn spawn, boolean formation) {
+            if (population.placed.containsKey(spawn)) return true;
+            int index = spawn.layoutIndex();
+            if (index < 0) return false;
+            if (!placedIndexed) {
+                // S3K can re-register a layout entry under a different occurrence key.
+                for (ObjectSpawn key : population.placed.keySet()) {
+                    if (key.layoutIndex() >= 0) indices.set(key.layoutIndex());
+                }
+                placedIndexed = true;
+            }
+            if (formation && !childrenIndexed && !indices.get(index)) {
+                // A collected anchor can leave independently slotted children alive.
+                for (int i = 0; i < population.dynamic.size(); i++) {
+                    ObjectInstance instance = population.dynamic.get(i);
+                    if (instance instanceof DormantObjectFormation) {
+                        int layout = instance.getSpawn().layoutIndex();
+                        if (layout >= 0) indices.set(layout);
+                    }
+                }
+                childrenIndexed = true;
+            }
+            return indices.get(index);
         }
     }
 
@@ -77,7 +153,13 @@ final class DormantObjectLayer {
     }
 
     /** Render output compared by the loop search: bucket/priority keys plus the prepared tiles. */
-    private record RenderSignature(List<Integer> entries, SpritePresentation.Frame frame) { }
+    private record RenderSignature(List<Integer> entries, SpritePresentation.Frame frame) {
+        @Override
+        public boolean equals(Object object) {
+            return this == object || object instanceof RenderSignature other
+                    && entries.equals(other.entries) && frame.equals(other.frame);
+        }
+    }
 
     private static final java.util.function.Function<Object, SpritePresentation.Attributes> DESCRIPTORS =
             descriptor -> {
@@ -88,6 +170,10 @@ final class DormantObjectLayer {
 
     private final ObjectManager manager;
     private final List<Pose> poses = new ArrayList<>();
+    // Bit numbers are original pose ordinals, preserving both order and dormant slots.
+    private final BitSet[] posesByBucket = new BitSet[BUCKET_COUNT];
+    private int indexedPoses;
+    private LiveLayout liveLayoutScratch = new LiveLayout();
     private final Map<Object, Frame> lastStates = new HashMap<>();
     private final List<GLCommand> scratch = new ArrayList<>();
     private List<ObjectSpawn> bakedFor;
@@ -97,12 +183,12 @@ final class DormantObjectLayer {
     /** Index of the next layout spawn to bake. */
     private int nextSpawn;
     private int loopedPoses;
-    private boolean hasFormations;
     private int bakedUpdates;
     private int bakeSlices;
 
     DormantObjectLayer(ObjectManager manager) {
         this.manager = manager;
+        for (int i = 0; i < BUCKET_COUNT; i++) posesByBucket[i] = new BitSet();
     }
 
     /** NATIVE draw mode on a display wider than the 320-pixel simulation window. */
@@ -158,13 +244,10 @@ final class DormantObjectLayer {
         presentationTick++;
         List<ObjectSpawn> spawns = manager.getAllSpawns();
         if (spawns != bakedFor) {
-            poses.clear();
-            lastStates.clear();
+            reset();
             loopedPoses = 0;
-            hasFormations = false;
             bakedUpdates = 0;
             bakeSlices = 0;
-            nextSpawn = 0;
             bakedFor = spawns;
         }
         if (registry == null || nextSpawn >= spawns.size()) return;
@@ -191,11 +274,14 @@ final class DormantObjectLayer {
         } finally {
             baking = false;
         }
+        if (indexedPoses < poses.size()) indexPendingPoses();
     }
 
     /** Forget poses and last states; the next frame boundary bakes the current layout again. */
     void reset() {
         poses.clear();
+        for (BitSet bucket : posesByBucket) bucket.clear();
+        indexedPoses = 0;
         lastStates.clear();
         bakedFor = null;
         nextSpawn = 0;
@@ -203,6 +289,7 @@ final class DormantObjectLayer {
 
     /** Rewind restore or object reset: a recorded last state could be from a future frame. */
     void forgetLastStates() {
+        if (!lastStates.isEmpty()) indexedPoses = 0;
         lastStates.clear();
     }
 
@@ -217,6 +304,7 @@ final class DormantObjectLayer {
         if (instance.isDestroyed() && !instance.isDestroyedRespawnable()) return;
         if (instance.getX() != spawn.x() || instance.getY() != spawn.y()) return;
         lastStates.put(stateKey(spawn), new Frame(instance, buckets(instance)));
+        indexedPoses = 0; // A stationary object can unload in a different bucket.
     }
 
     /** S3K re-registers a reloaded entry under an occurrence key; the layout index names it. */
@@ -254,8 +342,7 @@ final class DormantObjectLayer {
         for (int i = 0; i < frames.length; i++) {
             ObjectInstance instance = plan.frames().get(i).instance;
             if (instance instanceof DormantObjectFormation formation) {
-                hasFormations = true;
-                frames[i] = new Frame(instance, null, List.copyOf(
+                frames[i] = new Frame(instance, null, FormationBucket.group(
                         manager.objectCallbacks.call(instance, formation::dormantParts)));
             } else {
                 frames[i] = new Frame(instance, buckets(instance));
@@ -350,11 +437,32 @@ final class DormantObjectLayer {
 
     /** The state drawn for a pose this frame: its loop, else a recorded last state, else the pose. */
     Frame frameFor(Pose pose) {
-        if (pose.looped() || pose.frames()[0].instance() instanceof DormantObjectFormation) {
-            return pose.frameAt(presentationTick);
-        }
+        if (pose.looped()) return pose.frameAt(presentationTick);
+        if (pose.frames()[0].formations() != null || lastStates.isEmpty()) return pose.frames()[0];
         Frame last = lastStates.get(stateKey(pose.spawn()));
         return last != null ? last : pose.frames()[0];
+    }
+
+    /** Append each new bake slice once. Coalesce last-state changes until the next draw. */
+    private void indexPendingPoses() {
+        if (indexedPoses == 0) {
+            for (BitSet bucket : posesByBucket) bucket.clear();
+        }
+        for (; indexedPoses < poses.size(); indexedPoses++) {
+            Pose pose = poses.get(indexedPoses);
+            if (pose.looped()) {
+                // The current segment may change priority as the presentation tick advances.
+                for (Frame frame : pose.frames()) indexFrame(frame, indexedPoses);
+            } else {
+                indexFrame(frameFor(pose), indexedPoses);
+            }
+        }
+    }
+
+    private void indexFrame(Frame frame, int poseIndex) {
+        for (int i = 0; i < BUCKET_COUNT; i++) {
+            if (frame.drawsIn(i)) posesByBucket[i].set(poseIndex);
+        }
     }
 
     /**
@@ -364,51 +472,66 @@ final class DormantObjectLayer {
      */
     List<SpriteSlotEmission> withDormantEmissions(int bucket, GraphicsManager graphics,
                                                   List<SpriteSlotEmission> external) {
-        if (poses.isEmpty() || baking || !active()) return external;
+        if (poses.isEmpty() || baking) return external;
+        if (indexedPoses < poses.size()) indexPendingPoses();
+        BitSet candidates = posesByBucket[bucket - RenderPriority.MIN];
+        if (candidates.isEmpty() || !active()) return external;
+        // Visibility callbacks can re-enter drawing. A nested pass borrows its own
+        // scratch, and a later pass always observes the current population.
+        LiveLayout liveLayout = liveLayoutScratch != null ? liveLayoutScratch : new LiveLayout();
+        liveLayoutScratch = null;
+        try {
+            liveLayout.clear();
+            return appendEmissions(bucket, graphics, external, candidates, liveLayout);
+        } finally {
+            liveLayoutScratch = liveLayout;
+        }
+    }
+
+    private List<SpriteSlotEmission> appendEmissions(int bucket, GraphicsManager graphics,
+                                                     List<SpriteSlotEmission> external,
+                                                     BitSet candidates, LiveLayout liveLayout) {
         Camera camera = manager.camera();
         int nativeLeft = camera.getX();
         int nativeRight = nativeLeft + camera.getWidth();
         int viewLeft = CameraPresentationAccess.leftWithShake(camera) - MARGIN;
-        int viewRight = CameraPresentationAccess.leftWithShake(camera) + CameraPresentationAccess.width(camera) + MARGIN;
+        int viewRight = viewLeft + CameraPresentationAccess.width(camera) + 2 * MARGIN;
         int top = camera.getYWithShake() - MARGIN;
-        int bottom = camera.getYWithShake() + camera.getHeight() + MARGIN;
+        int bottom = top + camera.getHeight() + 2 * MARGIN;
         int wrap = camera.isVerticalWrapEnabled() ? camera.getVerticalWrapRange() : 0;
         int index = bucket - RenderPriority.MIN;
         boolean greyscale = style() == WidescreenDormantStyle.GREYSCALE;
         List<SpriteSlotEmission> merged = null;
-        var placed = manager.population().placed;
-        // S3K re-registers a reloaded entry under an occurrence key; match by layout index too.
-        BitSet liveLayout = new BitSet();
-        for (ObjectSpawn key : placed.keySet()) if (key.layoutIndex() >= 0) liveLayout.set(key.layoutIndex());
-        if (hasFormations) {
-            for (ObjectInstance instance : manager.population().dynamic) {
-                // The native root can die when its anchor was collected, leaving its
-                // independently slotted children alive under the same layout index.
-                if (instance instanceof DormantObjectFormation && instance.getSpawn().layoutIndex() >= 0) {
-                    liveLayout.set(instance.getSpawn().layoutIndex());
-                }
-            }
-        }
-        for (int poseIndex = 0; poseIndex < poses.size(); poseIndex++) {
+        ObjectPopulation population = manager.population();
+        for (int poseIndex = candidates.nextSetBit(0); poseIndex >= 0;
+                poseIndex = candidates.nextSetBit(poseIndex + 1)) {
             Pose pose = poses.get(poseIndex);
-            Frame frame = frameFor(pose);
             ObjectSpawn spawn = pose.spawn();
-            int slot = SLOT_BASE + poseIndex;
-            boolean formation = frame.instance() instanceof DormantObjectFormation;
-            if (!formation && (frame.buckets()[index].isEmpty() || spawn.x() < viewLeft || spawn.x() >= viewRight
-                    || !withinRows(spawn.y(), top, bottom, wrap))) continue;
             if (spawn.x() >= nativeLeft && spawn.x() < nativeRight) continue;
-            if (placed.containsKey(spawn) || (spawn.layoutIndex() >= 0 && liveLayout.get(spawn.layoutIndex()))
+            // Formation probes always freeze on the first copy. Ordinary poses
+            // can be culled before looking up last state or resolving loop time.
+            FormationBucket[] formations = pose.frames()[0].formations();
+            FormationBucket formation = formations == null ? null : formations[index];
+            if (formation != null) {
+                if (!formation.intersects(viewLeft, viewRight, top, bottom, wrap)) continue;
+            } else if (spawn.x() < viewLeft || spawn.x() >= viewRight
+                    || !withinRows(spawn.y(), top, bottom, wrap)) {
+                continue;
+            }
+            Frame frame = frameFor(pose);
+            if (!frame.drawsIn(index) || liveLayout.contains(population, spawn, formation != null)
                     || manager.placement.isRetiredForPresentation(spawn)) continue;
-            if (formation) {
-                for (var part : frame.parts()) {
+            int slot = SLOT_BASE + poseIndex;
+            if (formation != null) {
+                for (int i = 0; i < formation.parts.size(); i++) {
+                    var part = formation.parts.get(i);
                     int x = part.x();
-                    if (part.bucket() != bucket || x < viewLeft || x >= viewRight
+                    if (x < viewLeft || x >= viewRight
                             || (x >= nativeLeft && x < nativeRight)
                             || !withinRows(part.y(), top, bottom, wrap) || !part.visible().getAsBoolean()) continue;
                     if (merged == null) merged = new ArrayList<>(external);
                     merged.add(new SpriteSlotEmission(slot, bucket, part.tileOcclusionPaletteMask(),
-                            () -> withDormantStyle(graphics, greyscale, part.draw())));
+                            greyscale ? () -> withDormantStyle(graphics, true, part.draw()) : part.draw()));
                 }
                 continue;
             }

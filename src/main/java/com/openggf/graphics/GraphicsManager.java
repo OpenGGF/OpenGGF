@@ -14,15 +14,12 @@ import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.render.BackgroundRenderer;
 import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.util.FboHelper;
 
 import static com.openggf.level.LevelConstants.*;
 
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING;
-import static org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING;
+import static com.openggf.platform.gl.GL.*;
 
 import java.util.Queue;
 import java.util.ArrayList;
@@ -49,6 +46,9 @@ public class GraphicsManager {
 	private static GraphicsManager graphicsManager;
 	List<GLCommandable> commands = new ArrayList<>();
 	private List<GLCommandable> commandCaptureTarget;
+	List<GLCommandable> activeCommandQueue() {
+		return commandCaptureTarget != null ? commandCaptureTarget : commands;
+	}
 	// Pool of reusable capture lists for executeCapturedCommands() (stack so
 	// nested captures don't share a list). Lists are cleared before pooling.
 	private final java.util.ArrayDeque<List<GLCommandable>> captureListPool = new java.util.ArrayDeque<>(2);
@@ -266,7 +266,7 @@ public class GraphicsManager {
 	private boolean waterEnabled = false;
 
 	public void registerCommand(GLCommandable command) {
-        if (PreparedLevelGraphics.BUILD.isBound()) throw new IllegalStateException("Draw during level preparation");
+        if (PreparedLevelGraphics.hasActiveBuild()) throw new IllegalStateException("Draw during level preparation");
 		if (spritePresentationBuilder != null) {
 			try {
 				SpritePresentation.Geometry geometry;
@@ -518,8 +518,73 @@ public class GraphicsManager {
 		// Initialize sprite priority rendering system
 		this.spritePriorityShaderProgram = new SpritePriorityShaderProgram(SPRITE_PRIORITY_SHADER_PATH);
 		this.spritePriorityShaderProgram.cacheUniformLocations();
-		this.tilePriorityFBO = new TilePriorityFBO();
 		// FBO will be initialized when first needed with actual screen dimensions
+		this.tilePriorityFBO = new TilePriorityFBO();
+		if (isEmbedded()) prewarmSpriteBatches();
+	}
+
+	/**
+	 * Some GLES drivers specialise a linked program on the first draw with a
+	 * particular stencil, blend and sampler state. Do that work once at context
+	 * setup. Android can still be surfaceless here, so never draw to framebuffer zero.
+	 */
+	private void prewarmSpriteBatches() {
+		int draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+		int[] viewport = FboHelper.saveViewport();
+		var target = FboHelper.createColorOnly(1, 1, GL_CLAMP_TO_EDGE);
+		if (target == null) return;
+		try {
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target.fboId());
+			glViewport(0, 0, 1, 1);
+			try (var coverage = NativeSpriteOwnership.open(this)) {
+				withPresentationViewport(1, 1, () -> drawStartupBatches(coverage));
+			}
+		} finally {
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+			FboHelper.restoreViewport(viewport);
+			FboHelper.destroy(target);
+		}
+	}
+
+	private void drawStartupBatches(NativeSpriteOwnership coverage) {
+		// Until the first uploads, the palette and priority samplers all default to
+		// unit zero. Match their filtering and wrap mode to avoid a new variant.
+		glActiveTexture(GL_TEXTURE0);
+		int palette = SolidColorTexture.createWhite();
+		try {
+			glBindTexture(GL_TEXTURE_2D, palette);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			nativeSpriteOwnership = coverage;
+			instancedPatternRenderer.drawEmptyBatch();
+
+			// Screen-space art uses the ordinary program without native coverage.
+			// The enclosing ownership scope restores the caller's stencil state.
+			nativeSpriteOwnership = null;
+			glDisable(GL_STENCIL_TEST);
+			instancedPatternRenderer.drawEmptyBatch();
+			drawStartupWaterTile(palette);
+		} finally {
+			nativeSpriteOwnership = null;
+			glDeleteTextures(palette);
+		}
+	}
+
+	/** Prepare the separate immediate water program with its actual vertex layout. */
+	private void drawStartupWaterTile(int palette) {
+		// A zero-area quad needs only the first atlas texture, no resident tile.
+		var empty = new PatternAtlas.Entry(0, 0, 0, 0, 0, 0, 0, 0, 0);
+		setUseWaterShader(true);
+		try {
+			var tile = PatternRenderCommand.obtain(empty, palette, this);
+			tile.capturePalette(0);
+			tile.finish(false, false, false, 0, 0, 0, 0);
+			tile.execute(0, 0, 1, 1);
+		} finally {
+			PatternRenderCommand.cleanupFrameState(this);
+			PatternRenderCommand.resetFrameState();
+			setUseWaterShader(false);
+		}
 	}
 
 	/**
@@ -814,7 +879,7 @@ public class GraphicsManager {
 	 * Cache a pattern texture (contains color indices) in the GPU.
 	 */
 	public void cachePatternTexture(Pattern pattern, int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
+        if (PreparedLevelGraphics.hasActiveBuild()) {
             getPatternAtlas().cachePatternHeadless(pattern, patternId);
             return;
         }
@@ -847,7 +912,7 @@ public class GraphicsManager {
     }
 
 	public void updatePatternTexture(Pattern pattern, int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) {
+        if (PreparedLevelGraphics.hasActiveBuild()) {
             getPatternAtlas().cachePatternHeadless(pattern, patternId);
             return;
         }
@@ -885,7 +950,7 @@ public class GraphicsManager {
 	 * Call {@link #endPatternAtlasBatch()} to upload everything in one GL call.
 	 */
 	public void beginPatternAtlasBatch() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return;
+        if (PreparedLevelGraphics.hasActiveBuild()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -896,7 +961,7 @@ public class GraphicsManager {
 	 * Flush the batched pattern atlas uploads to the GPU.
 	 */
 	public void endPatternAtlasBatch() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return;
+        if (PreparedLevelGraphics.hasActiveBuild()) return;
 		if (headlessMode || !glInitialized || patternAtlas == null) {
 			return;
 		}
@@ -913,7 +978,7 @@ public class GraphicsManager {
 	 * @return true if the pattern was uncached, false if it wasn't in the cache
 	 */
 	public boolean uncachePattern(int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().removeEntry(patternId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return getPatternAtlas().removeEntry(patternId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -931,7 +996,7 @@ public class GraphicsManager {
 	 * @return true if the alias was created, false if target doesn't exist
 	 */
 	public boolean aliasPattern(int aliasId, int targetId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return getPatternAtlas().aliasEntry(aliasId, targetId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return getPatternAtlas().aliasEntry(aliasId, targetId);
 		if (patternAtlas == null) {
 			return false;
 		}
@@ -1048,6 +1113,21 @@ public class GraphicsManager {
 		BatchedPatternRenderer renderer = batchedRenderer;
 		if (!renderer.admitShadowPattern(entry)) return false;
 		renderer.appendAdmittedShadowPattern(entry, desc.getHFlip(), desc.getVFlip(), x, y);
+		return true;
+	}
+
+	boolean trySolidPiece(int first, int palette, int x, int y, int columns, int rows) {
+		if (!presentationMaskIsPerInstance() || verticalWrapAdjustEnabled || spriteSatCollectionActive
+				|| spritePresentationSubject.paletteReplay() != null || patternAtlas == null
+				|| patternAtlas.solidColourIndex(first, columns * rows) < 0
+				|| resolveEffectivePatternPaletteTextureId() == null) {
+			return false;
+		}
+		var entry = patternAtlas.getEntry(first);
+		var renderer = instancedPatternRenderer;
+		if (!renderer.admitPattern(entry)) return false;
+		// The mapping uses one palette. Flipping a constant index cannot change the result.
+		renderer.appendAdmittedPattern(entry, palette, false, false, false, x, y, columns * 8, rows * 8);
 		return true;
 	}
 
@@ -1435,13 +1515,13 @@ public class GraphicsManager {
 	}
 
 	public PatternAtlas.Entry getPatternAtlasEntry(int patternId) {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas.getEntry(patternId);
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().atlas.getEntry(patternId);
 		ensurePatternAtlas();
 		return patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 	}
 
 	public PatternAtlas getPatternAtlas() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().atlas;
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().atlas;
 		return patternAtlas;
 	}
 
@@ -2829,7 +2909,7 @@ public class GraphicsManager {
 	}
 
 	public TilemapGpuRenderer getTilemapGpuRenderer() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return PreparedLevelGraphics.BUILD.get().tilemap;
+        if (PreparedLevelGraphics.hasActiveBuild()) return PreparedLevelGraphics.BUILD.get().tilemap;
 		return tilemapGpuRenderer;
 	}
 
@@ -2864,7 +2944,7 @@ public class GraphicsManager {
 	 * Initializes it lazily on first access.
 	 */
 	public BackgroundRenderer getBackgroundRenderer() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return null;
+        if (PreparedLevelGraphics.hasActiveBuild()) return null;
 		if (headlessMode) {
 			return null;
 		}
@@ -2938,7 +3018,7 @@ public class GraphicsManager {
 	 * Get the unified UI render pipeline for overlay + fade ordering.
 	 */
 	public UiRenderPipeline getUiRenderPipeline() {
-        if (PreparedLevelGraphics.BUILD.isBound()) return null;
+        if (PreparedLevelGraphics.hasActiveBuild()) return null;
 		ensureRuntimeManagedReferences();
 		return uiRenderPipeline;
 	}

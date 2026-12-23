@@ -61,7 +61,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
                         + ". Enable its dependency before playtesting; the saved object is retained.");
         }
         EditorProjectSpawnValidator.validate(document.level(), spawnX, spawnY);
-        var request = request(document, Path.of("exports", "editor", "playtest"), spawnX, spawnY);
+        var request = request(document, com.openggf.platform.PlatformRuntime.storage().runtimePath("exports/editor/playtest"), spawnX, spawnY);
         var exporter = new FullLevelExporter(new ModLevelExportStagingValidator(base));
         ModZoneLevelData data = exporter.prepareHostData(MutableLevel.snapshot(document.snapshot()), request);
         base.getModZoneAdapter().validate(OWNER, data);

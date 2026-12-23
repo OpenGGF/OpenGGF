@@ -1,7 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.graphics.OrthoMatrix;
-import com.openggf.control.Composition;
+import com.openggf.platform.text.Composition;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
@@ -51,7 +51,7 @@ class TestMenuTextEditorCompositionRendering {
                     editor.update(input); input.update();
                     var session = InputHandlerInternalAccess.textInput(input);
                     int[] nativeCaret = {-1};
-                    session.attach(new com.openggf.control.TextInputSession.NativeHost() {
+                    session.attach(new com.openggf.platform.HostWindow.TextInput() {
                         public void reset() { }
                         public void caretRectangle(int x, int y, int width, int height) { nativeCaret[0] = x; }
                     });

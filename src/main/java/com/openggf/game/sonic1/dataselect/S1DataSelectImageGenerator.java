@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1.dataselect;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.sonic1.Sonic1ZoneRegistry;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
@@ -32,7 +34,7 @@ public final class S1DataSelectImageGenerator {
     private static final int CAMERA_TARGET_Y_BIAS = 96;
     private static final Sonic1ZoneRegistry CAPTURE_ZONE_REGISTRY = new Sonic1ZoneRegistry();
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
     private static final List<ZoneCaptureSpec> ZONES = List.of(
             new ZoneCaptureSpec(Sonic1ZoneConstants.ZONE_GHZ, "ghz", "ghz.png"),
             new ZoneCaptureSpec(Sonic1ZoneConstants.ZONE_MZ, "mz", "mz.png"),

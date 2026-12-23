@@ -41,20 +41,22 @@ public final class RewindableRingSpawns extends AbstractList<RingSpawn>
     @Override
     public Snapshot captureRewindStateValue() {
         RingManager manager = ringManager.get();
-        RingSpawn[] values = spawns.toArray(RingSpawn[]::new);
+        int size = spawns.size();
+        if (size == 0) return EMPTY;
+        RingSpawn[] values = new RingSpawn[size];
         int[] indices = new int[values.length];
         for (int i = 0; i < values.length; i++) {
-            indices[i] = manager == null ? -1
-                    : manager.spawnIndexForRewind(values[i]);
+            values[i] = spawns.get(i);
+            indices[i] = manager == null ? -1 : manager.spawnIndexForRewind(values[i]);
         }
-        return new Snapshot(values, indices);
+        return new Snapshot(new Storage(values, indices));
     }
 
     @Override
     public void restoreRewindStateValue(Snapshot snapshot) {
         RingManager manager = ringManager.get();
-        RingSpawn[] values = snapshot.values();
-        int[] indices = snapshot.indices();
+        RingSpawn[] values = snapshot.storage.values;
+        int[] indices = snapshot.storage.indices;
         List<RingSpawn> restored = new ArrayList<>(values.length);
         for (int i = 0; i < values.length; i++) {
             restored.add(manager == null ? values[i]
@@ -64,15 +66,18 @@ public final class RewindableRingSpawns extends AbstractList<RingSpawn>
         spawns = Collections.unmodifiableList(restored);
     }
 
-    // Record values are deep-copied by the default codec. Indices, not their Java
-    // identity or just coordinates, recover distinct canonical legacy placements.
-    public record Snapshot(RingSpawn[] values, int[] indices) {
-        public Snapshot {
-            values = values.clone();
-            indices = indices.clone();
+    // Both capture and the default record codec create fresh arrays. Keep those
+    // private so neither path needs another copy on entry or internal read.
+    private record Storage(RingSpawn[] values, int[] indices) { }
+    private static final Snapshot EMPTY = new Snapshot(new Storage(new RingSpawn[0], new int[0]));
+
+    /** Indices distinguish equal, independently collectible legacy placements. */
+    public record Snapshot(Storage storage) {
+        public Snapshot(RingSpawn[] values, int[] indices) {
+            this(new Storage(values.clone(), indices.clone()));
         }
 
-        @Override public RingSpawn[] values() { return values.clone(); }
-        @Override public int[] indices() { return indices.clone(); }
+        public RingSpawn[] values() { return storage.values.clone(); }
+        public int[] indices() { return storage.indices.clone(); }
     }
 }

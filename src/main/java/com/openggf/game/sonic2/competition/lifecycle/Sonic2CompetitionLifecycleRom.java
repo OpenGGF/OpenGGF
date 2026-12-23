@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.competition.lifecycle;
 
+import com.openggf.platform.HexBytes;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.data.Rom;
@@ -8,7 +9,6 @@ import com.openggf.data.RomByteReader;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /** Native lifecycle operands and ROM-generation identity from the injected retail program. */
@@ -42,7 +42,7 @@ final record Sonic2CompetitionLifecycleRom(int gravity, int deathMargin, int res
             // Obj01_Init (s2.asm:36192-36200) and Obj02_Init_2Pmode (s2.asm:38926-38938).
             int sonicArt = adjustedInitialArt(rom, address(rom, 0x19FB8), tileMask, flagMask);
             int tailsArt = adjustedInitialArt(rom, address(rom, 0x1B952), tileMask, flagMask);
-            String fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+            String fingerprint = HexBytes.format(MessageDigest.getInstance("SHA-256")
                     .digest(rom.slice(0, rom.size())));
             return new Sonic2CompetitionLifecycleRom(gravity, deathMargin, animation,
                     sonicArt, tailsArt, fingerprint);

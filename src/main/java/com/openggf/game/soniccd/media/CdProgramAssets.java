@@ -47,7 +47,15 @@ public final class CdProgramAssets implements AutoCloseable {
     /** A requested variant is an assertion about source headers, never an execution environment. */
     public static CdProgramAssets open(Path image, Optional<CdReleaseVariant> requestedVariant,
                                        Optional<Path> originalContainer) throws IOException {
+        return open(image, requestedVariant, originalContainer, com.openggf.game.internal.MediaCheckProgress.NONE);
+    }
+
+    /** {@link #open(Path, Optional, Optional)} reporting the identity check's progress; the listener only hears. */
+    public static CdProgramAssets open(Path image, Optional<CdReleaseVariant> requestedVariant,
+                                       Optional<Path> originalContainer,
+                                       com.openggf.game.internal.MediaCheckProgress progress) throws IOException {
         Objects.requireNonNull(requestedVariant);
+        Objects.requireNonNull(progress);
         Objects.requireNonNull(originalContainer);
         DiscImage disc = DiscImage.open(image);
         try {
@@ -64,7 +72,7 @@ public final class CdProgramAssets implements AutoCloseable {
                         + ". Media remains uncertified.");
             }
             Iso9660FileSystem files = Iso9660FileSystem.open(disc, track);
-            CdObservedMediaIdentity identity = CdObservedMediaIdentity.capture(disc, originalContainer);
+            CdObservedMediaIdentity identity = CdObservedMediaIdentity.capture(disc, originalContainer, progress);
             return new CdProgramAssets(disc, files, header, identity);
         } catch (IOException | RuntimeException exception) {
             try {

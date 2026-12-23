@@ -201,17 +201,23 @@ public final class AizIntroTerrainSwap {
         OverlayData data = overlay;
         var queue = services.kosinskiModuleQueue();
         Sonic3kPlcLoader.bindRuntimePatternDmaTarget(queue, services);
-        applyImmediateMutation(services, levelManager, level, context -> {
-            if (!queue.applyImmediateDma(data.patternOverlayOffsetBytes(), preparedMainLevelTiles8x8)) {
-                throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
-            }
-            for (var entry : data.zoneArt()) {
-                if (!queue.applyImmediateDma(entry.tileIndex() * Pattern.PATTERN_SIZE_IN_ROM, entry.data())) {
-                    throw new IllegalStateException("AIZ1 zone art has no active pattern target");
+        var graphics = services.graphicsManager();
+        if (graphics != null) graphics.beginPatternAtlasBatch();
+        try {
+            applyImmediateMutation(services, levelManager, level, context -> {
+                if (!queue.applyImmediateDma(data.patternOverlayOffsetBytes(), preparedMainLevelTiles8x8)) {
+                    throw new IllegalStateException("AIZ1 main-level art has no active pattern target");
                 }
-            }
-            return MutationEffects.NONE;
-        });
+                for (var entry : data.zoneArt()) {
+                    if (!queue.applyImmediateDma(entry.tileIndex() * Pattern.PATTERN_SIZE_IN_ROM, entry.data())) {
+                        throw new IllegalStateException("AIZ1 zone art has no active pattern target");
+                    }
+                }
+                return MutationEffects.NONE;
+            });
+        } finally {
+            if (graphics != null) graphics.endPatternAtlasBatch();
+        }
         return true;
     }
 

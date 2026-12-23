@@ -1,0 +1,126 @@
+plugins {
+    id 'com.android.application'
+}
+
+def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
+def examplesJar = rootProject.file('../target/android/openggf-engine-android-examples.jar')
+def setting = { String property, String environment ->
+    providers.gradleProperty(property).orElse(providers.environmentVariable(environment))
+}
+def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNull
+def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
+def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
+def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
+if (hasCatalogue) {
+    def location = new URI(catalogueUrl)
+    if (location.scheme != 'https' || !location.host || location.userInfo != null ||
+            location.query != null || location.fragment != null || catalogueKey.isEmpty()) {
+        throw new GradleException('Supply a catalogue HTTPS directory and a Base64 Ed25519 public key together.')
+    }
+    def factory = java.security.KeyFactory.getInstance('Ed25519')
+    def key = factory.generatePublic(new java.security.spec.X509EncodedKeySpec(catalogueKey.decodeBase64()))
+    catalogueKey = key.encoded.encodeBase64().toString()
+}
+
+android {
+    namespace 'com.openggf.android'
+    compileSdk 37
+    buildToolsVersion '37.0.0'
+
+    // Omit the desktop window icons bundled in the engine JAR.
+    packaging.resources.excludes += 'icon/openggf-*.png'
+    buildFeatures.buildConfig = true
+    sourceSets.main.java.srcDir(hasCatalogue ? 'src/catalogue/java' : 'src/offline/java')
+
+    defaultConfig {
+        applicationId 'com.openggf.android'
+        minSdk 29
+        targetSdk 37
+        buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
+        if (hasCatalogue) {
+            buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
+            buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
+        }
+        versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
+        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.20261225').get()
+    }
+
+    lint {
+        error "NewApi"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile rootProject.file(keystorePath)
+                storePassword setting('openggfKeystorePassword', 'OPENGFF_KEYSTORE_PASSWORD').orNull
+                keyAlias setting('openggfKeyAlias', 'OPENGFF_KEY_ALIAS').orNull
+                keyPassword setting('openggfKeyPassword', 'OPENGFF_KEY_PASSWORD').orNull
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.dev'
+            minifyEnabled true
+            proguardFiles 'engine-debug.pro'
+        }
+        localRelease {
+            initWith debug
+            applicationIdSuffix '.dev'
+            debuggable false
+            signingConfig signingConfigs.debug
+        }
+        exampleMods {
+            initWith localRelease
+            buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
+            versionNameSuffix '-examples'
+        }
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            // Rewind, Jackson and the record index read engine fields and constructors by name.
+            // Keep the whole engine as the tested local builds do; targeted rules renamed
+            // ObjectAnimationState fields and crashed the first rewind capture in a level.
+            proguardFiles 'engine-debug.pro'
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    if (hasCatalogue) {
+        buildTypes.each { variant ->
+            sourceSets.getByName(variant.name).manifest.srcFile('src/catalogue/AndroidManifest.xml')
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def examples = variant.buildType == 'exampleMods'
+    def artifact = examples ? examplesJar : engineJar
+    tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {
+        doFirst {
+            if (!artifact.isFile()) {
+                def flag = examples ? ' --with-example-mods' : ''
+                throw new GradleException("Build the engine and APK with python3 tools/android/build_apk.py${flag}.")
+            }
+        }
+    }
+}
+
+dependencies {
+    // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
+    if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    debugImplementation files(engineJar)
+    localReleaseImplementation files(engineJar)
+    releaseImplementation files(engineJar)
+    exampleModsImplementation files(examplesJar)
+}

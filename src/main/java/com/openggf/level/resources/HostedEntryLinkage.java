@@ -18,7 +18,7 @@ public final class HostedEntryLinkage {
         for (Class<?> owner : owners) {
             initialize(owner);
             for (var member : owner.getDeclaredClasses()) {
-                if (member.isRecord() || member.isEnum()) initialize(member);
+                if (com.openggf.platform.Records.isRecord(member) || member.isEnum()) initialize(member);
             }
         }
     }

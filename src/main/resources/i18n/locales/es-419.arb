@@ -1220,5 +1220,13 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "touch.pause.settings": "Configuración",
+  "@touch.pause.settings": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54db7d104891eb7a91d649131714695b7520195d9cdab26dcec334fcf6d1b17a",
+      "reviewed": false
+    }
   }
 }

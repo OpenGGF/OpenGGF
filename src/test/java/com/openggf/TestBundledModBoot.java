@@ -123,6 +123,28 @@ class TestBundledModBoot {
         assertEquals(List.of("ERROR"), screen.rows().getLast().badges(), "the user copy is not badged bundled");
     }
 
+    @Test void discoverReadsOnlyTheBuildVerifiedListingEvenWhenLocalCodeHasTheSameTitle() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Files.write(mods.resolve("local.jar"), modJar("local-time-attack", "2.0.0"));
+        ModSubsystem subsystem = boot(mods, bundle("1.0.0"));
+        ModManagerScreen screen = subsystem.createManager(null).screen();
+        assertEquals(2, screen.rows().size());
+        screen.select(1);
+        assertEquals("local-time-attack", screen.rows().get(1).identity());
+        ModState before = screen.pendingState();
+        press(screen, Key.RIGHT);
+        press(screen, Key.LEFT);
+        press(screen, Key.LEFT);
+        press(screen, Key.ACCEPT); // Discover
+        press(screen, Key.ACCEPT); // Listing
+        press(screen, Key.ACCEPT); // Show in Mods
+        assertEquals("time-attack", screen.rows().get(screen.selectedIndex()).identity());
+        assertEquals(before, screen.pendingState());
+        assertFalse(screen.trustArmed());
+        assertFalse(screen.consumeActivationRequested());
+        assertFalse(Files.exists(mods.resolve("modstate.json")));
+    }
+
     @Test void tamperedBundledJarIsReportedAndNeverTrusted() throws Exception {
         Path mods = Files.createDirectories(temp.resolve("mods"));
         Bundle bundle = bundle("1.0.0");

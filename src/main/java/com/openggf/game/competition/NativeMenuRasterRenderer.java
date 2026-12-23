@@ -4,15 +4,10 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.PaletteView;
 import com.openggf.util.FboHelper;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import java.nio.ByteBuffer;
 import java.util.Objects;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER;
-import static org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER_BINDING;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Presents a composed {@link NativeMenuRaster.Picture}: CRAM fade and display

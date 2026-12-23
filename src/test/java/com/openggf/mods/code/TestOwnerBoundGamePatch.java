@@ -569,6 +569,15 @@ public class TestOwnerBoundGamePatch {
                 java.util.Map<String,RewindSnapshottable<?>> adapters);
     }
     public static final class OwnershipProbe {
+        public static Runnable[] engineOnlyCalls() {
+            return new Runnable[] {
+                    () -> new com.openggf.game.mutators.AudioMutatorRuntime(null),
+                    () -> new com.openggf.mods.mutators.TemporaryMutatorState(1, List.of(), null),
+                    () -> com.openggf.game.mutators.PlayableAudioEvents.landed(null),
+                    () -> com.openggf.sprites.managers.SpriteManagerInternalAccess.prepareMotionInputForNativeTick(null),
+                    () -> com.openggf.graphics.SpriteMotionInternalAccess.clearProjection(null)
+            };
+        }
         public static BridgeBinding hiddenBinding() { return com.openggf.game.rewind.RewindAdapterOwnership::bind; }
         public static PatchOwnershipBinding hiddenPatchOwner() { return com.openggf.mods.runtime.OwnerBoundGamePatch::wrap; }
         public static StandaloneOwnershipBinding hiddenStandaloneOwner() { return com.openggf.mods.runtime.OwnerBoundGamePatch::wrapStandaloneRewinds; }
@@ -630,6 +639,9 @@ public class TestOwnerBoundGamePatch {
         try (var loader = new ModDependencyClassLoader("hostile", new java.net.URL[]{jar.toUri().toURL()}, engineParent, List.of())) {
             Class<?> probe = loader.loadClass(name);
             assertSame(loader, probe.getClassLoader());
+            for (var call : (Runnable[]) probe.getMethod("engineOnlyCalls").invoke(null)) {
+                assertThrows(SecurityException.class, call::run, "A creator must be rejected before the bridge reads its arguments");
+            }
             var failure = assertThrows(java.lang.reflect.InvocationTargetException.class,
                     () -> probe.getMethod("forge").invoke(null));
             assertInstanceOf(SecurityException.class, failure.getCause());

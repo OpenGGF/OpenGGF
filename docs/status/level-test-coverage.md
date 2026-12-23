@@ -782,6 +782,11 @@ timer boundary. Scattered-ring recollection remains V-int-origin dependent under
 [S2 replay limits at sub-frame load boundaries](known-discrepancies.md#s2-replay-limits-at-sub-frame-load-boundaries);
 progressive HUD pixels and integrated recollection remain lead qualification work.
 
+The [Android follow-up](../architecture/audits/2026-12-04-android-touch-design.md#android-follow-up-2026-12-13)
+exercised Mystic Cave 1 from the two-player menu through level entry,
+movement, pause and shelf resume. Drawing the menu now preserves the player
+camera. The route, picture and act obligations above remain open.
+
 The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md#powered-release-and-run-animation--2026-12-01)
 covers the Super Tails release and powered Knuckles landing route comparisons,
 including the component movement and rewind witnesses.
