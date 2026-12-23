@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.ClosedWatchServiceException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchEvent;
@@ -19,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * Debounced {@link WatchService} wrapper over a set of local creator source files.
@@ -27,14 +27,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class PreviewFileWatcher implements AutoCloseable {
     private final WatchService watchService;
     private final long debounceMillis;
-    private final Runnable onChange;
+    private final Consumer<PreviewFileWatcher> onChange;
     private final AtomicBoolean closed = new AtomicBoolean();
     private final Set<Path> watchedFiles = new HashSet<>();
     private final Map<Path, WatchKey> directoryKeys = new HashMap<>();
     private final Map<WatchKey, Path> keyDirectories = new HashMap<>();
     private final Thread thread;
 
-    PreviewFileWatcher(List<Path> files, long debounceMillis, Runnable onChange) throws IOException {
+    PreviewFileWatcher(List<Path> files, long debounceMillis, Consumer<PreviewFileWatcher> onChange) throws IOException {
         Objects.requireNonNull(files, "files");
         if (debounceMillis < 0) {
             throw new IllegalArgumentException("debounceMillis must be nonnegative");
@@ -71,11 +71,11 @@ final class PreviewFileWatcher implements AutoCloseable {
             Path parent = trigger.getParent();
             // A manifest may name a folder before it is saved. Each reload moves the
             // watch down to the next missing component, then to the recording itself.
-            while (parent != null && Files.notExists(parent, LinkOption.NOFOLLOW_LINKS)) {
+            while (parent != null && Files.notExists(parent)) {
                 trigger = parent;
                 parent = parent.getParent();
             }
-            if (parent != null && Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) {
+            if (parent != null && Files.isDirectory(parent)) {
                 nextFiles.add(trigger);
                 nextDirs.add(parent);
             }
@@ -142,14 +142,14 @@ final class PreviewFileWatcher implements AutoCloseable {
                     long remainingNanos = deadlineNanos - System.nanoTime();
                     if (remainingNanos <= 0L) {
                         pending = false;
-                        onChange.run();
+                        onChange.accept(this);
                         continue;
                     }
                     key = watchService.poll(Math.max(1L, TimeUnit.NANOSECONDS.toMillis(remainingNanos)),
                             TimeUnit.MILLISECONDS);
                     if (key == null) {
                         pending = false;
-                        onChange.run();
+                        onChange.accept(this);
                         continue;
                     }
                 } else {

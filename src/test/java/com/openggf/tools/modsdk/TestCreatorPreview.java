@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -343,14 +344,33 @@ class TestCreatorPreview {
     }
 
     @Test
-    void fileWatcherNoticesAReplacementInANewFolder() throws Exception {
-        Path recording = temp.resolve("new/tracks/theme.wav");
-        Path incoming = Files.createDirectories(temp.resolve("incoming/tracks"));
-        Files.write(incoming.resolve("theme.wav"), wav16(8_000, 1, new short[]{1, 2}));
-        CountDownLatch saved = new CountDownLatch(1);
-        try (var watcher = new PreviewFileWatcher(List.of(recording), 25L, saved::countDown)) {
-            Files.move(incoming.getParent(), temp.resolve("new"));
-            assertTrue(saved.await(5, TimeUnit.SECONDS), "a new recording folder should trigger reload");
+    void spritePreviewFollowsANewFolderAndNoticesSubsequentEdits() throws Exception {
+        Path image = temp.resolve("new/art/sample.png");
+        Path incoming = Files.createDirectories(temp.resolve("incoming/art"));
+        writeSolidBoxPng(incoming.resolve("sample.png"), 8, 8, 0xFF000000, 0xFFFFFFFF);
+        Path sheet = Files.writeString(temp.resolve("sheet.yaml"), spriteManifest());
+        var first = new CompletableFuture<Void>();
+        var second = new CompletableFuture<Void>();
+        var log = new ByteArrayOutputStream() {
+            @Override public synchronized void flush() {
+                String text = toString(StandardCharsets.UTF_8);
+                if (text.contains("RELOADED gen=1")) first.complete(null);
+                if (text.contains("RELOADED gen=2")) second.complete(null);
+            }
+        };
+        // The interactive prompt opens after watcher registration. Edit only after each reload completes.
+        try (var input = new BufferedReader(new StringReader("")) {
+            @Override public String readLine() throws IOException {
+                Files.move(incoming.getParent(), temp.resolve("new"));
+                first.orTimeout(5, TimeUnit.SECONDS).join();
+                writeSolidBoxPng(image, 8, 8, 0xFF000000, 0xFFFF0000);
+                second.orTimeout(5, TimeUnit.SECONDS).join();
+                return "q";
+            }
+        }) {
+            assertEquals(0, CreatorPreview.run(new String[]{"sprite", "--image", image.toString(),
+                            "--sheet", sheet.toString()}, new PrintStream(log, true, StandardCharsets.UTF_8),
+                    input, warnings -> { throw new AssertionError(); }, ModInputLimits.production(), 25L));
         }
     }
 
@@ -369,7 +389,7 @@ class TestCreatorPreview {
             assertInstanceOf(SpritePreviewSession.ReloadOutcome.Updated.class, session.reload());
             assertEquals(0xFFFFFFFF, session.current().orElseThrow().frames().getFirst().pixel(2, 2));
 
-            try (PreviewFileWatcher watcher = new PreviewFileWatcher(session.watchedFiles(), 25L, () -> {
+            try (PreviewFileWatcher watcher = new PreviewFileWatcher(session.watchedFiles(), 25L, ignored -> {
                 var outcome = session.reload();
                 if (outcome instanceof SpritePreviewSession.ReloadOutcome.Updated updated
                         && updated.snapshot().frames().getFirst().pixel(2, 2) == 0xFFFF0000) {

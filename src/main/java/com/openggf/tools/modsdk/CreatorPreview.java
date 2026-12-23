@@ -144,14 +144,12 @@ public final class CreatorPreview {
             }
 
             AtomicBoolean hadError = new AtomicBoolean(initial instanceof AudioPreviewSession.ReloadOutcome.Failed);
-            AtomicReference<PreviewFileWatcher> watcherRef =
-                    new AtomicReference<>();
             PreviewFileWatcher watcher = null;
             try {
                 if (watch) {
-                    watcher = new PreviewFileWatcher(session.watchedFiles(), debounceMillis, () -> {
+                    watcher = new PreviewFileWatcher(session.watchedFiles(), debounceMillis, active -> {
                         AudioPreviewSession.ReloadOutcome outcome = session.reload();
-                        updateWatcherSafely(watcherRef.get(), session.watchedFiles(), out);
+                        updateWatcherSafely(active, session.watchedFiles(), out);
                         boolean wasErrored = hadError.get();
                         if (outcome instanceof AudioPreviewSession.ReloadOutcome.Updated updated) {
                             hadError.set(false);
@@ -163,7 +161,6 @@ public final class CreatorPreview {
                             printAudioOutcome(out, outcome, true, liveAudio);
                         }
                     });
-                    watcherRef.set(watcher);
                 }
                 synchronized (out) {
                     out.println("Audio preview active"
@@ -344,7 +341,9 @@ public final class CreatorPreview {
             PreviewFileWatcher watcher = null;
             try {
                 if (watch) {
-                    watcher = new PreviewFileWatcher(session.watchedFiles(), debounceMillis, () -> {
+                    watcher = new PreviewFileWatcher(session.watchedFiles(), debounceMillis, active -> {
+                        // Register a newly arrived directory before reading its PNG and sheet.
+                        updateWatcherSafely(active, session.watchedFiles(), out);
                         SpritePreviewSession.ReloadOutcome outcome = session.reload();
                         boolean wasErrored = hadError.get();
                         if (outcome instanceof SpritePreviewSession.ReloadOutcome.Updated updated) {
@@ -365,7 +364,7 @@ public final class CreatorPreview {
                             + (playable ? ", [a <name>] animation" : "")
                             + ", [q] quit");
                 }
-                runSpriteCommands(session, in, out, hadError, frameHolder, animationHolder, playable, ansi);
+                runSpriteCommands(session, watcher, in, out, hadError, frameHolder, animationHolder, playable, ansi);
             } finally {
                 if (watcher != null) {
                     watcher.close();
@@ -376,6 +375,7 @@ public final class CreatorPreview {
     }
 
     private static void runSpriteCommands(SpritePreviewSession session,
+                                          PreviewFileWatcher watcher,
                                           BufferedReader in,
                                           PrintStream out,
                                           AtomicBoolean hadError,
@@ -387,6 +387,7 @@ public final class CreatorPreview {
         while ((line = in.readLine()) != null) {
             String trimmed = line.trim();
             if (trimmed.isEmpty() || "r".equalsIgnoreCase(trimmed) || "reload".equalsIgnoreCase(trimmed)) {
+                updateWatcherSafely(watcher, session.watchedFiles(), out);
                 SpritePreviewSession.ReloadOutcome outcome = session.reload();
                 hadError.set(outcome instanceof SpritePreviewSession.ReloadOutcome.Failed);
                 printSpriteOutcome(out, outcome, true, frameHolder.get(), animationHolder.get(), ansi);
