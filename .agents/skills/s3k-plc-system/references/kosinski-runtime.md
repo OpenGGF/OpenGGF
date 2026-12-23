@@ -66,11 +66,14 @@ width and native 320-pixel screen-space bounds; crossing an edge deletes on the
 next object dispatch. Embedded arrays, fixed 9-frame gates, fixed offscreen
 thresholds, and synthetic post-results retirement timers are false greens.
 
-Focused validation:
+Check module admission, readiness and DMA restore with the queue tests.
+`TestResultsScoreUnits` covers the tally. For results timing or child lifetime
+changes, also exercise the affected act's results handoff and check slot order
+and retirement directly.
 
 ```bash
-mvn "-Dtest=TestKosinskiModuleQueue,TestKosinskiModuleQueueGameplayIntegration" test "-Ds3k.rom.path=$S3K_ROM_PATH"
-mvn "-Dtest=TestS3kResultsKosQueueAndChildren,TestS3kResultsElementObjectInstance" test "-Ds3k.rom.path=$S3K_ROM_PATH"
+python3 tools/testing/maven_queue.py -Dmse=off \
+  "-Dtest=TestS3kKosModuleQueue,TestKosinskiModuleQueueDmaJournal,TestResultsScoreUnits" test
 ```
 
 **Resident patterns can change without changing identity.** KosM DMA updates

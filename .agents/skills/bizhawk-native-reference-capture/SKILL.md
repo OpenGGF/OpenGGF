@@ -10,16 +10,10 @@ in Linux BizHawk 2.11/GPGX. Read the [host guide](../../../tools/bizhawk/README.
 for the current flags and Lua environment. This host runs an explicit exporter
 and plan; it does not select a zone, supply a route, or infer checkpoint offsets.
 
-When comparing OpenGGF renders against BizHawk/GPGX screenshots or video, force
-`DISPLAY_COLOR_PROFILE` (`display.colorProfile: RAW_RGB`),
-`DISPLAY_COLOR_EXPANSION` (`display.colorExpansion: LIMITED`), and
-`DISPLAY_SPRITE_SCANLINE_LIMIT` (`display.spriteScanlineLimit: true`) on the
-OpenGGF capture or probe (via an isolated capture configuration or pre-boot
-session override) and restore caller preferences afterward: normal play
-defaults color expansion to `FULL` and scanline limits to `false`, and a saved
-`config.yaml` may select `MD_ANALOG` or `NTSC_SOFT`, whereas `RAW_RGB` +
-`LIMITED` matches GPGX digital RGB channel levels. Physics/aux comparisons do
-not require these presentation settings.
+For [OpenGGF pixel comparisons](../headless-rendering/SKILL.md#compare-pixels-with-bizhawk),
+use `RAW_RGB`, `LIMITED` and native scanline limits in an isolated engine
+configuration. Restore caller preferences afterwards. These settings do not
+affect physics or auxiliary state.
 
 ## Choose the observation
 
@@ -35,8 +29,8 @@ screenshots or video. Native reference output does not replace either contract.
 ## Launch
 
 Use an existing official BizHawk **2.11** installation with Mono, `monodis` and
-working display access. Verify the supplied ROM against the repository identity
-table; do not merely copy its observed hash into the expected-hash argument.
+an isolated display, never the shared desktop. Verify the supplied ROM against
+the repository identity table before setting the expected hash.
 Use absolute input paths and a new output directory under an external task root.
 
 ```bash

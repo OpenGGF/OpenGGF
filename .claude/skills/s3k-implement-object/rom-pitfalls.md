@@ -1,16 +1,21 @@
 # Sonic 3 & Knuckles Object Implementation — ROM Behavioural Pitfalls
 
-Source-cited examples accumulated from trace fixes. Search headings and symptoms,
-then read entries relevant to the object or divergence being investigated:
+Source-cited examples from trace fixes. Several investigations reused entry
+numbers. Search by heading, routine or symptom and cite the heading with
+its number so readers can identify the right entry.
 
 ```bash
-rg -n '^##|timer|standing|touch|child|slot|camera' <skill-dir>/rom-pitfalls.md
+rg -n '^##|timer|standing|touch|child|slot|camera' .agents/skills/s3k-implement-object/rom-pitfalls.md
 ```
 
-Entries describe historical fixes, not universal implementation requirements.
-Verify the current code and the target game's ROM routine before applying a
-cross-game analogy. Preserve useful citations when adding or correcting an entry;
-read-only investigation does not require expanding this catalog.
+These entries record past investigations. Test names, APIs and measured
+frontiers may have changed. Check current owners and the pinned ROM routine
+before applying a fix. For a retired segment test, use the
+[replay guide](../trace-replay-bug-fixing/SKILL.md) to select the current
+fixture and queued check. Preserve source citations when correcting an entry.
+Commit `60fa8b63b3` removed several component tests cited here.
+Commit `f8b0adedae` consolidated the canonical trace suite. Use the
+historical names to find the original assertions in Git.
 
 ---
 
@@ -25,15 +30,14 @@ apply. ROM uses overlap-only for the kill; position only chooses bounce
 direction.
 
 **What to check.** When porting `onPlayerAttack` for an S3K badnik or
-interactive object, list every gate ROM applies in `Touch_ChkValue` /
-`Touch_KillEnemy` (or the S3K equivalent in `sonic3k.asm`). Reproduce only
-those.
+interactive object, list the actual gates in its collision path.
 
-**ROM citation.** Sonic 3 & Knuckles touch-response routines live in
-`docs/skdisasm/sonic3k.asm` near the `Touch_ChkValue` / `Touch_KillEnemy`
-labels. S2 equivalent at `docs/s2disasm/s2.asm:84807-84890`.
+**ROM citations.** S3K `Touch_ChkValue` (sonic3k.asm:20809-20824) dispatches
+by collision type. Check `Touch_Enemy` (sonic3k.asm:20913-20945) for player
+state checks. S2 `Touch_Enemy` (s2.asm:85479-85513) and
+`Touch_KillEnemy` (s2.asm:85514-85562) are separate reference points.
 
-**Originating commit (S2).** `c2d998751 fix(s2): CPZ Grabber badnik
+**Originating commit (S2).** `2ee4b975f4 fix(s2): CPZ Grabber badnik
 rolling-kill independent of vertical position`.
 
 ---
@@ -54,11 +58,12 @@ both in zero frames, collapsing ROM's two-frame init into one.
 preserve the frame count. Don't pre-resolve the inner init in the
 constructor unless ROM's dispatch never actually returns between them.
 
-**ROM citation.** S3K object init pattern lives near each `ObjXX_Index`
-table. Search for `bsr.w Obj_Init` or analogous. S2 origin example at
-`docs/s2disasm/s2.asm:78271-78284, 78368-78372`.
+**ROM citations.** Trace the S3K object's operation pointer and routine
+table to the next dispatch. The original S2 example is
+`ObjB2_Init` (s2.asm:78914-78928) followed by
+`ObjB2_Main_WFZ_Start_init` (s2.asm:79011-79015).
 
-**Originating commit (S2).** `44d7939e1 fix(s2): WFZ Tornado collapsed
+**Originating commit (S2).** `684ae91d76 fix(s2): WFZ Tornado collapsed
 two-frame init compensation`.
 
 ---
@@ -73,16 +78,15 @@ trigger a spring / hover-platform / bumper Sonic just used.
 per-player at SST offsets. When the first player flips the global, the
 second player sees "already triggered".
 
-**What to check.** List every SST byte ROM reads/writes. If the offset is
-`objoff_36`, `objoff_37`, or any per-player pair, the engine must use a
-per-sprite map (`IdentityHashMap<AbstractPlayableSprite, Integer>`), not a
-global field.
+**What to check.** Follow each player's pointer and byte offset.
+Keep independent, rewindable state for the players the caller actually
+visits. Do not infer a shared timer from identical initial values.
 
-**ROM citation.** S3K per-player object state at the `objoff_36/37`
-convention; search `sonic3k.asm` for `objoff_36(a0)` and `objoff_37(a0)`.
-S2 origin example at `docs/s2disasm/s2.asm:57870-57879`.
+**ROM citations.** `HCZConveyorBelt_Main` (sonic3k.asm:66389-66399)
+advances the state pointer between players. The original S2 flipper
+does the same at `loc_2B1B6` (s2.asm:58464-58473).
 
-**Originating commit (S2).** `3cb72b6af fix(s2): CNZ Flipper per-player
+**Originating commit (S2).** `6c5ceae002 fix(s2): CNZ Flipper per-player
 launch cooldown + ROM-accurate y_pos`.
 
 ---
@@ -102,7 +106,7 @@ port that as a literal `NativePositionOps.addYPosPreserveSubpixel(player,
 `setCentreYPreserveSubpixel(...)` calls for lower-level sprite internals or
 non-playable/object-local state.
 
-**Originating commit (S2).** `3cb72b6af` (secondary).
+**Originating commit (S2).** `6c5ceae002` (secondary).
 
 ---
 
@@ -122,9 +126,8 @@ capture the native center before the engine dimension change and restore it
 with `setCentreYPreserveSubpixel(...)` after `setRolling(...)`. Do not use
 `getRollHeightAdjustment()` unless the ROM explicitly adjusts `y_pos`.
 
-**ROM citation.** `Obj_HCZConveyorBelt` release `loc_312D4`
-(`docs/skdisasm/sonic3k.asm:66480-66497`) writes status/radii/animation but
-does not write `y_pos`.
+**ROM citation.** `HCZConveyorBelt_SetPlayerAirborne` (sonic3k.asm:66492-66502)
+writes status, radii and animation without moving `y_pos`.
 
 **Originating commit.** `fix: preserve HCZ conveyor release center y`.
 
@@ -145,9 +148,9 @@ sets to `(Camera_X_pos - $80) & $FF80` before `Process_Sprites`.
 left/right cull comparisons. Do not substitute the current raw camera coarse
 unless the ROM routine actually reads `Camera_X_pos`.
 
-**ROM citation.** `Obj_HCZConveyorBelt` cull check
-(`docs/skdisasm/sonic3k.asm:66395-66404`) and `Load_Sprites`
-coarse-back setup (`docs/skdisasm/sonic3k.asm:37512-37518`).
+**ROM citations.** Compare the cull in `HCZConveyorBelt_Main` (sonic3k.asm:66400-66405)
+with the coarse coordinates updated in `loc_1B7F2` (sonic3k.asm:37590-37598).
+The initial setup in `loc_1B74C` (sonic3k.asm:37516-37523) has its own gate.
 
 **Originating commit.** `fix: model HCZ conveyor coarse-back culling`.
 
@@ -178,7 +181,7 @@ warps off-screen.
 platforms, MGZ falling pillars, HCZ retractable spikes, CNZ platforms,
 etc.) should track physical existence, not state-machine routine.
 
-**Originating commit (S2).** `719c4034e fix(s2): HTZ Lift
+**Originating commit (S2).** `cc643e044d fix(s2): HTZ Lift
 solid-while-falling + ROM-order gravity/move`.
 
 ---
@@ -197,7 +200,7 @@ y_vel(a0)`.
 `ObjectMove` → gravity order. S3K's `ObjectMoveAndFall` equivalent will
 have the same pattern.
 
-**Originating commit (S2).** `719c4034e` (secondary).
+**Originating commit (S2).** `cc643e044d` (secondary).
 
 ---
 
@@ -222,7 +225,7 @@ controller's cached copy and the camera target. Keep that distinction
 when testing both sides of a restore. Sonic 2 has its own
 `Tails_Max_Y_pos` in `Tails_Boundary_CheckBottom` (s2.asm:40280-40296).
 
-**Originating commit (S2).** `4361de0e8 fix(s2): sidekick level-bound
+**Originating commit (S2).** `e9a7d4e6c1 fix(s2): sidekick level-bound
 bottom kill uses centre Y to match ROM` (fix applied universally for CPU
 sidekicks; S3K already used centre Y on its physics path, so the change
 is symmetric).
@@ -248,11 +251,11 @@ equivalent separately. If they diverge, route the behavior through the smallest
 accurate owner from `docs/architecture/per-game-rule-placement.md`. Never gate on
 `gameId`.
 
-**ROM citation.** S3K immediate-warp baseline at
-`docs/skdisasm/sonic3k.asm:26840-26849` (`sub_13ECA`). S2 deferred flow at
-`docs/s2disasm/s2.asm:40736-40759`.
+**ROM citations.** Compare S3K's immediate warp in `sub_13ECA` (sonic3k.asm:26840-26849)
+with the deferred S2 checks in `Obj02_Dead` (s2.asm:41131-41137)
+and `Obj02_CheckGameOver` (s2.asm:41142-41154).
 
-**Originating commit.** `a4aca7d6f fix(s2): sidekick death uses
+**Originating commit.** `613789ba43 fix(s2): sidekick death uses
 deferred-despawn flow to match S2 Obj02_Dead`.
 
 ---
@@ -284,7 +287,7 @@ and `ObjectMoveAndFall`. Same 16:16 fixed-point convention as S1 / S2.
 Engine equivalent: `AbstractSprite.move` in
 `src/main/java/com/openggf/sprites/AbstractSprite.java`.
 
-**Originating commit.** `<pending>` (S2 trace frontier advancement loop
+**Originating commit.** `18638267b2` (S2 trace frontier advancement loop
 iter 1: HTZ F538 + MCZ F443 deferred-despawn sub-pixel & solid-contact
 gating; cross-applies to S3K objects warping & integrating velocity).
 
@@ -298,23 +301,16 @@ ROM would have him fall past it. Engine's sidekick `y` freezes at the
 platform top and `y_speed` drops to 0, while ROM keeps Tails falling
 through the platform.
 
-**Root cause.** ROM `SolidObject_ChkBounds` (S3K equivalent of S2
-`s2.asm:35178-35182`) gates the full bounding-box check with:
-
-```
-SolidObject_ChkBounds:
-    tst.b    obj_control(a1)
-    bmi.w    SolidObject_TestClearPush   ; bit 7 set => skip
-    cmpi.b   #6,routine(a1)              ; routine >= 6?
-    bhs.w    SolidObject_NoCollision     ; Dead/Gone/Respawning => skip
-```
+**Root cause.** `loc_1DFFE` (sonic3k.asm:41483-41489) checks bit 7 of
+`object_control` and rejects an unsigned routine of 6 or higher.
+Compare `SolidObject_ChkBounds` (s2.asm:35375-35381).
 
 The two gates are independent. The `obj_control bit 7` path covers
 respawning / object-controlled states. The `routine >= 6` path covers the
 Dead / Gone / Respawning routines themselves.
 
-For S3K, `obj_control` is set on frame N+1 immediately via `sub_13ECA`
-(`docs/skdisasm/sonic3k.asm:26840-26849`), which means the `obj_control`
+S3K `sub_13ECA` (sonic3k.asm:26840-26849) sets `object_control` to
+`$81` on the warp dispatch, so the control
 gate covers most of the dead-fall window. The S2 deferred-despawn flow
 spends multiple frames in routine = 6 BEFORE `obj_control` flips, so the
 `routine >= 6` gate is required there. An engine that ports only the
@@ -332,12 +328,9 @@ the engine's SolidObject pre-filter is named) needs BOTH gates:
    routine = 6) — must short-circuit even though `obj_control` is still
    0 during S2 deferred-despawn.
 
-**ROM citation.** S3K `SolidObject_ChkBounds` in
-`docs/skdisasm/sonic3k.asm` (mirrors S2 `s2.asm:35178-35182`). Engine
-equivalent: `ObjectManager.SolidContacts.blocksSolidContacts` in
-`src/main/java/com/openggf/level/objects/ObjectManager.java`.
+Check both gates in `ObjectSolidContactController.blocksSolidContacts`.
 
-**Originating commit.** `<pending>` (S2 trace frontier advancement loop
+**Originating commit.** `18638267b2` (S2 trace frontier advancement loop
 iter 1: HTZ F538 + MCZ F443).
 
 ---
@@ -374,13 +367,13 @@ launch / monitor-pop / trigger:
    objects only fire on `contact.standing()`. Rolling player into the
    underside gets a CEILING collision via `SolidObject`, not a break.
 
-**ROM citation.** S2 `docs/s2disasm/s2.asm:48889-48959` (Obj32 / breakable
-block). S3K equivalents in `docs/skdisasm/sonic3k.asm` use the same
-SolidObject + per-player anim cache pattern; check for `standing_mask`
-and per-character anim bytes (objoff_32 / objoff_33 equivalents) in the
-object's main routine.
+**ROM citations.** `Obj32_Main` (s2.asm:49354-49366) caches both players'
+animations before collision. `Obj32_SupportingSomeone` (s2.asm:49373-49403)
+uses the standing mask to select the relevant animation. In S3K, verify
+the caller's contact mask and which state it reads before borrowing this
+pattern.
 
-**Originating commit.** `<pending>` (S2 trace frontier advancement loop
+**Originating commit.** `34fb5b8c9f` (S2 trace frontier advancement loop
 iter 3: HTZ F979 BreakableBlock; cross-game mirror for S3K-implementable
 objects following the same pattern).
 
@@ -396,8 +389,8 @@ because it skips ROM attacks. Trace shows ROM badnik moving with periodic
 stationary attack pauses; engine badnik continuously oscillates with no
 pauses.
 
-**Root cause.** ROM uses `Obj_GetOrientationToPlayer`
-(`docs/s2disasm/s2.asm:72320-72346`) which picks the *closest* player
+**Root cause.** S2 `Obj_GetOrientationToPlayer` (s2.asm:72962-72988)
+picks the *closest* player
 (MainCharacter vs Sidekick) by absolute horizontal x distance, then
 returns `d2 = obj.x - closest_player.x` (signed word). The badnik's
 attack-trigger condition is typically:
@@ -444,15 +437,12 @@ MainCharacter, ignoring the Sidekick selection ROM does.
 7. Position at spawn for the projectile is `x_pos/y_pos` (no -8 or other
    offset) unless the ROM explicitly adds one.
 
-**ROM citation.** S3K shares this idiom for several patrolling-shooter
-badniks. Search `docs/skdisasm/sonic3k.asm` for the
-`GetOrientationToPlayer` analogue (same closest-player selection
-pattern by `mvabs.w` of horizontal delta) and `addi.w #$60, d2 ; cmpi.w
-#$C0, d2 ; blo` gating in the badnik's main routine. S2 original at
-`docs/s2disasm/s2.asm:75923-75976` (ObjA5 Spiny) and
-`docs/s2disasm/s2.asm:72320-72346` (`Obj_GetOrientationToPlayer`).
+**ROM citations.** S2 Spiny's `ObjA5_Init` (s2.asm:76566-76619) uses
+`Obj_GetOrientationToPlayer` (s2.asm:72962-72988). Inspect the actual S3K
+badnik's caller for player selection, equality and signedness before applying
+the same horizontal test.
 
-**Originating commit (S2).** `<pending>` (trace frontier advancement loop iter
+**Originating commit (S2).** `e2fb978ff9` (trace frontier advancement loop iter
 4: S2 CPZ F844 Spiny detection ported with simplified bounding-box +
 facing guard instead of ROM closest-player horizontal-only gate). Cross-
 applied to S3K here because S3K reuses the same `GetOrientationToPlayer`
@@ -464,12 +454,9 @@ pattern.
 
 ## P13 -- SlopedSolidProvider.getSlopeBaseline() returning halfHeight when ROM slope table encodes absolute offsets
 
-**Symptom.** Player rolling-air-falls toward a sloped platform / bridge /
-ICZ snowpile that ROM cleanly lands them on, but the engine fires "no
-contact" and lets them fall through. Frontier divergence appears as a y /
-y_speed / air mismatch on the exact landing frame: ROM has `y_speed=0`,
-`air=0`, snapped y position; engine still has `y_speed = previous +
-gravity`, `air=1`, kept falling.
+**Symptom.** A falling player passes through a sloped platform. At the
+first missed landing the ROM has snapped the player to the slope with
+`y_speed=0` and `air=0`. The engine is still applying gravity.
 
 **Root cause.** `SlopedSolidProvider.getSlopeBaseline()` controls
 `resolveSlopedContact`'s shift between the raw slope sample and the
@@ -481,53 +468,27 @@ baseY       = anchorY - slopeOffset
 relY        = playerCenterY - baseY + 4 + playerYRadius
 ```
 
-S3K slope-sampling helpers (`SolidObjCheckSloped`,
-`SolidObjCheckSloped2`, `loc_19EB6`-style direct surface compares)
-read the slope sample directly: `move.b (a2,d0.w),d3 / ext.w d3 /
-move.w y_pos(a0),d0 / sub.w d3,d0`.  There is no baseline subtraction;
-the slope table value IS the offset from object_y to the surface.
-S3K's slope tables (e.g. `IczBigSnowPile_HeightTable`, AIZ flipping
-bridge tables) already encode that convention, so `getSlopeBaseline()`
-must return `0` for any S3K slope object whose data is sampled
-directly by these helpers.
+`SolidObjCheckSloped2` (sonic3k.asm:42116-42137) halves the horizontal
+index after applying the flip. `SolidObjCheckSloped` (sonic3k.asm:42140-42160)
+uses the full index. Both sign-extend the sample and subtract it directly
+from the object's Y. Positive samples raise the surface and negative
+samples lower it.
 
-The `COLLISION_HEIGHT` baseline pattern came from S1's GHZ bridge /
-SLZ seesaw slope tables, which encode the surface offset relative to
-the object's bottom edge.  S3K slope data does NOT follow that
-convention -- positive values lift the surface above object_y,
-negative values drop below.
+**What to check.**
 
-**What to check.** When porting any S3K SlopedSolidProvider:
+1. Follow the caller to identify its index shift, flip and signed sample.
+   Compare odd and even X on both sides. Check which Y the caller supplies.
+2. For these direct entries, `S3kSlopedTopSolidProvider` uses a baseline
+   of zero. A nonzero baseline would shift the surface by that amount.
+   Check `ObjectSolidContactController.resolveSlopedContact` against
+   `surface = anchorY - rawSlopeSample`.
+3. At `loc_1E45A` (sonic3k.asm:42044-42060), compute
+   `overlap = playerCentreY + yRadius + 4 - surface`. The vertical test for
+   a new landing accepts 1 through 16 pixels. Test 0, 1, 16 and 17. See
+   `TestSolidObjectManager#directSlopedTopHelperKeepsItsUprightEntryUnderReverseGravity`
+   and P56 for the exact boundary. Continued rides have a separate path.
 
-1. Find the ROM routine that samples the slope and computes the
-   surface.  S3K uses `SolidObjCheckSloped` (sonic3k.asm:42108-42141),
-   `SolidObjCheckSloped2` (sonic3k.asm:42101-42128), or the
-   per-object loc_19EB6-style direct subtraction.
-2. Look at the slope data values relative to ROM `y_pos(a0) - d3`:
-   - If slope[mid] ~= 0 and the surface visually sits at object_y,
-     the table encodes absolute offsets -> `getSlopeBaseline()` returns 0.
-   - If slope[mid] ~= halfHeight and the surface visually sits at
-     `object_y - halfHeight`, the table is relative to object bottom
-     -> `getSlopeBaseline()` returns halfHeight (rare; S1 only).
-3. Check existing S3K SlopedSolidProvider impls: `IczBigSnowPileInstance`
-   and `AizFlippingBridgeObjectInstance` both return 0 with the
-   comment "Height table values are absolute offsets from obj_y" --
-   that is the S3K-standard pattern.
-4. Confirm via trace replay: compute `surfaceTop = anchorY - rawSlopeSample`
-   and `playerBottom = playerY + yRadius + 4`. ROM lands when
-   `surfaceTop - playerBottom` is in `(-16, 0]`. The engine's `relY`
-   must equal `playerBottom - surfaceTop` for `relY` to land in
-   `[0, 16)`. If `slopeBase != 0` shifts the apparent surface by
-   halfHeight, the landing window shifts the same amount and the
-   player misses.
-
-**ROM citation.** `docs/skdisasm/sonic3k.asm` (SolidObjCheckSloped /
-SolidObjCheckSloped2 / per-object loc_19EB6 equivalents -- slope
-sample -> surface Y, direct subtraction, no baseline).  Engine
-equivalent: `SlopedSolidProvider.getSlopeBaseline()`, `ObjectManager.
-resolveSlopedContact` (`baseY = anchorY - slopeOffset`).
-
-**Originating commit.** `<pending>` (cross-game mirror of S2 P13 entry;
+**Originating commit.** `0a529ccc11` (cross-game mirror of S2 P13 entry;
 the same pattern applies to any S3K SlopedSolidProvider whose slope
 table encodes absolute offsets from object_y.  The S2 case fixed was
 HTZ1 trace F988 Sonic missing the Seesaw landing because
@@ -555,9 +516,8 @@ keyed on the current player animation (e.g. Lance / spear-type
 badniks that bounce rolling players, multi-sprite bosses whose
 `boss_hitcount2` check fires from Touch_Enemy).
 
-**Root cause.** The engine's `ObjectManager.TouchResponses.
-processCollisionLoop` historically edge-triggered ENEMY (and SPECIAL)
-touch callbacks. ROM has no such gate: the touch loop iterates every
+**Root cause.** The engine originally ran ENEMY and SPECIAL touch
+callbacks only on entry. The ROM touch loop iterates every
 frame and `Touch_Enemy` re-reads `status_secondary(a0)` and
 `anim(a0)` each call, so the decision between Touch_KillEnemy and
 Touch_ChkHurt is made per-frame. The same applies to S3K where
@@ -580,15 +540,13 @@ uses the `ENEMY` `TouchCategory`:
    object needs every-frame polling, opt-in via
    `TouchResponseProvider.requiresContinuousTouchCallbacks()`.
 
-**ROM citation.** `docs/skdisasm/sonic3k.asm` `Collision_response_list`
-walking + `Touch_Enemy` equivalent (S3K mirrors S2 line 84807-84890;
-S3K's `loc_1E600` Touch_Enemy variant reads anim per-call). Cross-game
-S2 cite: `docs/s2disasm/s2.asm:84502-84548` (`Touch_Loop`),
-`s2.asm:84807-84890` (`Touch_Enemy` / `Touch_KillEnemy`). Engine
-equivalent: `ObjectManager.TouchResponses.processCollisionLoop`
-(`shouldTrigger` decision).
+**ROM citations.** S3K `Touch_Process` (sonic3k.asm:20691-20709) scans the
+collision response list. `Touch_Enemy` (sonic3k.asm:20913-20945) tests current
+animation and status. Compare S2 `Touch_Loop` (s2.asm:85209-85220) and
+`Touch_Enemy` (s2.asm:85479-85513). Check the `shouldTrigger` decision in
+`ObjectTouchResponseController.processCollisionLoop`.
 
-**Originating commit.** `<pending>` (cross-game mirror of S2 P14
+**Originating commit.** `82be15592e` (cross-game mirror of S2 P14
 entry; ENEMY-continuous polling restored a per-frame Touch_Enemy
 re-check that any future S3K badnik with state-dependent kill / hit
 behaviour will rely on. Originating S2 trace: MCZ F825 Crawlton with
@@ -620,9 +578,8 @@ the slope-table delta.  The state itself transitioned at the right
 time -- it just happened AFTER the engine had already finished its
 slope sample.
 
-**Root cause.** ROM `Obj_Main` for sloped solids updates the
-mapping_frame / slope-table choice BEFORE the SolidObjCheckSloped2 /
-loc_19EB6 call.  A naive engine port often inverts this:
+**Root cause.** A caller can select its new mapping frame or slope table
+before a collision check. This example reverses that order.
 
 ```java
 public void update(int frame, PlayableEntity player) {
@@ -644,9 +601,8 @@ frame).
 **What to check.** When implementing any S3K solid object whose
 collision geometry depends on a tickable state byte (mapping_frame,
 animation frame, internal angle, depression amount, slope offset
-table choice), look at the ROM `Obj_Main` to see where the state
-update happens relative to the SolidObjCheckSloped2 / loc_19EB6 /
-PlatformObject call:
+table choice), find the caller's state change relative to its collision
+helper, such as `SolidObjCheckSloped2`.
 
 1. If ROM updates the state *before* the collision call, the engine
    must update its equivalent *before* `resolveSolidNowAll()` /
@@ -663,23 +619,18 @@ PlatformObject call:
    `BridgeObjectInstance` (S2 EHZ bridge) calls
    `updateDepressionState()`, `rebuildBridgeShape()`,
    `updateSlopeData()` FIRST and only then runs `checkpointAll()`.
-   `Sonic3kCollapsingPlatformObjectInstance` and
-   `AizFlippingBridgeObjectInstance` follow analogous patterns and
-   are good templates for new S3K sloped solids.
+   Inspect `AizFlippingBridgeObjectInstance` for the AIZ case.
 4. The fix is purely a reorder; no new state, no new flags.  Don't
    try to "buffer" the previous-frame slope -- match ROM order and
    the divergence disappears.
 
-**ROM citation.** S2 originating fix: `docs/s2disasm/s2.asm:47037-47115`
-(Obj14_Main + Obj14_UpdateMappingAndCollision).  S3K analogues live
-in `docs/skdisasm/sonic3k.asm` per-object: AIZ flipping bridge
-state-update routine + `loc_19EB6` SolidObjCheckSloped2 call, MGZ
-tilting blocks, ICZ segment columns.  Engine equivalent: any S3K
-solid object's `update(int, PlayableEntity)` that calls
-`services().solidExecution().resolveSolidNowAll()` should perform
-slope-shape state updates BEFORE that call, mirroring ROM order.
+**ROM citations.** Compare S2 `Obj14_Main` (s2.asm:47489-47554) with
+`Obj14_UpdateMappingAndCollision` (s2.asm:47555-47567). For S3K, follow
+the caller into `SolidObjCheckSloped2` (sonic3k.asm:42116-42130) or the
+specific helper it uses. Put the checkpoint where that caller resolves
+contact relative to the slope update.
 
-**Originating commit.** `<pending>` (cross-game mirror of S2 P15
+**Originating commit.** `a5b6ca3a14` (cross-game mirror of S2 P15
 entry; HTZ Seesaw mapping_frame transition surfaced the ordering
 issue.  S3K state-driven sloped solids share the same idiom -- ROM
 updates state, then calls collision -- and a future S3K trace will
@@ -737,17 +688,14 @@ public int getOutOfRangeReferenceX() {
 }
 ```
 
-**ROM citation.** S2 originating bug: `docs/s2disasm/s2.asm:47151`
-(`Obj14_Ball_Init`), `s2.asm:46996` (Obj14 dispatcher tail with
-`move.w objoff_30(a0),d0 / jmpto JmpTo_MarkObjGone2`), `s2.asm:30040-30057`
-(`MarkObjGone2` chunk-rounded comparison). S3K analogue is the standard
-multi-piece boss / hazard pattern; cite the specific
-`Obj_Init` block when porting an S3K instance. Engine equivalent: any
-`AbstractObjectInstance` subclass spawned at a positional offset from a
-parent should override `getOutOfRangeReferenceX()` to return the parent's
-centre X.
+**ROM citations.** S2 `Obj14_Ball_Init` (s2.asm:47594-47606) saves the
+original X before offsetting the ball. The `Obj14` dispatcher (s2.asm:47443-47449)
+passes that saved X to `MarkObjGone2` (s2.asm:30237-30254) for the
+chunk-rounded camera comparison. For each S3K child, identify the reference
+coordinate in the actual culling path. Override `getOutOfRangeReferenceX()`
+when that reference differs from the child's current X.
 
-**Originating commit.** `<pending>` (cross-game mirror of S2 P17 entry;
+**Originating commit.** `7600168d11` (cross-game mirror of S2 P17 entry;
 HTZ Seesaw ball alone got unloaded when its chunk-boundary crossed the
 camera threshold, while the parent stayed loaded.  S3K parent+child
 objects share the ROM idiom and will surface the same trace divergence if
@@ -773,12 +721,11 @@ code; cite the side that applies to the object being ported. If one game
 differs, gate the behaviour at the owning abstraction instead of changing
 every game implicitly.
 
-**ROM citation.** S3K `docs/skdisasm/sonic3k.asm:40763-40793`; S3-side
-`docs/skdisasm/s3.asm:33447-33476`; S2 analogue
-`docs/s2disasm/s2.asm:25618-25631`; S1 analogue
-`docs/s1disasm/_incObj/26, 2E Monitors and Power-Ups.asm:35-43`.
+**ROM citations.** Compare `sub_1D820` (sonic3k.asm:40759-40777),
+`sub_1B65C` (s3.asm:33445-33453), `Obj2E_Raise` (s2.asm:25785-25805)
+and `Pow_Move` (_incObj/26, 2E Monitors and Power-Ups.asm:248-256).
 
-**Originating commit.** `<pending>` (cross-game mirror of S2 P19 entry;
+**Originating commit.** `4cced48254` (cross-game mirror of S2 P19 entry;
 CNZ speed-shoes monitor reward timing advanced the S2 CNZ frontier from f976
 to f1146 after confirming S1, S2, and S3K all use the same pre-move velocity
 test).
@@ -807,16 +754,16 @@ chosen an already-visited lower slot and deferred the child's first dispatch.
 4. When timing matters, guard both the selected slot and whether it has already
    been visited in the current object pass.
 
-**Later contact order.** CNZ's `loc_6E6E4`
-(`docs/skdisasm/sonic3k.asm:146084-146099`) allocates the upright capsule
+**Later contact order.** CNZ `loc_6E6E4` (sonic3k.asm:146084-146099)
+allocates the upright capsule
 before the after-current camera child. A capsule below the boss checks
 solids while the players still have results control on the release pass.
 Its first unlocked contact then runs on the following pass.
 
-**ROM citation.** Upright egg-capsule `sub_868F8` calls `AllocateObject` before
-publishing `Obj_LevelResults` (`docs/skdisasm/sonic3k.asm:182069-182081`).
-`Obj_LevelResultsInit` immediately queues three KosM archives on its first
-dispatch (`sonic3k.asm:62582-62615`). Engine equivalents are
+**ROM citations.** The upright egg capsule's `sub_868F8` (sonic3k.asm:181991-182007)
+calls `AllocateObject` before publishing `Obj_LevelResults`.
+`Obj_LevelResultsInit` (sonic3k.asm:62557-62594) immediately queues three
+KosM archives on its first dispatch. The engine allocation helpers are
 `spawnFreeChild()` and `spawnChild()` in `AbstractObjectInstance`.
 
 **Originating commit.** `fix(s3k): preserve results-owner lowest-free slot`.
@@ -845,8 +792,8 @@ same-pass producer-to-consumer edge into one or more deferred callbacks.
    and idempotent. Do not make gameplay timing depend on them.
 4. Do not replace the shared predicate with a zone/frame timer or trace value.
 
-**ROM citation.** CNZ end-boss `loc_6E724`
-(`docs/skdisasm/sonic3k.asm:146102-146118`) writes the current camera
+**ROM citation.** CNZ end-boss `loc_6E724` (sonic3k.asm:146102-146118)
+writes the current camera
 minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
 the flag, the boss restores both players and installs `loc_6E778`
 for its next dispatch. Keep the current minimum separate from the
@@ -885,10 +832,10 @@ ordering; do not special-case the trace frame or zone.
 `sub_1F58C` (`docs/skdisasm/sonic3k.asm:43308-43471`), which calls
 `sub_24280` (`docs/skdisasm/sonic3k.asm:49240-49260`) before
 `HurtCharacter` (`docs/skdisasm/sonic3k.asm:21101-21124`). The S3K
-`Obj_Bouncing_Ring` init path reads `Ring_count`, creates spilled rings, and
-clears the counter at `docs/skdisasm/sonic3k.asm:35530-35656`.
+`Obj_Bouncing_Ring` path reads `Ring_count` at `loc_1A68C` (sonic3k.asm:35594-35600)
+and clears it at `loc_1A738` (sonic3k.asm:35655-35659) after creating the spilled rings.
 
-**Originating commit.** `<pending>` (ICZ hidden hurt block moved the
+**Originating commit.** `16b358e5b4` (ICZ hidden hurt block moved the
 complete-run trace from f3174 same-frame ring spend to f3273 lost-ring
 re-collection after adding delayed spill ordering and the `sub_24280` Y rewind).
 
@@ -902,8 +849,8 @@ lasts six passes. Elapsed-frame drawing needs six. A counter that already
 tests underflow, such as a lightning pickup's, reloads five.
 
 Check the slot again after all four frames. On pass +24 the `$FC` command
-advances the routine and leaves the mapping intact at `loc_1AC68`
-(sonic3k.asm:36254-36260). The caller still draws the ring. Only the
+advances the routine and leaves the mapping intact at `loc_1AC68` (sonic3k.asm:36254-36260).
+The caller still draws the ring. Only the
 following dispatch runs `loc_1A7E4` (sonic3k.asm:35705-35712) and frees
 the slot. `TestS3kLostRingSparkle` checks both the final tiles and reuse.
 
@@ -929,17 +876,17 @@ stay clear until the object opted into `usesInclusiveRightEdge()`.
 3. Add an exact-edge test where the player's native `x_pos` satisfies
    `relX == width*2`, and assert the player/object push state matches ROM.
 
-**ROM citation.** AIZ/LRZ/EMZ rock uses the standard solid side-contact path;
-the S&K-side helper rejects the X bound with `bhi` and then sets `Status_Push`
-in the side branch (`docs/skdisasm/sonic3k.asm:41443-41446,41534-41540`).
+**ROM citations.** `SolidObject_cont` (sonic3k.asm:41439-41446) rejects
+X with `bhi`, leaving equality in range. For the grounded side branch,
+`loc_1E06E` (sonic3k.asm:41533-41543) sets `Status_Push`.
 The S2 Obj42 SteamSpring mirror is documented in the S2 pitfall catalogue.
 
-**Originating commit.** `<pending>` cross-game mirror of the S2 MTZ SteamSpring
+**Originating commit.** `ffc58d92ad` cross-game mirror of the S2 MTZ SteamSpring
 inclusive right-edge fix; prior AIZ2 rock fix advanced `TestS3kAizTraceReplay`
 from frame 14193 to frame 14299.
 
 **Cross-game back-ref.** Same `bhi`-inclusive-right-edge rule confirmed in S1
-`SolidObject` (`docs/s1disasm/_incObj/sub SolidObject.asm:167-168`), commit
+`Solid_SkipRenderChk` (`docs/s1disasm/_incObj/sub SolidObject.asm:157-166`), commit
 `caf70abb7` (FZ boss exact-edge roll-bounce, f837 -> f1724). See
 `s1-implement-object/rom-pitfalls.md` P14.
 
@@ -960,20 +907,23 @@ downstream object mis-slotted much later. Count matters: a ROM `dbf d1` loop wit
 `obID` write is a real child object the engine must spawn as a real
 `ObjectInstance` on its own slot (`spawnFreeChild` for `AllocateObject`,
 `spawnChild` for `AllocateObjectAfterCurrent` — see P46 in the S2 catalogue for
-the allocator mapping). Render-only children still occupy a slot. Parent-recreated
-render-only children resolve via `TestRewindCoverageGuard` baseline entries.
+the allocator mapping). Render-only children still occupy a slot. Reconstruction through
+a parent still needs a recognised recreation path and a round-trip check.
+Keep the coverage baseline empty. See the [dynamic child rules](../../../docs/guide/contributing/rewind-system.md#ordinary-dynamic-objects-and-constructor-children).
 
-**ROM citation.** `docs/skdisasm/sonic3k.asm:37951` (`AllocateObject`, lowest
-free) / `:37917` (`AllocateObjectAfterCurrent`, after parent).
+**ROM citations.** `AllocateObject` (sonic3k.asm:37951-37954) starts at
+the beginning of the pool. `AllocateObjectAfterCurrent` (sonic3k.asm:37957-37971)
+starts after the current object.
 
 **Originating commit (S1 origin).** `9f47f557f` (S1 swinging-platform chain links
-spawned as real OST slots; `docs/s1disasm/_incObj/15 Swinging Platforms.asm:67-105`).
+spawned as real OST slots; `Swing_CreateLinks` (_incObj/15 Swinging Platforms.asm:67-105)).
 See `s1-implement-object/rom-pitfalls.md` P8.
 
 **S3K confirmation.** CNZ Batbot's render-only body and lamp are also real
 `CreateChild1_Normal` SSTs. Restoring their after-parent slot occupancy and
 independent raw animation advanced the complete-run physics frontier from
-f3129 to f4100 (`docs/skdisasm/sonic3k.asm:186288-186500`).
+f3129 to f4100. See `loc_89394` (sonic3k.asm:186378-186382),
+`loc_893CC` (sonic3k.asm:186405-186408) and `loc_89426` (sonic3k.asm:186447-186449).
 
 ---
 
@@ -989,10 +939,11 @@ alive → its slot frees at the wrong time → slot drift.
 which `Obj_routine` values reach it. Gate the engine call to the equivalent
 engine routine/state; do not run it from the shared per-frame entry.
 
-**ROM citation.** S3K objects dispatch through `Obj_routine` index tables; a
-delete/cancel subroutine belongs only in the routines that `bsr` it (same dispatch
-structure as S1/S2). S1 origin:
-`docs/s1disasm/_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:162-194,220-249`.
+**ROM citations.** Follow operation pointers as well as routine tables.
+In S1, `Msl_Main` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:162-164)
+and `Msl_Animate` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:182-194)
+reach the cancellation check. `Msl_FromBuzz` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:220-249)
+runs independently of it.
 
 **Originating commit (S1 origin).** `53da8c24a` (S1 Buzz Bomber Missile cancels
 only in flare phase, not active — deleted ~840 frames early). See
@@ -1016,9 +967,9 @@ its `collision_flags`). Gate the engine's `getCollisionFlags()` to `0` outside
 the active window, derived from the (monotonic) activation routine — no new
 rewind field.
 
-**ROM citation.** `docs/skdisasm/sonic3k.asm` `Collision_response_list` (built
-during ExecuteObjects; only added objects are touch-checked). S1 origin:
-`Sonic ReactToItem.asm:52-53` (`tst.b obColType / bne`).
+**ROM citations.** Compare `Add_SpriteToCollisionResponseList` (sonic3k.asm:21236-21246)
+and `Touch_Process` (sonic3k.asm:20691-20709) with the S1 collision-type
+check in `React_LoopObjects` (_incObj/Sonic ReactToItem.asm:47-53).
 
 **Originating commits (S1 origin).** `466f408a8` (S1 broken monitor clears col
 type — *consumed* case) + SYZ Roller dormant case. See
@@ -1032,7 +983,7 @@ the inline `out_of_range` camera-coarse checks (`docs/skdisasm/sonic3k.asm`
 camera-coarse bound keyed on its width, not a fixed engine margin.
 The same rule applies to behavior gates that read retained `render_flags` bit 7:
 CNZ Clamer's frame-8 projectile needs the full `$14x$10` render box, not an
-X-only visibility check (`docs/skdisasm/sonic3k.asm:186023-186035`).
+X-only visibility check. See `loc_89064` (sonic3k.asm:186028-186038).
 
 ---
 
@@ -1069,11 +1020,10 @@ collection windows, or same-frame object execution.
 3. Cross-check S2 separately: S2 also preallocates an Obj37 owner, but its
    `Obj37_Init` calls plain `AllocateObject` for the remaining rings.
 
-**ROM citation.** S3K `HurtCharacter` creates the first Obj_Bouncing_Ring owner
-(`docs/skdisasm/sonic3k.asm:21101-21124`). `Obj_Bouncing_Ring` then loops with
-`AllocateObjectAfterCurrent` for the remaining rings
-(`docs/skdisasm/sonic3k.asm:35589-35631`). S2 analog:
-`docs/s2disasm/s2.asm:85444-85461,25125-25146`.
+**ROM citations.** `HurtCharacter` (sonic3k.asm:21101-21124) allocates the
+first bouncing ring. `loc_1A6AE` (sonic3k.asm:35614-35618) allocates later
+rings after the current slot. Compare S2 `HurtCharacter` (s2.asm:85604-85621)
+and `Obj37_Init` (s2.asm:25125-25146).
 
 **Originating commit (S2 origin).** `d27307e27` S2 ARZ2 Obj37 allocation split:
 see `s2-implement-object/rom-pitfalls.md` P79.
@@ -1105,16 +1055,17 @@ sample the pre-scroll camera instead of the render-visible camera.
 4. Keep collision disabled until the setup dispatch writes the object's real
    collision flags.
 
-**ROM citation.** `Obj_WaitOffscreen` and `Render_Sprites` at
-`docs/skdisasm/sonic3k.asm:180357-180389,36358-36405`; Jawz caller at
-`183518-183570`.
+**ROM citations.** `Obj_Jawz` (sonic3k.asm:183616-183625) calls
+`Obj_WaitOffscreen` (sonic3k.asm:180362-180393). During the sprite pass,
+`loc_1AD54` (sonic3k.asm:36376-36379) clears bit 7 and
+`loc_1ADB2` (sonic3k.asm:36409-36412) sets it for a visible sprite.
 
-**Originating commit.** `<pending: HCZ milestone 46>`.
+**Originating commit.** `cbdbe845de` (HCZ milestone 46).
 
 **CNZ confirmation.** The retained routine also performs its coarse-X deletion
 while still dormant. A never-visible Batbot wrapper otherwise held slot 6 until
-the later near Batbot loaded, shifting the complete-run allocation order
-(`docs/skdisasm/sonic3k.asm:180370-180391`).
+the later near Batbot loaded, shifting allocation order. Check the cull
+in `loc_85AD2` (sonic3k.asm:180370-180389).
 
 ---
 
@@ -1163,14 +1114,16 @@ such as `Animate_RawGetFaster` can make this error much larger than one frame.
    from that same ExecuteObjects pass; do not re-gate folded child behavior on
    the parent's post-callback routine.
 
-**ROM citation.** HCZ end-boss turbine `loc_6B1E6` installs
-`byte_6BDF4` and callback `loc_6B212`; that callback alone creates the water
-column. The column later creates spray child `loc_6B3DE`, whose
-`loc_6B3FC` setup returns before `loc_6B410` begins suction
-(`docs/skdisasm/sonic3k.asm:141095-141134,141270-141294,142306-142312,
-177749-177792`).
+**ROM citations.** `HCZEndBossFan_StartSpinUp` (sonic3k.asm:141107-141118)
+installs `HCZEndBossFan_SpinUpAnim` (sonic3k.asm:142311-142312) and a
+completion callback. `loc_84750` (sonic3k.asm:177881-177893) calls it.
+`HCZEndBossFan_SpawnPlatform` (sonic3k.asm:141121-141125) creates the
+platform. `HCZEndBossPlatform_StartRise` (sonic3k.asm:141199-141205) later
+creates the column. `HCZEndBossColumn_Init` (sonic3k.asm:141289-141293)
+returns before `HCZEndBossColumn_Idle` (sonic3k.asm:141296-141300) starts
+processing players.
 
-**Originating commit.** `<pending: HCZ milestone 51>`.
+**Originating commit.** `abf744dfe1` (HCZ milestone 51).
 
 ---
 
@@ -1191,21 +1144,22 @@ not only inside the helper. Port native player order and thread every mutated
 value through eligibility early returns as well as the active branch.
 
 An identity-keyed contact batch is a lookup, not that dispatch order. ICZ's
-`sub_8BA1C` invokes P1 then P2, while `sub_8BA7E` changes the platform's shared
-Y velocity between riders (`sonic3k.asm:190449-190485`). Iterating the batch's
+`sub_8BA1C` (sonic3k.asm:190430-190461) invokes P1 then P2.
+`sub_8BA7E` (sonic3k.asm:190471-190485) changes the platform's shared
+Y velocity between riders. Iterating the batch's
 `IdentityHashMap` can swap their impulses across allocations or diagnostic
 builds. Consume the semantic player roster in native order, validate that it
 matches the fresh checkpoint, and process engine extensions afterward. A
 regression fixture can assign P1 last in the actual map traversal while keeping
 the declared P1/P2 roster fixed; it must not depend on random identity hashes.
 
-**ROM citation.** HCZ `sub_6B9AC` initializes `d2=+$20000` once, then calls
-`sub_6B9C8` for P1 and P2. A player right of the column negates `d2`, so the
-second player's direction depends on the first call. Its sibling `sub_6B9E2`
-likewise shares `a1`; P1 carry consumes `(a1)+`, shifting P2's grab-zone table
-view by one word (`docs/skdisasm/sonic3k.asm:141822-141946,141990-141995`).
+**ROM citations.** `HCZEndBossColumn_PushPlayersFromWater` (sonic3k.asm:141827-141835)
+initialises d2 once for both players. `HCZEndBossColumn_PushPlayerFromWater` (sonic3k.asm:141841-141851)
+negates it for a player to the right. Likewise `HCZEndBossColumn_ProcessPlayers` (sonic3k.asm:141861-141873)
+shares a1. A P1 read in `HCZEndBossColumn_PushHeldPlayer` (sonic3k.asm:141911-141914)
+advances the table pointer by a word before P2.
 
-**Originating commit.** `<pending: HCZ milestone 53>`.
+**Originating commit.** `f03825461a` (HCZ milestone 53).
 
 ---
 
@@ -1224,15 +1178,15 @@ refresh relative to the exact list-add helper. Opt the specific object into
 current touch state only when the ROM adds after movement; do not globally
 change previous-list snapshot semantics.
 
-**ROM citation.** HCZ turbine `loc_6B1A8` dispatches its routine, calls
-`Refresh_ChildPosition`, then tail-calls
-`Child_DrawTouch_Sprite2_FlickerMove`, which adds the refreshed child
-(`docs/skdisasm/sonic3k.asm:141084-141098,178230-178244`). CNZ Batbot likewise
-runs `Chase_Object` and `MoveSprite2` before its draw/touch tail
-(`docs/skdisasm/sonic3k.asm:186405-186412,20692-20746`).
+**ROM citations.** `HCZEndBossFan_Main` (sonic3k.asm:141078-141085)
+refreshes position after running the state routine.
+`Child_DrawTouch_Sprite2_FlickerMove` (sonic3k.asm:178235-178247) checks
+the parent before registering touch. Batbot's `loc_893CC` (sonic3k.asm:186405-186412)
+moves before the tail of `Obj_Batbot` (sonic3k.asm:186364-186370).
+See `Touch_Process` (sonic3k.asm:20691-20746) for the reader.
 
-**Originating commits.** `<pending: HCZ milestone 56>`; CNZ f2920 Batbot live
-touch-coordinate milestone.
+**Originating commits.** `25dd390623` (HCZ turbine) and `14e7ed7211` (CNZ f2920 Batbot live
+touch coordinates).
 
 ---
 
@@ -1253,11 +1207,11 @@ the range-delete helper. Make persistence depend on those active states, and
 let ordinary off-screen deletion clear placement-loaded state so the controller
 can respawn if the camera returns.
 
-**ROM citation.** HCZ twisting loop `loc_3909C` tests both player phase bytes
-and calls `Delete_Sprite_If_Not_In_Range` only when both are zero
-(`docs/skdisasm/sonic3k.asm:76523-76546,37302-37317`).
+**ROM citations.** `HCZTwistingLoop_Main` (sonic3k.asm:76481-76495)
+sums the two player phase bytes after both calls. Only zero reaches
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37354).
 
-**Originating commit.** `<pending: HCZ milestone 57>`.
+**Originating commit.** `36028c5dd0` (HCZ milestone 57).
 
 ---
 
@@ -1275,12 +1229,13 @@ callback, so clearing it on routine entry shortens the native touch lifetime.
 animation speed. Locate the exact instruction that clears it and preserve the
 old value through every intermediate animation dispatch.
 
-**ROM citation.** HCZ end-boss turbine `loc_6B244` selects routine 8 and
-`byte_6BE01`; `loc_6B262` alone clears collision after
-`Animate_RawGetSlower` completes (`docs/skdisasm/sonic3k.asm:141149-141171,
-142249-142257,177749-177792`).
+**ROM citations.** `HCZEndBossFan_StartSpinDown` (sonic3k.asm:141137-141145)
+installs routine 8, an animation and a completion callback.
+`HCZEndBossFan_SpinDownAnim` (sonic3k.asm:142315-142316) ends with `$FC`.
+`Animate_RawGetSlower` (sonic3k.asm:177902-177942) dispatches the callback.
+Only `HCZEndBossFan_ResetWait` (sonic3k.asm:141148-141151) clears collision.
 
-**Originating commit.** `<pending: HCZ milestone 59>`.
+**Originating commit.** `b6a64436a9` (HCZ milestone 59).
 
 ---
 
@@ -1307,14 +1262,14 @@ only the independent operation out of generic culling. Rewind recreation must
 use the captured `RewindObjectContext.spawn()` metadata rather than probe
 constructor defaults.
 
-**ROM citation.** Turbo Spiker's attached shell reads `parent3`; `loc_87D72`
-installs independent `loc_87DA4`, while the separately allocated trail at
-`loc_87DC0` continues reading the shell's status bit 7
-(`docs/skdisasm/sonic3k.asm:184127-184176`). The range helper installs the
-delete operation and sets that marker before the slot is freed on its next
-entry (`docs/skdisasm/sonic3k.asm:179123-179138,179227-179230`).
+**ROM citations.** `TurboSpiker_SpikeChild_Attached` (sonic3k.asm:184127-184141)
+reads `parent3`. `TurboSpiker_SpikeChild_Move` (sonic3k.asm:184152-184154)
+runs independently. `TurboSpiker_LaunchTrail_Main` (sonic3k.asm:184164-184168)
+still checks the shell's status bit 7. `Sprite_CheckDeleteTouchXY` (sonic3k.asm:179123-179134)
+can branch to `Go_Delete_Sprite` (sonic3k.asm:179227-179230), which sets
+that marker and installs the delete operation for the next dispatch.
 
-**Originating commit.** `<pending: Turbo Spiker HCZ closure repair>`.
+**Originating commit.** `15027dc86c` (Turbo Spiker HCZ closure repair).
 
 ---
 
@@ -1332,10 +1287,10 @@ solid checkpoint: consume `previousStanding` first, then resolve the helper.
 and solid-helper call. Do not treat an object-local standing test as a post-contact
 listener unless the disassembly actually calls the helper first.
 
-**ROM citation.** FBZ/DEZ player launcher `loc_3B97A` calls `sub_3B9D8` for both
-players before `SolidObjectTop` (`docs/skdisasm/sonic3k.asm:79456-79468`).
+**ROM citation.** In the FBZ/DEZ player launcher, `loc_3B9AC` (sonic3k.asm:79467-79477)
+calls `sub_3B9D8` for both players before `SolidObjectTop`.
 
-**Originating commit.** `<pending: FBZ complete-run trace f202>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f202).
 
 ---
 
@@ -1355,7 +1310,7 @@ low byte; never infer the byte half from the Java variable name.
 **ROM citation.** FBZ floating-platform drop routine integrates word `$32(a0)` but
 compares byte `$32(a0)` at `loc_3A6D0` (`docs/skdisasm/sonic3k.asm:78308-78357`).
 
-**Originating commit.** `<pending: FBZ complete-run trace f681>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f681).
 
 ---
 
@@ -1373,11 +1328,11 @@ it with `currentX +/- width_pixels` changes both the coordinate and the cadence.
 probe. Preserve its fixed-point prediction, centre/edge semantics, y-radius use,
 and signed acceptance band (`-1 <= distance < $C`).
 
-**ROM citation.** `ObjHitFloor2_DoRoutine` and `ObjCheckFloorDist2`
-(`docs/skdisasm/sonic3k.asm:178077-178098,20090-20104`); FBZ Blaster calls it at
-`loc_89512` (`docs/skdisasm/sonic3k.asm:186551-186565`).
+**ROM citations.** Follow FBZ Blaster `loc_89512` (sonic3k.asm:186560-186565)
+through `ObjHitFloor2_DoRoutine` (sonic3k.asm:178077-178098)
+to `ObjCheckFloorDist2` (sonic3k.asm:20090-20104).
 
-**Originating commit.** `<pending: FBZ complete-run trace f868>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f868).
 
 ---
 
@@ -1397,12 +1352,11 @@ routine. Preserve signed relative-coordinate wrapping, the exact
 each orientation. Keep this separate from any generic post-release cooldown;
 the exclusion is positional and remains valid when the cooldown is zero.
 
-**ROM citation.** FBZ horizontal chain capture `loc_3ACEA` quantizes the
-relative X coordinate and rejects the leftmost or rightmost cell according to
-subtype bit 6 / status bit 0
-(`docs/skdisasm/sonic3k.asm:78824-78859`).
+**ROM citation.** FBZ `loc_3ACEA` (sonic3k.asm:78792-78806)
+quantises relative X and rejects the leftmost or rightmost cell according
+to subtype bit 6 and status bit 0.
 
-**Originating commit.** `<pending: FBZ complete-run trace f1658>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f1658).
 
 ---
 
@@ -1432,13 +1386,13 @@ player's next touch. See `SpawnLevelMainSprites` (sonic3k.asm:8144),
 `Obj_ResetCollisionResponseList` (sonic3k.asm:8499-8501), and
 `Obj_SuperTailsBirds_FindTarget` (sonic3k.asm:35333-35360).
 
-**ROM citation.** `Touch_Process` reads an SST pointer from
-`Collision_response_list`, then reads `x_pos(a1)` and `y_pos(a1)` live
-(`docs/skdisasm/sonic3k.asm:20697-20753`). FBZ complete-run f2038 exposes
+**ROM citations.** `Touch_Process` (sonic3k.asm:20691-20709) reads a pointer
+from `Collision_response_list`. `Touch_Width` (sonic3k.asm:20710-20746)
+checks live X and Y. FBZ complete-run f2038 exposes
 the distinction with a TechnoSqueek moving from $04CA to $04C8 at the
 Insta-Shield's inclusive 48x48 edge.
 
-**Originating commit.** `<pending: FBZ complete-run trace f2038>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f2038).
 
 ---
 
@@ -1463,14 +1417,14 @@ isolated-test fallback. Do not introduce a zone, route, or trace-frame phase
 offset. Add a test whose update argument deliberately differs from the injected
 gameplay counter.
 
-**ROM citation.** FBZ floating platform mode 3 reads
-`(Level_frame_counter+1).w` at `loc_3A664`
-(`docs/skdisasm/sonic3k.asm:78270-78284`). FBZ complete-run f2641 shows the
+**ROM citation.** FBZ platform mode 3 reads the low byte of
+`Level_frame_counter` in `loc_3A664` (sonic3k.asm:78270-78284).
+FBZ complete-run f2641 shows the
 engine platform at Y `$0AA6` while its retained prior position and the ROM's
 current position are `$0AA7`; both solid routines apply the correct `$2D`
 landing-seat delta.
 
-**Originating commit.** `<pending: FBZ complete-run trace f2641>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f2641).
 
 ---
 
@@ -1503,7 +1457,7 @@ offsets are `$08` and `$1C`. FBZ complete-run f2795 exposed the incorrect raw
 offsets as a subtype `$10` platform alternating between Y `$0A80` and `$0B7F`
 instead of presenting the ROM landing surface near `$0A9D`.
 
-**Originating commit.** `<pending: FBZ complete-run trace f2795>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f2795).
 
 ---
 
@@ -1528,14 +1482,14 @@ it. Test a press on the final controlled frame followed by the same held input
 on the first uncontrolled frame, using a visible second-press ability so the
 failure cannot hide as an internal boolean.
 
-**ROM citation.** FBZ horizontal chain Obj72 tests the A/B/C press bits in
-`Ctrl_1_logical` and releases the player in `sub_3AA7E`
-(`docs/skdisasm/sonic3k.asm:78554-78609`). In the complete run, f3061 has
+**ROM citations.** The FBZ horizontal chain reads each logical controller
+in `loc_3AA5A` (sonic3k.asm:78568-78576). `sub_3AA7E` (sonic3k.asm:78584-78613)
+tests the A/B/C press bits and releases the player. In the complete run, f3061 has
 `Ctrl_1_logical=$1810` and performs the chain jump; f3062 has `$1800`, so the
 held B is not a second press. The stale engine edge instead invoked Fire Shield
 dash and wrote `x_vel=ground_vel=$0800`, `y_vel=0`.
 
-**Originating commit.** `<pending: FBZ complete-run trace f3062>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f3062).
 
 ---
 
@@ -1570,9 +1524,8 @@ Lava Reef's stream platforms repeat their initial X in separate slots.
 the breaking slot's standing bits. A regression should seat the player on
 one platform and break the other to verify the rider retains that support.
 
-**ROM citation.** FBZ Obj71 updates `x_pos`/`y_pos` through its movement
-callbacks and then calls `SolidObjectFull_Offset`
-(`docs/skdisasm/sonic3k.asm:78205-78340`); its standing bits remain in that
+**ROM citation.** FBZ Obj71 `loc_3A5DA` (sonic3k.asm:78215-78223) invokes
+the movement callback before `SolidObjectFull_Offset`. Standing bits remain in that
 same object's `status(a0)`. At complete-run f3199, the subtype `$30` platform
 moved from X `$0BBB` to `$0BBD`. Losing the old coordinate-keyed standing
 bit let `SolidObject_cont -> loc_1E154` apply `subq.w #1,y_pos` to Sonic's
@@ -1580,9 +1533,9 @@ otherwise exact jump. Instance-scoped ownership advanced the strict frontier
 to f3222.
 
 The same rule applies independently to every real child/member SST slot. FBZ
-Obj77 rotating-platform members update their circular `x_pos`/`y_pos` and call
-`SolidObjectFull` from `loc_3B86A`/`loc_3B8C2`
-(`docs/skdisasm/sonic3k.asm:79374-79429`). At complete-run f15331 the special
+Obj77 members move before calling `SolidObjectFull` in both
+`loc_3B86A` (sonic3k.asm:79374-79391) and `loc_3B8C2` (sonic3k.asm:79403-79420).
+At complete-run f15331 the special
 member's native P2-pushing bit clears in its unchanged slot status byte
 (`$C0->$80`), and `sub_1E0C2` clears Tails' `Status_Push`. A coordinate-keyed
 engine latch instead remained under the member's prior dynamic spawn after it
@@ -1596,9 +1549,9 @@ its live instance key and keep the riding record until its own checkpoint
 (only the ridden object's own helper releases an airborne rider); an earlier
 solid's call must not consume this owner's return. Native `loc_1DC98 (sonic3k.asm:41075-41081)` clears support without changing the correct jump Y.
 Check both participants, moving metadata, replacement-slot allocation and real
-recreation/forward replay, as in `TestS3kDezConveyorPadSolidOwnership`.
+recreation and forward replay. The historical `TestS3kDezConveyorPadSolidOwnership` was retired.
 
-**Originating commits.** `<pending: FBZ complete-run traces f3199 and f15331>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run traces f3199 and f15331).
 
 ---
 
@@ -1617,12 +1570,12 @@ silently excludes the exact boundary.
 encode its equality semantics in the object's `SolidRoutineProfile`. Add a
 test at exactly `d1 * 2`, not only at interior and exterior coordinates.
 
-**ROM citation.** FBZ ObjE4 passes `d1=$1B` to `SolidObjectFull`; the shared
-`SolidObject_cont` rejects only with unsigned `bhi`
-(`docs/skdisasm/sonic3k.asm:41439-41447`). Complete-run f3637 exposed the
+**ROM citations.** FBZ `loc_3CD8E` (sonic3k.asm:80776-80782) passes
+`d1=$1B` to `SolidObjectFull`. `SolidObject_cont` (sonic3k.asm:41439-41446)
+rejects only with unsigned `bhi`. Complete-run f3637 exposed the
 incorrect half-open right edge.
 
-**Originating commit.** `<pending: FBZ complete-run trace f3637>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f3637).
 
 ---
 
@@ -1645,12 +1598,12 @@ clear the previous `interact` object's standing bit and the engine's scoped
 ride record before installing the new carrier; clearing only same-family
 participant tables leaves ordinary solids live.
 
-**ROM citation.** FBZ wire-cage handling reaches `RideObject_SetRide` from
-`sub_39F7E` after its custom surface check
-(`docs/skdisasm/sonic3k.asm:77244-77282`). Complete-run f3887 retained stale
+**ROM citations.** The FBZ wire cage calls `RideObject_SetRide` (sonic3k.asm:42067-42088)
+after the custom surface check at `loc_39FBA` (sonic3k.asm:77681-77700).
+Complete-run f3887 retained stale
 state until the full reset was mirrored.
 
-**Originating commit.** `<pending: FBZ complete-run trace f3887>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f3887).
 
 ---
 
@@ -1668,12 +1621,11 @@ The accepted band is `-$10..-$01`, not `-$10..$00`.
 write boundary tests for `-$11`, `-$10`, `-$01`, `$00`, and `$01`.
 Do not infer inclusivity from the geometric meaning of the values.
 
-**ROM citation.** `sub_39F7E` performs `bhi` followed by
-`cmpi.w #-$10,d0; blo` before `RideObject_SetRide`
-(`docs/skdisasm/sonic3k.asm:77244-77282`). A BizHawk state probe at
+**ROM citation.** `loc_39FBA` (sonic3k.asm:77681-77700) tests `bhi`
+then compares against `-$10` with `blo` before `RideObject_SetRide`. A BizHawk state probe at
 complete-run f3936 confirmed that an exact zero gap is rejected until f3937.
 
-**Originating commit.** `<pending: FBZ complete-run trace f3936>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f3936).
 
 ---
 
@@ -1701,7 +1653,7 @@ latched `Tails_CPU_interact=$0003` at f1053 and retained it through f3990.
 The floating platform and both wire-cage families therefore publish bank
 `$0003`.
 
-**Originating commit.** `<pending: FBZ complete-run trace f3990>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f3990).
 
 ---
 
@@ -1721,16 +1673,15 @@ native `+1` explicitly and mask to a byte before cadence tests. Use a unit
 test where the manager clock is divisible by the interval but the native
 counter byte is not.
 
-**ROM citation.** FBZ ObjE4 reads `(Level_frame_counter+1).w` at
-`loc_3CD4C` and `loc_3CDD0` before its four-frame flame allocations
-(`docs/skdisasm/sonic3k.asm:80749-80813`). FBZ Obj7F independently reads the
-same native clock at `loc_3C534` before arming a ballistic-projectile burst
-(`docs/skdisasm/sonic3k.asm:80201-80215`); using ObjectManager's VBla clock
+**ROM citations.** FBZ ObjE4 reads the low byte of `Level_frame_counter`
+in `loc_3CD4C` (sonic3k.asm:80755-80774) and `loc_3CDD0` (sonic3k.asm:80796-80810)
+before allocating flames. Obj7F reads the same clock in `loc_3C534` (sonic3k.asm:80201-80215)
+before arming a projectile burst. Using `V_int_run_count` instead
 removes the `$9E` projectile that hurts Tails at complete-run f15235. Focused
 regressions deliberately make the object-update and native clock gates
 disagree, proving that only the native byte may allocate children.
 
-**Originating commit.** `<pending: FBZ exact-cadence regression>`.
+**Recorded in** `f4915d03e6` (FBZ exact-cadence regression).
 
 ---
 
@@ -1750,13 +1701,14 @@ trigonometric helper call. Test a discriminating angle where sine and cosine
 differ substantially, including the spawned coordinate after its first native
 movement update.
 
-**ROM citation.** FBZ ObjE4's `sub_3CEC0` and `loc_3CF4C` consume `d1` after
-`GetSineCosine` (`docs/skdisasm/sonic3k.asm:80897-80952`). At complete-run
+**ROM citations.** In FBZ ObjE4, `loc_3CF24` (sonic3k.asm:80918-80922)
+and `loc_3CF4C` (sonic3k.asm:80933-80940) both consume `d1` after
+`GetSineCosine`. At complete-run
 f4262, angles `$7C/$FC` therefore produce the ROM child X coordinates
 `$097C/$09A2`; using sine instead produced a near-centre flame and the f4276
 Tails damage divergence.
 
-**Originating commit.** `<pending: FBZ complete-run trace f4276>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f4276).
 
 ---
 
@@ -1776,13 +1728,13 @@ Expose separate engine values when the disassembly does. Add a regression at
 a coordinate that changes the sign of the balance calculation between the two
 widths.
 
-**ROM citation.** FBZ Obj78 loads `width_pixels` from `byte_3B6D8`, while
-`loc_3B718` adds `$B` only to the `SolidObjectFull` width
-(`docs/skdisasm/sonic3k.asm:79281-79313`). At complete-run f4545, subtype 2
+**ROM citations.** `Obj_FBZBentPipe` (sonic3k.asm:79288-79297) loads
+`width_pixels` from `byte_3B6D8`. `loc_3B718` (sonic3k.asm:79301-79310)
+adds `$B` only for solidity. At complete-run f4545, subtype 2
 must use native width `$18`; the expanded width incorrectly flipped Sonic's
 facing bit.
 
-**Originating commit.** `<pending: FBZ complete-run trace f4545>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f4545).
 
 ---
 
@@ -1801,13 +1753,14 @@ engine's ROM-style render-box predicate with the object's native extents and
 the correct previous-render-pass timing. Add a boundary test with the centre
 outside the viewport but the sprite box overlapping it.
 
-**ROM citation.** FBZ ObjE4 tests `render_flags(a0)` before allocating flames
-at `loc_3CD6E` and `loc_3CDEC`, after setting `width_pixels=$10`
-(`docs/skdisasm/sonic3k.asm:80695-80813`). A centre-point check delayed the
+**ROM citations.** `Obj_FBZFlamethrower` (sonic3k.asm:80700-80707)
+sets `width_pixels=$10`. `loc_3CD6E` (sonic3k.asm:80767-80774) and
+`loc_3CDEC` (sonic3k.asm:80806-80810) check render flags before allocating
+flames. A centre-point check delayed the
 complete-run flame phase by 16 pixels/frames and caused the f5882 sidekick
 hurt divergence.
 
-**Originating commit.** `<pending: FBZ complete-run trace f5882>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f5882).
 
 ---
 
@@ -1825,12 +1778,12 @@ latch before its own routine executes.
 the executing solid and the recorded riding object. Regress with two solids in
 slot order: an unrelated earlier solid followed by the actual ridden platform.
 
-**ROM citation.** S3K `SolidObjectFull_1P` clears `Status_OnObj` and the
-object's standing bit only while executing that object's own state
-(`docs/skdisasm/sonic3k.asm:41057-41075`). The complete-run FBZ snake-platform
+**ROM citation.** `SolidObjectFull_1P` (sonic3k.asm:41061-41080)
+clears both `Status_OnObj` and that object's standing bit during its own
+dispatch. The complete-run FBZ snake-platform
 case at f5857 exposed the folded-engine ordering bug.
 
-**Originating commit.** `<pending: FBZ complete-run trace f5857>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f5857).
 
 ---
 
@@ -1849,12 +1802,12 @@ reached.
 inclusive right edge independently of the object's stored render width. Regress
 the provider profile and a stationary grounded contact at exact equality.
 
-**ROM citation.** FBZ Egg Prison `sub_89D9C` passes `d1=$2B` directly to
-`SolidObjectFull` (`docs/skdisasm/sonic3k.asm:187278-187284`). At complete-run
+**ROM citation.** FBZ Egg Prison `sub_89D9C` (sonic3k.asm:187278-187284)
+passes `d1=$2B` directly to `SolidObjectFull`. At complete-run
 f5916, Sonic reaches `x_pos = prison_x + $2B`; ROM retains both P1 pushing
 bits while an exclusive engine profile cleared them.
 
-**Originating commit.** `<pending: FBZ complete-run trace f5917>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f5917).
 
 ---
 
@@ -1863,8 +1816,8 @@ bits while an exclusive engine profile cleared them.
 The Carnival Night miniboss top accepts a new side contact at the
 inclusive edge. A player already riding the top loses the ride at
 `x_pos = top_x + d1`. `SolidObjectFull_1P` branches on unsigned **below**
-for a continuing ride. `loc_1DC98` clears the player's ride **and**
-the slot's per-player bit (sonic3k.asm:41061-41080). Clearing only the
+for a continuing ride. `loc_1DC98` (sonic3k.asm:41075-41080) clears
+the player's ride and the slot's per-player bit. Clearing only the
 player makes the next pass skip the side contact. Check the first two
 updates off the top for each rider in `TestS3kCnz1MinibossCompletionEdge`.
 Keep this decision on the solid that owns the bit.
@@ -1889,15 +1842,14 @@ bit and which object field or fallback it reads. Put the difference in a typed
 per-game rule. Regress the exact bottom-edge coordinate and consume the
 latched bit on the following object update.
 
-**ROM citation.** S3K Obj_Bouncing_Ring initializes radii and
-`width_pixels=8` but leaves cleared `height_pixels=0`, and its floor probe is
-gated by `render_flags` (`docs/skdisasm/sonic3k.asm:35619-35631,
-35624-35650`). S3K `Render_Sprites` reads `height_pixels` directly
-(`sonic3k.asm:36377-36410`), unlike S2's 32-pixel approximate path
-(`docs/s2disasm/s2.asm:30560-30611`). At FBZ complete-run f7333, the extra
+**ROM citations.** `loc_1A6B6` (sonic3k.asm:35619-35631) sets width 8
+but leaves the cleared height at zero. `loc_1A75C` (sonic3k.asm:35664-35677)
+gates the floor probe on the render flag. `loc_1AD54` (sonic3k.asm:36376-36410)
+reads the height directly. Compare S2's `BuildSprites_ApproxYCheck` (s2.asm:30603-30611).
+At FBZ complete-run f7333, the extra
 margin let one spilled ring bounce back and be collected.
 
-**Originating commit.** `<pending: FBZ complete-run trace f7333>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f7333).
 
 ---
 
@@ -1927,7 +1879,7 @@ before its initial sprite placement. Native FBZ1 therefore has the motion
 controller in SST slot 4; allocating it after placement shifted the engine to
 slots 6/7 and moved the complete-run lost-ring allocation at f7340.
 
-**Originating commit.** `<pending: FBZ complete-run trace f7340>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f7340).
 
 ---
 
@@ -1951,7 +1903,7 @@ the prior `render_flags` value produced with width `$10` and height `4`. The
 engine's `$20`-margin query began the countdown 17 frames early, causing the
 sidekick to be hit at complete-run f7409.
 
-**Originating commit.** `<pending: FBZ complete-run trace f7409>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f7409).
 
 ---
 
@@ -1977,7 +1929,7 @@ before placing the player at angle `$E0`. Retaining the engine's cached
 horizontal flip changed the native `pole_x + $A` placement to `pole_x - $A`
 at complete-run f7849.
 
-**Originating commit.** `<pending: FBZ complete-run trace f7849>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f7849).
 
 ---
 
@@ -2008,7 +1960,7 @@ second floor probe. Re-running the falling branch with radius `$10` moved the
 engine platform from native Y `$0370` to `$036F`, causing the complete-run
 player landing divergence at f8909.
 
-**Originating commit.** `<pending: FBZ complete-run trace f8909>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f8909).
 
 ---
 
@@ -2031,14 +1983,15 @@ addition to object liveness. Regress both a genuinely local support and a live
 but vertically remote stale pointer; do not special-case a zone, route, object
 ID, or trace frame.
 
-**ROM citation.** S3K `loc_13E0A`/`loc_13E34` gates the grounded +/-1 `x_pos`
-nudge on ground speed, facing, and `object_control` bit 0, not `interact(a0)`
-(`docs/skdisasm/sonic3k.asm:26747-26781`). At FBZ complete-run f9389, Tails'
+**ROM citations.** `loc_13E0A` (sonic3k.asm:26757-26764) and
+`loc_13E34` (sonic3k.asm:26774-26781) gate the one-pixel nudge on
+ground speed, facing and control bit 0. Neither checks `interact(a0)`.
+At FBZ complete-run f9389, Tails'
 live button pointer was `$574` pixels vertically remote; treating it as local
 support suppressed the native +1 correction. The same bridge remains valid for
 the proven AIZ local-contact case inside its existing `$80`-pixel band.
 
-**Originating commit.** `<pending: FBZ complete-run trace f9389>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f9389).
 
 ---
 
@@ -2062,13 +2015,13 @@ and d3 roles independently, and expose a provider capability when the shared
 resolver otherwise uses `default_y_radius`. Regress exact equality at the lower
 reject boundary and the next entering frame.
 
-**ROM citation.** FBZ Obj71 calls `SolidObjectFull_Offset_1P`; after adding live
-`y_radius(a1)` to d2, the routine copies and doubles d2 to form the symmetric
-vertical span (`docs/skdisasm/sonic3k.asm:41334-41357`). At complete-run f9624,
+**ROM citation.** In the offset solid path used by FBZ Obj71,
+`loc_1DE8C` (sonic3k.asm:41334-41357) adds the current player radius
+before doubling the span. At complete-run f9624,
 normal-solid geometry side-pushed rolling Tails from `$1486` to `$148B` one
 frame early; the ROM performs that push at f9625.
 
-**Originating commit.** `<pending: FBZ complete-run trace f9624>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f9624).
 
 ---
 
@@ -2097,7 +2050,7 @@ At complete-run f9965, resetting `$2E` from 64 to 128 after the attack let the
 engine Blaster walk to `$1406` instead of turning near the ROM's `$13E0`, where
 it incorrectly hurt Tails.
 
-**Originating commit.** `<pending: FBZ complete-run trace f9965>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f9965).
 
 ---
 
@@ -2121,16 +2074,15 @@ clearing rolling state. After installing standing dimensions, write
 `NativePositionOps.writeYPosPreserveSubpixel(...)`. Do not derive the write
 from the centre returned after `setRolling(false)`.
 
-**ROM citation.** `Player_TouchFloor` saves `y_radius`, installs
-`default_y_radius`, subtracts the default from the saved value, and adds the
-result to `y_pos` (`docs/skdisasm/sonic3k.asm:24375-24403`). FBZ wire cage
-`sub_39F7E` seats the player and calls `RideObject_SetRide`, which invokes that
-floor reset only when clearing `Status_InAir`
-(`docs/skdisasm/sonic3k.asm:77659-77700`, `42027-42049`). At complete-run
+**ROM citations.** `Player_TouchFloor` (sonic3k.asm:24375-24403) adjusts
+Y by the saved radius minus the default radius. The wire cage seats the
+player in `loc_39FBA` (sonic3k.asm:77681-77701).
+`RideObject_SetRide` (sonic3k.asm:42067-42088) calls the floor reset only
+when it clears `Status_InAir`. At complete-run
 f10499, native rolling Sonic moves from the cage's pre-reset `$AED` to `$AE8`;
 the engine moved to `$AF2` before this correction.
 
-**Originating commit.** `<pending: FBZ complete-run trace f10499>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f10499).
 
 ---
 
@@ -2156,15 +2108,15 @@ performs, but before animation, facing, SFX, dust/child allocation, or state
 transition writes. Prefer the native state field over zone, object-id, route,
 or frame conditions.
 
-**ROM citation.** S3K `sub_14C20`/`sub_14CAC` perform the retail high-byte skid
-threshold comparison, then test `flip_type(a0)` and return on `BMI` before
-writing Stop animation, facing, SFX, or dust
-(`docs/skdisasm/sonic3k.asm:28081-28207`). FBZ moving wire cage writes
+**ROM citations.** `sub_14C20` (sonic3k.asm:28072-28125) and
+`sub_14CAC` (sonic3k.asm:28143-28191) perform the high-byte skid comparison
+then return for negative `flip_type` before writing Stop animation,
+facing, SFX or dust. The FBZ moving wire cage writes
 `flip_type=$80`; at complete-run f11804, omitting the sentinel guard flipped
 Tails left despite native status remaining `$08`, causing the next frame's
 direction-dependent follow nudge.
 
-**Originating commit.** `<pending: FBZ complete-run trace f11804>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f11804).
 
 ---
 
@@ -2186,14 +2138,14 @@ semantics. Do not replace it with `/ 2`. Keep logical shifts (`lsr`) distinct,
 and add odd-negative, even-negative, and positive boundary cases to the focused
 test whenever the shifted coordinate participates in collision.
 
-**ROM citation.** FBZ screw door `loc_3BCB4` negates negative-direction
-displacement before `asr.w #1` in both the bit-5 half-speed horizontal branch
-and the vertical branch (`docs/skdisasm/sonic3k.asm:79729-79751`). At complete-
+**ROM citations.** `loc_3BCA4` (sonic3k.asm:79703-79708) negates the
+displacement before the door's vertical `asr.w #1` at `loc_3BCB4` (sonic3k.asm:79710-79717)
+or the half-speed horizontal shift at `loc_3BCDC` (sonic3k.asm:79723-79728). At complete-
 run f12435 the native subtype `$12` door moved from Y `$846` to `$845`, clearing
 its Player 2 pushing bit and Tails' `Status_Push`; Java `/ 2` left the door at
 `$846` for one extra frame.
 
-**Originating commit.** `<pending: FBZ complete-run trace f12435>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f12435).
 
 ---
 
@@ -2219,15 +2171,14 @@ then process additional engine sidekicks as a labelled extension. Snapshot
 current player status at the same pre-SolidObject point, and use
 `NativePositionOps` for word-only `x_pos`/`y_pos` writes so subpixels survive.
 
-**ROM citation.** S3K subtype-$03 `Obj_Spikes` reads the prior object's
-pushing bits and saved Player 1/2 status bytes in `loc_24356`/`sub_2438A`, then
-refreshes `$3E/$3F` before the current `SolidObjectFull` calls
-(`docs/skdisasm/sonic3k.asm:49279-49383`). Its successful push uses
+**ROM citations.** For subtype-$03 spikes, `loc_24356` (sonic3k.asm:49347-49359)
+reads saved player status and prior push bits. `loc_2437C` (sonic3k.asm:49361-49364)
+refreshes `$3E/$3F`. A successful push in `sub_2438A` (sonic3k.asm:49369-49383) uses
 `addq.w #1,x_pos` for both spike and player. At FBZ complete-run f13766, using
 live Push moved the spike/player one frame early and reset Sonic's `$A300`
 fraction; native first moves them on f13767 with the fraction preserved.
 
-**Originating commit.** `<pending: FBZ complete-run trace f13766>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f13766).
 
 ---
 
@@ -2258,14 +2209,14 @@ the object's native standing bit clear together. Test through the real
 post-movement `ObjectManager` pipeline; direct listener calls are supplemental
 only.
 
-**ROM citation.** FBZ spring plunger `loc_89C86` calls `sub_86A3E`
-(`SolidObjectFull` with d1=$1B, d2=$04, d3=$06), then immediately tests Player 1
-and Player 2 standing bits and calls `sub_8635E` to launch each at y-speed
-`-$0A00` (`docs/skdisasm/sonic3k.asm:187187-187212`). At complete-run f14411,
+**ROM citations.** `Obj_FBZSpringPlunger` (sonic3k.asm:187187-187209)
+calls `sub_86A3E` (sonic3k.asm:182133-182138) with dimensions `$1B,4,6`,
+then tests the standing bits and launches at `-$A00` in that dispatch.
+At complete-run f14411,
 the engine landed both players but ignored the checkpoint batch, leaving
 P1 y-speed zero instead of launching in the same SST entry.
 
-**Originating commit.** `<pending: FBZ complete-run trace f14411>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f14411).
 
 ---
 
@@ -2289,14 +2240,12 @@ observable clobber in the smallest object-local owner, cite the exact constant
 bit, and add a complete truth table. Keep extension-only players outside native
 register accidents unless the ROM has a corresponding slot.
 
-**ROM citation.** FBZ `Obj_FBZSpringPlunger` loads `status(a0)` into d0, tests
-P1, and calls `sub_8635E`. That helper replaces d0 with `sfx_Spring=$B1` before
-tail-jumping `Play_SFX`; on return, `loc_89CC4` tests P2 standing bit 4 in the
-clobbered `$B1`, whose bit 4 is set. Consequently P1 standing launches both
-players even when plunger status is only `$08` and P2's interact pointer names
-another object (`docs/skdisasm/sonic3k.asm:187191-187209`, `181311-181320`;
-`docs/skdisasm/sonic3k.constants.asm:1647`). FBZ complete-run f14411 exposes
-this retail quirk.
+**ROM citations.** `Obj_FBZSpringPlunger` (sonic3k.asm:187191-187201)
+reads `status(a0)` into d0 before checking P1. `sub_8635E` (sonic3k.asm:181402-181411)
+then replaces d0 with the sound ID `sfx_Spring` (`$B1` in `sonic3k.constants.asm`).
+On return `loc_89CC4` (sonic3k.asm:187203-187209) tests bit 4 in that byte.
+P1 standing can launch both players even with plunger status `$08` and a
+different P2 interact pointer, as seen at FBZ complete-run f14411.
 
 The clobber can also change which persistent object-status bit a helper reads,
 sets, or clears. Do not reduce that case to "skip P2 on dirty frames": retain
@@ -2315,10 +2264,12 @@ bit 1 rather than standing bit 4. `sub_3A270` uses that same bit for its entry
 `btst`, `RideObject_SetRide` uses it for `bset status(a0)`, and both release
 paths use it for `bclr`. BizHawk at complete-run f16894 records
 `$00100000->$00100001`; unchanged P1 mapping returns before the clobber and
-restores d6 `$03->$04` on the next call
-(`docs/skdisasm/sonic3k.asm:77916-77931,77937-78178,42067-42088`).
+restores d6 `$03->$04` on the next call. See `loc_3A252` (sonic3k.asm:77916-77931),
+`sub_3A270` (sonic3k.asm:77937-77995), `loc_3A344` (sonic3k.asm:78023-78030),
+`loc_3A36E` (sonic3k.asm:78034-78043), `loc_3A426` (sonic3k.asm:78086-78104)
+and `RideObject_SetRide` (sonic3k.asm:42067-42088).
 
-**Originating commit.** `<pending: FBZ complete-run trace f14411 P2>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f14411 P2).
 
 ---
 
@@ -2351,12 +2302,13 @@ negative `y_vel` branch adds `$18` and jumps directly to `loc_3C740`. Only the
 nonnegative entry at `loc_3C6F4` adds `$10` and reaches the target-height or
 `ObjCheckFloorDist` impact paths. Both install `loc_3C768` and continue through
 `loc_3C740`; target impact also decrements parent `$40` immediately. On the next
-callback, `loc_3C768` adds Y+4 and converts the same slot to `Obj_Explosion`
-(`docs/skdisasm/sonic3k.asm:80323-80389`). At complete-run f15235, flattening
+callback, `loc_3C768` (sonic3k.asm:80381-80389) adds Y+4 and converts the
+same slot to `Obj_Explosion`. See `loc_3C6CC` (sonic3k.asm:80323-80362)
+for both branches. At complete-run f15235, flattening
 those branches removed all three native projectiles before slot 9's `$9E` hurt
 overlap with Tails.
 
-**Originating commit.** `<pending: FBZ complete-run trace f15235>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f15235).
 
 ---
 
@@ -2397,12 +2349,12 @@ is set before the object becomes destroyed.
 **ROM citation.** FBZ missile-launcher companion `loc_3C636` moves
 `x_pos(a0)` and cull anchor `$44(a0)` to `$7F00` when parent `$40` is zero;
 regardless of that branch, it calls `SolidObjectFull` and then tail-jumps to
-`Sprite_OnScreen_Test2`
-(`docs/skdisasm/sonic3k.asm:80272-80310`). At complete-run f16682, both native
+`Sprite_OnScreen_Test2`. See `loc_3C636` (sonic3k.asm:80272-80310).
+At complete-run f16682, both native
 players changed from grounded/on-object to Air before slot 16 was recycled; the
 engine culled first and left both latched.
 
-**Originating commit.** `<pending: FBZ complete-run trace f16682>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f16682).
 
 ---
 
@@ -2429,15 +2381,15 @@ objects through the respawnable offscreen path. Before changing a later
 slot-sensitive system, compare the complete native and engine SST occupancy and
 identify the first missing or extra occupant.
 
-**ROM citation.** FBZ stationary wire cage `loc_3A164` ends with
-`Delete_Sprite_If_Not_In_Range`; it does not call a two-dimensional on-screen
-test and does not exempt an active rider. In the complete run near f18257, two
+**ROM citation.** The stationary wire cage at `loc_3A252` (sonic3k.asm:77916-77932)
+ends with `Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37357).
+It checks coarse X independently of the rider. In the complete run near f18257, two
 vertically distant cages remained in native slots 5 and 9 but were absent in
 the engine. Every later object shifted earlier, so lost-ring slot/d7 cadence
 selected a velocity ordinal 18 pixels above the native ring and Tails missed
 it even though the lost-ring implementation itself was correct.
 
-**Originating commit.** `<pending: FBZ complete-run trace f18257>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f18257).
 
 ---
 
@@ -2471,12 +2423,10 @@ complete-run f18766, clearing a carried `$11` timer ended the engine attack 17
 frames early and produced a second primary projectile that native did not
 create until f18783.
 
-**Originating commit.** `<pending: FBZ complete-run trace f18766>`.
+**Recorded in** `f4915d03e6` (FBZ complete-run trace f18766).
 
 ---
 
-
-## How to add a new entry
 ## P33 -- Object-controlled players retain object-owned mapping frames
 
 **Symptom.** A player or CPU sidekick has the right position, velocity, raw
@@ -2516,31 +2466,32 @@ release, or CPU routine changes collapse those native ownership boundaries.
    matching Hurt/Fall or Fly value globally: unrelated CPU recovery can carry
    the same numeric animation through a different native routine.
 
-**ROM citation.** `Sonic_Control` and `Tails_Control` skip their animators for
-bit 1 (`docs/skdisasm/sonic3k.asm:22103-22112,26297-26312`). The AIZ plane
-intro writes player `mapping_frame=0` with `$53`, later publishes Hurt after
-the player slot, and its CPU-sidekick dormant marker writes `$83` without an
-animation write; Fly begins only at the catch-up trigger
-(`docs/skdisasm/sonic3k.asm:26429-26437,26514-26574,
-135492-135495,135609-135619`). HCZ level-start setup writes `$1B` before the
-ordinary sidekick init path; the landing routine writes Walk before Animate,
-and flight recovery writes Walk during its routine-4-to-6 handoff
-(`docs/skdisasm/sonic3k.asm:8143-8180,24365-24369,26671-26688`).
+**ROM citations.** The animator gates in `loc_10C62` (sonic3k.asm:22043-22046)
+and `loc_138C8` (sonic3k.asm:26291-26294) test bit 1 of object control.
+`AIZPlaneIntro_Init` (sonic3k.asm:135575-135577) writes `mapping_frame=0`
+and control `$53`. `AIZPlaneIntro_Finale` (sonic3k.asm:135760-135768)
+publishes Hurt after the player slot. The sidekick marker in `loc_13A10` (sonic3k.asm:26429-26437)
+writes `$83` without changing animation. `loc_13B78` (sonic3k.asm:26539-26568)
+sets the flying animation on catch-up. HCZ setup at `loc_6834` (sonic3k.asm:8164-8167)
+writes `$1B` before ordinary sidekick init. Walk is written on landing in
+`Player_TouchFloor_Check_Spindash` (sonic3k.asm:24365-24369) and during
+flight recovery in `loc_13CD2` (sonic3k.asm:26662-26673).
 
-**Fixed countdown ownership.** S3K `AirCountdown_Countdown` tests active `$30`
-before routine/shield/underwater guards; `loc_1857C` writes raw `anim=$17` on
-each active predeath pass. `AirCountdown_ReduceAir` writes the same byte after
-`Player_TouchFloor` at natural underflow (`sonic3k.asm:33530-33544,33579-33614`).
+**Fixed countdown ownership.** `AirCountdown_Countdown` (sonic3k.asm:33530-33544)
+checks the active timer at `$30` before routine, shield and underwater guards.
+`loc_1857C` (sonic3k.asm:33609-33614) writes `anim=$17` on each active
+predeath pass. `AirCountdown_ReduceAir` (sonic3k.asm:33579-33599) writes
+the same byte after `Player_TouchFloor` on natural underflow.
 Keep those publications in the fixed countdown owner. A common movement
 animation fallback may never execute under scripted object control. Preserve
 the mapping already selected by the player pass, then let the next ordinary
 player pass consume the ROM Drown script; do not force its mapping or restart
-animator history. `TestS3kFixedCountdownDrownAnimationOwnership` uses declared
-Blank and real natural air exhaustion to separate raw publication from later
-mapping for Tails and P1. Its component old-red/green is not a canonical writer
-observation or route certificate. See the existing dated HCZ audit R77–R80.
+animator history. The retired `TestS3kFixedCountdownDrownAnimationOwnership`
+used declared Blank and natural air exhaustion to distinguish the raw
+write from later mapping for Tails and P1. The component check did not
+establish which writer acted on a canonical route or certify the route. See the existing dated HCZ audit R77–R80.
 
-**Originating commits.** `b18c254e3`; `<pending: S3K intro landing milestone>`.
+**Originating commits.** `b18c254e3`; `57f23cf5ff` (S3K intro landing milestone).
 
 ---
 
@@ -2566,16 +2517,15 @@ and the slope-frame stride selected for each branch. Load private scripts even
 when no public animation constant names them, and test the production
 ROM-backed profile as well as the shared animator helper.
 
-**ROM citation.** `Animate_Tails` selects `AniTails1F` at absolute
-`ground_vel >= $700` without changing the Walk byte
-(`docs/skdisasm/sonic3k.asm:29502-29529`); `AniTails1F` is `$FF,$C3,$C4`
-(`docs/skdisasm/General/Sprites/Tails/Anim - Tails.asm:79`).
+**ROM citations.** `loc_15960` (sonic3k.asm:29510-29525) selects
+`AniTails1F` at absolute ground speed `$700` without changing the Walk byte.
+`AniTails1F` (General/Sprites/Tails/Anim - Tails.asm:79) starts with `$FF,$C3,$C4`.
 
-**Originating commit.** `<pending: S3K Tails high-speed animation tier>`.
+**Originating commit.** `5eeb6a0d70` (S3K Tails high-speed animation tier).
 
 ---
 
-+## P35 -- Objects that read global oscillators must not advance them
+## P35 -- Objects that read global oscillators must not advance them
 
 **Symptom.** Every oscillating platform or hazard in the level changes phase
 while one particular object is active. The target object can look locally
@@ -2593,16 +2543,15 @@ read and local position calculation. Keep the single global update under the
 level loop's owner. Add a test that snapshots the complete oscillator table,
 executes the object once, and proves the table is unchanged.
 
-**ROM citation.** S3K calls `OscillateNumDo` once after
-`Process_Sprites` at the `LevelLoop` tail, while
-`Obj_MGZMovingSpikePlatform` only reads `Oscillating_table+$12`
-(`docs/skdisasm/sonic3k.asm:7941,71069-71112`).
+**ROM citations.** `Level_NotLRZ` (sonic3k.asm:7937-7943) advances the
+oscillators in the level loop. The MGZ moving spike platform reads
+`Oscillating_table+$12` at `loc_34764` (sonic3k.asm:71111-71115).
 
-**Originating commit.** `<pending: MGZ moving-spike oscillator ownership milestone>`.
+**Originating commit.** `905eb4e29c` (MGZ moving-spike oscillator ownership milestone).
 
 ---
 
-+## P36 -- S3K rideable objects must expose their operation-pointer high word
+## P36 -- S3K rideable objects must expose their operation-pointer high word
 
 **S3K-specific.**
 
@@ -2622,13 +2571,12 @@ expose the high word of its live locked-on-ROM operation pointer through
 in word 0 of that SST state; do not substitute the object ID or zone name. Add a
 focused assertion for the returned word.
 
-**ROM citation.** `TailsCPU_UpdateObjInteract` copies `(a3)` into
-`Tails_CPU_interact`, and `sub_13EFC` compares that word against the current
-stood-on slot (`docs/skdisasm/sonic3k.asm:26856-26883`).
-`Obj_MGZ2LevelCollapseSolid` runs at `$0005180A`
-(`docs/skdisasm/sonic3k.asm:107001-107016`), so its high word is `$0005`.
+**ROM citations.** `loc_13F2E` (sonic3k.asm:26879-26883) copies the word
+from the current slot into `Tails_CPU_interact`. `sub_13EFC` (sonic3k.asm:26856-26864)
+compares it. The locked-on address of `Obj_MGZ2LevelCollapseSolid` (sonic3k.asm:107001-107016)
+is `$0005180A`, so the high word is `$0005`.
 
-**Originating commit.** `<pending: MGZ collapse-carrier interact milestone>`.
+**Originating commit.** `750742a8b3` (MGZ collapse-carrier interact milestone).
 
 ---
 
@@ -2659,12 +2607,11 @@ left/right branch:
 4. Do not make the right-side zero case symmetric unless that object's ROM
    routine uses a different helper.
 
-**ROM citation.** S3K `SolidObject_cont` left/right classification and stop
-path at `docs/skdisasm/sonic3k.asm:41508-41523`. The MGZ invisible block calls
-`SolidObjectFull2` at `docs/skdisasm/sonic3k.asm:42696-42731`.
+**ROM citations.** `loc_1E042` (sonic3k.asm:41513-41528) classifies left
+and right side contacts and decides when to stop movement. The invisible
+block's `loc_1EC6C` (sonic3k.asm:42726-42735) calls `SolidObjectFull2`.
 
-**Originating commit.** `<pending: MGZ invisible-block zero-speed side-stop
-milestone>`.
+**Originating commit.** `9bfc9c6570` (MGZ invisible-block zero-speed side-stop milestone).
 
 ---
 
@@ -2685,11 +2632,13 @@ velocity leaves the wrong player dispatcher active.
 interactions such as horizontal springs whose ROM tail does not write the
 routine, and do not clear the separate invulnerability timer.
 
-**ROM citation.** S3K up, down, diagonal-up, and diagonal-down spring tails at
-`docs/skdisasm/sonic3k.asm:47760-47769,48179-48183,48253-48257,48344-48348`.
+**ROM citations.** Check the routine writes in the up, down, diagonal-up
+and diagonal-down spring tails respectively. See `loc_22FAE` (sonic3k.asm:47766-47773),
+`loc_2346C` (sonic3k.asm:48183-48187), `loc_23542` (sonic3k.asm:48257-48262)
+and `loc_23660` (sonic3k.asm:48346-48350).
 Cross-game origin: `s2-implement-object/rom-pitfalls.md` P36.
 
-**Originating commit.** `<pending: CNZ spring routine-handoff milestone>`.
+**Originating commit.** `caa185fa6c` (CNZ spring routine-handoff milestone).
 
 ---
 
@@ -2707,10 +2656,10 @@ edge.
 `upper-1` and `upper`; do not infer symmetry merely because the constants are
 written as `origin-N` and `origin+N`.
 
-**ROM citation.** S3K horizontal spring `sub_2326C` rejects its computed upper
-X bound with `bhs` (`docs/skdisasm/sonic3k.asm:47997-48064`).
+**ROM citation.** `sub_2326C` (sonic3k.asm:48002-48033) rejects the
+horizontal spring's computed upper X bound with `bhs`.
 
-**Originating commit.** `<pending: CNZ horizontal-spring boundary milestone>`.
+**Originating commit.** `136e54949d` (CNZ horizontal-spring boundary milestone).
 
 ---
 
@@ -2732,12 +2681,11 @@ object into `usesCurrentTouchResponseState()` and test an edge that differs by
 one movement unit. Do not change the global overlap geometry or bypass the
 previous-list membership rule.
 
-**ROM citation.** CNZ `Obj_CNZBalloon` updates its sine-bobbed `y_pos` before
-`Sprite_CheckDeleteTouch3` at
-`docs/skdisasm/sonic3k.asm:66816-66835`; `Touch_Loop` dereferences the queued
-SST pointer at `docs/skdisasm/sonic3k.asm:20692-20746`.
+**ROM citations.** CNZ balloon `loc_3178E` (sonic3k.asm:66836-66844)
+writes its sine-adjusted Y before `Sprite_CheckDeleteTouch3`.
+`Touch_Process` (sonic3k.asm:20691-20746) reads the queued object pointer.
 
-**Originating commit.** `<pending: CNZ balloon live-touch milestone>`.
+**Originating commit.** `4e754dc9c7` (CNZ balloon live-touch milestone).
 
 ---
 
@@ -2762,12 +2710,12 @@ frames where `Status_OnObj` is set and the interact slot is live, not from the
 slot's contents at the eventual mismatch. Test both the earlier provider and
 the mismatch target.
 
-**ROM citation.** `sub_13EFC` retains and compares `Tails_CPU_interact` at
-`docs/skdisasm/sonic3k.asm:26856-26883`; CNZ door routines occupy
-`$00030xxx-$00031xxx` at lines 66036-66167, while spring variants occupy
-`$00022xxx-$00023xxx` at lines 47500-47540.
+**ROM citations.** `sub_13EFC` (sonic3k.asm:26856-26883) compares and
+updates `Tails_CPU_interact`. In the locked-on ROM the CNZ door routines
+around `Obj_Door` (sonic3k.asm:66081-66118) have high word `$0003`.
+The spring family around `Obj_Spring` (sonic3k.asm:47545-47572) uses `$0002`.
 
-**Originating commit.** `<pending: CNZ persistent interact-word milestone>`.
+**Originating commit.** `910589758e` (CNZ persistent interact-word milestone).
 
 **Non-solid ride owners also participate.** DEZ's invisible gravity tube uses
 `RideObject_SetRide` without `SolidObjectProvider`; it still needs the same live
@@ -2798,11 +2746,11 @@ native `render_flags` writes with `setRenderFlips(...)`. Call
 status facing bit. Test a flipped direct frame with the opposite gameplay
 direction retained.
 
-**ROM citation.** CNZ cylinder `loc_32610` writes `PlayerTwistFrames` to
-`mapping_frame`, masks `render_flags`, and ORs `PlayerTwistFlip` without
-touching `status` at `docs/skdisasm/sonic3k.asm:68118-68140`.
+**ROM citation.** `loc_32610` (sonic3k.asm:68130-68140) writes
+`PlayerTwistFrames` to `mapping_frame`, masks `render_flags` and applies
+`PlayerTwistFlip` without changing status.
 
-**Originating commit.** `<pending: CNZ cylinder render-flip milestone>`.
+**Originating commit.** `4a855a2857` (CNZ cylinder render-flip milestone).
 
 ---
 
@@ -2825,11 +2773,11 @@ deferred Camera-Y set. Let ordinary X-cursor trimming clear it when the entry
 actually leaves the horizontal range. Test delete, a Y-coarse transition away,
 and a later strip transition that recreates a distinct instance.
 
-**ROM citation.** `Sprite_CheckDeleteTouch3` reaches the respawn-bit-clearing
-delete path at `docs/skdisasm/sonic3k.asm:37302-37316`; the independent Y-strip
-scan is `loc_1B982` at lines 37723-37762.
+**ROM citations.** `Sprite_CheckDeleteTouch3` (sonic3k.asm:37409-37428)
+clears the respawn bit on deletion. The independent Y-strip scan starts
+at `loc_1B982` (sonic3k.asm:37768-37805).
 
-**Originating commit.** `<pending: S3K Y-pass self-delete respawn milestone>`.
+**Originating commit.** `1b4edab7a1` (S3K Y-pass self-delete respawn milestone).
 
 ---
 
@@ -2856,13 +2804,12 @@ zeroing under their existing movement-direction gates; only the grounded push
 publication is unconditional. Test a lower-half overlap within $10 pixels
 while moving away.
 
-**ROM citation.** S3K `SolidObjectFull` escapes the lower-half squash at
-`docs/skdisasm/sonic3k.asm:41604-41608` and publishes grounded push through
-`loc_1E06E` at lines 41473-41495. S2 follows the corresponding
-`SolidObject_Squash -> SolidObject_LeftRight` path at
-`docs/s2disasm/s2.asm:35336-35402`.
+**ROM citations.** `loc_1E126` (sonic3k.asm:41630-41639) escapes the
+lower-half squash. `loc_1E06E` (sonic3k.asm:41533-41543) publishes push.
+Compare S2 `SolidObject_Squash` (s2.asm:35557-35570) and
+`SolidObject_LeftRight` (s2.asm:35413-35445).
 
-**Originating commit.** `<pending: shared spike squash-edge push milestone>`.
+**Originating commit.** `1349c8947b` (shared spike squash-edge push milestone).
 
 +---
 
@@ -2887,9 +2834,9 @@ Keep the explicit `respawnTracked` gate for S1/S2 modes and for synthetic
 non-layout objects. Test an entry with bit 15 clear, mark it remembered, unload
 it, and verify a later load observes the remembered state.
 
-**ROM citation.** S3K initializes and advances `Object_respawn_table` alongside
-every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
-loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
+**ROM citations.** `loc_1B76A` (sonic3k.asm:37529-37584) advances the
+respawn cursors with the layout. `loc_1B9A4` (sonic3k.asm:37781-37805)
+sets bit 7 and writes `respawn_addr(a1)` in the Y-strip loader.
 
 When a break routine transforms a placed object into debris in its own
 slot, preserve the placement address until that fragment retires.
@@ -2899,7 +2846,7 @@ the respawn bit through a live slot's address when entering a special
 stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
 slot, leaving the bit set if retirement occurs before entry.
 
-**Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
+**Originating commit.** `c54e299b47` (S3K all-entry respawn persistence milestone).
 
 ---
 
@@ -2923,12 +2870,12 @@ box overlaps the viewport, including the ROM's exclusive touching edge. Start
 normal animation and gameplay work only after that boundary; do not use a wider
 object-placement margin as an activation proxy.
 
-**ROM citation.** `Obj_WaitOffscreen` installs the `$20` extents and restores
-the saved operation from the render flag at
-`docs/skdisasm/sonic3k.asm:180362-180394`; the special-stage entry ring invokes
-it before animation/collision dispatch at lines 128219-128269.
+**ROM citations.** `Obj_WaitOffscreen` (sonic3k.asm:180362-180394)
+installs the `$20` extents and restores the saved operation from the
+render flag. The special-stage entry ring calls it before dispatch at
+`loc_6167C` (sonic3k.asm:128278-128291).
 
-**Originating commit.** `<pending: S3K entry-ring render activation milestone>`.
+**Originating commit.** `f361591d06` (S3K entry-ring render activation milestone).
 
 ---
 
@@ -2951,9 +2898,10 @@ immediately after movement, with the entry X for carry, and then use the
 published player coordinates for the later bounce probe. Compare the native
 animation and signed bounds in P1-then-P2 order.
 
-**ROM citation.** CNZ's top calls `MoveSprite2`, `SolidObjectFull`, and only
-then `CNZMinibossTop_CheckPlayerBounce`; that helper probes Player 1 followed
-by Player 2 at `docs/skdisasm/sonic3k.asm:145118-145168,145595-145643`.
+**ROM citations.** `Obj_CNZMinibossTopMain` (sonic3k.asm:145123-145165)
+calls `MoveSprite2` and `SolidObjectFull` before
+`CNZMinibossTop_CheckPlayerBounce` (sonic3k.asm:145595-145601),
+which checks P1 before P2.
 
 **Originating commit.** `fix(s3k): follow CNZ miniboss spark and contact order`.
 
@@ -2986,29 +2934,7 @@ that the object remains registered, plus a test for its semantic deletion.
 routines draw without an `out_of_range` tail and delete only after
 `Super_Sonic_Knux_flag` clears at `loc_19486`.
 
-**Originating commit.** `<pending: Hyper Sonic fixed-slot lifetime fix>`.
-
-## How to add a new entry
-When a trace-replay-bug-fixing iteration commits an object fix whose root
-cause is a class of bug (not a one-off):
-
-1. Identify which pitfall pattern category fits, or pick the next P-number
-   if none fit.
-2. Append a new entry following the template above.
-3. Reference the originating commit hash so future readers can see the full
-   diff and test cases.
-4. Mirror to the other skill tree's copy of `s3k-implement-object/rom-pitfalls.md` in the
-   same commit. Use the commit trailer `Skills: updated`.
-5. If the pattern is cross-game, copy the entry into
-   the `s2-implement-object` skill's `rom-pitfalls.md` with the analogous
-   S2 disasm citation.
-
-S3K-specific considerations: many patterns surface differently in S3K
-because of (a) zone-set-aware object IDs, (b) the dual S&K-side / S3-side
-ROM addresses, and (c) S3K's larger animated-state and PLC system. When
-adding an entry that's specifically S3K-flavoured (e.g. zone-set
-mis-resolution, S&K-vs-S3 address confusion), tag it with a leading
-"**S3K-specific:**" marker so it doesn't get duplicated to the S2 file.
+**Originating commit.** `581bc13940` (Hyper Sonic fixed-slot lifetime fix).
 
 ## P48 -- Only the horizontal spring locks the player's grounded controls
 
@@ -3018,9 +2944,9 @@ frames ignore held left/right. The trace shows both sides landing with the same
 engine holds the landing value for several frames before catching up. The drift
 is small at first and compounds for the rest of the act.
 
-**Root cause.** `move_lock` is the ROM's only grounded-input lock, and in the
-spring family only the horizontal spring `sub_23190` (`loc_231BE`, `move.w #$F,$32(a1)`) writes it. The vertical/diagonal launch `sub_22F98` (sonic3k.asm:47740-47812)
-write no lock of any kind. An engine "springing"/"recently launched" marker used
+**Root cause.** Within the standard spring family only the horizontal
+launch writes `move_lock`. Compare the vertical launch in `sub_22F98` (sonic3k.asm:47740-47812)
+with the horizontal lock write below. An engine launch marker used
 by objects for their own re-contact and carry tests must not also gate
 horizontal input -- doing so invents a control lock the ROM has nowhere. It is
 easy to miss because `move_lock` is decremented only in the grounded
@@ -3032,12 +2958,10 @@ object that set it.
 alone. A spring that really does set `move_lock` should call the engine's
 move-lock setter; keep any launch marker free of input semantics.
 
-**ROM citation.** docs/skdisasm/sonic3k.asm:47947. Cross-game: S2 `loc_18B1C` at
-`docs/s2disasm/s2.asm:34031`, S3K `loc_231BE` at
-`docs/skdisasm/sonic3k.asm:47947`, S1 `.doBounce` at
-`docs/s1disasm/_incObj/41 Springs.asm:144`.
+**ROM citations.** Compare `loc_231BE` (sonic3k.asm:47946-47947),
+`loc_18B1C` (s2.asm:34030-34031) and `Spring_LR` (_incObj/41 Springs.asm:145-147).
 
-**Originating commit.** `<pending: spring grounded control lock milestone>`.
+**Originating commit.** `5795ff48f6` (spring grounded control lock milestone).
 
 ## P49 -- Child object omits the `Child_*_Sprite` parent-destroyed delete
 
@@ -3053,9 +2977,10 @@ destruction.
 **Root cause.** ROM child objects do not check their own lifetime. Their tail
 call does it for them: `Child_Draw_Sprite`, `Child_DrawTouch_Sprite`,
 `Child_CheckParent` and `Child_AddToTouchList` all begin
-`movea.w parent3(a0),a1 / btst #7,status(a1) / bne.w Go_Delete_Sprite`
-(`docs/skdisasm/sonic3k.asm:178137-178163`), and `Touch_EnemyNormal` sets that
-bit on the badnik it destroys (`sonic3k.asm:20988-20989`). In
+by reading `parent3` and testing the parent's status bit 7.
+`Child_Draw_Sprite` (sonic3k.asm:178137-178163) and the related helpers
+branch to `Go_Delete_Sprite` when the bit set by
+`Touch_EnemyNormal` (sonic3k.asm:20981-20989) is present. In
 `Child_DrawTouch_Sprite` the test runs **before**
 `Add_SpriteToCollisionResponseList`, so a child deleted on that pass never
 publishes a touch entry. An engine child that models only the parent's
@@ -3073,19 +2998,18 @@ attached branch is the mirror-image bug.
 call, after the movement step, test the parent's destroyed state, suppress this
 frame's touch-list publication, and destroy the child.
 
-**ROM citation.** `docs/skdisasm/sonic3k.asm:178137-178163`
-(`Child_Draw_Sprite` family), `:20952-20953` (`Touch_EnemyNormal` setting status
-bit 7). Worked example: `Obj_StarPointer`'s orbit routine `loc_8BEE6` tails into
-`Child_DrawTouch_Sprite` (`:190853-190858`) while its launched `loc_8BF4C`
-(`:190860-190866`) and breaking `loc_8BF74` (`:190873-190876`) routines tail into
-`Sprite_CheckDeleteTouchXY` and do not.
+**ROM citations.** The orbiting Star Pointer child at `loc_8BEE6` (sonic3k.asm:190923-190954)
+uses `Child_DrawTouch_Sprite` (sonic3k.asm:178144-178149).
+Its launched `loc_8BF4C` (sonic3k.asm:190957-190963) and breaking
+`loc_8BF74` (sonic3k.asm:190972-190975) paths instead use
+`Sprite_CheckDeleteTouchXY`, which omits the parent check.
 
 **Cross-game.** S1/S2 have no `Child_*_Sprite` helper family; their children use
 per-object parent checks, so this exact idiom is **S3K-specific**, but the
 underlying question -- *what deletes this child, and in which routine?* -- is
 universal.
 
-**Originating commit.** `<pending: ICZ Star Pointer orphaned orbit points>`;
+**Originating commit.** `4d29fefce6` (ICZ Star Pointer orphaned orbit points);
 `OrbinautBadnikInstance.OrbinautOrbInstance` is the pre-existing correct example
 in the same file family.
 
@@ -3105,12 +3029,12 @@ playthrough* has accumulated. A standalone segment replay arms one zone in
 isolation, so every such global reads as its power-on default and the object
 takes the "nothing collected yet" branch forever.
 
-**Worked example.** `SSEntryRing_Main`'s collision handler `loc_6170A`
-(`docs/skdisasm/sonic3k.asm:128330-128347`) awards 50 rings at `loc_61794`
-(`:128325-128333`) when `Chaos_emerald_count` is 7 and `SSEntry_CheckLevel`
-(`:128433-128443`) reports an S3-half level; otherwise it runs the special-stage
-capture at `loc_6173A` (`:128295-128298`). Same ring, same zone, same player --
-the only discriminator is a counter set by earlier special stages.
+**Worked example.** `loc_6170A` (sonic3k.asm:128331-128344) enters the
+stage at `loc_6173A` (sonic3k.asm:128346-128350) if the Chaos Emerald
+count differs from seven. With seven, S&K alone, an S3-half level per
+`SSEntry_CheckLevel` (sonic3k.asm:128487-128497), or all seven Super
+Emeralds leads to the 50-ring reward at `loc_61794` (sonic3k.asm:128373-128383).
+The same ring on the same route can therefore depend on earlier stages.
 
 **What to check.** When porting a branch, classify each tested global as
 *level-scoped* (reset on level load) or *run-scoped* (survives level loads).
@@ -3125,7 +3049,7 @@ those branches are legitimately reachable.
 `Got_emerald` gating their special-stage and ending branches, so the
 classification habit is universal; only the specific globals are S3K's.
 
-**Originating commit.** `<pending: ICZ frame 2336 giant-ring diagnosis>`.
+**Diagnosis.** `b9b641e263` (ICZ frame 2336 giant-ring diagnosis).
 
 ## P51 — `Obj_WaitOffscreen` suppresses every routine, including Init
 
@@ -3181,7 +3105,7 @@ run**. One missing producer bricks every art consumer after it.
 not act. If its post-art work writes a cross-object global, the divergence surfaces in whatever
 consumes that global. The measured case: `Obj_HCZLargeFan` (sonic3k.asm:65628-65674) clears
 `(_unkF7C7).w` after its eight-frame drop; `HCZ_WaterTunnels` (sonic3k.asm:8880-8931) is gated on
-that byte at `:8870`. A KosM ordinal four behind left the fan waiting forever, so the water tunnel
+that byte at the test in `HCZ_WaterTunnels` (sonic3k.asm:8902). A KosM ordinal four behind left the fan waiting forever, so the water
 never engaged, so the trace reported `x_speed 0x0400 vs 0x0300` — a player physics field, 1000+
 frames after the actual defect.
 
@@ -3199,18 +3123,21 @@ archives even for the two-label bonus banner. In the shipped locked-on Gumball
 entry, current/apparent `$1300` selects Num1 at `$53D` between Zone and Bonus;
 `Apparent_act` nonzero selects Num2. Do not derive work count from visible child
 count, omit the unused glyph, or fake readiness for a later matching descriptor.
-R23 observed three actual engine births at this owner; R25 independently failed
-its actual-ROM four-descriptor oracle and R28 passed all120 affected cases,
-including that oracle, after restoring the submission. The pending five-key partition restores/forwards
-twice, not whole-world/route parity. The separate97-case guard phase has one
-source-size failure and blocked the maintained route; neither the full remaining
-offset nor native birth timestamps/readiness were established. Source:
-skdisasm044fa46725c71187399e13f5ddb70e11d32dc024 Obj_TitleCardInit62143..62200,
-portal61952..61959; [existing owner record](../../../docs/architecture/plans/2026-10-13-s3k-playable-completion.md#r28-reviewed-native-bonus-number-affected-focus--2026-10-17).
+`loc_2D4AE` (sonic3k.asm:61947-61961) selects the bonus destination.
+Follow `Obj_TitleCardInit` (sonic3k.asm:62148-62161) to the queue writes
+at `loc_2D6C8` (sonic3k.asm:62161-62172), `loc_2D6EA` (sonic3k.asm:62170-62180)
+and `loc_2D716` (sonic3k.asm:62182-62201).
+
+R23 observed three submissions. The four-descriptor check failed in R25
+and passed among 120 affected cases in R28 after the missing submission
+was restored. Two forward replays covered the pending five-key partition.
+One of 97 guard checks failed on source size and blocked the route check. Neither the remaining
+offset nor the native submission and readiness times were established.
+See the [original investigation](../../../docs/architecture/plans/2026-10-13-s3k-playable-completion.md#r28-reviewed-native-bonus-number-affected-focus--2026-10-17).
 
 **Presentation, SST graph and terrain handoff are separate owners.** Native
-Level/loc_6310 -> LoadLevelLoadBlock queues bonus terrain after title/Nemesis
-readiness too (skdisasm044 :7793, :9737..9783). A plain bonus load must retain its
+`loc_6310` (sonic3k.asm:7788-7794) calls `LoadLevelLoadBlock` (sonic3k.asm:9737-9783)
+to queue terrain after title/Nemesis readiness. A plain bonus load must retain its
 existing captured title resource index without toggling a fresh-load flag that
 also enables an ordinary four-child SST graph; initializeBonus has two labels.
 Use actual active-bonus semantics, with onEnter before load/onExit before return,
@@ -3233,8 +3160,9 @@ that is the hardware-timing exception leaking outside its port. Find the unimple
 one-missing-producer-deadlocks-the-rest failure applies to all three games.
 
 **Originating investigation.** HCZ Sonic+Tails segment frame 2478 (1135 errors). RESOLVED
-2026-08-15: the missing producer was `HCZGeyser_ReloadEnemyArtAndDelete`'s
-`jsr (LoadEnemyArt).l` (`docs/skdisasm/sonic3k.asm:65042-65045`), lost because the
+On 2026-08-15 the missing call was traced to
+`HCZGeyser_ReloadEnemyArtAndDelete` (sonic3k.asm:65042-65045).
+The call to `LoadEnemyArt` was lost because the
 engine camera-unloaded the geyser 29 frames into its 150-frame countdown. See P53 and
 `docs/status/trace-frontier-log.md`, 2026-08-15.
 
@@ -3253,12 +3181,12 @@ that turns out to be *implemented* -- it simply died before it could run.
 
 **Mechanism.** Several S3K objects that overwrite shared VRAM restore it on the way out,
 and the restore is the *last* thing a long countdown does. `Obj_HCZWaterWall`'s
-horizontal geyser is the measured case: `HCZWaterWall_Horizontal_UpdateChildSprites`
-arms `move.w #150,$30(a0)` and installs `HCZGeyser_CleanupDelay`
-(`docs/skdisasm/sonic3k.asm:65032-65040`), which is a bare `subq.w #1,$30(a0)` with
-**no range test at all**, and whose expiry runs
-`HCZGeyser_ReloadEnemyArtAndDelete` -> `jsr (LoadEnemyArt).l`
-(`:65002-65005`), re-queueing all four `PLCKosM_HCZ1` archives (`:64354-64359`).
+horizontal geyser illustrates the risk.
+`HCZWaterWall_Horizontal_UpdateChildSprites` (sonic3k.asm:65016-65028)
+sets a delay of 150. `HCZGeyser_CleanupDelay` (sonic3k.asm:65036-65040)
+decrements it without a range test. On expiry
+`HCZGeyser_ReloadEnemyArtAndDelete` (sonic3k.asm:65042-65044) calls `LoadEnemyArt`,
+which queues all four `PLCKosM_HCZ1` (sonic3k.asm:64394-64398) archives.
 The geyser scrolls off screen long before 150 frames elapse. An engine that applies its
 shared camera unload therefore deletes the object mid-countdown, the four
 `Queue_Kos_Module` submissions never happen, and **every later KosM job in the run is
@@ -3284,19 +3212,19 @@ that was fully implemented and simply killed early.
    answer (often just `false`; the object already owns its own delete tests).
 3. Range behaviour can be ROUTINE-dependent within one object. `Obj_HCZWaterWall`'s
    vertical branch DOES call `Delete_Sprite_If_Not_In_Range`, but only from
-   `HCZWaterWall_Vertical_WaitPlayer` (`:65135-65136`); the horizontal branch never does.
+   `HCZWaterWall_Vertical_WaitPlayer` (sonic3k.asm:65141-65154). The horizontal countdown has no such call.
    Model per phase, not per object, when the routines disagree.
-4. Sibling audit: any object whose tail restores shared art
-   (`Restore the overwritten badnik explosion art`, `sonic3k.asm:128541`, is another
-   instance of the same shape) is a candidate for the same defect.
+4. Look for other objects that restore shared art before deletion.
+   For example, `loc_6196A` (sonic3k.asm:128536-128542) requeues the
+   badnik explosion art.
 
 **A second, cheaper failure mode of the same defect: the freed SLOT re-phases every
-later child allocation.** `Obj_SlotBonus`'s live routine `loc_4BF9A`
-(`docs/skdisasm/sonic3k.asm:99370-99606`) likewise has no `out_of_range`,
+later child allocation.** `Obj_SlotBonus`'s live routine
+`loc_4BF9A` (sonic3k.asm:99370-99606) likewise has no `out_of_range`,
 `MarkObjGone` or `Delete_Current_Sprite` on any path, and the fixture's `slot_dump`
 shows it holding SST slot 4 continuously for the whole stage. The engine's shared
 camera unload retired it, and slot 4 is the LOWEST dynamic slot the ROM keeps
-occupied -- so the next `AllocateObject` (`:37911-37914`, forward scan from the
+occupied. The next `AllocateObject` (sonic3k.asm:37951-37954) (forward scan from the
 first slot) handed slot 4 to a freshly spawned `Obj_SlotRing`. That ring now sits
 at the cage's own index rather than above it, the ascending object walk has already
 passed it, it loses the routine-0 tick it should have run on its spawn frame, and
@@ -3332,13 +3260,12 @@ loads `d4` **after** moving the platform produces a zero carry and does not drag
 the rider; a caller that stacks `x_pos` **before** moving and pops it into `d4`
 produces the full delta and does.
 
-**Both forms appear in one object.** `Obj_FBZDEZPlayerLauncher`'s launch routine
-`loc_3B9AC` does `move.w x_pos(a0),d4` after `MoveSprite2`
-(`sonic3k.asm:79469`) -- no carry, because `sub_3B9D8` has already written the
-rider's `x_pos` explicitly. Its return-to-home routine `loc_3BA4A` instead does
-`move.w x_pos(a0),-(sp)` before stepping and `move.w (sp)+,d4` after
-(`:79475`, `:79486`) -- full carry. `Obj_FBZRotatingPlatform`'s `loc_3B86A`
-(`:79328`) is another pre-move stacker.
+**Both forms appear in one object.** During launch,
+`loc_3B998` (sonic3k.asm:79460-79477) reads X after movement, so the helper
+adds no carry. `loc_3B9FC` (sonic3k.asm:79496-79498) has already written
+the rider's X. The return trip at `loc_3BA4A` (sonic3k.asm:79525-79547)
+saves X before moving and passes the original value for full carry.
+`loc_3B86A` (sonic3k.asm:79374-79391) also saves X before movement.
 
 **DEZ final arena (2026-09-23).** `loc_5A860` and `loc_5A8C4` also
 load the current X after repositioning the invisible support/falling block.
@@ -3346,8 +3273,8 @@ The default carry moved a grounded player by $20 at camera-column crossings.
 A native/wide replay first exposed this as different X at frame 443, because
 the intentional proportional camera deadzone crossed that column at different
 times. Fix the solid's zero-carry contract, not the camera setting or input.
-`TestDezFinalArenaFloor.movingSupportRepositionsItsCollisionWindowWithoutDraggingTheRider`
-reproduces the extra $20 with a real rider before the fix.
+The retired `TestDezFinalArenaFloor.movingSupportRepositionsItsCollisionWindowWithoutDraggingTheRider`
+reproduced the extra `$20` of movement with a real rider before the fix.
 
 **What to check.** For every top-solid port, find the instruction that loads
 `d4` and ask whether the platform has already moved at that point. Then set
@@ -3392,11 +3319,12 @@ frame's routine picks the rider straight back up. In the engine, a
 *generic platform path* the ride has ended, and it unseats the player.
 "No solid call this frame" and "not solid this frame" are opposite statements.
 
-**Measured case.** `Obj_LRZCollapsingBridge`'s break routine `loc_39D84`
-(`docs/skdisasm/sonic3k.asm:77537`) is entered by `bra.w loc_39D84` at `:77416`,
-skipping `loc_39CCC`'s `SolidObjectTop` (`:77429-77435`); `loc_39CE8` calls it
-again on the following frame (`:77440-77445`), and only `sub_39D1A` (`:77458`)
-ever clears a rider's bits. Modelling the skip as `isSolidFor() == false` moved
+**Measured case.** In the LRZ collapsing bridge, `loc_39CA8` (sonic3k.asm:77455-77460)
+branches to `loc_39D84` (sonic3k.asm:77545-77548), bypassing
+`loc_39CCC` (sonic3k.asm:77472-77478) and its `SolidObjectTop` call.
+`loc_39CE8` (sonic3k.asm:77482-77496) calls the helper on the following frame.
+`sub_39D1A` (sonic3k.asm:77502-77508) clears the rider bits.
+Modelling the skip as `isSolidFor() == false` moved
 the LRZ segment frontier only from 100 to 110 instead of to 208.
 
 **What to check.** Read what the skipping routine *does to rider state*. If it
@@ -3417,7 +3345,7 @@ family.
 the question -- *does this ROM routine release the rider, or merely not touch
 it?* -- is universal.
 
-**Originating commit.** `<pending: LRZ collapsing bridge, segment frame 100 -> 208>`;
+**Originating commit.** `2ce900644c` (LRZ collapsing bridge, segment frame 100 -> 208);
 see `docs/status/trace-frontier-log.md`, 2026-08-15.
 
 ---
@@ -3462,29 +3390,22 @@ exactly `0`, this is the defect. Remember the rolling `y_radius` (Sonic `$E`,
 Tails `$E`) and that unrolling on landing adjusts `y_pos` by the radius delta
 (`1` for Tails, `5` for Sonic) *after* the `+3`.
 
-**Engine mapping.** `ObjectSolidContactController`'s `distY` is `-d0`, and the
-boundary lives in `GameRules`' `CollisionRules.topSolidLandingAllowsZeroDist`.
-S2 already sets it `false`; **S3K currently sets it `true`, which contradicts
-the ROM above.** Flipping it is correct in isolation but reds
-`TestS3kAizTraceReplay`, `TestS3kCnzTraceReplay` and their complete-run
-siblings, because `CnzTrapDoorInstance` and `AizTransitionFloorObjectInstance`
-model the same one-frame-early symptom with a *second* mechanism
-(`getTopSolidPlayerPositionHistoryFrames() == 1`, sampling the previous frame's
-player position) layered on top of the wrong boundary. The two must be resolved
-together -- do not "fix" it per object with
-`providerAllowsZeroDistanceTopSolidLanding`, which just re-adds the
-compensation.
+**Engine mapping.** Select the object's native helper. `S3kTopSolidProvider`
+sets an exclusive upper limit of 17 and rejects zero.
+`S3kSlopedTopSolidProvider` does the same for a sampled surface. Keep
+the shared `CollisionRules.topSolidLandingAllowsZeroDist` fallback intact.
+The player's donor rules do not determine which helper the object uses.
+Check `TestSolidObjectManager#s3kLrzBridgeAndSszPlatformRejectZeroDistanceButLandInside`.
 
-**Cross-game.** S1's `UNIFIED` `PlatformObject` path genuinely does accept the
-boundary, so this is an S3K/S2 contract, not a universal one. The habit --
-*read the condition codes, not the mnemonic's name* -- is universal: `blo`
-after `cmpi.w #-$10` is unsigned and excludes zero, which is invisible if you
-read the pair as "d0 >= -16".
+**Cross-game.** S2 `PlatformObject_ChkYRange` (s2.asm:35968-35984) has
+the same unsigned test. Follow the actual helper for each object. Full
+solids can have different boundaries.
 
-**Originating investigation.** LRZ Sonic+Tails segment frame 208 (11942
-errors). Flipping the flag alone moves it to frame 361 / 6480 errors; see
-`docs/status/trace-frontier-log.md`, 2026-08-15. NOT landed -- held pending the
-phase-model resolution above.
+**Investigation and resolution.** The August 2026 LRZ investigation
+showed why changing the game-wide flag alone regressed other routes.
+Commit `42821ffe33` bound the verified callers to their native landing
+window and removed the CNZ trap door's previous-position workaround.
+See the [caller audit](../../../docs/archive/2026/audits/2026-11-02-s3k-top-solid-helper-contract.md#corrected-caller-audit).
 
 ---
 
@@ -3508,13 +3429,14 @@ SolidObject_Monitor_SonicKnux:
         cmpi.b  #2,anim(a1)          ; rolling animation? -> rts (not solid)
         ...                          ; Knuckles glide / slide exemptions
 ```
-(`docs/skdisasm/sonic3k.asm:40599-40616`; `SolidObject_Monitor_Tails` has the
-identical shape at `:40583-40590` with the competition-mode test.)
+Compare `SolidObject_Monitor_SonicKnux` (sonic3k.asm:40604-40616)
+with `SolidObject_Monitor_Tails` (sonic3k.asm:40628-40635), which adds
+the competition-mode check.
 
 So the roll/glide/competition exemptions are **acquire-time gates only**.
-`Monitor_ChkOverEdge` (`:40594-40612`) releases the rider on exactly two
-conditions: `Status_InAir` set, or the rider leaving the `[-d1, +d1*2]`
-horizontal span. An engine `isSolidFor()` that evaluates the exemptions
+`Monitor_ChkOverEdge` (sonic3k.asm:40640-40659) releases an airborne
+rider or one whose relative X has left `[-d1, +d1)`. The left endpoint
+counts and the right endpoint does not. An engine `isSolidFor()` that evaluates the exemptions
 unconditionally, every frame, unseats a rider who merely starts rolling.
 
 **What to check.** For every ported per-object solid wrapper, find the first
@@ -3523,10 +3445,10 @@ in the *acquire* path only, and `isSolidFor()` must short-circuit to `true`
 while that object is the player's ride.
 
 **The second half of the same contract.** The standing bit must then be
-*cleared* when the rider leaves -- `Monitor_ChkOverEdge`'s `.notonmonitor` arm
-does `bclr d6,status(a0)` (`:40613-40617`). If the engine latches its
-equivalent bookkeeping and never clears it, `Obj_MonitorBreak`
-(`:40628-40634`) later forces `Status_InAir` on a player who is nowhere near
+*cleared* when the rider leaves. `Monitor_ChkOverEdge` (sonic3k.asm:40653-40659)
+clears bit d6 on the object. If the engine retains that bit,
+`Obj_MonitorBreak` (sonic3k.asm:40669-40683) later forces `Status_InAir`
+on a player who is nowhere near
 the object: it releases P1/P2 purely on `standing_mask|pushing_mask`. The
 measured case surfaced ~60 frames after the ride, as the player rolled into the
 same monitor at speed and was thrown airborne by their own break. **Fixing the
@@ -3549,8 +3471,8 @@ about the object looks wrong: its phase parity is right, its step values are
 right, its routine transitions happen. The trace prints this nowhere near the
 object -- as a *player* velocity divergence on the frame the player's path first
 grazes the object's hitbox, typically a whole-vector sign inversion if the
-object is a boss (`neg.w x_vel / y_vel / ground_vel`,
-`docs/skdisasm/sonic3k.asm:20949-20951`).
+object is a boss. `Touch_Enemy` (sonic3k.asm:20949-20951) negates
+X velocity, Y velocity and ground speed.
 
 **Root cause.** `ObjCheckCeilingDist` (`docs/skdisasm/sonic3k.asm:20387-20402`)
 is not a generic "distance to ceiling":
@@ -3578,11 +3500,11 @@ one extra step.
 ROM consumes `Primary_Angle` afterwards). Grep for `checkCeilingDist(` in the
 `sonic3k` packages: any hit is a candidate defect.
 
-**Measured case.** `Obj_Tunnelbot`'s `TunnelbotMiniboss_CeilingRise`
-(`:184769-184778`) rises `subq.w #1,y_pos` per frame and hands off when `d1`
-goes negative. `TunnelbotBadnikInstance` used the legacy entry and stopped one
-frame late, so every frame of the following `TunnelbotMiniboss_RumbleWait`
-(`:184790-184796`) `-2/+1` ladder sat 1px low and the player's boss bounce fired
+**Measured case.** `TunnelbotMiniboss_CeilingRise` (sonic3k.asm:184862-184872)
+rises one pixel per frame and hands off when d1 becomes negative.
+`TunnelbotBadnikInstance` used the legacy entry and stopped one frame late.
+The subsequent `TunnelbotMiniboss_RumbleWait` (sonic3k.asm:184883-184892)
+`-2/+1` steps sat one pixel low and the player's boss bounce fired
 one frame early. `MgzMinibossInstance` ports the *same* ROM routine and was
 already on the native probe -- **two ports of one routine disagreeing is itself
 the tell**; when you find a duplicated routine, diff the two ports first.
@@ -3624,15 +3546,14 @@ frame the condition held. An engine port that guards the arm with
 active" -- shortens the window by exactly the duration of the triggering
 action.
 
-**Measured case.** `Obj_MGZDashTrigger`'s `loc_25D9C`
-(`docs/skdisasm/sonic3k.asm:51533-51585`) probes contact with `sub_1DD0E`, then
-stores `#$3C` into `$30(a0)` for P1 (`:51502-51521`) and again for P2
-(`:51527-51545`), and only *then* falls into `loc_25E22`'s
-`tst.w $30(a0)` / `subq.w #1,$30(a0)`. Sonic held the spindash animation
+**Measured case.** The MGZ dash trigger checks contact and stores `$3C`
+for P1 in `loc_25D9C` (sonic3k.asm:51533-51548) and P2 in
+`loc_25DF0` (sonic3k.asm:51556-51562). Then `loc_25E22` (sonic3k.asm:51570-51577)
+tests and decrements the timer. Sonic held the spindash animation
 against the trigger for eight frames, so the ROM's window ran 60 frames from
 the eighth; the engine's ran from the first. Tails landed on the trigger 62
-frames after the first spindash frame and was launched by `sub_25EA6`
-(`:51580-51608`) in the ROM and not in the engine -- printing as
+frames after the first spindash frame and was launched by
+`sub_25EA6` (sonic3k.asm:51625-51644). The missing engine launch appeared as
 `tails_y_speed` expected `-0428`, actual `0x0000`, MGZ segment frame 4603.
 
 **Second half of the same shape.** The ROM tested P1 and P2 with two separate
@@ -3670,13 +3591,12 @@ engine never performed.
 overrides one of them.
 
 * `SolidObject`'s X extent comes from the `d1` the caller loads --
-  `width_pixels(a0) + $B` for the `Obj_Spikes` family
-  (`docs/skdisasm/sonic3k.asm:49057-49059`). The engine models this in
+  `width_pixels(a0) + $B` at `loc_24090` (sonic3k.asm:49056-49066)
+  for the spike family. The engine models this in
   `getSolidParams()`.
-* Whether the solid helper runs **at all** comes from `render_flags(a0)` bit 7,
-  which `Render_Sprites` sets from `width_pixels(a0)` -- `SolidObject`'s own
-  entry is `tst.b render_flags(a0) / bpl.w loc_1E0A2`
-  (`sonic3k.asm:41430-41432`). The engine models this in
+* The ordinary solid path tests retained render bit 7 at
+  `loc_1DF88` (sonic3k.asm:41435-41437). The sprite pass calculates
+  visibility using both width and height. The engine models this in
   `isWithinSolidContactBounds()` via `getOnScreenHalfWidth()` /
   `getOnScreenHalfHeight()`.
 
@@ -3688,15 +3608,16 @@ and the object performs **no solid processing whatsoever** on the frames where
 the ROM is still solid.
 
 **Measured case.** MGZ1's floor-spike strip at `(0x1050, 0x0220)` is layout
-subtype `$30`, so `Obj_Spikes` stores `Spikes_Dimensions[6]` = `$40, $10`
-(`sonic3k.asm:48966-48974` table, `:48937-48939` store): half-width `$40`,
+subtype `$30`. `Obj_Spikes` (sonic3k.asm:48970-48980) reads byte offset 6
+in `Spikes_Dimensions` (sonic3k.asm:48958-48966), yielding half-width `$40` and height `$10`,
 footprint `0x1010-0x1090`. `Sonic3kSpikeObjectInstance` overrode
 `getOnScreenHalfHeight()` but not `getOnScreenHalfWidth()`, so the engine used
 `0x1040-0x1060`, entirely left of a camera at `0x106E`. Tails, whose own
 `SolidObjectFull` P2 gate (`sonic3k.asm:41051-41052`
 `tst.b render_flags(a1) / bpl.w locret_1DCB4`) had just released him back
-on-screen, ran through the strip instead of being crushed by
-`loc_1E126`'s `cmpi.w #$10,d4 / Kill_Character` (`sonic3k.asm:41635-41642`).
+on-screen, ran through the strip. `loc_1E126` (sonic3k.asm:41630-41642)
+checks the grounded player's absolute displacement against `$10` before
+calling `Kill_Character`.
 
 **What to check.** For every object with a ROM `width_pixels` (or
 `height_pixels`) other than `$10`, override **both** `getOnScreenHalfWidth()`
@@ -3713,11 +3634,11 @@ width byte, and the same default lives in the shared
 `docs/status/trace-frontier-log.md`, 2026-08-15.
 
 **Full2 exception (HCZ R11, 2026-10-17).** Identify the actual helper before
-changing bounds. `Obj_HCZBlock` / `loc_1F3CA` (:43287–43297) calls
-`SolidObjectFull2`: its Player2 dispatch (:41091–41102) omits the player
-render_flags gate, and `SolidObjectFull2_1P` (:41110–41112) enters
-`SolidObject_cont` directly, bypassing the object's `loc_1DF88` gate
-(:41430–41434). Both require the existing object-local
+changing bounds. `HCZBlock_Main` (sonic3k.asm:43292-43301) calls
+`SolidObjectFull2` (sonic3k.asm:41096-41109), which omits the P2 render flag
+gate. `SolidObjectFull2_1P` (sonic3k.asm:41110-41112) enters `SolidObject_cont`
+directly, bypassing the object gate in `loc_1DF88` (sonic3k.asm:41435-41437).
+Both require the existing object-local
 `bypassesOffscreenSolidGate()` capability, rather than wider geometry or a shared
 rule change. Calibrate an independent real-object checkpoint against an on-screen
 control: the object's initial first-dispatch guard can otherwise make every case
@@ -3786,15 +3707,15 @@ second word is the window *span*, not a second offset from the object.
         bhs.s   loc_8374C         ; out
 ```
 
-with `word_8379E: dc.w -$E, $1C, -$80, $C0` (`:176098`). The real windows are
+with `word_8379E` (sonic3k.asm:176188-176189) supplying `-$E, $1C, -$80, $C0`. The real windows are
 `x ∈ [monX - $E, monX + $E)` and `y ∈ [monY - $80, monY + $40)` -- **half** the
 X width and a third of the downward Y reach that the literal table words
 suggest. Comparisons are unsigned word compares (`blo` / `bhs`).
 
 **Why it bites.** A too-wide accept box silently takes the *other* ROM branch.
 Here `loc_83760` reveals the monitor and does `bclr #0,$38(a1)`, clearing the
-signpost's landed bit; `Obj_EndSignLanded` then re-launches the sign
-(`:176203-176228`), so the whole end-of-act -- `Set_PlayerEndingPose`, the
+signpost's landed bit. `Obj_EndSignLanded` (sonic3k.asm:176294-176319)
+then relaunches the sign, so the whole end-of-act sequence with `Set_PlayerEndingPose`, the
 results owner, the seamless act transition -- slips by tens of frames. The
 symptom is far from the cause: zeroed player velocities and animation `$13`
 arriving late, with no object field compared anywhere near it. In MGZ1 the
@@ -3843,11 +3764,11 @@ case:
         beq.s   loc_61794          ; S&K level, all Super Emeralds -> 50 rings
 ```
 
-`loc_61794` (`:128318-128327`) does `moveq #50,d0 / jmp (AddRings).l` and
-`bset #5,$38(a0)` so the ring retires itself. `loc_6173A` (`:128290-128295`)
-instead writes `mapping_frame = 0`, `anim = $1C`, `object_control = $53`.
-`SSEntry_CheckLevel` (`:128433-128443`) returns 1 for `Current_zone >= 7` or
-exactly 4, else 0.
+`loc_61794` (sonic3k.asm:128373-128383) marks the ring for retirement
+and awards 50 rings. `loc_6173A` (sonic3k.asm:128346-128363) instead
+sets the mapping frame, animation and object control for entry.
+`SSEntry_CheckLevel` (sonic3k.asm:128487-128497) returns 1 for zones
+at or above 7 and for zone 4, and zero otherwise.
 
 A per-zone **segment** fixture is a slice out of the middle of a long movie.
 Its `metadata.json`, its `physics.csv` and its frame `-1` bootstrap aux events
@@ -3915,17 +3836,14 @@ arm that actually fires in practice is the other one:
 
 Three things trip engine ports here:
 
-1. **There is no "latch is armed" precondition.** `Tails_CPU_interact` is zeroed
-   with the whole CPU block at level init (`clearRAM Tails_CPU_interact,$100`,
-   `:5415,7621`), and the refresh at `loc_13F2E` only runs on a frame where
-   Tails is *already* on an object. So the **first** off-screen on-object CPU
-   frame always compares `0` against a live code word (>= `$0003`) and
-   mismatches. Tails landing on anything at all while off-screen sends him
-   straight to `sub_13ECA`. Suppressing that as "unarmed" is an engine
-   invention, and it silently defers the respawn by however long the trace runs.
+1. **Compare the initial zero.** `loc_60DE` (sonic3k.asm:7649-7654) clears
+   `Tails_CPU_interact` during level setup. `loc_13F2E` (sonic3k.asm:26879-26883)
+   refreshes it only while Tails is on an object. If the first off-screen
+   comparison still sees zero, a nonzero slot word sends Tails straight
+   to `sub_13ECA`. Adding an "armed" check delays the respawn.
 2. **`sub_13ECA` is a sentinel, not a physics event** -- `x_pos = $7F00`,
    `y_pos = 0`, `Tails_CPU_routine = 2`, `object_control = $81`,
-   `status = 1<<Status_InAir` (`:26800-26809`). In a trace this reads as a wild
+   `status = 1<<Status_InAir` in `sub_13ECA` (sonic3k.asm:26840-26849). In a trace this reads as a wild
    `x`/`y` jump with the sub-pixels **unchanged** (`move.w` touches only the
    integer word), which is why it can first surface as a `tails_x_sub`
    mismatch. If a sidekick divergence reports `x` expected `0x7F00` and `y`
@@ -3938,9 +3856,9 @@ Three things trip engine ports here:
    is wrong; a probe at the decision site distinguishes the two in one run.
 
 The high word is stable across an object's own code-pointer rewrites as long as
-they stay in one bank: `Obj_FBZDEZPlayerLauncher` cycles `loc_3B97A` ->
-`loc_3BA4A` (`sonic3k.asm:79527,79457`), both `$0003xxxx`, so its published word
-is `$0003`.
+they stay in one bank. For `Obj_FBZDEZPlayerLauncher`, `loc_3B97A` (sonic3k.asm:79451-79457)
+can switch to `loc_3BA4A` (sonic3k.asm:79525-79531), which can switch back.
+Both addresses are in `$0003xxxx`, so the published word is `$0003`.
 
 **Originating investigation.** FBZ1 Sonic+Tails segment, frame 116 (frontier
 `116 -> 180`); see `docs/status/trace-frontier-log.md`, 2026-08-15.
@@ -3955,23 +3873,21 @@ frame behind for the whole stage. The errors land on a fixed period (every N-th
 row, `frame_span: 1`) and never drift, and the emitted script is the correct one
 -- a phase offset, not a wrong animation.
 
-**Mechanism.** S3K's bonus-stage player `Obj_Sonic_RotatingSlotBonus`
-(`docs/skdisasm/sonic3k.asm:98701`) dispatches its routine and then, at
-`loc_4B97C` (`:98669-98671`), **unconditionally** does `move.b #2,anim(a0)` and
-`bsr.s sub_4B99E` -> `Animate_Sonic`/`_Tails`/`_Knuckles` (`:98679-98695`). Its
-routine-0 handler `loc_4B9CE` (`:98710-98741`) has no `rts` and falls straight
-through into the movement dispatcher, so the object's **creation call** performs
-a whole physics tick *and* the animation tail. On that call `anim` ($02) differs
-from the `prev_anim` left by `clearRAM Object_RAM` (`:7619`), so
-`Animate_Sonic`'s change branch (`:24741`) clears `anim_frame`/
-`anim_frame_timer` and falls through to `loc_12A2A`'s
-`subq.b #1,anim_frame_timer(a0)` (`:25151`), which underflows at once: the first
-script frame is published and the timer is loaded with
-`($400 - |ground_vel|) >> 8` on that same call.
+**Mechanism.** `Obj_Sonic_RotatingSlotBonus` (sonic3k.asm:98702-98728)
+dispatches the routine, writes animation 2 and calls `sub_4B99E` (sonic3k.asm:98729-98742)
+to choose the character animator. Routine 0 at `loc_4B9CE` (sonic3k.asm:98756-98781)
+falls through to movement. The creation call therefore performs a physics
+tick and an animation update.
 
-That creation call is the one-shot `Process_Sprites` pass `Level:` runs at
-`loc_6468` (`:7849-7855`) **before** `LevelLoop` first increments
-`Level_frame_counter` (`:7885-7889`), so it precedes the first recorded row of a
+Object RAM was cleared at `loc_60DE` (sonic3k.asm:7649-7654). The first
+animation change at `loc_12612` (sonic3k.asm:24779-24786) clears the frame
+and timer. `loc_12A2A` (sonic3k.asm:25191-25216) immediately decrements the
+timer below zero, publishing the first script frame and loading a delay
+based on `($400 - |ground_vel|) >> 8`.
+
+The one-shot `Process_Sprites` pass at `loc_6468` (sonic3k.asm:7880-7886)
+precedes the first `Level_frame_counter` increment in `LevelLoop` (sonic3k.asm:7916-7926).
+It therefore precedes the first recorded row of a
 bonus segment (whose row 0 already carries `gameplay_frame_counter == 1`).
 
 **The trap.** An engine bootstrap that reconstructs this represented pass will
@@ -4017,9 +3933,9 @@ side** of its parent. Above the parent's slot, the walk has not reached it yet a
 the child runs its routine 0 **in the same frame it was created**; below, it has
 already been passed and does not run until the next frame. A child whose routine 0
 is a countdown therefore expires at `spawn + N - 1` or `spawn + N` purely by slot
-position -- `Obj_SlotRing` seeds `$40` to `$1A` (`:99482`) and decrements once per
-tick (`subq.w #1,$40(a0) / bne.w Draw_Sprite`, `:35883-35884`), and lands on
-spawn+25 because the cage occupies slot 4 while every ring allocates into 5+.
+position. `loc_4C172` (sonic3k.asm:99514-99528) seeds `$40` to `$1A`.
+`loc_1AA02` (sonic3k.asm:35902-35922) decrements it once per tick. Expiry
+is spawn+25 here because the cage occupies slot 4 and each ring takes a later slot.
 
 **What to check.** Do not hardcode either answer, and do not infer it from one
 fixture: compare the child's allocated slot index against the parent's, using the
@@ -4036,7 +3952,7 @@ the other parity shows them **added**. If a spawn-frame-dispatch change moves a
 green class by one frame, look for the phase error it was cancelling rather than
 reverting.
 
-**Originating commit.** `<pending: S3K slots bonus ring-award cadence>`; see
+**Originating commit.** `856075465a` (S3K slots bonus ring-award cadence); see
 `docs/status/trace-frontier-log.md`, 2026-08-15.
 
 **Cross-game.** S1's `FindFreeObj` and S2's `FindFreeObj`/`FindNextFreeObj` have
@@ -4051,10 +3967,9 @@ universal; only the allocator names differ.
 thing at the right rate but on the wrong parity/phase, so everything it drives is
 consistently one frame out.
 
-**Mechanism.** Every ROM main loop does `Wait_VSync` then
-`addq.w #1,(Level_frame_counter).w` then `Process_Sprites`
-(`docs/skdisasm/sonic3k.asm:10778-10780`, `:63207-63209`; the level and
-competition loops have the same shape). Objects running this frame therefore read
+**Mechanism.** Check the wait, level counter increment and sprite processing
+order in `LevelLoop` (sonic3k.asm:7916-7926), `loc_84C2` (sonic3k.asm:10773-10780)
+and `loc_2E24C` (sonic3k.asm:63243-63256). Objects in these loops read
 the **already-incremented** value, which is also what a recorder sampling per frame
 writes into `gameplay_frame_counter`. The engine advances its counter in
 `LevelManager.update()`, *after* object execution, so `getFrameCounter()` during an
@@ -4073,7 +3988,7 @@ A free-running `counter++` passed down from a coordinator is the shape to grep f
 **Cross-game.** Identical in S1 and S2 (`Level_frame_counter` / `v_framecount`),
 same loop ordering.
 
-**Originating commit.** `<pending: S3K slots bonus ring-award cadence>`.
+**Originating commit.** `856075465a` (S3K slots bonus ring-award cadence).
 
 ---
 
@@ -4087,14 +4002,14 @@ by one step.
 **Mechanism.** A ROM routine's terminating `bsr`/`jsr` is not a separate pass: it is
 the last thing the routine does, and **every** earlier `rts` or `bra locret_*`
 suppresses it. `sub_9580` (`docs/skdisasm/sonic3k.asm:11950-12116`) is the worked
-case. Its bumper different-cell unlock, `loc_96CE`, is
-`move.w d2,(Special_stage_velocity).w / rts` (`:12037-12039`) -- an `rts`, where its
-same-cell siblings `loc_96F2`/`loc_96F8` `bra` into the shared tail at `loc_96FA`.
-So that frame skips the position update *and* `bsr.s sub_972E` (`:12078`), the cell
+case. `loc_96CE` (sonic3k.asm:12073-12075) writes `Special_stage_velocity`
+and returns on a different-cell unlock. The same-cell branches
+`loc_96F2` and `loc_96F8` (sonic3k.asm:12088-12096) reach the shared tail.
+The early return skips movement and `loc_9704` (sonic3k.asm:12101-12114), the cell
 check. The player neither moves nor interacts, which is precisely what lets the ROM
 re-arm on the same bumper one frame later, from the far side of the sphere. Two
-other exits do the same: the fade rotation's `rts` (`:11921-11922`) and the mid-turn
-`bne.w locret_972C` (`:11949`).
+other exits do the same. Check the fade rotation in `sub_9580` (sonic3k.asm:11950-11958)
+and the mid-turn branch in `loc_95BE` (sonic3k.asm:11974-11985).
 
 **What to check.** When the engine splits a ROM routine across classes -- a "player"
 object holding the movement and a "manager" holding the routine's tail call -- the
@@ -4109,7 +4024,7 @@ the position update" is the tell: the same exit almost certainly skips more.
 collision/interaction helper; S1's `Sonic_Loops`-style tails and S2's
 `SSPlayer_*` movement routines have the same structure.
 
-**Originating commit.** `<pending: S3K special-stage bumper cell-check skip>`;
+**Originating commit.** `76b1433b92` (S3K special-stage bumper cell-check skip);
 `TestS3kSonicTailsSs7SpecialStageTraceReplay` 26 errors -> green,
 `…Ss3…` 113 -> 45. See `docs/status/trace-frontier-log.md`, 2026-08-16.
 
@@ -4124,19 +4039,18 @@ long tail of `tails_x/y/x_speed/y_speed/rolling/status_byte` errors behind it, a
 it is tempting to read that as a follow-delay phase bug.
 
 **Mechanism.** `Ctrl_1_locked` and `object_control` are different bytes with
-different effects. `Obj01_Control` copies `Ctrl_1 -> Ctrl_1_logical` and only *then*
-tests `btst #0,object_control(a0)` (`docs/skdisasm/sonic3k.asm:22004-22009`), so an
-object-controlled player still refreshes the logical pad word every frame, and
-`Sonic_RecordPos` (`:22132`) writes that live word into `Stat_table`. The sidekick
-reads it back 16 entries later at `Pos_table_index - $44`
-(`loc_13DA6`/`loc_13DD0`, `:26682-26700`). `Ctrl_1_locked`, by contrast, makes the
+different effects. `loc_10BF0` (sonic3k.asm:22003-22009) refreshes
+`Ctrl_1_logical` unless locked and only then tests object-control bit 0.
+`Sonic_RecordPos` (sonic3k.asm:22155-22168) writes the live word to the
+history. The sidekick reads it back 16 entries later at `Pos_table_index - $44`
+in `loc_13DA6` (sonic3k.asm:26722-26742). `Ctrl_1_locked` makes the
 engine's ROM-faithful short-circuit in `AbstractPlayableSprite.setLogicalInputState`
 skip the copy, so the recorded word freezes at whatever it held when the lock was
 set -- and 16 frames later the sidekick replays a word that never happened.
 
 **What to check.** When an object holds a player, port the exact byte the ROM
-writes. `sub_4A428`'s Pachinko magnet-orb capture (`:97086-97097`) writes only
-`move.b #1,object_control(a1)`; its release tail (`:97024-97042`) clears
+writes. The magnet-orb capture at `loc_4A5AA` (sonic3k.asm:97128-97137)
+writes `#1,object_control(a1)`. `loc_4A4F0` (sonic3k.asm:97072-97073) clears
 `object_control` bits 0-1. Neither touches `Ctrl_*_locked`, so neither may call
 `setControlLocked`. Movement suppression is already carried by
 `ObjectControlState`; reaching for the control lock as well is what breaks the
@@ -4147,13 +4061,13 @@ row in the window -- a latch, not a lag.
 and the S2 sidekick reads the same delayed `Stat_table`, so any S2 object capture
 modelled with a control lock has the identical defect.
 
-**Originating commit.** `<pending: S3K Pachinko magnet-orb control-lock removal>`;
+**Originating commit.** `fd9cc12866` (S3K Pachinko magnet-orb control-lock removal);
 `TestS3kSonicTailsPachinko3BonusTraceReplay` 41 errors -> 22,
 `…PachinkoBonus…` 2280 -> 2166, `…Pachinko2Bonus…` 2120 -> 1969. See
 `docs/status/trace-frontier-log.md`, 2026-08-16.
 
 **Second instance, same stage, different object.** `Obj_PachinkoEnergyTrap`'s
-`sub_49FE4` (`:96640-96678`) writes only `move.w y_pos(a0),y_pos(a1)`,
+`sub_49FE4` (sonic3k.asm:96693-96718) writes `move.w y_pos(a0),y_pos(a1)`,
 `move.b #$81,object_control(a1)` and `bset #Status_InAir,status(a1)`. The engine
 also called `setControlLocked(true)`, zeroed `x_vel`/`y_vel`/`ground_vel`, cleared
 the on-object bit, and wrote Y through the sub-pixel-resetting setter. Note the
@@ -4175,9 +4089,9 @@ field is correct, and the object's engine class takes a single `PlayableEntity`.
 `cmpa.w #Player_1,a1` only for the *global* consequences. `Obj_PachinkoEnergyTrap`
 `loc_49FD6` (`docs/skdisasm/sonic3k.asm:96685-96688`) is the clean example: both
 players are snapped to the beam and given `object_control = $81`, and only the rise
-latch, the exit countdown and the level restart are gated on Player 1
-(`:96665-96677`). `Obj_PachinkoMagnetOrb` `loc_4A408` (`:96943-96949`) has the same
-shape with no Player-1 gate at all.
+latch, exit countdown and level restart are gated on Player 1 at
+`loc_4A024` (sonic3k.asm:96716-96728). The magnet orb also visits both
+players at `loc_4A408` (sonic3k.asm:96989-96997), without the P1 gate.
 
 **What to check.** Port the subroutine, then run it over
 `services().playerQuery().playersFor(MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)`
@@ -4187,7 +4101,7 @@ capture *latch*: `sub_49FE4` has none — a player outside the band returns at
 `locret_4A078` with nothing written — so an engine `capturedPlayer` field that
 keeps applying the capture is a second invention.
 
-**Originating commit.** `<pending: S3K Pachinko energy-trap capture port>`;
+**Originating commit.** `a3eae735d1` (S3K Pachinko energy-trap capture port);
 `TestS3kSonicTailsPachinko2BonusTraceReplay` first error frame 137 -> 242,
 1725 -> 1605 errors; `…PachinkoBonus…` 1743 -> 1698.
 
@@ -4199,29 +4113,22 @@ does not fire, a bubble bounce does not bounce. The trace symptom is usually a
 `rings` off-by-one many frames after the real event, because the missing effect only
 becomes observable when a scoring branch runs.
 
-**Mechanism.** S3K stores the player's elemental shield across a level reload in
-`Saved_status_secondary` / `Saved2_status_secondary`, and re-gives it in
-`SpawnLevelMainSprites_SpawnPowerup` (`docs/skdisasm/sonic3k.asm:8296-8322`), which
-runs on EVERY level spawn. The bonus zones are not exceptions to it -- they have
-their own explicit arms into the restore (`cmpi.b #$13,(Current_zone).w / beq
-loc_69E0`, and the same for `#$14`, :8312-8315), so the shield is live for the
-DURATION of the bonus stage. The engine had captured the value at entry and consumed
-it only when returning to the level, which reads as a plausible "save and restore"
-pair and is half the ROM's behaviour.
+**Mechanism.** `loc_2D4CA` (sonic3k.asm:61959-61971) saves the shield in
+both `Saved_status_secondary` and `Saved2_status_secondary`. The zone
+comparisons at `SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310)
+explicitly route `$13` and `$14` to the restore path.
 
-**What to check.** When the engine models a ROM `Saved_*` variable, find every ROM
-READER of it, not just the one that matches the engine's save/restore intuition. A
-value written on the way in and read on the way out is the shape you expect; a value
-written on the way in and read by the *destination's own spawn code* is the shape
-that gets missed. Here `loc_2D4CA` (:61965-61970) writes both saved slots, the
-bonus spawn consumes `Saved_status_secondary` (clearing it), and the return-to-level
-spawn consumes `Saved2_status_secondary` -- two readers, two restores.
+**What to check.** For each saved field, trace the destination's own spawn
+as well as the return trip. `loc_69E0` (sonic3k.asm:8311-8320) reads and
+clears the first slot. If it contains an elemental shield, the branch
+restores it immediately and leaves the second slot for the return to
+the level. Restoring only on return loses the bonus-stage effect.
 
 **Cross-game.** S1/S2 have no elemental shields, but the pattern -- a destination
 level spawn re-establishing state the engine only restores on the return trip -- is
 game-agnostic.
 
-**Originating commit.** `<pending: S3K bonus-stage entry shield restore>`;
+**Originating commit.** `1a69d7b1a2` (S3K bonus-stage entry shield restore);
 `TestS3kSonicTailsPachinkoBonusTraceReplay` 1698 errors -> 1692, first error frame
 122 `rings` -> 180. See `docs/status/trace-frontier-log.md`, 2026-08-16.
 
@@ -4234,15 +4141,14 @@ The classic tell is a trace error whose expected/actual differ by the object's o
 per-frame step (1 for a `subq.w #1,y_pos`), starting at the exact frame the countdown
 constant predicts.
 
-**Mechanism.** S3K's level-init path runs a full object pass BEFORE the main loop
-exists. After `SpawnLevelMainSprites` (`docs/skdisasm/sonic3k.asm:7881`) it calls
-`Load_Sprites`, `Load_Rings`, `Draw_LRZ_Special_Rock_Sprites` and then
-`Process_Sprites` once (`:7853`), and only afterwards does `LevelLoop` (`:7885`) begin
-`addq.w #1,(Level_frame_counter).w` / `Process_Sprites` (`:7889`, `:7894`). So every
-object placed by `SpawnLevelMainSprites` executes once at `Level_frame_counter == 0`,
-before any recorded row. An object whose Init falls through into its main body with no
-`rts` -- `Obj_PachinkoEnergyTrap` does `move.l #loc_49F5C,(a0)` and drops straight into
-`loc_49F5C` (`:96602-96612`) -- burns a countdown tick on that pass too.
+**Mechanism.** S3K runs a full object pass during initialisation.
+`loc_6468` (sonic3k.asm:7880-7887) spawns the main sprites, loads sprites
+and rings, draws the special rocks and calls `Process_Sprites` before
+rendering. `LevelLoop` (sonic3k.asm:7916-7926) increments the level frame
+counter before the next object pass. The setup pass therefore runs at
+`Level_frame_counter == 0`. In the Pachinko energy trap, `loc_49F46` (sonic3k.asm:96639-96648)
+installs `loc_49F5C` and falls straight through. The subtype-zero path
+at `loc_49F92` (sonic3k.asm:96658-96665) spends a countdown tick on that pass.
 
 **What to check.** For any object placed at level init rather than by the layout
 cursor, ask whether the engine gave it the pre-`LevelLoop` pass. A bootstrap that
@@ -4264,7 +4170,7 @@ one fixture's row index is a fit.
 equivalent pre-loop pass -- so this is S3K-scoped. The general lesson (an object placed
 outside the main loop may have executed before frame 0) is not.
 
-**Originating commit.** `<pending: Pachinko trap represented setup pass>`;
+**Originating commit.** `e79c3b9928` (Pachinko trap represented setup pass);
 `TestS3kSonicTailsPachinko2BonusTraceReplay` 1605 errors -> 1418, first error frame 242
 `tails_y` -> 469 `x_speed`. See `docs/status/trace-frontier-log.md`, 2026-08-16.
 
@@ -4295,14 +4201,14 @@ the interacting object's OWN `width_pixels(a1)` byte:
         bge.s   <balance right>  ; else fall through, anim stays 5
 ```
 
-Sonic's copy is `Sonic_Move` (`docs/skdisasm/sonic3k.asm:22495-22508`); Tails' is
-`Tails_InputAcceleration_Path` (`:27820-27831`) with the shift of 4 rather than 2.
-`width_pixels` comes from the object's `SetUp_ObjAttributes*` data block
-(field order at `:176907-176912`) and is **independent of the `d1` the object
-passes to `SolidObject*`**. The two genuinely differ: `Obj_ICZSegmentColumn`'s
-segment has `width_pixels = $20` (`word_8ACEE`, `:188863-188864`; ROM image
-`0x8ACEE: 02 80 20 10 0A 00`) while `sub_8AC70` passes `moveq #$2B,d1` to
-`SolidObjectFull` (`:188811-188815`).
+Compare Sonic's `Sonic_Move` (sonic3k.asm:22495-22508) and
+Tails' `Tails_InputAcceleration_Path` (sonic3k.asm:27850-27879).
+Tails uses a four-pixel margin and Sonic uses two.
+`SetUp_ObjAttributes3` (sonic3k.asm:176998-177001) reads `width_pixels`
+independently of the solid helper. The ICZ column segment's
+`word_8ACEE` (sonic3k.asm:188960-188962) sets width `$20`
+(ROM `0x8ACEE`, bytes `02 80 20 10 0A 00`).
+`sub_8AC70` (sonic3k.asm:188905-188910) passes `$2B` to `SolidObjectFull`.
 
 **Why it bites.** `AbstractObjectInstance.getBalanceWidthPixels()` defaults to the
 top-solid `SolidObjectParams.halfWidth()`, or to `getOnScreenHalfWidth()`'s generic
@@ -4317,11 +4223,11 @@ address) and override `getBalanceWidthPixels()` whenever it differs from whateve
 the default would return. Do not reuse the solid `d1`, the top-landing half-width,
 or the rendered footprint; all three are separate ROM quantities.
 
-**Cross-game.** S1 `obActWid` (`docs/s1disasm/_incObj/01 Sonic.asm:340-351`) and
-S2 (`s2.asm:36259-36271`) use the same byte for the same test, so the habit is
-universal; only the edge margin differs per game and per character.
+**Cross-game.** Compare the width reads in S1 `Sonic_Move` (_incObj/01 Sonic.asm:418-431)
+and S2 `Obj01_NotRight` (s2.asm:36573-36589). Check the edge margin for
+each character.
 
-**Originating commit.** `<pending: ICZ segment-column balance width>`;
+**Originating commit.** `34f3ba22e7` (ICZ segment-column balance width);
 `TestS3kSonicTailsIczSegmentTraceReplay` 2862 errors -> 2860, first error frame
 1983 `tails_animation_id` -> 2336 `player_animation_id` (the giant-ring emerald
 boundary of known-discrepancies section 21). See
@@ -4354,27 +4260,28 @@ by storing `N+1` in the constant hides the real convention and leaves the consta
 looking like a fitted number.
 
 *The arming pass.* In S3K's slot machine the branch that claims a transient
-animation slot (`loc_4BF30`, `sonic3k.asm:99329-99346`, and its ring/bumper/spike
-siblings) writes only the type, the target byte's pointer and the restore id. It
-does **not** publish the first animation frame. A slot released with
-`clr.l (a0) / clr.l 4(a0)` (`:98511-98512`) starts with countdown 0, so the first
-`sub_4B592` pass falls straight through and publishes frame 0 -- later the same game
-frame, from `Slots_RenderLayout` (`:98159-98161`). Publishing frame 0 eagerly at
-creation AND letting that frame's pass decrement the countdown spends the creation
+animation slot at `loc_4BF30` (sonic3k.asm:99331-99346) records the type,
+target pointer and restore ID without publishing the first frame.
+`loc_4B65A` (sonic3k.asm:98545-98558) clears both slot longwords on release,
+so a reused slot starts with countdown zero. `Slots_RenderLayout` (sonic3k.asm:98204-98206)
+calls `sub_4B592` (sonic3k.asm:98443-98458) later that frame, publishing
+frame 0. Publishing it early and then ticking the countdown spends the creation
 pass twice, so every subsequent step and the terminating restore land one frame
 early.
 
 **What to check.** Model the idiom, not the period: initialise the countdown to 0,
 `if (--timer >= 0) return;`, then reload with the ROM's own literal. Keep the arming
-branch write-free unless the listing shows a store. And read the terminator: all four
-handlers (`loc_4B5C2`/`loc_4B5F2`/`loc_4B65A`/`loc_4B626`, `:98420-98513`) publish a
-table entry of `0` and only then write the resting id, so the restore costs one
-further step beyond the last visible frame.
+branch write-free unless the listing shows a store. Read the terminator
+path too. `loc_4B5C2` (sonic3k.asm:98469-98481) writes zero and frees the slot.
+`loc_4B5F2` (sonic3k.asm:98491-98508) and `loc_4B626` (sonic3k.asm:98518-98535)
+restore IDs 5 and 6 directly on zero. `loc_4B65A` (sonic3k.asm:98545-98558)
+overwrites zero with the saved ID. Each terminator consumes a step after
+the last visible animation frame.
 
 **Cross-game.** `subq/bpl` countdowns are everywhere in all three disassemblies; the
 period-vs-reload trap applies to every one of them.
 
-**Originating commit.** `<pending: slot transient-animation countdown>`;
+**Originating commit.** `eb49d3886a` (slot transient-animation countdown);
 `TestS3kSlotsBonusTraceReplay$SonicAndTails$Segment1` frame 5106
 `routine 0x0002 vs 0x0004` -> GREEN, 5259 rows compared.
 
@@ -4401,16 +4308,16 @@ Tails_RollSpeed:
         bmi.w   loc_14DF0          ; skip input, friction AND deceleration
 ```
 
-(`docs/skdisasm/sonic3k.asm:28220-28221`; `Sonic_RollSpeed` at `:22935-22936` is identical.)
-Every ROM site that releases the player writes the whole byte — `move.b #0,spin_dash_flag(a1)`
-or `clr.b spin_dash_flag(a1)` — so all three meanings clear together.
+Compare `loc_14D46` (sonic3k.asm:28220-28221) with Sonic's
+`loc_1151C` (sonic3k.asm:22970-22971). A full zero write to `spin_dash_flag`
+clears all three meanings together.
 
 **What to check.** The engine represents that one byte as `pinballMode`,
 `pinballSpeedLock` and `spindash`. **Any port of a `clr.b`/`move.b #0` to `spin_dash_flag`
 must clear all three.** Clearing a subset leaves a latch that no later code will remove,
 and the symptom appears thousands of frames later in a completely different object's
-neighbourhood — the AIZ ride vine's grab (`AIZRideVineHandle_CheckGrab`,
-`docs/skdisasm/sonic3k.asm:46783`) cleared only the charge, and a lock set by a spin tube
+neighbourhood. The engine's AIZ vine grab cleared only the charge where
+`AIZRideVineHandle_TestGrabRange` (sonic3k.asm:46783) clears the byte. A lock set by a spin tube
 ~3,100 rows earlier survived to the end of the level.
 
 **How to find it fast.** Put a stack probe on the *setter* and count transitions across the
@@ -4460,11 +4367,11 @@ divergences look like an animation defect rather than a lifetime one.
 *preceding* display pass, so the drop lands on the handle's next pass — natural one-frame
 visibility, not a latency to model.
 
-**The release target is the quiet one.** `AIZRideVineHandle_ReleasePlayer`
-(`docs/skdisasm/sonic3k.asm:46588-46592`) is
-`clr.b object_control(a1) / clr.b (a2) / move.b #$3C,2(a2) / rts`. It sits two lines below
-`AIZRideVineHandle_ForcedRelease`, which *does* write `x_vel=$300`, `y_vel=$200` and
-`Status_InAir` — reaching for the wrong one gives the rider a launch the ROM never
+**The release target matters.** `AIZRideVineHandle_ReleasePlayer` (sonic3k.asm:46589-46593)
+clears object control and the hold byte, then sets a `$3C` cooldown.
+`AIZRideVineHandle_ForcedRelease` (sonic3k.asm:46584-46587) also writes
+`x_vel=$300`, `y_vel=$200` and `Status_InAir` before falling through.
+Calling the forced release on the off-screen path adds a launch the ROM never
 performs. The off-screen release writes no velocity, no status and no animation.
 
 **What to check.** For any object that holds a player under `object_control`, enumerate
@@ -4494,18 +4401,18 @@ one, because the overwriting object writes whole-pixel deltas.
 
 **The ROM shape.** A `$C0`-category object's `Touch_Response` entry does nothing but set
 `collision_property(a0)`. The reaction runs later, from the object's own SST slot pass.
-`Obj_PachinkoItemOrb`'s converted reward is the canonical example: `loc_4A312`
-(`sonic3k.asm:96889-96891`) and `loc_4A34C` (`:96866-96869`) both open with
-`tst.b collision_property(a0) / bsr sub_4A362`, and `sub_4A362`/`sub_4A384`
-(`:96874-96916`) then dispatch through `loc_61100`. `Obj_Bumper`'s pachinko branch
-(`loc_32EF0`, `:68906-68908`) and the gumball items have the identical shape.
+For a converted Pachinko item orb, both `loc_4A312` (sonic3k.asm:96885-96888)
+and `loc_4A34C` (sonic3k.asm:96910-96913) test `collision_property` before
+calling `sub_4A362` (sonic3k.asm:96923-96936). `sub_4A384` (sonic3k.asm:96944-96957)
+dispatches through `loc_61100`. The bumper also checks for a pending
+reaction at `loc_32EF0` (sonic3k.asm:68945-68948).
 
 **Why the phase is load-bearing.** The engine's touch pass runs at the player's slot,
 ahead of every object. Dispatching the reaction there puts it *before* every object that
 executes after the player -- so any of them that writes the same player field wins. At
-Pachinko `pachinko_2` row 469 the reward orb's `sub_61176` push (`muls.w #-$700`,
-`:127882-127887`) is immediately overwritten by `Obj_PachinkoMagnetOrb`'s attraction step
-(`loc_4A464`, `:96975-96986`, `sub.w x_pos(a1),d1 / asl.w #8,d1 / neg.w d1`). In ROM the
+Pachinko `pachinko_2` row 469 an early reward push from
+`sub_61176` (sonic3k.asm:127925-127939) was overwritten by the magnet's
+attraction step at `loc_4A464` (sonic3k.asm:97023-97035). In ROM the
 magnet is a LOWER slot (17 vs 25), so the push lands last and survives. Latch the touch
 and dispatch from `update()`, at the ROM's position within the routine -- for `loc_4A34C`
 that is *before* `MoveSprite2`.
@@ -4515,51 +4422,52 @@ velocity that is an exact multiple of `0x100`, because the write is `delta << 8`
 row that is not is the row some other object wrote. Sorting the CSV that way names the
 writer before any engine reasoning starts.
 
-**Related, same routine.** `sub_4A384`'s `move.l #Delete_Current_Sprite,(a0)` (`:96888`)
-is UNCONDITIONAL and its callers never inspect `d2`, so even the subtype-4 push deletes
+**Related, same routine.** `sub_4A384` (sonic3k.asm:96944-96945) always
+installs `Delete_Current_Sprite`. Its callers ignore d2, so even the subtype-4 push deletes
 the Pachinko orb -- unlike the gumball-machine path `loc_60F28`, whose delete is skipped
 on `d2 = 0`. Reusing the gumball dispatch wholesale leaves a collected orb alive and
 touch-eligible forever. Two adjacent ROM paths through one dispatch table can disagree
 about deletion; read both callers, not just the table.
 
-**Originating commit.** `<pending: Pachinko reward dispatch phase>`. Measured neutral on
+**Originating commit.** `52e63dc0bf` (Pachinko reward dispatch phase). Measured neutral on
 the target class (the bonus-stage slot occupancy still orders the magnet after the reward
 in the engine -- see `docs/status/trace-frontier-log.md`, 2026-08-16), and neutral across
 `-Ptrace-replay` (29 red), `-Ptrace-replay-r7` (32 red) and the default sweep.
 
-## S3K has no opt-in "remember" flag -- every layout entry is respawn-tracked, and `Delete_Current_Sprite` latches it forever
+## S3K tracks every layout entry and clears its respawn bit on specific paths
 
 S1 and S2 make destruction persistence opt-in per layout entry (S1: bit 7 of the object-id
-byte; S2: bit 15 of the layout Y word). **S3K does not.** `Load_Sprites` gives every
-six-byte entry its own `Object_respawn_table` byte, unconditionally `bset #7,(a3)` on load
-and unconditionally stores the address in `respawn_addr(a1)`
-(`docs/skdisasm/sonic3k.asm:37785-37806`; the sibling loaders at `:37804`, `:37847`,
-`:37892` do the same). Bit 15 of the S3K Y word is not a remember flag at all -- the
-loader masks position with `d5 = $FFF` and takes render flags from bits 14/13 only
-(`rol.w #3,d2 / andi.w #3,d2`).
+byte, S2 bit 15 of the layout Y word). S3K gives each six-byte entry a
+respawn byte. Check where `loc_1B9A4` (sonic3k.asm:37781-37806) sets bit 7
+and stores `respawn_addr(a1)`. Compare the other loader paths at
+`sub_1BA0C` (sonic3k.asm:37829-37844), `loc_1BA64` (sonic3k.asm:37874-37887)
+and `loc_1BAB6` (sonic3k.asm:37919-37932). The low 12 bits of the Y word
+hold position and bits 14 and 13 supply the flips. Bit 15 does not opt
+the object into tracking.
 
-Only the `Go_Delete_SpriteSlotted` family clears the bit again (`bclr #7,(a2)`,
-`:179056-179061`), and that is the *alive-goes-offscreen* path. An object that ends
-through plain `Delete_Current_Sprite` -- a rock smashed by the player
-(`AIZLRZEMZRock_BreakFromTop` -> `AIZLRZEMZRock_Delete`, `:44022-44057`), a badnik that
-became an explosion -- leaves bit 7 set and **never reloads for the rest of the level**.
+`Go_Delete_SpriteSlotted` (sonic3k.asm:179147-179153) clears bit 7 on
+range exit. Other paths can clear it explicitly, including platform
+fragmentation. Plain `Delete_Current_Sprite` leaves it alone. For example,
+a smashed rock follows `AIZLRZEMZRock_BreakFromTop` (sonic3k.asm:44062-44097)
+to deletion without releasing its placement.
 
 Two consequences when implementing an S3K object:
 
 - Do not gate persistence on the shared parser's `respawnTracked` flag; for S3K it is
   reading a bit the ROM ignores. The engine's S3K model is the placement controller's
   permanent-destroy latch, not the S1/S2 `remembered` set.
-- The latch has to survive a giant-ring special-stage round trip. That entry sets
-  `Respawn_table_keep = 1` (`:128409-128412`), which makes the reload skip the table wipe
-  at `:37429-37438`, so the table is already populated when `Load_Sprites` first scans the
-  entry window. Anything that re-establishes the state *after* the entry-window scan is
+- Preserve the latch across a giant-ring special-stage trip.
+  `loc_61892` (sonic3k.asm:128461-128475) sets `Respawn_table_keep`.
+  `loc_1B6CA` (sonic3k.asm:37469-37475) then skips the table wipe.
+  Re-establishing this state after the entry-window scan is
   one scan too late.
 
 The same keep byte also covers `Ring_status_table`. Starpost bonus entry
-`loc_2D4CA` sets it before `Clear_SpriteRingMem` commits ring consumption
-(`sonic3k.asm:61954-61966,37983-38013`); Gumball `loc_61076` restores the origin
-without clearing it (`:127803-127814`). `sub_EB1A` skips the ring-table wipe
-when keep is set (`:18599-18616`), independently of the saved starpost index.
+`loc_2D4CA` (sonic3k.asm:61959-61971) sets it before
+`Clear_SpriteRingMem` (sonic3k.asm:37988-38015) commits ring consumption.
+Gumball `loc_61076` (sonic3k.asm:127808-127814) restores the origin without
+clearing it. `sub_EB1A` (sonic3k.asm:18599-18616) skips the ring table wipe
+when keep is set, independently of the saved starpost index.
 Carrying only object bits or restoring the HUD count loses collected placements.
 
 Preserve both tables in the existing immutable respawn token. Object-window
@@ -4576,7 +4484,7 @@ ordinary reload that clears the bit. No cross-load snapshot, teleport, direct
 collection call, HUD-only oracle or current-route pickup attribution is involved.
 See the existing S3K completion Plan's R87-R90 evidence and bounded qualification.
 
-**Originating commit.** `<pending: S3K destroy-latch round trip>` -- AIZ1's rock at
+**Originating commit.** `72a707014d` (S3K destroy-latch round trip) -- AIZ1's rock at
 `(0x1D00, 0x04A9)`, smashed before the segment-0 giant ring, came back intact on the
 segment-2 return and blocked Sonic at `x = 0x1CDD` from frame 94. Chain frontier
 80379 errors @ f94 -> 74575 @ f384.
@@ -4587,9 +4495,9 @@ segment-2 return and blocked Sonic at `x = 0x1CDD` from frame 94. Chain frontier
 me", and porting it that way collapses the platform one frame early -- because the ROM does
 not read the standing bits at contact time. `loc_20594` (`docs/skdisasm/sonic3k.asm:44859`)
 tests `$3A`, and only if it is already set does it touch the `$38` countdown. It then falls
-through to `loc_205A6` (`:44826-44830`), which reads `status(a0) & standing_mask` and sets
-`$3A` -- **before** reaching `sub_205B6` (`:44835`), whose `SolidObjectTopSloped2` is the
-thing that writes those bits.
+through to `loc_205A6` (sonic3k.asm:44866-44870), which reads the standing
+mask and sets `$3A`. Only afterwards does `sub_205B6` (sonic3k.asm:44875-44880)
+call `SolidObjectTopSloped2` to write the standing bits.
 
 So the read at the top of dispatch N observes what dispatch N-1's solid helper wrote. The
 landing dispatch sets nothing; the next dispatch sets `$3A` and does not decrement; the one
@@ -4609,7 +4517,7 @@ deferral. Each was individually plausible and each was absorbing the same frame.
 the trigger defect alone made segment 4 of the S3K chain **worse** (292 -> 50,060 errors);
 the pair, plus the timer, restored 292 exactly. Two wrongs that cancel come out together.
 
-**Originating commit.** `<pending: S3K collapsing-platform trigger latency>` -- AIZ act 2
+**Originating commit.** `f16618e4c7` (S3K collapsing-platform trigger latency) -- AIZ act 2
 (`aiz_4`, chain segment 6), where the ROM seats Tails on the platform at frame 118 on the
 dispatch the engine had already fragmented. Frontier f118 `sidekick_y` -> f150.
 
@@ -4655,7 +4563,7 @@ Two things to take from it when implementing any S3K object that reads its own s
   object's own code saw. When a recorded bit and an object's behaviour disagree, suspect
   intra-frame ordering before suspecting the object.
 
-**Originating commit.** `<pending: S3K single-rider standing-bit invariant>` — S3K
+**Diagnosis.** `1ff45183c3` (S3K single-rider standing-bit invariant) — S3K
 complete-emeralds chain segment 6, frame 150. See `docs/status/trace-frontier-log.md`,
 2026-08-20, for the PC-execute and write-hook probe output naming both writers.
 
@@ -4684,8 +4592,8 @@ the object's own standing bit**, the same bit any other solid can clear out from
 
 | path | routine | formula |
 |---|---|---|
-| fresh landing | `RideObject_SetRide` / `loc_1E45A` (`docs/skdisasm/sonic3k.asm:42044-42059`) | `surface - y_radius - 1` |
-| continued ride | `SolidObjSloped2` / `loc_1E260` (`:41744-41752`) | `surface - y_radius` |
+| fresh landing | `loc_1E45A` (sonic3k.asm:42044-42060) | `surface - y_radius - 1` |
+| continued ride | `loc_1E260` (sonic3k.asm:41784-41792) | `surface - y_radius` |
 
 The fresh-landing formula looks relative but is not: `d0 = surface - (y_pos(a1) + y_radius
 + 4)` then `d2 = y_pos(a1) + d0 + 3`, so `y_pos(a1)` cancels and it resolves to
@@ -4707,7 +4615,7 @@ When porting a solid object, therefore:
   which of the two routines wrote the value before touching any arithmetic. A write hook on
   the player's `y_pos` logging PC and `a0` names it immediately — same writer, different PC.
 
-**Originating commit.** `<pending: S3K f167 handover>` — see `docs/status/trace-frontier-log.md`,
+**Diagnosis.** `24ddb7e955` (S3K f167 handover) — see `docs/status/trace-frontier-log.md`,
 2026-08-20, for the PC evidence and the unresolved engine-routing contradiction.
 
 ## A per-player release must not withdraw the other player's solid pass from the same dispatch
@@ -4761,8 +4669,8 @@ f167 -> f3245. See `docs/status/trace-frontier-log.md`, 2026-08-20.
 ## Port every field a ROM state block writes — an omitted clear can fire hundreds of frames later
 
 When a ROM routine installs a state by writing a block of player fields, porting "the fields
-that obviously matter" is not enough. `Tails_Catch_Up_Flying`'s `loc_13B50`
-(`docs/skdisasm/sonic3k.asm:26538-26569`) writes velocities, `status`, radii, the flip
+that obviously matter" is not enough. The catch-up path at
+`loc_13B78` (sonic3k.asm:26539-26569) writes velocities, status, radii, the flip
 selector, `double_jump_flag`, `object_control`, facing, animation — and also:
 
 ```
@@ -4772,8 +4680,8 @@ move.w  d0,spin_dash_counter(a0)
 ```
 
 The engine's port had every other field and omitted those two. Nothing failed for **769
-frames**, because `spin_dash_flag` is only read at the top of `Tails_Spindash`
-(`:28696`), which runs solely from the grounded routine — and the whole recovery flight is
+frames**. `Tails_Spindash` (sonic3k.asm:28735-28736) reads the flag
+on the grounded path, while the entire recovery flight is
 airborne. The charge sat in RAM across the entire flight and detonated on the first grounded
 frame after landing: `doUpdateSpindash` saw the down button released, took the release path,
 and read the speed table at index `(counter >> 8) = 0`, launching Tails at `0x800`.
@@ -4879,10 +4787,10 @@ catch an incorrectly widened or incremented port. The horizontal chain's timed
 hand-step writes are separate byte writes and must not inherit cage semantics.
 
 DEZ gravity tubes use the same word at horizontal mount, zero-inertia ride and
-vertical mount: `sub_48F12 / loc_49022 / loc_49120`
-(sonic3k.asm:95292-95296,95359-95365,95448-95454). Preserve `anim=0` **and**
-`prev_anim=1` through the existing animation owner. `Animate_Tails_Part2`
-(sonic3k.asm:29396-29404) consumes the difference on its next dispatch and clears
+vertical mount. Compare `loc_48F6E` (sonic3k.asm:95289-95296),
+`loc_49022` (sonic3k.asm:95353-95365) and `loc_49120` (sonic3k.asm:95449-95454).
+Preserve `anim=0` and `prev_anim=1` through the existing animation owner.
+`Animate_Tails_Part2` (sonic3k.asm:29396-29404) consumes the difference on its next dispatch and clears
 Status_Push; treating the word as animation ID1 can retain push, suppress the next
 CPU follow nudge and change a later wall/launcher contact. The object must not
 clear push eagerly, and a nonzero-inertia ride must not publish the word. Test
@@ -4920,10 +4828,10 @@ SOZ spring-vine bring-up (2026-09-15): `SolidObjectTopSloped` /
 `SolidObjSloped` / `SolidObjCheckSloped` sample one byte per pixel; their
 `Sloped2` counterparts shift X by one. Preserve the particular helper's sample
 resolution and `NOT.W` flip. An even-X-only test can hide a wrong shift.
-`loc_1E45A` accepts feet overlap 0 through 16 inclusive, independently of player
-radius. Routing that overlap through a full-solid top/bottom classifier can
-reject a valid Tails or rolling landing. Test odd X, both flips and radii 19,
-15 and 14 at overlaps 15/16/17. Existing providers keep their helper selection.
+`loc_1E45A` (sonic3k.asm:42044-42060) accepts a new landing at overlaps
+of 1 through 16 pixels for each player radius. A full-solid top/bottom
+classifier can reject a valid Tails or rolling landing. Test odd X, both
+flips and radii 19, 15 and 14 at overlaps 0, 1, 16 and 17.
 
 `Delete_Sprite_If_Not_In_Range` returns without drawing: the SOZ vine parent
 is invisible and its later-slot child draws eight pieces. Do not infer drawing
@@ -4986,19 +4894,18 @@ regression and the 2026-09-15 SOZ methodology-v2 execution plan.
 
 ## Object floor probes do not inherit the focused player's path bits
 
-`ObjCheckFloorDist2` sets d5 to `$C` before `FindFloor`; a SOZ pushable rock
-therefore probes the primary solidity path even while the focused player uses
-another path. Pass that native bit selection explicitly to `ObjectTerrainUtils`.
-The shared `FindFloor` still honors `Background_collision_flag`, so preserve the
-injected background-collision provider independently. Do not equate foreground vs
-background planes with primary vs secondary solidity paths. Covered by
-`TestSozPushableRock` with the service's focused-player path set secondary.
+`ObjCheckFloorDist2` (sonic3k.asm:20090-20100) sets `d5` to `$C` before
+calling `FindFloor`. A SOZ pushable rock therefore probes the primary path
+even when the focused player uses the secondary one. Pass that bit explicitly
+to `ObjectTerrainUtils`. `FindFloor` (sonic3k.asm:19223-19226) also reads
+`Background_collision_flag`. Keep the background provider independent.
 
-The reciprocal player entry is distinct: Sonic_CheckFloor selects its collision
-array from the querying player's live top_solid_bit and supplies that bit to both
-FindFloor calls (pinned044 sonic3k.asm:19875..19927). Reverse sub_11FD6 retains the
-caller's live LRB bit through Sonic_CheckCeiling:20278..20311. Carry the selected
-bit and array through extension, regress and edge scans; keep FG/BG layout and
+`Sonic_CheckFloor` (sonic3k.asm:19875-19909) selects its collision array
+from the querying player's live `top_solid_bit` and passes that bit to both
+floor probes. With reverse gravity, `sub_11FD6` (sonic3k.asm:24167-24174)
+retains the caller's live LRB bit through `Sonic_CheckCeiling` (sonic3k.asm:20278-20311).
+Carry the selected bit and array through extension, regress and edge scans.
+Keep foreground and background layout and
 provider translation independent. The legacy camera-focused object entry cannot
 stand in for this player contract. Independently vary player bits, camera focus,
 scan branch and gravity, and retain an object-default control. Equal probe XY or
@@ -5051,7 +4958,7 @@ full 16:16 camera velocity in `d2`, but the restore sign-extends its low word fo
 P2. On a left clamp, `asr.l #8` therefore writes `$16A` ground speed to P1 and
 `$6A` to P2 during an upward diagonal (and `$1D9` versus `-$27` on the downward
 diagonal). Keep the shipped behavior; do not normalize both players to the same
-argument. Origin: September 22 LRZ3 camera bring-up; focused regression
+argument. The September 22 LRZ3 investigation used the retired regression
 `TestLrzBossAutoscroll.nativeMovemWordRestoreTruncatesSecondaryVelocityAndPushingCrushes`.
 
 ## Multisprite aliases and failed child pointers need address-space checks
@@ -5064,7 +4971,7 @@ at ROM, not an absent abstract child. The count read at `$16` is a ROM vector
 word; child writes are ignored but the parent's computed position still changes.
 For FixBugs=0, trace reads and writes through their actual address space before
 replacing failed allocation with an early return. Cross-game applicable.
-Origin: September 23 DEZ lift bring-up; `TestS3kDezLiftPadHeadless`.
+The September 23 DEZ lift investigation used the retired `TestS3kDezLiftPadHeadless`.
 
 ## Invisible transition owners do not carry world-coordinate render flags
 
@@ -5073,7 +4980,7 @@ S3K SST routines such as DEZ `loc_7E25C` never set render_flags bit 2, so explic
 exclude them from `Offset_ObjectsDuringTransition`. Giving them a coordinate
 interface just to satisfy reload would incorrectly rebase scratch words. Verify
 the actual surviving graph through the reload, not only its isolated restore.
-Origin: September 23 DEZ miniboss; `TestDezMinibossEncounter`.
+The September 23 DEZ miniboss investigation used the retired `TestDezMinibossEncounter`.
 
 ## Locked scripted walks need an explicit logical-input owner
 
@@ -5083,7 +4990,7 @@ forced-input mask to admit that scripted input; a plain logical setter while
 locked intentionally preserves the old latch. Clear the mask at arrival. Test
 finishes on both sides of the target: a centre-only check never executes the
 walk and can conceal a permanent stall. Origin: DEZ `loc_7E2C0/7E2DE`, September
-23; `TestDezMinibossEncounter` left/centre/right connected regressions.
+23. The retired `TestDezMinibossEncounter` covered left, centre and right routes.
 
 
 ## Raw `$2B` writes belong to shield response, not projectile lifetime
@@ -5099,8 +5006,8 @@ The LRZ miniboss shot at `loc_78A02` had the wrong comment and no deflection
 capability. A real-controller shield test left its damage byte at `$98` instead
 of clearing it; isolated movement/culling tests could not expose this. Similar
 raw bit3 writes exist on the LRZ shooting trigger and Iwamodoki fragments. Use
-actual contact dispatch as well as callback tests. Origin: September24 cold LRZ
-miniboss route; `TestLrzMinibossHitPath#shieldContactDeflectsAHandShotAndRewindsItsHarmlessFlight`.
+actual contact dispatch as well as callback tests. The September 24 LRZ
+cold route used the retired `TestLrzMinibossHitPath#shieldContactDeflectsAHandShotAndRewindsItsHarmlessFlight`.
 
 
 ## A transition position-contract error can expose missing child retirement
@@ -5114,8 +5021,8 @@ Ignoring that tail kept pieces alive for the whole act; the ordinary cold
 miniboss clear then failed the Act2 rebase on a stale crusher piece. Positioned
 boss tests never contained it. Model the lifecycle, not a transition exclusion.
 Detached pieces no longer need parent3; latch copied drawing priority and test
-recreation without retaining a dead parent. Origin: September24 LRZ cold clear,
-`TestLrzRockCrusher` and `TestLrzColdRouteCapture`.
+recreation without retaining a dead parent. The September 24 cold clear
+used the retired `TestLrzRockCrusher` and `TestLrzColdRouteCapture`.
 
 
 ## Unused native parent words must not retain deleted Java owners
@@ -5156,21 +5063,22 @@ not just geometrically mirrored-looking surfaces. Origin: September25 DEZ audit.
 
 ## Hyper sparkle size can be an art-admission phase mismatch
 
-`Obj_HyperSonic_Stars_Init` (S3K :34473-34495) waits for global
-`Kos_modules_left` before decrementing each child's startup timer. A decoded
+`Obj_HyperSonic_Stars_Init` (sonic3k.asm:34513-34524) waits for
+`Kos_modules_left` to reach zero before decrementing each child's startup timer. A decoded
 standalone sheet does not prove this gate is clear. Submit the native archive
 through the runtime module scheduler and retain its ordinal across rewind.
-`Main.child` (:34511 onward) does not poll the queue again: later uploads hold
-only children still in Init. A DDZ native probe found the correct frames and
+The child path in `Obj_HyperSonic_Stars_Main` (sonic3k.asm:34541-34564)
+does not poll the queue again. Later uploads hold only children still
+in Init. A DDZ native probe found the correct frames and
 orbital arithmetic running two gameplay ticks early before this distinction
 was restored; changing sprite scale would have hidden the actual defect.
 
 
 ## Direct Ring_count writes need not redraw the HUD
 
-`loc_8160A` (S3K :173296-173312) adds50 directly and leaves
-`Update_HUD_ring_count` unchanged; `UpdateHUD/loc_DD36` (:17687-17700)
-only rewrites digits when that flag is set. The DDZ entry retains zero until
+`loc_8160A` (sonic3k.asm:173380-173402) adds 50 directly to `Ring_count`
+and leaves `Update_HUD_ring_count` unchanged. `loc_DD36` (sonic3k.asm:17722-17733)
+redraws the digits only when that flag is set. The DDZ entry retains zero until
 the first drain requests a redraw. Do not route this through GiveRing or a
 debug ring award (those also have life-threshold semantics), and do not make
 a zone-specific HUD exception. `LevelRingDisplay` separates retained digits
@@ -5235,7 +5143,7 @@ ROM `Render_Sprites` (`sonic3k.asm`, `loc_1AEE4` → `loc_1AF1C`) tests
 to `mainspr_childsprites`. This differs from ordinary sprites, where frame0 is
 a real mapping. `Obj_TeleporterBeamExpand` keeps its main frame0, so only its
 beam columns draw; blindly rendering mapping0 creates a floating teleporter pad.
-Regression: `TestTeleporterBeamRendering` (SSZ arrival presentation,2026-09-30).
+The SSZ arrival investigation on 2026-09-30 used the retired `TestTeleporterBeamRendering`.
 
 ## Badnik rendering must use the live native position owner
 
@@ -5273,7 +5181,7 @@ spawn-based recreation retains both. Regress the complete delay range, mirrored
 ROM tile composition and deleted-child forward replay. Origin: SSZ issue5
 on develop, 2026-09-30, based on `39645745aa`.
 
-`loc_44E80` also tests the long sign of d6 but advances only its low word.
+`loc_44E52` (sonic3k.asm:90356-90379) tests the long sign of d6 but advances only its low word.
 Preserve the upper word through zero; testing a Java int after an unrestricted
 addition instead reverses the slope. Exact intact-to-fragment ROM tile-set
 comparison across both collapse sides and flips exposes this width error.
@@ -5367,19 +5275,22 @@ shortcut or same-pass title init. Keep ICZ2's folded `loc_71DE2` hook.
 ## Linked child positions and attack flags own the projectile
 
 Monkey Dude's five arm children keep 16.16 positions through four
-`MoveSprite_CircularSimple` additions. `sub_875B4` throws once (bit 0) from the
-hand's previous position, before that child updates. `sub_87524` gates on
-absolute horizontal distance only. Followers propagate attack bit 1 and halve or
-double their delay (`sub_8756A`/`sub_87592`).
+`MoveSprite_CircularSimple` additions. `MonkeyDudeArm_CheckPlayerRange` (sonic3k.asm:183215-183228)
+checks the horizontal range and facing. Vertical distance does not limit the range. Followers propagate attack bit 1
+and halve or double their delay at `MonkeyDudeArm_CheckThrowPoseStart` (sonic3k.asm:183261-183272)
+and `MonkeyDudeArm_CheckReturnPoseStart` (sonic3k.asm:183280-183291).
+`MonkeyDudeArm_CheckCoconutThrow` (sonic3k.asm:183298-183323) checks bit 0
+before `MonkeyDudeArm_ThrowCoconut` (sonic3k.asm:183325-183336) sets it.
+Use the hand's position before its own update.
 
 ## Native top helpers use the landing surface before floor reset
 
-`SolidObjectTop/loc_1E44C` subtracts caller d3 for NEW contact, not d2.
-`loc_1E45A` accepts unsigned negative word overlap`[-$10,-1]`, rejects zero
-and writes`y_pos += d0+3` before Player_TouchFloor. `sub_45026` supplies
-`$60/$10/$09`; using d2 misses Sky Sanctuary's16-pixel boundary. Select
-existing ground-height/reject-zero/relative-snap provider semantics, as
-FloatingPlatform does. PlatformObject's absolute post-radius snap differs.
+`loc_1E44C` (sonic3k.asm:42038-42042) subtracts the caller's d3 for a
+new contact. `loc_1E45A` (sonic3k.asm:42044-42060) accepts the word
+difference `[-$10,-1]`, rejects zero and writes `y_pos += d0 + 3` before
+`Player_TouchFloor`. `sub_45026` supplies `$60/$10/$09`. Using d2 misses
+Sky Sanctuary's 16-pixel boundary. Use the native relative snap as in
+`SszFloatingPlatformObjectInstance`. An absolute post-radius snap differs.
 Test d2≠d3, both overlap boundaries, exclusive right edge, actual standing
 ownership and complete-world forward/reverse replay.
 
@@ -5389,9 +5300,10 @@ ownership and complete-world forward/reverse replay.
 `Tails_TouchFloor` restores the defaults on landing. Restoring Tails' standing
 `$0F` at release shortens the falling sensors.
 
-`Obj_Bubbler` has the inverse trap: its `cmpi.l #Obj_Sonic,(a1)` branch
-(sonic3k.asm:64759) clears Sonic's Roll and writes9/19,Y−5, whereas
-`loc_2FC5A` retains Roll and writes9/15,Y−1 even for Knuckles. Do not
+In `Obj_Bubbler` the test at `loc_2FBB2` (sonic3k.asm:64757-64764)
+clears Sonic's roll, sets radii 9/19 and subtracts five from Y.
+`loc_2FC5A` (sonic3k.asm:64768-64771) retains roll, sets 9/15 and
+subtracts one from Y even for Knuckles. Do not
 substitute each character's ordinary standing radii. Resolve native character
 identity independently of registration aliases such as`sonic_p2`; a generic
 unit sprite named`tails` still identifies as Sonic unless its typed identity
@@ -5489,8 +5401,8 @@ at each handle. Recreate the slot and its parent link together on rewind.
 
 Similarly a child can have a collision byte without a collision list entry.
 At `loc_76674` (sonic3k.asm:157511-157519) both boss spikes clear their
-collision bytes on a hit flash. The separate `loc_76698`
-(sonic3k.asm:157521-157534) branch selects one by V-int parity during a
+collision bytes on a hit flash. The separate branch at
+`loc_76698` (sonic3k.asm:157521-157534) selects one by V-int parity during a
 dash. A visible, listed spike can still be harmless.
 
 ## Route selection can retire a parent before its switch child dispatch
@@ -5800,8 +5712,9 @@ the continuation's initialization boundary, then preserve the existing captured
 field across restore. Test public motion at a literal carry and destructive
 replay on both sides of initialization. Do not transplant this return address
 into another caller/game or infer a route cause from the shared source omission.
-Origin: 2026-10-21 EggRobo waiter-fraction correction over `b078214e`; focused
-`TestSszEggRoboPresentation` component controls, not a native trajectory capture.
+The 2026-10-21 EggRobo waiter-fraction correction over `b078214e` used
+component checks in the retired `TestSszEggRoboPresentation`. Those checks
+did not capture a native trajectory.
 
 
 ## Multipart SAT order and displayed scroll generation (2026-10-14)
@@ -5868,8 +5781,11 @@ live/cleared/recycled restoration. A declared inert boss checkpoint must publish
 its native lastUpdatedVIntRunCount for real children to execute; idle child
 vectors cannot certify motion or constructor metadata.
 
-Origin: 2026-10-14 AIZ flare parity slice over8f7ec20a1; asm137029–137047,
-177300–177332,177563–177617,179136–179140.
+For the 2026-10-14 AIZ flare investigation over `8f7ec20a1`, follow
+`AIZMiniboss_BarrelShotFlare` (sonic3k.asm:137094-137112) through
+`Refresh_ChildPositionAdjusted` (sonic3k.asm:177391-177417). The terminal
+callback `Go_Delete_Sprite` (sonic3k.asm:179227-179230) marks the slot
+before the wrapper's last draw.
 
 
 ## Shot INIT can preserve a misleading primed animation sequence
@@ -5882,8 +5798,12 @@ expiry follows movement/animation; StartPause and Launch preserve script30,
 cursor and timer, so a new phase must not reset the raw delay. Test stationary
 birth, zero-versus-underflow dispatch and the first post-pause mapping separately.
 
-Origin:2026-10-14 AIZ shot INIT slice over6932189b9; asm137065–137126,
-137474,177341,179640.
+Compare `AIZMiniboss_BarrelShot_Init` (sonic3k.asm:137130-137139)
+with `AIZMiniboss_FallingShot_Init` (sonic3k.asm:137540-137550).
+`AIZMiniboss_BarrelShot_MoveWait` (sonic3k.asm:137144-137146) calls
+`Move_AnimateRaw_Wait` (sonic3k.asm:179731-179736).
+Check the animation timer in `Animate_RawNoSST` (sonic3k.asm:177432-177445).
+The 2026-10-14 shot initialisation investigation used `6932189b9` as its base.
 
 
 ## A shared shot factory must retain both native live graphs
@@ -5897,7 +5817,12 @@ before dispatch. Test distinct graphs, movement, every spawn field and complete
 restore/replay. This proves exact live dependencies, not numeric parent reads
 after physical slot reuse; keep that pressure contract separate.
 
-Origin:2026-10-14 AIZ shot recreation over a06056a0b; asm137110,137450.
+Compare `AIZMinibossCutscene_BarrelController` (sonic3k.asm:137003-137019)
+and `AIZMiniboss_BarrelController` (sonic3k.asm:137466-137481) with
+`ChildObjDat_AIZMiniboss_BarrelShotPair` (sonic3k.asm:137949-137960).
+Check both `AIZMiniboss_BarrelShot` (sonic3k.asm:137115-137139)
+and `AIZMiniboss_FallingShot` (sonic3k.asm:137516-137550).
+The 2026-10-14 recreation investigation used `a06056a0b` as its base.
 
 
 ## Obj_Wait tail-jumps are callbacks on the current dispatch
@@ -5911,20 +5836,24 @@ Qualify zero-versus-underflow and same-pass closure through ordinary activation,
 then restore/replay both boundaries. First raw animation/FireLoop timing is a
 separate owner and must not be fitted to compensate the callback delay.
 
-Origin:2026-10-14 AIZ barrel callback over829588298; asm136996,137010,177949.
+For the 2026-10-14 callback investigation over `829588298`, follow
+`AIZMiniboss_BarrelController_WaitAfterShot` (sonic3k.asm:137075-137079)
+through `Obj_Wait` (sonic3k.asm:178040-178048) and back from
+`AIZMiniboss_BarrelController_FireShot` (sonic3k.asm:137061-137072).
 
 
 ## A byte reused by a later routine remains one captured field
 
-AIZ barrel FireLoop/FireShot and SetShotPosition share native byte39. Splitting
-burst count from position cycling changes the first drop column even when every
-burst time matches: fourth fire leavesFF; unsigned +4 wraps3, then masksC to0.
-Keep one unsigned captured byte and use signed casts only at owning signed
-branches. Test both-facing literal columns, negative writes seen by the wait
-tail, byte wrap and restore/replay across the role change. A Java -1 oracle is
-not the underlying native byte valueFF.
+`AIZMinibossCutscene_BarrelController_FireLoop` (sonic3k.asm:137056-137065)
+sets `$39` to 3 and decrements it on each shot. The fourth shot leaves
+`$FF`. `AIZMiniboss_SetShotPosition` (sonic3k.asm:137753-137765)
+adds 4 to the same byte, wrapping to 3. Masking with `$0C` selects 0.
 
-Origin:2026-10-14 AIZ byte39 slice overa0b70f969; asm136991,136996,137688.
+Splitting burst count from position cycling changes the first drop column
+even when every burst time matches. Capture one unsigned byte and interpret
+it as signed where the branch requires that. Test both facings, the wait
+tail, wrap and rewind across the change of use. See the 2026-10-14
+investigation over `a0b70f969`.
 
 
 ## A nondrawing controller still owns and dispatches a real SST
@@ -5939,14 +5868,22 @@ A cleared-parent gate is absent for this independent Obj_Wait operation. Apply
 native act-clear ownership separately, and test real admission/metadata plus
 manager and RNG restoration. Helper-only draw counts cannot prove composition.
 
-Origin:2026-10-14 AIZ physical Special owner over6661b9b8b; asm136870,137926,
-176661–176835. Shared legacy helper consumers are outside this local repair.
+The 2026-10-14 investigation over `6661b9b8b` followed
+`AIZMinibossCutscene_StartExplosion` (sonic3k.asm:136927-136931) through
+`CreateChild1_Normal` (sonic3k.asm:177015-177026) with
+`ChildObjDat_AIZMinibossCutscene_Explosion` (sonic3k.asm:137991-137994).
+`Obj_BossExplosionSpecial` (sonic3k.asm:176908-176917) enters
+`Obj_CreateBossExplosion` (sonic3k.asm:176750-176773). The subtype's
+count starts at `$28` in `CreateBossExp02` (sonic3k.asm:176799).
+`Obj_BossExpControl2` (sonic3k.asm:176888-176895) decrements before
+trying to allocate. Other consumers were outside this repair.
 
 
-**PalLoad line suffixes are zero-based.** Native `PalLoad_Line1` ($85940,
-sonic3k.asm:180128) selects `Normal_palette_line_2` and copies16 words. Ending
-loc_5DD0E/loc_5E984 therefore load Pal_SmallPlane into engine line1, preserving
-player line0. Reading the helper name as a one-based label corrupted both
+**PalLoad line suffixes are zero-based.** `PalLoad_Line1` (sonic3k.asm:180128-180130)
+selects `Normal_palette_line_2` and copies 16 words. The ending paths
+at `loc_5DD0E` (sonic3k.asm:124008-124010) and `loc_5E936` (sonic3k.asm:124971-124988)
+load `Pal_EndingSmallPlane` into engine line 1, preserving player line 0.
+Reading the name as one-based corrupted both
 lines and the small island figure. Literal destination/retained-line tests
 and full viewed frame comparisons caught it; retain CPU versus published
 CRAM separately, since a matching counter or later-produced palette does
@@ -6000,9 +5937,12 @@ CreateChild1's child subtype02 is independent of the barrel subtype0/2/4.
 Qualify pure complete ctx.spawn shells, live links and forward/reverse world
 replay; logical links alone do not certify recycled physical-parent pressure.
 
-Origin:2026-10-14 FallingShot slice over1db1ebd89; asm137450–137586,176923,
-177563,178041,179136. Native Go_Delete marker versus next physical clear is
-visible at actual seg2 rows3067/3084; the latter remains the common-shot owner.
+The 2026-10-14 investigation over `1db1ebd89` compared
+`AIZMiniboss_FallingShot` (sonic3k.asm:137516-137530) and
+`AIZMiniboss_FallingShot_Explode` (sonic3k.asm:137594-137599) with
+`BossExplosionHitbox_Animate` (sonic3k.asm:137644-137646) and
+`Go_Delete_Sprite` (sonic3k.asm:179227-179230). Segment 2 rows 3067 and
+3084 distinguish marking from physical deletion. The latter is the common shot.
 
 
 ## A hidden Draw_Sprite does not own a MoveWait lifetime
@@ -6018,9 +5958,11 @@ state; test two-way graph and full-world replay around physical release.
 Low routine-code bytes at a scene boundary cannot distinguish actor families;
 resolve full pointers and the publication clock before fixing the next context.
 
-Origin:2026-10-14 common SIMPLE marker slice overcf19f8506; asm137079,137091,
-179136. Actual seg2 row3084 marker is repaired; next presence disagreement3244
-is transition-context evidence rather than proof of a particular teardown bug.
+Compare `AIZMiniboss_BarrelShot_MoveWait` (sonic3k.asm:137144-137146),
+`AIZMiniboss_BarrelShot_Launch` (sonic3k.asm:137156-137171) and
+`Go_Delete_Sprite` (sonic3k.asm:179227-179230). The 2026-10-14 work over
+`cf19f8506` fixed the marker at segment 2 row 3084. The next presence
+disagreement at row 3244 left the transition cause open.
 
 
 ### AIZ Load_Level retains the scene; status7 defeats stale edge balancing
@@ -6043,11 +5985,11 @@ or cold-route pass.
 
 The 2026-10-14 Chaos revision exposed wrong-colour CNZ bumpers and SOZ ghosts
 in AIZ. A correct donor pattern sheet is insufficient when its native mapping
-still indexes the host act's CRAM. `Obj_Bumper` selects CNZ Misc + `$13`, palette
-2 (`sonic3k.asm:68868–68900`); `Hyudoro_init_tbl` selects ghost palette 1
-(`sonic3k.asm:196169`). Do not apply SOZ darkness to that line: `AnPal_SOZ2`
-updates `Normal_palette_line_3/4`, engine indices 2/3
-(`sonic3k.asm:3524–3582`), while the ghost's index 1 stays in `Pal_SOZ2`.
+still indexes the host act's CRAM. The bumper path at `loc_32E5A` (sonic3k.asm:68893-68895)
+uses CNZ Misc + `$13` with palette 2. `Hyudoro_init_tbl` (sonic3k.asm:196169-196171)
+selects ghost palette 1. The SOZ2 darkness writes at `loc_25FA` (sonic3k.asm:3555-3559)
+and `loc_260E` (sonic3k.asm:3562-3565) affect engine indices 2 and 3.
+The ghost's index 1 retains `Pal_SOZ2`.
 Read runtime colours from the verified ROM, and preserve host/donor consumers
 with an owner-scoped private palette projection. Retained SAT records must keep
 native palette bits and semantic donor ownership, never a leased GPU row number;
@@ -6092,8 +6034,10 @@ make_art_tile(ArtTile_SSZMisc+$88,3,1); loc_45908 changes HPZ to priority0.
 SSZ transport and fully expanded arrival retain priority1 independently of
 bucket1. Five-width whole-world replay and a literal harmless-HPZ-probe negative
 verify both the structural art and the publication, not merely object counts.
-Origin:2026-10-14 SSZ sky496→304 prepared tiles on17b47cb48; asm91244–91265
-and116772–116786.
+The SSZ investigation on 2026-10-14 over `17b47cb48` traced the sky
+transition from 496 to 304. Compare
+`Obj_TeleporterBeam` (sonic3k.asm:91290-91296), `loc_45908` (sonic3k.asm:91308-91311)
+and `Obj_57C1E` (sonic3k.asm:116806-116823).
 
 ### AIZ results keep a real title SST, not a reset countdown
 
@@ -6121,8 +6065,8 @@ real allocation-hole component test restores/recreates every world key twice.
 
 ## Same-SST code replacement must detach the obsolete Java handle
 
-Obj_HiddenMonitor loc_83760 changes the current SST to Obj_Monitor without
-freeing occupancy (sonic3k.asm176074–176099). Installing a new Java owner at
+The hidden monitor at `loc_83760` (sonic3k.asm:176172-176183)
+installs `Obj_Monitor` in the same slot. Installing a new Java owner at
 that slot while the old handle still owns it lets its manager destruction tail
 free the live replacement. Use the existing detachSlotForTransfer before
 addReplacementAtTransferredSlot. Prove the old handle is detached, the new
@@ -6133,11 +6077,11 @@ Do not conceal duplicate physical owners by selecting a convenient list entry.
 ## Historical spawn guards survive legitimate owner retirement
 
 A captured one-shot guard can mean that an event already happened, rather than
-that its actor must remain live forever. AIZ's `AIZMiniboss_SpawnEndSign` reuses
-its owner as `Obj_EndSignControl` (`sonic3k.asm:137460–137463`); after the native
-results/title handoff, `Obj_EndSignControlDoStart` calls `Change_Act2Sizes` and
-`Delete_Current_Sprite` (`:180420–180424`). Clearing `minibossSpawned` merely
-because that actor is absent corrupts valid completed history on rewind.
+that its actor must remain live forever. `AIZMiniboss_SpawnEndSign` (sonic3k.asm:137460-137463)
+calls `Obj_EndSignControl` (sonic3k.asm:180468-180474) on the same owner.
+After the results/title handoff, `Obj_EndSignControlDoStart` (sonic3k.asm:180511-180515)
+calls `Change_Act2Sizes` and deletes the sprite. Clearing `minibossSpawned`
+because the actor is absent corrupts valid completed history on rewind.
 
 Distinguish such history from an active sequence that still requires a live
 driver, such as a camera auto-scroll lock. Preserve the captured history; retain
@@ -6322,8 +6266,8 @@ Origin: retained HCZ repair `b6c4898e2`, merged with Root at `b9c1c8b3d`,
 
 A retained allocation cursor is insufficient if the Java flow still dispatches
 from a later auxiliary SST: a lower sign then misses its native birth-pass INIT.
-`loc_68C02` calls Obj_EndSignControl in the same physical a0; use the existing
-slot-transfer/replacement lifecycle, then beginNativeReplacement. Keep independent
+`AIZMiniboss_SpawnEndSign` (sonic3k.asm:137460-137463) calls `Obj_EndSignControl`
+in the same slot. Use the replacement lifecycle, then `beginNativeReplacement`. Keep independent
 SongFade and subtype-$10 explosion controllers alive across that replacement.
 Wait_FadeToLevelMusic uses global AllocateObject, whereas the engine helper named
 spawnDynamicObject is AfterCurrent. Use existing spawnDynamicObjectLowestFreeSlot
@@ -6337,10 +6281,12 @@ Full slot_dump can establish occupants that filtered object_state omits. Read th
 bound ObjectManager Vbla clock, actual phase/LF/execution/cursor independently;
 an unbound timing facade's0 cannot prove object timing.
 
-Origin: AIZ R3 on7ed6ba5b8,2026-10-17; skdisasm pin
-044fa46725c71187399e13f5ddb70e11d32dc024, sonic3k.asm137287–137292,
-137455–137458,137826–137869,179742–179759,180900–180913. The physical dispatch,
-allocator-name and fallthrough lessons apply across games. Native debris/full-SST
+The 2026-10-17 AIZ R3 investigation over `7ed6ba5b8` traced
+`Obj_AIZMiniboss` (sonic3k.asm:137292-137297) through
+`AIZMiniboss_StartDefeat` (sonic3k.asm:137862-137873),
+`BossDefeated_StopTimer` (sonic3k.asm:180905-180918) and
+`Wait_FadeToLevelMusic` (sonic3k.asm:179747-179764). Verify the dispatch,
+allocator and fallthrough in each game. Native debris under slot pressure
 and the alternate's newly exposed ring1/2 frontier remain separate unqualified
 obligations; see the existing AIZ2 matrix's R3 record.
 
@@ -6352,13 +6298,15 @@ in native SST5 retiring9375 while the engine kept the same animal until9418.
 That occupied a hole later used by PathSwap, decor and camera-worker owners;
 changing the allocator or fitting ring phases would hide the wrong lifetime.
 
-At skdisasm044fa46725c71187399e13f5ddb70e11d32dc024, loc_2C9E0 polls
-render_flags bit7 before MAIN motion; loc_2CA68/loc_2CAD0 poll after walk/flight
-work. Init draws and returns first. Render_Sprites (36376–36417) publishes the
-bit from copied camera words: signed16 X, width8, rightedge0 inclusive and
-leftedge320 excluded. Animal init writes collision y_radius=C but leaves
-height_pixels=0, so Y is centre-only: unsigned `(y-copyY)&Screen_Y_wrap_value`
-must be below224. S2's approximate32px band and a fresh64px lifetime margin
+`loc_2C9E0` (sonic3k.asm:61144-61148) polls bit 7 of `render_flags`
+before motion. `loc_2CA68` (sonic3k.asm:61184-61190) and
+`loc_2CAD0` (sonic3k.asm:61216-61222) poll after walking or flying.
+Initialisation draws and returns first. `Render_Sprites` (sonic3k.asm:36358-36410)
+publishes the bit from the copied camera. With signed X and width 8, a
+right edge at 0 counts and a left edge at 320 does not. The collision
+Y radius is `$C`, but `height_pixels` is zero, so the wrapped centre
+`(y - copyY) & Screen_Y_wrap_value` must be below 224.
+S2's approximate 32-pixel band and a fresh 64-pixel lifetime margin
 are different contracts. Keep the flag and first-init scalar captured through
 recreation; do not recompute the prior flag while restoring a world.
 
@@ -6371,12 +6319,15 @@ owners are separate. Neither is certified by the subtype0 correction.
 
 ## Child_DrawSprite2 lifetime is separate from defeated-parent touch gating
 
-AIZ normal body/arm/three barrels remain live through the defeated parent's
-64-pass fade wait. Child_Draw_Sprite2/Child_DrawTouch_Sprite2 consume parent38
-bit4, install Delete_Current and clear on the next own SST entry. Status7 only
-suppresses body touch; loc_686E8 still runs Animate_Raw, while loc_68C12 runs its
-own barrel routine and may create a flare/FallingShot even on the flag-observing
-replacement pass. A formerly immediate parent cleanup can mask both wrong gates.
+AIZ's body, arm and three barrels remain live through the defeated
+parent's 64-pass fade wait. `Child_Draw_Sprite2` (sonic3k.asm:178178-178186)
+and `Child_DrawTouch_Sprite2` (sonic3k.asm:178189-178202) test bit 4 of the
+parent's `$38`. `Go_Delete_Sprite_2` (sonic3k.asm:179237-179240) schedules
+deletion on the next dispatch. Parent status bit 7 suppresses body touch.
+`AIZMiniboss_TouchChild_Main` (sonic3k.asm:136979-136988) still animates.
+`AIZMiniboss_BarrelController` (sonic3k.asm:137466-137472) runs its own
+routine before testing the parent and can still create a flare or falling
+shot on that pass. Immediate parent cleanup can mask both mistakes.
 
 Use a captured physical parent slot and only known consumed x/y/render/$38/status
 fields across same-slot control replacement, with native bclr1 supported before
@@ -6387,8 +6338,7 @@ work as well as occupancy, naturally allocated holes, pending deletion and twice
 forced whole-world recreation before/after replacement. A default Sonic scene
 cannot qualify the Knuckles-only natural barrel activation branch.
 
-Origin: AIZ R7,2026-10-17,skdisasm044fa46725c71187399e13f5ddb70e11d32dc024,
-loc_686E8/68720/68C12,Child_Draw*Sprite2,Go_Delete_Sprite_2,Obj_EndSignControl.
+For AIZ R7 (2026-10-17), also check `AIZMiniboss_DisplayChild_Main` (sonic3k.asm:136998-137000).
 Independent body/barrel red-first controls and the AIZ2 matrix record the exact
 line ranges, rejected inlet assumptions and bounded replay closure. No allocator,
 ring phase or general boss-dispatch rewrite follows from a later slot mismatch.
@@ -6396,11 +6346,11 @@ ring phase or general boss-dispatch rewrite follows from a later slot mismatch.
 
 ## Bumper score credit, popup allocation and the zero-respawn branch
 
-`sub_32F56` / `loc_32FC4` (locked-on `sonic3k.asm`, pinned skdisasm
-`044fa46725c71187399e13f5ddb70e11d32dc024`) tests the `$8A` hit-credit cap
-only when `respawn_addr(a0)` is nonzero. A zero address branches directly to
-`HUD_AddToScore`, then `AllocateObject`; allocation failure loses the popup,
-not the score. An unconditional Java ten-hit counter does not model that path.
+`sub_32F56` (sonic3k.asm:68995-69024) tests the `$8A` hit-credit cap
+only when `respawn_addr(a0)` is nonzero. A zero address branches to
+`loc_32FC4` (sonic3k.asm:69025-69036), which calls `HUD_AddToScore` before
+`AllocateObject`. An allocation failure loses only the popup. An
+unconditional Java ten-hit counter misses that path.
 The popup receives the bumper centre and mapping frame4. Existing S3K points
 must also carry `Obj_EnemyScore`'s priority `$80` (bucket1) separately from
 `make_art_tile(ArtTile_StarPost,0,1)`'s high plane bit; ROM-backed mapping art
@@ -6412,11 +6362,11 @@ real-contact old-red and twice-recreated whole-world lifetime evidence are in
 
 ## Encoded collision word pointers can select ROM or adjacent resident assets
 
-Find_Tile_BG/FG ($EFB6/$EFF0, sonic3k.asm19151–19201) adds unsigned word X>>7
-to an encoded layout pointer, then MOVEA.W sign-extends the selected byte
-address.0000–7FFF selects ROM, not FF0000 RAM. After reading that byte, the
-separate ChunkAddrArray calculation deliberately retains D1's FFFF upper word
-for128×128 definition RAM. Do not merge these two address-space operations.
+`Find_Tile_BG` (sonic3k.asm:19151-19175) and `Find_Tile_FG` (sonic3k.asm:19177-19201)
+add unsigned word `X >> 7` to an encoded layout pointer. The code then
+sign-extends the selected byte address. Values `$0000–$7FFF` select ROM.
+The separate `ChunkAddrArray` calculation keeps the `$FFFF` upper word
+for 128×128 definition RAM. Keep these address calculations separate.
 A zero row pointer may therefore read current ROM bytes; width modulo, an empty
 row default, and treating every word as RAM can all yield plausible wrong data.
 
@@ -6434,8 +6384,8 @@ not hardcoded observed zeros. Origin: HCZ R9/R10, e757 epoch, dated trace audit.
 
 ## Slot row preparation is not VInt_DrawLevel publication
 
-`Slots_BackgroundEvent` (skdisasm044fa46725c71187399e13f5ddb70e11d32dc024,
-sonic3k.asm:119193 onward) starts with +$400 and takes `bpl` even for zero.
+`Slots_BackgroundEvent` (sonic3k.asm:119198-119201) starts with `+$400`
+and takes `bpl` even for zero.
 Its `sub_4ECAA` rows prepare Plane_buffer_2. The visible row copy belongs to
 VInt_DrawLevel after Process_DMA_Queue/SpecialVInt_Function; next scroll update
 is not an equivalent publication boundary. DMA-only lag and output rebuild do
@@ -6456,8 +6406,9 @@ transition validation matrix. No claim of complete RGB parity follows.
 
 ## Slot cell order and opaque black require different checks
 
-Native Slots_RenderLayout/sub_4B490 (skdisasm044fa46725c71187399e13f5ddb70e11d32dc024,
-:98271–98343) appends row-major cells to the linked SAT. Earlier opaque pixels
+The slot layout loop at `loc_4B424` (sonic3k.asm:98276-98315) calls
+`sub_4B490` (sonic3k.asm:98324-98348) to append cells to the linked
+sprite table in row-major order. Earlier opaque pixels
 win. Slot's non-SAT direct painter must traverse cells in reverse while preserving
 PatternSpriteRenderer's existing piece traversal within each frame. A correct
 within-frame reversal does not fix inter-cell ordering. Nonzero palette indices
@@ -6477,9 +6428,8 @@ source hashes and residual limits are in the existing bonus validation matrix.
 
 ## Results wait assertions must follow the production handoff
 
-`loc_2DCC0` writes literal90 before falling through into
-`Obj_LevelResultsWait2` (skdisasm044fa46725c71187399e13f5ddb70e11d32dc024,
-sonic3k.asm:62715–62730). After physical EndSignControl ownership is modeled,
+`loc_2DCC0` (sonic3k.asm:62720-62722) writes 90 before falling through into
+`Obj_LevelResultsWait2` (sonic3k.asm:62724-62728). After physical EndSignControl ownership is modelled,
 a test must not reflect a removed compensation constant or manufacture a
 results object with the former13-entry adjustment. Start the declared
 production EndSignControl component, let normal allocation/signpost/art/tally
@@ -6492,13 +6442,14 @@ coverage remains qualified only at its recorded R7 epoch.
 
 ## Resident pattern provenance is not decoded chunk capacity
 
-ICZ1BGE_Transition on skdisasm044fa467 calls Load_Level (layout-only copy), then
-LoadSolids (current collision pointers); neither clears Block_table. A deferred
-constructor may decode129 entries while retained128 definitions reference687,
-causing validation to allocate688 Chunks. Those empty placeholders are not ROM
-pattern writers. Carry only known native8byte groups within Block_table1800bytes,
-apply target ROM writes over them, and decode with target collision tables rather
-than copying predecessor metadata. Keep unknown gaps distinct from real zero writes.
+`ICZ1BGE_Transition` (sonic3k.asm:110331-110343) calls `Load_Level` for
+the layout, then `LoadSolids` for collision pointers. Both leave
+`Block_table` intact. A deferred constructor can decode 129 entries
+while retained 128×128 definitions reference index 687. Validation can
+then allocate 688 chunks. Those extra placeholders do not establish which
+ROM bytes were written. Carry only known eight-byte groups in the table,
+apply target ROM writes and use the new collision tables when decoding.
+Keep unknown gaps distinct from real zero writes.
 
 Provenance must follow geometry COW, collision-only updates, value snapshots and
 whole-world restore. An owned688-entry opaque snapshot temporarily overlaid to718
@@ -6513,14 +6464,15 @@ see the existing ICZ1 matrix. No trace/observation bytes supply gameplay assets.
 
 ## Cached offscreen release can preserve the object's standing latch
 
-HCZSpinningColumn sub_32784/loc_327FC checks the held player's cached render_flags
-sign before routine and standing. loc_328AC sets Air/priority100/control0;
-loc_328BE clears only held. Neither release clears OnObj or velocities. Active
-!standing branches directly to ClearHeldFlag, preserving control; inactive
-capture checks only this column's standing bit, with no positive-control3 gate.
-SolidObjectFull's offscreen P2 return precedes Full_1P, retaining native standing
-without publishing a new contact callback (skdisasm044fa46725c71187399e13f5ddb70e11d32dc024,
-sonic3k.asm sub_32784/loc_327FC/loc_328AC/loc_328BE and SolidObjectFull).
+`HCZSpinningColumn_ProcessPlayer` (sonic3k.asm:68273-68290) tests the
+column's standing bit before capture. Control 3 is not required. `HCZSpinningColumn_UpdateHeldPlayer` (sonic3k.asm:68307-68313)
+checks cached visibility before routine and standing.
+`HCZSpinningColumn_ReleaseHeldPlayer` (sonic3k.asm:68357-68360) sets
+Air, priority `$100` and control 0. Loss of standing jumps directly to
+`HCZSpinningColumn_ClearHeldFlag` (sonic3k.asm:68362-68364), preserving
+control. Neither path clears OnObj or velocities. `SolidObjectFull` (sonic3k.asm:41045-41061)
+returns early for an offscreen P2, so the object can retain its standing
+bit without a new contact callback.
 
 Use the existing managed hasObjectStandingBit(player,this) for that native bit,
 not callback freshness, player-only OnObj or another object's sticky interaction.
@@ -6559,14 +6511,14 @@ owner witnessdf2bbf, R19 genuine oldred57dd6a035 and R20/R21 local qualification
 
 ## A special animal caller can own launch mode and render flags
 
-EggRobo loc_915F6 → ChildObjDat_919E6 → loc_917C0..9181C (skdisasm
-044fa46725c71187399e13f5ddb70e11d32dc024, sonic3k.asm198614..198638/198774..198819)
-does not call the generic MAIN pop initializer. Its own child dispatch uses one
-full Random_Number: lowbit selects fixed word_2C7EA Rabbit/Chicken, original high
-word gives negative max(100,high&1FF), parent renderbit0 signs X, and frame1/
-routine4or6 draws once without translating. SetUp_ObjAttributes only sets bit2,
-so a parent conversion does not erase the consumed facing bit. Native flags5
-keeps render hFlip set for BOTH velocity signs, beyond the deferred RNG gate.
+EggRobo's `loc_915F6` (sonic3k.asm:198619-198626) uses
+`ChildObjDat_919E6` (sonic3k.asm:198995-198997). Its child at
+`loc_917C0` (sonic3k.asm:198779-198823) uses one `Random_Number` result.
+The low bit selects Rabbit or Chicken from `word_2C7EA`. The high word
+sets Y velocity to `-max($100, high & $1FF)`. Parent render bit 0 selects
+the sign of X velocity. Frame 1 draws in routine 4 or 6 before translation.
+`SetUp_ObjAttributes` only sets bit 2, so conversion preserves the parent's
+facing bit. The child sets flags 5, retaining hFlip for both velocity signs.
 Persist the semantic mode/profile/facing, not a fixture slot or Java parent link.
 
 Keep existing RNG-free recreation constructor selection intact: adding a longer
@@ -6605,9 +6557,9 @@ first-difference task,2026-10-17; see existing trace audit and final-boss matrix
 
 ## Literal CPU status writes preserve independent body and physics fields
 
-S3K Tails_FlySwim_Unknown (pinned044 sonic3k.asm:26574–26588) and S2
-TailsCPU_Flying (pinned34fc s2.asm:39142–39155) both write literal status02
-at the offscreen300-update timeout. Ordinary steering may legitimately face
+S3K `Tails_FlySwim_Unknown` (sonic3k.asm:26574-26588) and S2
+`TailsCPU_Flying` (s2.asm:39142-39155) both write literal status `$02`
+after 300 off-screen updates. Ordinary steering may legitimately face
 LEFT, and the on-screen branch only ORs InAir. A timeout that merely sets Air
 therefore retains status03 even though its integer-position marker is correct.
 
@@ -6652,9 +6604,11 @@ focused green (2026-10-18); existing dated trace audit/HCZ2 matrix retain limits
 ## Native object deletion can retain held player fields
 
 Do not reuse an ordinary player-release helper merely because an object unloads.
-HCZ native044 loc_30C76 calls Sprite_OnScreen_Test then Delete_Referenced_Sprite:
-only the object's $4A-byte SST is cleared, without player status/control/pose or
-interaction writes. Retire the engine object's native grab/standing/owner
+`HCZHandLauncher_DisplayAfterLaunch` (sonic3k.asm:65914-65915)
+calls `Sprite_OnScreen_Test` (sonic3k.asm:37302-37318). The out-of-range
+path can clear the respawn bit and then calls `Delete_Current_Sprite` (sonic3k.asm:36148-36164).
+Clearing the object slot leaves player status, control, pose and interaction
+fields alone. Retire the engine object's native grab, standing and owner
 references without clearing the players. Keep explicitly tested extra-player
 extension cleanup separate; that engine policy need not become a native rule.
 
@@ -6701,16 +6655,18 @@ primary/secondary descriptors before the final oracle. Fresh cached descriptor
 reads do not qualify a memoizing getter after rewind; retain full FIFO context.
 A component old-red-to-green and fresh guards do not prove current route submit/
 lease-consume/service timing or reassign historical physical occupants to a new
-source epoch. Native044 Level saved path7575..7577 -> loc_6310/LoadLevelLoadBlock
-7793/9737; Knuckles/AIZ1 selects table26. Origin: FDF R51–R57,2026-10-18,
-LM b36ebe/testfbb120,144 affected+99 guards green; original AIZ2 FIFO error and
-unvisited SS/FDF limits remain in the existing Plan/caller audit/frontier.
+source epoch. Follow the saved path at `loc_6000` (sonic3k.asm:7563-7577)
+through `loc_6310` (sonic3k.asm:7788-7794) to `LoadLevelLoadBlock` (sonic3k.asm:9737-9783).
+Knuckles in AIZ1 selects table 26. The 2026-10-18 FDF R51–R57 work passed
+144 affected checks and 99 guards. The original AIZ2 FIFO discrepancy and
+untested SS/FDF paths remain separate questions.
 
 
 ## Saved-origin return title ownership is separate from fresh-load art eligibility
 
-Native044 saved restore7575..7577 reaches loc_62B6 at7762..7767, installing the
-fixed SST8 Obj_TitleCard; loc_64DC7906..7910 retains the same parent into Wait2.
+The restore at `loc_6000` (sonic3k.asm:7563-7577) reaches `loc_62B6` (sonic3k.asm:7762-7767)
+and installs `Obj_TitleCard` in slot 8. `loc_64DC` (sonic3k.asm:7906-7910)
+keeps that parent into Wait2.
 The ordinary saved-origin public load need not carry queueFreshLevelRuntimeArt.
 Use its existing synchronous bonus-return semantic signal for this narrow
 installer eligibility, preserving FULL/include-post/assembly, every exclusion,
@@ -6749,10 +6705,10 @@ old-red/control gates, existing playable-completion Plan and CNZ2 coverage matri
 
 ## Native second-player damage ownership is independent of CPU input
 
-Pinned044 HurtCharacter (sonic3k.asm:21101..21153) selects the non-competition
-secondary-player hurt tail by native slot before checking rings. S2 has the same
-ownership distinction (s2.asm:85604..85670). Use the actual first
-playerQuery.nativeP2OrNull identity with the existing companion-support and touch
+`HurtCharacter` (sonic3k.asm:21101-21153) selects the non-competition
+secondary-player hurt tail by native slot before applying the ring-loss path.
+Compare S2 `HurtCharacter` (s2.asm:85604-85670). Use the actual
+`playerQuery.nativeP2OrNull` identity with the existing companion-support and touch
 profile contracts; changing CPU input ownership does not turn that actor into P1.
 Do not reroute its whole touch pass: overlap, attack, listener, protection and
 damage-cause decisions retain their own owners. Keep P1, extra/unregistered
@@ -6783,14 +6739,14 @@ concealing interior nibble mistakes. At original scale `$7C`, MGZ row 16
 bytes `00/44/55/BB` at offsets `0/16/32/48` still produce `04 50`, not `04 5B`,
 because the fourth sample is cleared. Use literal instruction controls and
 separate full-block/tail tests; a second coordinate formula or an unexplained
-output CRC is not an independent oracle. Origin: packed-scaler correction,
-2026-10-20; `TestMgzEndBossArtScaler` and the MGZ2 coverage matrix. The Java
-caller is MGZ only; this does not establish an SSZ producer or scene parity.
+output CRC is not an independent oracle. The 2026-10-20 correction used
+the now-retired `TestMgzEndBossArtScaler` and the MGZ2 coverage matrix.
+The Java caller is MGZ only. Check the SSZ producer separately.
 
 ## Shared animation owners can advance after an SST copied their frame
 
-`loc_1A75C` (sonic3k.asm:35664–35667) and `loc_1A7E8`
-(sonic3k.asm:35715–35718) copy `Ring_spill_anim_frame` into `mapping_frame(a0)`
+`loc_1A75C` (sonic3k.asm:35664-35667) and `loc_1A7E8` (sonic3k.asm:35715-35718)
+copy `Ring_spill_anim_frame` into `mapping_frame(a0)`
 before motion. `LevelLoop` later calls `ChangeRingFrame` before `Render_Sprites`.
 A converted attracted ring must retain its conversion mapping until its first
 actual bouncer dispatch, then capture the shared scalar on every such dispatch.
@@ -6843,8 +6799,8 @@ A waiting badnik has not published its ObjDat collision byte.
 Obj_WaitOffscreen has restored its entry and returned; use the existing captured
 initialized state for attribute visibility. That is not touch-list publication:
 Obj_Jawz returns through Set_VelocityXTrackSonic without reaching
-Sprite_CheckDeleteTouch. Only Jawz_Main with collision_property zero publishes
-(sonic3k.asm:183625-183632); its contact response branches do not. Use the existing
+`Sprite_CheckDeleteTouch`. `Jawz_Main` (sonic3k.asm:183625-183632) publishes
+only with zero `collision_property`. Its response branches skip the call. Use the existing
 object-owned publication predicate, and test the real previous-list player pass
 with both previous-list selection and inline/pre-update consumption enabled.
 Recreate initialized-but-unpublished and first-published graphs separately, then
@@ -6877,8 +6833,8 @@ shell lifecycle; the captured initialized state already provides rewind authorit
 
 ## Preserve an admitted birth when the next-slot search exhausts
 
-S3K's backward `Load_Sprites` pass at `loc_1B892`
-(sonic3k.asm:37649-37671) can create an actor in the final free SST before the
+S3K's backward loader at `loc_1B892` (sonic3k.asm:37649-37671)
+can create an actor in the final free SST before the
 following `CreateNewSprite4` search reports failure (sonic3k.asm:37934-37944).
 The return flag describes the next available slot; it does not undo that birth.
 `loc_1B8A4` then adjusts the backward layout/ORT cursors independently. Collapsing
@@ -6919,9 +6875,9 @@ work until its next dispatch. Keep those separate object-manager dispatches:
 at exactly `-$30`, so an intervening fan's lift changes which later platforms
 unlatch. The HCZ row-2500 witness distinguishes earlier left platforms from
 later right platforms without a global delay. See the
-[causal audit](../../../docs/architecture/audits/2026-10-29-s3k-campaign-terminal-certification.md#live-baseline-discrimination-and-object-repair)
-and `TestHczFanNativeDispatch` for generic-coordinate allocation, threshold and
-fresh-recreation controls. Preserve the historical `FanPlatformChild` class
+[causal audit](../../../docs/architecture/audits/2026-10-29-s3k-campaign-terminal-certification.md#live-baseline-discrimination-and-object-repair).
+The retired `TestHczFanNativeDispatch` covered allocation, the threshold
+and fresh recreation. Preserve the historical `FanPlatformChild` class
 name used by the rewind inventory while recognizing that it now occupies a0;
 creator-callback restore checks must follow the actual dynamic fan identity.
 
@@ -6939,8 +6895,8 @@ object-specific trace row or alter the shared default for unrelated callers.
 
 ## A bonus request leaves the other stars in the sprite pass
 
-Check the contact list after the request. `loc_2D4CA`
-(sonic3k.asm:61959-62053) falls through to movement and registration.
+Check the contact list after the request. `loc_2D4CA` (sonic3k.asm:61959-62053)
+falls through to movement and registration.
 The request blocks duplicate entry. It leaves the touched star and its
 siblings visible to later slots until the restart. In Lava Reef 2,
 dropping slot 12 one pass early changed two Super Tails targets even
@@ -7105,9 +7061,9 @@ swing. If the unsigned detachment checks run first, the wrapped word can look
 like a large outbound angle and release a platform that should recentre.
 
 ICZ uses the carry from the angle word addition and the updated velocity's
-sign in `loc_8AD40` (sonic3k.asm:188995-189014) and `loc_8ADCA`
-(sonic3k.asm:189050-189069). Those checks select `loc_8AD82`
-(sonic3k.asm:189026-189032) before either detachment branch. Exercise a short
+sign in `loc_8AD40` (sonic3k.asm:188995-189014) and
+`loc_8ADCA` (sonic3k.asm:189050-189069). Those checks select
+`loc_8AD82` (sonic3k.asm:189026-189032) before either detachment branch. Exercise a short
 return with a nonzero release subtype and verify both the final position and
 the absence of falling chain links.
 
@@ -7115,8 +7071,8 @@ the absence of falling chain links.
 
 `Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native rider's
 control byte unconditionally when the exit timer expires. Player 2 can enter
-the catch-up marker routine during traversal. `sub_13ECA`
-(sonic3k.asm:26840-26849) then writes `$81` again while the tunnel still owns
+the catch-up marker routine during traversal.
+`sub_13ECA` (sonic3k.asm:26840-26849) then writes `$81` again while the tunnel still owns
 the remaining path movements. An engine ownership-generation check can leave
 ordinary physics frozen after release. Native final dispatch and cleanup on
 engine unload or roster change need their own release semantics.
@@ -7133,8 +7089,8 @@ draw. Check speed immediately and position after the subpixel carry.
 ## Keep a palette-owned release outside the preceding object pass
 
 `Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and
-writes `object_control=$81` during player dispatch. `LevelLoop`
-(sonic3k.asm:7916-7926) calls `Animate_Palette` before the object pass, and
+writes `object_control=$81` during player dispatch.
+`LevelLoop` (sonic3k.asm:7916-7926) calls `Animate_Palette` before the object pass, and
 `SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears the control byte
 on its sixth fade step. Advancing the fade at the tail of the preceding
 player update can preserve the next player dispatch's input timing while
@@ -7162,8 +7118,8 @@ last writer as well as the value at the end of a frame. An earlier
 results object can release control before a later capsule button checks
 the solid. Moving the button to the parent's update loses that contact.
 
-For transitions that call `Offset_ObjectsDuringTransition`
-(sonic3k.asm:104212-104227), check the actual live objects at the move.
+When a transition calls `Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227),
+check the actual live objects at the move.
 A ring attracted by a lightning shield already has an object slot, speed
 and fractional position. The ring status table alone cannot reconstruct
 its next step. Transfer the live object once and let the ordinary slot
@@ -7174,8 +7130,8 @@ pass advance it.
 `FBZ1BGE_Normal` (sonic3k.asm:108859-108867) carries live objects.
 `Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227) moves their
 position words. `Obj_FBZFloatingPlatform` (sonic3k.asm:78195-78204)
-stores separate origin words in `$44/$46`. `loc_3A616`
-(sonic3k.asm:78232-78234) still uses the earlier X for retirement and
+stores separate origin words in `$44/$46`.
+`loc_3A616` (sonic3k.asm:78232-78234) still uses the earlier X for retirement and
 `loc_3A620` (sonic3k.asm:78237-78244) bobs from the saved Y.
 
 Update the live position and dynamic spawn together. If a rewind
@@ -7185,12 +7141,27 @@ boundary position alone would miss a platform that now stays in range.
 
 ## Collapsing platforms can release their placement before the pieces fall
 
-`FragmentsDrawAndPlaySfx` (sonic3k.asm:45477-45483) and `loc_39E08`
-(sonic3k.asm:77588-77593) clear the respawn bit when the platform
-breaks. The original slot can still be a falling fragment. Its later
+`FragmentsDrawAndPlaySfx` (sonic3k.asm:45477-45483) and
+`loc_39E08` (sonic3k.asm:77588-77593) clear the respawn bit when the
+platform breaks. The original slot can still be a falling fragment. Its later
 offscreen deletion looks just like an intact object leaving the camera.
 
 Keep the native reload rule. Record the breakup while the parent still
 owns its placement so the native widescreen margins stay empty until
 the game creates a replacement. Check both edges after the last fragment
 leaves and rewind across the reload, as in `TestDormantObjectLastState`.
+
+## How to add a new entry
+
+1. Search by symptom and routine. Extend a matching entry or add a
+   descriptive heading. If numbering it, choose an unused number.
+2. Describe the symptom, the cause and a check that distinguishes the
+   behaviours. Cite the owning label and line range at the pinned revision.
+   Reference the fix commit if available. For a fix in the same commit,
+   name the production owner and regression test.
+3. For a shared failure, verify the other game's routine before adding a
+   corresponding entry with its own citation. Mark S3K-specific cases
+   such as zone-set selection or ROM-half offsets explicitly.
+4. Edit the canonical catalogue in `.agents/skills/`. Follow the
+   [mirror instructions](../../../AGENTS.md) and commit both trees
+   with `Skills: updated`.

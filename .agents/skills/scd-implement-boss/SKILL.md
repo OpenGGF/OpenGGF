@@ -10,21 +10,21 @@ CD objects (`scd-implement-object` applies) plus a fragment, an arena, a hit
 graph and a hand-off. Worked example: Palmtree Panic, `objects/boss/ppz/`
 (Eggman $2A, body, legs, shoulder, arms, bumpers) and `objects/boss/CdCapsule`.
 
-## Where things go (edit nothing outside these)
+## Where things go
 
-- Package `objects/boss/<zone>/`; its fragment `<Zone>BossObjects` (stub exists)
-  implements `CdBossFragment`: `register` (IDs from `<Zone>/Object Index
+- The `objects/boss/<zone>/` package contains `<Zone>BossObjects`. Its
+  `CdBossFragment` implementation supplies `register` (IDs from `<Zone>/Object Index
   (Act 3).asm` or `rN/object_index_3.asm`, ID = entry position + 1),
   `registerArt`, `levelEvents`, `hostsLevelEvents`. On act 3 the registry asks
   it first, then stage-scoped zone, shared, common.
 - Catalogue owner `boss<zone>`: `tools/soniccd/object_catalogue_boss<zone>.py`
   (found by name), generated `object-catalogue-boss<zone>.tsv`, accessor like
   `PpzBossCatalogue`. Anchor every mapping, script and data table (walk,
-  explosion offsets, speeds); never transcribe. Regenerate:
-  `python3 tools/soniccd/object_catalogue.py --media-root ~/Downloads/Sonic-CD/media --owner boss<zone>`.
-- Capsule: register `CdCapsule` at your index's ID; `CdCapsule.registerArt`.
-- Tests: `Test<Zone>BossNative` over `CdBossNativeReplay.check` with your
-  `Spec`; your own picture and rewind classes (copy the PPZ ones).
+  explosion offsets, speeds). Verify the generated table with e.g.
+  `python3 tools/soniccd/object_catalogue.py --media-root "$MEDIA_ROOT" --owner bossppz --check`.
+  `MEDIA_ROOT` contains the USA CUE/BIN layout under `USA/`. Omit `--check`
+  when regenerating the selected table. Never transcribe disc data.
+- Register `CdCapsule` at the ID in the index and use `CdCapsule.registerArt`.
 
 ## Parts
 
@@ -34,10 +34,13 @@ graph and a hand-off. Worked example: Palmtree Panic, `objects/boss/ppz/`
   `fmSound`, `subCpu`, `loadPalette(id)`, `loadCapsulePalette()`,
   `RewindRecreatable` via `shell(spawn)`. Name scratch bytes by use in a zone
   base (`PpzBossPiece`); never model slot offsets.
-- Links (`var_2e/30/32`) are typed non-final fields, rewound by object id.
-  Never use a name in `DefaultObjectRewindPolicies.STRUCTURAL_OBJECT_FIELD_NAMES`
-  (`arm`, `shoulder`, `frontThigh`, `parent`, `boss`...): not captured, null
-  after restore. Null a link nothing reads again (falling parts).
+- Keep links (`var_2e/30/32`) in typed mutable fields. Check
+  `DefaultObjectRewindPolicies`. Structural names such as `arm`, `shoulder`,
+  `parent` and `boss` default to transient for object references unless a
+  specific policy applies. Use `@RewindCapturedReference` where the exact
+  object must survive restore. Clear links once a part stops reading them.
+  When the routine checks a slot occupant's ID, retain the slot and use
+  `slotHoldsId` as in [Sonic CD objects](../scd-implement-object/SKILL.md).
 - Allocate in the asm's FindObjSlot order inside the parent's routine.
 - Same offset as byte and long (thigh `var_3c`) is one field with accessors.
 - Read what a subroutine leaves in registers: `sub_20C500` returns a1/a2 on a
@@ -82,9 +85,12 @@ forces `playerCtrlHold`, and spawns `CdResults`, whose `NextLevel` reports
 `CdStageExit.actCleared`; IPX goes to the next zone (stage select: the title).
 MMZ hands off from its own last routine.
 
-## Native recording (worked for PPZ)
+## Local PPZ recording example
 
-Tools in `~/Downloads/Sonic-CD/native/rehost-boss-ppz/_tools/` (README):
+The original tools were user-local under `$NATIVE_ROOT/rehost-boss-ppz/_tools/`.
+Check that directory and its README before using these examples. For new
+canonical V5 recordings follow [bizhawk-headless-trace](../bizhawk-headless-trace/SKILL.md).
+
 1. `drive.py <R?3C> <name> <inputs.json> <frames>`: boss probe run (~2 s), env
    `BOSS_IDS=2A,2B,..` picks the logged slot IDs; `events.py` summarises.
 2. Reach the arena with Right and periodic jumps from `rehost-fixtures`' route.
@@ -96,22 +102,22 @@ Record a clean fight, a hit, a death, the act end and each special contact.
 
 ## Checks
 
-- `CdBossNativeReplay`: player/camera rows through the capsule's break;
-  appearances (row, ID); every boss slot's ID, X, Y, routine, main object's
-  collision and hit count vs `probe/objects.csv`; bounds vs `globals.csv`.
-- Pictures (`TestPpzBossPictures`): native row R shows the state after level
-  frame lf(R)-1 (V-INT copies the sprite table and scroll). A `record_boss.py`
-  shot is of its own trace row: compare the engine after lf(row)-1. A fixture
-  `probe.sh` shot at offset+row+1 is row+1's instead: lf(row+1)-1. No best-of
-  pairing; list unpairable shots as uncertified; mask = gameplay render !=
-  tiles-only render; >= 95%.
-- Rewind (`TestPpzBossRewind`); act end (`flow/TestPpzBossActEndFlow`, flow harness).
-- Children that test a part (`cmpi.b #id,oID(a1)` on a stored slot) use
-  `slotHoldsId`, as in `scd-implement-object`; boss links rewound by object id
-  stay typed fields.
-- Break one comparison on purpose, then restore.
-- Guards by name: `TestCameraRelativeDrawGuard`, `TestDrawPathFieldWriteGuard`,
-  `TestNativeHolderReleaseGuard`, `TestObjectPhysicsStandardizationGuard`,
-  `TestBroadCatchSwallowingGuard`, `TestArchitecturalSourceGuard`,
-  `TestArchUnitRules`. Cite `Label (file.asm:a-b)`;
-  `python3 tools/disasm/disasm_citations.py check` must pass.
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestCczBossRewindLinks,TestSszBossRewindLinks test
+python3 tools/testing/maven_queue.py --suite trace \
+  "-Dtest=TestSonicCdRunChain#bossMovieAdvancesToNextRound+bossMovieRejectsEarlyNextRoundReadiness"
+```
+
+- The rewind tests check capture after a linked part leaves the scene.
+  Exercise the changed boss's own links across removal and restore.
+- The USA disc run checks the transition to the next round. Its negative
+  control changes readiness in a temporary copy. `CdStageObjectCheck` samples
+  R12A on this route. Passing this test alone cannot verify individual boss
+  routines, hit counts or pictures.
+- When local probes exist, compare player, camera and bounds through the
+  capsule break. Check each slot's ID, position, routine, collision and hits
+  against the recorded observations. For pictures use the
+  [exporter's sampling boundary](../scd-implement-object/SKILL.md#tests-and-native-checks)
+  and compare the sprite region against a tiles-only control.
+- Run `python3 tools/testing/maven_queue.py --suite guards` for shared changes
+  and check citations with `python3 tools/disasm/disasm_citations.py check`.

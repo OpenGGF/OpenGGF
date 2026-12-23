@@ -5,23 +5,9 @@ description: Render an existing OpenGGF trace replay to synchronized lossless MK
 
 # Trace capture
 
-For ROM/BizHawk image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
-(`display.spriteScanlineLimit: true`) and force `DISPLAY_COLOR_PROFILE`
-(`display.colorProfile: RAW_RGB`) and `DISPLAY_COLOR_EXPANSION`
-(`display.colorExpansion: LIMITED`): normal play defaults scanline limits to
-`false`, defaults color expansion to `FULL`, and may have a saved non-raw
-color profile (`MD_ANALOG`/`NTSC_SOFT`). `RAW_RGB` + `LIMITED` matches
-BizHawk/GPGX digital RGB channel levels. `TraceCaptureTool` enables scanline
-limits for its capture scope and restores the caller's preference on completion
-or failure, but does not override saved color settings; for any engine capture
-or probe compared against BizHawk, force `display.colorProfile: RAW_RGB` and
-`display.colorExpansion: LIMITED` (and `display.spriteScanlineLimit: true`
-outside `TraceCaptureTool`) via an isolated capture configuration or pre-boot
-session override and restore caller preferences afterward. Physics/aux
-comparisons do not require these presentation settings.
-
-Use [headless-rendering](../headless-rendering/SKILL.md) for GL backend selection,
-display isolation, prerequisites and rendering lifecycle checks.
+For GL setup, isolation and [BizHawk pixel comparisons](../headless-rendering/SKILL.md#compare-pixels-with-bizhawk),
+follow `headless-rendering`. Use `RAW_RGB` and `LIMITED` in an isolated
+configuration. Leave native sprite limits enabled for comparisons.
 
 `com.openggf.tools.TraceCaptureTool` replays deterministically with offscreen GL
 and encodes FFV1 video plus FLAC audio in MKV. It renders existing evidence;
@@ -38,7 +24,6 @@ under `scd/<stage-name>/` in the configured catalog. The movie can live at
 the original movie explicitly. The shared stage session checks the BK2 span
 and any declared SHA-256 before loading the stage.
 
-
 An individual segment path beneath `run_manifest.json` resolves only the movie
 of its validated containing run. Its metadata must match the declared run and
 segment; shared `_movies` placement has the same priority as a run launch.
@@ -48,8 +33,9 @@ bootstrap still applies. A scene publication is not established by matching
 post-step physics fields alone.
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl exec:java "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
-  "-Dexec.args=--trace <id|name|dir> --out-dir target/trace-videos"
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  compile exec:java -Dexec.mainClass=com.openggf.tools.TraceCaptureTool \
+  "-Dexec.args=--trace src/test/resources/traces/s1/ghz1_completerun --clip frames:0:59 --out-dir target/trace-videos"
 ```
 
 Output is `capture-<trace-name>-<UTC timestamp>.mkv`. Use a task directory outside
@@ -58,9 +44,11 @@ the repository for durable captures; `target/trace-videos` is disposable output.
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--trace <id\|name\|dir>` | Required | Zero-based catalog index, directory name, or path |
-| `--verify <row[,row...]>` | Video capture | For CD, replay without GL or encoding up to the highest requested row and report the same comparison as headless stage replay |
+| `--verify <frame[,frame...]>` | Video capture | Skip GL and encoding. Cartridge replay prints rings and camera X at selected frames. CD checks stage comparisons through the highest requested row. |
 | `--out-dir <dir>` | `CAPTURE_OUTPUT_DIR` | Destination directory |
-| `--scale <n>` | `CAPTURE_SCALE=4` | Integer nearest-neighbor scaling of 320×224 |
+| `--width <px>` | `320` | Logical width of 320, 352, 400, 528 or 800. Height stays 224. Use 320 for native comparisons. |
+| `--scale <n>` | `CAPTURE_SCALE=4` | Integer nearest-neighbour scaling of the selected logical size |
+| `--no-hud` | `TRACE_SHOW_GAME_HUD=true` | Hide the gameplay HUD |
 | `--fps <n>` | `CAPTURE_FPS=60` | Capture/engine cadence; a region-pinned rate such as PAL 50 takes precedence |
 | `--codec <name>` | `CAPTURE_CODEC=ffv1` | Video codec; changing it may change losslessness |
 | `--clip frames:START:END` | None | Fast-forward from the original start, then capture the inclusive zero-based trace-row window, retaining elapsed-VBlank title/lag frames; explicit windows do not add `--tail-frames`; a Sonic CD (disc) trace may end the window up to 2000 rows past its last row: the production loop then carries on from the movie's own rows (neutral past it), under the New Game route, so a warp's cutscene and arrival are filmed. Nothing is compared past the trace; `state.csv` gives the mode per frame (empty player columns on screens with no player) |

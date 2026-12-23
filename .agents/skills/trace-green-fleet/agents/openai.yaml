@@ -1,7 +1,7 @@
 interface:
   display_name: "Trace Green Fleet"
-  short_description: "Parallel trace replay cleanup"
-  default_prompt: "Use $trace-green-fleet to drive failing Sonic-engine *TraceReplay tests toward green from a supplied failing list."
+  short_description: "Investigate trace replay failures"
+  default_prompt: "Use $trace-green-fleet to group OpenGGF trace failures by cause and verify fixes against the requested fixtures. Report first divergences, skips and regressions."
 
 policy:
   allow_implicit_invocation: true

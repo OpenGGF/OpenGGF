@@ -77,6 +77,7 @@ Regress both the fresh pre-first-dispatch world and an actually dispatched world
 force object recreation, compare every registered snapshot key immediately after
 restore and after two identical ordinary forward replays, and check rebuilt
 HScroll output. Do not pre-seed the event fields or omit them from comparison.
-Origin: CNZ derived-rebuild correction, 2026-10-18; `SwScrlCnz` and
-`TestS3kCnzParallaxRegisteredRewind`. This local restore contract does not certify native
+See `SwScrlCnz` for the CNZ correction (2026-10-18) and `TestParallaxRewindSnapshot`
+for the shared rebuild contract. Check CNZ's own fields separately. A local restore
+check does not certify native
 presentation, contact/trace parity or the complete CNZ route.
