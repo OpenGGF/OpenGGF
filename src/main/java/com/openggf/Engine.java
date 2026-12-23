@@ -180,6 +180,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final EditorProjectMenuRenderer editorProjectMenuRenderer = new EditorProjectMenuRenderer();
 	private final ContentImportScreen contentImportScreen;
 	private final ContentImportScreenRenderer contentImportRenderer = new ContentImportScreenRenderer();
+	private final MediaCheckRenderer mediaCheckRenderer = new MediaCheckRenderer();
 	private final EngineCrashBoundary crashBoundary = new EngineCrashBoundary(this::crashSessionFacts,
 			this::copyToClipboard, com.openggf.util.ExternalBrowser.SYSTEM,
 			PlatformRuntime.storage().crashReports());
@@ -1535,6 +1536,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	/**
+	 * The screen shown while a player's launch checks hosted media. It presents between frames, so it
+	 * draws only while the window has a surface and a live context; the host keeps a withdrawn
+	 * surface valid until the next poll releases it.
+	 */
+	private MediaCheckPresentation mediaCheckPresentation() {
+		return new MediaCheckPresentation(System::nanoTime, (name, fraction) -> {
+			if (window == null || !surfaceAvailable || contextLost || !graphicsManager.isGlInitialized()) return;
+			mediaCheckRenderer.paint(new MediaCheckRenderer.Frame(0, windowWidth, windowHeight, viewportX, viewportY,
+					viewportWidth, viewportHeight, (int) projectionWidth, (int) realHeight), name, fraction);
+			window.swapBuffers();
+		});
+	}
+
+	/**
 	 * Phase 2 initialization: loads ROM, creates sprites, initializes audio, loads level.
 	 * Called either directly from init() (no master title screen) or from
 	 * exitMasterTitleScreen() after game selection.
@@ -1545,9 +1560,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(
 				configService.getString(SonicConfiguration.DEFAULT_ROM));
 		if (hostedGame.isPresent()) {
-			try {
+			try (var check = mediaCheckPresentation()) {
 				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
-						com.openggf.game.save.SavePaths.root());
+						com.openggf.game.save.SavePaths.root(), check);
 				rootModule = opened.module();
 				dataSource = opened.source();
 			} catch (IOException e) {
@@ -5239,6 +5254,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		cleanupStep("text input window", () -> { if (textInputWindow != null) textInputWindow.close(); });
 		cleanupStep("content import", contentImportScreen::close);
 		cleanupStep("content import renderer", contentImportRenderer::close);
+		cleanupStep("media check renderer", mediaCheckRenderer::close);
 		cleanupStep("crash screen renderer", crashBoundary::close);
 		cleanupStep("display shader picker", displayShaderPickerRenderer::close);
 		cleanupStep("trace HUD renderer", traceHudTextRenderer::cleanup);

@@ -33,6 +33,13 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
         return new CdDiscDataSource(CdProgramAssets.open(Objects.requireNonNull(disc, "disc")));
     }
 
+    /** {@link #open(Path)} reporting the identity check's progress; the listener only hears. */
+    public static CdDiscDataSource open(Path disc, com.openggf.game.internal.MediaCheckProgress progress)
+            throws IOException {
+        return new CdDiscDataSource(CdProgramAssets.open(Objects.requireNonNull(disc, "disc"),
+                java.util.Optional.empty(), java.util.Optional.empty(), progress));
+    }
+
     public CdProgramAssets assets() {
         return assets;
     }

@@ -75,6 +75,15 @@ public interface HostedGameMedia {
      */
     GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException;
 
+    /**
+     * {@link #openConfiguredMedia(SonicConfigurationService)} telling {@code progress} how far the
+     * check has come. The listener only hears; media without a measurable check ignores it.
+     */
+    default GameDataSource openConfiguredMedia(SonicConfigurationService config, MediaCheckProgress progress)
+            throws IOException {
+        return openConfiguredMedia(config);
+    }
+
     /** Exact configured input path for isolated authoring workers. */
     default Path configuredPath(SonicConfigurationService config) throws IOException {
         throw new IOException(displayName() + " has no authoring source locator");
