@@ -3,6 +3,7 @@ package com.openggf.editor;
 import com.openggf.camera.Camera;
 import com.openggf.editor.EditorCanvasNavigation.Frame;
 import com.openggf.game.session.EditorCursorState;
+import com.openggf.level.MutableLevel;
 
 import java.util.Objects;
 
@@ -10,7 +11,10 @@ import java.util.Objects;
 public final class EditorCanvasCamera {
     private int nativeWidth = 320, nativeHeight = 224;
     /** Where the wide view was before the block workbench or a playtest took its place. */
-    private int[] wideView;
+    private WideView wideView;
+
+    /** A place means nothing in another level, such as the one of a project made while the view was covered. */
+    private record WideView(MutableLevel level, int x, int y) { }
 
     /** Size of the engine's own picture, which the level uses when the chrome gives it no frame. */
     public void setNativeSize(int width, int height) {
@@ -42,7 +46,7 @@ public final class EditorCanvasCamera {
     /** Puts the view back where the creator left it. */
     public void restore(LevelEditorController controller, Camera camera, int x, int y) {
         place(controller, camera, x, y);
-        wideView = new int[] {x, y};
+        wideView = new WideView(controller.currentLevel(), x, y);
     }
 
     /** The editor gave the screen to something else; its camera is not ours to move. */
@@ -61,12 +65,12 @@ public final class EditorCanvasCamera {
         view.setFrame(next);
         if (controller.currentLevel() == null) return;
         if (next == null) {
-            wideView = new int[] {(int) x, (int) y};
+            wideView = new WideView(controller.currentLevel(), (int) x, (int) y);
             centre(controller, camera, controller.worldCursor());
         } else if (previous == null) {
-            int[] back = wideView;
+            WideView back = wideView;
             wideView = null;
-            if (back != null) place(controller, camera, back[0], back[1]);
+            if (back != null && back.level() == controller.currentLevel()) place(controller, camera, back.x(), back.y());
             else centre(controller, camera, controller.worldCursor());
         } else if (previous.scale() == next.scale()) {
             place(controller, camera, x + view.worldOffset((next.x() - previous.x()) / (double) next.scale()),

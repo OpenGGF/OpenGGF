@@ -181,15 +181,8 @@ class TestEditorCanvasNavigation {
 
     @Test
     void hidingTheBarsLeavesTheLevelWhereItWas() {
-        Level source = mock(Level.class);
-        when(source.getMap()).thenReturn(new Map(1, 64, 16));
-        when(source.getObjects()).thenReturn(List.of());
-        when(source.getRings()).thenReturn(List.of());
-        when(source.getBlockPixelSize()).thenReturn(128);
-        when(source.getMaxX()).thenReturn(64 * 128);
-        when(source.getMaxY()).thenReturn(16 * 128);
         var controller = new LevelEditorController();
-        controller.attachLevel(MutableLevel.snapshot(source));
+        controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
         var camera = new Camera(SonicConfigurationService.getInstance());
         var follow = new EditorCanvasCamera();
         var bars = new EditorCanvasNavigation.Frame(720, 0, 44, 1280, 640, 2, 240, 800, 90);
@@ -217,6 +210,37 @@ class TestEditorCanvasNavigation {
         follow.follow(controller, camera, true, true);
         assertEquals(64 * 128 - 640, camera.getX());
         assertEquals(16 * 128 - (640 - 90) / 2, camera.getY());
+    }
+
+    @Test
+    void aLevelThatCameWhileTheViewWasCoveredOpensAtItsOwnCursor() {
+        var controller = new LevelEditorController();
+        controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
+        var camera = new Camera(SonicConfigurationService.getInstance());
+        var follow = new EditorCanvasCamera();
+        var bars = new EditorCanvasNavigation.Frame(720, 0, 44, 1280, 640, 2, 240, 800, 90);
+        follow.setFrame(controller, camera, bars);
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(3000, 1700));
+        follow.follow(controller, camera, true, true);
+        // The Sprite Studio covers the level and makes a project, whose fresh level is far smaller.
+        follow.setFrame(controller, camera, null);
+        controller.attachLevel(MutableLevel.snapshot(level(32, 6)));
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(900, 300));
+        follow.follow(controller, camera, true, true);
+        follow.setFrame(controller, camera, bars);
+        assertEquals(900 - 320, camera.getX());
+        assertEquals(300 - (640 - 90) / 4, camera.getY(), 1);
+    }
+
+    private static Level level(int width, int height) {
+        Level source = mock(Level.class);
+        when(source.getMap()).thenReturn(new Map(1, width, height));
+        when(source.getObjects()).thenReturn(List.of());
+        when(source.getRings()).thenReturn(List.of());
+        when(source.getBlockPixelSize()).thenReturn(128);
+        when(source.getMaxX()).thenReturn(width * 128);
+        when(source.getMaxY()).thenReturn(height * 128);
+        return source;
     }
 
     @Test
