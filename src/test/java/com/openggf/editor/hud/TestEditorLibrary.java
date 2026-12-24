@@ -116,6 +116,30 @@ class TestEditorLibrary extends EditorCanvasTestBase {
         assertTrue(controller.statusText().contains("Ledge"), controller.statusText());
     }
 
+    @Test
+    void pastedTerrainTakesNoSlotThatTheLibraryOrTheBrushNames() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        select(1, 0, 1, 1);
+        controller.copyRegion();
+        MutableLevel level = document.level();
+        // The piece was changed since, so pasting the old one needs a block of its own.
+        level.restoreChunkState(1, new int[] {0x2001, 1, 1, 1, 0, 0});
+        controller.shelf().toggleFavouriteBlock(2);
+        controller.shelf().usedBlock(3);
+        controller.selectBlock(4);
+        controller.selectChunk(2);
+        int[] unused = level.getBlock(2).saveState(), unusedChunk = level.getChunk(2).saveState();
+
+        controller.beginPastePreview();
+        controller.setWorldCursor(new EditorCursorState(2 * 128 + 5, 133));
+        controller.commitPastePreview();
+        int pasted = blockAt(2, 1);
+        assertArrayEquals(new int[] {1, 1, 1, 1, 0, 0}, level.getChunk(level.getBlock(pasted).getChunkDesc(0, 0).getChunkIndex()).saveState());
+        for (int named : new int[] {2, 3, 4}) assertArrayEquals(unused, level.getBlock(named).saveState(), "Block " + named + " still means what it did");
+        assertArrayEquals(unusedChunk, level.getChunk(2).saveState(), "So does the chunk in hand");
+        assertEquals(5, pasted);
+    }
+
     private void placeLedge() {
         press(GLFW_KEY_U);
         press(GLFW_KEY_ENTER);

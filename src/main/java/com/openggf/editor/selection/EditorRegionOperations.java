@@ -22,10 +22,20 @@ import java.util.*;
 public final class EditorRegionOperations {
     private final MutableLevel level;
     private final EditorSpawnFactory factory;
+    private final Kept kept;
 
-    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) {
+    /** Blocks and chunks that stand nowhere yet but that something names, such as a favourite or a brush. */
+    public record Kept(Set<Integer> blocks, Set<Integer> chunks) {
+        public static final Kept NOTHING = new Kept(Set.of(), Set.of());
+    }
+
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) { this(level, factory, Kept.NOTHING); }
+
+    /** @param kept slots that a paste must leave alone although nothing in the level uses them */
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory, Kept kept) {
         this.level = Objects.requireNonNull(level);
         this.factory = Objects.requireNonNull(factory);
+        this.kept = Objects.requireNonNull(kept);
     }
 
     /** Immutable source snapshot; object/ring coordinates remain source-world coordinates. */
@@ -488,6 +498,7 @@ public final class EditorRegionOperations {
     private int findFree(boolean block, int stateLength, Set<Integer> reserved) {
         int limit = Math.min(block ? 256 : 1024, block ? level.getBlockCount() : level.getChunkCount());
         for (int i = 0; i < limit; i++) {
+            if ((block ? kept.blocks() : kept.chunks()).contains(i)) continue;
             boolean referenced = block ? level.isBlockReferencedInMap(i) : level.isChunkReferencedInBlocks(i);
             if (!reserved.contains(i) && !referenced && definitionState(block, i).length == stateLength) return i;
         }

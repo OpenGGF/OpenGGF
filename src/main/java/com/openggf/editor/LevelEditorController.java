@@ -858,7 +858,8 @@ public final class LevelEditorController {
     }
 
     private com.openggf.editor.selection.EditorRegionOperations regionOperations() {
-        return new com.openggf.editor.selection.EditorRegionOperations(requireLevel(), requireSpawnFactory());
+        return new com.openggf.editor.selection.EditorRegionOperations(requireLevel(), requireSpawnFactory(),
+                new com.openggf.editor.selection.EditorRegionOperations.Kept(keptBlocks(), keptChunks()));
     }
     private int cellX() { return worldCursor.x() / requireLevel().getBlockPixelSize(); }
     private int cellY() { return worldCursor.y() / requireLevel().getBlockPixelSize(); }
@@ -1020,7 +1021,7 @@ public final class LevelEditorController {
             @Override public java.util.Set<Integer> heldChunks() {
                 var held = new java.util.HashSet<>(clipboardChunks);
                 shelf.contents().stamps().forEach(stamp -> held.addAll(stamp.chunkStates().keySet()));
-                if (chunkBrushRaw != null) held.add(chunkBrushRaw & CHUNK_INDEX_MASK);
+                held.addAll(keptChunks());
                 return held;
             }
             @Override public boolean usable(int line, int color) { return palettePaintable.test(line, color); }
@@ -1033,6 +1034,11 @@ public final class LevelEditorController {
         kept.addAll(shelf.contents().recentBlocks());
         if (blockBrushIndex != null) kept.add(blockBrushIndex);
         return kept;
+    }
+
+    /** The chunk in hand. Favourite blocks need no entry: a block keeps its own chunks in use. */
+    private java.util.Set<Integer> keptChunks() {
+        return chunkBrushRaw == null ? java.util.Set.of() : java.util.Set.of(chunkBrushRaw & CHUNK_INDEX_MASK);
     }
 
     public MutableLevel currentLevel() {
@@ -1740,8 +1746,9 @@ public final class LevelEditorController {
     }
 
     private int findUnreferencedChunkSlot(MutableLevel level, int sourceChunkIndex) {
+        var kept = keptChunks();
         for (int chunkIndex = 0; chunkIndex < Math.min(1024,level.getChunkCount()); chunkIndex++) {
-            if (chunkIndex != sourceChunkIndex && !clipboardChunks.contains(chunkIndex) && !level.isChunkReferencedInBlocks(chunkIndex)) {
+            if (chunkIndex != sourceChunkIndex && !clipboardChunks.contains(chunkIndex) && !kept.contains(chunkIndex) && !level.isChunkReferencedInBlocks(chunkIndex)) {
                 return chunkIndex;
             }
         }
