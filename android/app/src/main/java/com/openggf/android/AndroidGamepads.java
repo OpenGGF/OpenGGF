@@ -68,13 +68,16 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
 
     synchronized void refresh() {
         if (!listening) return;
+        int[] ids = InputDevice.getDeviceIds();
         var connected = new HashSet<Integer>();
-        for (int id : InputDevice.getDeviceIds()) {
-            connected.add(id);
-            if (!pads.containsKey(id)) updateDevice(id);
-        }
+        for (int id : ids) connected.add(id);
+        // Drop missing pads first, so a controller that reconnected under a new raw ID
+        // (its remove event missed) can take back the slot its old entry held.
         pads.keySet().retainAll(connected);
         slots.retainAll(connected);
+        for (int id : ids) {
+            if (!pads.containsKey(id)) updateDevice(id);
+        }
     }
 
     synchronized void close() {
@@ -190,7 +193,7 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
 
     @Override public synchronized List<Sample> pollDevices() {
         List<Sample> states = new ArrayList<>(pads.size());
-        // Publish slots 0..15 in slot order: raw Android IDs are arbitrary and usually above 15,
+        // Publish slots 0..15 in slot order: raw Android IDs are arbitrary and can be above 15,
         // while engine bindings (and creator defaults on device 0) use small device numbers.
         for (int slot = 0; slot < ControllerSlots.COUNT; slot++) {
             if (!slots.used(slot)) continue;
