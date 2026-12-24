@@ -199,7 +199,9 @@ on the host clock. Polling can miss pictures. This
 measures the full worker and transport at the game shelf. It excludes
 display composition and audio playback and gives no in-process baseline.
 
-The [earlier three-scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md) describe a separate prototype.
+For the earlier designs, see the [four-way Java scene benchmark](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
+and the [three-scene prototype](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+Both measured scenes drawn by the host. The current worker sends finished pictures.
 
 ## Run in an emulator window
 
