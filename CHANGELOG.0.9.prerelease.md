@@ -32,6 +32,10 @@ matching area heading; see the
   listing each bundled library with its licence. The setup guide says the app keeps its
   own copy of each imported game, and the app shows the version the APK was released under.
 
+- Keep the Sonic CD title at full speed on Android. It sent each changed cloud tile
+  to the graphics chip separately and dropped to about 30 pictures a second on
+  a Galaxy S21 Ultra, which made its music stutter. Tiles now go in one batch.
+
 - Show a progress bar while Sonic CD checks its disc. After the title fades, a
   check that runs longer than a quarter of a second shows the game's name over a
   meter that fills with the real share of the disc hashed, then the game starts at
