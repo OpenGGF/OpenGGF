@@ -163,6 +163,10 @@ public final class ModBackedGamePatch implements GamePatch {
                 && !plan.preparedObjectArt().keySet().equals(plan.objectArt().keySet())) {
             throw new IllegalArgumentException("Backing patch requires validated object art");
         }
+        if (!plan.playableArt().isEmpty()
+                && !plan.preparedPlayableArt().keySet().equals(plan.playableArt().keySet())) {
+            throw new IllegalArgumentException("Backing patch requires validated playable art");
+        }
         if (!plan.preparedZones().isEmpty() && plan.preparedZones().size() != plan.zones().stream().mapToInt(zone -> zone.acts().size()).sum()) {
             throw new IllegalArgumentException("Backing patch requires validated mod zones");
         }
@@ -244,6 +248,8 @@ public final class ModBackedGamePatch implements GamePatch {
         Map<String, ObjectSpriteSheet> romSheets = plan.romObjectArt().isEmpty()
                 ? Map.of()
                 : romArtSource.materialize(plan.ownerModId(), plan.romObjectArt(), context);
+        com.openggf.game.PlayableArtOverlay localPlayableArt = plan.preparedPlayableArt().isEmpty()
+                ? null : com.openggf.game.PlayableArtOverlay.of(plan.preparedPlayableArt());
         GameModule decorated = new DelegatingGameModule(base, id()) {
             private final com.openggf.level.RegisteredLevelPlacements registeredPlacements =
                     plan.levelPlacements().isEmpty() ? null : publishLevelPlacements(
@@ -417,6 +423,10 @@ public final class ModBackedGamePatch implements GamePatch {
                 if (type == com.openggf.level.RegisteredLevelPlacements.class && !plan.levelPlacements().isEmpty()) {
                     return type.cast(registeredPlacements);
                 }
+                if (type == com.openggf.game.PlayableArtOverlay.class && localPlayableArt != null) {
+                    var inherited = super.getGameService(com.openggf.game.PlayableArtOverlay.class);
+                    return type.cast(inherited == null ? localPlayableArt : inherited.merge(localPlayableArt));
+                }
                 return super.getGameService(type);
             }
 
@@ -558,10 +568,16 @@ public final class ModBackedGamePatch implements GamePatch {
             com.openggf.level.objects.ObjectPlacementEncoding encoding) {
         try {
             var type = com.openggf.level.RegisteredLevelPlacements.class;
-            var lookup = java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup());
-            var constructor = lookup.findConstructor(type, java.lang.invoke.MethodType.methodType(void.class,
-                    String.class, String.class, Map.class, java.util.function.Consumer.class, type,
-                    com.openggf.level.objects.ObjectPlacementEncoding.class));
+            // API 29 lacks privateLookupIn. Grant access only to this engine-owned constructor,
+            // as for SceneMouse, without exposing a private lookup or a public placement factory.
+            var declared = type.getDeclaredConstructor(String.class, String.class, Map.class,
+                    java.util.function.Consumer.class, type, com.openggf.level.objects.ObjectPlacementEncoding.class);
+            if (type.getClassLoader() != ModBackedGamePatch.class.getClassLoader()
+                    || !java.lang.reflect.Modifier.isPrivate(declared.getModifiers())) {
+                throw new IllegalAccessException("Registered placement authority must be private and engine-owned");
+            }
+            declared.setAccessible(true);
+            var constructor = java.lang.invoke.MethodHandles.lookup().unreflectConstructor(declared);
             java.util.function.Consumer<Runnable> ownerBoundary = callback -> faultBoundary.run(plan.ownerModId(), callback);
             return (com.openggf.level.RegisteredLevelPlacements) constructor.invoke(
                     plan.ownerModId(), plan.baseGameId(), plan.levelPlacements(), ownerBoundary, inherited, encoding);

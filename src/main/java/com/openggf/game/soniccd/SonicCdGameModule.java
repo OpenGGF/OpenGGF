@@ -3,6 +3,8 @@ package com.openggf.game.soniccd;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.DebugOverlayProvider;
@@ -234,11 +236,13 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @Override
     public com.openggf.sprites.playable.SuperStateController createSuperStateController(
             com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        if (!com.openggf.game.CrossGameFeatureProvider.isActive()) return null;
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves == null) return null;
+        if (CrossGameFeatureInternalAccess.customTeam() != null) return moves.createSuperStateController(player);
         if (!(player instanceof com.openggf.sprites.playable.Sonic)
                 && !(player instanceof com.openggf.sprites.playable.Knuckles
-                && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive())) return null;
-        return GameServices.crossGameFeatures().createSuperStateController(player);
+                && CrossGameFeatureInternalAccess.suppliesCharacter(moves, player.characterKey()))) return null;
+        return moves.createSuperStateController(player);
     }
 
     @Override public String getIdentifier() { return "SonicCD"; }
@@ -360,6 +364,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", com.openggf.game.PlayableArtOverrideKey.MAX_FRAME_COUNT)));
+        }
         if (type == com.openggf.game.internal.LevelDebugPlacementProvider.class) {
             return type.cast(levelDebugPlacement);
         }
@@ -544,6 +552,12 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     /** ObjPowerup's stars are Sonic 1's trail stars (Powerup/Main.asm:95-133; Ani_Powerup 1-4). */
     @Override public boolean hasTrailInvincibilityStars() { return true; }
     @Override public PhysicsProvider getPhysicsProvider() { return physicsProvider; }
+
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return new TeamPreview(POLICIES.rules(), false,
+                (config, catalogue, character) -> CdGameDonor.portrait(config));
+    }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(

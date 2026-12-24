@@ -213,10 +213,15 @@ final class LevelLoadPreparer {
     /** Reads only successful completions and leaves the result available for reservation. */
     synchronized PreparedLevelBuild readyHostedEncounter(Object owner, int levelIndex) {
         if (pending == null || pending.owner() != owner || pending.levelIndex() != levelIndex
-                || pending.future().state() != Future.State.SUCCESS) {
+                || !pending.future().isDone() || pending.future().isCancelled()) {
             return null;
         }
-        return pending.future().resultNow();
+        try {
+            return pending.future().get();
+        } catch (ExecutionException | InterruptedException failure) {
+            if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+            return null;
+        }
     }
 
     /** Number of installs served from a prepared build (test observability). */

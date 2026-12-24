@@ -1,8 +1,12 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.platform.HexBytes;
+import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -77,7 +81,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -201,7 +204,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     Palette getAdditiveLevelCharacterPalette() throws java.io.IOException {
         if (additiveRom==null) throw new IllegalStateException("Sonic 1 game has not been created");
         String character=com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureProvider.isActive()) {
             Palette donated=GameServices.crossGameFeatures().loadHostCompatiblePalette(character);
             if(donated!=null) return donated.deepCopy();
         }
@@ -526,6 +529,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                             ? com.openggf.game.internal.RetailScoreAdditionPolicy.THRESHOLD_ONLY
                             : com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES_RETAINED_ON_CONTINUE);
         }
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", Sonic1Constants.SONIC_MAPPING_FRAME_COUNT)));
+        }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             int artBase = retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
                     ? Sonic1RomProfile.revision00Address(Sonic1Constants.ART_UNC_SONIC_ADDR)
@@ -629,6 +636,12 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S1, POLICIES.rules(),
+                false, new Sonic1CrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_1, com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES);
@@ -700,9 +713,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public SuperStateController createSuperStateController(AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) return moves.createSuperStateController(player);
         return null; // Vanilla S1 has no Super Sonic
     }
 
@@ -719,10 +731,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS1DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s1"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s1"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }
@@ -731,7 +743,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         try {
             Rom rom = GameServices.rom().getRom();
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(rom.readAllBytes()));
+            return HexBytes.format(digest.digest(rom.readAllBytes()));
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash Sonic 1 ROM for data select image generation", e);
         }

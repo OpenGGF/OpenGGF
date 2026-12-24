@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
@@ -24,7 +26,7 @@ public final class InitializationHardwareTimingStream {
     private static final String FILE = "initialization_hardware_timing.jsonl";
     private static final Set<String> FIELDS = Set.of("event", "raw_frame", "load_ordinal",
             "boundary", "kind", "ordinal", "submission_fingerprint");
-    private static final ObjectMapper JSON = new ObjectMapper(new JsonFactory()
+    private static final ObjectMapper JSON = EngineMappers.json(new JsonFactory()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
     private final boolean recorded;
     private final Map<Long, HardwareTimingSchedule> loads;

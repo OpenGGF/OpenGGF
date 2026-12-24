@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
@@ -11,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.zip.GZIPOutputStream;
 
 /**
@@ -57,7 +57,7 @@ public final class RouteTrackRecorder {
         var loaded = new Bk2MovieLoader().loadMovieOrInputLog(movie);
         var settings = new GameplayCaptureSession.Settings(width, main, sidekick, "off", null, null, null, null, false,
                 false, 0, null);
-        String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(movie)));
+        String sha = HexBytes.format(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(movie)));
         try (var session = new GameplayCaptureSession(settings);
              var w = new PrintWriter(new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(out)),
                      StandardCharsets.UTF_8))) {

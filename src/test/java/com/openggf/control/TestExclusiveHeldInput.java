@@ -2,6 +2,7 @@ package com.openggf.control;
 
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.platform.HostWindow.TouchAction;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -56,6 +57,32 @@ class TestExclusiveHeldInput {
             assertEquals(0, input.logical().player1().actionPressedMask());
             lease.finishIteration(true);
         }
+    }
+
+    @Test
+    void exclusivePadRejectsTouchMenuEdgesBackAndPointerGesturesUntilRelease() {
+        var input = new InputHandler();
+        var pointer = new TouchMenuPointer();
+        try (var lease = ExclusiveHeldInput.acquire(input)) {
+            lease.beginIteration(0);
+            InputHandlerInternalAccess.noteTouch(input);
+            InputHandlerInternalAccess.touchMenuPress(input, GLFW_KEY_F1);
+            InputHandlerInternalAccess.backPointerPress(input);
+            pointer.touch(input, 1, TouchAction.DOWN, 10, 10, 1);
+            pointer.touch(input, 1, TouchAction.UP, 10, 10, 1, () -> fail("exclusive pad cannot tap a menu"));
+            pointer.touch(input, 2, TouchAction.DOWN, 10, 10, 1);
+            pointer.touch(input, 2, TouchAction.UP, 60, 10, 1);
+
+            assertFalse(MenuInput.details(input));
+            assertFalse(MenuInput.textBack(input));
+            assertFalse(InputHandlerInternalAccess.touchPresentation(input));
+            assertEquals(0, TouchMenuPointer.horizontalSwipe(input));
+            lease.finishIteration(true);
+        }
+        InputHandlerInternalAccess.touchMenuPress(input, GLFW_KEY_F1);
+        InputHandlerInternalAccess.backPointerPress(input);
+        assertTrue(MenuInput.details(input));
+        assertTrue(MenuInput.textBack(input));
     }
 
     @Test

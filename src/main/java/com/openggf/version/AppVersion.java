@@ -27,8 +27,20 @@ public final class AppVersion {
         return IDENTITY;
     }
 
+    /**
+     * Set by a packaged host, such as the Android app with its release name, before the engine starts.
+     * Players then see one version: the name the package was released under.
+     */
+    public static final String RELEASE_NAME_PROPERTY = "openggf.releaseName";
+
     private static BuildIdentity loadIdentity() {
-        return loadIdentity(AppVersion.class.getResourceAsStream(RESOURCE_PATH));
+        return withReleaseName(loadIdentity(AppVersion.class.getResourceAsStream(RESOURCE_PATH)),
+                System.getProperty(RELEASE_NAME_PROPERTY));
+    }
+
+    static BuildIdentity withReleaseName(BuildIdentity identity, String releaseName) {
+        String name = trim(releaseName);
+        return name.isEmpty() ? identity : new BuildIdentity(name, identity.commit(), identity.dirty());
     }
 
     private static String loadVersion(InputStream input) {

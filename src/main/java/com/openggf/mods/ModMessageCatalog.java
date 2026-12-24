@@ -74,8 +74,7 @@ public final class ModMessageCatalog implements ModMessages {
                 continue;
             }
             String relative = entry.substring(ROOT.length());
-            boolean placed = relative.matches("(source|locales)/[^/]+\\.arb");
-            if (!placed) {
+            if (!isDocument(entry)) {
                 findings.add(warning("MOD_CATALOG_ENTRY_IGNORED",
                         "Only i18n/source/*.arb and i18n/locales/<tag>.arb are read", entry));
                 continue;
@@ -148,6 +147,11 @@ public final class ModMessageCatalog implements ModMessages {
             }
         }
         return new ModMessageCatalog(owner, catalog, findings);
+    }
+
+    /** Whether {@code entry} sits where {@link #load} reads English or translated text. */
+    public static boolean isDocument(String entry) {
+        return entry.matches("i18n/(source|locales)/[^/]+\\.arb");
     }
 
     private static ModMessageCatalog failed(String owner, List<ModFinding> findings) {

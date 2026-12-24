@@ -70,7 +70,7 @@ public interface EditorWindowChrome extends AutoCloseable {
     default boolean character(int codepoint) { return true; }
 
     /** Active frontends retain their native text widgets unless a host field already owns input. */
-    default boolean preedit(com.openggf.control.Composition composition) { return !isActive(); }
+    default boolean preedit(com.openggf.platform.text.Composition composition) { return !isActive(); }
 
     default void focus(boolean focused) { }
 

@@ -14,6 +14,11 @@ milestones. Its [dated audit](audits/2026-10-27-project-source-atlas.md) records
 the snapshot and limits; the [generator](../../tools/project_atlas/README.md)
 updates it on demand.
 
+## Android port tooling
+
+- [Package the engine for Android](../../tools/android/package_engine.py) assembles the runtime JAR and rewrites Java calls for API 34.
+- [Check Android portability](../../tools/android/check_portability.py) checks D8 conversion, API 34 signatures, and ES 3.0 shaders.
+
 ## Dated artifacts
 
 - [Contributor complexity and source readability](audits/2026-11-06-ai-code-climb.md)

@@ -24,19 +24,16 @@ We haven't tested every feature in every game, level and setting yet.
 
 ## The games
 
-OpenGGF plays three games, each from a ROM you supply.
-
-All three run on one engine. They share the same physics, collision, camera, water
-and sound code, and each game adds its own rules on top. That is why the games can
-borrow features from each other, and why one level editor, one mod system and one
-set of tools work for all three. We don't know of another project that runs all
-three this way.
+The three cartridge games use your ROMs. The Sonic CD development
+preview uses your USA disc image. The games share one engine, with
+separate rules for each game.
 
 | Game | What's there |
 |---|---|
 | Sonic the Hedgehog | All zones and bosses, special stages, Labyrinth water, ending, credits and demos. Broadly playable from start to finish. |
 | Sonic the Hedgehog 2 | All zones and bosses, special stages, Tails, Super Sonic, the original options screen and sound test, ending and credits. Broadly playable from start to finish. |
 | Sonic 3 & Knuckles | Both Sonic 3 and Sonic & Knuckles, with routes for Sonic, Tails and Knuckles, Blue Sphere and all three bonus stages, the save screen and the endings. We are still testing every route and fixing differences from the original. |
+| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | New in 0.8. Development preview with all seven rounds, time travel and special stages. Supply a USA CHD or CUE with its tracks. |
 
 The engine also has these:
 
@@ -112,7 +109,9 @@ See the [audio system guide](contributing/audio-system.md).
   give Sonic 1 its character art, spin dash and sound effects. Sonic 3 & Knuckles can
   give Sonic 1 and Sonic 2 its save screen, and lending its character art is
   experimental.
-  Choose **Borrow from** in Game Setup. See [cross-game features](playing/game-status.md#cross-game-features).
+  Choose **Borrow from** in Game Setup for a preset. **Team** lets each
+  player take their character from a different game. See [cross-game
+  features](playing/configuration.md#how-do-i-enable-cross-game-features).
 - **Controls.** Keyboard and standard gamepads both work. You can rebind keys,
   including chords such as `Ctrl+Shift+O`. See [controls](playing/controls.md).
 - **NTSC or PAL timing.** See [NTSC and PAL](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
@@ -121,6 +120,10 @@ See the [audio system guide](contributing/audio-system.md).
   debug mode. See [controls](playing/controls.md#debug-overlays).
 
 ## Display
+
+- **Display pacing.** With FPS and pacing both on Auto, one picture can
+  cover several updates after a delay. Exact uses the system clock.
+  See [display timing](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
 
 - **Widescreen.** New in 0.7. The original games are 320 pixels wide. OpenGGF
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
@@ -195,8 +198,14 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **What mods can do.** Mods can replace music, reskin objects, add objects,
   characters, zones and whole campaigns, edit stock levels, or replace the whole
   screen with a different game that still uses the ROM's art and music.
-- **The `ggfmod` tool.** It converts, checks and packages mods.
-- **Builds.** Every build loads mods, including mods that contain code.
+- **[Discover](../modding/installing-mods.md#mods-bundled-with-openggf).** Browse
+  bundled examples offline. A **SOURCE** badge shows where to find the example
+  in the Creator Kit. Downloads need a configured catalogue and trusted key.
+- **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
+  preferences and controller bindings in the hub.
+- **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
+- **Builds.** Desktop builds load code mods. Android runs code included
+  when the app was built.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -283,6 +292,10 @@ Time Attack comes with every build, including the native packages. See
   project live in `.agents/skills/` and [`docs/agent-workflow/`](../agent-workflow/).
 
 ## Platforms and builds
+
+- **[Android](../../android/README.md).** New in 0.8. The experimental app
+  needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
+  and imports copies of your games. Online racing requires desktop.
 
 - **Operating systems.** Development builds need OpenGL 3.3 core or later on
   Windows and Linux, and 4.1 core on macOS. The 0.7 release needs 4.1 everywhere.

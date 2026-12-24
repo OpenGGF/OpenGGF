@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterConstructionScope;
 import com.openggf.game.CharacterAvailability;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableCharacterRegistry;
@@ -111,8 +112,8 @@ public final class GameplayTeamBootstrap {
         }
         List<String> sidekickNames = sidekicksAvailable(module)
                 ? ActiveGameplayTeamResolver.resolveSidekicks(module, configService) : List.of();
-        AbstractPlayableSprite mainSprite = main.definition().spriteFactory()
-                .create(mainCharacter, mainX, mainY);
+        AbstractPlayableSprite mainSprite = CharacterConstructionScope.inTeamSlot(0,
+                () -> main.definition().spriteFactory().create(mainCharacter, mainX, mainY));
 
         List<AbstractPlayableSprite> sidekicks = new ArrayList<>();
         List<String> resolvedSidekickNames = new ArrayList<>();
@@ -127,8 +128,9 @@ public final class GameplayTeamBootstrap {
                 int spawnX = Math.max(0, desiredX);
                 boolean offScreen = desiredX < 0;
 
-                AbstractPlayableSprite sidekick = resolved.definition().spriteFactory().create(
-                        code, spawnX, mainSprite.getY() + SIDEKICK_Y_OFFSET);
+                AbstractPlayableSprite sidekick = CharacterConstructionScope.inTeamSlot(i + 1,
+                        () -> resolved.definition().spriteFactory().create(
+                                code, spawnX, mainSprite.getY() + SIDEKICK_Y_OFFSET));
                 sidekick.setCpuControlled(true);
 
                 SidekickCpuController controller = new SidekickCpuController(sidekick, previousLeader);

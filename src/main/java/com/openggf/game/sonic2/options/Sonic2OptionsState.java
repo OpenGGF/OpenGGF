@@ -42,6 +42,8 @@ public final class Sonic2OptionsState {
         };
     }
 
+    void selectRowForTouch(int row) { selectedRow = row; }
+
     void enter() {
         selectedRow = 0;
     }
@@ -88,6 +90,10 @@ public final class Sonic2OptionsState {
         if (!input.player1().startPressed() && !input.player2().startPressed()) {
             return NativeMenuScreen.Exit.NONE;
         }
+        return confirmCurrentRow();
+    }
+
+    NativeMenuScreen.Exit confirmCurrentRow() {
         // OptionScreen_Select (s2.asm:12109-12135) retains Continue_count.
         // The shipped fixBugs=0 branch also retains emeralds and the stage cursor.
         return switch (selectedRow) {

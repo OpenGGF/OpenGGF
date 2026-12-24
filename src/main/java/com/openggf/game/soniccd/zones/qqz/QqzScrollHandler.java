@@ -569,9 +569,8 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
     @Override
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         State frozen = (State) captureRewindState();
         Program frozenProgram = program;
@@ -583,7 +582,7 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
             int move = dx << 8;
             scratch.projectBackgroundX(move);
             scratch.fgX = (frozen.fgX() + dx) & 0xFFFF;
-            if (view.cameraY() != context.cameraY())
+            if (!stopped && view.cameraY() != context.cameraY())
                 scratch.projectBackgroundY((frozen.fgY() + view.cameraY() - context.cameraY()) & 0xFFFF);
             scratch.publish(new int[224]);
             scratch.linePos = 0;

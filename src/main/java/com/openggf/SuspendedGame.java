@@ -9,6 +9,7 @@ import com.openggf.game.MasterTitleEntry;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.launch.SuspendedSettings;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.i18n.UiMessages;
 
 import java.util.Objects;
 
@@ -82,6 +83,7 @@ final class SuspendedGame {
         if (mode == null) return "";
         return switch (mode) {
             case LEVEL, TITLE_CARD -> zoneName == null || zoneName.isBlank() ? "" : titleCase(zoneName) + ", Act " + act;
+            case BLUE_SPHERES -> UiMessages.text("hub.extras.blue_spheres");
             case SPECIAL_STAGE, SPECIAL_STAGE_RESULTS -> "Special Stage";
             case BONUS_STAGE -> "Bonus Stage";
             case TITLE_SCREEN -> "Title Screen";

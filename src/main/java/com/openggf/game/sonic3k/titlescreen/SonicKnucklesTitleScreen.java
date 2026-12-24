@@ -8,7 +8,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import java.io.IOException;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** Native SK title flow and Sonic/Knuckles selection, over a real standalone cartridge. */
 final class SonicKnucklesTitleScreen {

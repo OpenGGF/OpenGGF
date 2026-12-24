@@ -25,6 +25,22 @@ public final class GraphicsSceneInternalAccess {
         return graphics.ownedSceneViewport();
     }
 
+    /**
+     * A captured tile draw that samples the same logical pixels as the visible
+     * planes. Drawing it early retains its queue lease. Its ordinary turn must
+     * then release the command without drawing it again.
+     */
+    public interface TerrainOverlay extends GLCommandable {
+        boolean canDrawInTerrain(GraphicsManager graphics, int width, int height);
+        void drawInTerrain();
+    }
+
+    /** Inspect adjacency without removing commands or crossing a capture boundary. */
+    public static GLCommandable queuedFromEnd(GraphicsManager graphics, int offset) {
+        var queue = graphics.activeCommandQueue();
+        return queue != null && offset >= 0 && offset < queue.size() ? queue.get(queue.size() - 1 - offset) : null;
+    }
+
     public static void beginSceneTilePriorityPass(GraphicsManager graphics, TilePriorityFBO fbo) {
         graphics.beginSceneTilePriorityPass(fbo);
     }

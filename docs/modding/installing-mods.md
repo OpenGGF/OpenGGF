@@ -9,7 +9,47 @@ and code mods. You don't need the creator kit to play.
 **If you're making a mod**, use [the development launcher](getting-started.md#first-project)
 while you edit. Come back here to try the final JAR the way a player will.
 
-## Install
+## Discover a data pack
+
+Open **Mods → Discover**. With a configured [catalogue](formats/catalogue.md),
+this checks for new listings. Apply or discard pending changes in Mods first.
+The first visit only requests a small signed index and its signature.
+
+- Switch filters with Left and Right or a sideways swipe. **Compatible**
+  checks for the required game on this device and a supported Mod API.
+  **Featured** is the curators' selection. **Recently added** uses the
+  publication date. Music, reskins and campaigns have their own filters.
+- Select a pack to read its description, credits, size, version, licence
+  and release notes. Scroll with Up and Down. Choose **Screenshots** to
+  load the first image, then use Left and Right to see the others.
+- Choose **Install** and confirm the name, ID, size and version.
+  Discover checks the download before adding it. In Mods, switch the pack
+  on and choose **Apply**. An install never grants permission to run code.
+- Check **Updates** for newer versions. **Update** keeps one previous copy
+  when eligible. **Roll back** restores it and discards the newer one.
+  Both leave the restored or updated pack switched off until you enable it.
+  No pack downloads in the background.
+- In **Installed**, choose a pack and **Remove** to delete both local
+  versions. This works even after a listing disappears. Saves are kept.
+  If a manual or bundled mod later claims the same ID, **Remove** still
+  deletes only the catalogue copies. It leaves the other mod and its
+  settings alone.
+- **Storage** shows space used by packs, rollback copies and previews.
+  Choose **Preview limit** to cycle between 128 MiB, off, 16, 32 and 64 MiB.
+  The cache drops older images first. **Clear previews** leaves packs alone.
+
+Offline, Discover shows the last verified listings and cached screenshots.
+An expired index blocks new installs, updates and rollback until refreshed.
+Existing verified packs can still run. A signed withdrawal blocks the exact
+affected version once the device learns about it. Open **Storage → Refresh**
+to check again. A missing game, unsupported API or conflict with a manual or
+bundled ID can prevent installation.
+
+Keep `mods/.catalogue/` together. It holds the signed history, installed
+packages, receipts, rollback copies and preview cache. Moving a JAR out into
+`mods/` bypasses catalogue management and can cause an ID conflict.
+
+## Install a local JAR
 
 1. Start OpenGGF from its own folder. If you're using the Java version, open a
    terminal there and run `java -jar engine.jar`, substituting the name of your
@@ -74,6 +114,25 @@ means no conflict was detected in these observed paths; arbitrary code interacti
 hangs and routes that become impossible are not certified compatible.
 
 ## Mods bundled with OpenGGF
+
+Open **Mods → Discover** to browse the examples included in your build. Use
+Left and Right to change category, then Up and Down to preview a mod. Select
+it to read the full description, credits and version. You can also tap the
+category arrows and a listing. **Back** returns to the same place in the list.
+
+To change an example, look for the [creator kit instructions](guides/discover-examples.md)
+in its details. Work on your own copy of the source. The bundled mod stays intact.
+
+**Locate ROM** opens the usual file picker when the title cannot find the
+mod's base cartridge. Some mods need more than one game, so check the
+description too. **Show in Mods** highlights the installed entry. Switch it
+on there and choose **Apply** to save your choices.
+
+Without a configured feed, Discover only appears when the current list
+contains a valid bundled mod. It works offline. With a feed, select the
+**Bundled with OpenGGF** filter and open the bundled list. Manual installs
+and damaged bundles stay in the manager, where **Details** explains any
+problems.
 
 Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
 **BUNDLED** badge. They are trusted by default, with no trust prompt, because

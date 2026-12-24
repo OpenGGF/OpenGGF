@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.game.save.RuntimeSaveFields;
 import com.openggf.game.soniccd.media.CdInitialSaveAssets;
 import com.openggf.game.soniccd.level.CdAssetBytes;
@@ -72,7 +73,7 @@ final class CdSaveProfile {
     private static void requireTemplate(CdInitialSaveAssets assets){
         var all=assets.initialData();
         try {
-            if(all.length()!=706||!"c8e9bcc03252fd3cd3df44cbc2810c6bcc9ac1b1d155f2039b19ff76222abee1".equals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(all.copy()))))throw bad("Original initial-save template differs");
+            if(all.length()!=706||!"c8e9bcc03252fd3cd3df44cbc2810c6bcc9ac1b1d155f2039b19ff76222abee1".equals(HexBytes.format(java.security.MessageDigest.getInstance("SHA-256").digest(all.copy()))))throw bad("Original initial-save template differs");
         } catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
         int cursor=0;for(var table:CdInitialSaveAssets.Table.values()){
             var view=assets.view(table);if(!Arrays.equals(view.copy(),all.slice(cursor,view.length()).copy()))throw bad("Initial-save view differs from authenticated template");cursor+=view.length();

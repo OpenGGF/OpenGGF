@@ -40,7 +40,7 @@ public final class CdDonorNames {
         var definition = StageCharacterPresentation.activeDefinition();
         // Borrowing Data Select also loads stage art for the previews. Only a stock
         // character has a name in the donor font. Creator keys include the owner ID.
-        if (definition == null && CrossGameFeatureProvider.isActive()) return donorResults(sheet);
+        if (definition == null && CrossGameFeatureInternalAccess.mainArt() != null) return donorResults(sheet);
         var presentation = StageCharacterPresentation.presentation(definition, GameId.SCD);
         if (presentation == null || presentation.displayName() == null) return sheet;
         var name = CharacterNameComposer.composeToWidth(presentation.displayName(), font(sheet),
@@ -74,7 +74,7 @@ public final class CdDonorNames {
         String character = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
         if ("sonic".equals(character)) return sheet;
         var name = CharacterNameComposer.compose(character.toUpperCase(Locale.ROOT),
-                CrossGameFeatureInternalAccess.nameFont(GameServices.crossGameFeatures()), Map.of(), 0);
+                CrossGameFeatureInternalAccess.nameFont(CrossGameFeatureInternalAccess.mainArt()), Map.of(), 0);
         if (!name.complete()) throw new IOException("Donor cannot draw results name: " + character);
         return replaceName(sheet, name.image());
     }

@@ -156,8 +156,42 @@ class TestMasterTitleScreenLayout {
     }
 
     @Test
+    void missingTeamMediaLeavesTheProfileEditableAndDoesNotStartAGame() {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var store = new LaunchProfileStore(config);
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var team = LaunchProfile.stockFor(game).withDonations(com.openggf.game.launch.DonationPlan.parse(
+                GameId.S2, List.of("tails", "knuckles"), "s2,s3k"));
+        store.save(game, team);
+        var screen = new MasterTitleScreen(config, store);
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        screen.setRomAvailableForTest(game, true);
+        screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_3K, false);
+        var input = new InputHandler();
+        pressFrame(screen, input, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        pressFrame(screen, input, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        pressFrame(screen, input, GLFW_KEY_ENTER);
+        assertTrue(screen.errorPageOpenForTest());
+        assertFalse(screen.isGameSelected());
+        pressFrame(screen, input, GLFW_KEY_ESCAPE);
+        pressFrame(screen, input, GLFW_KEY_TAB);
+        assertTrue(screen.isLaunchConfigPanelOpenForTest());
+        assertEquals(team, screen.currentLaunchProfileForTest());
+    }
+
+    @Test
+    void launchPanelSkipsDonorsWhoseMediaIsAbsent() {
+        MasterTitleScreen screen = activeScreen();
+        InputHandler input = new InputHandler();
+        pressFrame(screen, input, GLFW_KEY_TAB);
+        pressFrame(screen, input, GLFW_KEY_RIGHT);
+        assertEquals("off", screen.currentLaunchProfileForTest().crossGameSource());
+    }
+
+    @Test
     void openLaunchPanelDelegatesInputUntilClosed() {
         MasterTitleScreen screen = activeScreen();
+        screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_1, true);
         InputHandler input = new InputHandler();
 
         pressFrame(screen, input, GLFW_KEY_TAB);

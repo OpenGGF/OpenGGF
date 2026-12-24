@@ -5,6 +5,9 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.graphics.PixelFont;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,11 +18,55 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class TestMenuRomLocator {
     @TempDir Path directory;
+
+    @Test
+    void systemPickerMatchesOnlyTheRequestedCartridgeAndIgnoresLateResults() throws IOException {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        String original = config.getString(SonicConfiguration.SONIC_1_ROM);
+        Path image = image("one.bin", 0x80000, "SONIC THE HEDGEHOG");
+        Path other = image("two.bin", 0x100000, "SONIC THE HEDGEHOG 2");
+        var callbacks = new ArrayList<Consumer<List<Path>>>();
+        var host = mock(PlatformHost.class);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        when(host.importsGameCopies()).thenReturn(true);
+        when(host.pickGameFiles(eq(false), any())).thenAnswer(call -> callbacks.add(call.getArgument(1)));
+        var input = new InputHandler(InputBindingFactory.supplier(config), List::of);
+        PlatformRuntime.install(host);
+        try {
+            var cancelled = new MenuRomLocator(game, config);
+            assertEquals(1, callbacks.size(), "Use the system document picker for Locate ROM");
+            callbacks.removeFirst().accept(List.of());
+            assertTrue(cancelled.cancelled());
+            var closed = new MenuRomLocator(game, config);
+            closed.cancel();
+            callbacks.removeFirst().accept(List.of(image));
+            closed.update(input);
+            assertTrue(closed.cancelled());
+            assertEquals(original, config.getString(SonicConfiguration.SONIC_1_ROM));
+
+            var active = new MenuRomLocator(game, config);
+            callbacks.removeFirst().accept(List.of(other, image));
+            assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+                while (!active.completed()) {
+                    input.refreshLogicalSnapshot();
+                    active.update(input);
+                    input.update();
+                    Thread.onSpinWait();
+                }
+            });
+            assertEquals(image.toString(), config.getString(SonicConfiguration.SONIC_1_ROM));
+        } finally {
+            PlatformRuntime.clear();
+        }
+    }
 
     @Test
     void ownerCancellationCannotPublishOrSaveAfterTheMenuCloses() {

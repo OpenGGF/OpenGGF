@@ -26,6 +26,7 @@ import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RewindableRingSpawns;
 import com.openggf.level.rings.RingSpawn;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -87,9 +88,24 @@ public class Sonic1RingInstance extends AbstractObjectInstance
 
     private State state;
     private int displayPriority = 2;
-    // Admitted once per ring manager (in update) instead of one engine-caller stack walk per draw.
+    // Live rings and baked parts keep their manager's admission alive. An Engine
+    // itself owns the manager, so a strong value in a weak-key map would leak the world.
+    private static final List<WeakReference<RingDrawInternalAccess.Engine>> DRAW_HANDLES = new ArrayList<>();
     @com.openggf.game.rewind.RewindTransient(reason = "engine draw admission handle; reacquired for the live ring manager")
     private RingDrawInternalAccess.Engine ringDraw;
+
+    private static RingDrawInternalAccess.Engine drawFor(RingManager manager) {
+        synchronized (DRAW_HANDLES) {
+            for (int i = DRAW_HANDLES.size() - 1; i >= 0; i--) {
+                var draw = DRAW_HANDLES.get(i).get();
+                if (draw == null) DRAW_HANDLES.remove(i);
+                else if (draw.boundTo(manager)) return draw;
+            }
+            var draw = RingDrawInternalAccess.engine(manager);
+            DRAW_HANDLES.add(new WeakReference<>(draw));
+            return draw;
+        }
+    }
 
     /**
      * Creates a parent ring instance from a layout entry.
@@ -170,7 +186,7 @@ public class Sonic1RingInstance extends AbstractObjectInstance
         // Admit the draw handle here, not on the draw path, which must not write object fields.
         RingManager drawManager = services().ringManager();
         if (drawManager != null && (ringDraw == null || !ringDraw.boundTo(drawManager))) {
-            ringDraw = RingDrawInternalAccess.engine(drawManager);
+            ringDraw = drawFor(drawManager);
         }
         switch (state) {
             case INIT -> {
@@ -389,8 +405,9 @@ public class Sonic1RingInstance extends AbstractObjectInstance
         if (manager == null || state == State.INIT) return;
         int frame = ringDrawFrame();
         var draw = ringDraw;
-        if (draw != null && draw.boundTo(manager)) draw.drawPlacedObject(ringSpawn.getFirst(), frame);
-        else RingDrawInternalAccess.drawPlacedObject(manager, ringSpawn.getFirst(), frame);
+        // A newly allocated child may draw before its first update. Keep drawing read-only.
+        if (draw == null || !draw.boundTo(manager)) draw = drawFor(manager);
+        draw.drawPlacedObject(ringSpawn.getFirst(), frame);
     }
 
     @Override
@@ -401,7 +418,7 @@ public class Sonic1RingInstance extends AbstractObjectInstance
         // Ring_Main, Ring_MakeRings and Ring_NextRing (docs/s1disasm/_incObj/25, 37 Rings.asm:46-125):
         // the layout positions are already expanded, and each member has its own
         // collection bit. Read those bits when drawing so rewind/pickup needs no rebake.
-        var draw = RingDrawInternalAccess.engine(manager);
+        var draw = drawFor(manager);
         List<Part> parts = new ArrayList<>(1 + childRingSpawns.size());
         parts.add(dormantPart(ringSpawn.getFirst(), manager, draw));
         for (RingSpawn ring : childRingSpawns) {

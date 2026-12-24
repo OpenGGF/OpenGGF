@@ -1,7 +1,5 @@
 package com.openggf.graphics.shaderlib;
 
-import com.openggf.graphics.DesktopGlProfile;
-
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
@@ -26,20 +24,20 @@ public final class RetroArchGlslCompat {
 
     public static String stageSource(String source, String stage, boolean enableParameterUniforms)
             throws DisplayShaderLoadException {
-        return stageSource(source, stage, enableParameterUniforms, DesktopGlProfile.GL_41);
+        return stageSource(source, stage, enableParameterUniforms, 410);
     }
 
-    static String stageSource(String source, String stage, boolean enableParameterUniforms, DesktopGlProfile profile)
+    static String stageSource(String source, String stage, boolean enableParameterUniforms, int glslVersion)
             throws DisplayShaderLoadException {
         if (source == null) {
             throw new DisplayShaderLoadException("Shader source is required");
         }
 
         String normalizedStage = normalizeStage(stage);
-        String body = stripVersionLines(source, profile.glslVersion());
+        String body = stripVersionLines(source, glslVersion);
         StringBuilder staged = new StringBuilder(source.length() + 128);
 
-        staged.append(profile.directive()).append('\n');
+        staged.append("#version ").append(glslVersion).append(" core\n");
         appendDefineIfMissing(staged, body, normalizedStage);
         appendDefineIfMissing(staged, body, "COMPAT_" + normalizedStage);
         if (enableParameterUniforms) {

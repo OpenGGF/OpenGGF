@@ -1,5 +1,7 @@
 package com.openggf.tools.fbzvisual;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +19,7 @@ import java.util.Objects;
 /** Reviewed contract separating ROM initialization from accepted visible-frame state. */
 final class FbzVisualEvidenceAmendment {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = EngineMappers.json();
     private static final TypeReference<Map<String, Object>> OBJECT_MAP = new TypeReference<>() { };
     private static final String APPROVED = "approved";
 

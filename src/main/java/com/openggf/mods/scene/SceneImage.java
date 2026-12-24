@@ -8,7 +8,7 @@ import java.util.Objects;
  * side is 1 to 4096 pixels.
  *
  * <p>Images are immutable, except {@link #streaming} ones. The engine uploads each one to the
- * GPU the first time it is drawn, and deletes the GPU copy once the image has gone about two
+ * GPU the first time it is drawn, and reclaims its texture or atlas space once the image has gone about two
  * seconds (120 frames) without being drawn, or when the scene closes; drawing it again uploads
  * it again. So build images once (in {@link ModScene#enter} or lazily) and reuse them: an image
  * made every frame is uploaded every frame.

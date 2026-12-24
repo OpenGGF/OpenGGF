@@ -1,7 +1,11 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.platform.HexBytes;
+import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.Game;
@@ -81,7 +85,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -472,6 +475,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return type.cast((PlayableNativeFloorReset.AnimationPolicy) Sonic2GameModule::resetFloorAnimation);
         }
         if (type == com.openggf.game.arena.RaceSwapApplier.class) return type.cast(raceSwaps);
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", 214, "tails", 139)));
+        }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             return type.cast(new com.openggf.game.resources.PlayerArtTransferPlan(java.util.Map.of(
                     "sonic", new com.openggf.game.resources.PlayerArtBank(
@@ -642,6 +649,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S2, POLICIES.rules(),
+                true, new Sonic2CrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_2, com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES);
@@ -668,12 +681,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         // does not have. Level setup asks for a controller once per playable,
         // sidekick included, so the decline belongs here: the module is the
         // owner of "which characters this game lets transform".
-        if (!(player instanceof Sonic)) {
-            return null;
-        }
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null && (player instanceof Sonic || CrossGameFeatureInternalAccess.customTeam() != null))
+            return moves.createSuperStateController(player);
+        if (!(player instanceof Sonic)) return null;
         return new Sonic2SuperStateController(player);
     }
 
@@ -712,10 +723,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private S2DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS2DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s2"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s2"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }
@@ -724,7 +735,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         try {
             Rom rom = GameServices.rom().getRom();
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(rom.readAllBytes()));
+            return HexBytes.format(digest.digest(rom.readAllBytes()));
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash Sonic 2 ROM for data select image generation", e);
         }
@@ -786,7 +797,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         private static final java.util.Map<Integer, NativeFramePose> TAILS_POSES = loadTailsPoses();
         private static java.util.Map<Integer, NativeFramePose> loadTailsPoses() {
             try (var input = Sonic2GameModule.class.getResourceAsStream("/animation-families/s2-tails-poses.json")) {
-                return java.util.Map.copyOf(new com.fasterxml.jackson.databind.ObjectMapper().readValue(input,
+                return java.util.Map.copyOf(EngineMappers.json().readValue(input,
                         new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<Integer, NativeFramePose>>() { }));
             } catch (java.io.IOException e) { throw new IllegalStateException(e); }
         }
@@ -982,6 +993,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
         @Override
         public SuperStateController createSuperStateController(AbstractPlayableSprite player) {
+            if (CrossGameFeatureInternalAccess.customTeam() != null && !(player instanceof Sonic))
+                return null;
             return new Sonic2SuperStateController(player);
         }
     }

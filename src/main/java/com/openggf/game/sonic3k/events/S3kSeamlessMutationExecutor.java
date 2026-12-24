@@ -166,26 +166,32 @@ public final class S3kSeamlessMutationExecutor {
                     "prepared AIZ2 module art requires a live Sonic3kLevel");
         }
 
-        applyImmediateMutation(levelManager, context -> {
-            sonic3kLevel.applyPatternOverlay(primaryTiles8x8, 0, false);
-            sonic3kLevel.applyPatternOverlay(
-                    secondaryTiles8x8,
-                    AIZ_SECONDARY_ART_DEST_TILE * Pattern.PATTERN_SIZE_IN_ROM,
-                    false);
-            return MutationEffects.redrawAllTilemaps();
-        });
+        var graphics = GameServices.graphics();
+        graphics.beginPatternAtlasBatch();
+        try {
+            applyImmediateMutation(levelManager, context -> {
+                sonic3kLevel.applyPatternOverlay(primaryTiles8x8, 0, false);
+                sonic3kLevel.applyPatternOverlay(
+                        secondaryTiles8x8,
+                        AIZ_SECONDARY_ART_DEST_TILE * Pattern.PATTERN_SIZE_IN_ROM,
+                        false);
+                return MutationEffects.redrawAllTilemaps();
+            });
 
-        List<Sonic3kPlcLoader.TileRange> overlayRanges = new ArrayList<>();
-        int primaryTileCount = primaryTiles8x8.length / Pattern.PATTERN_SIZE_IN_ROM;
-        if (primaryTileCount > 0) {
-            overlayRanges.add(new Sonic3kPlcLoader.TileRange(0, primaryTileCount));
+            List<Sonic3kPlcLoader.TileRange> overlayRanges = new ArrayList<>();
+            int primaryTileCount = primaryTiles8x8.length / Pattern.PATTERN_SIZE_IN_ROM;
+            if (primaryTileCount > 0) {
+                overlayRanges.add(new Sonic3kPlcLoader.TileRange(0, primaryTileCount));
+            }
+            int secondaryTileCount = secondaryTiles8x8.length / Pattern.PATTERN_SIZE_IN_ROM;
+            if (secondaryTileCount > 0) {
+                overlayRanges.add(new Sonic3kPlcLoader.TileRange(
+                        AIZ_SECONDARY_ART_DEST_TILE, secondaryTileCount));
+            }
+            Sonic3kPlcLoader.refreshAffectedRenderers(overlayRanges, levelManager);
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
-        int secondaryTileCount = secondaryTiles8x8.length / Pattern.PATTERN_SIZE_IN_ROM;
-        if (secondaryTileCount > 0) {
-            overlayRanges.add(new Sonic3kPlcLoader.TileRange(
-                    AIZ_SECONDARY_ART_DEST_TILE, secondaryTileCount));
-        }
-        Sonic3kPlcLoader.refreshAffectedRenderers(overlayRanges, levelManager);
         LOG.info("Published prepared AIZ2 primary and secondary module art");
     }
 

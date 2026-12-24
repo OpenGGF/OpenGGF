@@ -1,5 +1,6 @@
 package com.openggf.game.mutators;
 
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.util.EngineCallerAccess;
@@ -10,7 +11,8 @@ public final class PlayableAudioEvents {
     public static void landed(AbstractPlayableSprite player) { publish(player, false); }
     public static void spindashReleased(AbstractPlayableSprite player) { publish(player, true); }
     private static void publish(AbstractPlayableSprite player, boolean release) {
-        if (EngineCallerAccess.callerOutside(PlayableAudioEvents.class).getClassLoader() != PlayableAudioEvents.class.getClassLoader())
+        if (EngineCallerInspectionBootstrap.allowsExternalCode()
+                && EngineCallerAccess.callerOutside(PlayableAudioEvents.class).getClassLoader() != PlayableAudioEvents.class.getClassLoader())
             throw new SecurityException("Native playable audio events belong to the engine");
         if (player == null) return;
         var level = player.currentLevelManagerIfAvailable();

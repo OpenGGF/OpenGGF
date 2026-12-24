@@ -28,7 +28,8 @@ import slaytherobotnik.ui.SmallFont;
  * (including a keyword on its own line, such as Knuckle Barrage+'s Exhaust) stay in the mod's pixel face.
  */
 class CardLetteringTest {
-    private static final Path MOD = Path.of("examples/slay-the-robotnik/src/main/resources");
+    private static final Path MOD = Files.isRegularFile(Path.of("src/main/resources/META-INF/openggf-mod.yaml"))
+            ? Path.of("src/main/resources") : Path.of("examples/slay-the-robotnik/src/main/resources");
     private static ModMessageCatalog messages;
     private static SmallFont font;
     private static Map<String, Integer> hyphenation;

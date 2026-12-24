@@ -1,7 +1,7 @@
 package com.openggf.stageplay.runtime;
 
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.stageplay.StageplayDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

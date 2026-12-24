@@ -1,16 +1,15 @@
 package com.openggf.control;
 
+import com.openggf.platform.text.Composition;
+import com.openggf.platform.HostWindow;
+
 import java.util.BitSet;
 import java.util.Objects;
 import static org.lwjgl.glfw.GLFW.*;
 
 /** One window's host text lease. Native reset requests never stand in for native acknowledgment. */
 public final class TextInputSession {
-    public interface NativeHost {
-        void reset();
-        void caretRectangle(int x, int y, int width, int height);
-    }
-    private static final NativeHost INERT = new NativeHost() {
+    private static final HostWindow.TextInput INERT = new HostWindow.TextInput() {
         public void reset() { }
         public void caretRectangle(int x, int y, int width, int height) { }
     };
@@ -32,7 +31,7 @@ public final class TextInputSession {
     private final InputHandler input;
     private final Object legacyOwner = new Object();
     private final BitSet suppressed = new BitSet();
-    private NativeHost nativeHost = INERT;
+    private HostWindow.TextInput nativeHost = INERT;
     private Object owner;
     private Lease lease;
     private long epoch;
@@ -54,6 +53,7 @@ public final class TextInputSession {
             if (owner != null) input.discardMenuText();
             if (oldComposition) drain();
             hostPresentation = false;
+            if (owner == null) nativeHost.editing(true);
             owner = identity;
             lease = new Lease(identity, ++epoch);
             if (phase != Phase.DRAINING) phase = Phase.ACTIVE;
@@ -78,7 +78,7 @@ public final class TextInputSession {
     public void legacyCaretRectangle(int x, int y, int width, int height) {
         if (hostPresentation && lease != null) lease.caretRectangle(x, y, width, height);
     }
-    public void attach(NativeHost host) { nativeHost = Objects.requireNonNull(host); }
+    public void attach(HostWindow.TextInput host) { nativeHost = Objects.requireNonNull(host); }
     public void detach() { withdraw(); nativeHost = INERT; }
     public void focus(boolean value) { focused = value; if (!value) withdraw(); }
 
@@ -138,6 +138,7 @@ public final class TextInputSession {
     private void withdraw() {
         if (!composition.isEmpty() || phase == Phase.DRAINING) drain();
         else phase = Phase.INACTIVE;
+        if (owner != null) nativeHost.editing(false);
         owner = null;
         lease = null;
         hostPresentation = false;

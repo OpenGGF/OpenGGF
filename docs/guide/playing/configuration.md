@@ -135,7 +135,8 @@ This opens the game's level select menu instead of starting from the first zone.
 
 ## How do I play as Tails?
 
-For Sonic 2, open **Game Setup → Character → Tails**, with **Sidekick → None**.
+For Sonic 2, open **Game Setup → Team**. Choose Tails on the first card,
+then select the second card and choose **Advanced → Remove** to play solo.
 For Sonic 3&K, select Tails on Data Select. Available characters depend on the
 game, donor and any installed character patches.
 
@@ -156,7 +157,8 @@ Hub launches use their per-game setup; these global character keys configure
 direct launches.
 
 On the cartridge games' Data Select screen, press **Up** or **Down** on **No Save**
-or an empty slot to change teams. Built-in teams come first, followed by your
+or an empty slot to change teams. A [custom team](#how-do-i-enable-cross-game-features)
+takes its players directly from Game Setup instead. Built-in teams come first, followed by your
 extra teams and then characters from enabled mods. For example, enabling MICA
 and TALON adds the pair, MICA alone and TALON alone. A team already in your
 list keeps its place. Existing saves keep their own teams.
@@ -199,18 +201,40 @@ characters:
 During a level, the switch keys hand control to another member of your team, and
 the one you leave follows as a CPU sidekick. Change the keys in **Settings →
 Controls → Shortcuts**. Heroes mode needs a sidekick team: Sonic 2 and Sonic 3&K
-have one, while Sonic 1 and Sonic CD need **Borrow from** in Game Setup or a mod
-that adds characters. Settings shows the row as unavailable when the selected game
+have one by default. In Sonic 1 or Sonic CD, add a second player under
+**Game Setup → Team** or use a mod that adds characters. Settings shows the row as unavailable when the selected game
 has no sidekicks. Switching is off during trace replay and recording, in
 Competition and Time Attack, and in special and bonus stages. The setting takes
 effect when you next start a game.
 
 ## How do I enable cross-game features?
 
-Cross-game feature donation lets a donor game provide player sprites, spindash, and
-SFX while you play a different base game. On the master title this is **Borrow from**
-in each game's **Game Setup**; the YAML below sets it for direct launches. For example, playing Sonic 1 with Sonic 2's
-sprites and spindash:
+Select the game whose levels you want to play and open **Game Setup**.
+**Borrow from** picks a whole-game preset. **Team** lets you choose a different
+game for each player. Each game you use needs its own media.
+
+To play Sonic 1 with Sonic 2 Tails and Sonic 3&K Knuckles, open **Team**,
+choose **Tails** on the first card and set **Borrow from** to **Sonic 2**.
+Select **+**, choose **Knuckles**, then choose **Done** and **Save changes**.
+The first card leads. The others follow in order. Use **Advanced** to move
+a player earlier or later, or remove them. Back from the team page cancels
+your edits.
+
+- **Advanced** changes the selected player's sprites, moves or sounds. For
+  example, keep Tails' Sonic 2 sprites and choose Sonic 3&K moves for flight.
+  The charge and Insta-Shield choices follow Moves until you change them.
+- **Gameplay** chooses how the team handles excess speed and steering after
+  jumping from a roll. The switches show what the selected game does.
+  Select the Sonic 3&K save screen here independently of the characters.
+  New games and No Save use your configured team. Existing slots keep their
+  roster and use your shared movement rules. If your choices cannot supply a
+  saved character in that position, the configured team plays this run and
+  the slot keeps its roster.
+- To try four versions of Sonic, add four Sonic cards and pick a different
+  game on each. Turn on **Settings → Gameplay → Heroes mode** to take turns
+  controlling them. Each keeps its own abilities.
+
+For a direct launch, this preset gives Sonic 1 Sonic 2's sprites and spin dash.
 
 ```yaml
 crossGame:
@@ -218,11 +242,30 @@ crossGame:
   source: "s2"
 ```
 
-Both games need their own media. Use `source: "scd"` to borrow CD Sonic's
+For the mixed Tails and Knuckles team above, use the following direct-launch
+settings. Each source goes with the character in the same position.
+
+```yaml
+roms:
+  default: "s1"
+characters:
+  main: "tails"
+  sidekick: "knuckles"
+crossGame:
+  enabled: true
+  source: "custom"
+  donations: "s2,s3k"
+```
+
+See the [configuration reference](../../../CONFIGURATION.md#cross-game-donation)
+for individual overrides and hub profiles.
+
+Use `source: "scd"` to borrow CD Sonic's
 sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
 Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
 Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
-When playing Sonic CD with cartridge art, the stage still supports super peel-out.
+In Sonic CD, whole-game cartridge presets retain the super peel-out.
+With a custom team, choose Sonic CD charge moves to keep it.
 Hold Up, press Jump and keep holding Up through the charge, then release Up.
 In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
 a donor that has no spin dash, press Jump while holding Left or Right to escape.
@@ -495,10 +538,12 @@ audio:
   region: "PAL"
 ```
 
-PAL selects 50 Hz simulation and audio service; NTSC selects 60 Hz.
-`display.fps` limits window rendering independently and applies immediately.
-`display.pacing: "AUTO"` (the default) locks those services to a display that refreshes
-at a whole multiple of the region rate; `"EXACT"` keeps them on the system clock.
+PAL selects 50 updates per second for gameplay and audio, NTSC 60.
+`display.fps` limits how often the window draws and applies immediately.
+`display.pacing: "AUTO"` can follow a display that refreshes at a whole
+multiple of the region rate. With both settings on Auto, overdue updates can
+share a picture. `"EXACT"` uses the system clock and keeps a separate picture
+per update at full picture rate.
 The logical display height stays 224 pixels.
 This setting does not select a different ROM revision or establish complete PAL parity.
 
@@ -532,6 +577,6 @@ debug:
 This skips sequences like the AIZ biplane intro and boots straight into gameplay.
 
 Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
-(`off`, `s1`, `s2`, `s3k`), `mainCharacter`, `sidekick`, `aspect`, `rewind`
-and `debugTools`. Defaults are donation off, Sonic alone, and global display,
+(`off`, `s1`, `s2`, `s3k`, `custom`), `donations`, `mainCharacter`, `sidekick`,
+`aspect`, `rewind` and `debugTools`. Defaults are donation off, Sonic alone, and global display,
 rewind and debug preferences. The chosen donor's media is required when donation is on.

@@ -1,21 +1,43 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.mods.catalogue.CataloguePack;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.project.EditorCampaignExportService;
+import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectMetadata;
+import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
-import com.openggf.version.AppVersion;
+import com.openggf.level.Chunk;
+import com.openggf.level.ModLevel;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
+import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModType;
+import com.openggf.mods.catalogue.CatalogueVerifier;
+import com.openggf.mods.catalogue.ModCatalogue;
+import com.openggf.serialization.EngineMappers;
 import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.version.AppVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.tools.ToolProvider;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyPairGenerator;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -24,9 +46,11 @@ import java.util.Properties;
 import java.util.Set;
 
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSampleModsPackage {
@@ -68,6 +92,100 @@ class TestSampleModsPackage {
     private static final Set<String> STANDALONE_IDS = Set.of("phase3-standalone", "sample-platformer");
 
     @TempDir Path temp;
+
+    @Test
+    void localCatalogueSignsAndRehearsesOnlyTheDataPacksAndEditorExport() throws Exception {
+        Path music = temp.resolve("music");
+        Path reskin = temp.resolve("reskin");
+        materializeMusic(music);
+        materializeReskin(reskin);
+        Path jars = Files.createDirectory(temp.resolve("jars"));
+        var keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Path signer = Files.write(temp.resolve("signer.der"), keys.getPrivate().getEncoded());
+        Path pin = Files.write(temp.resolve("pin.der"), keys.getPublic().getEncoded());
+        Instant expiry = Instant.now().plusSeconds(3600);
+        Path repo = temp.resolve("catalogue");
+        Path state = temp.resolve("state");
+
+        // Local SDK packages may include source. Distribution must exclude the asset generator.
+        Path withSource = jars.resolve("source.jar");
+        assertCli("package", "--input", music.toString(), "--out", withSource.toString());
+        IOException refused = assertThrows(IOException.class, () ->
+                CatalogueRepository.build(jars, repo, signer, 1, expiry, List.of()));
+        assertTrue(refused.getMessage().contains("generate-assets.py"), refused::getMessage);
+        assertFalse(Files.exists(repo));
+        Files.delete(withSource);
+        Files.delete(music.resolve("generate-assets.py"));
+
+        assertCli("package", "--input", music.toString(), "--out", jars.resolve("z.jar").toString());
+        assertCli("package", "--input", reskin.toString(), "--out", jars.resolve("a.jar").toString());
+        exportCampaign(jars.resolve("editor.jar"));
+        assertCli("catalogue", "build", "--input", jars.toString(), "--out", repo.toString(),
+                "--signing-key", signer.toString(), "--revision", "1", "--expires", expiry.toString());
+        assertCli("catalogue", "verify", "--repo", repo.toString(), "--public-key", pin.toString(),
+                "--state", state.toString());
+        var index = new CatalogueVerifier(keys.getPublic(), state).accept(repo, Instant.now());
+        assertEquals(List.of("authored-campaign", "openggf-gallery-music-sample", "phase2-reskin"),
+                index.releases().stream().map(ModCatalogue.Release::id).toList());
+        assertEquals(List.of(ModCatalogue.Kind.CAMPAIGN, ModCatalogue.Kind.MUSIC, ModCatalogue.Kind.RESKIN),
+                index.releases().stream().map(ModCatalogue.Release::kind).toList());
+        Path second = temp.resolve("second");
+        Files.move(jars.resolve("z.jar"), jars.resolve("renamed.jar"));
+        CatalogueRepository.build(jars, second, signer, 1, expiry, List.of());
+        for (String file : List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE))
+            assertArrayEquals(Files.readAllBytes(repo.resolve(file)), Files.readAllBytes(second.resolve(file)));
+        var first = index.releases().getFirst();
+        Path payload = repo.resolve("packages").resolve(first.fileName());
+        assertEquals(-1, Files.mismatch(jars.resolve("editor.jar"), payload));
+        byte[] changed = Files.readAllBytes(payload);
+        changed[0] ^= 1;
+        Files.write(payload, changed);
+        assertTrue(assertThrows(IOException.class, () -> CatalogueRepository.verify(repo, pin, state))
+                .getMessage().contains("digest mismatch"));
+        Files.delete(payload);
+        assertThrows(IOException.class, () -> CatalogueRepository.verify(repo, pin, state));
+    }
+
+    @Test
+    void catalogueCampaignCannotDependOnAModProvidedTrack() throws Exception {
+        Path jar = temp.resolve("editor.jar");
+        exportCampaign(jar);
+        try (var archive = FileSystems.newFileSystem(jar)) {
+            Path level = archive.getPath("levels/act-1/level.json");
+            var mapper = EngineMappers.json();
+            var metadata = (ObjectNode) mapper.readTree(Files.readAllBytes(level));
+            metadata.putObject("music").putObject("trackKey").put("modId", "authored-campaign").put("name", "theme");
+            Files.write(level, mapper.writeValueAsBytes(metadata));
+        }
+        try (var assets = ModAssetRoot.jar(temp, jar, CataloguePack.LIMITS)) {
+            var rejected = assertThrows(IOException.class, () -> CataloguePack.inspect(assets));
+            assertTrue(rejected.getMessage().contains("stock music"), rejected::getMessage);
+        }
+    }
+
+    private void exportCampaign(Path jar) throws Exception {
+        var request = new EditorCampaignExportService.Request(jar,
+                "authored-campaign", "Authored campaign", "1.0.0", "Author", "campaign");
+        new EditorCampaignExportService().export(List.of(saveAct("One"), saveAct("Two")), request,
+                GameModuleRegistry.createStockModule(GameId.S2));
+    }
+
+    private Path saveAct(String name) throws Exception {
+        var level = ModLevel.builder(0x40, 8, new byte[Pattern.PATTERN_SIZE_IN_ROM],
+                        new byte[Chunk.CHUNK_SIZE_IN_ROM], new byte[8 * 8 * 2])
+                .layout(2, 2, new byte[4], null)
+                .paletteLines(new byte[4][Palette.PALETTE_SIZE_IN_ROM])
+                .solidProfiles(new byte[16], new byte[16], new byte[1])
+                .collisionIndices(new int[1], new int[1])
+                .boundaries(0, 255, 0, 255)
+                .spawns(List.of(), List.of(), new RingSpriteSheet(new Pattern[0], List.of(), 1, 8, 0, 0))
+                .build();
+        var metadata = new EditorProjectMetadata(GameId.S2, name, 0, 0, "fixture", 16, 16,
+                0, 255, 0, 255, new FullLevelExporter.ExportMusic.Stock(0x81), null);
+        Path project = temp.resolve(name + ".ogfproject");
+        new EditorProjectStore().save(project, EditorProjectDocument.create(metadata, level));
+        return project;
+    }
 
     @Test
     void exactlyNineMaintainedSourcesBuildThroughRealPackageAndValidateAsOneRepository() throws Exception {

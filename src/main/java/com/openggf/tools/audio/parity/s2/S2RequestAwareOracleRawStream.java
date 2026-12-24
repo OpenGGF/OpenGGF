@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity.s2;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
@@ -34,7 +36,7 @@ import java.util.Set;
  * candidate. Production binding is intentionally absent from this type.
  */
 final class S2RequestAwareOracleRawStream {
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .streamReadConstraints(StreamReadConstraints.builder()
                     .maxDocumentLength(S2RequestAwareOracleSchema.MAX_LINE_BYTES)

@@ -1,6 +1,5 @@
 package com.openggf.graphics.shaderlib;
 
-import com.openggf.graphics.DesktopGlProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -21,8 +20,8 @@ public class TestRetroArchGlslCompat {
     }
 
     @ParameterizedTest
-    @CsvSource({"GL_33, 330, 400", "GL_40, 400, 410", "GL_41, 410, 420"})
-    void combinedPresetUsesTheSameTargetForBothStages(DesktopGlProfile profile, int target, int newer)
+    @CsvSource({"330, 400", "400, 410", "410, 420"})
+    void combinedPresetUsesTheSameTargetForBothStages(int target, int newer)
             throws Exception {
         String source = """
                 #version 120
@@ -34,11 +33,11 @@ public class TestRetroArchGlslCompat {
                 #endif
                 """;
         for (String stage : new String[]{"VERTEX", "FRAGMENT"}) {
-            String staged = RetroArchGlslCompat.stageSource(source, stage, true, profile);
+            String staged = RetroArchGlslCompat.stageSource(source, stage, true, target);
             assertTrue(staged.startsWith("#version " + target + " core\n#define " + stage + "\n"));
             assertFalse(staged.contains("#version 120"));
             assertThrows(UnsupportedShaderException.class, () -> RetroArchGlslCompat.stageSource(
-                    source.replace("120", Integer.toString(newer)), stage, true, profile));
+                    source.replace("120", Integer.toString(newer)), stage, true, target));
         }
     }
 

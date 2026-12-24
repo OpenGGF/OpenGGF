@@ -1,5 +1,7 @@
 package com.openggf.io;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -16,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -121,7 +122,7 @@ final class ModAssetSnapshot implements AutoCloseable {
                 digest.update(buffer, 0, read);
             }
         }
-        return HexFormat.of().formatHex(digest.digest());
+        return HexBytes.format(digest.digest());
     }
 
     private static Path createPrivateTempDirectory() throws IOException {

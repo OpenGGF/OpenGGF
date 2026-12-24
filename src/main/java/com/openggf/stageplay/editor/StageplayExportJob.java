@@ -1,6 +1,8 @@
 package com.openggf.stageplay.editor;
 
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.EngineThreads;
+
 import java.util.Map;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
@@ -68,7 +70,7 @@ final class StageplayExportJob implements AutoCloseable {
             command.add("--rom-descriptor"); command.add(romDescriptor.toString());
             process = launcher.start(java.util.List.copyOf(command)); output = destination;
             Process owned = process;
-            reader = Thread.ofVirtual().name("stageplay-export-output").start(() -> {
+            reader = EngineThreads.start("stageplay-export-output", () -> {
                 try (var input = new java.io.BufferedReader(new java.io.InputStreamReader(owned.getInputStream(),StandardCharsets.UTF_8))) {
                     String line;
                     while ((line=input.readLine())!=null) synchronized(tail) {

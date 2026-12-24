@@ -1,5 +1,7 @@
 package com.openggf.editor.project;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
@@ -7,6 +9,7 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.platform.HexBytes;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
@@ -19,7 +22,6 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Set;
 
@@ -46,7 +48,7 @@ public final class EditorProjectStore {
                 .maxNameLength(64).maxNumberLength(10).build();
         JsonFactory factory = JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(limits).build();
-        return new ObjectMapper(factory).enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
+        return EngineMappers.json(factory).enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
@@ -144,7 +146,7 @@ public final class EditorProjectStore {
     }
 
     static String checksum(byte[] bytes) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        try { return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 

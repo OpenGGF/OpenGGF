@@ -89,6 +89,8 @@ the remaining rows can be produced while validating one packed jar.
 
 | Code | What to fix |
 |---|---|
+| `PLAYABLE_SKIN_KEY_INVALID` | Use `ggfmod skin poses --game <baseGame>` and choose a character and frame from the list. See [playable skins](quickstarts/playable-skin.md). |
+| `MOD_SETTINGS_SCHEMA_INVALID` | Fix the reported field in [the settings file](settings.md) and rebuild. The host hides a malformed settings page. |
 | `UNKNOWN_ART_OVERRIDE_KEY` | Check the exact case-sensitive stock key with `ggfmod art-keys --game <baseGame>`; an unrequested key has no visible effect. |
 | `ASSET_MISSING` / `ASSET_FORMAT_INVALID` | Include the declared baked asset and regenerate it with the matching converter. |
 | `LEVEL_FORMAT_INVALID` | Re-export/reconvert the exact `ModLevelDefinition` v1 inventory and remove trailing/mismatched bytes. |
@@ -96,7 +98,8 @@ the remaining rows can be produced while validating one packed jar.
 | `AUDIO_MANIFEST_MISSING` / `AUDIO_MANIFEST_INVALID` | Add/fix strict `audio/audio-manifest.yaml` and its declared entries. |
 | `AUDIO_ASSET_MISSING` / `AUDIO_ASSET_INVALID` | Include a bounded WAV/Ogg with supported rate/channels/duration/PCM size. |
 | `AUDIO_LOOP_INVALID` | Express loop points in decoded source frames and keep start/end within the asset. |
-| `AUDIO_OVERRIDE_ID_INVALID` / `AUDIO_OVERRIDE_TRACK_MISSING` | Use a valid stock music id and an existing owned track. |
+| `AUDIO_OVERRIDE_ID_INVALID` | In `META-INF/openggf-mod.yaml`, match the number under `audioOverrides` to `baseGame`. Angel Island Act 1 uses `1` in `s3k`. Emerald Hill Act 1 uses `129` in `s2`. See the [music lesson](quickstarts/music-pack.md). |
+| `AUDIO_OVERRIDE_TRACK_MISSING` | The value beside the stock number must match a track ID in `audio/audio-manifest.yaml`. |
 | `AUDIO_OVERRIDE_CONFLICT` | Resolve the intentional later-wins conflict or accept the reported effective owner. |
 | `SFX_UNSUPPORTED_PHASE1` (older engines) | Use a matching current JVM build for patch-scene namespaced SFX; both patch scenes and standalone games can declare bounded one-shots. Base-game SFX override mapping remains unavailable. |
 | `STANDALONE_AUDIO_OVERRIDE` | Remove base-game numeric music overrides from a standalone manifest. |

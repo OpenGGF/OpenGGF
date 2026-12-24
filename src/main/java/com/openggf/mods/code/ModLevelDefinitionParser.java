@@ -1,5 +1,7 @@
 package com.openggf.mods.code;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModPaletteClaim;
 import com.openggf.game.modzone.ModZoneHostMetadata;
@@ -149,7 +151,7 @@ public final class ModLevelDefinitionParser {
                 .maxNumberLength(limits.maxNumericDigits()).build();
         JsonFactory factory = JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(constraints).build();
-        ObjectMapper mapper = new ObjectMapper(factory);
+        ObjectMapper mapper = EngineMappers.json(factory);
         try (JsonParser parser = mapper.createParser(json)) {
             JsonNode node = mapper.readTree(parser);
             if (node == null || !node.isObject()) fail("level.json root must be an object");

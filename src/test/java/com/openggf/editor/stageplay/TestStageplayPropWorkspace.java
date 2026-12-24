@@ -1,7 +1,7 @@
 package com.openggf.editor.stageplay;
 
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayStaging.HoldLayer;
 import org.junit.jupiter.api.Test;

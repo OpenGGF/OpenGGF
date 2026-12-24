@@ -75,6 +75,25 @@ public interface HostedGameMedia {
      */
     GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException;
 
+    /**
+     * {@link #openConfiguredMedia(SonicConfigurationService)} telling {@code progress} how far the
+     * check has come. The listener only hears; media without a measurable check ignores it.
+     */
+    default GameDataSource openConfiguredMedia(SonicConfigurationService config, MediaCheckProgress progress)
+            throws IOException {
+        return openConfiguredMedia(config);
+    }
+
+    /**
+     * The player's own open of the configured media (a launch, the shelf's preview and menu music).
+     * Media may reuse a recorded check of an unchanged file here; every other caller uses
+     * {@link #openConfiguredMedia(SonicConfigurationService)}, which always checks in full.
+     */
+    default GameDataSource openForPlayer(SonicConfigurationService config, MediaCheckProgress progress)
+            throws IOException {
+        return openConfiguredMedia(config, progress);
+    }
+
     /** Exact configured input path for isolated authoring workers. */
     default Path configuredPath(SonicConfigurationService config) throws IOException {
         throw new IOException(displayName() + " has no authoring source locator");

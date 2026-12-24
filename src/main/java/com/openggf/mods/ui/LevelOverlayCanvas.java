@@ -1,10 +1,10 @@
 package com.openggf.mods.ui;
 
-import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.OverlayRectBatchAccess;
 import java.util.Objects;
 
-/** Queues immutable screen-space rectangles without changing the level camera. Use during drawing. */
+/** Queues screen-space rectangles in painter order without changing the level camera. Use during drawing. */
 @com.openggf.game.ModApi
 public final class LevelOverlayCanvas implements PixelCanvas {
     private final GraphicsManager graphics;
@@ -57,7 +57,7 @@ public final class LevelOverlayCanvas implements PixelCanvas {
         int left = Math.max(clipLeft, x), top = Math.max(0, y);
         int right = (int) Math.min(clipRight, (long) x + w);
         int bottom = (int) Math.min(height, (long) y + h);
-        if (right > left && bottom > top) graphics.registerCommand(
-                GLCommand.screenSpaceRect(graphics, height, left, top, right - left, bottom - top, argb));
+        if (right <= left || bottom <= top) return;
+        OverlayRectBatchAccess.queueScreenRect(graphics, height, left, top, right, bottom, argb);
     }
 }

@@ -1,14 +1,14 @@
 package com.openggf;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.graphics.ShaderLoader;
 
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
-import static org.lwjgl.opengl.GL11.GL_RENDERER;
-import static org.lwjgl.opengl.GL11.GL_VERSION;
-import static org.lwjgl.opengl.GL11.glGetString;
+import static com.openggf.platform.gl.GL.GL_RENDERER;
+import static com.openggf.platform.gl.GL.GL_VERSION;
+import static com.openggf.platform.gl.GL.glGetString;
 
 /** Inspect the driver of the current game window once, before loading a game. */
 final class DisplayDriverDiagnostics {
@@ -29,7 +29,7 @@ final class DisplayDriverDiagnostics {
         String version = glGetString(GL_VERSION);
         String renderer = glGetString(GL_RENDERER);
         log.info(() -> "OpenGL " + version + " on " + renderer
-                + ", shader target " + DesktopGlProfile.current().directive());
+                + ", shader target " + ShaderLoader.versionHeader().lines().findFirst().orElseThrow());
         warnIfAffected(System.getProperty("os.name"), renderer, version, log::warning, toasts);
     }
 

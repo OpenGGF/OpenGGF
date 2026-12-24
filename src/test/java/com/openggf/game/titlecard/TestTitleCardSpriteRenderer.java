@@ -19,7 +19,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 @Isolated
 class TestTitleCardSpriteRenderer {
@@ -137,6 +137,61 @@ class TestTitleCardSpriteRenderer {
                     });
                     assertPixel(overlap, width, 22, 22, 6);
                 }
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                graphics.cleanup();
+                RenderContext.reset();
+            }
+        }
+    }
+
+    @Test
+    void solidPieceMatchesTheTiledImageAndRechecksReplacedArt() throws Exception {
+        int width = 713;
+        try (var offscreen = PresentationOffscreenTestContext.openConfigured(width, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var graphics = new RecordingGraphics();
+            try {
+                glDisable(GL_DITHER);
+                graphics.init("shaders/shader_the_hedgehog.glsl");
+                graphics.setViewport(0, 0, width, HEIGHT);
+                graphics.setProjectionWidth(400);
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 400, 0, HEIGHT));
+                var palette = new Palette();
+                palette.setColor(1, new Palette.Color((byte) 32, (byte) 0, (byte) 0));
+                palette.setColor(2, new Palette.Color((byte) 64, (byte) 0, (byte) 0));
+                graphics.cachePaletteTexture(palette, 2);
+                var art = new Pattern();
+                for (int y = 0; y < 8; y++) {
+                    for (int x = 0; x < 8; x++) art.setPixel(x, y, (byte) 1);
+                }
+                int base = 0x40800;
+                graphics.beginPatternAtlasBatch();
+                for (int i = 0; i < 6; i++) graphics.cachePatternTexture(art, base + i);
+                graphics.endPatternAtlasBatch();
+                var piece = new TitleCardMappings.SpritePiece(-4, 3, 3, 2, 0x500, true, true, 2, true);
+                Runnable draw = () -> {
+                    graphics.beginPatternBatch();
+                    TitleCardSpriteRenderer.renderSpritePiece(graphics, piece, 21, 13, 0x500, base, 6);
+                    graphics.flushPatternBatch();
+                };
+                graphics.setBatchingEnabled(true);
+                graphics.setInstancedBatchingEnabled(false);
+                byte[] tiled = render(graphics, width, draw);
+                assertEquals(6, graphics.submissions.size());
+                assertPixel(tiled, width, 34, 20, 1);
+                graphics.setInstancedBatchingEnabled(true);
+                graphics.submissions.clear();
+                assertArrayEquals(tiled, render(graphics, width, draw));
+                assertTrue(graphics.submissions.isEmpty(), "the solid piece bypasses the six tile draws");
+
+                // The last tile appears at the top left after both flips.
+                art.setPixel(7, 7, (byte) 2);
+                graphics.updatePatternTexture(art, base + 5);
+                byte[] replaced = render(graphics, width, draw);
+                assertEquals(6, graphics.submissions.size());
+                assertPixel(replaced, width, 31, 16, 2);
+                assertPixel(replaced, width, 34, 20, 1);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 graphics.cleanup();

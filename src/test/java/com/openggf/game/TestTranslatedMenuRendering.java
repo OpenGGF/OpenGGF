@@ -14,7 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -55,6 +55,12 @@ class TestTranslatedMenuRendering {
                 setField(hub, "renderer", mock(TexturedQuadRenderer.class));
                 setField(hub, "font", font);
                 List<String> failures = new ArrayList<>();
+                var portraits = new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config));
+                if (System.getenv("OPENGGF_I18N_UI_SPECIMENS") != null) {
+                    for (var game : List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD)) {
+                        portraits.request(game, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
+                    }
+                }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
                     clear(); draws.clear(); settings.render(320);
@@ -118,6 +124,42 @@ class TestTranslatedMenuRendering {
                         clear(); draws.clear(); launch.render(320);
                         recordBounds(draws, language.tag() + " launch prompt=" + prompt, failures);
                         export(language.tag() + "-launch-" + prompt);
+                    }
+                    var mixed = com.openggf.game.launch.DonationPlan.parse(GameId.S1,
+                            List.of("sonic", "sonic", "sonic", "sonic"), "s1,s2,s3k+sound=s2,scd");
+                    var game = MasterTitleScreen.GameEntry.SONIC_1;
+                    var team = new LaunchConfigPanel(game,
+                            com.openggf.game.launch.LaunchProfile.stockFor(game).withDonations(mixed),
+                            store, config, font, renderer);
+                    if (System.getenv("OPENGGF_I18N_UI_SPECIMENS") != null) setField(team, "portraits", portraits);
+                    var input = new com.openggf.control.InputHandler(com.openggf.InputBindingFactory.supplier(config), List::of);
+                    for (String page : List.of("summary", "team", "advanced", "gameplay")) {
+                        switch (page) {
+                            case "team" -> click(team, input, 80, team.rowY(LaunchConfigPanel.Item.TEAM) + 3);
+                            case "advanced" -> {
+                                click(team, input, 118, 65);
+                                click(team, input, 75, 164);
+                            }
+                            case "gameplay" -> {
+                                team.update(input, new com.openggf.control.MenuInput.Pointer(0, 0, true, false, true, 0));
+                                click(team, input, 232, 164);
+                            }
+                        }
+                        // Leave the native width last for the next pointer event and optional screenshot.
+                        for (int width : new int[] { 800, 528, 480, 426, 400, 352, 320 }) {
+                            clear(); draws.clear(); team.render(width);
+                            recordBounds(draws, language.tag() + " donation " + page + " " + width, width, failures);
+                        }
+                        if (!page.equals("summary")) {
+                            String title = switch (page) {
+                                case "team" -> UiMessages.text("launch.item.team");
+                                case "advanced" -> UiMessages.text("settings.category.advanced");
+                                default -> UiMessages.text("settings.category.gameplay");
+                            };
+                            assertTrue(draws.stream().anyMatch(d -> d.y() < MenuChrome.HEADER_H && d.text().equals(title)),
+                                    language.tag() + " missing " + title + " on " + page);
+                        }
+                        export(language.tag() + "-donation-" + page);
                     }
                     var editor = new MenuTextEditor(UiMessages.text("menu.text.type_normally_down_selects_the_keypad"),
                             UiMessages.text("menu.text.type_normally_down_selects_the_keypad").repeat(12),
@@ -243,6 +285,10 @@ class TestTranslatedMenuRendering {
         glViewport(0, 0, 320, 224); glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+    }
+
+    private static void click(LaunchConfigPanel panel, com.openggf.control.InputHandler input, int x, int y) {
+        panel.update(input, new com.openggf.control.MenuInput.Pointer(x, y, true, true, false, 0));
     }
 
     private static void export(String name) throws Exception {

@@ -636,9 +636,8 @@ public final class PpzScrollHandler extends AbstractZoneScrollHandler implements
      */
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         Object state = captureRewindState();
         boolean rampY = act == 1 && period == CdPeriod.PRESENT && player.centreX() >= PRESENT_FIRST_RAMP_X;
@@ -657,14 +656,16 @@ public final class PpzScrollHandler extends AbstractZoneScrollHandler implements
             scratch.bgX += dx * 256 * m1;
             scratch.bg2X += dx * 256 * m2;
             scratch.bg3X += dx * 256 * m3;
-            if (frozenAct == 1 && frozenPeriod == CdPeriod.PRESENT) {
+            if (stopped) {
+                // bgY keeps the value of the last scroll.
+            } else if (frozenAct == 1 && frozenPeriod == CdPeriod.PRESENT) {
                 int oldY = rampY ? rampAdjustedY(context.cameraY() & 0xFFFF) : context.cameraY() & 0xFFFF;
                 int newY = rampY ? rampAdjustedY(view.cameraY() & 0xFFFF) : view.cameraY() & 0xFFFF;
                 scratch.bgY += (newY - oldY) << 16;
             } else {
                 scratch.bgY += dy * 256 * (scratch.act23 != null ? scratch.act23.bgYMul() : 32);
             }
-            scratch.lastCameraX = view.cameraX();
+            scratch.lastCameraX += dx;
             int[] nativeLines = new int[ScrollEffectComposer.VISIBLE_LINES];
             scratch.publish(nativeLines, view.cameraX());
             // Native routines publish 224 lines. Outside that raster hold its final row;

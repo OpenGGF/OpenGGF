@@ -178,7 +178,7 @@ public class PlayerSpriteRenderer {
         }
     }
 
-    private Pose poseForDraw(int requested, boolean hFlip, boolean vFlip) {
+    Pose poseForDraw(int requested, boolean hFlip, boolean vFlip) {
         // SAnim_WalkRun (s2.asm:38449-38501) changes the flip bits with the slope mapping.
         // Level_MainLoop (s2.asm:5088-5112) builds the sprite table.
         // Vint_Level (s2.asm:698-781) publishes it with the tiles. Empty cues reuse the tiles now.

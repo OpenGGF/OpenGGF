@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.InstaShieldHandle;
 import com.openggf.game.PlayableEntity;
@@ -86,7 +87,7 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
         }
         // Cross-game donation is exposed through ObjectServices directly, not the host module's
         // gameService() registry. S2/S1 modules won't return CrossGameFeatureProvider here.
-        CrossGameFeatureProvider donor = services().crossGameFeatures();
+        CrossGameFeatureProvider donor = CrossGameFeatureInternalAccess.instaShieldSource(services().crossGameFeatures());
         if (donor != null) {
             PlayerSpriteRenderer renderer = com.openggf.game.CrossGameShieldArt.renderer(donor, (AbstractPlayableSprite) getPlayer());
             SpriteArtSet artSet = donor.getInstaShieldArtSet();

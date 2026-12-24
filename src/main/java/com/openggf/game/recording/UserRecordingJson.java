@@ -1,5 +1,7 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -16,7 +18,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
 public final class UserRecordingJson {
-    private static final ObjectMapper MAPPER = new ObjectMapper()
+    private static final ObjectMapper MAPPER = EngineMappers.json()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
     private UserRecordingJson() {

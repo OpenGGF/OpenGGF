@@ -1,10 +1,10 @@
 package com.openggf.game.sonic3k.timing;
 
 import java.nio.ByteBuffer;
+import com.openggf.platform.HexBytes;
 import com.openggf.data.RomByteReader;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Set;
 
 /**
@@ -26,7 +26,7 @@ public final class S3kEndingApplyDeformationWork {
         INTERRUPT_ACCEPTANCE, REFRESH, Z80_BUS, VDP_FIFO, DMA_FREEZE
     }
     private static final Set<UnpricedTerm> UNPRICED = Set.of(UnpricedTerm.values());
-    private static final byte[] CODE_SHA256 = HexFormat.of().parseHex(
+    private static final byte[] CODE_SHA256 = HexBytes.parse(
             "ea1cce9bf7b73fc63cffc164ebfe10658ec8d25e0a2a78e385c395ce295dafee");
     // Immutable session ROM resources; derived bindings are not live rewind state.
     private RomByteReader boundReader;

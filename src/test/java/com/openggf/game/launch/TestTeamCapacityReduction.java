@@ -67,6 +67,24 @@ class TestTeamCapacityReduction {
     }
 
     @Test
+    void trimmingRepeatedCharactersKeepsTheMatchingSourcesAndSharedRules() throws Exception {
+        var config = config();
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_CROSS_GAME_SOURCE, "custom");
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "sonic,sonic");
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_DONATIONS, "s2,s1+sound=s3k,scd;speed=s1");
+        hubLaunch(config);
+        var offer = TeamCapacityReduction.resolve(config, null, "s3k", 1, saves());
+        assertEquals(TeamCapacityReduction.Source.LAUNCH_PROFILE, offer.source());
+        offer.apply().run();
+        assertEquals("s2,s1+sound=s3k;speed=s1", reloaded().getString(SonicConfiguration.LAUNCH_S3K_DONATIONS));
+        assertEquals("s2,s1+sound=s3k;speed=s1", config.getString(SonicConfiguration.CROSS_GAME_DONATIONS));
+        assertEquals("sonic", reloaded().getString(SonicConfiguration.LAUNCH_S3K_SIDEKICK));
+        config.setConfigValue(SonicConfiguration.LAUNCH_S3K_DONATIONS, "s2,s3k");
+        assertFalse(TeamCapacityReduction.resolve(config, null, "s3k", 0, saves()).reducible(),
+                "The suspended game's sources have since been edited");
+    }
+
+    @Test
     void recordingWhoseTeamMatchesTheLaunchProfileIsNotOffered() {
         var config = config();
         config.setConfigValue(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails,knuckles,sonic");

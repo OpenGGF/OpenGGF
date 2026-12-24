@@ -3,7 +3,6 @@ package com.openggf.level;
 import com.openggf.game.EngineOnly;
 import com.openggf.game.GameOverExit;
 
-import com.openggf.game.GameOverExit;
 
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.*;
@@ -42,7 +41,6 @@ import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.CollisionRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
-import com.openggf.game.rewind.RewindBoundary;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplayInputFilterAccess;
@@ -104,7 +102,7 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import static java.util.logging.Level.SEVERE;
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * Manages the loading and rendering of game levels.
@@ -1326,7 +1324,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void initWater() throws IOException {
         // CheckLevelForWater reads the retained apparent identity on returns too.
-        waterCoordinator.initialize(currentAct != apparentAct);
+        initWater(currentAct != apparentAct);
     }
 
     /**
@@ -1339,21 +1337,23 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     void initWater(boolean seamlessTransition) throws IOException {
         waterCoordinator.initialize(seamlessTransition);
+        playableArtInitializer.bindTeamWater();
     }
 
     /**
-     * Engine-specific: Pre-allocate BG FBO at the maximum required size.
+     * Warm the background FBO for the visible viewport and a VDP-width plane.
      */
     @EngineOnly
     public void initBackgroundRenderer() {
-        // The source layer can be wider than the rasterized background. The tile
-        // pass grows the FBO on demand when it actually needs a wider period.
         BackgroundRenderer bgRenderer = graphicsManager.getBackgroundRenderer();
         if (bgRenderer != null && bgRenderer.isInitialized()) {
-            int initialWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
+            // The tile pass can project a wide source plane into the viewport.
+            // Size any larger allocation from the actual pass, since the world
+            // layout width can exceed the device's framebuffer limits.
+            int fboWidth = Math.max(cachedScreenWidth, LevelTilemapManager.VDP_BG_PLANE_WIDTH_PX);
             int fboHeight = 256 + LevelConstants.CHUNK_HEIGHT;
             graphicsManager.registerCommand(new GLCommand(GLCommand.CommandType.CUSTOM,
-                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(initialWidth, fboHeight)));
+                    (cx, cy, cw, ch) -> bgRenderer.ensureCapacity(fboWidth, fboHeight)));
         }
     }
 

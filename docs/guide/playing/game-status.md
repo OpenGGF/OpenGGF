@@ -1,6 +1,7 @@
 # Game Status
 
-Reviewed against **`develop` (0.8 prerelease) on 2026-11-29**.
+This page covers the **0.8 prerelease**. Game coverage was reviewed
+on 29 November 2026 and the Sonic CD startup notes on 24 December.
 The [release notes](../../../CHANGELOG.md) describe each release.
 
 Implementation, playable routes and verified ROM parity are separate claims.
@@ -214,8 +215,14 @@ so it does not replace suspended gameplay audio. With the master title turned
 off, `roms.default: scd` starts it directly. A `roms.soniccd` path that is not
 the USA disc is refused, not replaced by the folder search.
 
-When you start it, the engine checks every track against the USA release
-(Redump 29188) before the title appears. A CHD passes exactly when its decoded
+On first launch, the engine checks every track against the USA release
+(Redump 29188). For a compressed CHD, later launches on the same machine
+can reuse that result if the path, size, modification time, file key and
+header hashes still match. The engine still checks each hunk as it reads it.
+CUE/BIN sets, uncompressed CHDs, tests, replays and tools always get the
+full check.
+
+A CHD passes exactly when its decoded
 tracks equal the Redump set, so a CHD made from the Redump BIN/CUE is accepted
 and one made from another dump is refused like that dump. OpenGGF reads CHD
 version 5 with the `cdzl`, `cdlz`, `cdfl` and `cdzs` codecs (any of chdman's

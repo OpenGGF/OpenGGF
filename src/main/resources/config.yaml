@@ -162,14 +162,17 @@ rewind:
 # ── Cross-Game ──
 crossGame:
   enabled: false   # Enable cross-game feature donation (e.g. S2 sprites in S1)
-  source: "s2"   # Donor game for cross-game features
+  source: "s2"   # Pick a donor game or "custom" for individual choices
+  donations: ""   # One source per player, e.g. "s2,s3k" or "s1+sprites=s2;steer=scd"
 
 # ── Launch Profiles ──
 # Per-game launch defaults edited from the master title screen.
+# For crossGameSource "custom", list sources in team order, starting with the leader.
 launch:
   cd:
     rewind: "global"   # Sonic CD live rewind: global follows rewind.liveEnabled, or on/off
     crossGameSource: "off"   # Default Sonic CD launch profile: cross-game donor
+    donations: ""   # Player sources and optional shared rules
     debugTools: "global"   # Sonic CD debug tools: global follows debug.flags.debugView, or on/off
     aspect: "global"   # Default Sonic CD launch profile: display aspect override
     mainCharacter: "sonic"   # Default Sonic CD launch profile: main character
@@ -177,6 +180,7 @@ launch:
   s1:
     rewind: "global"   # Sonic 1 live rewind: global follows rewind.liveEnabled, or on/off
     crossGameSource: "off"   # Default Sonic 1 launch profile: cross-game donor
+    donations: ""   # Player sources and optional shared rules
     debugTools: "global"   # Sonic 1 debug tools: global follows debug.flags.debugView, or on/off
     aspect: "global"   # Default Sonic 1 launch profile: display aspect override
     mainCharacter: "sonic"   # Default Sonic 1 launch profile: main character
@@ -184,6 +188,7 @@ launch:
   s2:
     rewind: "global"   # Sonic 2 live rewind: global follows rewind.liveEnabled, or on/off
     crossGameSource: "off"   # Default Sonic 2 launch profile: cross-game donor
+    donations: ""   # Player sources and optional shared rules
     debugTools: "global"   # Sonic 2 debug tools: global follows debug.flags.debugView, or on/off
     aspect: "global"   # Default Sonic 2 launch profile: display aspect override
     mainCharacter: "sonic"   # Default Sonic 2 launch profile: main character
@@ -191,6 +196,7 @@ launch:
   s3k:
     rewind: "global"   # Sonic 3&K live rewind: global follows rewind.liveEnabled, or on/off
     crossGameSource: "off"   # Default Sonic 3&K launch profile: cross-game donor
+    donations: ""   # Player sources and optional shared rules
     debugTools: "global"   # Sonic 3&K debug tools: global follows debug.flags.debugView, or on/off
     aspect: "global"   # Default Sonic 3&K launch profile: display aspect override
     mainCharacter: "sonic"   # Default Sonic 3&K launch profile: main character

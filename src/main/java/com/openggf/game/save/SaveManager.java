@@ -1,8 +1,11 @@
 package com.openggf.game.save;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.platform.HexBytes;
 import com.openggf.game.dataselect.DataSelectGameProfile;
 import com.openggf.util.QuarantineFiles;
 
@@ -16,7 +19,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -39,7 +41,7 @@ public final class SaveManager {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final Path root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = EngineMappers.json();
     private final SaveFileReader reader;
 
     public SaveManager(Path root) {
@@ -283,7 +285,7 @@ public final class SaveManager {
     private static String sha256(String value) {
         try {
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HexBytes.format(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

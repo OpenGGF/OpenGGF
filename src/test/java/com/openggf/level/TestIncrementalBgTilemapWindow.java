@@ -320,6 +320,7 @@ public class TestIncrementalBgTilemapWindow {
 
         LevelTilemapManager manager = newManager(496, zfp);
         int fullBytes = manager.getBackgroundTilemapData().length;
+        assertEquals(1, renderer.lookupPublications);
         byte[] physicalTexture = new byte[fullBytes];
         assertEquals(fullBytes, renderer.getPendingBackgroundUploadBytes());
         assertEquals(1, renderer.getPendingBackgroundUploadCallCount());
@@ -329,6 +330,7 @@ public class TestIncrementalBgTilemapWindow {
         manager.requestBgWindowBaseX(512);
         ensure(manager, zfp);
         assertEquals(1, manager.bgIncrementalShiftCount, "shift path must engage");
+        assertEquals(1, renderer.lookupPublications, "shifting columns does not move atlas entries");
         int columnBytes = 2 * manager.getBackgroundTilemapHeightTiles() * 4;
         assertEquals(columnBytes, renderer.getPendingBackgroundUploadBytes());
         assertEquals(1, renderer.getPendingBackgroundUploadCallCount());
@@ -337,9 +339,12 @@ public class TestIncrementalBgTilemapWindow {
         renderer.applyPendingBackgroundUploadForTest(physicalTexture);
         assertPhysicalTextureMatchesLogical(renderer, manager, physicalTexture);
 
+        manager.invalidatePatternLookup();
+        manager.ensurePatternLookupData(); // foreground can rebuild the lookup before the BG pass
         manager.requestBgWindowBaseX(496);
         ensure(manager, zfp);
         assertEquals(2, manager.bgIncrementalShiftCount);
+        assertEquals(2, renderer.lookupPublications, "a new atlas lookup must reach the renderer");
         assertEquals(columnBytes, renderer.getPendingBackgroundUploadBytes());
         assertEquals(1, renderer.getPendingBackgroundUploadCallCount());
         assertEquals(0, renderer.getBackgroundRingBaseTiles());
@@ -842,6 +847,28 @@ public class TestIncrementalBgTilemapWindow {
 
     // ── VDP wrap height across shifts ───────────────────────────────────────
 
+    @Test
+    public void tallArtAlreadyInTheWindowOnlyCountsInsideTheContiguousPrefix() {
+        useTallLevel();
+        geometry = new LevelGeometry(level, BG_WIDTH_PX, 4 * BLOCK_PX,
+                BG_WIDTH_PX, PERIOD_PX, 4 * BLOCK_PX, BLOCK_PX, 8);
+        var features = new StubZoneFeatures(true, false);
+        var manager = new LevelTilemapManager(geometry, graphicsManager, null);
+        manager.setCurrentBgPeriodWidth(2 * PERIOD_PX);
+        manager.setBgTilemapBaseX(256);
+        ensure(manager, features);
+        // Tall art starts at world X=768, just outside the 512px scan prefix.
+        // Like the distant HTZ caves, it cannot turn off the sky's wrap yet.
+        assertEquals(32, manager.getBackgroundVdpWrapHeightTiles());
+        manager.requestBgWindowBaseX(272);
+        ensure(manager, features);
+        assertEquals(0, manager.getBackgroundVdpWrapHeightTiles());
+        manager.requestBgWindowBaseX(256);
+        ensure(manager, features);
+        assertEquals(32, manager.getBackgroundVdpWrapHeightTiles());
+        assertEquals(2, manager.bgIncrementalShiftCount);
+    }
+
     /**
      * The detected BG data height can change with the window position (a column
      * with art below tile row 32 scrolling in/out). The incremental path must
@@ -937,6 +964,13 @@ public class TestIncrementalBgTilemapWindow {
     }
 
     private static final class RecordingTilemapGpuRenderer extends TilemapGpuRenderer {
+        int lookupPublications;
+
+        @Override public void setPatternLookupData(byte[] data, int size) {
+            super.setPatternLookupData(data, size);
+            lookupPublications++;
+        }
+
         @Override public int getPendingBackgroundUploadBytes() {
             return super.getPendingBackgroundUploadBytes();
         }

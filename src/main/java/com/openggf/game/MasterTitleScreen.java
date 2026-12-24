@@ -7,7 +7,9 @@ import com.openggf.game.preview.TitlePreviewProvider.Sequence;
 
 import com.openggf.TraceSessionLauncher;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchMenuPointer;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -43,7 +45,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_M;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
 import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
@@ -265,11 +267,7 @@ public class MasterTitleScreen {
     private final TitleHubNavigation navigation = new TitleHubNavigation();
     private InputHandler menuInput;
     private EngineSettingsScreen settingsScreen;
-    private java.util.function.Supplier<EngineSettingsScreen.ModTab> modSettings = () -> null;
-
-    public void setModSettingsFactory(java.util.function.Supplier<EngineSettingsScreen.ModTab> factory) {
-        modSettings = Objects.requireNonNull(factory);
-    }
+    private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;
     private Runnable editorProjectsOpenHandler;
@@ -281,6 +279,8 @@ public class MasterTitleScreen {
     /** Engine-owned for the whole run; null for hubs built by tools and tests, which never open the guide. */
     private SetupGuideSession setupGuideSession;
     private MenuSetupGuide setupGuide;
+    /** Open-source licences page opened from Extras; null when closed. */
+    private MenuDetailsScreen licences;
     /** The Extras entry Race online opens (the bundled Time Attack mode), or -1 when it is not enabled. */
     private int multiplayerEntry = -1;
     private HubMusicController hubMusic;
@@ -303,6 +303,8 @@ public class MasterTitleScreen {
     private Runnable modManagerApplyHandler = () -> { };
     private boolean modApplyPending;
     private ModManagerView modManagerScreen;
+    private Image modScreenshot;
+    private int modScreenshotTexture;
 
     /**
      * Projection width supplied by Engine each frame. Defaults to SCREEN_W (320)
@@ -466,7 +468,7 @@ public class MasterTitleScreen {
         pointer = readPointer(inputHandler);
         frameCounter++;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || setupGuide != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         advancePreviewAnimationFrame();
@@ -551,6 +553,10 @@ public class MasterTitleScreen {
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (setupGuide != null) { updateSetupGuide(inputHandler); return; }
+        if (licences != null) {
+            if (licences.update(inputHandler)) { licences = null; childInputPending = true; }
+            return;
+        }
         if (onboarding != null) {
             if (pointer != null) onboarding.pointer(pointer.x(), pointer.y(), pointer.moved(), pointer.click(),
                     pointer.backClick(), pointer.wheel());
@@ -563,8 +569,14 @@ public class MasterTitleScreen {
             if (pointer != null) romLocator.pointer(pointer.x(), pointer.y(), pointer.moved(),
                     pointer.click(), pointer.backClick(), pointer.wheel());
             romLocator.update(inputHandler);
-            if (romLocator.completed()) { refreshRomPreviews(); romLocator = null; }
-            else if (romLocator.cancelled()) romLocator = null;
+            if (romLocator.completed() || romLocator.cancelled()) {
+                if (romLocator.completed()) refreshRomPreviews();
+                romLocator = null;
+                if (modManagerScreen != null) {
+                    updateModCartridges();
+                    modManagerScreen.suppressInputUntilNeutral();
+                }
+            }
             return;
         }
         if (quitPrompt) { updateQuitPrompt(); return; }
@@ -602,11 +614,24 @@ public class MasterTitleScreen {
                         pointer.backClick(), pointer.wheel());
             }
             menu.update(inputHandler);
+            String requestedGame = menu.consumeLocateRomRequest();
+            if (requestedGame != null) {
+                for (MasterTitleEntry entry : entries) {
+                    if (entry instanceof MasterTitleEntry.Stock stock && stock.game().cartridge()
+                            && requestedGame.equals(stock.gameId()) && !isEntryAvailable(stock)) {
+                        openRomLocator(stock);
+                        break;
+                    }
+                }
+                return;
+            }
             if (menu.consumeActivationRequested()) {
                 modApplyPending = true;
                 return;
             }
             if (modManagerScreen == menu && menu.consumeCloseRequested()) {
+                menu.close();
+                releaseModScreenshot();
                 modManagerScreen = null;
                 if (entrySource != null) replaceEntries(entrySource.get());
                 if (launchConfigPanel != null && selectedEntry() instanceof MasterTitleEntry.Stock stock) {
@@ -776,13 +801,26 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /** Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session. */
+    /**
+     * Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session, then
+     * the open-source licences when the package carries their index.
+     */
     private List<String> extrasRows() {
-        if (setupGuideSession == null) return titleEntries;
+        if (setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
-        rows.add(UiMessages.text("menu.setup.extras.entry"));
+        if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
+        if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
         return rows;
     }
+
+    private void openExtrasRow(int index) {
+        if (index < titleEntries.size()) { openTitleEntry(index); return; }
+        playConfirmSound();
+        if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
+        else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }
+    }
+
+    MenuDetailsScreen licencesForTest() { return licences; }
 
     /**
      * Gives this hub the run's setup guide session: the guide may open on its own once, and Extras gains
@@ -814,8 +852,7 @@ public class MasterTitleScreen {
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
     boolean onboardingOpenForTest() { return onboarding != null; }
     List<String> extrasRowsForTest() { return extrasRows(); }
-    void openExtrasRowForTest(int index) { extrasIndex = index; extrasOpen = false;
-        if (index >= titleEntries.size()) openSetupGuide(true); else openTitleEntry(index); }
+    void openExtrasRowForTest(int index) { extrasIndex = index; extrasOpen = false; openExtrasRow(index); }
 
     private void openSetupGuide(boolean reentry) {
         setupGuide = new MenuSetupGuide(configService, setupGuideSession, new MenuSetupGuide.Host() {
@@ -887,8 +924,7 @@ public class MasterTitleScreen {
         if (extrasIndex != previous) playNavigateSound();
         if (navigation.accept() || clicked) {
             extrasOpen = false;
-            if (extrasIndex >= titleEntries.size()) { playConfirmSound(); openSetupGuide(true); }
-            else openTitleEntry(extrasIndex);
+            openExtrasRow(extrasIndex);
         }
     }
 
@@ -898,7 +934,7 @@ public class MasterTitleScreen {
     private int pointerY = Integer.MIN_VALUE;
     /** Window point to {@code {x, y, inside}} menu pixels, or null; tests substitute their own. */
     private java.util.function.BiFunction<Double, Double, int[]> pointerMapper = (wx, wy) ->
-            com.openggf.graphics.LogicalMouse.map(org.lwjgl.glfw.GLFW.glfwGetCurrentContext(),
+            com.openggf.graphics.LogicalMouse.map(com.openggf.platform.PlatformRuntime.window(),
                     GameServices.graphics(), wx, wy, viewportWidth, SCREEN_H);
 
     void setPointerMapperForTest(java.util.function.BiFunction<Double, Double, int[]> mapper) {
@@ -965,7 +1001,8 @@ public class MasterTitleScreen {
     private boolean updateHubPointer() {
         if (pointer == null) return false;
         Rect help = helpHintBounds();
-        if (pointer.click() && help != null && help.contains(pointer)) {
+        if (pointer.click() && help != null && help.contains(pointer)
+                && !InputHandlerInternalAccess.touchPresentation(menuInput)) {
             helpOpen = true; childInputPending = true; playConfirmSound(); return true;
         }
         if (pointer.backClick()) {
@@ -975,7 +1012,13 @@ public class MasterTitleScreen {
             } else openQuitPrompt();
             return true;
         }
-        if (pointer.wheel() != 0) {
+        int swipe = TouchMenuPointer.horizontalSwipe(menuInput);
+        if (swipe != 0 && pointer.over(0, CARD_CENTER_Y - CARD_H / 2, viewportWidth, CARD_H)) {
+            navigation.focus(TitleHubNavigation.Zone.CARD);
+            if (cycleSelectedEntry(-swipe)) playNavigateSound();
+            return true;
+        }
+        if (pointer.wheel() != 0 && !InputHandlerInternalAccess.touchPresentation(menuInput)) {
             if (cycleSelectedEntry(pointer.wheel() > 0 ? -1 : 1)) playNavigateSound();
             return true;
         }
@@ -1023,7 +1066,7 @@ public class MasterTitleScreen {
         var identity = AppVersion.identity();
         var source = playbackLibrarySource != null ? playbackLibrarySource
                 : (java.util.concurrent.Callable<PlaybackLibrary>) () -> {
-                    Path root = Path.of(System.getProperty("user.dir", "."));
+                    Path root = com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot();
                     Path traces = root.resolve(configService.getString(SonicConfiguration.TRACE_CATALOG_DIR)).normalize();
                     String movie = configService.getString(SonicConfiguration.PLAYBACK_MOVIE_PATH);
                     Path moviePath = movie == null || movie.isBlank() ? null : root.resolve(movie).normalize();
@@ -1272,7 +1315,8 @@ public class MasterTitleScreen {
     }
 
     private void openSettings() {
-        settingsScreen = new EngineSettingsScreen(configService, font, EngineSettingsScreen.Scope.MAIN, modSettings.get());
+        settingsScreen = new EngineSettingsScreen(configService, font, EngineSettingsScreen.Scope.MAIN,
+                modSettingsHostSupplier.get());
         markPausedGame(settingsScreen);
         settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
@@ -1324,7 +1368,9 @@ public class MasterTitleScreen {
             markPausedGame(settingsScreen);
             childInputPending = true;
         }));
-        actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text("hub.ui.how_the_menus_and_shortcuts_work"), MenuChrome.Icon.INFO, () -> helpOpen = true));
+        actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
+                InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
+                MenuChrome.Icon.INFO, () -> helpOpen = true));
         if (editorProjectsOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.editor_projects"), UiMessages.text("hub.ui.create_open_and_edit_level_projects"), MenuChrome.Icon.FOLDER, editorProjectsOpenHandler)));
         if (contentImportOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.import_content"), UiMessages.text("hub.ui.review_and_import_projects_or_mod_packages"), MenuChrome.Icon.DOWNLOAD, contentImportOpenHandler)));
         return actions;
@@ -1343,6 +1389,7 @@ public class MasterTitleScreen {
         if (stock == null || !isEntryAvailable(selectedEntry()) && !(selectedEntry() instanceof MasterTitleEntry.Suspended)) return false;
         launchConfigPanel = new LaunchConfigPanel(stock.game(), launchProfileStore.load(stock.game()),
                 launchProfileStore, configService, font, renderer);
+        launchConfigPanel.setTeamMedia(romCatalogue, availableTeamMedia());
         launchConfigPanel.setEnabledMods(enabledModsByGame.getOrDefault(stock.game(), List.of()));
         if (selectedEntry() instanceof MasterTitleEntry.Suspended paused) launchConfigPanel.setPausedGame(paused.inLevel());
         if (focusRow != null) launchConfigPanel.focus(focusRow);
@@ -1351,10 +1398,36 @@ public class MasterTitleScreen {
         return true;
     }
 
+    private java.util.Set<GameId> availableTeamMedia() {
+        var available = java.util.EnumSet.noneOf(GameId.class);
+        stockAvailability.forEach((game, found) -> {
+            if (found) available.add(GameId.fromCode(game.gameId));
+        });
+        hostedAvailability.forEach((game, media) -> {
+            if (media.available()) available.add(game);
+        });
+        return available;
+    }
+
+    private boolean missingTeamMedia(MasterTitleEntry entry) {
+        var stock = stockOf(entry);
+        if (stock == null) return false;
+        var plan = launchProfileStore.load(stock.game()).donations();
+        if (plan == null) return false;
+        var available = availableTeamMedia();
+        var missing = plan.donors().stream().filter(id -> !available.contains(id))
+                .map(id -> LaunchConfigPanel.borrowLabel(id.code())).toList();
+        if (missing.isEmpty()) return false;
+        showUnavailableAction(UiMessages.text("launch.item.team") + " · " + String.join(", ", missing));
+        return true;
+    }
+
     private void startSelectedEntry() {
         MasterTitleEntry entry = selectedEntry();
         if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game"), true); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
+        // A missing donor should be repairable from Setup before a suspended game is ended.
+        if (isEntryAvailable(entry) && missingTeamMedia(entry)) return;
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
         if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", localizedMenuLabel(entry))),
@@ -1381,7 +1454,8 @@ public class MasterTitleScreen {
         var request = new com.openggf.game.patch.GameplayLaunchRequest(stock.gameId(), profile.mainCharacter(),
                 profile.sidekickCodes());
         var stage = supportNotices.pendingNotice(stock.gameId(),
-                () -> com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
+                () -> profile.donations() != null && !profile.donations().needsHostPatch() ? Optional.empty()
+                        : com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
                         ? romCatalogue : RomImageCatalogue.forCurrentWorkingDirectory(configService)));
         if (stage.isEmpty()) return false;
         supportNotice = new GameSupportNoticeDialog(localizedDisplayName(stock), stage.get());
@@ -1500,8 +1574,8 @@ public class MasterTitleScreen {
      * Draws the title screen. Called once per frame from Engine.draw().
      */
     public void draw() {
-        if (modManagerScreen != null) {
-            drawNativePage(modManagerScreen::render);
+        if (modManagerScreen != null && romLocator == null) {
+            drawNativePage(this::drawModManager);
             return;
         }
         if (renderer == null) return;
@@ -1524,6 +1598,26 @@ public class MasterTitleScreen {
         }
     }
 
+    private void drawModManager() {
+        modManagerScreen.render();
+        Image next = modManagerScreen.screenshot();
+        if (next != modScreenshot) releaseModScreenshot();
+        if (next == null || renderer == null) return;
+        if (modScreenshotTexture == 0) {
+            modScreenshotTexture = MasterTitleRomPreview.uploadTexture(next);
+            modScreenshot = next;
+        }
+        int height = MenuStyle.footerTop() - 34 - Math.max(30, MenuChrome.compactLineHeight() + 17);
+        PreviewLayout layout = cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
+        renderer.drawTexture(modScreenshotTexture, layout.x(), layout.y(), layout.width(), layout.height());
+    }
+
+    private void releaseModScreenshot() {
+        if (modScreenshotTexture != 0) PngTextureLoader.deleteTexture(modScreenshotTexture);
+        modScreenshotTexture = 0;
+        modScreenshot = null;
+    }
+
     private void drawNativePage(Runnable page) {
         if (renderer == null || font == null) { page.run(); return; }
         int margin = Math.max(0, (viewportWidth - SCREEN_W) / 2);
@@ -1544,6 +1638,7 @@ public class MasterTitleScreen {
             return;
         }
         if (setupGuide != null) { setupGuide.render(font, viewportWidth); return; }
+        if (licences != null) { licences.render(font, viewportWidth); return; }
         if (onboarding != null) { onboarding.render(font, viewportWidth); return; }
         if (romLocator != null) { romLocator.render(font, viewportWidth); return; }
 
@@ -2245,8 +2340,17 @@ public class MasterTitleScreen {
         }
         if (MenuChrome.compactLineHeight() <= LEGEND_Y - SUMMARY_Y + 1) for (HelpRow row : help) row.draw().accept(row.y());
         else help.get(frameCounter / HELP_TURN_TICKS % help.size()).draw().accept(SUMMARY_Y); // tall scripts fit one row: take turns
-        MenuChrome.footer(font, w, restartPending() ? EngineSettingsScreen.restartStatus() : null, hubHints(),
-                MenuChrome.controller(menuInput), frameCounter);
+        String pending = restartPending() ? EngineSettingsScreen.restartStatus() : null;
+        boolean touch = TouchMenuFooter.labelsOnly();
+        var hints = touch ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
+                : hubHints();
+        MenuChrome.footer(font, w, pending, hints, MenuChrome.controller(menuInput), frameCounter);
+        if (touch && n > 1 && pending == null) {
+            int room = w - 24 - MenuChrome.touchHintWidth(hints.getFirst());
+            int top = MenuStyle.contentY(MenuChrome.FOOTER_Y, MenuChrome.FOOTER_H, MenuChrome.compactLineHeight());
+            MenuChrome.compact(font, hubPageCompact(UiMessages.text("touch.shelf.browse"), room), 8,
+                    top + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
+        }
         if (state == State.CONFIRMING && confirmTicks < 14) {
             // A quick white flash as the game is chosen, before GameLoop's fade.
             box(0, 0, w, SCREEN_H, 1f, 1f, 1f, 0.55f * (1f - confirmTicks / 14f));
@@ -2492,6 +2596,17 @@ public class MasterTitleScreen {
      * its help button is its one shortcut, as F1 is on a keyboard.
      */
     List<HelpGroup> helpGroups() {
+        if (InputHandlerInternalAccess.touchPresentation(menuInput)) {
+            return List.of(new HelpGroup(UiMessages.text("touch.help.menus"), List.of(
+                    new String[] { UiMessages.text("touch.help.swipe"), UiMessages.text("touch.help.browse") },
+                    new String[] { UiMessages.text("touch.help.tap"), UiMessages.text("touch.help.select") },
+                    new String[] { UiMessages.text("touch.help.back"), UiMessages.text("touch.help.return") })),
+                    new HelpGroup(UiMessages.text("touch.help.play"), List.of(
+                    new String[] { UiMessages.text("touch.help.steer"), UiMessages.text("touch.help.move") },
+                    new String[] { UiMessages.text("touch.help.jump"), UiMessages.text("touch.help.action") },
+                    new String[] { UiMessages.text("touch.help.pause"), UiMessages.text("touch.help.pause_menu") },
+                    new String[] { UiMessages.text("touch.help.rewind"), UiMessages.text("touch.help.hold_rewind") })));
+        }
         boolean pad = MenuChrome.controller(menuInput);
         String ok = MenuChrome.confirmKey(menuInput);
         String back = MenuChrome.backKey(menuInput);
@@ -2670,8 +2785,8 @@ public class MasterTitleScreen {
     }
 
     /**
-     * Programmatic selection used by {@link com.openggf.TraceSessionLauncher}
-     * to force a game without user input. Must be called while state is
+     * Programmatic selection for trace playback and development mods.
+     * Select the cartridge or hosted game card. Must be called while state is
      * {@code ACTIVE}. Seeds the internal "selected" state so
      * {@link #isGameSelected()} returns true on the next tick.
      */
@@ -2681,7 +2796,7 @@ public class MasterTitleScreen {
         if (index < 0) throw new IllegalArgumentException("Stock entry is not present: " + entry.gameId);
         setSelectedIndex(index, false);
         if (!isEntryAvailable(selectedEntry())) {
-            throw new IllegalStateException("Selected ROM is unavailable: " + entry.gameId);
+            throw new IllegalStateException("Selected game media is unavailable: " + entry.gameId);
         }
         confirmLaunch(new MasterTitleEntry.Launch(selectedEntry(), MasterTitleEntry.Action.NEW_GAME), true);
     }
@@ -2704,6 +2819,14 @@ public class MasterTitleScreen {
         launchErrorTitle = UiMessages.text("hub.ui.mod_launch_failed_caps");
         teamReduction = null;
         launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
+        selectErrorGame(gameId);
+    }
+
+    public void showTeamUnavailable(String gameId) {
+        errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
+        launchErrorTitle = UiMessages.text("settings.value.unavailable");
+        launchErrorDetail = UiMessages.text("hub.ui.game_setup") + " · " + UiMessages.text("launch.item.team");
+        teamReduction = null;
         selectErrorGame(gameId);
     }
 
@@ -2802,7 +2925,9 @@ public class MasterTitleScreen {
 
     private int indexOfStock(GameEntry game) {
         for (int i = 0; i < entries.size(); i++) {
-            if (entries.get(i) instanceof MasterTitleEntry.Stock stock && stock.game() == game) return i;
+            MasterTitleEntry entry = entries.get(i);
+            if ((entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
+                    && entry.gameId().equals(game.gameId)) return i;
         }
         return -1;
     }
@@ -2910,6 +3035,10 @@ public class MasterTitleScreen {
         return navigation.zone();
     }
 
+    TitleHubNavigation.Tab focusedTabForTest() {
+        return navigation.tab();
+    }
+
     public void setRomAvailableForTest(GameEntry entry, boolean available) {
         stockAvailability.put(entry, available);
     }
@@ -2970,7 +3099,7 @@ public class MasterTitleScreen {
             suspendFrameTextureId = MasterTitleRomPreview.uploadTexture(suspendFrame);
             glBindTexture(GL_TEXTURE_2D, suspendFrameTextureId);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            org.lwjgl.opengl.GL30.glGenerateMipmap(GL_TEXTURE_2D);
+            com.openggf.platform.gl.GL.glGenerateMipmap(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
         float t = suspendZoomTicks / (float) SUSPEND_ZOOM_TICKS;
@@ -3130,6 +3259,11 @@ public class MasterTitleScreen {
         modManagerApplyHandler = Objects.requireNonNull(handler, "handler");
     }
 
+    /** Supplies host-owned settings for enabled mods inside {@link EngineSettingsScreen}. */
+    public void setModSettingsHostSupplier(java.util.function.Supplier<ModSettingsHost> supplier) {
+        modSettingsHostSupplier = Objects.requireNonNull(supplier, "supplier");
+    }
+
     public void setEnabledModsByGame(Map<GameEntry, List<String>> namesByGame) {
         Objects.requireNonNull(namesByGame, "namesByGame");
         Map<GameEntry, List<String>> copy = new EnumMap<>(GameEntry.class);
@@ -3155,12 +3289,23 @@ public class MasterTitleScreen {
         openModManager(null);
     }
 
+    String modReloadSelection() {
+        return modManagerScreen == null ? null : modManagerScreen.reloadSelection();
+    }
+
+    void reopenModManager(String selectedId) {
+        openModManager();
+        if (modManagerScreen != null) modManagerScreen.focusInstalled(selectedId);
+    }
+
     private void openModManager(String gameId) {
+        if (!com.openggf.platform.PlatformRuntime.capabilities().modManager()) return;
         if (askToEndSuspended(UiMessages.text("hub.ui.changing_mods_ends_it"), () -> openModManager(gameId))) return;
         if (modManagerScreenFactory != null) {
             modManagerScreen = Objects.requireNonNull(
                     modManagerScreenFactory.create(font), "mod manager screen");
             modManagerScreen.setGameFilter(gameId);
+            updateModCartridges();
             modManagerScreen.suppressInputUntilNeutral();
         } else {
             modManagerOpenHandler.run();
@@ -3170,6 +3315,18 @@ public class MasterTitleScreen {
 
     boolean isModsFocusedForTest() {
         return navigation.zone() == TitleHubNavigation.Zone.TABS && navigation.tab() == TitleHubNavigation.Tab.MODS;
+    }
+
+    private void updateModCartridges() {
+        Map<String, Boolean> availability = new java.util.HashMap<>();
+        for (MasterTitleEntry entry : entries) {
+            if (entry instanceof MasterTitleEntry.Stock stock && stock.game().cartridge()) {
+                availability.put(stock.gameId(), isEntryAvailable(stock));
+            } else if (entry instanceof MasterTitleEntry.Hosted hosted) {
+                availability.put(hosted.gameId(), isEntryAvailable(hosted));
+            }
+        }
+        modManagerScreen.setCartridgeAvailability(Map.copyOf(availability));
     }
 
     boolean isModManagerOpenForTest() {
@@ -3249,6 +3406,8 @@ public class MasterTitleScreen {
         if (settingsScreen != null) settingsScreen.cancelDisplayTrial();
         hubProgress.flush();
         cancelCatalogLoad();
+        if (modManagerScreen != null) modManagerScreen.close();
+        releaseModScreenshot();
         if (hostedPreviewLoad != null) {
             hostedPreviewLoad.cancel();
             hostedPreviewLoad = null;
@@ -3274,6 +3433,7 @@ public class MasterTitleScreen {
         onboarding = null;
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
+        licences = null;
         if (hubMusic != null) hubMusic.close();
         hubMusic = null;
         settingsScreen = null;
@@ -3295,17 +3455,23 @@ public class MasterTitleScreen {
                 || supportNotice != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen
-                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && setupGuide == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
+                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
                 && playbackBrowser == null && catalogLoad == null;
     }
 
     public interface ModManagerView {
+        default void close() { }
+        default Image screenshot() { return null; }
+        default String reloadSelection() { return null; }
+        default void focusInstalled(String id) { }
         default void setGameFilter(String gameId) { }
+        default void setCartridgeAvailability(Map<String, Boolean> availability) { }
+        default String consumeLocateRomRequest() { return null; }
         void update(InputHandler input);
         void render();
         boolean consumeCloseRequested();

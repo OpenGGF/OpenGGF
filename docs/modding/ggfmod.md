@@ -5,6 +5,10 @@
 | To… | Use |
 | --- | --- |
 | Make a new project | [`init`](#create-a-project) |
+| Choose a stock tune | [`music-tracks`](#pick-music-by-name) |
+| Watch edits to music or a sprite, or change one pose | [`preview` and `skin`](#preview-edits-and-draw-one-playable-pose) |
+| Try a data pack in a particular act | [`run --zone`](#start-a-local-data-pack-in-a-particular-act) |
+| Check a catalogue and its signature | [`catalogue`](#check-and-sign-a-catalogue) |
 | Turn art, a level or a recording into game files | [`convert`](#convert-art-levels-and-sound) |
 | Build a JAR or inspect someone else's file | [`package` and `validate`](#package-and-validate) |
 | Find the name of a picture to replace | [`art-keys`](#look-up-an-art-key) |
@@ -63,6 +67,59 @@ Character and standalone projects contain the maintained playable fixtures, incl
 art and sensors. Scene projects own the screen through a startup scene. Without
 `--kind`, `init` preserves the original object/zone starter. Existing outputs are
 never replaced; generate into a new directory.
+
+## Pick music by name
+
+Run these commands from the unpacked kit. In PowerShell use `.\ggfmod.ps1`
+in place of `sh ggfmod`.
+
+```sh
+sh ggfmod music-tracks --game s3k
+sh ggfmod init island-song --id island-song --kind music --game s3k --track AIZ1
+sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+```
+
+The list shows the number, key and name of each track. Pass any one of them
+to `--track`. Quote names that contain spaces. Leave out `--track` for the
+opening music in the selected game. Leave out both `--game` and `--track` for
+Emerald Hill in Sonic 2. Both options apply only to the music starter.
+
+This starter keeps all its runtime files under `src/main/resources`, so you
+can package that folder directly. Projects that compile code, convert a sheet
+or generate resources need the [normal build](getting-started.md#first-project).
+See the [music lesson](quickstarts/music-pack.md) for an edit to try.
+
+## Preview edits and draw one playable pose
+
+Run `sh ggfmod preview audio --project island-song` to hear the starter.
+For a reskin, use `sh ggfmod preview sprite --project my-reskin` and open
+the PNG path it prints. Both commands watch for saves. Press `r` and Enter
+to reload, or `q` and Enter to quit. Use `--once` for a single headless
+check. See [preview](quickstarts/preview.md) for explicit source paths,
+animation frames and playback controls.
+
+`sh ggfmod skin poses --game s2` lists stock playable characters and frame
+ranges. Add `--rom /path/to/s2.gen --char sonic` for the animation scripts.
+Use [skin template](quickstarts/playable-skin.md) to draw a replacement
+with the right alignment and palette for one pose. Add `--id first-pose`
+to create a data pack manifest and an empty `pack/art` folder beside the
+source files. Only package the `pack` folder.
+
+## Start a local data pack in a particular act
+
+From the kit, use `sh ggfmod run island-song/src/main/resources --zone "Angel Island" --act 1`
+if the working directory already has the game configured. The
+[music lesson](quickstarts/music-pack.md) shows how to supply your ROM and
+run in a separate directory with `tools/build_project.py`.
+
+Use the full zone name from the game, without “Zone”. Case and hyphens
+are flexible. Act numbers start at 1. In Sonic CD, Acts 1 and 2 start in
+the Present. Act 3 starts in the Bad Future because a fresh launch has
+no saved Good Future.
+Both options go together. Direct entry applies to a data patch for a
+single game. Code mods, standalone games and campaigns use normal startup.
+Each launch takes a fresh snapshot. Close the game before starting another
+run, or keep the preview open for repeated source edits.
 
 ## Convert art, levels and sound
 
@@ -129,6 +186,22 @@ even when strict warning policy makes the command fail. The default allows warni
 Internal API references can intentionally warn in experimental examples; review the
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
+
+## Check and sign a catalogue
+
+`catalogue check` validates data packs and review folders without a signing key.
+`catalogue build` signs a local directory. Use `--listings` for gallery metadata
+and optional screenshots. `catalogue verify` checks the signature, revision,
+withdrawals, previews and packages, then installs each pack in a disposable
+directory. These commands leave your installed mods alone. The
+[catalogue walkthrough](formats/catalogue.md) covers the
+[schema](formats/catalogue.schema.json), a local test key and submission review.
+
+```text
+ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--listings <reviews>] [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
+```
 
 ## Look up an art key
 

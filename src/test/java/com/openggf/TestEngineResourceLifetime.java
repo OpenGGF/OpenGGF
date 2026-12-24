@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestEngineResourceLifetime {
     private static final Path ENGINE_SOURCE = Path.of("src", "main", "java", "com", "openggf", "Engine.java");
-    private static final Path OPENAL_SINK_SOURCE = Path.of(
-            "src", "main", "java", "com", "openggf", "audio", "output", "OpenAlPcmSink.java");
+    private static final Path QUEUED_SINK_SOURCE = Path.of(
+            "src", "main", "java", "com", "openggf", "audio", "output", "QueuedPcmSink.java");
 
     @Test
     void runEntersCleanupScopeBeforeStartupInit() throws IOException {
-        String runBody = methodBody(Files.readString(ENGINE_SOURCE), "run");
+        String runBody = methodBody(Files.readString(ENGINE_SOURCE), "private void runLive");
 
         int tryIndex = runBody.indexOf("try");
         int initIndex = runBody.indexOf("init()");
@@ -27,10 +27,10 @@ class TestEngineResourceLifetime {
 
     @Test
     void openAlSinkInitCatchReleasesPartialNativeAllocationsBeforeRethrow() throws IOException {
-        String source = Files.readString(OPENAL_SINK_SOURCE);
+        String source = Files.readString(QUEUED_SINK_SOURCE);
         assertTrue(source.contains("catch (Throwable failure) {\n"
                         + "            closeDeviceAfterFailure(failure);"),
-                "OpenAlPcmSink construction must release partially initialized native resources");
+                "QueuedPcmSink construction must release partially initialized native resources");
     }
 
     private static String methodBody(String source, String methodName) {

@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.game.internal.MediaCheckProgress;
+import com.openggf.platform.HexBytes;
 import com.openggf.data.cd.DiscImage;
 import com.openggf.data.cd.DiscTrack;
 
@@ -13,7 +15,6 @@ import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,7 +56,17 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
     /** Observes only the layout bytes and stored-file handles already bound to this disc owner. */
     public static CdObservedMediaIdentity capture(DiscImage disc,
                                                   Optional<Path> originalContainer) throws IOException {
+        return capture(disc, originalContainer, MediaCheckProgress.NONE);
+    }
+
+    /**
+     * {@link #capture(DiscImage, Optional)} that also reports how far it has come. The listener only
+     * hears: what is read, the digests and every refusal are the same with or without it.
+     */
+    public static CdObservedMediaIdentity capture(DiscImage disc, Optional<Path> originalContainer,
+                                                  MediaCheckProgress progress) throws IOException {
         checkAll(disc);
+        Work work = new Work(disc, originalContainer, java.util.Objects.requireNonNull(progress, "progress"));
         byte[] cueBytes = disc.readDescriptorBytes();
         FileHash cueHash = new FileHash(disc.descriptorPath().toString(), cueBytes.length, hex(sha256().digest(cueBytes)));
         List<FileHash> sources = new ArrayList<>();
@@ -70,11 +81,12 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
                 source.readInto(offset, chunk, 0, count);
                 digest.update(chunk, 0, count);
                 offset += count;
+                work.stored(count);
             }
             sources.add(new FileHash(source.path().toString(), offset, hex(digest.digest())));
         }
         Optional<FileHash> container = originalContainer.isPresent()
-                ? Optional.of(hashFile(originalContainer.get())) : Optional.empty();
+                ? Optional.of(hashFile(originalContainer.get(), work)) : Optional.empty();
         List<TrackContent> tracks = new ArrayList<>();
         MessageDigest normalized = sha256();
         try (DataOutputStream layout = new DataOutputStream(
@@ -94,6 +106,7 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
                     disc.readRawFramesInto(track.number(), first, frames, frameBuffer, 0);
                     content.update(frameBuffer, 0, frames * frameBytes);
                     first += frames;
+                    work.decoded(disc, track, (long) frames * frameBytes);
                 }
                 byte[] digest = content.digest();
                 tracks.add(new TrackContent(track.number(), track.mode(), track.discIndex01Frame(),
@@ -108,6 +121,7 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
             }
         }
         checkAll(disc);
+        work.finished();
         return new CdObservedMediaIdentity(DEFINITION, hex(normalized.digest()), cueHash,
                 sources, container, tracks);
     }
@@ -118,7 +132,66 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
         }
     }
 
-    private static FileHash hashFile(Path path) throws IOException {
+    /**
+     * The check's two passes as one measure of work: stored bytes read and hashed (the image files and
+     * an original container), then every track's frames decoded and hashed. Each byte counts by its
+     * measured cost ({@link #CHD_DATA_BYTE_COST}), so the fraction tracks elapsed time.
+     */
+    private static final class Work {
+        private final MediaCheckProgress progress;
+        private final double total;
+        private double done;
+        private double reported;
+
+        Work(DiscImage disc, Optional<Path> originalContainer, MediaCheckProgress progress) throws IOException {
+            this.progress = progress;
+            double stored = 0;
+            for (DiscImage.SourceFile source : disc.sourceFiles()) stored += source.bytes();
+            if (originalContainer.isPresent()) stored += Files.size(originalContainer.get());
+            double decoded = 0;
+            for (DiscTrack track : disc.tracks()) {
+                decoded += (double) (track.programFrames() + track.filePregapFrames()) * track.mode().frameBytes()
+                        * cost(disc, track);
+            }
+            total = stored + decoded;
+            progress.checked(0);
+        }
+
+        void stored(long bytes) { advance(bytes); }
+
+        void decoded(DiscImage disc, DiscTrack track, long bytes) { advance(bytes * cost(disc, track)); }
+
+        private static double cost(DiscImage disc, DiscTrack track) {
+            if (!(disc instanceof com.openggf.data.cd.ChdDiscImage)) return 1;
+            return track.mode().isMode1() ? CHD_DATA_BYTE_COST : CHD_AUDIO_BYTE_COST;
+        }
+
+        private void advance(double units) {
+            done += units;
+            // Sizes are read before the passes; a file that grows meanwhile is refused later, never shown past the end.
+            double next = total <= 0 ? 0 : Math.min(MAX_BEFORE_FINISH, done / total);
+            if (next > reported) {
+                reported = next;
+                progress.checked(next);
+            }
+        }
+
+        void finished() { progress.checked(1); }
+    }
+
+    /**
+     * Time to produce and hash one track byte from a CHD over time to read and hash one stored byte,
+     * measured on the USA CHD with the file cached: data frames are decompressed and have their ECC
+     * rebuilt, audio frames are only decompressed. A CUE's tracks are plain reads of the stored files,
+     * costing the same as the first pass. These only pace the meter; nothing verified depends on them.
+     */
+    static final double CHD_DATA_BYTE_COST = 10;
+    static final double CHD_AUDIO_BYTE_COST = 4.3;
+
+    /** Below 1, so only a check that has passed its last step reports the end. */
+    private static final double MAX_BEFORE_FINISH = Math.nextDown(1.0);
+
+    private static FileHash hashFile(Path path, Work work) throws IOException {
         Path real = path.toRealPath();
         BasicFileAttributes before = Files.readAttributes(real, BasicFileAttributes.class);
         if (!before.isRegularFile()) {
@@ -132,6 +205,7 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
             while ((count = input.read(buffer)) != -1) {
                 digest.update(buffer, 0, count);
                 size = Math.addExact(size, count);
+                work.stored(count);
             }
         }
         BasicFileAttributes after = Files.readAttributes(real, BasicFileAttributes.class);
@@ -151,5 +225,5 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
         }
     }
 
-    private static String hex(byte[] bytes) { return HexFormat.of().formatHex(bytes); }
+    private static String hex(byte[] bytes) { return HexBytes.format(bytes); }
 }

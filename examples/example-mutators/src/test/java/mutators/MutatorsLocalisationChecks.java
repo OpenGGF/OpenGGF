@@ -31,7 +31,8 @@ public final class MutatorsLocalisationChecks {
     public static void packagedCatalogTranslatesAll18MutatorsAndSupportProfileLive() throws Exception {
         Path work = Files.createTempDirectory("mutators-i18n-check");
         try {
-            Path project = Path.of("examples/example-mutators");
+            Path project = Files.isRegularFile(Path.of("src/main/resources/META-INF/openggf-mod.yaml"))
+                    ? Path.of(".") : Path.of("examples/example-mutators");
             Path classes = Files.createDirectory(work.resolve("classes"));
             List<String> args = new ArrayList<>(List.of("--release", "25", "-cp",
                     System.getProperty("java.class.path"), "-d", classes.toString()));

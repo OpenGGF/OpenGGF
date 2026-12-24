@@ -126,9 +126,9 @@ ui:
 | `SCREEN_WIDTH` | `display` / `debug.window.width` | int | `640` | Actual window width in OS pixels. Derived from aspect preset when `display.windowAutosize=true`. |
 | `SCREEN_HEIGHT` | `display` / `debug.window.height` | int | `448` | Actual window height in OS pixels. |
 | `SCALE` | `debug.window.scale` | double | `1.0` | **DEPRECATED** additional rendering scale factor. |
-| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. |
+| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. With both controls on `AUTO`, up to four due updates can share a window picture after a delay. A numeric cap at or above the region rate keeps individual pictures on a sufficiently fast display. |
 | `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. A module may ask for the same pixel-snapped blend for its own fractional step budget during forward level play; that request does not change this saved setting, and it does not turn on above-rate smoothing or fractional Game Speed blending. |
-| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` locks region services to the display when its advertised refresh is within 1 Hz of a whole multiple of the region rate, `display.fps` is at least the region rate and the speaker is rate-regulated; a two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow) and falls back to `EXACT` on repeated missed vblanks, non-blocking swaps or an out-of-band rate. `EXACT` keeps services on host time at nominal speed on any display. Tick-indexed gameplay, recordings, captures and traces are identical in both modes. |
+| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` can lock to a display within 1 Hz of a whole multiple of the region rate when the FPS cap allows full rate and the speaker is rate-regulated. A two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow). Repeated misses, non-blocking swaps or an out-of-band rate return Auto to the host clock, where it can still recover overdue updates. Selecting `EXACT` targets the nominal region rate on the host clock and disables recovery at full picture rate, so a slow draw can slow the game. Video capture keeps one picture and audio interval per admitted update in either mode. Traces use their own clock. |
 | `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. Sonic CD has its own pair, `load-time-profiles/soniccd-v1.json` (generator-owned, `tools/soniccd/load_time_manifest.py`, measured on the emulator) and `soniccd-fast-v1.json` (the copy FAST reads): `FAST` and `PROFILED` start each stage's `levelVIntCounter` from the measured V-INTs of its load and delay the three video streams' first sector by the measured read (16 V-ints after the request); `NONE` keeps the counter at 0 and the video's fixed 20-V-int seek. These are estimates from emulator timing; a real disc varies read to read. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
 | `CONFIG_PRESERVE_EXPLICIT_DEFAULTS` | `config.preserveExplicitDefaults` | bool | `false` | Developer override: retain explicitly listed recognized settings, including values equal to defaults, when converting an older full configuration to sparse format. |
 | `DISPLAY_COLOR_PROFILE` | `display.colorProfile` | string | `"RAW_RGB"` | Palette presentation profile. `"RAW_RGB"` keeps the current direct 8-bit expansion, `"MD_ANALOG"` applies a darker Mega Drive-style analog ramp, and `"NTSC_SOFT"` applies the analog ramp plus mild desaturation. |
@@ -381,9 +381,57 @@ set, and classifies skips with
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `CROSS_GAME_FEATURES_ENABLED` | `crossGame.enabled` | bool | `false` | Enable cross-game feature donation. When `false`, each game uses only its own native frontend and gameplay assets. |
-| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Supports `"s1"`, `"s2"`, `"s3k"` and `"scd"`. The donor needs its own configured media. Sonic CD uses `roms.soniccd`. |
+| `CROSS_GAME_SOURCE` | `crossGame.source` | enum | `"s2"` | Direct-launch preset (`"s1"`, `"s2"`, `"s3k"`, `"scd"`) or `"custom"`. Each source needs its own media. |
+| `CROSS_GAME_DONATIONS` | `crossGame.donations` | string | `""` | Per-player sources and shared choices for direct launches with `enabled: true` and `source: "custom"`. |
 | `CROSS_GAME_S1_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s1DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 1 donated Data Select screenshot cache on the next eligible boot. |
 | `CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s2DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 2 donated Data Select screenshot cache on the next eligible boot. |
+
+### Custom teams
+
+A hub profile uses `crossGameSource: "custom"` and `donations` under the
+game's own section. This example puts Sonic 2 Tails and Sonic 3&K Knuckles
+in Sonic 1 with the Sonic 3&K save screen.
+
+```yaml
+launch:
+  s1:
+    crossGameSource: "custom"
+    mainCharacter: "tails"
+    sidekick: "knuckles"
+    donations: "s2,s3k;save=s3k"
+```
+
+Use one source per player, starting with the leader, then each sidekick in
+follow order. `s1`, `s2`, `s3k` and `scd` select that game, including the
+host itself. `s2,s2+sprites=s1` gives two Sonic players the same moves with
+different artwork. Order matters even when the character codes match.
+
+| Choice | Applies to | Default |
+|---|---|---|
+| `+sprites=` | Artwork, animations and palette | Player source |
+| `+moves=` | Abilities including flight and powered forms | Player source |
+| `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
+| `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
+| `+shield=` | Sonic's Insta-Shield | Moves |
+| `;speed=` | Keeping excess ground speed while holding a direction | Host |
+| `;steer=` | Steering after jumping from a roll | Host |
+| `;save=` | Save screen, either the host or `s3k` | Host |
+
+For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
+Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and
+the Sonic 3&K Insta-Shield. The level, collision rules and progress belong
+to the host. Stock Tails needs `s2` or `s3k` art and moves. Knuckles needs
+`s3k` or the native Knuckles in Sonic 2 patch as lead. Creator characters
+keep their own art and moves and use the host code. Sonic 2's Super form
+keeps the selected sheet's animations when its sprites come from another
+game. An invalid hub selection falls back to native choices as a unit.
+Missing media leaves the saved team available to edit in Game Setup.
+
+New games and No Save use the configured roster. On an existing save,
+`;speed` and `;steer` still apply to the team. Each player gets individual
+overrides only when both the character and position match. If a saved
+player has no source for that position, the configured team plays this
+run without replacing the roster stored in the slot.
 
 ### Cross-Game Debug Key
 
@@ -440,14 +488,17 @@ starts it, the wheel changes game and the right button goes back.
 ### Game Setup
 
 Game Setup edits one game's launch profile. Its header reads **THIS GAME ONLY**.
-**Players** starts with **Borrow from**, which sets the choices for **Character**
-and **Sidekick**. **Screen** holds Aspect ratio and **Extras** holds Rewind,
-Debug tools and Mods. Sonic 3 & Knuckles groups these under **Options** to
-make room for **Soundtrack**. Up/Down moves between rows. Left/Right or
-`Enter` changes the value. `Backspace` (controller north
-button) returns the focused row to its default. The description box explains the
-focused row and, for switches, shows both the all-games value and this game's
-value.
+**Players** offers a **Borrow from** preset and a **Team** editor. Open
+**Team** to choose a character and game on each card. **+** adds a player.
+**Advanced** changes a player's [individual choices](#custom-teams) or
+position. **Gameplay** controls the shared rules and save screen. A gear
+marks a player with overrides. Choose **Done** to return to the draft.
+Back from the team page cancels those edits.
+
+**Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Up/Down moves between rows. Left/Right or `Enter` changes the value.
+`Backspace` (controller north button) resets the focused row.
 
 **Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
 the original songs from the Sonic 3 half of the same ROM, including the title,
@@ -458,13 +509,10 @@ suspended game keeps its current soundtrack until you start a new game.
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
 value in brackets; choosing On or Off overrides it for this game only and marks
-the row amber. **Borrow from** (cross-game donation) and the Players rows are
-per-game only. When Borrow from is Sonic 3&K, the donated save screen picks the
-team, so the Players rows show **Chosen on save screen** directly below it; the hub then
-shows one **FROM SONIC 3&K** chip and says "Team chosen on the Sonic 3&K save screen"
-under the buttons. The Mods row lists the
-enabled mods that change this game; `Enter` opens the mod manager, and Game Setup
-resumes when it closes.
+the row amber. **Borrow from** and **Team** apply only to this game.
+The Sonic 3&K preset on a cartridge host leaves team selection to Data Select.
+For custom teams, new slots and No Save start with the configured players.
+The Mods row lists enabled mods for this game. `Enter` opens the mod manager.
 
 Edits form a draft. A **Save changes** footer button appears while edits are unsaved;
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
@@ -595,16 +643,12 @@ profile overrides and skip profile application.
 
 `crossGameSource: "off"` disables donation for that game launch and restores the built-in
 `crossGame.source` default in the session overlay so the donor choice cannot leak from a
-previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
-is `"s3k"` in a cartridge launch, Game Setup shows the team as chosen on the save screen instead of the
-`mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
-team selection. Cartridge Data Select automatically offers enabled mod characters
-and their available default pairs after the built-in and configured teams.
-You only need `characters.dataSelectExtraCombos` for other combinations or to
-put a mod team earlier in the list. When character rows are shown, their options follow the active donor:
-Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
-requires Sonic 3&K data; hand-edited saved values outside that donor set are clamped
-before launch. `aspect: "global"` inherits the normal `display.aspect` setting; pinned
+previous launch. **Borrow from** selects this preset. Cartridge Data Select
+offers enabled mod characters and their available default pairs after the
+built-in and configured teams. With a custom team, the saved roster still
+belongs to the slot. See [Custom teams](#custom-teams) for per-player sources.
+
+`aspect: "global"` inherits the normal `display.aspect` setting; pinned
 aspect values such as `"WIDE_16_9"` apply only for that game session. They change the
 logical projection within the existing window, restoring the global projection
 when returning to the master title. In Game Setup, pinned aspects are amber
@@ -619,29 +663,34 @@ Stock defaults:
 | Sonic 1 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 | Sonic 2 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
 | Sonic 3&K | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
+| Sonic CD | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `LAUNCH_CD_REWIND` | `launch.cd.rewind` | enum | `"global"` | CD live rewind follows the global preference unless on/off is selected. |
-| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Cartridge donor: off, s1, s2 or s3k. |
+| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, s3k or custom. |
+| `LAUNCH_CD_DONATIONS` | `launch.cd.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
 | `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
 | `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
+| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s2, s3k, scd or custom. |
+| `LAUNCH_S1_DONATIONS` | `launch.s1.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_ASPECT` | `launch.s1.aspect` | enum | `"global"` | Display aspect for manual Sonic 1 launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S2_REWIND` | `launch.s2.rewind` | enum | `"global"` | Live rewind for manual Sonic 2 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 2 launches: `"off"`, `"s1"`, or `"s3k"`. |
+| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s3k, scd or custom. |
+| `LAUNCH_S2_DONATIONS` | `launch.s2.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S2_DEBUG_TOOLS` | `launch.s2.debugTools` | enum | `"global"` | Debug tools for manual Sonic 2 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_ASPECT` | `launch.s2.aspect` | enum | `"global"` | Display aspect for manual Sonic 2 launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_REWIND` | `launch.s3k.rewind` | enum | `"global"` | Live rewind for manual Sonic 3&K launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 3&K launches: `"off"`, `"s1"`, or `"s2"`. |
+| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, scd or custom. |
+| `LAUNCH_S3K_DONATIONS` | `launch.s3k.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S3K_DEBUG_TOOLS` | `launch.s3k.debugTools` | enum | `"global"` | Debug tools for manual Sonic 3&K launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
@@ -652,7 +701,7 @@ Allowed launch profile enums:
 
 | Field | Values |
 |-------|--------|
-| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`; the launched game cannot donate to itself and is clamped to `"off"` when hand-edited. |
+| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
 | `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
 | `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
@@ -665,7 +714,7 @@ Allowed launch profile enums:
 |-----|-----------|------|---------|-------------|
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
-| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs sidekicks from the game itself (Sonic 2, Sonic 3&K), a Borrow from donor or a mod; Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
+| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs a native, custom, borrowed or mod team with a sidekick. Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
 | `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. Edited under Settings > Controls > Shortcuts. |
 | `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. Edited under Settings > Controls > Shortcuts. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
@@ -1440,6 +1489,12 @@ maps to Mega Drive B, and east maps to Mega Drive C. On an Xbox controller
 that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively.
 
+On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
+to choose the side of the movement pad, Jump, Pause and Rewind independently.
+By default the pad and Rewind are on the left, and Jump and Pause are on the
+right. **Swap sides** mirrors all four. Android saves these choices, control
+size, opacity and vibration in the app's device preferences.
+
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|
 | `UP` | `input.player1.up` | `265` | ↑ Arrow | Look up / enter tubes. |
@@ -1458,9 +1513,9 @@ Square/Cross/Circle respectively.
 | `P2_B` | `input.player2.b` | `-1` | unbound | Player 2 action button B. |
 | `P2_C` | `input.player2.c` | `-1` | unbound | Player 2 action button C. |
 | `P2_START` | `input.player2.start` | `259` | Backspace | Player 2 Start. |
-| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable GLFW gamepad/controller input. |
+| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable physical gamepad input. Android touch controls remain available when disabled. |
 | `CONTROLLER_DEADZONE` | `input.controller.deadzone` | `0.35` | 0.35 | Left-stick digital direction deadzone. |
-| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Controller assignment for Player 1 (`auto` or `none`). |
+| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Physical controller assignment for Player 1 (`auto` or `none`). The on-screen pad always controls Player 1. |
 | `CONTROLLER_PLAYER2` | `input.controller.player2` | `"auto"` | auto | Controller assignment for Player 2 (`auto` or `none`). |
 
 The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
@@ -1574,6 +1629,27 @@ stored in `config.yaml`.
 | --- | --- | --- |
 | `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
 
+### Optional mod catalogue
+
+A desktop player or distributor can set these JVM system properties to use
+a [signed catalogue](docs/modding/formats/catalogue.md) in **Mods → Discover**.
+Supply one source and an independently obtained public key. All three default
+to empty. An absent or invalid configuration leaves bundled browsing available.
+
+| Property | Value |
+| --- | --- |
+| `openggf.catalogue.url` | HTTPS directory containing `catalogue.json` and `catalogue.sig`. No credentials, query, fragment or redirects. |
+| `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
+| `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
+
+The client reads installed packs offline at normal boot. Opening Discover
+requests metadata. Screenshots and packages load only on request. The preview
+limit defaults to 128 MiB. Change it or clear downloaded previews in
+**Discover → Storage**. The cache, receipts, withdrawal history and installed
+versions live in `mods/.catalogue/`. Keep the same source and key for that
+profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time.
+
 ### Build properties for bundled mods
 
 These Maven properties (`mvn ... -D<name>=<value>`) shape a build's bundled mods. They are
@@ -1649,6 +1725,24 @@ Omit an override to follow the built-in default. Launch-profile `rewind` and
 The [bundled template](src/main/resources/config.yaml), also written to
 `config.yaml.example` on startup, is the maintained reference for the full example.
 
+## Settings for enabled mods
+
+**Settings → Mods** appears for enabled mods with a valid settings page.
+Changes are stored under `mods/<mod-id>/` in the active save folder,
+separately from `config.yaml`. The menu reads one declaration per mod.
+
+- [Hello Scene](examples/hello-scene/README.md) uses
+  [`META-INF/openggf-settings.yaml`](docs/modding/settings.md) for switches,
+  choices and sliders. It reads `settings.txt` when the scene opens. The menu
+  offers a repair for unreadable values and preserves the file until you save.
+- [Sitar Hero](examples/sitar-hero/README.md#controls) uses
+  [`META-INF/openggf-settings.json`](docs/modding/guides/mod-scenes.md#add-a-page-to-settings)
+  for grouped controls and two players' bindings. Reset affects the open
+  group. An unreadable file stays untouched.
+
+If a mod declares both, the menu hides its page and reports
+`MOD_SETTINGS_CONFLICT`. Other mods keep their own settings.
+
 ## Prepared mutator settings
 
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices
@@ -1715,14 +1809,20 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
   `display.interpolation: false`, `display.spriteScanlineLimit: true`,
   `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
-  **Balanced** (recommended) `display.aspect: WIDE_16_9` and
-  `display.widescreenDrawMode: NATIVE`; **Enhanced** Balanced's two plus
+  **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
+  `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
   `display.interpolation: true` and rewind on (the default `act` scope only when
   rewind was off). **Just here for multiplayer** writes nothing and opens **Play
   together** (Extras › Time Attack, or Sonic 2 for its own 2 PLAYER mode).
   Native widescreen is verified frame for frame against 4:3 for Sonic 1, 2 and
   3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
   values (`launch.*`) are never changed.
+- **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
+  the preset that covers the most pixels with the current `display.scaling`
+  setting. It saves your chosen preset in `display.aspect` when you finish.
+  A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
+  the widescreen mode alone. A new Android installation starts with 16:9,
+  Native widescreen and Fit scaling if you skip the guide.
 - **Upgrades** (a `config.yaml` that existed before the run) and visits from
   Extras add **Keep my settings**, first and recommended; any other style lists
   its before ▸ after changes and applies only after **Apply changes**.

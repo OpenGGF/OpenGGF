@@ -1,5 +1,8 @@
 package com.openggf.graphics;
 
+import com.openggf.ExternalContentMode;
+import com.openggf.ExternalContentPolicy;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -9,12 +12,18 @@ import java.util.function.Supplier;
 
 /** Engine collection bridge. The disabled path creates no owner table or sidecar. */
 public final class SpriteMotionInternalAccess {
+    // NORMAL exposes the host's allowsExternalCode() capability without a graphics -> gameplay
+    // dependency. Never use the active session policy here: desktop restrictions must not skip checks.
+    private static final boolean EXTERNAL_CODE_POSSIBLE =
+            new ExternalContentPolicy(ExternalContentMode.NORMAL).mayImportMods();
+
     private SpriteMotionInternalAccess() { }
     static final class Collection {
         final Object identity = new Object();
         final java.util.Map<Object, MotionPacket.Owner> anchors = new java.util.HashMap<>();
     }
     private static void engineCaller() {
+        if (!EXTERNAL_CODE_POSSIBLE) return;
         if (com.openggf.util.EngineCallerAccess.callerOutside(SpriteMotionInternalAccess.class).getClassLoader()
                 != SpriteMotionInternalAccess.class.getClassLoader())
             throw new SecurityException("Motion ownership belongs to the engine presenter");

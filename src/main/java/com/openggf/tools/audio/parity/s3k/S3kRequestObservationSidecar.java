@@ -1,7 +1,8 @@
 package com.openggf.tools.audio.parity.s3k;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -55,7 +56,7 @@ public final class S3kRequestObservationSidecar {
     public static S3kRequestObservationSidecar read(Path path) {
         JsonNode root;
         try {
-            root = new ObjectMapper().readTree(Files.readString(path));
+            root = EngineMappers.json().readTree(Files.readString(path));
         } catch (IOException error) {
             throw new IllegalArgumentException(
                     "cannot read S3K request observations: " + error.getMessage(), error);

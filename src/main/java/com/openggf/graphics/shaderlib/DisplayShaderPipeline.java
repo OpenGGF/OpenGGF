@@ -1,9 +1,12 @@
 package com.openggf.graphics.shaderlib;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.graphics.ShaderLoader;
+import com.openggf.graphics.ShaderProgram;
+import com.openggf.platform.memory.BufferUtils;
 import com.openggf.util.FboHelper;
 import com.openggf.util.FboHelper.FboHandle;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,14 +14,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL13.GL_CLAMP_TO_BORDER;
-import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
-import static org.lwjgl.opengl.GL14.GL_MIRRORED_REPEAT;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 @com.openggf.game.ModApi
 public class DisplayShaderPipeline {
@@ -29,35 +25,15 @@ public class DisplayShaderPipeline {
             0.0f, 0.0f, 1.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 1.0f
     };
-    private static final String FULLSCREEN_VERTEX_SOURCE = """
-            #version 410 core
-            out vec2 vTexCoord;
-            void main() {
-                vec2 positions[4] = vec2[](
-                    vec2(-1.0, -1.0),
-                    vec2( 1.0, -1.0),
-                    vec2(-1.0,  1.0),
-                    vec2( 1.0,  1.0)
-                );
-                vec2 texCoords[4] = vec2[](
-                    vec2(0.0, 0.0),
-                    vec2(1.0, 0.0),
-                    vec2(0.0, 1.0),
-                    vec2(1.0, 1.0)
-                );
-                gl_Position = vec4(positions[gl_VertexID], 0.0, 1.0);
-                vTexCoord = texCoords[gl_VertexID];
-            }
-            """;
-
+    private static final List<String> COMMON_UNIFORMS = List.of(
+            "s_p", "SceneTexture", "Texture", "IN.video_size", "IN.texture_size", "IN.output_size",
+            "InputSize", "TextureSize", "OutputSize", "FrameCount", "FrameDirection", "MVPMatrix");
     private final List<CompiledPass> passes = new ArrayList<>();
     private final List<PassTarget> passTargets = new ArrayList<>();
     private FboHandle captureFbo;
     private int fragmentOnlyVao;
     private int combinedVao;
     private int combinedVbo;
-    // Context capability, captured with the resources owned by that context.
-    private int maxTextureUnits;
     private int sourceWidth = 1;
     private int sourceHeight = 1;
     private int viewportWidth = 1;
@@ -68,6 +44,14 @@ public class DisplayShaderPipeline {
     private final FrameStatePool frameStatePool = new FrameStatePool();
 
     public boolean activate(DisplayShaderPreset preset) {
+        return activate(preset, false, null);
+    }
+
+    boolean activateEngineEffect(DisplayShaderPreset preset, FloatUniform[] uniforms) {
+        return activate(preset, true, uniforms);
+    }
+
+    private boolean activate(DisplayShaderPreset preset, boolean engineEffect, FloatUniform[] uniforms) {
         ShaderPhase requestedPhase = preset == null || preset.phase() == null ? ShaderPhase.FINAL : preset.phase();
         if (preset == null || preset.passes().isEmpty()) {
             dispose();
@@ -83,8 +67,12 @@ public class DisplayShaderPipeline {
         int newCombinedVao = 0;
         int newCombinedVbo = 0;
         try {
+            if (isEmbedded() && !engineEffect)
+                throw new DisplayShaderLoadException("Display shader presets require desktop OpenGL");
+            int textureUnits = glGetInteger(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS);
             for (DisplayShaderPass pass : preset.passes()) {
-                compiled.add(compilePass(pass));
+                int historyCount = Math.min(compiled.size(), Math.max(0, textureUnits - 1));
+                compiled.add(compilePass(pass, engineEffect, uniforms, historyCount));
             }
             newFragmentOnlyVao = glGenVertexArrays();
             CombinedQuadResources quad = createCombinedQuadResources();
@@ -102,7 +90,6 @@ public class DisplayShaderPipeline {
             fragmentOnlyVao = newFragmentOnlyVao;
             combinedVao = newCombinedVao;
             combinedVbo = newCombinedVbo;
-            maxTextureUnits = glGetInteger(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS);
             phase = requestedPhase;
             active = true;
             lastActivationFailure = "";
@@ -158,7 +145,7 @@ public class DisplayShaderPipeline {
     }
 
     public void apply(int vpX, int vpY, int vpW, int vpH, int frameCount) {
-        apply(vpX, vpY, vpW, vpH, frameCount, Map.of());
+        apply(vpX, vpY, vpW, vpH, frameCount, null, null);
     }
 
     /**
@@ -166,6 +153,15 @@ public class DisplayShaderPipeline {
      * the preset's static parameter values (so dynamic values win on collision).
      */
     public void apply(int vpX, int vpY, int vpW, int vpH, int frameCount, Map<String, Float> dynamicUniforms) {
+        apply(vpX, vpY, vpW, vpH, frameCount, dynamicUniforms, null);
+    }
+
+    void applyWithUniforms(int vpX, int vpY, int vpW, int vpH, int frameCount, FloatUniform[] uniforms) {
+        apply(vpX, vpY, vpW, vpH, frameCount, null, uniforms);
+    }
+
+    private void apply(int vpX, int vpY, int vpW, int vpH, int frameCount,
+                       Map<String, Float> dynamicUniforms, FloatUniform[] uniforms) {
         if (!active || vpW <= 0 || vpH <= 0) {
             return;
         }
@@ -182,6 +178,7 @@ public class DisplayShaderPipeline {
             }
 
             clearGlErrors();
+            glDisable(GL_SCISSOR_TEST);
             captureViewport(vpX, vpY, vpW, vpH);
 
             int inputTexture = captureFbo.textureId();
@@ -191,7 +188,8 @@ public class DisplayShaderPipeline {
             for (int i = 0; i < passes.size(); i++) {
                 CompiledPass pass = passes.get(i);
                 PassTarget target = passTargets.get(i);
-                renderPass(i, pass, target, inputTexture, inputWidth, inputHeight, frameCount, dynamicUniforms);
+                renderPass(i, pass, target, inputTexture, inputWidth, inputHeight, frameCount,
+                        dynamicUniforms, uniforms);
                 inputTexture = target.fbo().textureId();
                 inputWidth = target.width();
                 inputHeight = target.height();
@@ -242,7 +240,8 @@ public class DisplayShaderPipeline {
     }
 
     private void renderPass(int passIndex, CompiledPass pass, PassTarget target, int inputTexture,
-                            int inputWidth, int inputHeight, int frameCount, Map<String, Float> dynamicUniforms) {
+                            int inputWidth, int inputHeight, int frameCount,
+                            Map<String, Float> dynamicUniforms, FloatUniform[] uniforms) {
         glBindFramebuffer(GL_FRAMEBUFFER, target.fbo().fboId());
         glViewport(0, 0, target.width(), target.height());
         glDisable(GL_DEPTH_TEST);
@@ -252,10 +251,9 @@ public class DisplayShaderPipeline {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, inputTexture);
         configureSampler(pass);
-        setUniforms(pass, sourceWidth, sourceHeight,
-                inputWidth, inputHeight, target.width(), target.height(), frameCount,
-                pass.parameterValues(), dynamicUniforms);
-        bindPassHistoryTextures(pass, passIndex);
+        setUniforms(pass, inputWidth, inputHeight, target.width(), target.height(), frameCount,
+                dynamicUniforms, uniforms);
+        bindPassHistoryTextures(passIndex, pass);
 
         if (pass.shape() == GlslShape.FRAGMENT_ONLY) {
             glBindVertexArray(fragmentOnlyVao);
@@ -266,25 +264,17 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private void bindPassHistoryTextures(CompiledPass pass, int passIndex) {
-        int maxHistory = Math.min(passIndex, Math.max(0, maxTextureUnits - 1));
-        for (int historyIndex = 1; historyIndex <= maxHistory; historyIndex++) {
+    private void bindPassHistoryTextures(int passIndex, CompiledPass pass) {
+        for (int historyIndex = 1; historyIndex <= pass.history().length; historyIndex++) {
             PassTarget previous = passTargets.get(passIndex - historyIndex);
             glActiveTexture(GL_TEXTURE0 + historyIndex);
             glBindTexture(GL_TEXTURE_2D, previous.fbo().textureId());
             configureSampler(pass);
-            setSampler(pass, "PassPrev" + historyIndex + "Texture", historyIndex);
-            setVec2(pass, "PassPrev" + historyIndex + "InputSize", previous.width(), previous.height());
-            setVec2(pass, "PassPrev" + historyIndex + "TextureSize", previous.width(), previous.height());
-            setVec2(pass, "PassPrev" + historyIndex + "OutputSize", previous.width(), previous.height());
+            pass.history()[historyIndex - 1].set(historyIndex, previous);
         }
 
-        if (passIndex > 0) {
-            setSampler(pass, "PassPrevTexture", 1);
-            PassTarget previous = passTargets.get(passIndex - 1);
-            setVec2(pass, "PassPrevInputSize", previous.width(), previous.height());
-            setVec2(pass, "PassPrevTextureSize", previous.width(), previous.height());
-            setVec2(pass, "PassPrevOutputSize", previous.width(), previous.height());
+        if (pass.previous() != null) {
+            pass.previous().set(1, passTargets.get(passIndex - 1));
         }
         glActiveTexture(GL_TEXTURE0);
     }
@@ -297,53 +287,55 @@ public class DisplayShaderPipeline {
                 GL_COLOR_BUFFER_BIT, filter);
     }
 
-    private void setUniforms(CompiledPass pass, int videoWidth, int videoHeight, int inputWidth, int inputHeight,
-                             int outputWidth, int outputHeight, int frameCount,
-                             Map<String, Float> parameterValues, Map<String, Float> dynamicUniforms) {
-        if (pass.locSp() >= 0) glUniform1i(pass.locSp(), 0);
-        if (pass.locSceneTexture() >= 0) glUniform1i(pass.locSceneTexture(), 0);
-        if (pass.locTexture() >= 0) glUniform1i(pass.locTexture(), 0);
+    private void setUniforms(CompiledPass pass, int inputWidth, int inputHeight, int outputWidth,
+                             int outputHeight, int frameCount, Map<String, Float> dynamicUniforms,
+                             FloatUniform[] uniforms) {
+        UniformLocations locations = pass.locations();
+        setInt(locations.get("s_p"), 0);
+        setInt(locations.get("SceneTexture"), 0);
+        setInt(locations.get("Texture"), 0);
 
-        if (pass.locInVideoSize() >= 0) glUniform2f(pass.locInVideoSize(), videoWidth, videoHeight);
-        if (pass.locInTextureSize() >= 0) glUniform2f(pass.locInTextureSize(), inputWidth, inputHeight);
-        if (pass.locInOutputSize() >= 0) glUniform2f(pass.locInOutputSize(), outputWidth, outputHeight);
-        if (pass.locInputSize() >= 0) glUniform2f(pass.locInputSize(), inputWidth, inputHeight);
-        if (pass.locTextureSize() >= 0) glUniform2f(pass.locTextureSize(), inputWidth, inputHeight);
-        if (pass.locOutputSize() >= 0) glUniform2f(pass.locOutputSize(), outputWidth, outputHeight);
+        setVec2(locations.get("IN.video_size"), sourceWidth, sourceHeight);
+        setVec2(locations.get("IN.texture_size"), inputWidth, inputHeight);
+        setVec2(locations.get("IN.output_size"), outputWidth, outputHeight);
+        setVec2(locations.get("InputSize"), inputWidth, inputHeight);
+        setVec2(locations.get("TextureSize"), inputWidth, inputHeight);
+        setVec2(locations.get("OutputSize"), outputWidth, outputHeight);
 
-        if (pass.locFrameCount() >= 0) glUniform1i(pass.locFrameCount(), frameCount);
-        if (pass.locFrameDirection() >= 0) glUniform1i(pass.locFrameDirection(), 1);
-        if (parameterValues != null && !parameterValues.isEmpty()) {
-            for (Map.Entry<String, Float> entry : parameterValues.entrySet()) {
-                setFloat(pass, entry.getKey(), entry.getValue());
-            }
+        setInt(locations.get("FrameCount"), frameCount);
+        setInt(locations.get("FrameDirection"), 1);
+        for (Map.Entry<String, Float> entry : pass.parameterValues().entrySet()) {
+            setFloat(locations.get(entry.getKey()), entry.getValue());
         }
         if (dynamicUniforms != null && !dynamicUniforms.isEmpty()) {
             for (Map.Entry<String, Float> entry : dynamicUniforms.entrySet()) {
-                setFloat(pass, entry.getKey(), entry.getValue());
+                setFloat(locations.get(entry.getKey()), entry.getValue());
             }
         }
-        if (pass.locMvpMatrix() >= 0) {
-            glUniformMatrix4fv(pass.locMvpMatrix(), false, IDENTITY_MATRIX);
+        if (uniforms != null) {
+            for (FloatUniform uniform : uniforms) {
+                setFloat(locations.get(uniform.name), uniform.value);
+            }
+        }
+        int mvpLocation = locations.get("MVPMatrix");
+        if (mvpLocation >= 0) {
+            glUniformMatrix4fv(mvpLocation, false, IDENTITY_MATRIX);
         }
     }
 
-    private void setSampler(CompiledPass pass, String name, int textureUnit) {
-        int location = pass.uniformLocation(name);
-        if (location >= 0) {
-            glUniform1i(location, textureUnit);
-        }
-    }
-
-    private void setVec2(CompiledPass pass, String name, int x, int y) {
-        int location = pass.uniformLocation(name);
+    private static void setVec2(int location, int x, int y) {
         if (location >= 0) {
             glUniform2f(location, x, y);
         }
     }
 
-    private void setFloat(CompiledPass pass, String name, float value) {
-        int location = pass.uniformLocation(name);
+    private static void setInt(int location, int value) {
+        if (location >= 0) {
+            glUniform1i(location, value);
+        }
+    }
+
+    private static void setFloat(int location, float value) {
         if (location >= 0) {
             glUniform1f(location, value);
         }
@@ -392,29 +384,46 @@ public class DisplayShaderPipeline {
         }
     }
 
-    private CompiledPass compilePass(DisplayShaderPass pass) throws DisplayShaderLoadException {
+    private CompiledPass compilePass(DisplayShaderPass pass, boolean engineEffect,
+                                     FloatUniform[] uniforms, int historyCount)
+            throws DisplayShaderLoadException, IOException {
         if (pass == null || pass.fragmentSource() == null || pass.fragmentSource().isBlank()) {
             throw new DisplayShaderLoadException("Display shader pass requires fragment source");
         }
 
-        DesktopGlProfile profile = DesktopGlProfile.current();
+        int glslVersion = desktopGlslVersion();
         GlslShape shape = pass.shape() == null ? GlslShape.FRAGMENT_ONLY : pass.shape();
-        String rawVertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? FULLSCREEN_VERTEX_SOURCE
-                : firstPresent(pass.vertexSource(), pass.fragmentSource());
         boolean enableParameterUniforms = !pass.parameterValues().isEmpty();
         String vertexSource = shape == GlslShape.FRAGMENT_ONLY
-                ? profile.builtInSource(rawVertexSource)
-                : RetroArchGlslCompat.stageSource(rawVertexSource, "VERTEX", enableParameterUniforms, profile);
-        String fragmentSource = RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT",
-                enableParameterUniforms, profile);
+                ? null
+                : RetroArchGlslCompat.stageSource(firstPresent(pass.vertexSource(), pass.fragmentSource()),
+                        "VERTEX", enableParameterUniforms, glslVersion);
+        String fragmentSource = engineEffect
+                ? ShaderLoader.versionHeader() + pass.fragmentSource()
+                : RetroArchGlslCompat.stageSource(pass.fragmentSource(), "FRAGMENT", enableParameterUniforms, glslVersion);
         int programId = compileProgram(vertexSource, fragmentSource, shape);
-        return CompiledPass.create(programId, shape, sanitizeScale(pass.scaleX()), sanitizeScale(pass.scaleY()),
-                pass.scaleTypeX() == null ? ScaleType.SOURCE : pass.scaleTypeX(),
-                pass.scaleTypeY() == null ? ScaleType.SOURCE : pass.scaleTypeY(),
-                pass.filterLinear(),
-                pass.wrapMode() == null ? WrapMode.CLAMP_TO_EDGE : pass.wrapMode(),
-                pass.parameterValues());
+        try {
+            UniformLocations locations = new UniformLocations(programId);
+            COMMON_UNIFORMS.forEach(locations::get);
+            pass.parameterValues().keySet().forEach(locations::get);
+            if (uniforms != null) {
+                for (FloatUniform uniform : uniforms) locations.get(uniform.name);
+            }
+            HistoryUniforms[] history = new HistoryUniforms[historyCount];
+            for (int i = 0; i < history.length; i++) {
+                history[i] = HistoryUniforms.resolve(locations, "PassPrev" + (i + 1));
+            }
+            HistoryUniforms previous = historyCount > 0 ? HistoryUniforms.resolve(locations, "PassPrev") : null;
+            return new CompiledPass(programId, shape, sanitizeScale(pass.scaleX()), sanitizeScale(pass.scaleY()),
+                    pass.scaleTypeX() == null ? ScaleType.SOURCE : pass.scaleTypeX(),
+                    pass.scaleTypeY() == null ? ScaleType.SOURCE : pass.scaleTypeY(),
+                    pass.filterLinear(),
+                    pass.wrapMode() == null ? WrapMode.CLAMP_TO_EDGE : pass.wrapMode(),
+                    pass.parameterValues(), locations, history, previous);
+        } catch (RuntimeException | Error e) {
+            glDeleteProgram(programId);
+            throw e;
+        }
     }
 
     private static double sanitizeScale(double scale) {
@@ -426,12 +435,14 @@ public class DisplayShaderPipeline {
     }
 
     private int compileProgram(String vertexSource, String fragmentSource, GlslShape shape)
-            throws DisplayShaderLoadException {
+            throws DisplayShaderLoadException, IOException {
         int vertexShader = 0;
         int fragmentShader = 0;
         int programId = 0;
         try {
-            vertexShader = compileShader(GL_VERTEX_SHADER, vertexSource);
+            vertexShader = shape == GlslShape.FRAGMENT_ONLY
+                    ? ShaderLoader.loadShader(ShaderProgram.FULLSCREEN_VERTEX_SHADER, GL_VERTEX_SHADER)
+                    : compileShader(GL_VERTEX_SHADER, vertexSource);
             fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentSource);
             programId = glCreateProgram();
             glAttachShader(programId, vertexShader);
@@ -493,7 +504,8 @@ public class DisplayShaderPipeline {
             vboId = glGenBuffers();
             glBindVertexArray(vaoId);
             glBindBuffer(GL_ARRAY_BUFFER, vboId);
-            glBufferData(GL_ARRAY_BUFFER, combinedQuadVertices(), GL_STATIC_DRAW);
+            float[] quad = combinedQuadVertices();
+            glBufferData(GL_ARRAY_BUFFER, BufferUtils.createFloatBuffer(quad.length).put(quad).flip(), GL_STATIC_DRAW);
 
             int stride = 12 * Float.BYTES;
             glEnableVertexAttribArray(0);
@@ -597,39 +609,48 @@ public class DisplayShaderPipeline {
     private record CompiledPass(int programId, GlslShape shape, double scaleX, double scaleY,
                                 ScaleType scaleTypeX, ScaleType scaleTypeY,
                                 boolean filterLinear, WrapMode wrapMode, Map<String, Float> parameterValues,
-                                int locSp, int locSceneTexture, int locTexture,
-                                int locInVideoSize, int locInTextureSize, int locInOutputSize,
-                                int locInputSize, int locTextureSize, int locOutputSize,
-                                int locFrameCount, int locFrameDirection, int locMvpMatrix,
-                                Map<String, Integer> dynamicUniformLocations) {
-        static CompiledPass create(int programId, GlslShape shape, double scaleX, double scaleY,
-                                   ScaleType scaleTypeX, ScaleType scaleTypeY,
-                                   boolean filterLinear, WrapMode wrapMode, Map<String, Float> parameterValues) {
-            return new CompiledPass(programId, shape, scaleX, scaleY, scaleTypeX, scaleTypeY,
-                    filterLinear, wrapMode, parameterValues,
-                    glGetUniformLocation(programId, "s_p"),
-                    glGetUniformLocation(programId, "SceneTexture"),
-                    glGetUniformLocation(programId, "Texture"),
-                    glGetUniformLocation(programId, "IN.video_size"),
-                    glGetUniformLocation(programId, "IN.texture_size"),
-                    glGetUniformLocation(programId, "IN.output_size"),
-                    glGetUniformLocation(programId, "InputSize"),
-                    glGetUniformLocation(programId, "TextureSize"),
-                    glGetUniformLocation(programId, "OutputSize"),
-                    glGetUniformLocation(programId, "FrameCount"),
-                    glGetUniformLocation(programId, "FrameDirection"),
-                    glGetUniformLocation(programId, "MVPMatrix"),
-                    new HashMap<>());
+                                UniformLocations locations, HistoryUniforms[] history, HistoryUniforms previous) {
+    }
+
+    private static final class UniformLocations {
+        private final int programId;
+        private final Map<String, Integer> locations = new HashMap<>();
+
+        private UniformLocations(int programId) {
+            this.programId = programId;
         }
 
-        int uniformLocation(String name) {
-            Integer cached = dynamicUniformLocations.get(name);
-            if (cached != null) {
-                return cached;
+        private int get(String name) {
+            Integer location = locations.get(name);
+            if (location == null) {
+                // The public dynamic-uniform API also permits names supplied after link.
+                location = glGetUniformLocation(programId, name);
+                locations.put(name, location);
             }
-            int resolved = glGetUniformLocation(programId, name);
-            dynamicUniformLocations.put(name, resolved);
-            return resolved;
+            return location;
+        }
+    }
+
+    private record HistoryUniforms(int texture, int inputSize, int textureSize, int outputSize) {
+        private static HistoryUniforms resolve(UniformLocations locations, String prefix) {
+            return new HistoryUniforms(locations.get(prefix + "Texture"), locations.get(prefix + "InputSize"),
+                    locations.get(prefix + "TextureSize"), locations.get(prefix + "OutputSize"));
+        }
+
+        private void set(int textureUnit, PassTarget target) {
+            setInt(texture, textureUnit);
+            setVec2(inputSize, target.width(), target.height());
+            setVec2(textureSize, target.width(), target.height());
+            setVec2(outputSize, target.width(), target.height());
+        }
+    }
+
+    static final class FloatUniform {
+        private final String name;
+        float value;
+
+        FloatUniform(String name) {
+            this.name = name;
         }
     }
 
@@ -670,6 +691,7 @@ public class DisplayShaderPipeline {
         private int texture0Binding;
         private boolean blendEnabled;
         private boolean depthEnabled;
+        private boolean scissorEnabled;
 
         private void capture() {
             int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
@@ -691,6 +713,7 @@ public class DisplayShaderPipeline {
             this.texture0Binding = texture0Binding;
             blendEnabled = glIsEnabled(GL_BLEND);
             depthEnabled = glIsEnabled(GL_DEPTH_TEST);
+            scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
         }
 
         private void restore() {
@@ -709,6 +732,7 @@ public class DisplayShaderPipeline {
 
             setCapability(GL_BLEND, blendEnabled);
             setCapability(GL_DEPTH_TEST, depthEnabled);
+            setCapability(GL_SCISSOR_TEST, scissorEnabled);
         }
 
         private static void setCapability(int capability, boolean enabled) {

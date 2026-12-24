@@ -1,5 +1,7 @@
 package com.openggf.game;
 
+import com.openggf.platform.EngineThreads;
+
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -11,7 +13,7 @@ final class MenuLoadTask<T> {
 
     MenuLoadTask(Callable<T> read) {
         task = new FutureTask<>(read);
-        worker = Thread.ofVirtual().name("menu-catalog-read").start(task);
+        worker = EngineThreads.start("menu-catalog-read", task);
     }
 
     boolean done() { return task.isDone(); }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.Game;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.data.Rom;
@@ -424,6 +425,9 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     public com.openggf.sprites.playable.SuperStateController createSuperStateController(
             com.openggf.sprites.playable.AbstractPlayableSprite player) {
         if ("knuckles".equalsIgnoreCase(player.getCode())) {
+            var moves = CrossGameFeatureInternalAccess.movesFor(player);
+            if (moves != null && CrossGameFeatureInternalAccess.customTeam() != null)
+                return moves.createSuperStateController(player);
             return kis2Image().map(image -> new Kis2SuperStateController(player, image)).orElse(null);
         }
         return base().createSuperStateController(player);

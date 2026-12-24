@@ -10,16 +10,19 @@ import com.openggf.data.PhysicalImage;
 import com.openggf.data.RomGame;
 import com.openggf.data.RomImageClassifier;
 import com.openggf.graphics.PixelFont;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /** Select and identify a user-supplied image before atomically saving its location. */
 public final class MenuRomLocator {
     private final MasterTitleScreen.GameEntry game;
     private final EngineSettingsDraft draft;
     private MenuPathBrowser browser;
+    private boolean picking;
     private MenuLoadTask<Path> validation;
     private Path validated;
     private String lastPath;
@@ -43,9 +46,34 @@ public final class MenuRomLocator {
     }
 
     private void browse() {
+        error = null;
+        var host = PlatformRuntime.host();
+        if (host != null && host.importsGameCopies()) {
+            picking = true;
+            if (!host.pickGameFiles(false, this::picked)) cancel();
+            return;
+        }
         browser = new MenuPathBrowser(lastPath, true, UiMessages.text("menu.rom.locate_game", java.util.Map.of("game", game.menuLabel.toUpperCase(UiMessages.locale()))),
                 UiMessages.text("menu.rom.choose_a_rom_file_any_filename"));
-        error = null;
+    }
+
+    private void picked(List<Path> files) {
+        if (!picking) return;
+        picking = false;
+        if (files.isEmpty()) { cancel(); return; }
+        var copies = List.copyOf(files);
+        lastPath = copies.getLast().toString();
+        validation = new MenuLoadTask<>(() -> {
+            // The picker supports multiple selections. Configure only the requested game.
+            var candidates = copies.iterator();
+            while (true) {
+                try {
+                    return validate(game, candidates.next());
+                } catch (IOException failure) {
+                    if (!candidates.hasNext()) throw failure;
+                }
+            }
+        });
     }
 
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
@@ -133,6 +161,7 @@ public final class MenuRomLocator {
 
     /** Stop all reads when the owning menu closes; unsaved draft changes are discarded. */
     public void cancel() {
+        picking = false;
         if (browser != null) { browser.cancel(); browser = null; }
         if (validation != null) { validation.cancel(); validation = null; }
         pointer = null;

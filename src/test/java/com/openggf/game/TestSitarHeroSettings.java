@@ -24,8 +24,9 @@ import com.openggf.mods.code.OwnedModSettings;
 import com.openggf.mods.code.OwnedSceneFactory;
 import com.openggf.mods.scene.host.ModSceneHost;
 import com.openggf.mods.scene.host.SceneServices;
-import com.openggf.mods.settings.ModSettingsSchema.Binding;
-import com.openggf.mods.ui.ModSettingsMenu;
+import com.openggf.mods.settings.GroupedSettingsSchema.Binding;
+import com.openggf.mods.settings.GroupedSettingsSchema;
+import com.openggf.mods.settings.ModSettingsCatalog;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -66,7 +67,7 @@ class TestSitarHeroSettings {
                 StockMusicDomains::containsSupported).validate(entries).entries();
         descriptor = assertInstanceOf(ModDescriptor.class, validated.getFirst());
         assertFalse(descriptor.hasErrors(), () -> descriptor.findings().toString());
-        assertEquals(2, descriptor.settings().files().size(), () -> descriptor.findings().toString());
+        assertEquals(2, assertInstanceOf(GroupedSettingsSchema.class, descriptor.settings()).files().size(), () -> descriptor.findings().toString());
     }
 
     @BeforeEach void open() throws Exception {
@@ -85,7 +86,7 @@ class TestSitarHeroSettings {
         config.setConfigValue(CONTROLLER_PLAYER2, "none");
         input = new InputHandler(InputBindingFactory.supplier(config), () -> devices, () -> clock);
         screen = new EngineSettingsScreen(config, font, EngineSettingsScreen.Scope.MAIN,
-                ModSettingsMenu.create(runtime.settingsPages()));
+                ModSettingsCatalog.fromRegistered(runtime.settingsPages()));
         pad();
     }
 
@@ -99,7 +100,7 @@ class TestSitarHeroSettings {
         for (int player = 0; player <= 1; player++) {
             var model = settings.getConstructor(int.class).newInstance(player);
             var encoded = ((String) settings.getMethod("encode").invoke(model)).lines().toList();
-            var file = owner.schema().files().get(player);
+            var file = assertInstanceOf(GroupedSettingsSchema.class, owner.schema()).files().get(player);
             assertEquals(encoded.getFirst(), file.header());
             for (var group : file.groups()) {
                 assertFalse(owner.text(group.label()).startsWith("settings."));
@@ -113,7 +114,7 @@ class TestSitarHeroSettings {
             }
         }
         runtime.disableOwnersForProcess(Set.of(OWNER));
-        assertNull(ModSettingsMenu.create(runtime.settingsPages()));
+        assertTrue(ModSettingsCatalog.fromRegistered(runtime.settingsPages()).owners().isEmpty());
         assertTrue(owner.storage().list().isEmpty());
     }
 

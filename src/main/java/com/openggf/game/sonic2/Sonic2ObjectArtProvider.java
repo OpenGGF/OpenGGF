@@ -2,6 +2,7 @@ package com.openggf.game.sonic2;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot.ArtSlotIdentity;
@@ -821,7 +822,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     private void overrideLivesArtFromDonor() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
@@ -913,7 +914,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             return nativeTailsLifeArt();
         }
         if ("knuckles".equalsIgnoreCase(mainChar)
-                && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+                && CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return loadS3kKnucklesLivesPatterns();
         }
         return null;
