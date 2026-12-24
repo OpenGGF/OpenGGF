@@ -29,7 +29,7 @@ public final class FbzEndEggCapsuleButtonInstance extends AbstractObjectInstance
         if (!initialized) { initialized = true; return; }
         activeUpdates++;
         var contacts = checkpointAll();
-        if (!recessed && hasStandingContact(contacts)) {
+        if (!recessed && hasStandingContact(contacts) && com.openggf.level.AuthoredRules.tryGoal(tryServices())) {
             recessed = true;
             if (parentRef != null) parentRef.signalButtonPressed();
         }

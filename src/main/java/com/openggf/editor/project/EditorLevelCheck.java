@@ -35,6 +35,8 @@ public final class EditorLevelCheck {
         START_IN_SOLID,
         NO_GROUND_UNDER_START,
         NO_GOAL,
+        RING_SHORTAGE,
+        ENEMY_SHORTAGE,
         GOAL_OUT_OF_BOUNDS,
         GOAL_IN_SOLID,
         GOAL_UNREACHABLE,
@@ -232,6 +234,7 @@ public final class EditorLevelCheck {
 
         // 6. Optional contributors (e.g., share packaging & custom media checks).
         Path assetRoot = document.assetDirectory();
+        new GoalSupplyCheck().contribute(document, assetRoot, module, findings);
         for (Contributor contributor : contributors) {
             if (contributor != null) {
                 contributor.contribute(document, assetRoot, module, findings);
@@ -243,22 +246,15 @@ public final class EditorLevelCheck {
 
     public static boolean isGoal(GameId game, ObjectSpawn spawn) {
         if ("openggf:authored-goal".equals(spawn.objectKey())) return true;
-        return spawn.objectKey() == null && spawn.objectId() == 0x0D && (game == GameId.S1 || game == GameId.S2);
+        return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
     }
 
     private static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
         List<ObjectSpawn> result = new ArrayList<>();
         for (ObjectSpawn spawn : document.level().getObjects()) {
-            if (isGoal(document.metadata().gameId(), spawn) || finishesLevel(document, spawn)) result.add(spawn);
+            if (isGoal(document.metadata().gameId(), spawn) || GoalSupplyCheck.finishes(spawn, document.creations())) result.add(spawn);
         }
         return result;
-    }
-
-    /** A creator's own sprite can end the level when it is beaten, collected or spoken to. */
-    private static boolean finishesLevel(EditorProjectDocument document, ObjectSpawn spawn) {
-        if (!(spawn.authoredProperties() instanceof AuthoredObjectProperties.Creation placed)) return false;
-        var sprite = document.creations().find(placed.creationId());
-        return sprite != null && sprite.behaviour().actions().finishesLevel();
     }
 
     private static boolean bodyOverlapsTerrain(Level level, int x, int y) {

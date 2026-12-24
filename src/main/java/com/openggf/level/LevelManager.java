@@ -3998,7 +3998,6 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * touching the zone/act counters or loading anything.
      */
     public void advanceToNextLevel() throws IOException {
-        if (!AuthoredRules.canFinish(this)) return;
         if (transitions.requestHostReturnIf(runPolicySource.get())) return;
         ZoneProgressionPlan.ZoneTopology topology = activeProgressionTopology();
         ZoneProgressionPlan.ProgressionResult next = zoneProgressionPlan.next(

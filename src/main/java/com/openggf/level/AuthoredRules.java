@@ -29,16 +29,29 @@ public final class AuthoredRules {
         if (rules.rules().isEmpty()) return;
         if (state instanceof LevelGamestate nativeState) nativeState.getTimer().setLimitSeconds(rules.value(TIME));
     }
-    static boolean canFinish(LevelManager manager) {
-        var rules=settings(manager.level);
-        if (rules.rules().isEmpty()) return true;
-        return manager.levelGamestate.getRings()>=rules.value(FINISH_RINGS)
-                && CreationProgress.get(manager.objectManager).defeated()>=rules.value(FINISH_ENEMIES);
+    /** Check before relinquishing control. A tally may subsequently spend the rings.
+     * Include a final pickup or enemy in the same atomic interaction as its finish action. */
+    public static boolean tryGoal(com.openggf.level.objects.ObjectServices services) {
+        return tryGoal(services,0,0);
     }
+
+    public static boolean tryGoal(com.openggf.level.objects.ObjectServices services, int rings, int enemies) {
+        if (services==null) return true;
+        var rules=settings(services.currentLevel());
+        if (rules.value(FINISH_RINGS)==0 && rules.value(FINISH_ENEMIES)==0) return true;
+        var objects=services.objectManager();
+        var progress=CreationProgress.get(objects);
+        if (services.levelGamestate().getRings()+rings>=rules.value(FINISH_RINGS)
+                && progress.defeated()+enemies>=rules.value(FINISH_ENEMIES)) return true;
+        int now=objects.getFrameCounter();
+        if (progress.warningUntil()<=now) progress.warn(now).install(objects);
+        return false;
+    }
+
     static void tick(LevelManager manager, AbstractPlayableSprite player) {
         if (manager.objectManager==null || player==null || player.getDead()) return;
         var progress=CreationProgress.get(manager.objectManager);
-        if (progress.finish() && canFinish(manager)) {
+        if (progress.finish()) {
             progress.requestFinish(false).install(manager.objectManager);
             manager.objectManager.getObjectServices().advanceToNextLevel();
             return;

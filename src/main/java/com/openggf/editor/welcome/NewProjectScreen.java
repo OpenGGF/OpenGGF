@@ -1,5 +1,6 @@
 package com.openggf.editor.welcome;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.editor.project.EditorProjectMenu;
@@ -15,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
 
 /**
  * Visual 3-choice New Project screen: choose a host game, pick a starting point from illustrated
@@ -30,7 +31,7 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
 
     private enum FocusArea { GAMES, NAME, CARDS }
 
-    private static final List<GameId> SUPPORTED_GAMES = List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD);
+    private static final List<GameId> SUPPORTED_GAMES = StockGameCatalog.stockCodes().stream().map(GameId::fromCode).toList();
 
     private final OnCreate onCreate;
     private final Runnable onBack;

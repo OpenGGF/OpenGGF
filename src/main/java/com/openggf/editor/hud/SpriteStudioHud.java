@@ -32,7 +32,7 @@ import java.util.function.IntConsumer;
 
 import static com.openggf.editor.hud.EditorHudPad.Button.*;
 import static com.openggf.editor.hud.EditorHudTheme.*;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
 
 /**
  * The Sprite Studio drawn by the engine's own editor HUD. This class owns which page is open and

@@ -1,5 +1,6 @@
 package com.openggf.editor.welcome;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.editor.project.EditorProjectMenu;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
 
 /**
  * The warm, responsive Project Hub front page:
@@ -44,7 +45,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
 
     private enum FocusZone { TOOLBAR, RECOVERY, CARDS }
 
-    private static final List<GameId> QUICK_GAMES = List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD);
+    private static final List<GameId> QUICK_GAMES = StockGameCatalog.stockCodes().stream().map(GameId::fromCode).toList();
 
     private final List<ProjectHubIndex.ProjectEntry> projects;
     private final List<ProjectSafetyService.RecoveryInfo> recoveries;

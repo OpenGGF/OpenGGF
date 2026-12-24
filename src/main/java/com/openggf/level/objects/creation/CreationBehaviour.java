@@ -30,7 +30,6 @@ public sealed interface CreationBehaviour {
         }
         public int get(Option key) { return values.getOrDefault(key, key.initial); }
         public boolean has(Option key) { return get(key) != 0; }
-        public boolean finishesLevel() { return get(Option.EFFECT) == 8; }
         public Actions set(Option key, int value) {
             var next = new java.util.EnumMap<Option,Integer>(Option.class);
             next.putAll(values);
