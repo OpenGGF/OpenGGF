@@ -34,6 +34,9 @@ public interface EditorWindowChrome extends AutoCloseable {
 
         /** Shared route tape workspace; null for hosts without route tape support. */
         default com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return null; }
+
+        /** Shared Sprite Studio; null for hosts without custom sprites. */
+        default com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return null; }
     }
 
     /** Requires a current GL context; initialisation failures propagate to the engine. */

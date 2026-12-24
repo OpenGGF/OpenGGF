@@ -272,6 +272,12 @@ public final class LevelEditorController {
         selectedObjectSpawn = spawn;
     }
 
+    /** Makes a custom sprite the object brush. */
+    public void selectCreationBrush(String creationId) {
+        // Placement arrives with the creation runtime; see docs/architecture/designs/2026-12-24-creator-studio.md.
+        setStatus(creationId);
+    }
+
     public void placeRingSpawnAtCursor() {
         finishPendingEdits();
         requireSpawnMode(EditorSpawnEditMode.RINGS);

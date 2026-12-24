@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "editor.host.sprite_studio_workspace": "Sprite Studio",
+  "@editor.host.sprite_studio_workspace": {
+    "description": "Level editor command that opens the pixel editor for custom sprites"
+  },
+  "editor.sprite_studio.needs_project": "Open or create a project to draw sprites",
+  "@editor.sprite_studio.needs_project": {
+    "description": "Level editor status when the Sprite Studio is opened while editing a stock level; custom sprites are saved inside a project"
+  },
+  "editor.sprite_studio.title": "Sprite Studio",
+  "@editor.sprite_studio.title": {
+    "description": "Title of the pixel editor for custom sprites"
+  }
+}

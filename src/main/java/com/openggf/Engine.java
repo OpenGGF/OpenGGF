@@ -175,6 +175,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final EditorProjectWorkspace editorProjects;
 	private final com.openggf.editor.stageplay.StageplayWorkspace stageplay;
 	private final com.openggf.editor.route.RouteTapeWorkspace routeTapes;
+	private final com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio;
 	private final com.openggf.stageplay.editor.StageplayEditorSession stageplaySession;
 	private Path stageplayInitialAssetRoot;
 	private final EditorProjectMenuRenderer editorProjectMenuRenderer = new EditorProjectMenuRenderer();
@@ -567,6 +568,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 		});
+		this.spriteStudio = new com.openggf.editor.sprite.SpriteStudioWorkspace(new com.openggf.editor.sprite.SpriteStudioWorkspace.Host() {
+			public EditorProjectDocument document() { return editorProjects.document(); }
+			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
+			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
+			public void status(String message) { levelEditorController.setStatus(message); }
+		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()
 						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
@@ -604,7 +611,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var editorPalette = com.openggf.editor.EditorCommandPalette.forController(levelEditorController);
 		editorPalette.setWorkspaceCommands(java.util.List.of(
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.stageplay_workspace"), "F4", stageplay::activate),
-				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate)));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate)));
 		editorPalette.setHostCommands(editorCommands);
 		editorPalette.setExitAction(this::requestEditorExit);
 
@@ -2103,6 +2111,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void resetForGameplayFromMasterTitle() {
 		if (stageplay != null) stageplay.deactivate();
 		if (routeTapes != null) routeTapes.deactivate();
+		if (spriteStudio != null) spriteStudio.deactivate();
 		if (stageplaySession != null) stageplaySession.release();
 		gameLoop.retireModScene();
 		resetGameplayRuntime();
@@ -3146,6 +3155,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (getCurrentGameMode() == GameMode.EDITOR) {
 			stageplay.deactivate();
 			routeTapes.deactivate();
+			spriteStudio.deactivate();
 			resumePlaytestFromEditor();
 			return;
 		}
@@ -4949,6 +4959,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				public LevelEditorController controller() { return levelEditorController; }
 				public com.openggf.editor.stageplay.StageplayWorkspace stageplay() { return stageplay; }
 				public com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return routeTapes; }
+				public com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return spriteStudio; }
 				public void dispatch(EditorInputHandler.Action action) { editorInputHandler.handleAction(action); }
 				public java.util.List<com.openggf.editor.EditorCommandPalette.HostCommand> commands() {
 					return com.openggf.editor.EditorCommandPalette.forController(levelEditorController).extraCommands();

@@ -19,6 +19,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     private EditorHud hud;
     private StageplayHud stageplay;
     private RouteHud routes;
+    private SpriteStudioHud sprites;
     private Host host;
     private boolean active;
     private boolean viewportOverridden;
@@ -26,6 +27,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     private double pointerScale = Double.NaN;
     private boolean stageplayShown;
     private boolean routesShown;
+    private boolean spritesShown;
 
     @Override
     public void init(Host host, float framebufferScale) throws java.io.IOException {
@@ -35,6 +37,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         hud = new EditorHud(host.controller());
         if (host.stageplay() != null) stageplay = new StageplayHud(host.stageplay());
         if (host.routeTapes() != null) routes = new RouteHud(host.routeTapes(), host.controller());
+        if (host.spriteStudio() != null) sprites = new SpriteStudioHud(host.spriteStudio());
     }
 
     public boolean isAvailable() { return canvas.isInitialized() && hud != null; }
@@ -51,6 +54,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             hud.reactivated();
             if (stageplay != null) stageplay.reactivated();
             if (routes != null) routes.reactivated();
+            if (sprites != null) sprites.reactivated();
         }
         active = next;
         return active;
@@ -75,6 +79,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         hud.setPointerScale(pointerScale);
         if (stageplay != null) stageplay.setPointerScale(pointerScale);
         if (routes != null) routes.setPointerScale(pointerScale);
+        if (sprites != null) sprites.setPointerScale(pointerScale);
         viewportOverridden = true;
         int[] game = layout.gameViewport();
         return new int[] {game[0], framebufferHeight - game[1] - game[3], game[2], game[3]};
@@ -87,6 +92,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         try {
             if (stageplayActive()) stageplay.draw(canvas, layout);
             else if (routesActive()) routes.draw(canvas, layout);
+            else if (spritesActive()) sprites.draw(canvas, layout);
             else {
                 painter.draw(canvas, layout, hud);
                 if (stageplay != null) {
@@ -126,6 +132,14 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             routesShown = showingRoutes;
         }
         if (showingRoutes) return routes.update(input);
+        boolean showingSprites = spritesActive();
+        if (showingSprites != spritesShown) {
+            finishPendingEdits();
+            hud.reactivated();
+            if (sprites != null) sprites.reactivated();
+            spritesShown = showingSprites;
+        }
+        if (showingSprites) return sprites.update(input);
         if (routes != null && layout != null && !Double.isNaN(pointerScale)
                 && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
                 && routesButton().contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale)) {
@@ -148,6 +162,10 @@ public final class EditorHudRuntime implements EditorWindowChrome {
 
     private boolean routesActive() { return routes != null && host.routeTapes().active() && !stageplayActive(); }
 
+    private boolean spritesActive() {
+        return sprites != null && host.spriteStudio().active() && !stageplayActive() && !routesActive();
+    }
+
     /** Beside the Stageplay plate; reachable by pad through the editor's command sheet. */
     private EditorHudLayout.Rect routesButton() {
         return new EditorHudLayout.Rect(layout.width() - 98 - 70, 3, 64, 16);
@@ -161,6 +179,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     public void finishPendingEdits() {
         if (hud != null) hud.finishPendingEdits();
         if (stageplay != null) stageplay.finishPendingEdits();
+        if (sprites != null) sprites.finishPendingEdits();
     }
 
     @Override
@@ -169,6 +188,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     @Override
     public void close() {
         painter.close();
+        if (sprites != null) sprites.close();
         canvas.close();
     }
 }
