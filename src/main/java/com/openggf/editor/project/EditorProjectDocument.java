@@ -27,6 +27,8 @@ public final class EditorProjectDocument {
     private EditorProjectAssets savedAssets;
     private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
     private com.openggf.level.objects.creation.CreationLibrary savedCreations;
+    private EditorProjectMedia media = EditorProjectMedia.EMPTY;
+    private EditorProjectMedia savedMedia;
     // Presentation-only readiness: ROM object pictures are never part of the canonical payload.
     private boolean objectPreviewLibraryMissing;
 
@@ -95,6 +97,11 @@ public final class EditorProjectDocument {
     public void setCreations(com.openggf.level.objects.creation.CreationLibrary value) {
         creations = Objects.requireNonNull(value, "creations");
     }
+    /** Custom WAV/OGG music tracks and baked art overrides attached to this project. */
+    public EditorProjectMedia media() { return media; }
+    public void setMedia(EditorProjectMedia value) {
+        media = Objects.requireNonNull(value, "media");
+    }
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
         assets = value;
@@ -105,6 +112,7 @@ public final class EditorProjectDocument {
         var candidate = restore(value, level, nativeSource);
         candidate.assets = assets;
         candidate.creations = creations;
+        candidate.media = media;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
     }
@@ -171,6 +179,8 @@ public final class EditorProjectDocument {
         candidate.savedAssets = savedAssets;
         candidate.creations = creations;
         candidate.savedCreations = savedCreations;
+        candidate.media = media;
+        candidate.savedMedia = savedMedia;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
     }
@@ -220,12 +230,13 @@ public final class EditorProjectDocument {
 
     public boolean isModified() {
         return savedLevel == null || !metadata.equals(savedMetadata) || !assets.equals(savedAssets)
-                || !creations.equals(savedCreations) || !savedLevel.contentEquals(level);
+                || !creations.equals(savedCreations) || !media.equals(savedMedia) || !savedLevel.contentEquals(level);
     }
 
     void markSaved(Path file, EditorProjectMetadata persistedMetadata, EditorProjectLevel persistedLevel) {
         savedAssets = assets;
         savedCreations = creations;
+        savedMedia = media;
         savedMetadata = persistedMetadata;
         savedLevel = EditorProjectLevel.copyOf(persistedLevel);
         path = file.toAbsolutePath().normalize();
