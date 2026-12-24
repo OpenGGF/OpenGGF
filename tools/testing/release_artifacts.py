@@ -9,6 +9,8 @@ import zipfile
 
 
 NOTICE = 'LICENSES/OpenGGF-Mods-MIT.txt'
+# Projects with a licence of their own, unlike the MIT examples.
+OWN_LICENCES = {'will-it-run': 'LICENSES/GPL-2.0.txt'}
 KIT_FILES = {'engine.jar', 'sdk.jar', 'mod-testkit.jar', 'api-docs.jar', 'ggfmod', 'ggfmod.ps1',
              'tools/build_project.py', 'handbook/getting-started.md', 'README.md'}
 

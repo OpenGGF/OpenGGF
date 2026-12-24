@@ -143,7 +143,7 @@ def export_examples(root, *, engine=None, api_description=""):
                 # Deck opens the portable song directly, without a Java build or a mod install.
                 music = runpy.run_path(str(ROOT / "examples/mica-and-talon/generate_resources.py"))
                 entries[f"examples/{name}/{music['FULL_SONG']}.smps.zip"] = music["portable_song"](project)
-        # Example mods are MIT, unlike the GPL-3 engine; the notice travels with each copy.
+        # Example mods are MIT, unlike the GPL-3 engine (will-it-run is GPL-2.0-or-later); the notice travels with each copy.
         licence = project / "LICENSE"
         if licence.is_file():
             entries["examples/" + name + "/LICENSE"] = licence.read_bytes()

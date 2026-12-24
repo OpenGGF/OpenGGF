@@ -237,6 +237,7 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Super Sonic Bros.](../../examples/super-sonic-bros/README.md) | A platform fighter for one to four players |
 | [Three Islands](../../examples/three-islands/README.md) | A turn-based RPG across all three games |
 | [Typing of the Hedgehog](../../examples/typing-of-the-hedgehog/README.md) | Type words to defeat badniks |
+| [Will It Run?](../../examples/will-it-run/README.md) | Doom, from the WAD you supply, with an optional Sonic look built from your ROMs |
 
 ## Blue Spheres
 

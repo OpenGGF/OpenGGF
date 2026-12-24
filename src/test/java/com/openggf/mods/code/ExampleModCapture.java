@@ -24,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Screenshot, video and audio capture for an example mod's startup scene: boots the base game's
+ * Screenshot, video and audio capture for an example mod's startup scene or title entry: boots the base game's
  * ROM headless with GL, builds the mod from source ({@link ExampleModHarness}), opens its scene,
  * plays a script of inputs and records what it draws and plays.
  *
@@ -42,7 +42,7 @@ import org.lwjgl.opengl.GL11;
  *       comments): each step is {@code tick:action}, where {@code tick} is absolute or
  *       {@code +n} after the previous step. Actions: a key name ({@code enter}, {@code space},
  *       {@code up}, {@code down}, {@code left}, {@code right}, {@code back}, {@code escape},
- *       {@code tab}, a letter or a digit), pressed for two ticks; {@code hold=key} and
+ *       {@code tab}, {@code ctrl}, {@code shift}, a letter or a digit), pressed for two ticks; {@code hold=key} and
  *       {@code release=key}; {@code mouse=x,y} to point at a game pixel; {@code click=x,y} and
  *       {@code rclick=x,y} to point there and click; {@code wheel=n} to turn the wheel
  *       {@code n} notches; {@code jump=command} to send the scene a debug command (see the
@@ -473,6 +473,8 @@ public final class ExampleModCapture {
             case "back" -> GLFW.GLFW_KEY_BACKSPACE;
             case "escape" -> GLFW.GLFW_KEY_ESCAPE;
             case "tab" -> GLFW.GLFW_KEY_TAB;
+            case "ctrl" -> GLFW.GLFW_KEY_LEFT_CONTROL;
+            case "shift" -> GLFW.GLFW_KEY_LEFT_SHIFT;
             default -> throw new IllegalArgumentException("Unknown key " + name);
         };
     }

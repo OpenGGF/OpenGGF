@@ -90,7 +90,8 @@ class CreatorKitTest(unittest.TestCase):
                     self.assertEqual(file.read_bytes(), entries["examples/" + name + "/" + file.relative_to(project).as_posix()])
         self.assertIn("examples/three-islands/tools/generate_maps.py", entries)
         for name, project in kit.exported_projects(root).items():
-            self.assertIn("MIT License", (project / "LICENSE").read_text(), name)
+            licence = "GNU GENERAL PUBLIC LICENSE" if name == "will-it-run" else "MIT License"
+            self.assertIn(licence, (project / "LICENSE").read_text(), name)
             self.assertEqual((project / "LICENSE").read_bytes(), entries["examples/" + name + "/LICENSE"])
 
     def test_sunshine_deck_package_matches_the_example_and_leaves_stock_sounds_on_the_rom(self):

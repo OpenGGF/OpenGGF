@@ -148,11 +148,11 @@ class PublishChecks(unittest.TestCase):
                 self.assertCountEqual([self.root / p for p in names[1:-1]], expected)
 
     def test_notices_cover_every_first_party_source(self):
-        expected = (ROOT / release_artifacts.NOTICE).read_text().strip()
         for project in [ROOT / 'racing/time-attack', ROOT / 'bossrush/boss-rush',
                         ROOT / 'src/test/resources/mods/sample-two-act-campaign-src/project',
                         *(p for p in (ROOT / 'examples').iterdir() if p.is_dir() and (p / 'src').is_dir())]:
-            self.assertEqual(expected, (project / 'LICENSE').read_text().strip(), str(project))
+            expected = ROOT / release_artifacts.OWN_LICENCES.get(project.name, release_artifacts.NOTICE)
+            self.assertEqual(expected.read_text().strip(), (project / 'LICENSE').read_text().strip(), str(project))
 
     def test_all_mods_edition_bundles_the_default_set_and_every_example_mod(self):
         # Catch catalogue drift before the release workflow opens the finished JAR.

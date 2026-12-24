@@ -3440,6 +3440,24 @@ under the matching area heading; see the
   ships in the all-mods edition with its parts, prompts and safety violations in
   [all 19 languages](examples/tractor-factor/README.md#translating-the-shed).
 
+- **Will It Run?** answers the usual question: yes, OpenGGF runs Doom. The
+  [example](examples/will-it-run/README.md) is a new Java version of the 1993 engine,
+  drawn into one scene image, with its menus, automap, saves, sound and music. It
+  plays the WAD you supply; none is included. The built-in demos of the shareware game
+  and Freedoom match the original on every tic.
+  With a Sonic ROM the monsters become badniks that free animals, each map takes a
+  zone's scenery and music, and Sonic runs in front of the camera. That look is built
+  in memory from your ROMs, and the options menu switches it off.
+  Doom's songs are arranged for the Mega Drive's FM and PSG chips as they start and
+  play on the engine's own sound driver. Its effects are stereo voices of the same
+  audio engine, and the Sonic look's shotgun is noise squeezed through 4-bit DPCM.
+  It works from a controller and ships in the all-mods edition. The code is under
+  GPL-2.0-or-later, unlike the other examples.
+- **Mod scenes can bring their own songs and move their sounds.** `SceneAudio` plays
+  an SMPS package made while the scene runs, sets the scene's music volume, plays a
+  sound effect from any supplied stock ROM without a running game, and plays mono
+  samples of up to ten seconds whose volume and stereo position can change.
+
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. An isolated CD act stays in the chosen period and hands
   the clear back to the mod after the tally. The campaign save stays untouched.
