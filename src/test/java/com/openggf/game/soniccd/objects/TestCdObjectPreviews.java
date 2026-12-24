@@ -2,6 +2,8 @@ package com.openggf.game.soniccd.objects;
 
 import com.openggf.editor.EditorNativeLevelView;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.EditorCursorState;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -31,36 +33,41 @@ class TestCdObjectPreviews {
     void aPlacementIsShownWithTheArtItsObjectDraws() throws Exception {
         var wrong = new ArrayList<String>();
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
-            for (var payload : STAGES) {
+            // -Dopenggf.cd.stages=.* walks all 70 after a new recording of the pictures.
+            String stages = System.getProperty("openggf.cd.stages");
+            for (var payload : stages == null ? STAGES : Arrays.stream(CdStagePayload.values()).filter(p -> p.name().matches(stages)).toList()) {
                 var placed = CdObjectPictureSurvey.stage(boot, disc, payload);
                 var registry = GameServices.module().createObjectRegistry();
                 var art = GameServices.module().getGameService(CdObjectArtProvider.class);
                 for (var seen : placed) {
                     if (seen.drawn().equals("-")) continue;
-                    var drawn = Arrays.stream(seen.drawn().split(" ")).map(part -> part.split("#(?=\\d+@)")[0]).toList();
+                    var drawn = Arrays.stream(seen.drawn().split(" ")).map(part -> sheet(part.split("#(?=\\d+@)")[0])).toList();
                     var preview = ((ObjectPreviewProvider) registry).objectPreview(seen.spawn());
                     // The rings of a line are drawn by the object that owns them, with the stage's ring art.
-                    boolean same = preview.parts().size() == 1 && (drawn.contains(preview.parts().getFirst().artKey())
+                    boolean same = preview.parts().size() == 1 && (drawn.contains(sheet(preview.parts().getFirst().artKey()))
                             || seen.name().equals("Ring") && preview.parts().getFirst().artKey().equals("ring"));
                     if (!same) wrong.add(payload + " " + seen.name() + " " + Integer.toHexString(seen.spawn().subtype()) + ": " + preview.parts() + " for " + seen.drawn());
                     else if (!preview.parts().getFirst().artKey().equals("ring"))
                         assertTrue(preview.parts().getFirst().frame() < art.getSheet(preview.parts().getFirst().artKey()).getFrameCount());
                 }
-                assertTrue(placed.size() > 5, payload + " places objects");
+                assertTrue(stages != null || placed.size() > 5, payload + " places objects");
             }
         }
         assertEquals(List.of(), wrong);
     }
 
+    /** Without the camera section: beside a boundary the recorded player may stand in the next one. */
+    private static String sheet(String key) { return key.replaceFirst("[#.]\\d$", ""); }
+
     @Test
     void enemiesAndNamesFollowTheLoadedStage() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
             assertEquals(Set.of("Anton", "Mosqui", "Pata-Bata", "Tamabboh"), enemies(boot, disc, CdStagePayload.R11A));
-            assertEquals(Set.of("Metal Sonic"), enemies(boot, disc, CdStagePayload.R73C));
-            enemies(boot, disc, CdStagePayload.R41A);
+            assertEquals(Set.of("Stardust Speedway boss"), enemies(boot, disc, CdStagePayload.R73C));
+            enemies(boot, disc, CdStagePayload.R42B);
             var registry = GameServices.module().createObjectRegistry();
             assertEquals("Unused $28", registry.getPrimaryName(0x28), "Another zone's springboard is not in Tidal Tempest");
-            assertEquals("Break block", registry.getPrimaryName(0x50));
+            assertEquals("Player bubbles", registry.getPrimaryName(0x21));
 
             // The editor shows a plain copy of the stage; pictures, names and roles stay the stage's own.
             var stage = (CdLevel) GameServices.level().getCurrentLevel();
@@ -69,8 +76,13 @@ class TestCdObjectPreviews {
             assertFalse(picture.parts().isEmpty());
             GameServices.level().setLevel(EditorNativeLevelView.prepare(stage, GameServices.module().getObjectArtProvider()));
             assertFalse(GameServices.level().getCurrentLevel() instanceof CdLevel);
-            assertEquals("Break block", registry.getPrimaryName(0x50));
-            assertEquals(picture, ((ObjectPreviewProvider) GameServices.module().createObjectRegistry()).objectPreview(spring));
+            assertEquals("Player bubbles", registry.getPrimaryName(0x21));
+            assertEquals(picture, ((ObjectPreviewProvider) registry).objectPreview(spring));
+            // Nor does the editor keep the game's level manager.
+            SessionManager.enterEditorMode(new EditorCursorState(0, 0));
+            assertNull(GameServices.levelOrNull());
+            assertEquals("Player bubbles", registry.getPrimaryName(0x21));
+            assertEquals(picture, ((ObjectPreviewProvider) registry).objectPreview(spring));
         }
     }
 

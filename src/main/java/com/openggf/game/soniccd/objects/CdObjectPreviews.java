@@ -33,10 +33,10 @@ import java.util.Map;
  * (Section Art Load.asm:7-48), so the key is completed here for where the object stands.
  */
 final class CdObjectPreviews {
-    private record Row(String zones, String periods, List<String> subtypes, String art, ObjectPreview.Part pose) {
-        boolean fits(char zone, char period, String subtype) {
+    private record Row(String zones, String periods, List<String> subtypes, int layerBits, String art, ObjectPreview.Part pose) {
+        boolean fits(char zone, char period, String subtype, int layer) {
             return (zones.equals("*") || zones.indexOf(zone) >= 0) && (periods.equals("*") || periods.indexOf(period) >= 0)
-                    && (subtypes.contains("*") || subtypes.contains(subtype));
+                    && (subtypes.contains("*") || subtypes.contains(subtype)) && (layer & layerBits) == layerBits;
         }
     }
     private record Wanted(String name, int subtype, int layer, int section) { }
@@ -74,7 +74,7 @@ final class CdObjectPreviews {
         char zone = payload == null ? '?' : payload.name().charAt(1), period = payload == null ? '?' : payload.name().charAt(3);
         String subtype = "%02X".formatted(wanted.subtype() & 0xFF);
         for (var row : rows) {
-            if (!row.fits(zone, period, subtype)) continue;
+            if (!row.fits(zone, period, subtype, wanted.layer())) continue;
             String key = row.art().equals("ring") ? row.art() : key(art, row.art(), wanted.layer(), cameraX);
             var sheet = key == null ? null : art.getSheet(key);
             var pose = row.pose();
@@ -85,8 +85,10 @@ final class CdObjectPreviews {
     }
 
     /** The registered sheet behind {@code art} for a placement's layer byte and camera, or null when this stage has none. */
-    private static String key(CdObjectArtProvider art, String name, int layer, int cameraX) {
-        if (art.getSheet(name) != null) return name;
+    private static String key(CdObjectArtProvider art, String wanted, int layer, int cameraX) {
+        if (art.getSheet(wanted) != null) return wanted;
+        int colon = wanted.indexOf(':');
+        String name = colon < 0 ? wanted : wanted.substring(0, colon), fixed = colon < 0 ? null : wanted.substring(colon + 1);
         if (name.equals("cd.projector")) return ProjectorArt.key(art, cameraX);
         // <name>.<tile word>, <name>.<tile word>.<section>, <name>#<section> or <name>.<tile word>#<section>.
         var tiles = new ArrayList<String>();
@@ -99,7 +101,8 @@ final class CdObjectPreviews {
             if (!tiles.contains(tile)) tiles.add(tile);
         }
         if (tiles.isEmpty()) return null;
-        String tile = tiles.get(layer < tiles.size() ? layer : 0);
+        String tile = fixed != null ? fixed : tiles.get(layer < tiles.size() ? layer : 0);
+        if (!tiles.contains(tile)) return null;
         String[] parts = name.split("\\.", 3);
         if (parts[1].equals("mmz")) return MmzObjectArt.key(art, tile.isEmpty() ? name : name + "." + tile, cameraX);
         if (parts[1].equals("animal")) return name + "." + tiles.getFirst();
@@ -124,10 +127,10 @@ final class CdObjectPreviews {
             for (String line; (line = reader.readLine()) != null; ) {
                 if (line.startsWith("#") || line.startsWith("name\t")) continue;
                 String[] cell = line.split("\t", -1);
-                var pose = new ObjectPreview.Part(cell[4], Integer.parseInt(cell[5]), Integer.parseInt(cell[6]), Integer.parseInt(cell[7]),
-                        cell[8].contains("h"), cell[8].contains("v"), cell[9].equals("-") ? -1 : Integer.parseInt(cell[9]));
+                var pose = new ObjectPreview.Part(cell[5], Integer.parseInt(cell[6]), Integer.parseInt(cell[7]), Integer.parseInt(cell[8]),
+                        cell[9].contains("h"), cell[9].contains("v"), cell[10].equals("-") ? -1 : Integer.parseInt(cell[10]));
                 rows.computeIfAbsent(cell[0], ignored -> new ArrayList<>())
-                        .add(new Row(cell[1], cell[2], List.of(cell[3].split(",")), cell[4], pose));
+                        .add(new Row(cell[1], cell[2], List.of(cell[3].split(",")), cell[4].equals("*") ? 0 : Integer.parseInt(cell[4], 16), cell[5], pose));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

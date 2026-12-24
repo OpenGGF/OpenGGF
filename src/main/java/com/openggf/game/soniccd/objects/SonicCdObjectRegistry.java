@@ -37,10 +37,16 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
     private final Map<ObjectFactory, String> factoryNames = new java.util.IdentityHashMap<>();
     private final Map<ObjectFactory, ObjectRegistryCatalog.Role> factoryRoles = new java.util.IdentityHashMap<>();
     private final CdObjectPreviews previews = new CdObjectPreviews();
+    private final CdObjectArtProvider art;
     /** Common routines placed by the stage's ObjectIndex (catalogue ID column -> factory). */
     private final Map<String, ObjectFactory> stageMapped = new java.util.LinkedHashMap<>();
     /** Shared routines (several zones, not all) placed by the stage's ObjectIndex (shared catalogue ID column). */
     private final Map<String, ObjectFactory> sharedMapped = new java.util.LinkedHashMap<>();
+
+    public SonicCdObjectRegistry() { this(null); }
+
+    /** @param art the module's object art, which pictures of placements are taken from; null where none are shown */
+    public SonicCdObjectRegistry(CdObjectArtProvider art) { this.art = art; }
 
     /** The common fragment. */
     private static CdObjectRegistration commonFragment() {
@@ -231,19 +237,12 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
         return CdObjectWindowing.INSTANCE;
     }
 
-    private static CdObjectArtProvider art() {
-        var levels = com.openggf.game.GameServices.levelOrNull();
-        return levels != null && levels.getGameModule() != null
-                && levels.getGameModule().getObjectArtProvider() instanceof CdObjectArtProvider art ? art : null;
-    }
-
-    /** The loaded stage. The editor works on a plain copy of it, and the art it draws with still knows the original. */
+    /** The stage being played, or the one an editor works on a copy of: its art still knows the original. */
     private CdLevel stage() {
         var level = currentLevel();
         if (level instanceof CdLevel stage) return stage;
-        var art = level == null ? null : art();
         var stage = art == null ? null : art.stage();
-        return stage != null && stage.getZoneIndex() == level.getZoneIndex() ? stage : null;
+        return stage != null && (level == null || stage.getZoneIndex() == level.getZoneIndex()) ? stage : null;
     }
 
     /**
@@ -278,6 +277,6 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
     public ObjectPreview objectPreview(ObjectSpawn spawn) {
         if (spawn.objectKey() != null) return editorPreviewArtKey(spawn.objectKey())
                 .map(key -> ObjectPreview.frame(key, 0)).orElseGet(ObjectPreview::empty);
-        return previews.preview(stage(), art(), getPrimaryName(spawn.objectId()), spawn);
+        return previews.preview(stage(), art, getPrimaryName(spawn.objectId()), spawn);
     }
 }
