@@ -39,6 +39,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * Q (tools), F1 (menu) and 1-0 (hotbar). All edits dispatch the existing controller actions.
  */
 public final class EditorHud {
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(EditorHud.class.getName());
     public enum LibraryKind { BLOCK, CHUNK, PATTERN, OBJECT, STAMP, NONE }
     enum Modal { NONE, LIBRARY, WHEEL, MENU, PROPERTIES, PALETTE, SETTINGS }
 
@@ -541,7 +542,7 @@ public final class EditorHud {
         if (chosen && (pad.pressed(SOUTH) || MenuInput.accept(input) || released
                 || (click && hit != null && hit.kind() == HIT_WHEEL))) {
             closeModal();
-            wheelItems.get(wheelSlot).action().run();
+            attempt(wheelItems.get(wheelSlot).action());
             contentChanged = true;
             return;
         }
@@ -828,7 +829,7 @@ public final class EditorHud {
         if (pad.pressed(SOUTH) || MenuInput.accept(input) || clicked) {
             MenuItem item = menuItems.get(menuIndex);
             closeModal();
-            if (!item.header()) item.action().run();
+            if (!item.header()) attempt(item.action());
             contentChanged = true;
             return;
         }
@@ -840,6 +841,17 @@ public final class EditorHud {
         if (pad.pressed(EAST) || pad.pressed(MENU) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F1)
                 || (click && hit == null)) {
             closeModal();
+        }
+    }
+
+    /** A command that cannot be carried out says why, and the project stays open as it is. */
+    private void attempt(Runnable command) {
+        try { command.run(); }
+        catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException | java.io.UncheckedIOException
+                | com.openggf.game.modzone.ModZoneRegistrationException refused) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Editor command refused", refused);
+            String reason = refused.getMessage();
+            controller.setStatus(reason == null || reason.isBlank() ? UiMessages.text("editor.hud.command_failed") : reason);
         }
     }
 
