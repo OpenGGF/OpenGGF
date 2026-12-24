@@ -3,6 +3,11 @@ package com.openggf.editor.project;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.assets.EditorArtImport;
 import com.openggf.level.Level;
+import com.openggf.level.LevelCreations;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties.Creation;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
 import com.openggf.level.MutableLevel;
@@ -25,8 +30,8 @@ public final class EditorProjectDocument {
     private EditorProjectLevel savedLevel;
     private EditorProjectAssets assets = EditorProjectAssets.EMPTY;
     private EditorProjectAssets savedAssets;
-    private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
-    private com.openggf.level.objects.creation.CreationLibrary savedCreations;
+    private CreationLibrary creations = CreationLibrary.EMPTY;
+    private CreationLibrary savedCreations;
     // Presentation-only readiness: ROM object pictures are never part of the canonical payload.
     private boolean objectPreviewLibraryMissing;
 
@@ -91,11 +96,83 @@ public final class EditorProjectDocument {
     }
     EditorProjectAssets assets() { return assets; }
     /** Custom sprites drawn for this project. */
-    public com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
-    public void setCreations(com.openggf.level.objects.creation.CreationLibrary value) {
-        creations = Objects.requireNonNull(value, "creations");
-        com.openggf.level.LevelCreations.install(level, value);
+    public CreationLibrary creations() { return creations; }
+    public void setCreations(CreationLibrary value) {
+        reconcilePlacements(Objects.requireNonNull(value, "creations"));
     }
+
+    // The level and studio have independent undo stacks. Remember only sprites actually placed
+    // in this document so undoing a deletion can recover their art, including private rows.
+    private record PlacedSprite(CreationDefinition definition, List<com.openggf.level.objects.creation.CreationPalette> rows) {
+        CreationLibrary restore(CreationLibrary library) {
+            int required = definition.palette() - CreationDefinition.CUSTOM_PALETTE + 1;
+            int existing = library.palettes().size();
+            if (required > existing) {
+                var palettes = new java.util.ArrayList<>(library.palettes());
+                palettes.addAll(rows.subList(existing, required));
+                library = library.withPalettes(palettes);
+            }
+            return library.with(definition);
+        }
+    }
+    private final java.util.Map<String, PlacedSprite> placementHistory = new java.util.HashMap<>();
+
+    private void reconcilePlacements(CreationLibrary library) {
+        java.util.ArrayList<ObjectSpawn> resized = null;
+        var objects = level.getObjects();
+        for (int i = 0; i < objects.size(); i++) {
+            var spawn = objects.get(i);
+            if (!(spawn.authoredProperties() instanceof Creation p)) continue;
+            var sprite = library.find(p.creationId());
+            var previous = placementHistory.get(p.creationId());
+            if (sprite == null) {
+                if (previous == null) continue; // Unknown IDs in input still fail project validation.
+                library = previous.restore(library);
+                sprite = previous.definition();
+            }
+            if (previous == null || previous.definition() != sprite || previous.rows() != library.palettes())
+                placementHistory.put(sprite.id(), new PlacedSprite(sprite, library.palettes()));
+            if (p.width() == sprite.width() && p.height() == sprite.height()) continue;
+            if (resized == null) resized = new java.util.ArrayList<>(objects);
+            resized.set(i, com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn,
+                    new Creation(sprite.width(), sprite.height(), sprite.id())));
+        }
+        if (resized != null) level.replaceObjectSpawnsPersisted(resized);
+        creations = library;
+        LevelCreations.install(level, library);
+    }
+
+    public int placedCreations(String id) {
+        int count = 0;
+        for (var spawn : level.getObjects())
+            if (spawn.authoredProperties() instanceof Creation p && p.creationId().equals(id)) count++;
+        return count;
+    }
+
+    /** Execute before deleting the definition. Undo also recovers a since-deleted definition. */
+    public EditorCommand removePlacedCreations(String id) {
+        var before = List.copyOf(level.getObjects());
+        var after = before.stream().filter(spawn -> !(spawn.authoredProperties() instanceof Creation p)
+                || !p.creationId().equals(id)).toList();
+        return new EditorCommand() {
+            private CreationDefinition recovered;
+            @Override public void apply() {
+                restore(after);
+                if (recovered != null && creations.find(id) == recovered) setCreations(creations.without(id));
+            }
+            @Override public void undo() {
+                boolean missing = creations.find(id) == null;
+                restore(before);
+                recovered = missing ? creations.find(id) : null;
+            }
+            private void restore(List<ObjectSpawn> objects) {
+                level.replaceObjectSpawnsPersisted(objects);
+                reconcilePlacements(creations);
+                level.markModifiedSinceLastSave();
+            }
+        };
+    }
+
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
         assets = value;
@@ -191,8 +268,10 @@ public final class EditorProjectDocument {
                 nativeSource != null && source instanceof com.openggf.game.internal.NativeProjectLevel ? EditorProjectLevel.nativeView(source) : source, value.minX(), value.maxX(), value.minY(), value.maxY());
         assets.validateAgainst(replacement.getPatternCount());
         MutableLevel mutable = MutableLevel.snapshot(replacement);
+        if (level != null) LevelCreations.onPlacementEdit(level, null);
         metadata = value; level = mutable;
-        com.openggf.level.LevelCreations.install(level, creations);
+        LevelCreations.onPlacementEdit(level, () -> reconcilePlacements(creations));
+        reconcilePlacements(creations);
     }
 
     public void resize(int width, int height, boolean allowCrop) {

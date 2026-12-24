@@ -333,6 +333,7 @@ public final class LevelEditorController {
 
     public void moveSelectedSpawn(int x, int y) {
         finishPendingEdits();
+        refreshCreationSelection();
         MutableLevel attachedLevel = requireLevel();
         if (spawnEditMode == EditorSpawnEditMode.OBJECTS && selectedObjectSpawn != null) {
             ObjectSpawn moved = requireSpawnFactory().moveObjectSpawn(selectedObjectSpawn, x, y);
@@ -382,7 +383,16 @@ public final class LevelEditorController {
                 .min(java.util.Comparator.comparingLong((RingSpawn s) -> cursorDistance(s.x(),s.y()))
                         .thenComparingInt(RingSpawn::placementId)).orElse(null);
     }
-    public ObjectSpawn selectedObjectSpawn() {return selectedObjectSpawn;}
+    private void refreshCreationSelection() {
+        if (selectedObjectSpawn != null && "openggf:creation".equals(selectedObjectSpawn.objectKey())) {
+            int index = level.objectPlacementIndex(selectedObjectSpawn.layoutIndex());
+            selectedObjectSpawn = index < 0 ? null : level.getObjects().get(index);
+        }
+    }
+    public ObjectSpawn selectedObjectSpawn() {
+        refreshCreationSelection();
+        return selectedObjectSpawn;
+    }
     public com.openggf.level.metadata.ObjectPropertySchema selectedObjectProperties() {
         return selectedObjectSpawn == null || propertyProvider == null
                 ? com.openggf.level.metadata.ObjectPropertySchema.FALLBACK : propertyProvider.objectProperties(selectedObjectSpawn);
@@ -452,6 +462,7 @@ public final class LevelEditorController {
     }
     public RingSpawn selectedRingSpawn() {return selectedRingSpawn;}
     public void editSelectedSpawnProperties(int subtype,int flags,boolean respawn) {
+        refreshCreationSelection();
         finishPendingEdits();
         if(selectedObjectSpawn==null) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_its_properties_1tnztd6"));return;}
         ObjectSpawn changed=requireSpawnFactory().withProperties(selectedObjectSpawn,subtype,flags,respawn);
