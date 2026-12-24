@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "editor.creation.choose": "Choose a sprite in Sprite Studio first.",
+  "@editor.creation.choose": {
+    "description": "Shown when the sprite brush has no drawing selected."
+  }
+}

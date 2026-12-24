@@ -1,0 +1,294 @@
+package com.openggf.level.objects.creation;
+
+import com.openggf.game.PlayableEntity;
+import com.openggf.graphics.GLCommand;
+import com.openggf.level.AbstractLevel;
+import com.openggf.level.objects.*;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationBehaviour.*;
+import com.openggf.level.objects.creation.CreationDefinition.Role;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import java.util.List;
+
+/** Authored sprite. All mutable simulation state is scalar for automatic subclass rewind capture. */
+public final class CreationInstance extends AbstractObjectInstance implements SpawnRewindRecreatable,
+        SolidObjectProvider, SolidObjectListener, TouchResponseProvider, TouchResponseListener,
+        TouchResponseAttackable, PoweredScreenAttackable, ObjectVisualFacing.Source {
+    private final String id;
+    // Positions and vertical velocity use 1/256 pixels. Timers count executed updates.
+    private int x, y, vy, age, direction, fall, wounds, flash, action, defeat, talk;
+    private int animationAge, step, role, previousButtons;
+    private boolean reverse, powered, sidekickKill;
+
+    public CreationInstance(ObjectSpawn spawn) {
+        super(spawn, "Creation");
+        id = ((AuthoredObjectProperties.Creation) spawn.authoredProperties()).creationId();
+        x = spawn.x() << 8;
+        y = spawn.y() << 8;
+        direction = (spawn.renderFlags() & 1) == 0 ? 1 : -1;
+    }
+
+    private CreationDefinition sprite() {
+        var services = tryServices();
+        return services != null && services.currentLevel() instanceof AbstractLevel level
+                ? com.openggf.level.LevelCreations.library(level).find(id) : null;
+    }
+
+    private CreationBehaviour behaviour() {
+        var sprite = sprite();
+        return sprite == null ? null : sprite.behaviour();
+    }
+
+    @Override public boolean requiresRenderFlagForTouch() { return false; }
+    @Override public int getX() { return x >> 8; }
+    @Override public int getY() { return y >> 8; }
+    private boolean verticalFlip() { return (spawn.renderFlags() & 2) != 0; }
+    @Override public ObjectVisualFacing.Basis nativeFacing() {
+        return direction < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
+    }
+    @Override public boolean isHighPriority() { return behaviour() instanceof Scenery s && s.inFront(); }
+    @Override public int getOnScreenHalfWidth() { return spawn.authoredProperties().width()/2; }
+    @Override public int getOnScreenHalfHeight() { return spawn.authoredProperties().height()/2; }
+    public int touchWidth() { return (sprite().hitbox().width()+1)/2; }
+    public int touchHeight() { return (sprite().hitbox().height()+1)/2; }
+    private int offsetX() {
+        var s = sprite();
+        return direction * (s.hitbox().x() + s.hitbox().width()/2 - s.width()/2);
+    }
+    private int offsetY() {
+        var s = sprite();
+        return (verticalFlip() ? -1 : 1) * (s.hitbox().y() + s.hitbox().height()/2 - s.height()/2);
+    }
+    @Override public int getCollisionX() { return getX() + offsetX(); }
+    @Override public int getCollisionY() { return getY() + offsetY(); }
+    @Override public int getPreUpdateCollisionX() { return getPreUpdateX() + offsetX(); }
+    @Override public int getPreUpdateCollisionY() { return getPreUpdateY() + offsetY(); }
+    @Override public boolean isSolidFor(PlayableEntity player) {
+        return behaviour() instanceof Solid || behaviour() instanceof Platform;
+    }
+    @Override public boolean isTopSolidOnly() {
+        return behaviour() instanceof Solid s && s.topOnly() || behaviour() instanceof Platform p && p.topOnly();
+    }
+    @Override public SolidObjectParams getSolidParams() {
+        if (sprite() == null) return SolidObjectParams.of(0, 0, 0);
+        // Full-solid side entry includes the player's eleven-pixel allowance.
+        return SolidObjectParams.of(touchWidth() + (isTopSolidOnly() ? 0 : 11),
+                touchHeight(), touchHeight(), offsetX(), offsetY());
+    }
+    @Override public void onSolidContact(PlayableEntity player, SolidContact contact, int frame) {
+        if (contact.standing() && fall == 0 && behaviour() instanceof Platform p && p.falls()) fall = 1;
+    }
+
+    @Override public int getCollisionFlags() {
+        if (flash > 0 || defeat > 0 || isDestroyed()) return 0;
+        return switch (behaviour()) {
+            case Hazard ignored -> 0x81;
+            case Enemy ignored -> 1;
+            case Pickup ignored -> 0x41;
+            case Spring ignored -> 0x41;
+            case null, default -> 0;
+        };
+    }
+    @Override public int getCollisionProperty() {
+        return behaviour() instanceof Enemy e ? Math.max(0, e.hits() - wounds - 1) : 0;
+    }
+    @Override public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frame) {
+        if (isDestroyed() || player.getDead()) return;
+        if (behaviour() instanceof Pickup p && player instanceof AbstractPlayableSprite nativePlayer) {
+            switch (p.reward()) {
+                case RINGS -> {
+                    if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
+                    nativePlayer.addRings(p.amount());
+                }
+                case EXTRA_LIFE -> services().gameState().addLife();
+                case SHIELD -> { if (!player.isSuperSonic()) nativePlayer.giveShield(); }
+                case SPEED_SHOES -> nativePlayer.giveSpeedShoes();
+                case INVINCIBILITY -> {
+                    var primary = services().playerQuery().mainPlayerOrNull();
+                    if (!player.isSuperSonic() && (primary == null || !primary.isSuperSonic()))
+                        nativePlayer.giveInvincibility();
+                }
+            }
+            ObjectLifetimeOps.destroyLatched(this);
+        } else if (behaviour() instanceof Spring spring) {
+            int dx = direction * switch (spring.direction()) {
+                case UP_LEFT, LEFT -> -1;
+                case UP_RIGHT, RIGHT -> 1;
+                default -> 0;
+            };
+            int dy = (verticalFlip() ? -1 : 1) * switch (spring.direction()) {
+                case LEFT, RIGHT -> 0;
+                case DOWN -> 1;
+                default -> -1;
+            };
+            int lock = SpringBounceHelper.CONTROL_LOCK_FRAMES;
+            if (dy != 0) {
+                SpringBounceHelper.launchUp(player, -spring.power(), lock);
+                player.setYSpeed((short) (dy * spring.power()));
+            }
+            if (dx != 0) {
+                player.setXSpeed((short) (dx * spring.power()));
+                if (dy == 0) player.setGSpeed(player.getXSpeed());
+                if (player instanceof AbstractPlayableSprite nativePlayer) {
+                    nativePlayer.setDirection(dx < 0 ? com.openggf.physics.Direction.LEFT : com.openggf.physics.Direction.RIGHT);
+                    if (dy == 0) nativePlayer.setMoveLockTimer(lock);
+                }
+            }
+            action = 18;
+        }
+    }
+
+    @Override public void onPoweredScreenAttack(PlayableEntity player) {
+        powered = true;
+        onPlayerAttack(player, null);
+    }
+    @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        if (getCollisionFlags() != 1 || !(behaviour() instanceof Enemy e)) return;
+        if (++wounds < e.hits()) {
+            flash = 48;
+            return;
+        }
+        var animation = sprite().animation(Role.DEFEAT);
+        if (animation.role() == Role.DEFEAT) {
+            defeat = 1;
+            for (var entry : animation.steps()) defeat += entry.duration();
+            sidekickKill = player == services().playerQuery().nativeP2OrNull();
+        } else finishEnemy(player);
+    }
+    private void finishEnemy(PlayableEntity player) {
+        var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        ObjectLifetimeOps.destroyLatched(this);
+        if (powered) DestructionEffects.destroyBadnikPowered(getX(), getY(), spawn, slot, player, services(), config);
+        else DestructionEffects.destroyBadnik(getX(), getY(), spawn, slot, player, services(), config);
+    }
+
+    @Override public void update(int vIntRunCount, PlayableEntity player) {
+        if (isDestroyed() || sprite() == null) return;
+        int oldX = x, oldY = y;
+        if (defeat > 0) {
+            if (--defeat == 0) {
+                var partner = services().playerQuery().nativeP2OrNull();
+                finishEnemy(sidekickKill && partner != null ? partner : player);
+                return;
+            }
+        } else {
+            age++;
+            if (flash > 0) flash--;
+            if (action > 0) action--;
+            if (talk > 0) talk--;
+            switch (behaviour()) {
+                case Platform p -> platform(p);
+                case Enemy e -> enemy(e, player);
+                case Talker t -> {
+                    int pressed = nearby(t, player, 1);
+                    pressed |= nearby(t, services().playerQuery().nativeP2OrNull(), 2);
+                    if ((pressed & ~previousButtons) != 0) talk = Math.max(180, t.message().length() * 6);
+                    previousButtons = pressed;
+                }
+                default -> { }
+            }
+        }
+        animate(defeat > 0 ? Role.DEFEAT : flash > 0 ? Role.HURT : action + talk > 0 ? Role.ACTION
+                : oldX != x || oldY != y ? Role.MOVE : Role.IDLE);
+    }
+
+    private int nearby(Talker t, PlayableEntity player, int bit) {
+        return player != null && !player.getDead() && Math.abs((short)(player.getCentreX()-getCollisionX())) <= touchWidth()+32
+                && Math.abs((short)(player.getCentreY()-getCollisionY())) <= touchHeight()+24
+                && (!t.pressUp() || player instanceof AbstractPlayableSprite s && s.isUpPressed()) ? bit : 0;
+    }
+    public String message() { return talk > 0 && behaviour() instanceof Talker t ? t.message() : null; }
+    public int talkRemaining() { return talk; }
+
+    private void platform(Platform p) {
+        if (p.falls()) {
+            if (fall > 0 && ++fall > 24) {
+                vy = Math.min(0x800, vy + 0x38);
+                y += vy;
+                if (!isOnScreen(getOnScreenHalfHeight())) {
+                    y = spawn.y() << 8;
+                    fall = vy = 0;
+                }
+            }
+            return;
+        }
+        double fraction = 128 * (1 - Math.cos(2 * Math.PI * (age % p.periodFrames()) / p.periodFrames()));
+        x = (spawn.x() << 8) + direction * (int)Math.round(p.travelX() * fraction);
+        y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * fraction);
+    }
+
+    private void enemy(Enemy e, PlayableEntity player) {
+        if (e.movement() == Movement.STILL) return;
+        if (e.movement() == Movement.CHASE) {
+            if (player == null || player.getDead()) return;
+            int dx = (short)(player.getCentreX()-getX()), dy = (short)(player.getCentreY()-getY());
+            double distance = Math.hypot(dx, dy);
+            if (distance > 0 && distance <= e.range()) {
+                if (dx != 0) direction = Integer.signum(dx);
+                x += (int)Math.round(dx * Math.min(256, e.speed()/distance));
+                y += (int)Math.round(dy * Math.min(256, e.speed()/distance));
+            }
+            return;
+        }
+        int next = x + direction * e.speed();
+        if (Math.abs(next - (spawn.x() << 8)) > e.range() * 256) {
+            direction = -direction;
+            next = x;
+        }
+        if (e.movement() == Movement.FLY) {
+            x = next;
+            y = (spawn.y() << 8) + (int)(Math.sin(age * Math.PI / 60) * (verticalFlip() ? -2048 : 2048));
+            return;
+        }
+        int foot = getCollisionY() + touchHeight();
+        int ahead = (next >> 8) + offsetX() + direction * touchWidth();
+        var path = TerrainSurface.Path.PRIMARY;
+        var layer = TerrainSurface.Layer.FOREGROUND;
+        var edge = services().floorSurface(ahead, foot, layer, path);
+        var wall = direction > 0
+                ? com.openggf.physics.ObjectTerrainUtils.checkRightWallDist(services().levelManager(), ahead, getCollisionY())
+                : com.openggf.physics.ObjectTerrainUtils.checkLeftWallDist(services().levelManager(), ahead, getCollisionY());
+        if (wall.foundSurface() && wall.distance() <= 0 || edge.foundSurface() && edge.distance() < -8 || e.turnsAtEdges() && vy == 0
+                && (!edge.foundSurface() || edge.distance() > 8)) direction = -direction;
+        else x = next;
+        var floor = services().floorSurface(getCollisionX(), foot, layer, path);
+        vy = Math.min(0x800, vy + 0x38);
+        if (vy >= 0 && floor.foundSurface() && floor.distance() >= -8
+                && floor.distance() <= (vy == 0x38 ? 8 : vy >> 8)) {
+            y = (getY() + floor.distance()) << 8;
+            vy = e.movement() == Movement.HOP ? -0x500 : 0;
+        } else y += vy;
+    }
+
+    private static final Role[] ROLES = Role.values();
+    private void animate(Role requested) {
+        var a = sprite().animation(requested);
+        if (role != a.role().ordinal()) {
+            role = a.role().ordinal();
+            step = animationAge = 0;
+            reverse = false;
+        } else if (++animationAge >= a.steps().get(step).duration()) {
+            animationAge = 0;
+            int last = a.steps().size()-1;
+            switch (a.loop()) {
+                case LOOP -> step = (step+1) % (last+1);
+                case ONCE -> step = Math.min(step+1, last);
+                case PING_PONG -> {
+                    if (step == last) reverse = true;
+                    if (step == 0) reverse = false;
+                    if (last != 0) step += reverse ? -1 : 1;
+                }
+            }
+        }
+    }
+
+    @Override public void appendRenderCommands(List<GLCommand> commands) {
+        if (isDestroyed() || (flash & 2) != 0 || !isOnScreen(128)) return;
+        var s = sprite();
+        if (s == null) return;
+        int frame = s.animation(ROLES[role]).steps().get(step).frame();
+        com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel()).draw(services().graphicsManager(), s, frame,
+                getX(), getY(), direction < 0, verticalFlip());
+    }
+}

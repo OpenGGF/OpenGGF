@@ -441,6 +441,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
+            return type.cast(com.openggf.game.sonic2.objects.badniks.Sonic2BadnikConfig.DESTRUCTION);
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {
             return type.cast(Sonic2NativeLettering.INSTANCE);
         }

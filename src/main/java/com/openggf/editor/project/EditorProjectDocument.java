@@ -94,6 +94,7 @@ public final class EditorProjectDocument {
     public com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
     public void setCreations(com.openggf.level.objects.creation.CreationLibrary value) {
         creations = Objects.requireNonNull(value, "creations");
+        com.openggf.level.LevelCreations.install(level, value);
     }
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
@@ -104,7 +105,7 @@ public final class EditorProjectDocument {
     public EditorProjectDocument duplicate(EditorProjectMetadata value) {
         var candidate = restore(value, level, nativeSource);
         candidate.assets = assets;
-        candidate.creations = creations;
+        candidate.setCreations(creations);
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
     }
@@ -169,7 +170,7 @@ public final class EditorProjectDocument {
         candidate.savedLevel = savedLevel;
         candidate.assets = assets;
         candidate.savedAssets = savedAssets;
-        candidate.creations = creations;
+        candidate.setCreations(creations);
         candidate.savedCreations = savedCreations;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
@@ -191,6 +192,7 @@ public final class EditorProjectDocument {
         assets.validateAgainst(replacement.getPatternCount());
         MutableLevel mutable = MutableLevel.snapshot(replacement);
         metadata = value; level = mutable;
+        com.openggf.level.LevelCreations.install(level, creations);
     }
 
     public void resize(int width, int height, boolean allowCrop) {
@@ -215,7 +217,9 @@ public final class EditorProjectDocument {
 
     public EditorProjectLevel snapshot() {
         validateMetadata(metadata, level);
-        return EditorProjectLevel.copyOf(level);
+        var copy = EditorProjectLevel.copyOf(level);
+        com.openggf.level.LevelCreations.install(copy, creations);
+        return copy;
     }
 
     public boolean isModified() {

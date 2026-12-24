@@ -34,10 +34,10 @@ import java.util.Set;
 public final class ModLevelDefinitionParser {
     private static final Set<String> ROOT_V1 = Set.of("formatVersion", "zoneName", "zoneIndex",
             "levelIndex", "blockGridSide", "width", "height", "bounds", "start", "music",
-            "assets", "objects", "rings", "settings");
+            "assets", "objects", "rings", "settings", "creations");
     private static final Set<String> ROOT_V2 = Set.of("formatVersion", "zoneName", "zoneIndex",
             "levelIndex", "blockGridSide", "width", "height", "bounds", "start", "music",
-            "assets", "hostMetadata", "paletteClaims", "objects", "rings", "settings");
+            "assets", "hostMetadata", "paletteClaims", "objects", "rings", "settings", "creations");
     private static final Set<String> BOUNDS = Set.of("minX", "maxX", "minY", "maxY");
     private static final Set<String> START = Set.of("x", "y");
     private static final Set<String> MUSIC = Set.of("stockId", "trackKey");
@@ -127,7 +127,8 @@ public final class ModLevelDefinitionParser {
                 heights.payload(), widths.payload(), angles.payload(), primary.indices(),
                 secondary.indices(), palettes, patterns.count(), chunks.count(), blocks.count(),
                 heights.count(), hostMetadata, paletteClaims,
-                com.openggf.game.modzone.ModLevelSettingsJson.parse(metadata.get("settings")));
+                com.openggf.game.modzone.ModLevelSettingsJson.parse(metadata.get("settings")),
+                metadata.has("creations") ? com.openggf.level.objects.creation.CreationLibraryJson.parse(metadata.get("creations")) : com.openggf.level.objects.creation.CreationLibrary.EMPTY);
     }
 
     /** Validates generated editor metadata through the same production JSON bounds as disk imports. */

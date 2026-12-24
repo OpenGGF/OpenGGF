@@ -12,6 +12,12 @@ public final class EditorStockObjectPalette {
 
     private final ObjectRegistry registry;
     private final java.util.List<Entry> entries;
+    private String creationId;
+    public String creationId() { return creationId; }
+    public void selectCreation(String id) {
+        setObjectKey("openggf:creation");
+        creationId = id;
+    }
     private int cursor;
     private int subtype;
     private int renderFlags;
@@ -68,6 +74,7 @@ public final class EditorStockObjectPalette {
     public java.util.List<Entry> entries() { return entries; }
     public void eyedrop(ObjectSpawn spawn) {
         if (spawn.objectKey() == null) setObjectId(spawn.objectId()); else setObjectKey(spawn.objectKey());
+        if (spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation p) creationId = p.creationId();
         subtype = spawn.subtype();
         renderFlags=spawn.renderFlags();respawnTracked=spawn.respawnTracked();
     }

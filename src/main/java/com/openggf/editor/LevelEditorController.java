@@ -201,7 +201,7 @@ public final class LevelEditorController {
                 ? provider::isPaletteCellEditable : (line, color) -> false;
         if(previous!=null) {
             if(previous.selectedIsKeyed()) {
-                try {objectPalette.setObjectKey(previous.selectedObjectKey());}catch(IllegalArgumentException missing){setStatus(UiMessages.text("editor.level_editor_controller.object_brush_dependency_unavailable_15ftqrm"));}
+                try {if (previous.creationId() != null && "openggf:creation".equals(previous.selectedObjectKey())) objectPalette.selectCreation(previous.creationId()); else objectPalette.setObjectKey(previous.selectedObjectKey());}catch(IllegalArgumentException missing){setStatus(UiMessages.text("editor.level_editor_controller.object_brush_dependency_unavailable_15ftqrm"));}
             } else objectPalette.setObjectId(previous.selectedObjectId());
             objectPalette.setSubtype(previous.selectedSubtype());
             if(previous.renderFlags()!=0)objectPalette.toggleRenderFlag(previous.renderFlags());
@@ -265,7 +265,13 @@ public final class LevelEditorController {
                         objectPalette().selectedObjectKey(), objectPalette().selectedSubtype(), objectPalette().renderFlags(), objectPalette().respawnTracked())
                 : requireSpawnFactory().createObjectSpawn(worldCursor.x(), worldCursor.y(),
                         objectPalette().selectedObjectId(), objectPalette().selectedSubtype(), objectPalette().renderFlags(), objectPalette().respawnTracked());
-        if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
+        if ("openggf:creation".equals(spawn.objectKey())) {
+            spawn = creationBrushSpawn(spawn);
+            if (spawn.authoredProperties() == null) {
+                setStatus(UiMessages.text("editor.creation.choose"));
+                return;
+            }
+        } else if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
@@ -274,8 +280,20 @@ public final class LevelEditorController {
 
     /** Makes a custom sprite the object brush. */
     public void selectCreationBrush(String creationId) {
-        // Placement arrives with the creation runtime; see docs/architecture/designs/2026-12-24-creator-studio.md.
-        setStatus(creationId);
+        var sprite = com.openggf.level.LevelCreations.library(requireLevel()).find(creationId);
+        if (sprite == null) throw new IllegalArgumentException("Missing sprite: " + creationId);
+        setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        objectPalette().selectCreation(creationId);
+        setStatus(sprite.name());
+    }
+
+    public ObjectSpawn creationBrushSpawn(ObjectSpawn spawn) {
+        var sprite = com.openggf.level.LevelCreations.library(requireLevel()).find(objectPalette().creationId());
+        if (sprite == null || spawn.x() + sprite.width() / 2 > 65536 || spawn.y() + sprite.height() / 2 > 4096)
+            return spawn;
+        return com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn,
+                new com.openggf.level.objects.authored.AuthoredObjectProperties.Creation(
+                        sprite.width(), sprite.height(), sprite.id()));
     }
 
     public void placeRingSpawnAtCursor() {

@@ -62,7 +62,7 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
         S3kZoneSet zoneSet = level.hostMetadata()
                 .map(metadata -> S3kZoneSet.valueOf(metadata.objectZoneSet().name()))
                 .orElse(S3kZoneSet.S3KL);
-        return Sonic3kLevel.inMemoryBuilder(level.zoneIndex(), level.patternBytes(),
+        var loaded = Sonic3kLevel.inMemoryBuilder(level.zoneIndex(), level.patternBytes(),
                         level.chunkBytes(), level.blockBytes())
                 .layout(level.width(), level.height(), level.foregroundMap(),
                         level.backgroundMap().orElse(null))
@@ -75,6 +75,8 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
                 .spawns(level.objects(), level.rings(),
                         gameModule.getAdditiveLevelRingSpriteSheet())
                 .build();
+        com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(level));
+        return loaded;
     }
 
     @Override

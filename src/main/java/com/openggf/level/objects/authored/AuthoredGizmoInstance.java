@@ -44,6 +44,7 @@ public final class AuthoredGizmoInstance extends AbstractObjectInstance implemen
         boolean up = player instanceof AbstractPlayableSprite sprite && sprite.isUpPressed();
         if (cooldown > 0) cooldown--;
         switch (properties) {
+            case AuthoredObjectProperties.Creation ignored -> throw new IllegalStateException("Expected a region");
             case AuthoredObjectProperties.CameraZone zone -> camera(zone, x, y, nowInside);
             case AuthoredObjectProperties.MusicZone zone -> {
                 if (nowInside && !inside && (!zone.once() || !fired)) {

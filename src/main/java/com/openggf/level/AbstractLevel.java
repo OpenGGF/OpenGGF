@@ -18,6 +18,22 @@ import java.util.List;
  */
 @com.openggf.game.ModApi
 public abstract class AbstractLevel implements Level {
+    private com.openggf.level.objects.creation.CreationArt spriteArt;
+    final com.openggf.level.objects.creation.CreationArt creationArt() {
+        if (spriteArt == null) spriteArt = new com.openggf.level.objects.creation.CreationArt(creations);
+        return spriteArt;
+    }
+    private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
+    final com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
+    final void releaseCreationArt() {
+        if (spriteArt != null) spriteArt.release();
+        spriteArt = null;
+    }
+    final void setCreations(com.openggf.level.objects.creation.CreationLibrary value) {
+        if (creations != value) releaseCreationArt();
+        creations = java.util.Objects.requireNonNull(value);
+    }
+
 
     protected static final int PALETTE_COUNT = 4;
 
