@@ -14,14 +14,21 @@ import java.util.function.Consumer;
 
 /**
  * The way from a thing in the level to the drawing behind it: the creator's own sprites open in the
- * Sprite Studio, the game's own objects on the screen that changes how they look. The host joins up
- * those screens; without one, nothing here is offered.
+ * Sprite Studio, the game's own objects on the screen that changes how they look, and terrain on the
+ * page that paints it pixel by pixel. The host joins up those screens; without one, nothing here is offered.
  */
 public final class EditorPictures {
     /** What can be changed about an object's picture: nothing, all of it, or how the game's own looks. */
     public enum Kind { NONE, SPRITE, LOOK }
 
+    /** The page that paints the level's own ground, opened at a point of the level or where a block stands nearest to it. */
+    public interface GroundPainter {
+        void at(int worldX, int worldY, int layer);
+        void block(int block, int worldX, int worldY, int layer);
+    }
+
     private final LevelEditorController controller;
+    private GroundPainter ground;
     private Consumer<String> spriteEditor;
     private Runnable newSprite, lookEditor;
     private final Map<String, Boolean> lookable = new HashMap<>();
@@ -41,6 +48,37 @@ public final class EditorPictures {
     public void joinLooks(Runnable change) {
         lookEditor = Objects.requireNonNull(change, "change");
         last = null;
+    }
+
+    public void joinGround(GroundPainter painter) { ground = Objects.requireNonNull(painter, "painter"); }
+
+    /** Whether the terrain on screen can be painted. Sonic CD stages are edited in their own form, which cannot. */
+    public boolean paintsGround() {
+        var document = controller.projects() == null ? null : controller.projects().document();
+        return ground != null && (document == null || document.nativeSource() == null);
+    }
+
+    /** Opens the ground at the cursor, or the chosen piece of the block that is being edited. */
+    public void paintGround() {
+        if (ground == null) return;
+        controller.finishPendingEdits();
+        int x = controller.worldCursor().x(), y = controller.worldCursor().y();
+        if (controller.depth() == EditorHierarchyDepth.WORLD) { ground.at(x, y, controller.activeLayer()); return; }
+        Integer block = controller.selection().selectedBlock();
+        var level = controller.currentLevel();
+        int size = level.getBlockPixelSize(), cell = size / controller.blockGridSide(), column = Math.floorDiv(x, size), row = Math.floorDiv(y, size);
+        boolean here = block == null || column >= 0 && row >= 0 && column < level.getMap().getWidth() && row < level.getMap().getHeight()
+                && Byte.toUnsignedInt(level.getMap().getValue(controller.activeLayer(), column, row)) == block;
+        if (here) ground.at(column * size + controller.selectedBlockCellX() * cell + cell / 2,
+                row * size + controller.selectedBlockCellY() * cell + cell / 2, controller.activeLayer());
+        else ground.block(block, x, y, controller.activeLayer());
+    }
+
+    /** Opens the ground where {@code block} stands nearest to the cursor. */
+    public void paintBlock(int block) {
+        if (ground == null) return;
+        controller.finishPendingEdits();
+        ground.block(block, controller.worldCursor().x(), controller.worldCursor().y(), controller.activeLayer());
     }
 
     public boolean drawsSprites() { return newSprite != null; }

@@ -23,6 +23,8 @@ import static com.openggf.editor.hud.EditorHudTheme.*;
 /** Draws the library sheet: blocks, objects or stamps as pictures, with the highlighted one large beside them. */
 final class EditorLibraryPainter implements AutoCloseable {
     private static final float CHIP = 13, CHIP_GAP = 3;
+    /** Sheets narrower than this have no room for the highlighted thing beside the pictures. */
+    private static final float NARROW = 400;
 
     private final EditorHudPainter painter;
     private final EditorObjectPreviewCache objectArt;
@@ -61,13 +63,16 @@ final class EditorLibraryPainter implements AutoCloseable {
         EditorLibrary library = hud.library;
         Rect sheet = layout.sheet();
         c.panel(sheet.x(), sheet.y(), sheet.w(), sheet.h(), PANEL, .99f);
-        float detailW = Math.min(170, sheet.w() * .3f);
+        painter.hit(sheet, sheet, Modal.LIBRARY, EditorHud.HIT_SHEET, 0);
+        // A narrow window gives the whole width to the pictures; the prompts still say what can be done with them.
+        boolean beside = sheet.w() >= NARROW;
+        float detailW = beside ? Math.min(170, sheet.w() * .3f) : 84;
         Rect search = new Rect(sheet.right() - detailW - 10, sheet.y() + 9, detailW, 15);
         titles(c, sheet, search.x() - 8, hud);
         search(c, search, hud);
-        float y = chips(c, sheet, search.x() - 8, hud) + 5;
+        float y = chips(c, sheet, beside ? search.x() - 8 : sheet.right() + 8, hud) + 5;
         Rect detail = new Rect(search.x(), sheet.y() + 30, detailW, sheet.bottom() - sheet.y() - 40);
-        Rect grid = new Rect(sheet.x() + 10, y, detail.x() - sheet.x() - 26, sheet.bottom() - 10 - y);
+        Rect grid = new Rect(sheet.x() + 10, y, (beside ? detail.x() - 6 : sheet.right()) - sheet.x() - 20, sheet.bottom() - 10 - y);
         if (library.count() == 0) {
             var lines = MenuStyle.wrap(library.empty(hud.controllerPrompts), (int) Math.min(340, sheet.w() - 40), Size.BODY.scale);
             int pitch = Math.max(14, EditorHudCanvas.lineHeight(Size.BODY));
@@ -79,7 +84,7 @@ final class EditorLibraryPainter implements AutoCloseable {
             return;
         }
         grid(c, grid, hud);
-        detail(c, detail, hud);
+        if (beside) detail(c, detail, hud);
     }
 
     // ------------------------------------------------------------------ head
@@ -88,10 +93,10 @@ final class EditorLibraryPainter implements AutoCloseable {
     private void titles(EditorHudCanvas c, Rect sheet, float right, EditorHud hud) {
         var kinds = hud.library.kinds();
         boolean several = kinds.size() > 1;
-        float x = sheet.x() + 12, centre = sheet.y() + 16;
-        float room = right - x, wanted = several && hud.controllerPrompts ? 50 : 0;
-        for (LibraryKind kind : kinds) wanted += EditorHudCanvas.textWidth(EditorLibrary.title(kind), Size.LARGE) + (!several ? 0 : hud.controllerPrompts ? 16 : 34);
-        Size size = wanted > room ? Size.BODY : EditorHudCanvas.headingSize();
+        float x = sheet.x() + 12, centre = sheet.y() + 16, room = right - x, gap = 16;
+        Size size = EditorHudCanvas.headingSize();
+        if (titlesWidth(kinds, hud, Size.LARGE, gap) > room) size = Size.BODY;
+        if (titlesWidth(kinds, hud, size, gap) > room) { size = Size.SMALL; gap = 7; }
         if (several && hud.controllerPrompts) x += EditorHudPainter.glyph(c, Glyph.LT, x, centre, hud) + 7;
         for (int i = 0; i < kinds.size(); i++) {
             boolean current = kinds.get(i) == hud.library.kind;
@@ -102,9 +107,16 @@ final class EditorLibraryPainter implements AutoCloseable {
             c.middleText(title, x, centre + (size == Size.LARGE ? 2 : 0), size, current ? TEXT : TEXT_DIM, 1);
             if (current && several) c.rect(x, centre + 9 + Math.min(3, EditorHudCanvas.extraLine(size)), w, 2, GOLD, 1);
             if (several) painter.hit(new Rect(from, sheet.y() + 4, x + w - from + 6, 24), sheet, Modal.LIBRARY, EditorHud.HIT_KIND, i);
-            x += w + 16;
+            x += w + gap;
         }
-        if (several && hud.controllerPrompts) EditorHudPainter.glyph(c, Glyph.RT, x - 7, centre, hud);
+        if (several && hud.controllerPrompts) EditorHudPainter.glyph(c, Glyph.RT, x - Math.min(7, gap - 2), centre, hud);
+    }
+
+    private static float titlesWidth(List<LibraryKind> kinds, EditorHud hud, Size size, float gap) {
+        boolean several = kinds.size() > 1;
+        float width = !several ? 0 : hud.controllerPrompts ? 50 : 0;
+        for (LibraryKind kind : kinds) width += EditorHudCanvas.textWidth(EditorLibrary.title(kind), size) + (!several ? 0 : hud.controllerPrompts ? gap : gap + 18);
+        return width - (several ? gap : 0);
     }
 
     private void search(EditorHudCanvas c, Rect box, EditorHud hud) {
@@ -185,7 +197,9 @@ final class EditorLibraryPainter implements AutoCloseable {
         c.rect(x - grow + 3, y - grow + 4, cellW + 2 * grow - 4, cellH + 2 * grow - 4, SHADOW, .5f);
         tile(c, hud, library.value(hud.libraryCursor), x - grow + 2, y - grow + 2, cellW + 2 * grow - 4, cellH + 2 * grow - 4, bar);
         c.frame(x - grow, y - grow, cellW + 2 * grow, cellH + 2 * grow, 2, GOLD, .75f + .25f * (float) Math.sin(hud.tick * .12));
-        painter.hit(new Rect(x, y, cellW, cellH), grid, Modal.LIBRARY, EditorHud.HIT_LIBRARY, hud.libraryCursor);
+        Rect card = new Rect(x, y, cellW, cellH);
+        painter.hit(card, grid, Modal.LIBRARY, EditorHud.HIT_LIBRARY, hud.libraryCursor);
+        if (hud.over(card)) badges(c, card, grid, hud);
         c.unclip();
         float shown = grid.h() / cellH;
         if (totalRows > shown) {
@@ -194,6 +208,33 @@ final class EditorLibraryPainter implements AutoCloseable {
             c.rect(trackX, grid.y() + (grid.h() - thumbH) * library.scroll / (totalRows - shown), 3, thumbH, ACCENT, 1);
         }
     }
+
+    /** What else a mouse can do with the picture under it, on the picture: the way to a button elsewhere leads over others. */
+    private void badges(EditorHudCanvas c, Rect card, Rect grid, EditorHud hud) {
+        EditorLibrary library = hud.library;
+        int value = library.selected();
+        if (value == EditorLibrary.DRAW_NEW) return;
+        boolean stamp = library.kind == LibraryKind.STAMP;
+        float x = card.right() + 1;
+        if (stamp) x = badge(c, x, card.y() - 1, grid, hud, EditorHud.HIT_DELETE);
+        if (library.keepsFavourites()) x = badge(c, x, card.y() - 1, grid, hud, EditorHud.HIT_FAVOURITE);
+        if (stamp || library.drawing() != null) badge(c, x, card.y() - 1, grid, hud, stamp ? EditorHud.HIT_RENAME : EditorHud.HIT_EDIT);
+    }
+
+    private float badge(EditorHudCanvas c, float right, float y, Rect grid, EditorHud hud, int kind) {
+        Rect area = new Rect(right - BADGE, y, BADGE, BADGE);
+        boolean lit = hud.over(area);
+        c.rect(area.x(), area.y(), BADGE, BADGE, lit ? ACCENT : PANEL, 1);
+        c.frame(area.x(), area.y(), BADGE, BADGE, 1, LINE, 1);
+        int color = lit ? 0xFFFFFF : TEXT;
+        if (kind == EditorHud.HIT_FAVOURITE) EditorObjectIcons.star(c, area.x() + 5, area.y() + 5, hud.library.favourite(hud.library.selected()) ? GOLD : color);
+        else if (kind == EditorHud.HIT_DELETE) EditorObjectIcons.bin(c, area.x(), area.y(), BADGE, color);
+        else EditorObjectIcons.pencil(c, area.x(), area.y(), BADGE, BADGE, color);
+        painter.hit(area, grid.inset(-4), Modal.LIBRARY, kind, 0);
+        return area.x() + 1;
+    }
+
+    private static final int BADGE = 17;
 
     private static int linePitch() { return Math.max(10, EditorHudCanvas.lineHeight(Size.SMALL)); }
 
@@ -268,9 +309,10 @@ final class EditorLibraryPainter implements AutoCloseable {
         }
         if (!library.keepsFavourites() || value == EditorLibrary.DRAW_NEW) return;
         float row = detail.bottom() - 18;
-        if (library.ownSprite(value) != null) {
+        String drawing = library.drawing();
+        if (drawing != null) {
             float top = row - 24;
-            if (y <= top) edit(c, new Rect(x, top, w, 17), detail, hud);
+            if (y <= top) edit(c, new Rect(x, top, w, 17), detail, drawing, hud);
         }
         if (y > row) return;
         boolean favourite = library.favourite(value);
@@ -282,13 +324,14 @@ final class EditorLibraryPainter implements AutoCloseable {
     }
 
     /** Opens the drawing itself. */
-    private void edit(EditorHudCanvas c, Rect button, Rect detail, EditorHud hud) {
+    private void edit(EditorHudCanvas c, Rect button, Rect detail, String text, EditorHud hud) {
         c.pill(button.x(), button.y(), button.w(), button.h(), ACCENT, 1);
-        String text = UiMessages.text("editor.canvas.library.edit_sprite");
-        float cap = hud.controllerPrompts ? 12 : 11, room = button.w() - cap - 16, width = Math.min(room, EditorHudCanvas.textWidth(text, Size.BODY));
+        float cap = hud.controllerPrompts ? 12 : 11, room = button.w() - cap - 16;
+        Size size = EditorHudCanvas.textWidth(text, Size.BODY) > room ? Size.SMALL : Size.BODY;
+        float width = Math.min(room, EditorHudCanvas.textWidth(text, size));
         float x = button.x() + (button.w() - width - cap - 5) / 2, centre = button.y() + button.h() / 2;
         x += (hud.controllerPrompts ? EditorHudPainter.glyph(c, Glyph.WEST, x, centre, hud) : EditorHudPainter.keycap(c, "E", x, centre)) + 5;
-        c.middleText(EditorHudCanvas.fit(text, room, Size.BODY), x, centre, Size.BODY, 0xFFFFFF, 1);
+        c.middleText(EditorHudCanvas.fit(text, room, size), x, centre, size, 0xFFFFFF, 1);
         painter.hit(button, detail, Modal.LIBRARY, EditorHud.HIT_EDIT, 0);
     }
 

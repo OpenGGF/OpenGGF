@@ -99,6 +99,106 @@ final class EditorFrameSurvey {
         }
     }
 
+    /** Windows as small as the game itself still show the level and every sheet over it. */
+    @Test
+    void smallestWindows() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", ""));
+        assertTrue(rom.isAbsolute() && Files.isRegularFile(rom), "sonic2.rom.path");
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        try (var screen = new EditorCanvasScreen(rom, 0, 0, 640, 448, true, output)) {
+            var controller = screen.controller;
+            for (int[] window : new int[][] {{320, 224}, {400, 224}, {200, 150}, {480, 360}}) {
+                String name = "tiny-" + window[0] + "x" + window[1] + "-";
+                screen.resize(window[0], window[1]);
+                screen.padConnected(false);
+                controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+                screen.lookAt(1500, 600);
+                screen.capture(name + "terrain");
+                controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+                screen.pointAt(1500, 600);
+                screen.capture(name + "objects");
+                for (int key : new int[] {GLFW_KEY_TAB, GLFW_KEY_F1, GLFW_KEY_F3, GLFW_KEY_Q}) {
+                    screen.key(key);
+                    screen.tick(10);
+                    screen.capture(name + switch (key) { case GLFW_KEY_TAB -> "library"; case GLFW_KEY_F1 -> "menu"; case GLFW_KEY_F3 -> "settings"; default -> "tools"; });
+                    screen.key(GLFW_KEY_ESCAPE);
+                }
+                controller.setSpawnEditMode(EditorSpawnEditMode.RINGS);
+                screen.key(GLFW_KEY_2);
+                screen.capture(name + "rings");
+                screen.padConnected(true);
+                screen.padPress(1);
+                screen.capture(name + "pad");
+                screen.padConnected(false);
+                controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+                screen.key(GLFW_KEY_ENTER);
+                screen.capture(name + "block");
+                screen.key(GLFW_KEY_ESCAPE);
+            }
+        }
+    }
+
+    /** Every way from the level into the Sprite Studio: painting the ground, painting a block and changing a look. */
+    @Test
+    void studioEntries() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", ""));
+        assertTrue(rom.isAbsolute() && Files.isRegularFile(rom), "sonic2.rom.path");
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        try (var screen = new EditorCanvasScreen(rom, 0, 0, 1920, 1080, true, output)) {
+            var controller = screen.controller;
+            for (int[] window : new int[][] {{1920, 1080}, {1280, 720}, {640, 448}}) {
+                String name = "studio-" + window[1] + "-";
+                screen.resize(window[0], window[1]);
+                controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+                screen.lookAt(1000, 600);
+                screen.key(GLFW_KEY_TAB);
+                screen.key(GLFW_KEY_RIGHT);
+                screen.tick(20);
+                screen.capture(name + "block");
+                screen.key(GLFW_KEY_E);
+                screen.tick(10);
+                screen.capture(name + "block-opened");
+                assertTrue(screen.studio().painting(), controller.statusText());
+                screen.studio().deactivate();
+                screen.tick(1);
+                screen.key(GLFW_KEY_F1);
+                screen.tick(10);
+                screen.capture(name + "menu");
+                screen.key(GLFW_KEY_ESCAPE);
+                screen.key(GLFW_KEY_Q);
+                screen.capture(name + "tools");
+                screen.key(GLFW_KEY_ESCAPE);
+                screen.key(GLFW_KEY_D);
+                screen.tick(10);
+                assertTrue(screen.studio().painting(), controller.statusText());
+                screen.capture(name + "ground");
+                screen.studio().deactivate();
+                screen.tick(1);
+                screen.key(GLFW_KEY_ENTER);
+                screen.capture(name + "block-view");
+                screen.key(GLFW_KEY_Q);
+                screen.capture(name + "block-tools");
+                screen.key(GLFW_KEY_ESCAPE);
+                screen.key(GLFW_KEY_ESCAPE);
+                controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+                var monitor = controller.currentLevel().getObjects().stream().filter(o -> o.objectId() == 0x26).findFirst().orElseThrow();
+                screen.lookAt(monitor.x(), monitor.y());
+                screen.click(monitor.x(), monitor.y());
+                screen.capture(name + "object");
+                screen.key(GLFW_KEY_Q);
+                screen.capture(name + "object-tools");
+                screen.key(GLFW_KEY_ESCAPE);
+                screen.key(GLFW_KEY_ENTER);
+                screen.tick(10);
+                assertTrue(screen.studio().looksFirst() && screen.studio().direct(), controller.statusText());
+                screen.capture(name + "look");
+                screen.studio().deactivate();
+                screen.tick(1);
+                screen.key(GLFW_KEY_ESCAPE);
+            }
+        }
+    }
+
     /** Whether the painted block's own area looks different in two pictures. */
     private static boolean differs(String one, String other, Path output) throws Exception {
         var a = javax.imageio.ImageIO.read(output.resolve(one + ".png").toFile());

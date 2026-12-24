@@ -45,7 +45,10 @@ public final class EditorHud {
     /** Which control a prompt names; drawn as a pad glyph or a keyboard keycap. */
     enum Glyph { SOUTH, EAST, WEST, NORTH, LB, RB, LT, RT, VIEW, MENU, DPAD, LSTICK, BUMPERS }
 
-    record Prompt(Glyph glyph, String key, String label) { }
+    /** A control, what it does and, where a click on the prompt can do the same, how. */
+    record Prompt(Glyph glyph, String key, String label, Runnable action) {
+        Prompt(Glyph glyph, String key, String label) { this(glyph, key, label, null); }
+    }
     record WheelItem(String label, String detail, Runnable action) { }
     /** A pad control for a menu row: a drawn glyph, or a stick press named in a keycap (L3, R3). */
     record PadCap(Glyph glyph, String text) { }
@@ -79,6 +82,23 @@ public final class EditorHud {
     static final int HIT_SEARCH = 7;
     static final int HIT_FAVOURITE = 8;
     static final int HIT_EDIT = 9;
+    static final int HIT_RENAME = 10;
+    static final int HIT_DELETE = 11;
+    // On every page: a prompt, the way to the full text, a part of the top bar and the page itself.
+    static final int HIT_PROMPT = 12;
+    static final int HIT_DETAILS = 13;
+    static final int HIT_BAR = 14;
+    static final int HIT_SHEET = 15;
+    // On a field sheet: a row and the two ways to change its value.
+    static final int HIT_ROW = 16;
+    static final int HIT_LESS = 17;
+    static final int HIT_MORE = 18;
+    // On the palette sheet: a colour, and a channel (times 8) with the strength to give it.
+    static final int HIT_SWATCH = 19;
+    static final int HIT_STRENGTH = 20;
+
+    /** The parts of the top bar that can be clicked; the place names lead back up to that view. */
+    enum Bar { MENU, WORLD, BLOCK, SAVE, MODE, LAYER, COLLISION, ZOOM, SHOW_BARS }
     private static final float CURSOR_SPEED = 7f;
     private static final float FAST_CURSOR_SPEED = 20f;
     /** Status messages stay readable for three seconds at 60 frames per second. */
@@ -148,6 +168,10 @@ public final class EditorHud {
     private String lastStatus;
     // Pointer
     List<Hit> hits = List.of();
+    /** The prompts as last drawn, which is what a click on one of them means. */
+    List<Prompt> shownPrompts = List.of();
+    /** An arrow of a field sheet held down steps on like a held key. */
+    private final com.openggf.control.MenuRepeat arrowRepeat = new com.openggf.control.MenuRepeat();
     com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons tourButtons =
             com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
     private double pointerUnits = Double.NaN;
@@ -191,9 +215,14 @@ public final class EditorHud {
         controllerPrompts = MenuInput.controller(input);
         if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
         trackStatus();
-        if (reader.isOpen()) { reader.update(input, pad); return true; }
+        if (reader.isOpen()) {
+            // One page to read: the wheel moves it and a click puts it away.
+            if (input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)) { reader.close(); pad.consumeHeld(); }
+            else reader.update(input, pad);
+            return true;
+        }
         if (modal != Modal.NONE && (input.isKeyPressed(GLFW_KEY_F1) || pad.pressed(R3))) {
-            finishPendingEdits(); reader.open(detailsText()); pad.consumeHeld(); return true;
+            openDetails(); return true;
         }
         MutableLevel level = controller.currentLevel();
         if (level == null) return false;
@@ -211,16 +240,59 @@ public final class EditorHud {
         if (modal == Modal.NONE && input.isKeyPressed(GLFW_KEY_F2)) { openProperties(); return true; }
         boolean click = input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
         boolean rightClick = input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT);
+        if ((click || rightClick) && pressBars(hitAt(modal), rightClick)) return true;
         return switch (modal) {
             case LIBRARY -> { library.update(input, pad, click); yield true; }
             case WHEEL -> { updateWheel(input, click); yield true; }
             case MENU -> { updateMenu(input, click); yield true; }
-            case PROPERTIES -> { updateProperties(input); yield true; }
-            case PALETTE -> { updatePalette(input); yield true; }
-            case SETTINGS -> { updateSettings(input); yield true; }
+            case PROPERTIES -> { updateProperties(input, click); yield true; }
+            case PALETTE -> { updatePalette(input, click); yield true; }
+            case SETTINGS -> { updateSettings(input, click); yield true; }
             case NONE -> updateCanvas(input, level, click, rightClick);
         };
     }
+
+    private void openDetails() {
+        finishPendingEdits();
+        reader.open(detailsText());
+        pad.consumeHeld();
+    }
+
+    /** Clicks on the two bars. A prompt does what its key does, whatever page is open. */
+    private boolean pressBars(Hit hit, boolean right) {
+        if (hit == null) return false;
+        switch (hit.kind()) {
+            case HIT_PROMPT -> {
+                Runnable action = hit.index() < shownPrompts.size() ? shownPrompts.get(hit.index()).action() : null;
+                if (action != null && !right) { action.run(); contentChanged = true; }
+            }
+            case HIT_DETAILS -> { if (!right) openDetails(); }
+            case HIT_BAR -> pressBar(Bar.values()[hit.index()], right);
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    private void pressBar(Bar part, boolean right) {
+        if (right && part != Bar.ZOOM) return;
+        switch (part) {
+            case MENU -> { finishPendingEdits(); openMenu(); }
+            case WORLD -> { act(Action.ASCEND); if (controller.depth() != EditorHierarchyDepth.WORLD) act(Action.ASCEND); }
+            case BLOCK -> act(Action.ASCEND);
+            case SAVE -> act(Action.SAVE);
+            case MODE -> act(Action.CYCLE_SPAWN_EDIT_MODE);
+            case LAYER -> act(Action.TOGGLE_LAYER);
+            case COLLISION -> act(Action.TOGGLE_COLLISION_PATH);
+            case ZOOM -> act(right ? Action.ZOOM_OUT : Action.ZOOM_IN);
+            case SHOW_BARS -> act(Action.TOGGLE_FULL_VIEW);
+        }
+    }
+
+    /** Whether the pointer is on this, for what lights up under it. */
+    boolean over(EditorHudLayout.Rect area) { return !Double.isNaN(pointerX) && !controllerPrompts && area.contains(pointerX, pointerY); }
+
+    /** Whether the pointer is near the top of the window, where hidden bars offer to come back. */
+    boolean pointerAtTop() { return !Double.isNaN(pointerY) && !controllerPrompts && pointerY >= 0 && pointerY < 3 * EditorHudLayout.TOP_BAR; }
 
     /** Called when the HUD stops owning the editor, or before another edit commits. */
     public void finishPendingEdits() {
@@ -307,8 +379,9 @@ public final class EditorHud {
         boolean shift = input.isKeyDown(GLFW_KEY_LEFT_SHIFT) || input.isKeyDown(GLFW_KEY_RIGHT_SHIFT);
         if (input.isKeyPressed(GLFW_KEY_TAB) && !shift) { finishPendingEdits(); openLibrary(); return true; }
         if (input.isKeyPressed(GLFW_KEY_F1)) { openMenu(); return true; }
-        if (input.isKeyPressed(GLFW_KEY_Q)) { openWheel(false); return true; }
         boolean control = input.isKeyDown(GLFW_KEY_LEFT_CONTROL) || input.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
+        if (input.isKeyPressed(GLFW_KEY_Q) && !control) { openWheel(false); return true; }
+        if (input.isKeyPressed(GLFW_KEY_D) && !control) { controller.pictures().paintGround(); return true; }
         // Ctrl+0 resets the zoom (EditorInputHandler); only a plain digit picks a hotbar slot.
         for (int slot = 0; slot < EditorHudHotbar.SLOTS && !control; slot++) {
             if (input.isKeyPressed(slot == 9 ? GLFW_KEY_0 : GLFW_KEY_1 + slot)) selectSlot(slot);
@@ -558,15 +631,20 @@ public final class EditorHud {
         boolean chosen = wheelSlot >= 0 && wheelSlot < count;
         if (chosen && (pad.pressed(SOUTH) || MenuInput.accept(input) || released
                 || (click && hit != null && hit.kind() == HIT_WHEEL))) {
-            closeModal();
-            wheelItems.get(wheelSlot).action().run();
-            contentChanged = true;
+            useTool();
             return;
         }
         if (pad.pressed(EAST) || pad.pressed(VIEW) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_Q)
                 || (click && hit == null)) {
             closeModal();
         }
+    }
+
+    private void useTool() {
+        if (wheelSlot < 0 || wheelSlot >= wheelItems.size()) return;
+        closeModal();
+        wheelItems.get(wheelSlot).action().run();
+        contentChanged = true;
     }
 
     List<WheelItem> wheelItems() {
@@ -581,12 +659,14 @@ public final class EditorHud {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.shape_1pi2zpo"), UiMessages.text("editor.editor_hud.height_map_1ll9ssj"), () -> act(Action.INCREMENT_SOLID_TILE_INDEX)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.shape_1pi2zpq"), UiMessages.text("editor.editor_hud.height_map_1ll9ssj"), () -> act(Action.DECREMENT_SOLID_TILE_INDEX)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.erase_140o7a"), UiMessages.text("editor.editor_hud.empty_chunk_mql396"), () -> act(Action.ERASE_SELECTION)));
+            paintItem(items);
         } else if (controller.depth() == EditorHierarchyDepth.CHUNK) {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.flip_h_yugp6d"), UiMessages.text("editor.editor_hud.pattern_eg3hio"), () -> act(Action.TOGGLE_H_FLIP)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.flip_v_yugp6r"), UiMessages.text("editor.editor_hud.pattern_eg3hio"), () -> act(Action.TOGGLE_V_FLIP)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.palette_ebfv4r"), UiMessages.text("editor.editor_hud.next_line_1gb171d"), () -> act(Action.CYCLE_PATTERN_PALETTE)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.priority_1gtpq6c"), UiMessages.text("editor.editor_hud.high_low_187l4lj"), () -> act(Action.TOGGLE_PATTERN_PRIORITY)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.erase_140o7a"), UiMessages.text("editor.editor_hud.blank_129gdw"), () -> act(Action.ERASE_SELECTION)));
+            paintItem(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.back_187if"), UiMessages.text("editor.editor_hud.to_block_iad9e0"), () -> act(Action.ASCEND)));
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS) {
             placementItems(items);
@@ -605,11 +685,18 @@ public final class EditorHud {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.path_1h5qd"), controller.collisionPath().name().startsWith("P") ? "A > B" : "B > A",
                     () -> act(Action.TOGGLE_COLLISION_PATH)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.erase_140o7a"), UiMessages.text("editor.editor_hud.empty_block_mq3pwa"), () -> act(Action.ERASE_SELECTION)));
+            paintItem(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
             items.add(stampItem(controller.regionSelection() != null));
             items.add(playtestItem());
         }
         return List.copyOf(items);
+    }
+
+    /** Paints the terrain here pixel by pixel, where that can be done. */
+    private void paintItem(List<WheelItem> items) {
+        if (controller.pictures().paintsGround())
+            items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.paint"), UiMessages.text("editor.canvas.wheel.paint_detail"), controller.pictures()::paintGround));
     }
 
     /** What to do with the thing under the cursor or everything selected. */
@@ -662,24 +749,61 @@ public final class EditorHud {
         if (controller.projects() == null || controller.projects().document() == null) {
             controller.setStatus(UiMessages.text("editor.editor_hud.open_or_create_an_authored_project_to_edit_level_settin_1lelfb")); return;
         }
-        finishPendingEdits(); settingsIndex = 0; modal = Modal.SETTINGS; pad.consumeHeld();
+        finishPendingEdits(); settingsIndex = 0; modal = Modal.SETTINGS; notePointer(); pad.consumeHeld();
     }
-    private void updateSettings(InputHandler input) {
+
+    /** What the pointer does on a field sheet: the row it moved onto or -1, a step for its value, and a click beside the sheet. */
+    private record FieldPointer(int row, int step, boolean outside) { }
+
+    private FieldPointer fieldPointer(InputHandler input, boolean click) {
+        Hit hit = hitAt(modal);
+        int arrow = hit == null ? 0 : hit.kind() == HIT_LESS ? -1 : hit.kind() == HIT_MORE ? 1 : 0;
+        boolean onRow = arrow != 0 || hit != null && hit.kind() == HIT_ROW, moved = pointerMoved();
+        boolean step = arrowRepeat.pulse(arrow, tick, arrow != 0 && input.isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT), arrow != 0 && click);
+        return new FieldPointer(onRow && (moved || click) ? hit.index() : -1, step ? arrow : 0, click && hit == null);
+    }
+
+    private void stepField(int direction) {
+        try {
+            if (modal == Modal.SETTINGS) controller.projects().stepSetting(settingsIndex, direction);
+            else if (!controller.selectedGizmoFields().isEmpty()) controller.stepSelectedGizmoProperty(propertyIndex, direction);
+            else controller.stepSelectedObjectProperty(propertyIndex, direction);
+            contentChanged = true;
+        } catch (RuntimeException refused) { controller.setStatus(refused.getMessage()); }
+    }
+
+    private void updateSettings(InputHandler input, boolean click) {
         var workspace = controller.projects();
         if (workspace == null || workspace.document() == null) { closeModal(); return; }
         int dy = pad.navY() + (MenuInput.down(input) ? 1 : 0) - (MenuInput.up(input) ? 1 : 0)
                 - MouseWheel.of(input).notches();
         int dx = pad.navX() + (MenuInput.right(input) ? 1 : 0) - (MenuInput.left(input) ? 1 : 0);
+        var pointer = fieldPointer(input, click);
+        if (pointer.row() >= 0) settingsIndex = pointer.row();
         settingsIndex = Math.floorMod(settingsIndex + Integer.signum(dy), workspace.settingsRows().size());
-        if (dx != 0) {
-            try { workspace.stepSetting(settingsIndex, Integer.signum(dx)); contentChanged = true; }
-            catch (RuntimeException error) { controller.setStatus(error.getMessage()); }
-        }
-        if (pad.pressed(EAST) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F3)) closeModal();
+        dx = dx != 0 ? Integer.signum(dx) : pointer.step();
+        if (dx != 0) stepField(dx);
+        if (pad.pressed(EAST) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F3) || pointer.outside()) closeModal();
     }
 
     void openPalette() { finishPendingEdits(); modal = Modal.PALETTE; pad.consumeHeld(); }
-    private void updatePalette(InputHandler input) {
+
+    /** The strengths from 0 to 7 the chosen colour has now. */
+    private int[] paletteSteps() {
+        var rgb = controller.currentLevel().getPalette(paletteCell / 16).getColor(paletteCell % 16);
+        return new int[] {(Byte.toUnsignedInt(rgb.r) * 7 + 127) / 255, (Byte.toUnsignedInt(rgb.g) * 7 + 127) / 255,
+                (Byte.toUnsignedInt(rgb.b) * 7 + 127) / 255};
+    }
+
+    private void setPaletteStrength(int strength) {
+        int[] steps = paletteSteps();
+        if (steps[paletteComponent] == strength) return;
+        steps[paletteComponent] = strength;
+        try { controller.editPaletteColor(paletteCell / 16, paletteCell % 16, steps[0], steps[1], steps[2]); contentChanged = true; }
+        catch (IllegalArgumentException invalid) { controller.setStatus(invalid.getMessage()); }
+    }
+
+    private void updatePalette(InputHandler input, boolean click) {
         int dy = pad.navY(), dx = pad.navX();
         if (MenuInput.up(input)) dy--;
         if (MenuInput.down(input)) dy++;
@@ -688,16 +812,17 @@ public final class EditorHud {
         paletteComponent = Math.floorMod(paletteComponent + dy, 3);
         if (pad.repeated(LB) || input.isKeyPressed(GLFW_KEY_PAGE_UP)) paletteCell = Math.floorMod(paletteCell - 1, 64);
         if (pad.repeated(RB) || input.isKeyPressed(GLFW_KEY_PAGE_DOWN)) paletteCell = (paletteCell + 1) % 64;
-        if (dx != 0) {
-            int line = paletteCell / 16, color = paletteCell % 16;
-            var rgb = controller.currentLevel().getPalette(line).getColor(color);
-            int[] steps = {(Byte.toUnsignedInt(rgb.r) * 7 + 127) / 255, (Byte.toUnsignedInt(rgb.g) * 7 + 127) / 255,
-                    (Byte.toUnsignedInt(rgb.b) * 7 + 127) / 255};
-            steps[paletteComponent] = Math.floorMod(steps[paletteComponent] + Integer.signum(dx), 8);
-            try { controller.editPaletteColor(line, color, steps[0], steps[1], steps[2]); contentChanged = true; }
-            catch (IllegalArgumentException invalid) { controller.setStatus(invalid.getMessage()); }
+        if (dx != 0) setPaletteStrength(Math.floorMod(paletteSteps()[paletteComponent] + Integer.signum(dx), 8));
+        Hit hit = click ? hitAt(Modal.PALETTE) : null;
+        if (hit != null && hit.kind() == HIT_SWATCH) paletteCell = hit.index();
+        else if (hit != null && hit.kind() == HIT_ROW) paletteComponent = hit.index();
+        else if (hit != null && hit.kind() == HIT_STRENGTH) {
+            paletteComponent = hit.index() / 8;
+            // The bar already lit last goes out again, so none at all can be chosen as well.
+            int strength = hit.index() % 8 + 1;
+            setPaletteStrength(paletteSteps()[paletteComponent] == strength ? strength - 1 : strength);
         }
-        if (pad.pressed(EAST) || MenuInput.back(input)) closeModal();
+        if (pad.pressed(EAST) || MenuInput.back(input) || click && hit == null) closeModal();
     }
 
     void openProperties() {
@@ -705,10 +830,11 @@ public final class EditorHud {
         if (controller.selectedObjectSpawn() == null) { controller.setStatus(UiMessages.text("editor.editor_hud.pick_an_object_before_opening_properties_oe7u8f")); return; }
         propertyIndex = 0;
         modal = Modal.PROPERTIES;
+        notePointer();
         pad.consumeHeld();
     }
 
-    private void updateProperties(InputHandler input) {
+    private void updateProperties(InputHandler input, boolean click) {
         if (controller.selectedObjectSpawn() == null) { closeModal(); return; }
         var fields = controller.selectedObjectProperties().editableFields();
         var gizmoFields = controller.selectedGizmoFields();
@@ -718,13 +844,13 @@ public final class EditorHud {
         dy -= MouseWheel.of(input).notches();
         if (MenuInput.left(input)) dx--;
         if (MenuInput.right(input)) dx++;
+        var pointer = fieldPointer(input, click);
+        if (pointer.row() >= 0) propertyIndex = pointer.row();
         propertyIndex = Math.floorMod(propertyIndex + dy, gizmoFields.isEmpty() ? fields.size() : gizmoFields.size());
-        try {
-            if (!gizmoFields.isEmpty() && (dx != 0 || pad.pressed(SOUTH) || MenuInput.accept(input))) {
-                controller.stepSelectedGizmoProperty(propertyIndex, dx == 0 ? 1 : Integer.signum(dx)); contentChanged = true;
-            } else if (dx != 0) { controller.stepSelectedObjectProperty(propertyIndex, Integer.signum(dx)); contentChanged = true; }
-        } catch (RuntimeException failure) { controller.setStatus(failure.getMessage()); }
-        if (pad.pressed(EAST) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F2)) closeModal();
+        dx = dx != 0 ? Integer.signum(dx) : pointer.step();
+        if (dx == 0 && !gizmoFields.isEmpty() && (pad.pressed(SOUTH) || MenuInput.accept(input))) dx = 1;
+        if (dx != 0) stepField(dx);
+        if (pad.pressed(EAST) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F2) || pointer.outside()) closeModal();
     }
 
     // ------------------------------------------------------------------ menu
@@ -742,6 +868,10 @@ public final class EditorHud {
         for (EditorCommandPalette.HostCommand command : palette.extraCommands(EditorCommandPalette.Group.PLAYTEST)) {
             items.add(new MenuItem(command.label(), command.shortcut(), command.action()));
         }
+        // The guided tour's last step sends people here for it. A Sonic CD project is exported instead.
+        var project = controller.projects() == null ? null : controller.projects().document();
+        if (project != null && project.nativeSource() == null)
+            items.add(new MenuItem(UiMessages.text("share.menu.command"), "", controller.projects()::shareLevel));
         items.add(new MenuItem(UiMessages.text("editor.menu.main.group.level"), "", null));
         items.add(new MenuItem(UiMessages.text("editor.editor_hud.library_ua1q57"), "Tab", new PadCap(Glyph.NORTH, ""), this::openLibrary));
         items.add(new MenuItem(UiMessages.text("editor.editor_hud.object_properties_1cbq7pw"), "F2", this::openProperties));
@@ -849,21 +979,30 @@ public final class EditorHud {
         if (clicked && menuItems.get(hit.index()).header()) return;
         if (clicked) menuIndex = hit.index();
         if (pad.pressed(SOUTH) || MenuInput.accept(input) || clicked) {
-            MenuItem item = menuItems.get(menuIndex);
-            closeModal();
-            if (!item.header()) item.action().run();
-            contentChanged = true;
+            runMenuItem();
             return;
         }
         if (menuSheet && (pad.pressed(EAST) || MenuInput.back(input))) {
-            openMenu();
-            pad.consumeHeld();
+            leaveMenu();
             return;
         }
         if (pad.pressed(EAST) || pad.pressed(MENU) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F1)
                 || (click && hit == null)) {
             closeModal();
         }
+    }
+
+    private void runMenuItem() {
+        MenuItem item = menuItems.get(menuIndex);
+        closeModal();
+        if (!item.header()) item.action().run();
+        contentChanged = true;
+    }
+
+    /** Back: from the full command sheet to the front page, from there to the level. */
+    private void leaveMenu() {
+        if (menuSheet) { openMenu(); pad.consumeHeld(); }
+        else closeModal();
     }
 
     private void moveMenu(int delta) {
@@ -1046,6 +1185,19 @@ public final class EditorHud {
         return moved;
     }
 
+    // What a click on a prompt of the level view does.
+    Runnable press(Action action) { return () -> act(action); }
+    void pressLibrary() { finishPendingEdits(); openLibrary(); }
+    void pressTools() { finishPendingEdits(); openWheel(false); }
+    void pressMenu() { finishPendingEdits(); openMenu(); }
+    void nextBrush() { cycleBrush(1); }
+
+    private void nextField() {
+        if (modal == Modal.SETTINGS) settingsIndex = (settingsIndex + 1) % controller.projects().settingsRows().size();
+        else propertyIndex = (propertyIndex + 1) % (controller.selectedGizmoFields().isEmpty()
+                ? controller.selectedObjectProperties().editableFields().size() : controller.selectedGizmoFields().size());
+    }
+
     /** Prompts for the current context, in reading order. */
     List<Prompt> prompts() {
         List<Prompt> prompts = new ArrayList<>(8);
@@ -1053,67 +1205,68 @@ public final class EditorHud {
             case LIBRARY -> {
                 boolean stamps = library.kind == LibraryKind.STAMP;
                 if (library.typing) {
-                    prompts.add(new Prompt(null, "Enter", UiMessages.text("editor.editor_hud.use_1tuv")));
-                    prompts.add(new Prompt(null, "Esc", UiMessages.text("editor.canvas.prompt.clear_search")));
+                    prompts.add(new Prompt(null, "Enter", UiMessages.text("editor.editor_hud.use_1tuv"), library::use));
+                    prompts.add(new Prompt(null, "Esc", UiMessages.text("editor.canvas.prompt.clear_search"), library::clearSearch));
                     break;
                 }
                 boolean filled = library.count() > 0;
-                if (filled) prompts.add(new Prompt(Glyph.DPAD, "Arrows", UiMessages.text("editor.editor_hud.browse_x1p0a2")));
+                if (filled) prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.arrows(), UiMessages.text("editor.editor_hud.browse_x1p0a2")));
                 // With several pages the bumpers turn those, as the page strip shows.
                 if (filled && (!controllerPrompts || library.filters.size() < 2))
-                    prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.page_1h5f3")));
-                if (library.ownSprite(library.selected()) != null) prompts.add(new Prompt(Glyph.WEST, "E", UiMessages.text("editor.canvas.library.edit_sprite")));
+                    prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.page_1h5f3"), library::nextPage));
+                if (library.drawing() != null) prompts.add(new Prompt(Glyph.WEST, "E", library.drawing(), library::editDrawing));
                 else if (library.kind == LibraryKind.OBJECT && library.filter != EditorLibrary.Filter.MINE)
-                    prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects")));
+                    prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects"), library::toggleInternal));
                 boolean fresh = library.selected() == EditorLibrary.DRAW_NEW;
-                if (filled && !fresh && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite")));
+                if (filled && !fresh && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite"), library::toggleFavourite));
                 if (filled && stamps) {
-                    prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename")));
-                    prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete")));
+                    prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename"), library::renameStamp));
+                    prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete"), library::deleteStamp));
                 }
-                if (filled) prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text(fresh ? "editor.canvas.prompt.draw" : stamps ? "editor.editor_hud.place_19ykfb" : "editor.editor_hud.use_1tuv")));
-                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4")));
+                if (filled) prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text(fresh ? "editor.canvas.prompt.draw" : stamps ? "editor.editor_hud.place_19ykfb" : "editor.editor_hud.use_1tuv"), library::use));
+                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4"), this::closeModal));
             }
             case WHEEL -> {
-                prompts.add(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.choose_xd8it3")));
-                prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.apply_11sitq")));
-                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.cancel_x9d2fu")));
+                prompts.add(new Prompt(Glyph.LSTICK, EditorCanvasInfo.arrows(), UiMessages.text("editor.editor_hud.choose_xd8it3")));
+                prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.apply_11sitq"), this::useTool));
+                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.cancel_x9d2fu"), this::closeModal));
             }
             case PALETTE -> {
-                prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.color_12ve4j")));
-                prompts.add(new Prompt(Glyph.DPAD, "Up/Down", UiMessages.text("editor.editor_hud.rgb_channel_1mo75ow")));
-                prompts.add(new Prompt(Glyph.DPAD, "Left/Right", UiMessages.text("editor.editor_hud.value_1d2jpt")));
-                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4")));
+                prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.color_12ve4j"), () -> paletteCell = (paletteCell + 1) % 64));
+                prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.upDown(), UiMessages.text("editor.editor_hud.rgb_channel_1mo75ow"), () -> paletteComponent = (paletteComponent + 1) % 3));
+                prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.leftRight(), UiMessages.text("editor.editor_hud.value_1d2jpt"),
+                        () -> setPaletteStrength((paletteSteps()[paletteComponent] + 1) % 8)));
+                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4"), this::closeModal));
             }
             case PROPERTIES, SETTINGS -> {
-                prompts.add(new Prompt(Glyph.DPAD, "Up/Down", UiMessages.text("editor.editor_hud.field_14espm")));
-                prompts.add(new Prompt(Glyph.DPAD, "Left/Right", UiMessages.text("editor.editor_hud.value_1d2jpt")));
-                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4")));
+                prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.upDown(), UiMessages.text("editor.editor_hud.field_14espm"), this::nextField));
+                prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.leftRight(), UiMessages.text("editor.editor_hud.value_1d2jpt"), () -> stepField(1)));
+                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4"), this::closeModal));
             }
             case MENU -> {
-                prompts.add(new Prompt(Glyph.DPAD, "Arrows", UiMessages.text("editor.editor_hud.select_14w8yl8")));
-                prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.run_1ror")));
-                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text(menuSheet ? "editor.editor_hud.back_187if" : "editor.editor_hud.close_12tjh4")));
+                prompts.add(new Prompt(Glyph.DPAD, EditorCanvasInfo.arrows(), UiMessages.text("editor.editor_hud.select_14w8yl8")));
+                prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.run_1ror"), this::runMenuItem));
+                prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text(menuSheet ? "editor.editor_hud.back_187if" : "editor.editor_hud.close_12tjh4"), this::leaveMenu));
             }
             case NONE -> {
                 EditorHierarchyDepth depth = controller.depth();
                 boolean spawns = controller.isSpawnEditing();
                 List<Prompt> canvas = depth == EditorHierarchyDepth.WORLD ? EditorCanvasInfo.prompts(this) : null;
                 if (canvas != null) return canvas;
-                prompts.add(new Prompt(depth == EditorHierarchyDepth.WORLD ? Glyph.LSTICK : Glyph.DPAD, "Arrows",
+                prompts.add(new Prompt(depth == EditorHierarchyDepth.WORLD ? Glyph.LSTICK : Glyph.DPAD, EditorCanvasInfo.arrows(),
                         (depth == EditorHierarchyDepth.WORLD ? UiMessages.text("editor.editor_hud.move_1fj75") : UiMessages.text("editor.editor_hud.cell_18xoi"))));
-                prompts.add(new Prompt(Glyph.SOUTH, "Space", (spawns ? UiMessages.text("editor.editor_hud.place_19ykfb") : UiMessages.text("editor.editor_hud.paint_19rpry"))));
-                prompts.add(new Prompt(Glyph.WEST, "E", UiMessages.text("editor.editor_hud.pick_1hb9d")));
+                prompts.add(new Prompt(Glyph.SOUTH, "Space", (spawns ? UiMessages.text("editor.editor_hud.place_19ykfb") : UiMessages.text("editor.editor_hud.paint_19rpry")), press(Action.APPLY_PRIMARY_ACTION)));
+                prompts.add(new Prompt(Glyph.WEST, "E", UiMessages.text("editor.editor_hud.pick_1hb9d"), press(Action.PERFORM_EYEDROP)));
                 if (kind() != LibraryKind.NONE) {
-                    prompts.add(new Prompt(Glyph.NORTH, "Tab", UiMessages.text("editor.editor_hud.library_ua1q57")));
-                    prompts.add(new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96")));
+                    prompts.add(new Prompt(Glyph.NORTH, "Tab", UiMessages.text("editor.editor_hud.library_ua1q57"), this::pressLibrary));
+                    prompts.add(new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96"), this::nextBrush));
                 }
                 if (depth == EditorHierarchyDepth.WORLD && !spawns)
-                    prompts.add(new Prompt(Glyph.RT, "Enter", UiMessages.text("editor.editor_hud.edit_block_14meqdz")));
-                if (depth == EditorHierarchyDepth.BLOCK) prompts.add(new Prompt(Glyph.RT, "Enter", UiMessages.text("editor.editor_hud.edit_chunk_14mw3qv")));
-                if (depth != EditorHierarchyDepth.WORLD) prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.back_187if")));
-                prompts.add(new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7")));
-                prompts.add(new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr")));
+                    prompts.add(new Prompt(Glyph.RT, "Enter", UiMessages.text("editor.editor_hud.edit_block_14meqdz"), this::descend));
+                if (depth == EditorHierarchyDepth.BLOCK) prompts.add(new Prompt(Glyph.RT, "Enter", UiMessages.text("editor.editor_hud.edit_chunk_14mw3qv"), this::descend));
+                if (depth != EditorHierarchyDepth.WORLD) prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.back_187if"), press(Action.ASCEND)));
+                prompts.add(new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"), this::pressTools));
+                prompts.add(new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr"), this::pressMenu));
             }
         }
         return prompts;

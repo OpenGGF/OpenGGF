@@ -723,9 +723,9 @@
   "@editor.canvas.prompt.done": {
     "description": "Short label beside a key or gamepad button in the level editor. Stops placing copies of a stamp."
   },
-  "editor.canvas.prompt.favourite": "Favorite",
+  "editor.canvas.prompt.favourite": "Favourite",
   "@editor.canvas.prompt.favourite": {
-    "description": "Short label beside a key or gamepad button in the level editor. Marks the highlighted thing as a favorite, or takes the mark away."
+    "description": "Short label beside a key or gamepad button in the level editor. Marks the highlighted thing as a favourite, or takes the mark away."
   },
   "editor.canvas.prompt.clear_search": "Clear",
   "@editor.canvas.prompt.clear_search": {
@@ -780,7 +780,7 @@
   "@editor.canvas.library.recent": {
     "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what was placed last."
   },
-  "editor.canvas.library.favourites": "Favorites",
+  "editor.canvas.library.favourites": "Favourites",
   "@editor.canvas.library.favourites": {
     "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what the creator marked with a star."
   },
@@ -801,11 +801,11 @@
       }
     }
   },
-  "editor.canvas.library.make_favourite": "Add to favorites",
+  "editor.canvas.library.make_favourite": "Add to favourites",
   "@editor.canvas.library.make_favourite": {
     "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a grey star under the picture."
   },
-  "editor.canvas.library.is_favourite": "Favorite",
+  "editor.canvas.library.is_favourite": "Favourite",
   "@editor.canvas.library.is_favourite": {
     "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a golden star under the picture."
   },
@@ -853,11 +853,11 @@
   },
   "editor.canvas.library.no_favourites": "Press S on anything you use a lot to keep it here",
   "@editor.canvas.library.no_favourites": {
-    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favorites page, for keyboard players."
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favourites page, for keyboard players."
   },
   "editor.canvas.library.no_favourites_pad": "Press the View button on anything you use a lot to keep it here",
   "@editor.canvas.library.no_favourites_pad": {
-    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favorites page, for gamepad players. View is the small button left of the middle."
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favourites page, for gamepad players. View is the small button left of the middle."
   },
   "editor.canvas.library.no_stamps_pad": "No stamps yet. Select part of the level, then choose Save stamp from the tools",
   "@editor.canvas.library.no_stamps_pad": {
@@ -992,5 +992,29 @@
         "type": "String"
       }
     }
+  },
+  "editor.canvas.wheel.paint": "Paint this",
+  "@editor.canvas.wheel.paint": {
+    "description": "Tool wheel entry and library button; opens the level's own ground, or the highlighted block, to paint its pixels. Keep it short"
+  },
+  "editor.canvas.wheel.paint_detail": "pixel by pixel",
+  "@editor.canvas.wheel.paint_detail": {
+    "description": "Second line under Paint this on the tool wheel"
+  },
+  "editor.canvas.plate.stageplay": "Stageplay",
+  "@editor.canvas.plate.stageplay": {
+    "description": "Button in the level editor's top bar that opens the cutscene workspace. Stageplay is a product name; keep it"
+  },
+  "editor.canvas.key.up_down": "Up/Down",
+  "@editor.canvas.key.up_down": {
+    "description": "Key cap in the level editor's prompt bar: the up and down arrow keys. Keep it as short as possible."
+  },
+  "editor.canvas.key.left_right": "Left/Right",
+  "@editor.canvas.key.left_right": {
+    "description": "Key cap in the level editor's prompt bar: the left and right arrow keys. Keep it as short as possible."
+  },
+  "editor.canvas.plate.show_bars": "Show the bars",
+  "@editor.canvas.plate.show_bars": {
+    "description": "Button at the top of the level view while its bars are hidden. It appears when the mouse comes near and brings the bars back."
   }
 }

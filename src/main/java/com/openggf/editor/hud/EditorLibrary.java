@@ -314,7 +314,8 @@ final class EditorLibrary {
 
     boolean keepsFavourites() { return kind == LibraryKind.BLOCK || kind == LibraryKind.OBJECT; }
 
-    private void toggleFavourite(int value) {
+    void toggleFavourite() {
+        int value = selected();
         if (value < 0 || value == DRAW_NEW || !keepsFavourites()) return;
         if (kind == LibraryKind.BLOCK) controller.shelf().toggleFavouriteBlock(value);
         else controller.shelf().toggleFavourite(entry(value));
@@ -331,23 +332,23 @@ final class EditorLibrary {
                 case EditorHud.HIT_KIND -> { open(kinds().get(hit.index())); return; }
                 case EditorHud.HIT_FILTER -> { query = ""; show(filters.get(hit.index())); return; }
                 case EditorHud.HIT_SEARCH -> { startTyping(input); return; }
-                case EditorHud.HIT_FAVOURITE -> { toggleFavourite(selected()); return; }
-                case EditorHud.HIT_EDIT -> { editSprite(); return; }
+                case EditorHud.HIT_FAVOURITE -> { toggleFavourite(); return; }
+                case EditorHud.HIT_RENAME -> { renameStamp(); return; }
+                case EditorHud.HIT_DELETE -> { deleteStamp(); return; }
+                case EditorHud.HIT_EDIT -> { editDrawing(); return; }
                 default -> { }
             }
         }
         if (pages(input, pad)) return;
-        if (input.isKeyPressed(GLFW_KEY_F)) { startTyping(input); return; }
+        boolean plain = !input.isKeyDown(GLFW_KEY_LEFT_CONTROL) && !input.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
+        if (plain && input.isKeyPressed(GLFW_KEY_F)) { startTyping(input); return; }
         if (pad.pressed(MENU)) { askQuery(); return; }
-        if (kind == LibraryKind.STAMP) { if (manageStamp(input, pad)) return; }
+        if (kind == LibraryKind.STAMP) { if (manageStamp(input, pad, plain)) return; }
         else {
-            if (pad.pressed(VIEW) || input.isKeyPressed(GLFW_KEY_S)) { toggleFavourite(selected()); return; }
-            if (ownSprite(selected()) != null && (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_E))) { editSprite(); return; }
-            if (kind == LibraryKind.OBJECT && (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_X))) {
-                // The front end answers with the wider or narrower list before the next frame is drawn.
-                showInternalObjects = !showInternalObjects;
-                hud.libraryCursor = 0;
-                scroll = 0;
+            if (pad.pressed(VIEW) || plain && input.isKeyPressed(GLFW_KEY_S)) { toggleFavourite(); return; }
+            if (drawing() != null && (pad.pressed(WEST) || plain && input.isKeyPressed(GLFW_KEY_E))) { editDrawing(); return; }
+            if (kind == LibraryKind.OBJECT && (pad.pressed(WEST) || plain && input.isKeyPressed(GLFW_KEY_X))) {
+                toggleInternal();
                 return;
             }
         }
@@ -357,6 +358,39 @@ final class EditorLibrary {
         if ((pad.pressed(SOUTH) || MenuInput.accept(input) || click && over) && count() > 0) { hud.choose(kind, selected()); return; }
         if (pad.pressed(EAST) || pad.pressed(NORTH) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_TAB)
                 || click && hit == null) hud.closeModal();
+    }
+
+    /** Every object there is, or only those worth placing. */
+    void toggleInternal() {
+        // The front end answers with the wider or narrower list before the next frame is drawn.
+        showInternalObjects = !showInternalObjects;
+        hud.libraryCursor = 0;
+        scroll = 0;
+    }
+
+    /** Takes the highlighted thing in hand. */
+    void use() {
+        typing = false;
+        if (count() > 0) hud.choose(kind, selected());
+    }
+
+    /** One screenful on, and from the end back to the start. */
+    void nextPage() {
+        int last = count() - 1;
+        hud.libraryCursor = hud.libraryCursor >= last ? 0 : Math.min(last, hud.libraryCursor + columns * Math.max(1, visibleRows));
+    }
+
+    void renameStamp() { if (stamp(selected()) != null) controller.shelf().rename(stamp(selected())); }
+
+    void deleteStamp() {
+        if (stamp(selected()) == null) return;
+        controller.shelf().delete(stamp(selected()));
+        refresh();
+    }
+
+    void clearSearch() {
+        typing = false;
+        search("");
     }
 
     /** Switches between blocks, objects and stamps, and between their pages. */
@@ -390,21 +424,27 @@ final class EditorLibrary {
         if (move != 0) hud.libraryCursor = Math.clamp(hud.libraryCursor + move, 0, Math.max(0, count() - 1));
     }
 
-    private boolean manageStamp(InputHandler input, EditorHudPad pad) {
-        Stamp stamp = stamp(selected());
-        if (stamp == null) return false;
-        if (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_X)) controller.shelf().rename(stamp);
-        else if (pad.pressed(VIEW) || input.isKeyPressed(GLFW_KEY_DELETE)) controller.shelf().delete(stamp);
+    private boolean manageStamp(InputHandler input, EditorHudPad pad, boolean plain) {
+        if (stamp(selected()) == null) return false;
+        if (pad.pressed(WEST) || plain && input.isKeyPressed(GLFW_KEY_X)) renameStamp();
+        else if (pad.pressed(VIEW) || input.isKeyPressed(GLFW_KEY_DELETE)) deleteStamp();
         else return false;
-        refresh();
         return true;
     }
 
-    private void editSprite() {
+    /** What the button beside the highlighted thing calls opening its drawing, or null where there is none to open. */
+    String drawing() {
+        if (ownSprite(selected()) != null) return UiMessages.text("editor.canvas.library.edit_sprite");
+        return kind == LibraryKind.BLOCK && selected() > 0 && controller.pictures().paintsGround() ? UiMessages.text("editor.canvas.wheel.paint") : null;
+    }
+
+    void editDrawing() {
         String sprite = ownSprite(selected());
-        if (sprite == null) return;
+        int value = selected();
+        if (drawing() == null) return;
         hud.closeModal();
-        controller.pictures().editSprite(sprite);
+        if (sprite != null) controller.pictures().editSprite(sprite);
+        else controller.pictures().paintBlock(value);
     }
 
     private void startTyping(InputHandler input) {
@@ -421,12 +461,8 @@ final class EditorLibrary {
         if (input.isCapturedKeyPressed(GLFW_KEY_BACKSPACE) && !query.isEmpty())
             search(query.substring(0, query.offsetByCodePoints(query.length(), -1)));
         else if (!typed.isEmpty()) search(query + typed);
-        if (input.isKeyPressed(GLFW_KEY_ESCAPE)) { typing = false; search(""); return true; }
-        if (input.isCapturedKeyPressed(GLFW_KEY_ENTER) || input.isCapturedKeyPressed(GLFW_KEY_KP_ENTER)) {
-            typing = false;
-            if (count() > 0) hud.choose(kind, selected());
-            return true;
-        }
+        if (input.isKeyPressed(GLFW_KEY_ESCAPE)) { clearSearch(); return true; }
+        if (input.isCapturedKeyPressed(GLFW_KEY_ENTER) || input.isCapturedKeyPressed(GLFW_KEY_KP_ENTER)) { use(); return true; }
         for (int key : new int[] {GLFW_KEY_DOWN, GLFW_KEY_UP, GLFW_KEY_TAB}) if (input.isCapturedKeyPressed(key)) { typing = false; return true; }
         return false;
     }

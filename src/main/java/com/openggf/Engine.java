@@ -633,6 +633,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void spriteEdited() { editorProjects.tour().recordSpriteStudioEdited(); }
 		});
 		levelEditorController.pictures().joinSpriteStudio(spriteStudio::activateOn, spriteStudio::activateNew);
+		levelEditorController.pictures().joinLooks(spriteStudio::activateLooks);
+		levelEditorController.pictures().joinGround(new com.openggf.editor.EditorPictures.GroundPainter() {
+			public void at(int x, int y, int layer) { spriteStudio.paintGround(x, y, layer); }
+			public void block(int block, int x, int y, int layer) { spriteStudio.paintBlock(block, x, y, layer); }
+		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()
 						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
@@ -690,8 +695,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.command.looks"), spriteStudio::activateLooks),
-				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), () -> spriteStudio.paintGround(
-						levelEditorController.worldCursor().x(), levelEditorController.worldCursor().y(), levelEditorController.activeLayer()))));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), "D", levelEditorController.pictures()::paintGround)));
 		editorPalette.setHostCommands(() -> {
 			var editorCommands = new ArrayList<>(editorProjects.fileCommands());
 			editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));

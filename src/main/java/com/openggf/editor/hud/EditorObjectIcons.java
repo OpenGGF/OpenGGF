@@ -124,6 +124,19 @@ final class EditorObjectIcons {
             "..............",
             ".............."};
 
+    private static final String[] BIN = {
+            "...XXX...",
+            "XXXXXXXXX",
+            ".........",
+            ".XXXXXXX.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".XXXXXXX."};
+
+    static void bin(EditorHudCanvas c, float x, float y, float size, int color) { draw(c, BIN, x, y, size, size, 1, color); }
+
     /** Something the creator can draw. */
     static void pencil(EditorHudCanvas c, float x, float y, float w, float h, int color) {
         draw(c, PENCIL_BODY, x + w * .15f, y + h * .15f, w * .7f, h * .7f, 6, 0x8A6420);

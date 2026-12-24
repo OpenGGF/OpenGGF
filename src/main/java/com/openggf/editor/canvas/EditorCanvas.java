@@ -168,8 +168,9 @@ public final class EditorCanvas {
             if (several) controller.selectPlacements(PlacementSelection.EMPTY);
             return !several;
         }
-        // A click on one of several selected things picks just that one.
+        // A click on one of several selected things picks just that one. A mark is for dragging, so it says that.
         if (hit.placement()) controller.selectPlacement(hit);
+        else controller.setStatus(CanvasText.describe(controller, hit));
         return false;
     }
 

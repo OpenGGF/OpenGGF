@@ -39,6 +39,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         if (host.stageplay() != null) stageplay = new StageplayHud(host.stageplay());
         if (host.routeTapes() != null) routes = new RouteHud(host.routeTapes(), host.controller());
         if (host.spriteStudio() != null) sprites = new SpriteStudioHud(host.spriteStudio());
+        painter.offer(stageplay != null, routes != null);
     }
 
     public boolean isAvailable() { return canvas.isInitialized() && hud != null; }
@@ -78,7 +79,8 @@ public final class EditorHudRuntime implements EditorWindowChrome {
                 : workbench || spritesActive()
                 ? EditorHudLayout.of(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight, workbench)
                 : EditorHudLayout.world(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight,
-                        EditorHudPainter.barWidth(hud), hud.chromeHidden());
+                        EditorHudPainter.barWidth(hud, framebufferWidth / (float) EditorHudLayout.uiScale(framebufferWidth, framebufferHeight)),
+                        hud.chromeHidden());
         canvasFrame = layout.canvas(framebufferHeight);
         pointerScale = windowWidth > 0 ? framebufferWidth / (double) windowWidth / layout.uiScale() : Double.NaN;
         hud.setPointerScale(pointerScale);
@@ -101,21 +103,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             if (stageplayActive()) stageplay.draw(canvas, layout);
             else if (routesActive()) routes.draw(canvas, layout);
             else if (spritesActive()) sprites.draw(canvas, layout);
-            else {
-                painter.draw(canvas, layout, hud);
-                if (stageplay != null && !layout.bare()) {
-                    var button = stageplayButton();
-                    canvas.panel(button.x(), button.y(), button.w(), button.h(), EditorHudTheme.ACCENT_DARK, 1);
-                    canvas.text("Stageplay  F4", button.x() + 6, button.y() + 5,
-                            EditorHudCanvas.Size.SMALL, EditorHudTheme.TEXT, 1);
-                }
-                if (routes != null && !layout.bare()) {
-                    var button = routesButton();
-                    canvas.panel(button.x(), button.y(), button.w(), button.h(), EditorHudTheme.ACCENT_DARK, 1);
-                    canvas.text(com.openggf.i18n.UiMessages.text("editor.route_tape.hud_plate"), button.x() + 6,
-                            button.y() + 5, EditorHudCanvas.Size.SMALL, EditorHudTheme.TEXT, 1);
-                }
-            }
+            else painter.draw(canvas, layout, hud);
         } finally {
             canvas.end();
         }
@@ -148,17 +136,12 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             spritesShown = showingSprites;
         }
         if (showingSprites) return sprites.update(input);
-        if (routes != null && layout != null && !layout.bare() && !Double.isNaN(pointerScale)
-                && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
-                && routesButton().contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale)) {
+        if (clicked(painter.routesPlate(), input)) {
             finishPendingEdits();
             host.routeTapes().activate();
             return true;
         }
-        if (stageplay != null && (input.isKeyPressed(GLFW_KEY_F4)
-                || layout != null && !layout.bare() && !Double.isNaN(pointerScale)
-                && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
-                && stageplayButton().contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale))) {
+        if (stageplay != null && input.isKeyPressed(GLFW_KEY_F4) || clicked(painter.stageplayPlate(), input)) {
             finishPendingEdits();
             host.stageplay().activate();
             return true;
@@ -174,13 +157,11 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         return sprites != null && host.spriteStudio().active() && !stageplayActive() && !routesActive();
     }
 
-    /** Beside the Stageplay plate; reachable by pad through the editor's command sheet. */
-    private EditorHudLayout.Rect routesButton() {
-        return new EditorHudLayout.Rect(layout.width() - 98 - 70, 3, 64, 16);
-    }
-
-    private EditorHudLayout.Rect stageplayButton() {
-        return new EditorHudLayout.Rect(layout.width() - 98, 3, 92, 16);
+    /** Whether this press is on one of the top bar's buttons, which a pad reaches through the editor's menu. */
+    private boolean clicked(EditorHudLayout.Rect button, InputHandler input) {
+        return button != null && layout != null && !layout.bare() && !Double.isNaN(pointerScale)
+                && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
+                && button.contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale);
     }
 
     @Override

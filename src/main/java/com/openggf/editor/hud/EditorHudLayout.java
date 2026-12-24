@@ -23,6 +23,8 @@ public final class EditorHudLayout {
     static final int HELP_LINE = 12;
     /** Narrowest workbench that still shows an 8x8 block at 32 units per cell beside its details. */
     static final int MIN_WORKBENCH = 300;
+    /** Below this the workbench takes the place of the game instead of standing beside it. */
+    static final int SMALLEST_WORKBENCH = 200;
 
     private final int uiScale;
     private final int dockHeight;
@@ -92,10 +94,16 @@ public final class EditorHudLayout {
             }
             float gameUnits = logicalWidth * gameScale / (float) scale;
             float benchW = Math.min(stage.w() - gameUnits - GAP, 460);
-            float used = gameUnits + GAP + benchW;
-            gameAreaX = stage.x() + (stage.w() - used) / 2f;
-            gameAreaW = gameUnits;
-            bench = new Rect(gameAreaX + gameUnits + GAP, stage.y(), benchW, stage.h());
+            if (benchW < SMALLEST_WORKBENCH) {
+                // No room side by side: the workbench is what is being used, so it covers the game.
+                benchW = Math.min(stage.w(), 460);
+                bench = new Rect(stage.x() + (stage.w() - benchW) / 2f, stage.y(), benchW, stage.h());
+            } else {
+                float used = gameUnits + GAP + benchW;
+                gameAreaX = stage.x() + (stage.w() - used) / 2f;
+                gameAreaW = gameUnits;
+                bench = new Rect(gameAreaX + gameUnits + GAP, stage.y(), benchW, stage.h());
+            }
         }
         int gameW = logicalWidth * gameScale;
         int gameH = logicalHeight * gameScale;
@@ -189,6 +197,8 @@ public final class EditorHudLayout {
     public Rect stage() { return stage; }
     /** Composition workbench beside the game, or null at world depth. */
     public Rect workbench() { return workbench; }
+    /** Whether the workbench lies over the game because the window is too narrow for both. */
+    boolean workbenchCoversGame() { return workbench != null && workbench.x() < game.right() && game.x() < workbench.right(); }
     /** Game rectangle in UI units (top-left origin). */
     public Rect game() { return game; }
     /** Modal sheets cover the stage and dock, leaving the top bar and button prompts visible. */

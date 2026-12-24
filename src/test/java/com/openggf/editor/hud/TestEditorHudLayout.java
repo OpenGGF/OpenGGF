@@ -56,6 +56,22 @@ class TestEditorHudLayout {
     }
 
     @Test
+    void windowsAsSmallAsTheGameKeepAUsableLevelAndWorkbench() {
+        for (int[] window : new int[][] {{320, 224}, {400, 224}, {480, 360}, {200, 150}}) {
+            String shape = window[0] + "x" + window[1];
+            var frame = EditorHudLayout.world(window[0], window[1], 320, 224, 180, false).canvas(window[1]);
+            assertEquals(window[0], frame.width(), shape);
+            assertTrue(frame.height() > 0 && frame.scale() == 1, shape);
+            var layout = EditorHudLayout.of(window[0], window[1], 320, 224, true);
+            assertTrue(layout.workbench().x() >= 0 && layout.workbench().right() <= layout.width(), shape);
+            assertTrue(layout.workbench().w() >= Math.min(200, layout.stage().w()), shape);
+            assertTrue(layout.workbenchCoversGame(), "The workbench is in use, so it wins: " + shape);
+        }
+        assertFalse(EditorHudLayout.of(640, 448, 320, 224, true).workbenchCoversGame());
+        assertFalse(EditorHudLayout.of(1600, 900, 426, 224, true).workbenchCoversGame());
+    }
+
+    @Test
     void workbenchLayoutShrinksTheGameToMakeRoomBesideIt() {
         EditorHudLayout layout = EditorHudLayout.of(1600, 900, 426, 224, true);
         assertEquals(2, layout.gameViewport()[4]);

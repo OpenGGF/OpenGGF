@@ -109,6 +109,9 @@ final class EditorCanvasScreen implements AutoCloseable {
             public LevelEditorController controller() { return controller; }
             public void dispatch(EditorInputHandler.Action action) { editor.handleAction(action); }
             public List<EditorCommandPalette.HostCommand> commands() { return List.of(); }
+            public com.openggf.editor.stageplay.StageplayWorkspace stageplay() { return workspace("stageplay"); }
+            public com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return workspace("routeTapes"); }
+            public com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return workspace("spriteStudio"); }
         }, 1);
         assertTrue(hud.isAvailable());
         hud.setActive(true);
@@ -120,6 +123,18 @@ final class EditorCanvasScreen implements AutoCloseable {
         editorGraphics.setProjectionMatrixBuffer(null);
         editorGraphics.bindRuntimeManagedReferences(SessionManager.getCurrentEditorMode().getCamera(), editorGraphics.getFadeManager());
     }
+
+    /** The engine's own workspaces, which it hands to its window chrome the same way. */
+    @SuppressWarnings("unchecked")
+    private <T> T workspace(String name) {
+        try {
+            var field = Engine.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return (T) field.get(engine);
+        } catch (ReflectiveOperationException missing) { throw new IllegalStateException(missing); }
+    }
+
+    com.openggf.editor.sprite.SpriteStudioWorkspace studio() { return workspace("spriteStudio"); }
 
     /** The rest of the pictures in another language, with draft wording from {@code -Dopenggf.survey.drafts} where the catalog has none yet. */
     void speak(String code) throws Exception {

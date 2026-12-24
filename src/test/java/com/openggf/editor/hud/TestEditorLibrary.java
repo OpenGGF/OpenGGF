@@ -308,6 +308,48 @@ class TestEditorLibrary extends EditorCanvasTestBase {
     }
 
     @Test
+    void terrainOpensForPaintingWhereTheCreatorIsLooking() {
+        var opened = new java.util.ArrayList<String>();
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        controller.setWorldCursor(new EditorCursorState(200, 60));
+        press(GLFW_KEY_Q);
+        assertTrue(hud.wheelItems.stream().noneMatch(item -> item.label().equals("Paint this")), "Nothing is offered without a page that paints");
+        press(GLFW_KEY_ESCAPE);
+        controller.pictures().joinGround(new com.openggf.editor.EditorPictures.GroundPainter() {
+            public void at(int x, int y, int layer) { opened.add(x + "," + y + "," + layer); }
+            public void block(int block, int x, int y, int layer) { opened.add("block " + block + " near " + x + "," + y + "," + layer); }
+        });
+        press(GLFW_KEY_D);
+        assertEquals("200,60,0", opened.getLast());
+        press(GLFW_KEY_L);
+        button(BUTTON_BACK);
+        int wheel = 0;
+        while (!hud.wheelItems.get(wheel).label().equals("Paint this")) wheel++;
+        for (int i = 0; i <= wheel; i++) button(BUTTON_DPAD_RIGHT);
+        button(BUTTON_A);
+        assertEquals("200,60,1", opened.getLast(), "The layer that is being edited");
+        press(GLFW_KEY_L);
+
+        press(GLFW_KEY_TAB);
+        assertEquals(LibraryKind.BLOCK, hud.library.kind);
+        hud.library.show(EditorLibrary.Filter.HERE);
+        assertEquals(1, hud.library.selected());
+        press(GLFW_KEY_E);
+        assertEquals("block 1 near 200,60,0", opened.getLast());
+        assertEquals(Modal.NONE, hud.modal);
+
+        // Block 1 fills column 1, so the piece chosen in the block view is a place in the level.
+        controller.selectBlock(1);
+        press(GLFW_KEY_ENTER);
+        assertNotEquals(com.openggf.editor.EditorHierarchyDepth.WORLD, controller.depth());
+        controller.selectActiveCell(3, 2);
+        int cell = 128 / controller.blockGridSide();
+        press(GLFW_KEY_D);
+        assertEquals((128 + 3 * cell + cell / 2) + "," + (2 * cell + cell / 2) + ",0", opened.getLast());
+        assertEquals(4, opened.size(), "Each press opened one page");
+    }
+
+    @Test
     void aDoubleClickOpensASpriteAndASlowOneOnlySelectsIt() {
         var opened = new java.util.ArrayList<String>();
         controller.pictures().joinSpriteStudio(opened::add, () -> { });
