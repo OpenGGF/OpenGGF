@@ -2,170 +2,1099 @@ package com.openggf.editor.sprite;
 
 import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationDefinition.Animation;
+import com.openggf.level.objects.creation.CreationDefinition.Frame;
+import com.openggf.level.objects.creation.CreationDefinition.Hitbox;
+import com.openggf.level.objects.creation.CreationDefinition.Loop;
+import com.openggf.level.objects.creation.CreationDefinition.Role;
+import com.openggf.level.objects.creation.CreationDefinition.Step;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 /**
  * Pixel editing for one open creation: tools, selection, frames, palettes and the studio's own
  * undo history. Pure state with no graphics or input dependency, so both front ends share it. Every
  * completed edit publishes a whole new {@link CreationLibrary}; previews never do.
+ *
+ * <p>Three things are previews: a stroke between {@link #press} and {@link #release}, a floating
+ * piece until {@link #drop}, and everything between {@link #beginChange} and {@link #endChange}.
  */
 public final class SpriteStudioSession {
-    public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, PICK, REPLACE }
+    public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, MOVE, PICK, REPLACE, HITBOX }
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
+    /** Why the last command did nothing, for the front end to say in words. */
+    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL }
+    /** A rectangle of canvas pixels. A floating piece may hang over the edge. */
+    public record Area(int x, int y, int width, int height) {
+        public boolean contains(int px, int py) { return px >= x && py >= y && px < x + width && py < y + height; }
+    }
+    /** A copied or imported picture with the sixteen colours it was drawn in. */
+    public record Clip(int x, int y, int width, int height, byte[] pixels, int[] colors) {
+        public Clip {
+            if (width < 1 || height < 1 || pixels.length != width * height || colors.length != CreationPalette.SIZE)
+                throw new IllegalArgumentException("A picture needs one pixel per cell and sixteen colours");
+            pixels = pixels.clone();
+            colors = colors.clone();
+        }
+        @Override public byte[] pixels() { return pixels.clone(); }
+        @Override public int[] colors() { return colors.clone(); }
+    }
 
+    public static final int MAX_BRUSH = 4;
     private static final int HISTORY = 200;
 
-    private record Step(CreationLibrary library, String creationId, int frame) { }
+    private record Entry(CreationLibrary library, String creationId, int frame) { }
+    private enum Gesture { NONE, DRAW, SHAPE, MARQUEE, CARRY, HITBOX }
 
     private final Consumer<CreationLibrary> publisher;
-    private final Deque<Step> undo = new ArrayDeque<>();
-    private final Deque<Step> redo = new ArrayDeque<>();
+    private final IntFunction<int[]> levelColors;
+    private final Deque<Entry> undo = new ArrayDeque<>();
+    private final Deque<Entry> redo = new ArrayDeque<>();
+    /** What the host has. */
     private CreationLibrary library;
+    /** What the studio shows: the same, or the draft of a change in progress. */
+    private CreationLibrary shown;
+    private Entry changeStart;
     private String creationId;
     private int frame;
+    private long revision;
+    private Refusal refusal;
+
     private Tool tool = Tool.PENCIL;
     private Mirror mirror = Mirror.NONE;
     private int color = 1;
+    private int brush = 1;
+    private boolean filled;
+    private boolean onionBefore, onionAfter;
+    private Role role = Role.IDLE;
+
+    private Gesture gesture = Gesture.NONE;
     /** Pixels of the stroke in progress; null when idle. */
     private byte[] stroke;
-    private int lastX, lastY;
+    private int startX, startY, lastX, lastY;
+    private Hitbox hitboxPreview;
+    private int hitboxEdges;
+
+    private Area selection;
+    /** The piece being carried, and the picture without it; {@code under} is null for a pasted piece. */
+    private Clip floating;
+    private int floatX, floatY, carryX, carryY;
+    private byte[] under;
+    private boolean dropOnRelease;
+    /** Whether the piece in hand was picked up by this very press. */
+    private boolean freshLift;
+    private Clip clipboard;
 
     public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher) {
-        this.library = Objects.requireNonNull(library, "library");
+        this(library, publisher, line -> SpriteStudioPalettes.Preset.TOYBOX.words());
+    }
+
+    /** {@code levelColors} gives the sixteen Genesis colours of a level palette line 0..3. */
+    public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors) {
+        this.library = this.shown = Objects.requireNonNull(library, "library");
         this.publisher = Objects.requireNonNull(publisher, "publisher");
+        this.levelColors = Objects.requireNonNull(levelColors, "levelColors");
         if (!library.creations().isEmpty()) creationId = library.creations().getFirst().id();
     }
 
+    // ------------------------------------------------------------------ creations
+
+    /** The library the host has now. */
     public CreationLibrary library() { return library; }
 
+    /** The library on show, which includes a change still in progress. */
+    public CreationLibrary shown() { return shown; }
+
     /** The open creation, or null when the library is empty. */
-    public CreationDefinition creation() { return creationId == null ? null : library.find(creationId); }
+    public CreationDefinition creation() { return creationId == null ? null : shown.find(creationId); }
+
+    /** Counts every visible change, so a front end knows when to redraw its pictures. */
+    public long revision() { return revision; }
+
+    /** The reason the last command was refused, once; null when it was not. */
+    public Refusal consumeRefusal() {
+        Refusal reason = refusal;
+        refusal = null;
+        return reason;
+    }
+
+    private boolean refuse(Refusal reason) { refusal = reason; return false; }
 
     public void open(String id) {
-        cancelStroke();
-        if (library.find(id) == null) throw new IllegalArgumentException("Unknown creation: " + id);
+        settle();
+        if (shown.find(id) == null) throw new IllegalArgumentException("Unknown creation: " + id);
         creationId = id;
         frame = 0;
+        role = Role.IDLE;
+        clearSelection();
+        touch();
     }
 
     public CreationDefinition create(String name, int width, int height, int palette, CreationBehaviour behaviour) {
-        cancelStroke();
-        var created = CreationDefinition.blank(library.freshId("sprite"), name, width, height, palette, behaviour);
-        commit(library.with(created), created.id(), 0);
+        settle();
+        return add(shown, CreationDefinition.blank(shown.freshId("sprite"), name, width, height, palette, behaviour));
+    }
+
+    /** A new sprite with its own colours, such as a ready-made set or an imported picture's. */
+    public CreationDefinition create(String name, int width, int height, List<Frame> frames, CreationPalette colors,
+                                     CreationBehaviour behaviour) {
+        settle();
+        var steps = new ArrayList<Step>();
+        for (int i = 0; i < frames.size(); i++) steps.add(new Step(i, SpriteStudioAnimations.DEFAULT_DURATION));
+        var drawn = new CreationDefinition(shown.freshId("sprite"), name, width, height, 0, frames,
+                List.of(new Animation(Role.IDLE, Loop.LOOP, steps)), new Hitbox(0, 0, width, height), behaviour);
+        return adopt(fitted(drawn), colors);
+    }
+
+    /** A new sprite copied from a template that uses {@code colors}. */
+    public CreationDefinition create(CreationDefinition template, CreationPalette colors, String name,
+                                     CreationBehaviour behaviour) {
+        settle();
+        return adopt(new CreationDefinition(shown.freshId(template.id()), name, template.width(), template.height(), 0,
+                template.frames(), template.animations(), template.hitbox(), behaviour), colors);
+    }
+
+    private CreationDefinition adopt(CreationDefinition creation, CreationPalette colors) {
+        Slot slot = slot(shown, colors);
+        // With every palette in use, the picture keeps its look as closely as an existing one allows.
+        if (slot == null) return add(shown, painted(creation, CreationDefinition.CUSTOM_PALETTE,
+                SpriteStudioPalettes.closest(colors.colors(), shown.palettes().getFirst().colors())));
+        return add(slot.library(), painted(creation, slot.palette(), null));
+    }
+
+    private CreationDefinition add(CreationLibrary base, CreationDefinition created) {
+        if (base.creations().size() >= CreationLibrary.MAX_CREATIONS) { refuse(Refusal.SPRITES_FULL); return null; }
+        if (tiles(base) + tiles(created) > CreationLibrary.MAX_TILES) { refuse(Refusal.PIXELS_FULL); return null; }
+        role = Role.IDLE;
+        clearSelection();
+        commit(base.with(created), created.id(), 0);
         return created;
+    }
+
+    public boolean duplicate(String name) {
+        settle();
+        var open = creation();
+        if (open == null) return false;
+        return add(shown, new CreationDefinition(shown.freshId(open.id()), name, open.width(), open.height(), open.palette(),
+                open.frames(), open.animations(), open.hitbox(), open.behaviour())) != null;
+    }
+
+    /** Deletes the open creation and opens its neighbour. */
+    public void delete() {
+        settle();
+        if (creation() == null) return;
+        int index = shown.creations().indexOf(creation());
+        var next = shown.without(creationId);
+        clearSelection();
+        role = Role.IDLE;
+        commit(next, next.isEmpty() || next.creations().isEmpty() ? null
+                : next.creations().get(Math.min(index, next.creations().size() - 1)).id(), 0);
     }
 
     /** Replaces the open creation with an edited copy, such as a new name, hitbox or behaviour. */
     public void replace(CreationDefinition next) {
-        cancelStroke();
+        settle();
         if (!next.id().equals(creationId)) throw new IllegalArgumentException("Only the open creation can be replaced");
-        if (!next.equals(creation())) commit(library.with(next), creationId, Math.min(frame, next.frames().size() - 1));
+        update(next, Math.min(frame, next.frames().size() - 1));
     }
 
+    private void update(CreationDefinition next, int nextFrame) {
+        if (!next.equals(creation())) commit(shown.with(next), creationId, nextFrame);
+        else if (frame != nextFrame) { frame = nextFrame; touch(); }
+    }
+
+    public void rename(String name) {
+        var open = creation();
+        replace(new CreationDefinition(open.id(), name, open.width(), open.height(), open.palette(), open.frames(),
+                open.animations(), open.hitbox(), open.behaviour()));
+    }
+
+    public void behaviour(CreationBehaviour behaviour) {
+        var open = creation();
+        replace(new CreationDefinition(open.id(), open.name(), open.width(), open.height(), open.palette(), open.frames(),
+                open.animations(), open.hitbox(), behaviour));
+    }
+
+    // ------------------------------------------------------------------ settings
+
     public Tool tool() { return tool; }
-    public void tool(Tool value) { cancelStroke(); tool = Objects.requireNonNull(value); }
+
+    /** Chooses a tool. Drawing tools put a carried piece down first, so nothing is lost or in the way. */
+    public void tool(Tool value) {
+        Objects.requireNonNull(value);
+        release();
+        if (value != Tool.SELECT && value != Tool.MOVE && value != Tool.PICK) deselect();
+        tool = value;
+        touch();
+    }
+
     public Mirror mirror() { return mirror; }
-    public void mirror(Mirror value) { cancelStroke(); mirror = Objects.requireNonNull(value); }
+    public void mirror(Mirror value) { release(); mirror = Objects.requireNonNull(value); touch(); }
     public int color() { return color; }
     public void color(int value) {
         if (value < 0 || value >= CreationPalette.SIZE) throw new IllegalArgumentException("Colour must be 0..15");
         color = value;
     }
+    public int brush() { return brush; }
+    public void brush(int size) { brush = Math.clamp(size, 1, MAX_BRUSH); }
+    /** Whether rectangles and ellipses are solid. */
+    public boolean filled() { return filled; }
+    public void filled(boolean value) { filled = value; }
+    public boolean onionBefore() { return onionBefore; }
+    public boolean onionAfter() { return onionAfter; }
+    /** Shows the frames before and after faintly behind the picture. */
+    public void onion(boolean before, boolean after) { onionBefore = before; onionAfter = after; touch(); }
+
+    // ------------------------------------------------------------------ picture
+
     public int frame() { return frame; }
     public void frame(int value) {
-        cancelStroke();
         if (creation() == null || value < 0 || value >= creation().frames().size()) throw new IllegalArgumentException("Unknown frame");
+        if (value == frame) return;
+        settle();
+        clearSelection();
         frame = value;
+        touch();
     }
 
-    /** What the canvas shows now, including a stroke in progress. */
+    /** What the canvas shows now, including a stroke or carried piece in progress. */
     public int pixel(int x, int y) {
+        if (floating != null && x >= floatX && y >= floatY && x < floatX + floating.width() && y < floatY + floating.height()) {
+            int value = floating.pixels[(y - floatY) * floating.width() + x - floatX];
+            if (value != 0) return value;
+        }
         int offset = y * creation().width() + x;
-        return stroke != null ? stroke[offset] : creation().frames().get(frame).pixel(offset);
+        return stroke != null ? stroke[offset] : under != null ? under[offset] : creation().frames().get(frame).pixel(offset);
     }
 
-    public boolean stroking() { return stroke != null; }
-
-    /** Starts a stroke. {@code secondary} is the right button: it erases with drawing tools. */
-    public void press(int x, int y, boolean secondary) {
-        cancelStroke();
-        if (creation() == null || !inside(x, y)) return;
-        stroke = creation().frames().get(frame).pixels();
-        lastX = x;
-        lastY = y;
-        put(x, y, secondary || tool == Tool.ERASER ? 0 : color);
-    }
-
-    public void drag(int x, int y, boolean secondary) {
-        if (stroke == null) return;
-        int value = secondary || tool == Tool.ERASER ? 0 : color;
-        int steps = Math.max(Math.abs(x - lastX), Math.abs(y - lastY));
-        for (int i = 1; i <= steps; i++)
-            put(lastX + Math.round((x - lastX) * i / (float) steps), lastY + Math.round((y - lastY) * i / (float) steps), value);
-        lastX = x;
-        lastY = y;
-    }
-
-    public void release() {
-        if (stroke == null) return;
-        byte[] pixels = stroke;
-        stroke = null;
+    /** As {@link #pixel} for the whole canvas; {@code target} holds at least width x height entries. */
+    public void copyPixels(byte[] target) {
         var open = creation();
-        var next = new CreationDefinition.Frame(pixels);
-        if (next.equals(open.frames().get(frame))) return;
-        var frames = new java.util.ArrayList<>(open.frames());
-        frames.set(frame, next);
-        commit(library.with(new CreationDefinition(open.id(), open.name(), open.width(), open.height(), open.palette(),
-                frames, open.animations(), open.hitbox(), open.behaviour())), creationId, frame);
+        byte[] base = stroke != null ? stroke : under;
+        int length = open.width() * open.height();
+        if (base != null) System.arraycopy(base, 0, target, 0, length);
+        else {
+            Frame shownFrame = open.frames().get(frame);
+            for (int i = 0; i < length; i++) target[i] = (byte) shownFrame.pixel(i);
+        }
+        if (floating != null)
+            SpritePixels.blit(floating.pixels, floating.width(), floating.height(), target, open.width(), open.height(), floatX, floatY, false);
     }
 
-    public void cancelStroke() { stroke = null; }
+    /** The open picture as the front end shows it, for thumbnails and previews of an edit in progress. */
+    public Frame picture() {
+        if (stroke == null && floating == null) return creation().frames().get(frame);
+        byte[] pixels = new byte[creation().width() * creation().height()];
+        copyPixels(pixels);
+        return new Frame(pixels);
+    }
 
-    public boolean canUndo() { return !undo.isEmpty(); }
+    // ------------------------------------------------------------------ strokes
+
+    public boolean stroking() { return gesture != Gesture.NONE; }
+
+    /** Starts a stroke. {@code secondary} is the right button: it erases with drawing tools and picks with the rest. */
+    public void press(int x, int y, boolean secondary) { press(x, y, secondary, false); }
+
+    /** {@code wide} is Shift: fill every matching pixel, or keep a replacement to this frame. */
+    public void press(int x, int y, boolean secondary, boolean wide) {
+        release();
+        if (creation() == null) return;
+        startX = lastX = x;
+        startY = lastY = y;
+        switch (tool) {
+            case PENCIL, ERASER -> {
+                if (tool == Tool.ERASER && secondary) { pick(x, y); return; }
+                begin(Gesture.DRAW);
+                stamp(x, y, value(secondary));
+            }
+            case LINE, RECTANGLE, ELLIPSE -> { begin(Gesture.SHAPE); shape(x, y, secondary, false); }
+            case FILL -> {
+                if (secondary || !inside(x, y)) { pick(x, y); return; }
+                begin(Gesture.DRAW);
+                if (wide) recolour(stroke, pixel(x, y));
+                else mirrored(x, y, (px, py) -> SpritePixels.fill(stroke, creation().width(), creation().height(), px, py, color));
+                release();
+            }
+            case REPLACE -> {
+                if (secondary || !inside(x, y)) { pick(x, y); return; }
+                replaceColor(pixel(x, y), color, !wide);
+            }
+            case PICK -> { pick(x, y); gesture = Gesture.DRAW; }
+            case SELECT -> {
+                if (secondary) { pick(x, y); return; }
+                if (carriedArea() != null && carriedArea().contains(x, y)) carry();
+                else { deselect(); gesture = Gesture.MARQUEE; }
+            }
+            case MOVE -> {
+                if (secondary) { pick(x, y); return; }
+                dropOnRelease = carriedArea() == null;
+                if (dropOnRelease) selection = whole();
+                carry();
+            }
+            case HITBOX -> { if (!secondary) pressHitbox(x, y); }
+        }
+        touch();
+    }
+
+    public void drag(int x, int y, boolean secondary) { drag(x, y, secondary, false); }
+
+    /** {@code constrain} is Shift: straight lines, even boxes and movement along one axis. */
+    public void drag(int x, int y, boolean secondary, boolean constrain) {
+        if (gesture == Gesture.NONE) return;
+        switch (gesture) {
+            case DRAW -> {
+                if (stroke == null) pick(x, y);
+                else SpritePixels.line(lastX, lastY, x, y, (px, py) -> stamp(px, py, value(secondary)));
+            }
+            case SHAPE -> shape(x, y, secondary, constrain);
+            case MARQUEE -> {
+                int left = Math.clamp(Math.min(startX, x), 0, creation().width() - 1), right = Math.clamp(Math.max(startX, x), 0, creation().width() - 1);
+                int top = Math.clamp(Math.min(startY, y), 0, creation().height() - 1), bottom = Math.clamp(Math.max(startY, y), 0, creation().height() - 1);
+                selection = new Area(left, top, right - left + 1, bottom - top + 1);
+            }
+            case CARRY -> {
+                int dx = x - startX, dy = y - startY;
+                if (constrain) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+                floatX = carryX + dx;
+                floatY = carryY + dy;
+            }
+            case HITBOX -> dragHitbox(x, y);
+            case NONE -> { }
+        }
+        lastX = x;
+        lastY = y;
+        touch();
+    }
+
+    /** Finishes the stroke in progress as one edit. */
+    public void release() {
+        Gesture finished = gesture;
+        gesture = Gesture.NONE;
+        switch (finished) {
+            case DRAW, SHAPE -> {
+                if (stroke == null) return;
+                byte[] pixels = stroke;
+                stroke = null;
+                paint(pixels);
+            }
+            case MARQUEE -> { if (startX == lastX && startY == lastY) selection = null; touch(); }
+            case CARRY -> {
+                // A click that moves nothing leaves the picture and the selection as they were.
+                if (dropOnRelease || freshLift && floatX == carryX && floatY == carryY) {
+                    drop();
+                    if (dropOnRelease) selection = null;
+                }
+                dropOnRelease = false;
+                touch();
+            }
+            case HITBOX -> {
+                Hitbox next = hitboxPreview;
+                hitboxPreview = null;
+                if (next != null) hitbox(next);
+                touch();
+            }
+            case NONE -> { }
+        }
+    }
+
+    /** Abandons the stroke in progress and shows the picture as it was. */
+    public void cancelStroke() {
+        if (gesture == Gesture.CARRY) { floatX = carryX; floatY = carryY; gesture = Gesture.NONE; if (dropOnRelease) discard(); dropOnRelease = false; }
+        if (gesture == Gesture.MARQUEE) selection = null;
+        gesture = Gesture.NONE;
+        stroke = null;
+        hitboxPreview = null;
+        touch();
+    }
+
+    private void begin(Gesture kind) {
+        drop();
+        gesture = kind;
+        stroke = creation().frames().get(frame).pixels();
+    }
+
+    private void carry() {
+        freshLift = floating == null;
+        lift();
+        gesture = Gesture.CARRY;
+        carryX = floatX;
+        carryY = floatY;
+    }
+
+    private int value(boolean secondary) { return secondary || tool == Tool.ERASER ? 0 : color; }
+
+    private void shape(int x, int y, boolean secondary, boolean constrain) {
+        int dx = x - startX, dy = y - startY;
+        if (constrain) {
+            int size = Math.max(Math.abs(dx), Math.abs(dy));
+            if (tool == Tool.LINE) {
+                // Snap to the nearest of eight directions.
+                if (Math.abs(dx) > 2 * Math.abs(dy)) dy = 0;
+                else if (Math.abs(dy) > 2 * Math.abs(dx)) dx = 0;
+                else { dx = dx < 0 ? -size : size; dy = dy < 0 ? -size : size; }
+            } else { dx = dx < 0 ? -size : size; dy = dy < 0 ? -size : size; }
+        }
+        stroke = creation().frames().get(frame).pixels();
+        int value = value(secondary), toX = startX + dx, toY = startY + dy;
+        SpritePixels.Plot plot = (px, py) -> stamp(px, py, value);
+        switch (tool) {
+            case LINE -> SpritePixels.line(startX, startY, toX, toY, plot);
+            case RECTANGLE -> SpritePixels.rectangle(startX, startY, toX, toY, filled, filled ? (px, py) -> dot(px, py, value) : plot);
+            default -> SpritePixels.ellipse(startX, startY, toX, toY, filled, filled ? (px, py) -> dot(px, py, value) : plot);
+        }
+    }
+
+    private void stamp(int x, int y, int value) {
+        int from = -(brush - 1) / 2;
+        for (int dy = 0; dy < brush; dy++) for (int dx = 0; dx < brush; dx++) dot(x + from + dx, y + from + dy, value);
+    }
+
+    private void dot(int x, int y, int value) {
+        mirrored(x, y, (px, py) -> { if (inside(px, py)) stroke[py * creation().width() + px] = (byte) value; });
+    }
+
+    private void mirrored(int x, int y, SpritePixels.Plot plot) {
+        int right = creation().width() - 1 - x, below = creation().height() - 1 - y;
+        plot.at(x, y);
+        if (mirror == Mirror.HORIZONTAL || mirror == Mirror.BOTH) plot.at(right, y);
+        if (mirror == Mirror.VERTICAL || mirror == Mirror.BOTH) plot.at(x, below);
+        if (mirror == Mirror.BOTH) plot.at(right, below);
+    }
+
+    /** Takes the colour under a pixel. */
+    public void pick(int x, int y) { if (creation() != null && inside(x, y)) color = pixel(x, y); }
+
+    /** Changes one colour into another in this frame, or in every frame of the sprite. */
+    public void replaceColor(int from, int to, boolean everyFrame) {
+        settle();
+        if (from == to) return;
+        int[] table = new int[CreationPalette.SIZE];
+        for (int i = 0; i < table.length; i++) table[i] = i == from ? to : i;
+        var frames = new ArrayList<>(creation().frames());
+        for (int i = 0; i < frames.size(); i++)
+            if (everyFrame || i == frame) frames.set(i, new Frame(SpritePixels.mapped(frames.get(i).pixels(), table)));
+        replace(SpriteStudioAnimations.with(creation(), frames, creation().animations()));
+    }
+
+    private void recolour(byte[] pixels, int from) {
+        for (int i = 0; i < pixels.length; i++) if (pixels[i] == from) pixels[i] = (byte) color;
+    }
+
+    /** Publishes new pixels for the open frame. */
+    private void paint(byte[] pixels) {
+        var frames = new ArrayList<>(creation().frames());
+        frames.set(frame, new Frame(pixels));
+        update(SpriteStudioAnimations.with(creation(), frames, creation().animations()), frame);
+        touch();
+    }
+
+    // ------------------------------------------------------------------ selection
+
+    /** The marked area, or the carried piece's; null when nothing is selected. */
+    public Area carriedArea() {
+        return floating != null ? new Area(floatX, floatY, floating.width(), floating.height()) : selection;
+    }
+
+    /** Whether a piece is being carried above the picture. */
+    public boolean floating() { return floating != null; }
+
+    private Area whole() { return new Area(0, 0, creation().width(), creation().height()); }
+
+    public void selectAll() {
+        settle();
+        if (creation() == null) return;
+        selection = whole();
+        if (tool != Tool.SELECT && tool != Tool.MOVE) tool = Tool.SELECT;
+        touch();
+    }
+
+    private void clearSelection() { selection = null; floating = null; under = null; }
+
+    /** Puts a carried piece down and clears the selection. */
+    public void deselect() { drop(); selection = null; touch(); }
+
+    private void lift() {
+        if (floating != null || selection == null) return;
+        byte[] pixels = creation().frames().get(frame).pixels();
+        floating = new Clip(selection.x(), selection.y(), selection.width(), selection.height(),
+                SpritePixels.crop(pixels, creation().width(), selection.x(), selection.y(), selection.width(), selection.height()), colors());
+        clear(pixels, selection);
+        under = pixels;
+        floatX = selection.x();
+        floatY = selection.y();
+        selection = null;
+    }
+
+    private void clear(byte[] pixels, Area area) {
+        for (int y = area.y(); y < area.y() + area.height(); y++)
+            Arrays.fill(pixels, y * creation().width() + area.x(), y * creation().width() + area.x() + area.width(), (byte) 0);
+    }
+
+    /** Puts the carried piece down where it is, as one edit; the area stays selected. */
+    public void drop() {
+        if (floating == null) return;
+        var open = creation();
+        byte[] pixels = new byte[open.width() * open.height()];
+        copyPixels(pixels);
+        Area area = carriedArea();
+        clearSelection();
+        int left = Math.max(0, area.x()), top = Math.max(0, area.y());
+        int right = Math.min(open.width(), area.x() + area.width()), bottom = Math.min(open.height(), area.y() + area.height());
+        if (right > left && bottom > top) selection = new Area(left, top, right - left, bottom - top);
+        paint(pixels);
+    }
+
+    private void discard() { clearSelection(); touch(); }
+
+    /** Copies the selection, or the whole picture. */
+    public void copy() {
+        if (creation() == null) return;
+        release();
+        if (floating != null) { clipboard = new Clip(floatX, floatY, floating.width(), floating.height(), floating.pixels, colors()); return; }
+        Area area = selection == null ? whole() : selection;
+        clipboard = new Clip(area.x(), area.y(), area.width(), area.height(), SpritePixels.crop(
+                creation().frames().get(frame).pixels(), creation().width(), area.x(), area.y(), area.width(), area.height()), colors());
+    }
+
+    public void cut() { copy(); erase(); }
+
+    public boolean canPaste() { return clipboard != null; }
+
+    public boolean paste() { return clipboard == null ? refuse(Refusal.NOTHING_COPIED) : paste(clipboard); }
+
+    /** Floats a picture above the canvas, in this sprite's closest colours, until it is dropped. */
+    public boolean paste(Clip clip) {
+        if (creation() == null) return false;
+        settle();
+        int[] mine = colors();
+        byte[] pixels = Arrays.equals(clip.colors, mine) ? clip.pixels()
+                : SpritePixels.mapped(clip.pixels, SpriteStudioPalettes.closest(clip.colors, mine));
+        clearSelection();
+        tool = Tool.SELECT;
+        floating = new Clip(clip.x(), clip.y(), clip.width(), clip.height(), pixels, mine);
+        boolean fits = clip.x() >= 0 && clip.y() >= 0 && clip.x() + clip.width() <= creation().width()
+                && clip.y() + clip.height() <= creation().height();
+        floatX = fits ? clip.x() : (creation().width() - clip.width()) / 2;
+        floatY = fits ? clip.y() : (creation().height() - clip.height()) / 2;
+        touch();
+        return true;
+    }
+
+    /** Clears the carried piece, the selected pixels, or the whole picture. */
+    public void erase() {
+        if (creation() == null) return;
+        release();
+        byte[] pixels = under != null ? under : creation().frames().get(frame).pixels();
+        if (floating == null) clear(pixels, selection == null ? whole() : selection);
+        Area kept = floating == null ? selection : null;
+        clearSelection();
+        selection = kept;
+        paint(pixels);
+    }
+
+    /** Mirrors the carried piece, the selected pixels or the whole picture. */
+    public void flip(boolean horizontal) {
+        if (creation() == null) return;
+        release();
+        if (floating != null) {
+            floating = new Clip(floating.x(), floating.y(), floating.width(), floating.height(),
+                    SpritePixels.flip(floating.pixels, floating.width(), floating.height(), horizontal), floating.colors);
+            touch();
+            return;
+        }
+        Area area = selection == null ? whole() : selection;
+        turned(area, SpritePixels.flip(SpritePixels.crop(creation().frames().get(frame).pixels(), creation().width(),
+                area.x(), area.y(), area.width(), area.height()), area.width(), area.height(), horizontal));
+    }
+
+    /** Turns the carried piece, the selected pixels or the whole picture a quarter clockwise. */
+    public void rotate() {
+        if (creation() == null) return;
+        release();
+        Area area = floating != null ? carriedArea() : selection == null ? whole() : selection;
+        if (floating == null && area.width() == area.height()) {
+            turned(area, SpritePixels.rotate(SpritePixels.crop(creation().frames().get(frame).pixels(), creation().width(),
+                    area.x(), area.y(), area.width(), area.height()), area.width(), area.height()));
+            return;
+        }
+        // A turned oblong may not fit, so it stays in hand until the creator puts it down.
+        if (floating == null) { selection = area; lift(); }
+        int width = floating.width(), height = floating.height();
+        floating = new Clip(floating.x(), floating.y(), height, width, SpritePixels.rotate(floating.pixels, width, height), floating.colors);
+        floatX += Math.floorDiv(width - height, 2);
+        floatY += Math.floorDiv(height - width, 2);
+        if (tool != Tool.MOVE) tool = Tool.SELECT;
+        touch();
+    }
+
+    private void turned(Area area, byte[] piece) {
+        byte[] pixels = creation().frames().get(frame).pixels();
+        SpritePixels.blit(piece, area.width(), area.height(), pixels, creation().width(), creation().height(), area.x(), area.y(), true);
+        paint(pixels);
+    }
+
+    /** Moves the carried piece or selection, or the whole picture when nothing is selected. */
+    public void nudge(int dx, int dy) {
+        if (creation() == null) return;
+        release();
+        boolean everything = carriedArea() == null;
+        if (everything) selection = whole();
+        lift();
+        floatX += dx;
+        floatY += dy;
+        if (everything) { drop(); selection = null; }
+        touch();
+    }
+
+    // ------------------------------------------------------------------ canvas size
+
+    /** Resizes every frame. Anchors are -1, 0 or 1: which edge of the picture stays where it is. */
+    public boolean resize(int width, int height, int anchorX, int anchorY) {
+        settle();
+        clearSelection();
+        var open = creation();
+        long tiles = tiles(shown) - tiles(open) + (long) open.frames().size() * (width / 8) * (height / 8);
+        if (tiles > CreationLibrary.MAX_TILES) return refuse(Refusal.PIXELS_FULL);
+        int dx = shift(width - open.width(), anchorX), dy = shift(height - open.height(), anchorY);
+        var frames = new ArrayList<Frame>();
+        for (Frame old : open.frames()) {
+            byte[] pixels = new byte[width * height];
+            SpritePixels.blit(old.pixels(), open.width(), open.height(), pixels, width, height, dx, dy, true);
+            frames.add(new Frame(pixels));
+        }
+        Hitbox box = open.hitbox();
+        boolean full = box.equals(new Hitbox(0, 0, open.width(), open.height()));
+        replace(new CreationDefinition(open.id(), open.name(), width, height, open.palette(), frames, open.animations(),
+                full ? new Hitbox(0, 0, width, height) : clipped(box.x() + dx, box.y() + dy, box.x() + dx + box.width() - 1,
+                        box.y() + dy + box.height() - 1, width, height), open.behaviour()));
+        return true;
+    }
+
+    private static int shift(int growth, int anchor) {
+        return anchor < 0 ? 0 : anchor > 0 ? growth : Math.floorDiv(growth, 2);
+    }
+
+    // ------------------------------------------------------------------ hitbox
+
+    /** The touch area, including one being dragged. */
+    public Hitbox hitbox() { return hitboxPreview != null ? hitboxPreview : creation().hitbox(); }
+
+    public void hitbox(Hitbox box) {
+        var open = creation();
+        update(new CreationDefinition(open.id(), open.name(), open.width(), open.height(), open.palette(), open.frames(),
+                open.animations(), box, open.behaviour()), frame);
+    }
+
+    /** Wraps the touch area around what is drawn in any frame. */
+    public void fitHitbox() {
+        settle();
+        replace(fitted(creation()));
+    }
+
+    private static CreationDefinition fitted(CreationDefinition open) {
+        int left = Integer.MAX_VALUE, top = Integer.MAX_VALUE, right = -1, bottom = -1;
+        for (Frame picture : open.frames()) {
+            int[] bounds = SpritePixels.bounds(picture.pixels(), open.width());
+            if (bounds == null) continue;
+            left = Math.min(left, bounds[0]);
+            top = Math.min(top, bounds[1]);
+            right = Math.max(right, bounds[2]);
+            bottom = Math.max(bottom, bounds[3]);
+        }
+        Hitbox box = right < 0 ? new Hitbox(0, 0, open.width(), open.height())
+                : new Hitbox(left, top, right - left + 1, bottom - top + 1);
+        return new CreationDefinition(open.id(), open.name(), open.width(), open.height(), open.palette(), open.frames(),
+                open.animations(), box, open.behaviour());
+    }
+
+    private static Hitbox clipped(int left, int top, int right, int bottom, int width, int height) {
+        int x0 = Math.clamp(Math.min(left, right), 0, width - 1), x1 = Math.clamp(Math.max(left, right), 0, width - 1);
+        int y0 = Math.clamp(Math.min(top, bottom), 0, height - 1), y1 = Math.clamp(Math.max(top, bottom), 0, height - 1);
+        return new Hitbox(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    }
+
+    /** An edge drags that edge, the inside moves the box and anywhere else starts a new one. */
+    private void pressHitbox(int x, int y) {
+        Hitbox box = creation().hitbox();
+        int right = box.x() + box.width() - 1, bottom = box.y() + box.height() - 1;
+        gesture = Gesture.HITBOX;
+        hitboxEdges = 0;
+        if (x >= box.x() && x <= right && y >= box.y() && y <= bottom) {
+            if (box.width() > 2) hitboxEdges |= x == box.x() ? 1 : x == right ? 2 : 0;
+            if (box.height() > 2) hitboxEdges |= y == box.y() ? 4 : y == bottom ? 8 : 0;
+            if (hitboxEdges == 0) hitboxEdges = 16;
+        }
+        hitboxPreview = hitboxEdges == 0 ? clipped(x, y, x, y, creation().width(), creation().height()) : box;
+    }
+
+    private void dragHitbox(int x, int y) {
+        Hitbox box = creation().hitbox();
+        int width = creation().width(), height = creation().height();
+        int left = box.x(), top = box.y(), right = left + box.width() - 1, bottom = top + box.height() - 1;
+        if (hitboxEdges == 16) {
+            int dx = Math.clamp(x - startX, -left, width - 1 - right), dy = Math.clamp(y - startY, -top, height - 1 - bottom);
+            hitboxPreview = new Hitbox(left + dx, top + dy, box.width(), box.height());
+        } else if (hitboxEdges == 0) hitboxPreview = clipped(startX, startY, x, y, width, height);
+        else {
+            if ((hitboxEdges & 1) != 0) left = Math.min(x, right);
+            if ((hitboxEdges & 2) != 0) right = Math.max(x, left);
+            if ((hitboxEdges & 4) != 0) top = Math.min(y, bottom);
+            if ((hitboxEdges & 8) != 0) bottom = Math.max(y, top);
+            hitboxPreview = clipped(left, top, right, bottom, width, height);
+        }
+    }
+
+    // ------------------------------------------------------------------ frames and animation
+
+    /** Adds a frame after the open one, blank or a copy of it, and opens it. */
+    public boolean addFrame(boolean copy) {
+        settle();
+        var open = creation();
+        return insertFrame(copy ? open.frames().get(frame) : new Frame(new byte[open.width() * open.height()]));
+    }
+
+    /** Adds a finished picture after the open frame, such as one from an imported sheet. */
+    public boolean insertFrame(Frame picture) {
+        settle();
+        var open = creation();
+        if (open.frames().size() >= CreationDefinition.MAX_FRAMES) return refuse(Refusal.FRAMES_FULL);
+        if (tiles(shown) + (open.width() / 8) * (open.height() / 8) > CreationLibrary.MAX_TILES) return refuse(Refusal.PIXELS_FULL);
+        clearSelection();
+        update(SpriteStudioAnimations.insert(open, frame + 1, picture, role), frame + 1);
+        return true;
+    }
+
+    public boolean deleteFrame() {
+        settle();
+        var open = creation();
+        if (open.frames().size() == 1) return refuse(Refusal.LAST_FRAME);
+        clearSelection();
+        update(SpriteStudioAnimations.remove(open, frame), Math.min(frame, open.frames().size() - 2));
+        return true;
+    }
+
+    /** Moves a frame along the filmstrip and keeps it open. */
+    public void moveFrame(int from, int to) {
+        settle();
+        int count = creation().frames().size();
+        if (from < 0 || from >= count) throw new IllegalArgumentException("Unknown frame");
+        to = Math.clamp(to, 0, count - 1);
+        if (from == to) return;
+        clearSelection();
+        update(SpriteStudioAnimations.move(creation(), from, to), to);
+    }
+
+    /** The animation the creator is looking at. */
+    public Role role() { return role; }
+    public void role(Role value) { role = Objects.requireNonNull(value); touch(); }
+
+    /** What plays for the chosen role; a role without its own animation shows idle. */
+    public Animation animation() { return creation().animation(role); }
+
+    public boolean hasAnimation(Role value) { return SpriteStudioAnimations.own(creation(), value) != null; }
+
+    /** Gives the chosen role its own animation, starting from the open frame. */
+    public void addAnimation() {
+        if (hasAnimation(role)) return;
+        replace(SpriteStudioAnimations.withAnimation(creation(), new Animation(role,
+                role == Role.IDLE || role == Role.MOVE ? Loop.LOOP : Loop.ONCE,
+                List.of(new Step(frame, animation().steps().getFirst().duration())))));
+    }
+
+    /** Goes back to showing idle for the chosen role. */
+    public void removeAnimation() {
+        if (role == Role.IDLE || !hasAnimation(role)) return;
+        replace(SpriteStudioAnimations.with(creation(), creation().frames(),
+                creation().animations().stream().filter(animation -> animation.role() != role).toList()));
+    }
+
+    public void loop(Loop loop) {
+        replace(SpriteStudioAnimations.withAnimation(creation(), new Animation(animation().role(), loop, animation().steps())));
+    }
+
+    /** Shows the open frame again at the end of the animation. */
+    public boolean addStep() {
+        if (animation().steps().size() >= CreationDefinition.MAX_STEPS) return refuse(Refusal.STEPS_FULL);
+        steps(steps -> { steps.add(new Step(frame, steps.getLast().duration())); return steps; });
+        return true;
+    }
+
+    public void removeStep(int index) {
+        if (animation().steps().size() > 1) steps(steps -> { steps.remove(index); return steps; });
+    }
+
+    public void moveStep(int from, int to) {
+        steps(steps -> { steps.add(Math.clamp(to, 0, steps.size() - 1), steps.remove(from)); return steps; });
+    }
+
+    /** How long one step shows, in sixtieths of a second. */
+    public void duration(int index, int duration) {
+        steps(steps -> { steps.set(index, new Step(steps.get(index).frame(), Math.clamp(duration, 1, 600))); return steps; });
+    }
+
+    /** Gives every step of the animation the same time. */
+    public void speed(int duration) {
+        steps(steps -> { steps.replaceAll(step -> new Step(step.frame(), Math.clamp(duration, 1, 600))); return steps; });
+    }
+
+    private void steps(java.util.function.UnaryOperator<List<Step>> edit) {
+        replace(SpriteStudioAnimations.withAnimation(creation(), SpriteStudioAnimations.steps(animation(), edit)));
+    }
+
+    // ------------------------------------------------------------------ colours
+
+    private record Slot(CreationLibrary library, int palette) { }
+
+    /** The sixteen Genesis colours this sprite is drawn in; entry 0 is clear. */
+    public int[] colors() { return colors(creation().palette()); }
+
+    public int[] colors(int palette) {
+        if (palette >= CreationDefinition.CUSTOM_PALETTE)
+            return shown.palettes().get(palette - CreationDefinition.CUSTOM_PALETTE).colors();
+        int[] words = levelColors.apply(palette).clone();
+        words[0] = 0;
+        return words;
+    }
+
+    /** The sprite's own palette, or null while it uses a level line. */
+    public CreationPalette ownPalette() {
+        return creation().usesCustomPalette() ? shown.palettes().get(creation().palette() - CreationDefinition.CUSTOM_PALETTE) : null;
+    }
+
+    /** How many sprites share the open sprite's own palette. */
+    public int paletteUsers() {
+        return (int) shown.creations().stream().filter(creation -> creation.palette() == creation().palette()).count();
+    }
+
+    /** Draws the sprite in another palette, optionally moving each pixel to its closest colour there. */
+    public void usePalette(int palette, boolean keepClose) {
+        settle();
+        if (palette == creation().palette()) return;
+        replace(painted(creation(), palette, keepClose ? SpriteStudioPalettes.closest(colors(), colors(palette)) : null));
+    }
+
+    /** Draws the sprite in a colour set, which becomes one of the project's palettes. */
+    public boolean usePalette(CreationPalette colors, boolean keepClose) {
+        settle();
+        Slot slot = slot(shown, colors);
+        if (slot == null) return refuse(Refusal.PALETTES_FULL);
+        var next = painted(creation(), slot.palette(), keepClose ? SpriteStudioPalettes.closest(colors(), colors.colors()) : null);
+        if (slot.library() != shown || !next.equals(creation())) commit(slot.library().with(next), creationId, frame);
+        return true;
+    }
+
+    /** Gives the sprite its own copy of its colours, so changing them affects no other sprite. */
+    public boolean separatePalette(String name) {
+        settle();
+        var library = shown;
+        if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) library = pruned(library);
+        if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return refuse(Refusal.PALETTES_FULL);
+        var palettes = new ArrayList<>(library.palettes());
+        palettes.add(new CreationPalette(name, colors()));
+        commit(library.withPalettes(palettes).with(painted(library.find(creationId),
+                CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1, null)), creationId, frame);
+        return true;
+    }
+
+    /**
+     * Changes one colour. A level line belongs to the level, so the sprite first takes its own copy
+     * called {@code name}.
+     */
+    public boolean editColor(int index, int word, String name) {
+        int[] words = colors();
+        words[index] = word;
+        return editColors(words, name);
+    }
+
+    public boolean copyColor(int from, int to, String name) { return editColor(to, colors()[from], name); }
+
+    /** Exchanges two colours' places and keeps every picture looking the same. */
+    public boolean swapColors(int a, int b, String name) {
+        if (a == b || a == 0 || b == 0) return false;
+        int[] words = colors();
+        int held = words[a];
+        words[a] = words[b];
+        words[b] = held;
+        int[] table = new int[CreationPalette.SIZE];
+        for (int i = 0; i < table.length; i++) table[i] = i == a ? b : i == b ? a : i;
+        beginChange();
+        if (!editColors(words, name)) { cancelChange(); return false; }
+        int palette = creation().palette();
+        var next = shown;
+        for (CreationDefinition user : shown.creations()) if (user.palette() == palette) next = next.with(painted(user, palette, table));
+        commit(next, creationId, frame);
+        endChange();
+        return true;
+    }
+
+    /** Blends evenly from one colour of the palette to another. */
+    public boolean ramp(int from, int to, String name) {
+        return from != 0 && to != 0 && editColors(SpriteStudioPalettes.ramp(colors(), from, to), name);
+    }
+
+    private boolean editColors(int[] words, String name) {
+        words[0] = 0;
+        if (Arrays.equals(words, colors())) return true;
+        settle();
+        boolean outer = changeStart != null;
+        if (!outer) beginChange();
+        if (!creation().usesCustomPalette() && !separatePalette(name)) { if (!outer) cancelChange(); return false; }
+        int index = creation().palette() - CreationDefinition.CUSTOM_PALETTE;
+        var palettes = new ArrayList<>(shown.palettes());
+        palettes.set(index, new CreationPalette(palettes.get(index).name(), words));
+        commit(shown.withPalettes(palettes), creationId, frame);
+        if (!outer) endChange();
+        return true;
+    }
+
+    public void renamePalette(String name) {
+        int index = creation().palette() - CreationDefinition.CUSTOM_PALETTE;
+        if (index < 0) return;
+        settle();
+        var palettes = new ArrayList<>(shown.palettes());
+        palettes.set(index, new CreationPalette(name, palettes.get(index).colors()));
+        commit(shown.withPalettes(palettes), creationId, frame);
+    }
+
+    /** Finds these colours among the project's palettes or adds them, dropping unused ones to make room. */
+    private static Slot slot(CreationLibrary library, CreationPalette colors) {
+        int existing = -1;
+        for (int i = library.palettes().size() - 1; i >= 0; i--)
+            if (Arrays.equals(library.palettes().get(i).colors(), colors.colors())) existing = i;
+        if (existing < 0 && library.palettes().size() >= CreationLibrary.MAX_PALETTES) library = pruned(library);
+        if (existing < 0) {
+            if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return null;
+            var palettes = new ArrayList<>(library.palettes());
+            palettes.add(colors);
+            library = library.withPalettes(palettes);
+            existing = palettes.size() - 1;
+        }
+        return new Slot(library, CreationDefinition.CUSTOM_PALETTE + existing);
+    }
+
+    /** Removes palettes no sprite uses and renumbers the rest. */
+    private static CreationLibrary pruned(CreationLibrary library) {
+        var palettes = new ArrayList<CreationPalette>();
+        int[] moved = new int[library.palettes().size()];
+        for (int i = 0; i < moved.length; i++) {
+            int palette = CreationDefinition.CUSTOM_PALETTE + i;
+            if (library.creations().stream().noneMatch(creation -> creation.palette() == palette)) continue;
+            moved[i] = CreationDefinition.CUSTOM_PALETTE + palettes.size();
+            palettes.add(library.palettes().get(i));
+        }
+        return new CreationLibrary(palettes, library.creations().stream().map(creation -> creation.usesCustomPalette()
+                ? painted(creation, moved[creation.palette() - CreationDefinition.CUSTOM_PALETTE], null) : creation).toList());
+    }
+
+    private static CreationDefinition painted(CreationDefinition creation, int palette, int[] table) {
+        var frames = table == null ? creation.frames()
+                : creation.frames().stream().map(picture -> new Frame(SpritePixels.mapped(picture.pixels(), table))).toList();
+        return new CreationDefinition(creation.id(), creation.name(), creation.width(), creation.height(), palette, frames,
+                creation.animations(), creation.hitbox(), creation.behaviour());
+    }
+
+    // ------------------------------------------------------------------ history
+
+    /** Collects edits, such as a slider being dragged, into one published edit and one undo step. */
+    public void beginChange() {
+        settle();
+        if (changeStart == null) changeStart = new Entry(library, creationId, frame);
+    }
+
+    public boolean changing() { return changeStart != null; }
+
+    public void endChange() {
+        if (changeStart == null) return;
+        Entry start = changeStart;
+        CreationLibrary draft = shown;
+        changeStart = null;
+        if (draft.equals(start.library())) { shown = library; return; }
+        try {
+            publisher.accept(draft);
+        } catch (RuntimeException refused) {
+            show(start.library(), start.creationId(), start.frame());
+            throw refused;
+        }
+        library = draft;
+        push(start);
+        touch();
+    }
+
+    public void cancelChange() {
+        if (changeStart == null) return;
+        Entry start = changeStart;
+        changeStart = null;
+        show(start.library(), start.creationId(), start.frame());
+    }
+
+    /** Finishes whatever is in progress without losing it. */
+    public void settle() { release(); drop(); }
+
+    public boolean canUndo() { return !undo.isEmpty() || gesture != Gesture.NONE || floating != null; }
     public boolean canRedo() { return !redo.isEmpty(); }
 
-    public void undo() { cancelStroke(); step(undo, redo); }
-    public void redo() { cancelStroke(); step(redo, undo); }
+    /** Takes back the stroke or carried piece in progress, or else the last edit. */
+    public void undo() {
+        endChange();
+        if (gesture != Gesture.NONE) { cancelStroke(); return; }
+        if (floating != null) { discard(); return; }
+        step(undo, redo);
+    }
 
-    private void step(Deque<Step> from, Deque<Step> to) {
+    public void redo() { endChange(); settle(); step(redo, undo); }
+
+    private void step(Deque<Entry> from, Deque<Entry> to) {
         if (from.isEmpty()) return;
-        Step next = from.pop();
+        Entry next = from.peek();
         publisher.accept(next.library());
-        to.push(new Step(library, creationId, frame));
+        from.pop();
+        to.push(new Entry(library, creationId, frame));
+        library = next.library();
+        clearSelection();
         show(next.library(), next.creationId(), next.frame());
+    }
+
+    private void push(Entry entry) {
+        undo.push(entry);
+        while (undo.size() > HISTORY) undo.removeLast();
+        redo.clear();
     }
 
     /** Publishes first, so a host that refuses the library leaves the session and history unchanged. */
     private void commit(CreationLibrary next, String id, int nextFrame) {
-        publisher.accept(next);
-        undo.push(new Step(library, creationId, frame));
-        while (undo.size() > HISTORY) undo.removeLast();
-        redo.clear();
+        if (changeStart == null) {
+            publisher.accept(next);
+            push(new Entry(library, creationId, frame));
+            library = next;
+        }
         show(next, id, nextFrame);
     }
 
     private void show(CreationLibrary next, String id, int nextFrame) {
-        library = next;
+        shown = next;
         creationId = id;
         frame = nextFrame;
+        touch();
     }
 
-    private void put(int x, int y, int value) {
-        int width = creation().width(), height = creation().height();
-        plot(x, y, value);
-        if (mirror == Mirror.HORIZONTAL || mirror == Mirror.BOTH) plot(width - 1 - x, y, value);
-        if (mirror == Mirror.VERTICAL || mirror == Mirror.BOTH) plot(x, height - 1 - y, value);
-        if (mirror == Mirror.BOTH) plot(width - 1 - x, height - 1 - y, value);
+    private void touch() { revision++; }
+
+    private static int tiles(CreationDefinition creation) {
+        return creation.frames().size() * (creation.width() / 8) * (creation.height() / 8);
     }
 
-    private void plot(int x, int y, int value) {
-        if (inside(x, y)) stroke[y * creation().width() + x] = (byte) value;
+    private static int tiles(CreationLibrary library) {
+        return library.creations().stream().mapToInt(SpriteStudioSession::tiles).sum();
     }
 
     private boolean inside(int x, int y) {

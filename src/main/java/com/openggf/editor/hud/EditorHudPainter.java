@@ -407,7 +407,7 @@ final class EditorHudPainter implements AutoCloseable {
             for (Fragment fragment : pages.get(Math.floorMod(ticks / 150, pages.size()))) {
                 EditorHud.Prompt prompt = fragment.prompt();
                 float cap = controller && prompt.glyph() != null ? glyph(c, prompt.glyph(), x, centre, pad) : keycap(c, prompt.key(), x, centre);
-                c.text(fragment.label(), x + cap + 4, centre - 4, Size.SMALL, TEXT_DIM, 1);
+                c.cellText(fragment.label(), x + cap + 4, centre - 4, Size.SMALL, TEXT_DIM, 1);
                 x += cap + 4 + EditorHudCanvas.textWidth(fragment.label(), Size.SMALL) + 8;
             }
             return;
@@ -415,7 +415,7 @@ final class EditorHudPainter implements AutoCloseable {
         float x = left + Math.max(6, (room - fit.total()) / 2f);
         for (EditorHud.Prompt prompt : prompts) {
             float gw = controller && prompt.glyph() != null ? glyph(c, prompt.glyph(), x, centre, pad) : keycap(c, prompt.key(), x, centre);
-            c.text(tag(prompt.label()), x + gw + 4, centre - (fit.size() == Size.BODY ? 5 : 4), fit.size(), TEXT_DIM, 1);
+            c.cellText(tag(prompt.label()), x + gw + 4, centre - (fit.size() == Size.BODY ? 5 : 4), fit.size(), TEXT_DIM, 1);
             x += promptWidth(prompt, controller, fit.size()) + fit.gap();
         }
     }
@@ -502,7 +502,7 @@ final class EditorHudPainter implements AutoCloseable {
                         case NORTH -> "Y";
                         default -> "X";
                     };
-                    c.text(letter, x + 3, y + 3, Size.BODY, glyph == Glyph.NORTH ? 0x231A00 : 0xFFFFFF, 1);
+                    c.cellText(letter, x + 3, y + 3, Size.BODY, glyph == Glyph.NORTH ? 0x231A00 : 0xFFFFFF, 1);
                 }
                 return 15;
             }
@@ -510,14 +510,14 @@ final class EditorHudPainter implements AutoCloseable {
                 float y = centre - 5.5f;
                 c.mask(EditorHudGlyphs.BUMPER, x, y, dark, 1);
                 String label = (family == Family.PLAYSTATION ? (glyph == Glyph.LB ? "L1" : "R1") : (glyph == Glyph.LB ? UiMessages.text("editor.editor_hud_painter.lb_1va") : UiMessages.text("editor.editor_hud_painter.rb_20g")));
-                c.text(label, x + 6, y + 2, Size.SMALL, TEXT, 1);
+                c.cellText(label, x + 6, y + 2, Size.SMALL, TEXT, 1);
                 return 23;
             }
             case LT, RT -> {
                 float y = centre - 6.5f;
                 c.mask(EditorHudGlyphs.TRIGGER, x, y, dark, 1);
                 String label = (family == Family.PLAYSTATION ? (glyph == Glyph.LT ? "L2" : "R2") : (glyph == Glyph.LT ? UiMessages.text("editor.editor_hud_painter.lt_1vs") : UiMessages.text("editor.editor_hud_painter.rt_20y")));
-                c.text(label, x + 4, y + 3, Size.SMALL, TEXT, 1);
+                c.cellText(label, x + 4, y + 3, Size.SMALL, TEXT, 1);
                 return 19;
             }
             case BUMPERS -> {
@@ -540,7 +540,7 @@ final class EditorHudPainter implements AutoCloseable {
             case LSTICK -> {
                 c.mask(EditorHudGlyphs.DISC, x, centre - 7.5f, dark, 1);
                 c.mask(EditorHudGlyphs.RING, x, centre - 7.5f, TEXT_DIM, 1);
-                c.text("L", x + 4, centre - 5, Size.BODY, TEXT, 1);
+                c.cellText("L", x + 4, centre - 5, Size.BODY, TEXT, 1);
                 return 15;
             }
         }
@@ -551,7 +551,10 @@ final class EditorHudPainter implements AutoCloseable {
         return cap.glyph() != null ? glyphWidth(cap.glyph()) : keycapWidth(cap.text());
     }
 
-    static float keycapWidth(String key) { return EditorHudCanvas.textWidth(key, Size.SMALL) + 8; }
+    static float keycapWidth(String key) { return EditorHudCanvas.textWidth(capText(key), Size.SMALL) + 8; }
+
+    /** Punctuation keys such as [ and ] would swap in a right-to-left language without a left-to-right mark. */
+    private static String capText(String key) { return key.chars().anyMatch(Character::isLetter) ? key : "\u200E" + key; }
 
     /** Draws a key cap vertically centred on {@code centre}; returns its width. */
     static float keycap(EditorHudCanvas c, String key, float x, float centre) {
@@ -559,7 +562,7 @@ final class EditorHudPainter implements AutoCloseable {
         float y = centre - 6.5f;
         c.rect(x, y + 1, w, 13, SHADOW, .8f);
         c.pill(x, y, w, 12, PANEL_HIGHLIGHT, 1);
-        c.text(key, x + 4, y + 2, Size.SMALL, TEXT, 1);
+        c.cellText(capText(key), x + 4, y + 2, Size.SMALL, TEXT, 1);
         return w;
     }
 

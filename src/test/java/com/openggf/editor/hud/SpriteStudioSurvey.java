@@ -1,0 +1,117 @@
+package com.openggf.editor.hud;
+
+import com.openggf.editor.project.SpriteStudioProjects;
+import com.openggf.editor.sprite.SpriteStudioSession.Tool;
+import com.openggf.editor.sprite.SpriteStudioStarters;
+import com.openggf.i18n.DraftTranslations;
+import com.openggf.i18n.UiLocaleState;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.BufferUtils;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static com.openggf.platform.gl.GL.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.lwjgl.glfw.GLFW.*;
+
+/**
+ * Pictures of every Sprite Studio page for a person to look at, at the three window classes and in
+ * a long and a right-to-left language. Run by name with {@code -Dtest=SpriteStudioSurvey}; pictures
+ * go to {@code -Dopenggf.survey.dir} (default target/sprite-studio-survey). Draft wording for a
+ * language comes from {@code <-Dopenggf.survey.drafts>/<language>.json}. Fails when any interface
+ * text had to be cut.
+ */
+class SpriteStudioSurvey {
+    private static final int[][] WINDOWS = {{320, 224}, {1280, 720}, {1920, 1080}};
+    private final Path target = Path.of(System.getProperty("openggf.survey.dir", "target/sprite-studio-survey"));
+    private final java.util.List<String> cut = new java.util.ArrayList<>();
+
+    @Test
+    void everyPageInEveryWindowAndLanguage() throws Exception {
+        Files.createDirectories(target);
+        String only = System.getProperty("openggf.survey.only", "");
+        var before = UiLocaleState.capture();
+        String drafts = System.getProperty("openggf.survey.drafts", "");
+        try (var context = PresentationOffscreenTestContext.openConfigured(1920, 1080, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var canvas = new EditorHudCanvas()) {
+            canvas.init();
+            for (String language : List.of("en", "de", "ar")) {
+                before.restore();
+                DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
+                for (int[] window : WINDOWS) if ((language + window[0]).contains(only)) pages(canvas, language, window[0], window[1]);
+            }
+        } finally { before.restore(); }
+        assertEquals(List.of(), cut, "interface text was cut");
+    }
+
+    private void pages(EditorHudCanvas canvas, String language, int width, int height) throws Exception {
+        String prefix = language + "-" + width + "-";
+        shot(canvas, prefix + "offer", new SpriteStudioBench(null, width, height), bench -> { });
+        var bench = new SpriteStudioBench(SpriteStudioProjects.open(), width, height);
+        shot(canvas, prefix + "new", bench, b -> b.ticks(80));
+        for (CreationDefinition starter : SpriteStudioStarters.library().creations()) SpriteStudioStarters.create(bench.session(), starter);
+        bench.session().open("snail");
+        shot(canvas, prefix + "gallery", bench, b -> { b.hud.open(SpriteStudioHud.Page.GALLERY); b.ticks(40); });
+        shot(canvas, prefix + "canvas", bench, b -> {
+            b.hud.open(SpriteStudioHud.Page.STUDIO);
+            b.session().color(4);
+            b.tick();
+            b.pointAt(9, 8);
+            b.ticks(20);
+        });
+        shot(canvas, prefix + "canvas-tip", bench, b -> { var tool = b.hud.ui().find("tool.fill"); b.point(tool.rect.x() + 6, tool.rect.y() + 6); b.ticks(30); });
+        shot(canvas, prefix + "animate", bench, b -> { b.click("tab.animate"); b.ticks(9); });
+        shot(canvas, prefix + "colours", bench, b -> b.click("tab.colors"));
+        shot(canvas, prefix + "palettes", bench, b -> { b.hud.open(SpriteStudioHud.Page.PALETTES); b.tick(); });
+        shot(canvas, prefix + "behaviour", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.click("tab.behaviour"); b.ticks(45); });
+        shot(canvas, prefix + "behaviour-lift", bench, b -> { b.session().open("lift"); b.ticks(30); });
+        shot(canvas, prefix + "behaviour-talk", bench, b -> { b.session().open("robot"); b.ticks(80); });
+        shot(canvas, prefix + "behaviour-spring", bench, b -> { b.session().open("frog"); b.ticks(20); });
+        shot(canvas, prefix + "size", bench, b -> { b.session().open("robot"); b.hud.tab(SpriteStudioHud.Tab.DRAW); b.hud.sizes(); b.hud.pages.sizeWidth = 48; b.hud.pages.sizeHeight = 24; b.tick(); });
+        shot(canvas, prefix + "help", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.key(GLFW_KEY_SLASH, GLFW_KEY_LEFT_SHIFT); });
+        shot(canvas, prefix + "menu", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.click("top.menu"); });
+        shot(canvas, prefix + "hitbox", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("thornbloom"); b.session().tool(Tool.HITBOX); b.pointAt(4, 4); });
+        shot(canvas, prefix + "floating", bench, b -> {
+            b.session().open("gem");
+            b.session().tool(Tool.SELECT);
+            b.session().selectAll();
+            b.session().copy();
+            b.session().open("cloud");
+            b.session().paste();
+            b.session().mirror(com.openggf.editor.sprite.SpriteStudioSession.Mirror.HORIZONTAL);
+            b.session().onion(true, true);
+            b.tick();
+        });
+        shot(canvas, prefix + "pad", bench, b -> { b.session().open("frog"); b.session().tool(Tool.PENCIL); b.pad(com.openggf.control.PhysicalGamepad.BUTTON_DPAD_RIGHT); });
+        shot(canvas, prefix + "wheel", bench, b -> b.pad(com.openggf.control.PhysicalGamepad.BUTTON_Y));
+        shot(canvas, prefix + "pad-help", bench, b -> { b.pad(com.openggf.control.PhysicalGamepad.BUTTON_B); b.pad(com.openggf.control.PhysicalGamepad.BUTTON_BACK); });
+        shot(canvas, prefix + "toast", bench, b -> { b.pad(com.openggf.control.PhysicalGamepad.BUTTON_B); b.hud.delete(); b.tick(); });
+        shot(canvas, prefix + "rename", bench, b -> { b.hud.rename(); b.tick(); });
+        bench.hud.close();
+    }
+
+    private void shot(EditorHudCanvas canvas, String name, SpriteStudioBench bench, Consumer<SpriteStudioBench> prepare) throws Exception {
+        bench.hud.ui().strict = true;
+        prepare.accept(bench);
+        int width = bench.layout.width() * bench.layout.uiScale(), height = bench.layout.height() * bench.layout.uiScale();
+        canvas.begin(width, height, bench.layout.uiScale());
+        bench.hud.draw(canvas, bench.layout);
+        canvas.end();
+        for (String text : bench.hud.ui().cut) cut.add(name + ": " + text);
+        var pixels = BufferUtils.createByteBuffer(width * height * 4);
+        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        var picture = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            int at = ((height - 1 - y) * width + x) * 4;
+            picture.setRGB(x, y, (pixels.get(at) & 255) << 16 | (pixels.get(at + 1) & 255) << 8 | pixels.get(at + 2) & 255);
+        }
+        ImageIO.write(picture, "png", target.resolve(name + ".png").toFile());
+    }
+}
