@@ -31,7 +31,8 @@ public final class CdTitleProgram {
     private static final int FADE_FRAMES = 22;                  // move.w #(7*3),d4; dbf (Main.asm:929-937 and fades)
     private static final int MENU_TIMER = 0x3FC, MENU_TIMER_RESET = 0x1E0;   // ObjMenu (Menu/Main.asm:31-35, 72)
     private static final int CLOUD_LINES = 88;                  // (IMGHEIGHT-8) lines (Main.asm:503, 537)
-    private static final int WATER_TOP = 160, WATER_LINES = 64; // hscroll+(160*4), 64 lines (Main.asm:510-531)
+    static final int WATER_TOP = 160;
+    private static final int WATER_LINES = 64; // hscroll+(160*4), 64 lines (Main.asm:510-531)
 
     private final CdTitleAssets assets;
     private final CdTitleClouds clouds;
@@ -64,6 +65,9 @@ public final class CdTitleProgram {
     private int palCycleFrame, palCycleDelay;
     private byte[] cloudsImage = new byte[CdTitleClouds.IMAGE_BYTES];
     private byte[] rendered = cloudsImage;
+    /** The trace tables behind {@code cloudsImage}, {@code rendered} and each copied buffer half; null before any render. */
+    private byte[] cloudsTrace, renderedTrace;
+    private final byte[][][] bufferTraces = new byte[2][2][];
     private int halves;
     private long frames;
 
@@ -204,6 +208,7 @@ public final class CdTitleProgram {
     /** GetCloudsImage, then {@code tst.b exitFlag} (Main.asm:284-290, 304-310). */
     private boolean endHalf() {
         cloudsImage = rendered;
+        cloudsTrace = renderedTrace;
         halves++;
         if (exitFlag == 0) return false;
         vintRoutine = 5;                                         // .Exit/.FadeOut (scddisasm/src/DA Garden/Main.asm:312-331)
@@ -224,6 +229,7 @@ public final class CdTitleProgram {
     /** RenderClouds (scddisasm/src/Title Screen/Main.asm:685-711): one sub-CPU graphics command; GetCloudsImage takes its image. */
     private void renderClouds() {
         rendered = clouds.render(cloudsControl ? p2Held : 0);
+        renderedTrace = clouds.trace();
     }
 
     /** The V-blank routine of the previous VSync (scddisasm/src/Title Screen/Main.asm:354-467). */
@@ -244,6 +250,7 @@ public final class CdTitleProgram {
         int dest = 0x20 + buffer * CdTitleClouds.IMAGE_BYTES + part * half;
         System.arraycopy(cloudsImage, part * half, vram, dest, half);
         dirtyTiles.set(dest >> 5, (dest + half) >> 5);
+        bufferTraces[buffer][part] = cloudsTrace;
     }
 
     /** ScrollBgBuf1/ScrollBgBuf2 (scddisasm/src/Title Screen/Main.asm:501-567): cloud buffer select and the water lines. */
@@ -736,6 +743,11 @@ public final class CdTitleProgram {
     }
 
     // ---- view ----
+    CdTitleClouds clouds() { return clouds; }
+
+    /** The projection now held by half {@code part} (0 left, 1 right) of a cloud buffer, or null while it is empty. */
+    byte[] cloudTrace(int buffer, int part) { return bufferTraces[buffer][part]; }
+
     /** The screen this frame shows, for {@link com.openggf.game.soniccd.program.CdProgramScreenRenderer}. */
     public com.openggf.game.soniccd.program.CdProgramScreenRenderer.Frame screen() {
         return new com.openggf.game.soniccd.program.CdProgramScreenRenderer.Frame(vram, dirtyTiles, planeA, planeB,

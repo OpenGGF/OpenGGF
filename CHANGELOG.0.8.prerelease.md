@@ -38,6 +38,9 @@ under the matching area heading; see the
   frames per second.
 - Fill the black gaps along the horizon in Sonic CD's widescreen special
   stages. The sky in the eighth stage now reaches both edges too.
+- Extend Sonic CD's title scenery on widescreen displays. The moving
+  clouds, coast and sea now reach both edges. The logo and menu stay in
+  the centre, and the 4:3 view keeps its original framing.
 - Remove thin dark lines across the sea on the Sonic CD title screen at
   window heights such as 720 and 1440 pixels.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.

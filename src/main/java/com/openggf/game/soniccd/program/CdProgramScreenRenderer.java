@@ -71,6 +71,39 @@ public final class CdProgramScreenRenderer {
         draw(frame, fixedScenery ? PlaneFill.HOLD_SCREEN_EDGE : PlaneFill.WHOLE_PLANE, drawFloorSides);
     }
 
+    /** The extra land (low) and clouds (high) outside the title's native picture. */
+    @FunctionalInterface
+    public interface TitleSides {
+        void draw(GraphicsManager graphics, Frame frame, int origin, boolean high);
+    }
+
+    /**
+     * The title's water already repeats across the plane. Extend its existing per-line draws
+     * instead of composing and uploading a second copy. The emblem stays clipped to H32.
+     * The planet and menu slides can extend past the native picture.
+     */
+    public void drawWideTitle(Frame frame, int waterTop, TitleSides sides) {
+        GraphicsManager gm = GameServices.graphics();
+        if (gm.isHeadlessMode()) return;
+        upload(gm, frame);
+        if (!frame.display()) return;
+        int projection = gm.getProjectionWidth();
+        int origin = (projection - frame.width()) / 2;
+        var sky = new PlaneRegion(0, frame.width(), 0, waterTop);
+        var water = new PlaneRegion(-origin, projection - origin, waterTop, 224);
+        var emblem = new PlaneRegion(0, frame.width(), 0, 224);
+        for (int priority = 0; priority < 2; priority++) {
+            boolean high = priority == 1;
+            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, origin, sky);
+            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, origin, water);
+            gm.disableScissor();
+            sides.draw(gm, frame, origin, high);
+            plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, origin, emblem);
+            sprites(gm, frame, high, origin, 0, projection);
+        }
+        gm.disableScissor();
+    }
+
     /** Which plane column fills a screen position. */
     private enum PlaneFill {
         /** The 512-pixel plane, wrapping as the hardware does. */
@@ -120,7 +153,7 @@ public final class CdProgramScreenRenderer {
                     drawFloorSides.run();
                 }
             }
-            sprites(gm, frame, high, offset);
+            sprites(gm, frame, high, offset, offset, frame.width());
         }
         gm.disableScissor();
     }
@@ -211,8 +244,8 @@ public final class CdProgramScreenRenderer {
     }
 
     /** Sprites in reverse list order, so the first entry is drawn last and lands on top. */
-    private void sprites(GraphicsManager gm, Frame frame, boolean high, int offset) {
-        clip(gm, offset, frame.width(), 0, 223);
+    private void sprites(GraphicsManager gm, Frame frame, boolean high, int offset, int left, int width) {
+        clip(gm, left, width, 0, 223);
         gm.beginPatternBatch();
         PatternDesc desc = new PatternDesc();
         List<Sprite> list = frame.sprites();
