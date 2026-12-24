@@ -496,7 +496,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void focusWorld(int x, int y) {
 				levelEditorController.setWorldCursor(new EditorCursorState(x, y));
 				levelEditorController.flashWorldSpot(x, y);
-				if (camera != null) setEditorCanvasCamera(Math.max(0, x - camera.getWidth() / 2), Math.max(0, y - camera.getHeight() / 2));
 			}
             public boolean isPaletteCellEditable(int line, int color) { return levelEditorController.isPaletteCellEditable(line, color); }
             public void refreshPalette(int line) {
