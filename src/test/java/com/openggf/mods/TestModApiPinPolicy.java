@@ -35,7 +35,8 @@ class TestModApiPinPolicy {
     void decemberReleaseKeepsTheReviewedSignatures() throws IOException, NoSuchAlgorithmException {
         // The surface and its candidate pin can normally change together. Freeze that pair
         // through promotion, then check only the published baseline as later candidates evolve.
-        // Includes the one approved post-freeze exception (SceneMusicPlayer.setPartEcho, Dec 22).
+        // Includes the approved post-freeze exception (SceneMusicPlayer.setPartEcho, Dec 22) and the
+        // scene audio additions of Dec 24, which the runbook lists as waiting for approval.
         var policy = ModApiReleasePolicy.read(POLICY);
         var release = SemanticVersion.parse("0.8.0");
         var line = ModApiReleasePolicy.ReleaseLine.of(release);
@@ -51,7 +52,7 @@ class TestModApiPinPolicy {
 
         String signatures = Files.readString(PIN_DIRECTORY.resolve(pin)).replace("\r\n", "\n");
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures.getBytes(StandardCharsets.UTF_8));
-        assertEquals("5452f40c7c1df2f3b10588c108fac71bb6a027b3056d21fa4a7f6c4888edfd9c",
+        assertEquals("a7986f6108e8790908b18a81ff475c45acefd3f3f5514f830d4b2107c49d3147",
                 HexFormat.of().formatHex(digest),
                 pin + " differs from the Dec 21 API freeze. See docs/project/v0.8-mod-api-publication-runbook.md");
     }

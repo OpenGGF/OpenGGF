@@ -27,6 +27,7 @@ import com.openggf.mods.scene.SceneNetwork;
 import com.openggf.mods.scene.SceneMouse;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneStorage;
+import com.openggf.mods.scene.SceneVoice;
 import com.openggf.mods.scene.host.music.ManagedSceneMusic;
 import com.openggf.mods.scene.host.music.SceneMusicFactory;
 import com.openggf.mods.scene.host.network.ManagedSceneNetwork;
@@ -525,6 +526,7 @@ public final class ModSceneHost {
         private boolean startKeyOwned;
         private int repeatedButtons;
         private boolean musicTempoOwned;
+        private boolean musicVolumeOwned;
         private boolean previousLeft;
         private boolean previousRight;
         private int lastX = -1;
@@ -602,25 +604,8 @@ public final class ModSceneHost {
                     if (gameplay == null || rom() != null || !availableGames().contains(gameId)) {
                         return SceneArt.super.rom(gameId);
                     }
-                    // availableGames() checks that this visit is live and on its engine thread.
-                    var library = titleArt.get(gameId);
-                    if (library == null) {
-                        try {
-                            var media = SceneRomLibrary.configuredMediaPath(gameId);
-                            if (media.isPresent()) {
-                                library = SceneRomLibrary.open(Map.of(gameId, media.get()));
-                            } else {
-                                var identity = GameId.fromCode(gameId).romGame().identity();
-                                var reader = GameServices.rom().openLogicalRom(identity);
-                                library = SceneRomLibrary.openReaders(Map.of(gameId, reader));
-                            }
-                            titleArt.put(gameId, library);
-                        } catch (IOException | IllegalStateException unavailable) {
-                            LOG.log(Level.WARNING, "Title scene art unavailable for " + gameId, unavailable);
-                            return null;
-                        }
-                    }
-                    return library.rom(gameId);
+                    var library = titleLibrary(gameId);
+                    return library == null ? null : library.rom(gameId);
                 }
             };
             this.audio = new SceneAudio() {
@@ -635,12 +620,28 @@ public final class ModSceneHost {
                 @Override
                 public boolean playMusic(String gameId, int musicId) {
                     SceneDonorMusic.validate(gameId, musicId);
-                    if (!currentVisit() || services == null || services.audio() == null
-                            || services.romLibrary() == null) {
-                        return false;
+                    return currentVisit() && services != null && services.audio() != null
+                            && donorMusic().play(gameId, musicId);
+                }
+
+                @Override
+                public boolean playMusic(Map<String, byte[]> smpsPackage) {
+                    java.util.Objects.requireNonNull(smpsPackage, "smpsPackage");
+                    if (!currentVisit() || services == null || services.audio() == null) return false;
+                    try {
+                        return donorMusic().play(com.openggf.mods.SceneSmpsSong.read(smpsPackage));
+                    } catch (IOException invalid) {
+                        throw new IllegalArgumentException(invalid.getMessage(), invalid);
                     }
-                    if (donorMusic == null) donorMusic = new SceneDonorMusic(services.audio(), services.romLibrary());
-                    return donorMusic.play(gameId, musicId);
+                }
+
+                @Override
+                public void setMusicVolumePercent(int percent) {
+                    SceneAudio.super.setMusicVolumePercent(percent);
+                    if (currentVisit() && services != null && services.audio() != null) {
+                        services.audio().setSceneMusicVolumePercent(percent);
+                        musicVolumeOwned = true;
+                    }
                 }
 
                 @Override
@@ -657,6 +658,14 @@ public final class ModSceneHost {
                     if (currentVisit() && services != null && services.audio() != null) {
                         services.audio().playSfx(sfxId);
                     }
+                }
+
+                @Override
+                public boolean playSfx(String gameId, int sfxId) {
+                    SceneDonorMusic.validate(gameId, 0);
+                    if (sfxId < 0) throw new IllegalArgumentException("sound effect id must be non-negative");
+                    return currentVisit() && services != null && services.audio() != null
+                            && donorMusic().effect(gameId, sfxId);
                 }
 
                 @Override
@@ -688,6 +697,22 @@ public final class ModSceneHost {
                 }
 
                 @Override
+                public java.util.Optional<SceneVoice> playSample(int rate, short[] mono, float volume, float pan) {
+                    SceneAudio.super.playSample(rate, mono, volume, pan);
+                    if (!currentActiveVisit() || services == null || services.audio() == null) return java.util.Optional.empty();
+                    requireCurrentVisit();
+                    try {
+                        if (cues == null) cues = services.audio().prepareSceneSamples(Map.of());
+                        var voice = cues.playPanned(rate, mono, volume, pan);
+                        return voice == null ? java.util.Optional.empty() : java.util.Optional.of(new Sample(cues, voice));
+                    } catch (IllegalStateException unavailable) {
+                        // As for a generated cue: no producer, overlay slot or voice was free.
+                        if (cues != null && cues.expired()) releaseCues();
+                        return java.util.Optional.empty();
+                    }
+                }
+
+                @Override
                 public void fadeOutMusic() {
                     if (currentVisit() && services != null && services.audio() != null) {
                         services.audio().fadeOutMusic();
@@ -705,6 +730,38 @@ public final class ModSceneHost {
             Path root = services == null || services.storageRoot() == null
                     ? Path.of("saves") : services.storageRoot();
             this.storage = ModStorageFactory.forOwner(root, owner);
+        }
+
+        /** ROM songs and effects: from the running game's library, or for a title entry from each game as needed. */
+        private SceneDonorMusic donorMusic() {
+            if (donorMusic == null) {
+                donorMusic = services.romLibrary() != null
+                        ? new SceneDonorMusic(services.audio(), services.romLibrary())
+                        : new SceneDonorMusic(services.audio(), game -> gameplay != null && art.rom() == null
+                                && art.availableGames().contains(game) ? titleLibrary(game) : null, null);
+            }
+            return donorMusic;
+        }
+
+        /** One available game's media for a scene without a running game, opened once; null when it cannot be read. */
+        private SceneRomLibrary titleLibrary(String gameId) {
+            var library = titleArt.get(gameId);
+            if (library == null) {
+                try {
+                    var media = SceneRomLibrary.configuredMediaPath(gameId);
+                    if (media.isPresent()) {
+                        library = SceneRomLibrary.open(Map.of(gameId, media.get()));
+                    } else {
+                        var identity = GameId.fromCode(gameId).romGame().identity();
+                        var reader = GameServices.rom().openLogicalRom(identity);
+                        library = SceneRomLibrary.openReaders(Map.of(gameId, reader));
+                    }
+                    titleArt.put(gameId, library);
+                } catch (IOException | IllegalStateException unavailable) {
+                    LOG.log(Level.WARNING, "Title scene art unavailable for " + gameId, unavailable);
+                }
+            }
+            return library;
         }
 
         private void requireCurrentVisit() {
@@ -801,6 +858,19 @@ public final class ModSceneHost {
             }
         }
 
+        /** A creator's hold on one sample; dead once the scene's cues have been released. */
+        private record Sample(com.openggf.audio.AudioManager.SceneAudioSamples scope,
+                              com.openggf.audio.presentation.PannedSampleVoice voice) implements SceneVoice {
+            @Override public boolean playing() { return !scope.expired() && !voice.finished(); }
+            @Override public void set(float volume, float pan) {
+                if (!(volume >= 0 && volume <= 1 && pan >= -1 && pan <= 1)) {
+                    throw new IllegalArgumentException("Volume must be 0 to 1 and pan -1 to 1");
+                }
+                voice.set(volume, pan);
+            }
+            @Override public void stop() { voice.stop(); }
+        }
+
         private void releaseCues() {
             if (cues != null) cues.close();
             cues = null;
@@ -819,6 +889,10 @@ public final class ModSceneHost {
             if (musicTempoOwned && services != null && services.audio() != null) {
                 services.audio().setMusicTempoPercent(100);
                 musicTempoOwned = false;
+            }
+            if (musicVolumeOwned && services != null && services.audio() != null) {
+                services.audio().setSceneMusicVolumePercent(100);
+                musicVolumeOwned = false;
             }
             try {
                 if (music != null) music.close();

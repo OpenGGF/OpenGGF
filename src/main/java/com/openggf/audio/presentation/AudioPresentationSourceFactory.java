@@ -982,6 +982,12 @@ public final class AudioPresentationSourceFactory
         sourcesByDescriptor.keySet().removeIf(source -> source.kind() == SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
     }
 
+    /** Forgets a donor's songs registered before the given generation. */
+    public void retireDonorMusic(String gameId, long before) {
+        assetCatalog.retireDonorMusic(gameId, before);
+        sourcesByDescriptor.keySet().removeIf(source -> SmpsAssetCatalog.isDonorMusic(source, gameId, before));
+    }
+
     public StreamedMusicPort streamedMusicPort() {
         return streamedSession.port();
     }

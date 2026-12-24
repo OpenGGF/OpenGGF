@@ -85,6 +85,7 @@ public class AudioManager implements MusicRestoreSink {
     private final DiagnosticInstallation diagnosticInstallation = new DiagnosticInstallation();
     // Internal world ownership never replaces the single external diagnostic observer.
     private final AudioMutatorAccess mutatorAccess = new AudioMutatorAccess();
+    private int sceneMusicVolumePercent = 100;
 
     static final AudioMutatorAccess mutatorAccess(AudioManager audio) {
         return audio.mutatorAccess;
@@ -559,6 +560,7 @@ public class AudioManager implements MusicRestoreSink {
         private final com.openggf.audio.presentation.AudioPresentationProducer producer = presentationBinding.shadowProducer;
         private final java.util.Map<String, com.openggf.audio.presentation.DecodedPcm> samples = new java.util.HashMap<>();
         private final java.util.List<com.openggf.audio.presentation.SampleBackedVoice> voices = new java.util.ArrayList<>();
+        private final java.util.List<com.openggf.audio.presentation.PannedSampleVoice> panned = new java.util.ArrayList<>();
         private final java.util.Map<String, Float> gains = new java.util.HashMap<>();
         private final com.openggf.audio.presentation.ScenePcmSource overlay = this::mix;
         private long[] accumulation = new long[0];
@@ -592,8 +594,7 @@ public class AudioManager implements MusicRestoreSink {
             var pcm = samples.get(key);
             if (pcm == null) throw new IllegalArgumentException("Scene sample was not prepared: " + key);
             if (suppressingRewindReplay() || heldReverseRestore.blocksSfxAdmission()) return;
-            voices.removeIf(com.openggf.audio.presentation.SampleBackedVoice::isComplete);
-            if (voices.size() >= 32) throw new IllegalStateException("Scene voice overlap exceeds 32 voices");
+            admit();
             voices.add(com.openggf.audio.presentation.SampleBackedVoice.oneShot(++nextVoice, 0, pcm,
                     outputSampleRate(), 1, gain * gains.get(key)));
         }
@@ -601,10 +602,31 @@ public class AudioManager implements MusicRestoreSink {
         /** This overlay runs after the main mix, so apply the player's SFX setting at admission. */
         @EngineOnly
         public void playGeneratedSfx(int rate, short[] mono) {
+            playTransient(new StreamedMusicPort.SfxPcm(rate, 1, mono, effectsGain()));
+        }
+
+        /** A mono sample its owner can move while it plays, or null while effects are suppressed. */
+        @EngineOnly
+        public com.openggf.audio.presentation.PannedSampleVoice playPanned(int rate, short[] mono, float volume, float pan) {
+            requireCurrent();
+            if (suppressingRewindReplay() || heldReverseRestore.blocksSfxAdmission()) return null;
+            admit();
+            var voice = new com.openggf.audio.presentation.PannedSampleVoice(++nextVoice,
+                    new com.openggf.audio.presentation.DecodedPcm("panned", 1, rate, mono), outputSampleRate(), volume, pan);
+            panned.add(voice);
+            return voice;
+        }
+
+        private float effectsGain() {
             var config = configuredServicesOrNull();
             int percent = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
-            float gain = (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
-            playTransient(new StreamedMusicPort.SfxPcm(rate, 1, mono, gain));
+            return (float) volumeGain(percent) / AudioPresentationMixer.UNITY_GAIN;
+        }
+
+        private void admit() {
+            voices.removeIf(com.openggf.audio.presentation.SampleBackedVoice::isComplete);
+            panned.removeIf(com.openggf.audio.presentation.PannedSampleVoice::finished);
+            if (voices.size() + panned.size() >= 32) throw new IllegalStateException("Scene voice overlap exceeds 32 voices");
         }
 
         /** Admits generated scene speech without growing an asset cache. Each copied packet is at most half a second. */
@@ -616,26 +638,29 @@ public class AudioManager implements MusicRestoreSink {
                     || !Float.isFinite(pcm.gain()) || pcm.gain() < 0 || pcm.gain() > 1)
                 throw new IllegalArgumentException("Transient scene PCM needs at most 0.5 seconds of mono/stereo audio and gain 0..1");
             if (suppressingRewindReplay() || heldReverseRestore.blocksSfxAdmission()) return;
-            voices.removeIf(com.openggf.audio.presentation.SampleBackedVoice::isComplete);
-            if (voices.size() >= 32) throw new IllegalStateException("Scene voice overlap exceeds 32 voices");
+            admit();
             var decoded = new com.openggf.audio.presentation.DecodedPcm("transient", pcm.channels(), pcm.sampleRate(), pcm.samples());
             voices.add(com.openggf.audio.presentation.SampleBackedVoice.oneShot(++nextVoice, 0, decoded,
                     outputSampleRate(), 1, pcm.gain()));
         }
 
         /** Seeking and cancellation silence owned voices without changing the ROM soundtrack. */
-        public void stop() { voices.clear(); }
+        public void stop() { voices.clear(); panned.clear(); }
         @EngineOnly
         public boolean expired() { return closed || producer != presentationBinding.shadowProducer; }
         private void requireCurrent() {
             if (expired()) throw new IllegalStateException("Scene audio scope has expired");
         }
         private void mix(short[] target, int frames) {
-            if (voices.isEmpty()) return;
+            if (voices.isEmpty() && panned.isEmpty()) return;
             int count = frames * 2;
             if (accumulation.length < count) accumulation = new long[count];
             java.util.Arrays.fill(accumulation, 0, count, 0);
             for (var voice : voices) voice.mixInto(accumulation, frames);
+            if (!panned.isEmpty()) {
+                float gain = effectsGain();
+                for (var voice : panned) voice.mixInto(accumulation, frames, gain);
+            }
             // Reserve headroom by scaling an overloaded block, never flattening its peaks against the PCM rails.
             long peak = 0;
             boolean audibleOverlay = false;
@@ -646,12 +671,13 @@ public class AudioManager implements MusicRestoreSink {
             double gain = audibleOverlay && peak > 30000 ? 30000.0 / peak : 1;
             for (int i = 0; i < count; i++) target[i] = (short) Math.round((target[i] + accumulation[i]) * gain);
             voices.removeIf(com.openggf.audio.presentation.SampleBackedVoice::isComplete);
+            panned.removeIf(com.openggf.audio.presentation.PannedSampleVoice::finished);
         }
         @Override public void close() {
             if (closed) return;
             closed = true;
             producer.removePcmOverlay(overlay);
-            voices.clear(); samples.clear(); gains.clear(); accumulation = new long[0];
+            voices.clear(); panned.clear(); samples.clear(); gains.clear(); accumulation = new long[0];
         }
     }
 
@@ -2894,6 +2920,18 @@ public class AudioManager implements MusicRestoreSink {
         }
     }
 
+    /**
+     * Forgets the songs an earlier registration of this donor supplied, all but the last one's, so an
+     * owner that registers a loader for each song it plays doesn't keep them all.
+     */
+    @EngineOnly
+    public synchronized void retireDonorMusic(String donorGameId) {
+        DonorAudioSource source = sourcePublication.donor(donorGameId);
+        if (source != null && presentationBinding.shadowFactory != null) {
+            presentationBinding.shadowFactory.retireDonorMusic(donorGameId, source.generation() - 1);
+        }
+    }
+
     public boolean playDonorMusic(String donorGameId, GameMusic music) {
         Integer musicId = resolveDonorMusic(donorGameId, music);
         if (musicId == null) {
@@ -2945,6 +2983,13 @@ public class AudioManager implements MusicRestoreSink {
             return null;
         }
         return musicMap.get(music);
+    }
+
+    /** A scene's own level on top of the player's music volume; 100 leaves it alone. Presentation only. */
+    @EngineOnly
+    public void setSceneMusicVolumePercent(int percent) {
+        if (percent < 0 || percent > 100) throw new IllegalArgumentException("music volume must be between 0 and 100 percent");
+        sceneMusicVolumePercent = percent;
     }
 
     /** Sets creator ROM music pacing; the default 100 preserves shipped-ROM timing. */
@@ -3185,6 +3230,7 @@ public class AudioManager implements MusicRestoreSink {
         this.soundMap = null;
         diagnosticInstallation.reset();
         logicalPublication.setRingLeft(true);
+        sceneMusicVolumePercent = 100;
         movementClips.resetGeneration();
         if (movementRequest != null) movementRequest.clips = Map.of();
         this.rewindReplaySuppressionDepth = 0;
@@ -3856,6 +3902,7 @@ public class AudioManager implements MusicRestoreSink {
             SonicConfigurationService config = configuredServicesOrNull();
             int music = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_MUSIC_VOLUME);
             int sfx = config == null ? 100 : config.getInt(SonicConfiguration.AUDIO_SFX_VOLUME);
+            music = music * sceneMusicVolumePercent / 100;
             shadowProducer.setMixGains(volumeGain(music), volumeGain(sfx));
             var movement = movementAudio;
             if (movement != null) movement.setVolume(volumeGain(sfx));
