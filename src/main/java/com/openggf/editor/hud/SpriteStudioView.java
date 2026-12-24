@@ -13,7 +13,7 @@ import static com.openggf.editor.hud.EditorHudTheme.*;
  * Where the picture sits in the drawing area. A sprite pixel is always a whole number of screen
  * pixels, so every cell is the same size and edges stay sharp at any window size.
  */
-final class SpriteStudioView {
+public final class SpriteStudioView {
     private static final int MARGIN = 8, MAX_ZOOM = 64;
 
     private Rect area = new Rect(0, 0, 1, 1);
@@ -22,17 +22,17 @@ final class SpriteStudioView {
     private int zoom = 1;
     private double left, top;
     private boolean fitted = true;
-    boolean grid = true;
+    public boolean grid = true;
 
     /** Moves a picture that is a window on something larger; returns how many of its pixels it really moved. */
-    interface Scroller { int by(int pixels); }
+    public interface Scroller { int by(int pixels); }
     /** Whole steps of a {@link Scroller}. */
     private static final int STEP = 16;
     private Scroller across, down;
     private int least = 1;
 
     /** Follows the drawing area for a window on something larger, which moves along so that it always fills the area. */
-    void place(Rect next, int uiScale, int windowWidth, int windowHeight, int mostWidth, int mostHeight, Scroller moveAcross, Scroller moveDown) {
+    public void place(Rect next, int uiScale, int windowWidth, int windowHeight, int mostWidth, int mostHeight, Scroller moveAcross, Scroller moveDown) {
         boolean first = across == null, changed = first || !next.equals(area) || uiScale != scale;
         double middleX = cellX(area.x() + area.w() / 2), middleY = cellY(area.y() + area.h() / 2);
         across = moveAcross;
@@ -49,7 +49,7 @@ final class SpriteStudioView {
     }
 
     /** Puts a pixel in the middle; a zoom of 0 is one at which shapes and pixels are both easy to see. */
-    void focus(double x, double y, int wanted) {
+    public void focus(double x, double y, int wanted) {
         zoom = Math.clamp(wanted == 0 ? Math.max(least, 2 * scale) : wanted, least, MAX_ZOOM);
         left = Math.floor(area.w() * scale / 2 - x * zoom);
         top = Math.floor(area.h() * scale / 2 - y * zoom);
@@ -57,7 +57,7 @@ final class SpriteStudioView {
     }
 
     /** Follows the drawing area and the sprite's size; a fitted view stays fitted. */
-    void place(Rect next, int uiScale, int spriteWidth, int spriteHeight) {
+    public void place(Rect next, int uiScale, int spriteWidth, int spriteHeight) {
         if (across != null) { across = down = null; least = 1; width = 0; }
         boolean changed = !next.equals(area) || uiScale != scale || spriteWidth != width || spriteHeight != height;
         if (!changed) return;
@@ -70,7 +70,7 @@ final class SpriteStudioView {
         else hold();
     }
 
-    void fit() {
+    public void fit() {
         if (across != null) { focus(cellX(area.x() + area.w() / 2), cellY(area.y() + area.h() / 2), least); return; }
         fitted = true;
         int roomX = (int) (area.w() * scale) - MARGIN * scale * 2, roomY = (int) (area.h() * scale) - MARGIN * scale * 2;
@@ -80,7 +80,7 @@ final class SpriteStudioView {
     }
 
     /** Zooms by whole steps and keeps the sprite pixel under a point where it is. */
-    void zoom(int steps, double x, double y) {
+    public void zoom(int steps, double x, double y) {
         double px = (x - area.x()) * scale, py = (y - area.y()) * scale;
         double cellX = (px - left) / zoom, cellY = (py - top) / zoom;
         int next = zoom;
@@ -94,9 +94,9 @@ final class SpriteStudioView {
         hold();
     }
 
-    void zoom(int steps) { zoom(steps, area.x() + area.w() / 2, area.y() + area.h() / 2); }
+    public void zoom(int steps) { zoom(steps, area.x() + area.w() / 2, area.y() + area.h() / 2); }
 
-    void pan(double dx, double dy) {
+    public void pan(double dx, double dy) {
         left += dx * scale;
         top += dy * scale;
         fitted = false;
@@ -124,7 +124,7 @@ final class SpriteStudioView {
     }
 
     /** Scrolls just enough to show a pixel, for a cursor moved by keys or a pad. */
-    void reveal(int x, int y) {
+    public void reveal(int x, int y) {
         double margin = Math.min(2 * zoom, Math.min(area.w(), area.h()) * scale / 4);
         double cellX = left + x * zoom, cellY = top + y * zoom;
         if (cellX < margin) left += margin - cellX;
@@ -135,27 +135,26 @@ final class SpriteStudioView {
         else hold();
     }
 
-    int cellX(double x) { return (int) Math.floor(((x - area.x()) * scale - left) / zoom); }
-    int cellY(double y) { return (int) Math.floor(((y - area.y()) * scale - top) / zoom); }
+    public int cellX(double x) { return (int) Math.floor(((x - area.x()) * scale - left) / zoom); }
+    public int cellY(double y) { return (int) Math.floor(((y - area.y()) * scale - top) / zoom); }
     /** A sprite pixel's left and top edges in units. */
-    float x(double cell) { return area.x() + (float) (left + cell * zoom) / scale; }
-    float y(double cell) { return area.y() + (float) (top + cell * zoom) / scale; }
-    float cell() { return zoom / (float) scale; }
-    int percent() { return zoom * 100 / scale; }
+    public float x(double cell) { return area.x() + (float) (left + cell * zoom) / scale; }
+    public float y(double cell) { return area.y() + (float) (top + cell * zoom) / scale; }
+    public float cell() { return zoom / (float) scale; }
+    public int percent() { return zoom * 100 / scale; }
     Rect area() { return area; }
 
     // ------------------------------------------------------------------ drawing
 
     /** {@code pointX/pointY} is the pixel under the pointer or cursor; {@code cursor} marks a key or pad cursor. */
-    void draw(SpriteStudioUi ui, SpriteStudioSession session, boolean pointed, int pointX, int pointY, boolean cursor) {
+    public void draw(SpriteStudioPainter ui, SpriteStudioSession session, boolean pointed, int pointX, int pointY, boolean cursor) {
         ui.rect(area.x(), area.y(), area.w(), area.h(), TILE, 1);
         if (!ui.drawing()) return;
         ui.clip(area);
-        var canvas = ui.canvas();
         float x = x(0), y = y(0), w = width * cell(), h = height * cell(), thin = 1f / scale;
         ui.rect(x - 3, y - 2, w + 8, h + 7, SHADOW, .35f);
         ui.rect(x - 1, y - 1, w + 2, h + 2, LINE, 1);
-        canvas.image(ui.pictures().canvas(), x, y, w, h, 0, 0, width / 128f, height / 128f, 1);
+        ui.image(ui.pictures().canvas(), x, y, w, h, 0, 0, width / 128f, height / 128f, 1);
         // The grid stops where it would hide the picture instead of helping.
         if (grid && cell() >= 4) for (int pass = 0; pass < 2; pass++) {
             int step = pass == 0 ? 1 : 8;
@@ -171,13 +170,13 @@ final class SpriteStudioView {
         ui.unclip();
     }
 
-    private void mirrorAxes(SpriteStudioUi ui, SpriteStudioSession session, float x, float y, float w, float h) {
+    private void mirrorAxes(SpriteStudioPainter ui, SpriteStudioSession session, float x, float y, float w, float h) {
         boolean both = session.mirror() == Mirror.BOTH;
         if (both || session.mirror() == Mirror.HORIZONTAL) dashes(ui, x(width / 2.0), y - 5, h + 10, true, 0xFF9ECF);
         if (both || session.mirror() == Mirror.VERTICAL) dashes(ui, x - 5, y(height / 2.0), w + 10, false, 0xFF9ECF);
     }
 
-    private void dashes(SpriteStudioUi ui, float x, float y, float length, boolean down, int rgb) {
+    private void dashes(SpriteStudioPainter ui, float x, float y, float length, boolean down, int rgb) {
         for (float at = 0; at < length; at += 6) {
             float run = Math.min(4, length - at);
             if (down) { ui.rect(x - 1, y + at, 2, run, SHADOW, .5f); ui.rect(x - .5f, y + at, 1, run, rgb, 1); }
@@ -185,7 +184,7 @@ final class SpriteStudioView {
         }
     }
 
-    private void hitbox(SpriteStudioUi ui, SpriteStudioSession session, float x, float y, float w, float h) {
+    private void hitbox(SpriteStudioPainter ui, SpriteStudioSession session, float x, float y, float w, float h) {
         var box = session.hitbox();
         float l = x(box.x()), t = y(box.y()), r = x(box.x() + box.width()), b = y(box.y() + box.height());
         ui.rect(x, y, w, t - y, BACKDROP, .55f);
@@ -197,15 +196,15 @@ final class SpriteStudioView {
         for (float hx : new float[] {l, r}) for (float hy : new float[] {t, b}) handle(ui, hx, hy);
     }
 
-    private void handle(SpriteStudioUi ui, float x, float y) {
+    private void handle(SpriteStudioPainter ui, float x, float y) {
         ui.rect(x - 3, y - 3, 6, 6, SHADOW, 1);
         ui.rect(x - 2, y - 2, 4, 4, GOOD, 1);
     }
 
     /** Marching ants around the marked or carried pixels. */
-    private void ants(SpriteStudioUi ui, Area area) {
+    private void ants(SpriteStudioPainter ui, Area area) {
         float l = x(area.x()), t = y(area.y()), r = x(area.x() + area.width()), b = y(area.y() + area.height());
-        int phase = (int) (ui.tick / 6 % 8);
+        int phase = (int) (ui.tick() / 6 % 8);
         for (float at = -phase; at < r - l; at += 4) {
             int rgb = Math.floorMod(Math.round((at + phase) / 4), 2) == 0 ? TEXT : SHADOW;
             float from = Math.max(0, at), to = Math.min(r - l, at + 4);
@@ -219,7 +218,7 @@ final class SpriteStudioView {
     }
 
     /** Shows exactly which pixels the brush will touch, in the colour it will leave. */
-    private void pointer(SpriteStudioUi ui, SpriteStudioSession session, int px, int py, boolean cursor) {
+    private void pointer(SpriteStudioPainter ui, SpriteStudioSession session, int px, int py, boolean cursor) {
         Tool tool = session.tool();
         boolean brushes = tool == Tool.PENCIL || tool == Tool.ERASER || tool == Tool.LINE || tool == Tool.RECTANGLE || tool == Tool.ELLIPSE;
         int size = brushes ? session.brush() : 1, from = brushes ? -(size - 1) / 2 : 0;
@@ -230,6 +229,6 @@ final class SpriteStudioView {
                 || tool == Tool.ELLIPSE || tool == Tool.REPLACE) && session.color() != 0)
             ui.rect(x, y, span, span, CreationPalette.rgb(session.colors()[session.color()]), .85f);
         ui.frame(new Rect(x - 2, y - 2, span + 4, span + 4), SHADOW, .7f);
-        ui.frame(new Rect(x - 1, y - 1, span + 2, span + 2), cursor ? GOLD : TEXT, cursor ? .8f + .2f * (float) Math.sin(ui.tick * .15) : 1);
+        ui.frame(new Rect(x - 1, y - 1, span + 2, span + 2), cursor ? GOLD : TEXT, cursor ? .8f + .2f * (float) Math.sin(ui.tick() * .15) : 1);
     }
 }

@@ -47,8 +47,9 @@ public final class SpriteStudioStarters {
     /** Pip, the ground and the hills: figures the studio draws around a creator's sprite. */
     public static CreationLibrary cast() { return Holder.CAST; }
 
+    /** The colours of a sprite in its library. The cast brings its own, whichever library it stands in for. */
     public static int[] colors(CreationLibrary library, CreationDefinition creation) {
-        return palette(library, creation).colors();
+        return palette(cast().creations().contains(creation) ? cast() : library, creation).colors();
     }
 
     private static CreationPalette palette(CreationLibrary library, CreationDefinition creation) {
@@ -82,6 +83,42 @@ public final class SpriteStudioStarters {
             case SCENERY -> UiMessages.text("editor.sprite_studio.kind.scenery");
             case HAZARD -> UiMessages.text("editor.sprite_studio.kind.hazard");
         };
+    }
+
+    /** The ready-made sprite that stands for a kind of thing to draw. */
+    public static CreationDefinition figure(Kind kind) {
+        return library().find(switch (kind) {
+            case ENEMY -> "snail";
+            case BLOCK -> "crate";
+            case PLATFORM -> "lift";
+            case SPRING -> "frog";
+            case PICKUP -> "gem";
+            case TALKER -> "robot";
+            case SCENERY -> "lantern";
+            case HAZARD -> "thornbloom";
+        });
+    }
+
+    /** The ready-made sprite that shows what a behaviour does; a switch and a maker have figures of their own. */
+    public static CreationDefinition figure(SpriteStudioBehaviours.Choice choice) {
+        String name = switch (choice) {
+            case WALK -> "snail";
+            case HOP -> "jelly";
+            case FLY -> "cloud";
+            case CHASE -> "ember";
+            case HAZARD -> "thornbloom";
+            case SPRING -> "frog";
+            case SOLID -> "crate";
+            case LIFT -> "lift";
+            case CRUMBLE -> "cracked";
+            case PICKUP -> "gem";
+            case TALKER -> "robot";
+            case SCENERY -> "flag";
+            case SWITCH -> "cast-button";
+            case MAKER -> "cast-cannon";
+        };
+        var starter = library().find(name);
+        return starter != null ? starter : cast().find(name);
     }
 
     /** A starter's name in the creator's language. */

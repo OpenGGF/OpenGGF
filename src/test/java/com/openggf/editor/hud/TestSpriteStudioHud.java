@@ -1,7 +1,7 @@
 package com.openggf.editor.hud;
 
+import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioHud.Page;
-import com.openggf.editor.hud.SpriteStudioHud.Tab;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
@@ -271,7 +271,7 @@ class TestSpriteStudioHud {
         String snail = saved().creations().getFirst().id(), cloud = bench.session().creation().id();
         bench.click("tab.behaviour");
         bench.click("choice.MAKER");
-        assertNull(bench.hud.sent(bench.session().creation()), "nothing comes out before a sprite is chosen");
+        assertNull(SpriteStudioScene.sent(bench.hud.ui(), bench.session(), bench.session().creation()), "nothing comes out before a sprite is chosen");
         assertNull(bench.hud.ui().find("panel.hitbox"), "a maker never touches the player");
         bench.click("setting.1>");
         assertEquals(snail, saved().find(cloud).behaviour().actions().target());

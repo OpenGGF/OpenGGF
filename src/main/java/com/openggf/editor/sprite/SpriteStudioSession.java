@@ -234,23 +234,16 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
                 open.frames(), open.animations(), open.hitbox(), open.behaviour())) != null;
     }
 
-    /** Deletes the open creation and opens its neighbour. Sprites that threw it or sent it out go on without it. */
+    /** Deletes the open creation and opens its neighbour. Sprites that threw, made or left it go on without it. */
     public void delete() {
         settle();
         if (creation() == null) return;
         int index = shown.creations().indexOf(creation());
-        var next = new CreationLibrary(shown.palettes(), shown.creations().stream().filter(other -> !other.id().equals(creationId)).map(this::withoutOpen).toList());
+        var next = shown.released(creationId).without(creationId);
         clearSelection();
         role = Role.IDLE;
         commit(next, next.isEmpty() || next.creations().isEmpty() ? null
                 : next.creations().get(Math.min(index, next.creations().size() - 1)).id(), 0);
-    }
-
-    private CreationDefinition withoutOpen(CreationDefinition other) {
-        var links = other.behaviour().actions();
-        if (!links.target().equals(creationId) && !links.result().equals(creationId)) return other;
-        var free = new CreationBehaviour.Actions(links.values(), links.target().equals(creationId) ? "" : links.target(), links.result().equals(creationId) ? "" : links.result());
-        return new CreationDefinition(other.id(), other.name(), other.width(), other.height(), other.palette(), other.frames(), other.animations(), other.hitbox(), other.behaviour().withActions(free));
     }
 
     /** Carries on with a library made from this one, such as with a pose put back, as one step. */

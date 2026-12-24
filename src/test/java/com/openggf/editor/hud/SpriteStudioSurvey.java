@@ -261,7 +261,7 @@ class SpriteStudioSurvey {
             b.ticks(2);
         });
         shot(canvas, prefix + "delete-used", bench, b -> { b.hud.moreSettings = false; b.session().open(b.session().library().find("crate").behaviour().actions().target()); b.tick(); b.hud.delete(); b.tick(); });
-        shot(canvas, prefix + "size", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("robot"); b.hud.tab(SpriteStudioHud.Tab.DRAW); b.hud.sizes(); b.hud.pages.sizeWidth = 48; b.hud.pages.sizeHeight = 24; b.tick(); });
+        shot(canvas, prefix + "size", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("robot"); b.hud.tab(SpriteStudioCommands.Tab.DRAW); b.hud.sizes(); b.hud.pages.sizeWidth = 48; b.hud.pages.sizeHeight = 24; b.tick(); });
         shot(canvas, prefix + "help", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.key(GLFW_KEY_SLASH, GLFW_KEY_LEFT_SHIFT); });
         shot(canvas, prefix + "menu", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.click("top.menu"); });
         shot(canvas, prefix + "hitbox", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("thornbloom"); b.session().tool(Tool.HITBOX); b.pointAt(4, 4); });

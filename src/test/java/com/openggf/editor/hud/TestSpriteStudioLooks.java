@@ -59,7 +59,7 @@ class TestSpriteStudioLooks {
             draw(first.id(), 3);
             LookSet one = document.looks();
             assertTrue(look.changed(bench.session().creation(), 0) && !look.changed(last));
-            assertTrue(bench.hud.changed());
+            assertTrue(bench.hud.command("look.restore").enabled().getAsBoolean());
             draw(last.id(), 4);
             LookSet two = document.looks();
             assertNotEquals(one, two);
@@ -125,7 +125,7 @@ class TestSpriteStudioLooks {
     }
 
     private void onlyTheLookIsOffered() {
-        bench.hud.tab(SpriteStudioHud.Tab.DRAW);
+        bench.hud.tab(SpriteStudioCommands.Tab.DRAW);
         bench.tick();
         for (String id : new String[] {"tool.hitbox", "sprite.size", "frame.add", "frame.delete", "tab.animate", "tab.behaviour"})
             assertNull(bench.hud.ui().find(id), id);
@@ -138,7 +138,7 @@ class TestSpriteStudioLooks {
         assertEquals(frames, bench.hud.frames());
         assertEquals(size, bench.session().creation().width());
         assertEquals(SpriteStudioHud.Page.STUDIO, bench.hud.page);
-        assertEquals(SpriteStudioHud.Tab.DRAW, bench.hud.tab);
+        assertEquals(SpriteStudioCommands.Tab.DRAW, bench.hud.tab);
         bench.input.handleKeyEvent(GLFW_KEY_A, GLFW_PRESS);
         bench.tick();
         assertTrue(bench.hud.original());

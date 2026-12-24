@@ -62,6 +62,12 @@ public final class SpriteStudioAnimations {
         return animation.steps().get(stepAt(animation, tick, true)).frame();
     }
 
+    /** Times climb gently while short and faster once long. */
+    public static int notch(int duration, int direction) {
+        int step = duration + (direction < 0 ? -1 : 0) < 12 ? 1 : duration + (direction < 0 ? -1 : 0) < 30 ? 3 : 10;
+        return Math.clamp((direction > 0 ? duration / step + 1 : (duration + step - 1) / step - 1) * step, 1, 600);
+    }
+
     private static int fold(int index, int count) { return index < count ? index : 2 * count - 2 - index; }
 
     static CreationDefinition with(CreationDefinition creation, List<Frame> frames, List<Animation> animations) {

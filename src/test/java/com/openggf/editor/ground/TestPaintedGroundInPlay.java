@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** A hill put into a copy of a real level is saved, opened again, shared as a mod, and run over in the game. */
 @Isolated
 class TestPaintedGroundInPlay {
-    private static final GameplayCaptureSession.Settings SETTINGS = new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+    private static final GameplayCaptureSession.Settings SETTINGS = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
     private static final Bk2FrameInput IDLE = new Bk2FrameInput(0, 0, 0, false, ""), RIGHT = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
 
     @TempDir Path directory;

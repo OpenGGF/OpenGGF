@@ -58,7 +58,13 @@ public final class SpriteStudioWorkspace {
         default GroundSession.Editor ground() { return null; }
     }
 
+    /** A command a host adds to a front end that has no import and save pages of its own. */
+    public record Command(String label, Runnable run) {
+        public Command { Objects.requireNonNull(label); Objects.requireNonNull(run); }
+    }
+
     private final Host host;
+    private List<Command> pictureCommands = List.of();
     private EditorProjectDocument document;
     private SpriteStudioSubject subject;
     private SpriteStudioSession session;
@@ -86,6 +92,9 @@ public final class SpriteStudioWorkspace {
     public int visits() { return visits; }
 
     public Host host() { return host; }
+
+    public void setPictureCommands(List<Command> commands) { pictureCommands = List.copyOf(commands); }
+    public List<Command> pictureCommands() { return pictureCommands; }
 
     /** Opens the studio on the project's sprites. Without a project it opens on an offer to make one. */
     public void activate() { looksFirst = false; spot = null; enter(); }

@@ -159,7 +159,7 @@ final class SpriteStudioPages {
         float x = panel.x() + 8, width = side - 16, y = panel.y() + 9;
         var stage = new Rect(x, y, width, 92);
         ui.frame(new Rect(x - 1, y - 1, width + 2, 94), LINE, 1);
-        if (ui.drawing() && look == null) SpriteStudioScene.act(ui, stage, open, hud.strip(open), SpriteStudioBehaviours.of(open.behaviour()), hud.tick, false, hud.sent(open));
+        if (ui.drawing() && look == null) SpriteStudioScene.act(ui, stage, open, hud.strip(open), SpriteStudioBehaviours.of(open.behaviour()), hud.tick, false, SpriteStudioScene.sent(ui, hud.session(), open));
         if (look != null) SpriteStudioScene.show(ui, stage, open, hud.strip(open), SpriteStudioAnimations.frameAt(open.animation(Role.IDLE), hud.tick), false);
         y = stage.bottom() + 6;
         ui.name(hud.name(open), x, y, width, Size.BODY, TEXT);
@@ -334,19 +334,6 @@ final class SpriteStudioPages {
         });
     }
 
-    private static String figure(Kind kind) {
-        return switch (kind) {
-            case ENEMY -> "snail";
-            case BLOCK -> "crate";
-            case PLATFORM -> "lift";
-            case SPRING -> "frog";
-            case PICKUP -> "gem";
-            case TALKER -> "robot";
-            case SCENERY -> "lantern";
-            case HAZARD -> "thornbloom";
-        };
-    }
-
     private void blank(Rect r) {
         ui.scroll("blank", r, start -> {
             float y = (float) start;
@@ -364,7 +351,7 @@ final class SpriteStudioPages {
                 var card = new Rect(r.x() + i % columns * (w + gap), y + i / columns * (h + gap), w, h);
                 ui.pill(card, on ? ACCENT_DARK : ui.hot(id) ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
                 if (on) ui.frame(card, ACCENT, 1);
-                var figure = SpriteStudioStarters.library().find(figure(each));
+                var figure = SpriteStudioStarters.figure(each);
                 var window = compact ? new Rect(card.x() + 2, card.y() + 2, w - 4, 24)
                         : new Rect(ui.rightToLeft() ? card.right() - 32 : card.x() + 3, card.y() + 2, 28, h - 4);
                 if (ui.drawing()) ui.thumbnail(hud.starterStrip(figure), 0, window, 1);
@@ -563,7 +550,7 @@ final class SpriteStudioPages {
         Rect r = sheet(all, 624, 330, UiMessages.text("editor.sprite_studio.menu"));
         record Entry(String caption, Command command) { }
         var entries = new ArrayList<Entry>();
-        for (Group group : new Group[] {Group.SPRITE, Group.GROUND, Group.PICTURE, Group.FRAMES, Group.VIEW, Group.TOOLS}) {
+        for (Group group : new Group[] {Group.SPRITE, Group.PICTURE, Group.FRAMES, Group.VIEW, Group.TOOLS}) {
             var commands = hud.commands().stream().filter(command -> command.group() == group).toList();
             if (commands.isEmpty()) continue;
             entries.add(new Entry(group == Group.SPRITE && hud.ground() != null ? UiMessages.text("editor.sprite_studio.ground.project") : SpriteStudioCommands.name(group), null));
@@ -659,7 +646,8 @@ final class SpriteStudioPages {
     /** {@code part} 1 is the tools, 2 everything else and 0 both. */
     private List<Hint> keyHints(int part) {
         var hints = new ArrayList<Hint>();
-        if (part != 2) for (Command command : hud.commands()) if (command.id().startsWith("tool.") || command.group() == Group.GROUND) hints.add(new Hint(null, command.key(), command.label()));
+        if (part != 2) for (Command command : hud.commands()) if (command.id().startsWith("tool.") || command.group() == Group.TOOLS && command.id().startsWith("ground."))
+            hints.add(new Hint(null, command.key(), command.label()));
         if (part == 1) return hints;
         if (hud.offered("option.brush_more")) hints.add(new Hint(null, "[ ]", UiMessages.text("editor.sprite_studio.help.brush")));
         if (hud.offered("option.mirror_h")) hints.add(new Hint(null, "X Y", UiMessages.text("editor.sprite_studio.help.mirror")));

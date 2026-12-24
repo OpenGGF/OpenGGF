@@ -59,6 +59,25 @@ class TestSpriteStudioSession {
     }
 
     @Test
+    void deletingASpriteThatOthersThrowOrLeaveBehindTakesItFromThem() {
+        starter("gem");
+        starter("crate");
+        studio.behaviour(studio.creation().behaviour().withActions(new CreationBehaviour.Actions(Map.of(), "", "gem")));
+        starter("snail");
+        var walks = studio.creation().behaviour();
+        var throwsGems = new CreationBehaviour.Actions(Map.of(CreationBehaviour.Option.ATTACK, 1), "gem", "");
+        studio.behaviour(walks.withActions(throwsGems));
+        studio.open("gem");
+        studio.delete();
+        assertNull(studio.library().find("gem"));
+        assertEquals("", studio.library().find("snail").behaviour().actions().target());
+        assertEquals("", studio.library().find("crate").behaviour().actions().result());
+        studio.undo();
+        assertEquals("gem", studio.library().find("snail").behaviour().actions().target(), "one undo brings it all back");
+        assertEquals("gem", studio.library().find("crate").behaviour().actions().result());
+    }
+
+    @Test
     void oneStrokeIsOnePublishedEditAndOneUndoStep() {
         blank(16, 16);
         studio.color(5);
@@ -419,22 +438,15 @@ class TestSpriteStudioSession {
     }
 
     @Test
-    void deletingASpriteFreesTheOnesThatSendItOut() {
+    void spritesCannotSendEachOtherOut() {
         blank(16, 16);
         String cloud = studio.creation().id();
         blank(8, 8);
         String drop = studio.creation().id();
         studio.open(cloud);
-        studio.behaviour(new CreationBehaviour.Scenery(false, new CreationBehaviour.Actions(
-                java.util.Map.of(CreationBehaviour.Option.DEVICE, 2, CreationBehaviour.Option.AIM, 5), drop, "")));
-        assertTrue(SpriteStudioBehaviours.partners(studio.library().find(drop), studio.library()).isEmpty(), "sending each other out would never end");
-        studio.open(drop);
-        studio.delete();
-        var left = studio.library().find(cloud).behaviour().actions();
-        assertEquals("", left.target());
-        assertEquals(5, left.get(CreationBehaviour.Option.AIM), "everything else stays as it was set");
-        studio.undo();
-        assertEquals(drop, studio.library().find(cloud).behaviour().actions().target(), "one step brings both back");
+        assertEquals(List.of(studio.library().find(drop)), SpriteStudioBehaviours.partners(studio.creation(), studio.library()));
+        studio.behaviour(new CreationBehaviour.Scenery(false, new CreationBehaviour.Actions(java.util.Map.of(CreationBehaviour.Option.DEVICE, 2), drop, "")));
+        assertTrue(SpriteStudioBehaviours.partners(studio.library().find(drop), studio.library()).isEmpty(), "that would never end");
     }
 
     @Test

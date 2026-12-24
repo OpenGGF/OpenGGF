@@ -28,9 +28,6 @@ final class SpriteStudioGround {
     private SpriteStudioUi ui;
     private GroundSession ground;
     private boolean compact, fresh = true;
-    /** Shows where the ground is solid while its picture is painted. */
-    boolean guide = true;
-    boolean rolling = true;
     private GroundBall ball;
     private long rolledOver;
     private int pause;
@@ -72,18 +69,12 @@ final class SpriteStudioGround {
         else if (digit >= 1 && digit <= GroundShape.values().length) session.piece(GroundShape.values()[digit - 1]);
     }
 
-    void stepPiece(int by) {
-        var session = hud.ground();
-        var all = GroundShape.values();
-        session.piece(all[Math.floorMod(session.piece().ordinal() + (session.shaper() == Shaper.PIECE ? by : 0), all.length)]);
-    }
-
     String panelFocus(String first) { return hud.ground().mode() == Mode.PICTURE ? "panel.paint." + hud.ground().color() : first; }
 
     /** The ball rolls over the shape as it is now, again and again. */
     void update() {
         var session = hud.ground();
-        if (session == null || session.mode() != Mode.SHAPE || !rolling || session.stroking()) { ball = null; pause = PAUSE / 2; return; }
+        if (session == null || session.mode() != Mode.SHAPE || !session.ball() || session.stroking()) { ball = null; pause = PAUSE / 2; return; }
         if (session.revision() != rolledOver) { rolledOver = session.revision(); ball = null; pause = PAUSE / 2; }
         if (ball != null && !ball.done()) { ball.step(); return; }
         if (pause-- > 0) return;
@@ -333,7 +324,7 @@ final class SpriteStudioGround {
         int left = Math.max(0, view.cellX(area.x())), right = Math.min(ground.width() - 1, view.cellX(area.right()));
         int top = Math.max(0, view.cellY(area.y())), bottom = Math.min(ground.height() - 1, view.cellY(area.bottom()));
         if (view.grid) grid(left, top, right, bottom, x, y, w, h);
-        if (ground.shaped() && (shape || guide)) outline(left, top, right, bottom, shape);
+        if (ground.shaped() && (shape || ground.guide())) outline(left, top, right, bottom, shape);
         if (ground.reach() == Reach.EVERYWHERE) others(left, top, right, bottom, shape ? CELL : TILE);
         if (shape && ground.chosen() && !ground.stroking()) chosen();
         if (hud.pointed()) { if (shape) aim(); else brush(); }

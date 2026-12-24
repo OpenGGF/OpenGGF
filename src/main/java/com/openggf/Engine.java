@@ -665,17 +665,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
         com.openggf.editor.EditorCommandPalette.forController(levelEditorController)
                 .setHostActions(this::toggleEditorPlaytestMode, this::startGameplayFromBeginning);
 		// The host's playtest actions above already reach a project's playtests; the menu lists files only.
-		var editorCommands = new ArrayList<>(editorProjects.fileCommands());
-		editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));
 		var editorPalette = com.openggf.editor.EditorCommandPalette.forController(levelEditorController);
-		editorPalette.setWorkspaceCommands(java.util.List.of(
+		editorPalette.setWorkspaceCommands(() -> java.util.List.of(
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.stageplay_workspace"), "F4", stageplay::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.command.looks"), spriteStudio::activateLooks),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), () -> spriteStudio.paintGround(
 						levelEditorController.worldCursor().x(), levelEditorController.worldCursor().y(), levelEditorController.activeLayer()))));
-		editorPalette.setHostCommands(editorCommands);
+		editorPalette.setHostCommands(() -> {
+			var editorCommands = new ArrayList<>(editorProjects.fileCommands());
+			editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));
+			return editorCommands;
+		});
 		editorPalette.setExitAction(this::requestEditorExit);
 
 		// Set up game mode change listener to update projection width

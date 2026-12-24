@@ -19,9 +19,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -29,8 +31,8 @@ import static com.openggf.platform.gl.GL.*;
  * The studio's textures: its icons, one filmstrip per sprite, and the canvas being drawn. Pixels
  * are composed and uploaded only when a picture changes, so an idle canvas costs one quad.
  */
-final class SpriteStudioPictures implements AutoCloseable {
-    enum Icon {
+public final class SpriteStudioPictures implements AutoCloseable {
+    public enum Icon {
         PENCIL, ERASER, FILL, LINE, RECTANGLE, RECTANGLE_FILLED, ELLIPSE, ELLIPSE_FILLED, SELECT, MOVE, PICK, REPLACE,
         HITBOX, MIRROR_H, MIRROR_V, ONION, GRID, UNDO, REDO, HELP, MENU, PLAY, PAUSE, ADD, DUPLICATE, DELETE, LOOP,
         PING_PONG, ONCE, GALLERY, RENAME, FLIP_H, FLIP_V, ROTATE, SIZE, COLORS, ANIMATE, BEHAVIOUR, PLACE, PICTURE,
@@ -39,12 +41,13 @@ final class SpriteStudioPictures implements AutoCloseable {
     }
 
     /** A sprite's frames side by side in one texture. */
-    record Strip(int texture, int width, int height, int frames) { }
+    public record Strip(int texture, int width, int height, int frames) { }
 
-    static final int ICON = 12;
+    public static final int ICON = 12;
     private static final int COLUMNS = 8, ATLAS = 128, LIVE = CreationDefinition.MAX_SIZE;
     /** Mid tones behind clear pixels, so both dark outlines and white highlights stand out. */
-    static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
+    public static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
+    private static final String SPRITE = "sprite:";
     private static final int ONION_BEFORE = 0x4C9AFF, ONION_AFTER = 0xFF9A5B;
 
     private record Cached(CreationDefinition creation, int[] words, Strip strip) { }
@@ -59,20 +62,22 @@ final class SpriteStudioPictures implements AutoCloseable {
     private ByteBuffer pixels;
 
     /** The canvas picture on its checkerboard, with onion skins; the top left {@code width x height} of a square. */
-    int canvas() { return canvas; }
+    public int canvas() { return canvas; }
     /** The same picture with clear pixels left clear, for thumbnails and the preview. */
-    int live() { return live; }
+    public int live() { return live; }
 
-    int icons() {
+    /** The icon sheet; an icon starts at {@link #iconU}, {@link #iconV} and spans {@link #iconSpan}. */
+    public int icons() {
         if (icons == 0) icons = EditorHudCanvas.upload(ATLAS, ATLAS, iconAtlas());
         return icons;
     }
 
-    static float iconU(Icon icon) { return icon.ordinal() % COLUMNS * ICON / (float) ATLAS; }
-    static float iconV(Icon icon) { return icon.ordinal() / COLUMNS * ICON / (float) ATLAS; }
-    static float iconSpan() { return ICON / (float) ATLAS; }
+    public static float iconU(Icon icon) { return icon.ordinal() % COLUMNS * ICON / (float) ATLAS; }
+    public static float iconV(Icon icon) { return icon.ordinal() / COLUMNS * ICON / (float) ATLAS; }
+    public static float iconSpan() { return ICON / (float) ATLAS; }
 
-    Strip strip(String key, CreationDefinition creation, int[] words) {
+    /** A filmstrip kept under {@code key} and redrawn when the sprite or its colours change. */
+    public Strip strip(String key, CreationDefinition creation, int[] words) {
         Cached cached = strips.get(key);
         if (cached != null && cached.creation() == creation && Arrays.equals(cached.words(), words)) return cached.strip();
         if (cached != null) PngTextureLoader.deleteTexture(cached.strip().texture());
@@ -90,10 +95,26 @@ final class SpriteStudioPictures implements AutoCloseable {
         return strip;
     }
 
-    /** Drops filmstrips of sprites that no longer exist. */
-    void retain(java.util.Set<String> keys) {
+    /** The filmstrip of one of the session's own sprites, in the colours on screen now. */
+    public Strip sprite(SpriteStudioSession session, CreationDefinition creation) {
+        return strip(SPRITE + creation.id(), creation, session.colors(creation.palette()));
+    }
+
+    /** Drops filmstrips of sprites the session no longer has. Starters and the preview's figures stay. */
+    public void retainSprites(SpriteStudioSession session) { retainSprites(session.shown().creations()); }
+
+    public void retainSprites(List<CreationDefinition> creations) {
+        var alive = new HashSet<String>();
+        for (var creation : creations) alive.add(SPRITE + creation.id());
+        drop(key -> key.startsWith(SPRITE) && !alive.contains(key));
+    }
+
+    /** Drops every filmstrip whose key starts with this. */
+    public void forget(String start) { drop(key -> key.startsWith(start)); }
+
+    private void drop(Predicate<String> gone) {
         strips.entrySet().removeIf(entry -> {
-            if (keys.contains(entry.getKey())) return false;
+            if (!gone.test(entry.getKey())) return false;
             PngTextureLoader.deleteTexture(entry.getValue().strip().texture());
             return true;
         });
@@ -107,13 +128,13 @@ final class SpriteStudioPictures implements AutoCloseable {
     private ByteBuffer groundPixels;
 
     /** The window of a {@link GroundSession} on its checkerboard, in the top left of a larger texture. */
-    int ground() { return groundPicture; }
+    public int ground() { return groundPicture; }
     /** What is solid there, see-through: blue, or gold where the player can jump up through it. */
-    int solid() { return groundShape; }
-    static float groundU(GroundSession ground) { return ground.width() / (float) GroundSession.MAX_WIDTH; }
-    static float groundV(GroundSession ground) { return ground.height() / (float) GroundSession.MAX_HEIGHT; }
+    public int solid() { return groundShape; }
+    public static float groundU(GroundSession ground) { return ground.width() / (float) GroundSession.MAX_WIDTH; }
+    public static float groundV(GroundSession ground) { return ground.height() / (float) GroundSession.MAX_HEIGHT; }
 
-    void refresh(GroundSession ground) {
+    public void refresh(GroundSession ground) {
         boolean solid = ground.mode() == GroundSession.Mode.SHAPE;
         if (ground == shownGround && ground.revision() == shownGroundRevision && solid == shownSolid) return;
         shownGround = ground;
@@ -151,8 +172,11 @@ final class SpriteStudioPictures implements AutoCloseable {
         groundShape = write(groundShape, GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, width, height, groundPixels);
     }
 
-    /** Brings the canvas textures up to date with the session, or with the open frame of another picture meanwhile. */
-    void refresh(SpriteStudioSession session, CreationDefinition creation) {
+    /** Brings the canvas textures up to date with the session. */
+    public void refresh(SpriteStudioSession session) { refresh(session, session.creation()); }
+
+    /** The same, or with the open frame of another picture meanwhile. */
+    public void refresh(SpriteStudioSession session, CreationDefinition creation) {
         int[] words = session.colors(creation.palette());
         boolean own = creation == session.creation();
         if (own == shownOwn && session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
@@ -253,7 +277,7 @@ final class SpriteStudioPictures implements AutoCloseable {
     }
 
     @Override public void close() {
-        retain(java.util.Set.of());
+        drop(key -> true);
         for (int texture : new int[] {icons, canvas, live, groundPicture, groundShape}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
         icons = canvas = live = groundPicture = groundShape = 0;
         shownGround = null;

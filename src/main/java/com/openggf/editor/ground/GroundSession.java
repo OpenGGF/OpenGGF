@@ -68,7 +68,7 @@ public final class GroundSession implements SpriteStudioCanvas {
     private boolean filled;
     private Shaper shaper = Shaper.PIECE;
     private GroundShape piece = GroundShape.GENTLE;
-    private boolean across, down, passable, drawsToo = true;
+    private boolean across, down, passable, drawsToo = true, guide = true, ball = true;
     /** Whether the stroke puts down a ready piece. */
     private boolean whole;
     /** Which tracks a shape is for: bit 0 the first, bit 1 the second. */
@@ -230,6 +230,11 @@ public final class GroundSession implements SpriteStudioCanvas {
     public void shaper(Shaper value) { release(); shaper = value; }
     public GroundShape piece() { return piece; }
     public void piece(GroundShape value) { release(); piece = value; shaper = Shaper.PIECE; }
+    /** Takes the next ready piece in hand, or the last one again when something else was. */
+    public void stepPiece(int by) {
+        var all = GroundShape.values();
+        piece(all[Math.floorMod(piece.ordinal() + (shaper == Shaper.PIECE ? by : 0), all.length)]);
+    }
     /** Whether ready pieces are turned over sideways or upside down. */
     public boolean across() { return across; }
     public boolean down() { return down; }
@@ -239,6 +244,12 @@ public final class GroundSession implements SpriteStudioCanvas {
     public boolean drawsToo() { return drawsToo && reach == Reach.HERE; }
     public void drawsToo(boolean value) { drawsToo = value; }
     public boolean twoTracks() { return twoTracks; }
+    /** Whether the solid shape is outlined while its picture is painted. */
+    public boolean guide() { return guide; }
+    public void guide(boolean value) { guide = value; }
+    /** Whether a ball rolls over the shape. */
+    public boolean ball() { return ball; }
+    public void ball(boolean value) { ball = value; }
     /** Bit 0 is the first track, bit 1 the second. */
     public int tracks() { return twoTracks ? tracks : 3; }
     public void tracks(int value) { release(); tracks = value; changed(); }

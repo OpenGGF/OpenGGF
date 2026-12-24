@@ -7,6 +7,8 @@ import com.openggf.editor.ground.GroundSession;
 import com.openggf.editor.hud.EditorHud.Glyph;
 import com.openggf.editor.hud.EditorHudLayout.Rect;
 import com.openggf.editor.hud.SpriteStudioCommands.Command;
+import com.openggf.editor.hud.SpriteStudioCommands.Extra;
+import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioPictures.Strip;
 import com.openggf.editor.hud.SpriteStudioUi.Widget;
 import com.openggf.editor.share.SpriteFile;
@@ -31,14 +33,12 @@ import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.level.objects.creation.CreationLibrary;
-import com.openggf.level.objects.creation.CreationPalette;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,9 +55,8 @@ import static com.openggf.platform.Keys.*;
  * The Sprite Studio drawn by the engine's own editor HUD. This class owns which page is open and
  * turns mouse, keyboard and pad input into session edits; the pages only lay themselves out.
  */
-final class SpriteStudioHud {
+final class SpriteStudioHud implements SpriteStudioCommands.Front {
     enum Page { OFFER, GALLERY, NEW, LOOKS, STUDIO, GROUND, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM }
-    enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
     /** What the held button is doing. */
     private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD, SHOW }
 
@@ -137,22 +136,25 @@ final class SpriteStudioHud {
 
     // ------------------------------------------------------------------ what the pages read
 
-    SpriteStudioSession session() { return workspace.session(); }
+    @Override public SpriteStudioSession session() { return workspace.session(); }
+    @Override public SpriteStudioView view() { return view; }
+    @Override public Tab tab() { return tab; }
+    @Override public boolean playing() { return playing; }
+    @Override public void playing(boolean value) { playing = value; }
     SpriteStudioSubject subject() { return workspace.subject(); }
     /** The ground that is being painted, or null while sprites are. */
-    GroundSession ground() { return workspace.ground(); }
+    @Override public GroundSession ground() { return workspace.ground(); }
     /** What the canvas and its tools draw on. */
     SpriteStudioCanvas canvas() { return ground() != null ? ground() : session(); }
     SpriteStudioWorkspace workspace() { return workspace; }
     /** The look that is open, or null for the project's own sprites. */
-    SpriteStudioLook look() { return workspace.look(); }
+    @Override public SpriteStudioLook look() { return workspace.look(); }
     EditorHudPad pad() { return pad; }
     boolean controller() { return controller; }
-    List<Command> commands() { return commands.offered(); }
+    List<Command> commands() { return commands.all(); }
     boolean offered(String id) { return commands.offered(id); }
     Command command(String id) { return commands.find(id); }
     int frames() { return session().creation().frames().size(); }
-    boolean canPaste() { return session().canPaste(); }
     SpriteStudioUi ui() { return ui; }
     String toast() { return tick < toastUntil ? toast : ""; }
 
@@ -162,8 +164,7 @@ final class SpriteStudioHud {
     private boolean onCanvas() { return page == Page.GROUND || page == Page.STUDIO && tab != Tab.BEHAVIOUR; }
 
     /** A sprite's filmstrip, or null while only the controls are being laid out. */
-    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.strip(stripKey(creation), creation, session().colors(creation.palette())); }
-    private String stripKey(CreationDefinition creation) { return look() == null ? "sprite:" + creation.id() : "look:" + look().key() + ":" + creation.id(); }
+    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.sprite(session(), creation); }
 
     /** Whether the game's own picture is on show instead of the creator's. */
     boolean original() { return showing != null && look() != null; }
@@ -201,11 +202,7 @@ final class SpriteStudioHud {
     }
 
     /** The name a level line's colours get when the sprite takes its own copy. */
-    String paletteName() { return limit(UiMessages.text("editor.sprite_studio.own_palette", Map.of("name", session().creation().name())), CreationDefinition.MAX_NAME); }
-
-    private static String limit(String text, int most) {
-        return text.codePointCount(0, text.length()) <= most ? text : text.substring(0, text.offsetByCodePoints(0, most)).strip();
-    }
+    String paletteName() { return SpriteStudioText.paletteName(session().creation().name()); }
 
     // ------------------------------------------------------------------ pages
 
@@ -275,7 +272,7 @@ final class SpriteStudioHud {
     /** Runs a command chosen in a sheet on the page beneath it. */
     void fromSheet(Runnable run) { closeSheet(); run.run(); }
 
-    void tab(Tab next) {
+    @Override public void tab(Tab next) {
         finishPendingEdits();
         blendOff();
         if (page != Page.STUDIO) page = Page.STUDIO;
@@ -329,39 +326,26 @@ final class SpriteStudioHud {
 
     // ------------------------------------------------------------------ commands the pages run
 
-    void say(String text) { toast = text; toastUntil = tick + TOAST; }
+    @Override public void say(String text) { toast = text; toastUntil = tick + TOAST; }
 
-    void tool(Tool tool) { canvas().tool(tool); homeCursor(); }
+    @Override public void tool(Tool tool) { canvas().tool(tool); homeCursor(); }
+    @Override public void groundMode(GroundSession.Mode mode) { finishPendingEdits(); ground().mode(mode); ui.focus = null; ground.restart(); }
 
-    /** The next colour, or the next ready piece while the ground gets its shape. */
-    void color(int step) {
-        if (ground() == null) nextColor(step);
-        else if (ground().mode() == GroundSession.Mode.SHAPE) ground.stepPiece(step);
-        else ground().stepColor(step);
-    }
-
-    private void nextColor(int step) { chooseColor(Math.floorMod(session().color() + step, CreationPalette.SIZE)); }
-
-    void groundMode(GroundSession.Mode mode) { finishPendingEdits(); ground().mode(mode); ui.focus = null; ground.restart(); }
-
-    void chooseColor(int index) {
+    @Override public void chooseColor(int index) {
         if (screen.blendWith(index)) return;
         session().color(index);
         // Choosing a colour means to use it.
         if (index != 0 && session().tool() == Tool.ERASER) session().tool(Tool.PENCIL);
     }
 
-    void frame(int step) { showFrame(Math.floorMod(session().frame() + step, frames())); }
-    void showFrame(int frame) { session().frame(frame); playing &= frames() > 1; }
+    @Override public void newSprite() { open(Page.NEW); }
+    @Override public void gallery() { open(Page.GALLERY); }
+    @Override public void help() { open(Page.HELP); }
+    @Override public void showFrame(int frame) { session().frame(frame); playing &= frames() > 1; }
     void role(Role role) { session().role(role); playTick = 0; screen.step = 0; playing = true; }
 
-    void onion() {
-        boolean on = !(session().onionBefore() || session().onionAfter());
-        session().onion(on, on);
-    }
-
-    void paste() { if (session().paste()) homeCursor(); }
-    void place() { finishPendingEdits(); workspace.placeInLevel(); }
+    @Override public void paste() { if (session().paste()) homeCursor(); }
+    @Override public void place() { finishPendingEdits(); workspace.placeInLevel(); }
 
     void makeProject() {
         String made = switch (workspace.makeProject()) {
@@ -378,13 +362,23 @@ final class SpriteStudioHud {
         MenuFeedback.emit(MenuFeedback.Cue.START);
     }
 
-    void saveProject() { finishPendingEdits(); workspace.host().saveProject(); }
+    @Override public boolean has(Extra extra) { return true; }
+    @Override public void run(Extra extra) {
+        switch (extra) {
+            case LOOKS -> open(Page.LOOKS);
+            case IMPORT -> browse();
+            case SAVE_PICTURE -> save(SpriteStudioFiles.Kind.PICTURE);
+            case SAVE_SHEET -> save(SpriteStudioFiles.Kind.SHEET);
+            case SHARE -> save(SpriteStudioFiles.Kind.SPRITE);
+            case SAVE_PROJECT -> { finishPendingEdits(); workspace.host().saveProject(); }
+        }
+    }
 
-    boolean canUndo() { return ground() != null ? ground().canUndo() : session().canUndo(); }
-    boolean canRedo() { return ground() != null ? ground().canRedo() : session().canRedo(); }
+    @Override public boolean canUndo() { return ground() != null ? ground().canUndo() : session().canUndo(); }
+    @Override public boolean canRedo() { return ground() != null ? ground().canRedo() : session().canRedo(); }
     /** The ground's steps belong to the level editor, which makes its own sound. */
-    void undo() { if (ground() != null) ground().undo(); else step(session().undoTarget(), workspace::undo); }
-    void redo() { if (ground() != null) ground().redo(); else step(session().redoTarget(), workspace::redo); }
+    @Override public void undo() { if (ground() != null) ground().undo(); else step(session().undoTarget(), workspace::undo); }
+    @Override public void redo() { if (ground() != null) ground().redo(); else step(session().redoTarget(), workspace::redo); }
 
     /** Goes through the history; a sprite that stands in the level only leaves it when the creator says so. */
     private void step(CreationLibrary target, Runnable run) {
@@ -422,7 +416,7 @@ final class SpriteStudioHud {
         if (yes) run.run();
     }
 
-    void sizes() {
+    @Override public void sizes() {
         var creation = session().creation();
         pages.sizeWidth = creation.width();
         pages.sizeHeight = creation.height();
@@ -434,12 +428,11 @@ final class SpriteStudioHud {
         homeCursor();
     }
 
-    void duplicate() {
-        String name = limit(UiMessages.text("editor.sprite_studio.copy_name", Map.of("name", session().creation().name())), CreationDefinition.MAX_NAME);
-        if (session().duplicate(name)) { say(UiMessages.text("editor.sprite_studio.toast.duplicated")); focusSprite(); }
+    @Override public void duplicate() {
+        if (session().duplicate(SpriteStudioText.copyName(session().creation().name()))) { say(UiMessages.text("editor.sprite_studio.toast.duplicated")); focusSprite(); }
     }
 
-    void delete() {
+    @Override public void delete() {
         var creation = session().creation();
         var users = session().library().usersOf(creation.id());
         if (workspace.placed(creation.id()) == 0 && users.isEmpty()) deleteNow();
@@ -469,21 +462,6 @@ final class SpriteStudioHud {
         open(lookPage());
     }
 
-    /** Whether the open pose differs from the game's own. */
-    boolean changed() { return look().changed(session().creation(), session().frame()); }
-
-    void restore() {
-        finishPendingEdits();
-        session().change(look().restored(session().library(), session().creation().id(), session().frame()));
-        say(UiMessages.text("editor.sprite_studio.toast.restored"));
-    }
-
-    void restoreAll() {
-        finishPendingEdits();
-        session().change(look().restored(session().library()));
-        say(UiMessages.text("editor.sprite_studio.toast.restored"));
-    }
-
     /** Has every pose drawn in the level's colours again. */
     void levelColors() {
         finishPendingEdits();
@@ -509,19 +487,11 @@ final class SpriteStudioHud {
     /** Whether the rarer settings of a behaviour are on show. */
     boolean moreSettings;
 
-    /** What a sprite throws or sends out, for the stage that acts it out; null when it sends nothing yet. */
-    SpriteStudioScene.Sent sent(CreationDefinition creation) {
-        var actions = creation.behaviour().actions();
-        var target = session().library().find(actions.target());
-        if (target != null) return new SpriteStudioScene.Sent(target, strip(target));
-        return SpriteStudioBehaviours.of(creation.behaviour()) == SpriteStudioBehaviours.Choice.MAKER ? null : SpriteStudioScene.ball(ui);
-    }
-
     void choose(SpriteStudioBehaviours.Choice choice) {
         session().behaviour(SpriteStudioBehaviours.choose(session().creation().behaviour(), choice));
     }
 
-    void rename() {
+    @Override public void rename() {
         ask(UiMessages.text("editor.sprite_studio.command.rename"), session().creation().name(), CreationDefinition.MAX_NAME, name -> session().rename(name));
     }
 
@@ -824,8 +794,8 @@ final class SpriteStudioHud {
         if (page == Page.STUDIO) {
             if (look() != null && MenuInput.textKeyPressed(input, GLFW_KEY_A) && !input.isAnyModifierDown()) { showing = held -> held.isKeyDown(GLFW_KEY_A); return; }
             if (pad.pressed(MENU)) { open(Page.MENU); return; }
-            if (pad.pressed(LT) && frames() > 1) frame(-1);
-            if (pad.pressed(RT) && frames() > 1) frame(1);
+            if (pad.pressed(LT)) run("frame.previous");
+            if (pad.pressed(RT)) run("frame.next");
         } else if (page == Page.GROUND) {
             if (pad.pressed(MENU)) { open(Page.MENU); return; }
             if (pad.pressed(LT)) command("ground.picture").run().run();
@@ -861,8 +831,8 @@ final class SpriteStudioHud {
         }
         run(WEST, "edit.undo");
         run(R3, "edit.redo");
-        if (pad.repeated(LB)) color(-1);
-        if (pad.repeated(RB)) color(1);
+        if (pad.repeated(LB)) run("color.previous");
+        if (pad.repeated(RB)) run("color.next");
         float zoom = pad.rightStick()[1];
         if (Math.abs(zoom) > .5f && tick % 8 == 0) view.zoom(zoom < 0 ? 1 : -1);
 
@@ -877,8 +847,9 @@ final class SpriteStudioHud {
         }
     }
 
-    private void run(EditorHudPad.Button button, String id) {
-        if (!pad.repeated(button)) return;
+    private void run(EditorHudPad.Button button, String id) { if (pad.repeated(button)) run(id); }
+
+    private void run(String id) {
         Command command = command(id);
         if (command.enabled().getAsBoolean()) command.run().run();
     }
@@ -1000,13 +971,10 @@ final class SpriteStudioHud {
         SpriteStudioSession session = session();
         if (visit != workspace.visits() || (session == null) != (page == Page.OFFER)) enter();
         if (session != null) {
-            var alive = new HashSet<String>();
-            for (var creation : look() == null ? session.shown().creations() : look().pictures()) alive.add(stripKey(creation));
-            if (page == Page.LOOKS) for (var each : workspace.lookables()) alive.add("subject:" + each.key());
-            if (original()) alive.add("original");
-            if (picture != null) alive.add("import:" + picture.sprite().id());
-            if (sharedFile != null) for (var creation : sharedFile.library().creations()) alive.add("import:" + creation.id());
-            pictures.retain(alive);
+            pictures.retainSprites(look() == null ? session.shown().creations() : look().pictures());
+            if (page != Page.LOOKS) pictures.forget("subject:");
+            if (page != Page.IMPORT) pictures.forget("import:");
+            if (!original()) pictures.forget("original");
             if (ground() != null) pictures.refresh(ground());
             else if (session.creation() != null) pictures.refresh(session, original() ? look().original(session.creation().id()) : session.creation());
         }
