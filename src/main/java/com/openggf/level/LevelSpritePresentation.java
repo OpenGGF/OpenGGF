@@ -120,6 +120,8 @@ public final class LevelSpritePresentation {
             published = prepared;
             publishedScroll = preparedScroll;
         }
+        /** Draw live until the next publication. The completed loop's scroll stays prepared for it. */
+        void withdraw() { publishedScroll = null; }
         void publishCounters(SpritePresentation.Frame frame) { counters = frame; }
         SpritePresentation.Frame counters() { return counters; }
         SpritePresentation.Frame published() { return published; }
@@ -273,6 +275,17 @@ public final class LevelSpritePresentation {
         } else if (level != null) {
             PaletteUploadPresentation.release(level.graphicsManager);
         }
+    }
+
+    /**
+     * A creator hold runs no level service, so an {@link SpriteTablePublication.OnService} picture
+     * would stay on screen and hide what the hold draws, such as a menu. Draw the parked level live
+     * instead; the next executed row collects and publishes its picture as usual.
+     */
+    public static void presentHeldRow(LevelManager level) {
+        if (!usesServicePicture(level)) return;
+        level.spritePresentationRenderer().spriteTables.withdraw();
+        PaletteUploadPresentation.release(level.graphicsManager);
     }
 
     /**
