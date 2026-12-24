@@ -95,9 +95,11 @@ final class Chaser {
         middle += (int) (lean * size);
         int belly = floor - (int) (21 * size);
         String shield = shield(player.readyweapon, attacks, now);
-        if (shield != null && !attacks) paint(to, view, shield, size, middle, belly, colormap, 0);
+        // The older games' shield is a full disc, so it has to stay behind him.
+        boolean covers = attacks && props.get("s3k:back:1") != null;
+        if (shield != null && !covers) paint(to, view, shield, size, middle, belly, colormap, 0);
         paintOnFeet(to, view, figure, size, middle, floor, colormap, light);
-        if (shield != null && attacks) paint(to, view, shield, 1.25 * size, middle, belly, colormap, 0);
+        if (shield != null && covers) paint(to, view, shield, 1.25 * size, middle, belly, colormap, 0);
         rings(to, view, size, middle, belly, colormap, now);
     }
 
