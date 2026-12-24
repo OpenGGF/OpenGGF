@@ -3284,8 +3284,8 @@ under the matching area heading; see the
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
 - Play Ogg music that was cut from a longer recording and kept its old timestamps.
-  Mods refused these complete files as "OGG stream truncated during decode". Loop points
-  count from the first frame in the file. Files with missing pages are still refused.
+  Mods refused these complete files as "OGG stream truncated during decode"; a few cuts
+  still are, and need encoding again. Loop points count from the first frame in the file.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8

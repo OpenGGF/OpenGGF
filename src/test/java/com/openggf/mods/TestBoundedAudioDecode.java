@@ -292,6 +292,13 @@ class TestBoundedAudioDecode {
     }
 
     @Test
+    void roundingUpTheFirstTimestampOfACompleteOggLosesNoAudio() throws Exception {
+        byte[] rounded = retime(themeOgg(), (page, time) -> page == FIRST_AUDIO_PAGE ? time + 12 : time);
+        assertEquals(THEME_FRAMES, ModAudioAssetValidation.decodeAndValidate(
+                loop(0, OptionalLong.of(THEME_FRAMES)), rounded, ModInputLimits.production()));
+    }
+
+    @Test
     void oggWithMissingPagesIsRefusedWhereverItStarts() throws Exception {
         for (long start : new long[] {0, 1_000_000}) {
             List<byte[]> pages = pages(retime(themeOgg(), (page, time) -> time + start));

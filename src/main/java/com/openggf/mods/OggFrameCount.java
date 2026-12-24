@@ -40,10 +40,10 @@ final class OggFrameCount {
     static int correct(byte[] ogg, int declared) {
         OggFrameCount count = new OggFrameCount();
         count.readPages(ogg);
+        // With every page present, the packets say how much audio there is; muxers round timestamps.
+        if (count.whole) return (int) Math.min(declared, count.contained);
         // A start at or past the end is a bad timestamp, not an offset.
-        long frames = count.start > 0 && count.start < declared ? declared - count.start : declared;
-        // With every page present, timestamps that still run past the audio were rounded by a muxer.
-        return (int) (count.whole ? Math.min(frames, count.contained) : frames);
+        return (int) (count.start > 0 && count.start < declared ? declared - count.start : declared);
     }
 
     private void readPages(byte[] ogg) {
