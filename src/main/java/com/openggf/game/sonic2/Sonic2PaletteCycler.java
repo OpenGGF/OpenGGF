@@ -166,9 +166,10 @@ class Sonic2PaletteCycler implements AnimatedPaletteManager {
         byte[] data = safeSlice(reader, address(reader, Sonic2Constants.CYCLING_PAL_OIL_ADDR), Sonic2Constants.CYCLING_PAL_OIL_LEN);
         if (data.length < 16) return null;
         // Palette line 3 (index 2), offset $14 = 4 colors at indices 10,11,12,13
-        // 4 frames with AND #6 wrap (so only 4 values used), 8 bytes per frame
+        // PalCycle_OOZ (s2.asm:2851-2864) moves its window of 4 colors on by one color (2 bytes) for
+        // each of its 4 frames, so the colors rotate
         int[] colorIndices = {10, 11, 12, 13};
-        return new PaletteCycle(OWNER_OOZ_OIL, data, 4, 8, 7, 2, colorIndices);
+        return new PaletteCycle(OWNER_OOZ_OIL, data, 4, 2, 7, 2, colorIndices);
     }
 
     // ========== MCZ (Mystic Cave Zone - Lanterns) ==========
