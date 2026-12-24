@@ -14,6 +14,9 @@ import willitrun.map.MapSpecials;
 import willitrun.play.Play;
 import willitrun.render.Pictures;
 import willitrun.render.Textures;
+import willitrun.render.View;
+import willitrun.sound.Mixer;
+import willitrun.ui.Front;
 import willitrun.world.Defs;
 
 /** d_main.c: puts the parts together and runs them. Starts with the title loop. */
@@ -37,10 +40,10 @@ public final class DoomApp {
         doom.control = game;
         doom.materials = new Textures(doom);
         doom.video = new Pictures(doom);
-        doom.renderer = new StandIns.Blank();
+        doom.renderer = new View(doom);
         doom.actors = new Play(doom);
-        doom.ui = new StandIns.Bare(doom);
-        doom.sound = new StandIns.Quiet();
+        doom.ui = new Front(doom);
+        doom.sound = new Mixer(doom, sound);
     }
 
     private static int mode(Wad wad) {
@@ -52,15 +55,21 @@ public final class DoomApp {
     public Doom doom() { return doom; }
     Game game() { return game; }
 
-    /** A key: the menu, HUD, cheats and map see it first. Movement comes from {@code doom().pad} instead. */
-    public void event(Event event) {
-        if (doom.ui.responder(event) || event.type() != Event.KEY_DOWN) return;
+    /**
+     * A key: the menu, HUD, cheats and map see it first. Movement comes from {@code doom().pad} instead, and a key
+     * used up here (true) must not move the player too.
+     */
+    public boolean event(Event event) {
+        if (doom.ui.responder(event)) return true;
+        if (event.type() != Event.KEY_DOWN) return false;
         // Any key opens the menu while nobody is playing.
         if (doom.game.demoPlayback || doom.game.state == Defs.GS_DEMOSCREEN) {
             if (!doom.game.menuActive) doom.ui.toggleMenu();
-        } else if (event.key() == Event.PAUSE) {
-            game.togglePause();
+            return true;
         }
+        if (event.key() != Event.PAUSE) return false;
+        game.togglePause();
+        return true;
     }
 
     /** One 35 Hz tic. The game waits while one screen melts into the next. */
