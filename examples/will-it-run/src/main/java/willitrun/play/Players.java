@@ -24,7 +24,8 @@ final class Players {
     private final Play play;
     private final Doom doom;
     private final GameState game;
-    private boolean onGround;
+    /** Keeps its last value while a teleported player is held still, so saved games need it. */
+    boolean onGround;
 
     Players(Play play) {
         this.play = play;

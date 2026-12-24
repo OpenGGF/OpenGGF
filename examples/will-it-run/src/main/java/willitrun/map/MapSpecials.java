@@ -2,8 +2,13 @@
 // Java version: OpenGGF contributors, 2026. GPL-2.0-or-later, see LICENSE.
 package willitrun.map;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import willitrun.Doom;
 import willitrun.api.Specials;
 import willitrun.core.Fixed;
@@ -74,8 +79,8 @@ public final class MapSpecials implements Specials {
             animations = new Animations(doom);
         }
         switches.clear();
-        java.util.Arrays.fill(ceilings.active, null);
-        java.util.Arrays.fill(plats.active, null);
+        Arrays.fill(ceilings.active, null);
+        Arrays.fill(plats.active, null);
         scrollers.clear();
         for (Line l : doom.game.level.lines) if (l.special == 48) scrollers.add(l);
     }
@@ -328,7 +333,7 @@ public final class MapSpecials implements Specials {
     @Override public void openDoor(int tag) { doors.start(tag, Doors.OPEN); }
     @Override public void openBlazingDoor(int tag) { doors.start(tag, Doors.BLAZE_OPEN); }
 
-    /** For save games: a stopped-in-time copy of a sector's thinker. */
+    /** For saved games: an empty thinker of a {@link SectorThinker} kind, to be restored. */
     public SectorThinker create(int kind, Sector sector) {
         return switch (kind) {
             case SectorThinker.DOOR -> doors.new Door(sector);
@@ -341,5 +346,44 @@ public final class MapSpecials implements Specials {
             case SectorThinker.GLOW -> lights.new Glow(sector);
             default -> throw new IllegalArgumentException("thinker kind " + kind);
         };
+    }
+
+    /** What can be stopped, and the pressed buttons. {@code ids} numbers the level's thinkers. */
+    public void save(DataOutputStream out, Map<Thinker, Integer> ids) throws IOException {
+        writeActive(out, ids, ceilings.active);
+        writeActive(out, ids, plats.active);
+        for (Switches.Button b : switches.buttons) {
+            out.writeInt(b.line == null ? -1 : b.line.index);
+            out.writeInt(b.where);
+            out.writeInt(b.texture);
+            out.writeInt(b.timer);
+        }
+    }
+
+    /** {@code all} holds the restored thinkers by number. */
+    public void load(DataInputStream in, Thinker[] all) throws IOException {
+        int count = in.readInt();
+        for (int i = 0; i < count; i++) {
+            int id = in.readInt();
+            ceilings.active[i] = id < 0 ? null : (Ceilings.Ceiling) all[id];
+        }
+        plats.active = new Plats.Plat[in.readInt()];
+        for (int i = 0; i < plats.active.length; i++) {
+            int id = in.readInt();
+            plats.active[i] = id < 0 ? null : (Plats.Plat) all[id];
+        }
+        for (Switches.Button b : switches.buttons) {
+            int line = in.readInt();
+            b.line = line < 0 ? null : doom.game.level.lines[line];
+            b.where = in.readInt();
+            b.texture = in.readInt();
+            b.timer = in.readInt();
+        }
+    }
+
+    private static void writeActive(DataOutputStream out, Map<Thinker, Integer> ids, SectorThinker[] active)
+            throws IOException {
+        out.writeInt(active.length);
+        for (SectorThinker t : active) out.writeInt(t == null ? -1 : ids.get(t));
     }
 }

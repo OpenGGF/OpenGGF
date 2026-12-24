@@ -15,4 +15,4 @@ select="--scan-class-path=$out/test"
 if [ $# -gt 0 ]; then select=""; for c in "$@"; do select="$select --select-class=$c"; done; fi
 # shellcheck disable=SC2086
 exec java -Xmx512m -cp "$junit" org.junit.platform.console.ConsoleLauncher execute --disable-banner --details=tree \
-  -cp "$out/main:$out/test:$mod/src/main/resources" $select
+  -cp "$out/main:$out/test:$mod/src/main/resources:$mod/src/test/resources" $select
