@@ -6,6 +6,7 @@ import com.openggf.graphics.MenuPixelFont;
 import com.openggf.platform.text.Graphemes;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.LineMetrics;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.PixelFontVariant;
 import com.openggf.graphics.PngTextureLoader;
@@ -53,6 +54,7 @@ final class EditorHudCanvas implements AutoCloseable {
     private int batchTexture;
     private int scale = 1;
     private int framebufferHeight;
+    private float width, height;
     private final float[] projection = new float[16];
     private final int[] savedViewport = new int[4];
     private final int[] savedScissorBox = new int[4];
@@ -80,6 +82,8 @@ final class EditorHudCanvas implements AutoCloseable {
         this.framebufferHeight = framebufferHeight;
         float w = framebufferWidth / (float) uiScale;
         float h = framebufferHeight / (float) uiScale;
+        width = w;
+        height = h;
         OrthoMatrix.ortho2D(projection, 0, w, FONT_ORIGIN - h, FONT_ORIGIN);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer viewport = stack.mallocInt(4);
@@ -190,14 +194,29 @@ final class EditorHudCanvas implements AutoCloseable {
     void text(String text, float x, float y, Size size, int rgb, float alpha) {
         if (text == null || text.isEmpty() || alpha <= 0) return;
         flush();
-        font.drawText(text, x, y + font.lineMetrics(size.scale).above(), size.scale, ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f,
+        font.drawText(text, x, y + metrics(size).above(), size.scale, ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f,
                 (rgb & 255) / 255f, alpha);
+    }
+
+    /** Text placed by its native cell, for caps and fixed bars whose height does not follow the language's line. */
+    void cellText(String text, float x, float y, Size size, int rgb, float alpha) {
+        text(text, x, y - metrics(size).above(), size, rgb, alpha);
     }
 
     void menuIcon(com.openggf.game.MenuChrome.Icon icon, float x, float y, int rgb) {
         flush();
         com.openggf.game.MenuChrome.icon(font, icon, Math.round(x), Math.round(y),
                 new float[]{((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f});
+    }
+
+    /** Draws one of the engine's 320x224 menu pages, such as its text editor, with its top left at a point. */
+    void menuPage(float x, float y, java.util.function.Consumer<MenuPixelFont> page) {
+        flush();
+        float[] shifted = new float[16];
+        OrthoMatrix.ortho2D(shifted, -x, width - x, FONT_ORIGIN - height + y, FONT_ORIGIN + y);
+        renderer.setProjectionMatrix(shifted);
+        try { page.accept(font); }
+        finally { renderer.setProjectionMatrix(projection); }
     }
 
     /** Text truncated with "..." to fit {@code maxWidth} units. */
@@ -221,9 +240,20 @@ final class EditorHudCanvas implements AutoCloseable {
 
     /** Line pitch in the active language; never smaller than the native cell. */
     static int lineHeight(Size size) {
-        return HostText.shared().lineMetrics(MenuPixelFont.face(size.scale), HostTextContext.current())
-                .lineHeight() * MenuPixelFont.pixelScale(size.scale);
+        return metrics(size).lineHeight();
     }
+
+    /** Working out a face's metrics searches every font for the language, too much work for each line of each frame. */
+    private static LineMetrics metrics(Size size) {
+        if (metricsRevision != HostTextContext.revision()) { Arrays.fill(METRICS, null); metricsRevision = HostTextContext.revision(); }
+        LineMetrics known = METRICS[size.ordinal()];
+        if (known == null) METRICS[size.ordinal()] = known = HostText.shared()
+                .lineMetrics(MenuPixelFont.face(size.scale), HostTextContext.current()).scaled(MenuPixelFont.pixelScale(size.scale));
+        return known;
+    }
+
+    private static final LineMetrics[] METRICS = new LineMetrics[Size.values().length];
+    private static long metricsRevision = -1;
 
     /** Restricts drawing to a rectangle until {@link #unclip()}. */
     void clip(EditorHudLayout.Rect rect) {
