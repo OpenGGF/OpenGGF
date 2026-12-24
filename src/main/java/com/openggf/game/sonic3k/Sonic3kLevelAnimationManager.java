@@ -158,12 +158,26 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
             levelFadePresented = true;
             return;
         }
+        if (levelFadePresented) graphics.clearPaletteFadePresentation();
+        else releaseLevelFade(graphics);
+        levelFadePresented = false;
+    }
+
+    /**
+     * Ends the fade a replaced level armed, for a fresh custom level without this animator.
+     * Nothing would step that fade again, so lines 1-3 (score labels and terrain) would stay black.
+     */
+    static void releaseAbandonedLevelFade() {
+        GraphicsManager graphics = graphicsOrNull();
+        if (graphics != null) releaseLevelFade(graphics);
+    }
+
+    private static void releaseLevelFade(GraphicsManager graphics) {
         PaletteFadePresentation current = graphics.getPaletteFadePresentation();
-        if (levelFadePresented || (current.mode() == PaletteFadePresentation.Mode.FROM_BLACK
-                && current.lineMask() == PaletteFadePresentation.LINES_1_TO_3)) {
+        if (current.mode() == PaletteFadePresentation.Mode.FROM_BLACK
+                && current.lineMask() == PaletteFadePresentation.LINES_1_TO_3) {
             graphics.clearPaletteFadePresentation();
         }
-        levelFadePresented = false;
     }
 
     @Override

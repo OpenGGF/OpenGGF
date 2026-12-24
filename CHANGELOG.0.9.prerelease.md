@@ -164,6 +164,8 @@ matching area heading; see the
     a crash.
   - Share a level as one file with a cover picture, add it to your mods, or
     bundle several levels into a campaign. Use your own music.
+- Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
+  when they load while another level is still fading in.
 - Play mods in a separate, restricted game process on supported builds.
   Choose a package and the games it can read in **Mods**. This also applies
   to the [Android examples](android/README.md#build-with-example-mods).
