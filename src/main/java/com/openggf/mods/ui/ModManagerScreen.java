@@ -111,6 +111,7 @@ public final class ModManagerScreen {
     private List<Integer> bundledRows = List.of();
     private ModDiscoverScreen discover;
     private final CatalogueClient catalogue;
+    private final ModLocalCoverLoader localCovers = new ModLocalCoverLoader();
     private ModCatalogueScreen browser;
     private String reloadSelection;
     private String lastDiscoveredId;
@@ -281,8 +282,14 @@ public final class ModManagerScreen {
 
     public String reloadSelection() { return reloadSelection; }
     public Image screenshot() { return browser == null || discover != null ? null : browser.screenshot(); }
+    public Image detailCover() {
+        if (!detailsPage || browser != null || discover != null || rows.isEmpty()) return null;
+        ModDescriptor descriptor = rows.get(selectedIndex).descriptor();
+        return descriptor == null ? null : localCovers.coverFor(descriptor);
+    }
 
     public void close() {
+        localCovers.close();
         if (browser != null) browser.close();
         browser = null;
     }
@@ -764,6 +771,7 @@ public final class ModManagerScreen {
         int offset = Math.clamp(requestedOffset, 0, Math.max(0, lines.size() - visibleDetailCapacity()));
         text.page(title, lines.size() <= visibleDetailCapacity() ? "" : UiMessages.text("menu.mods.merge.line_position", Map.of("first", offset + 1, "last", Math.min(lines.size(), offset + visibleDetailCapacity()), "count", lines.size())));
         text.panel(6, 47, 308, Math.min(143, com.openggf.game.MenuStyle.footerTop() - 53));
+        if (detailsPage && detailCover() != null) text.panel(204, 52, 100, 70);
         for (int i = 0; i < visibleDetailCapacity() && offset + i < lines.size(); i++)
             drawReadingLine(lines.get(offset + i), 52 + i * lineHeight());
         text.scrollbar(308, 50, Math.min(137, com.openggf.game.MenuStyle.footerTop() - 59), offset, visibleDetailCapacity(), lines.size());
@@ -863,17 +871,26 @@ public final class ModManagerScreen {
         if (column == 0) return inline;
         List<ReadingLine> result = new ArrayList<>();
         List<String> source = detailLines();
+        int coverRows = detailsPage && detailCover() != null ? Math.max(1, (74 + lineHeight() - 1) / lineHeight()) : 0;
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
+            int maxWidth = result.size() < coverRows ? 184 : 294;
             int start = fieldValue(value);
             boolean field = i > 0 && start > 0 && findingTone(value) == null
                     && measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6 <= column;
-            if (!field) { result.addAll(readingLines(List.of(value), i == 0)); continue; }
+            if (!field) {
+                Tone tone = findingTone(value);
+                ReadingStyle style = i == 0 ? ReadingStyle.TITLE : tone != null ? ReadingStyle.FINDING : ReadingStyle.BODY;
+                for (String part : wrapped(List.of(value), style == ReadingStyle.FINDING ? Math.min(282, maxWidth - 11) : maxWidth))
+                    result.add(new ReadingLine(part, style, tone == null ? Tone.MUTED : tone));
+                continue;
+            }
             String label = value.substring(0, start);
-            List<String> parts = wrapped(List.of(value.substring(start)), 294 - column);
-            result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, column));
+            int useCol = Math.min(column, Math.max(48, maxWidth - 52));
+            List<String> parts = wrapped(List.of(value.substring(start)), Math.max(36, maxWidth - useCol));
+            result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, useCol));
             for (int j = 1; j < parts.size(); j++)
-                result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, column));
+                result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, useCol));
         }
         return List.copyOf(result);
     }
@@ -1509,7 +1526,12 @@ public final class ModManagerScreen {
     private List<String> descriptorDetailLines(ModDescriptor descriptor) {
         List<String> lines = new ArrayList<>();
         var manifest = descriptor.manifest();
+        boolean hasCover = localCovers.coverFor(descriptor) != null;
         lines.add(descriptor.displayName());
+        if (hasCover) {
+            lines.add(UiMessages.text("menu.mods.authors", Map.of("authors", String.join(", ", manifest.authors()))));
+            lines.add(UiMessages.text("menu.mods.description", Map.of("description", descriptor.displayDescription())));
+        }
         lines.add(UiMessages.text("menu.mods.merge.version", Map.of("version", String.valueOf(manifest.version()))));
         lines.add(UiMessages.text("menu.mods.jar", Map.of("file", filename(descriptor.jarPath()))));
         if (isBundled(descriptor)) {
@@ -1523,8 +1545,10 @@ public final class ModManagerScreen {
                 // The effective catalog assigns windows only to mods it loaded.
                 .orElse(UiMessages.text("menu.mods.merge.none_assigned_until_it_loads"));
         lines.add(UiMessages.text("menu.mods.pattern_windows", Map.of("count",requestedWindows,"allocation",allocation)));
-        lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
-        lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
+        if (!hasCover) {
+            lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
+            lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
+        }
         if (manifest.dependencies().isEmpty()) {
             lines.add(UiMessages.text("menu.mods.ui.dependencies_none"));
         } else {
