@@ -57,9 +57,21 @@ class TestEditorLevelSettingsControls {
         host.workspace.openProject(TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT));
         var workspace = host.workspace;
         assertEquals(List.of("Background", "Liquid", "Water height", "Allowed team"),
-                workspace.settingsRows().stream().map(EditorProjectWorkspace.SettingRow::label).toList());
+                workspace.settingsRows().stream().limit(4).map(EditorProjectWorkspace.SettingRow::label).toList());
         assertEquals(List.of("Flat", "Off", "Disabled", "Any team"),
-                workspace.settingsRows().stream().map(EditorProjectWorkspace.SettingRow::value).toList());
+                workspace.settingsRows().stream().limit(4).map(EditorProjectWorkspace.SettingRow::value).toList());
+        workspace.stepSetting(4,-1);
+        assertEquals("Off",workspace.settingsRows().get(4).value());
+        workspace.stepSetting(4,1);
+        workspace.stepSetting(8,1);
+        workspace.stepSetting(10,1);
+        assertEquals("Rain",workspace.settingsRows().get(8).value());
+        assertEquals("Right",workspace.settingsRows().get(10).value());
+        workspace.stepSetting(8,-1);
+        assertEquals("Off",workspace.settingsRows().get(10).value());
+        host.controller.undo();
+        assertEquals("Right",workspace.settingsRows().get(10).value());
+        host.controller.redo();
         workspace.stepSetting(0, 1);
         assertEquals(workspace.backgroundOptions().getFirst().source(), workspace.document().metadata().settings().background());
         assertEquals(workspace.backgroundOptions().getFirst().label(), workspace.settingsRows().getFirst().value());

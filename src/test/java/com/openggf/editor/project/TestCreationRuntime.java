@@ -28,6 +28,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
+import com.openggf.game.modzone.ModLevelSettings;
+import com.openggf.game.modzone.ModLevelSettings.Rule;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -282,6 +285,150 @@ class TestCreationRuntime {
         rewind.restore(beforeSwitch);
         assertEquals(before,com.openggf.level.objects.CreationProgress.get(manager));
         assertEquals(8,manager.activeObjectsOfType(CreationInstance.class).size());
+    }
+
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void scriptedEncounter(GameId game) throws Exception {
+        var rom = switch (game) {
+            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
+            case S2 -> RomTestUtils.ensureSonic2RomAvailable();
+            case S3K -> RomTestUtils.ensureSonic3kRomAvailable();
+            default -> throw new AssertionError();
+        };
+        assumeTrue(rom!=null);
+        var host = GameModuleRegistry.createStockModule(game);
+        var source = new TestEditorProjects.Fixture(game);
+        source.getChunk(1).setSolidTileAltIndex(1);
+        source.getPalette(1).getColor(8).fromSegaFormat(0xc00);
+        var rules = ModLevelSettings.DEFAULT.withRule(Rule.START_RINGS,20).withRule(Rule.TIME,90)
+                .withRule(Rule.FINISH_ENEMIES,1).withRule(Rule.FINISH_RINGS,5)
+                .withRule(Rule.WEATHER,game==GameId.S1 ? 1 : game==GameId.S2 ? 2 : 4).withRule(Rule.INTENSITY,1);
+        var doc = EditorProjectDocument.blank(TestEditorProjects.metadata(game,source).withStart(40,120)
+                .withSettings(rules),source,6,4);
+        var library=encounter(library());
+        for (var s:library.creations()) {
+            CreationBehaviour b=switch (s.id()) {
+                case "light-1" -> new Solid(false,Actions.NONE.set(GATE,5));
+                case "light-2" -> new Scenery(false,new Actions(java.util.Map.of(DEVICE,2,SECONDS,1,LIMIT,2,AIM,5),"light-7",""));
+                case "light-4" -> s.behaviour().withActions(s.behaviour().actions().set(EFFECT,8));
+                case "light-6" -> new Pickup(Reward.INVINCIBILITY,1);
+                case "light-7" -> new Scenery(true);
+                default -> s.behaviour();
+            };
+            library=library.with(new CreationDefinition(s.id(),s.name(),16,16,4,s.frames(),s.animations(),s.hitbox(),b));
+        }
+        var floor=CreationDefinition.blank("floor","Floor",128,16,4,new Solid(false));
+        byte[] pixels=new byte[128*16];
+        for(int i=0;i<pixels.length;i++) pixels[i]=(byte)(i<256 ? 3 : i<512 ? 6 : (i%128+i/128)%16<8 ? 1 : 8);
+        library=library.with(new CreationDefinition("floor","Floor",128,16,4,List.of(new CreationDefinition.Frame(pixels)),
+                floor.animations(),floor.hitbox(),floor.behaviour()));
+        doc.setCreations(library);
+        for(int x=64;x<448;x+=128) place(doc,"floor",x,184);
+        place(doc,"light-0",68,152);
+        place(doc,"light-1",108,152);
+        place(doc,"light-2",136,42);
+        place(doc,"light-6",150,152);
+        place(doc,"light-4",228,152);
+        place(doc,"floor",308,152);
+        var store=new EditorProjectStore();
+        var file=directory.resolve("arena.ogfproject");
+        store.save(file,doc);
+        assertEquals(rules,store.open(file).metadata().settings());
+        var second=directory.resolve("next.ogfproject");
+        store.save(second,doc.duplicate(doc.metadata().withSettings(ModLevelSettings.DEFAULT)));
+        var jar=directory.resolve("arena.jar");
+        new EditorCampaignExportService().export(List.of(file,second),
+                new EditorCampaignExportService.Request(jar,"arena-test","Arena","1.0.0","Test","arena"),host);
+        String root=System.getProperty("arena.pictures");
+        Path out=root==null ? null : Files.createDirectories(Path.of(root,game.code()));
+        try (var session=new GameplayCaptureSession(SETTINGS)) {
+            session.applyMod(jar);
+            if (out==null) session.enableLiveRewind();
+            if (out!=null) { session.enableAudio(); session.silenceMusic(); }
+            session.boot(rom.toPath(),game==GameId.S3K ? 2 : 0,0,SETTINGS);
+            session.renderFrame();
+            var manager=GameServices.level();
+            int zone=manager.getGameModule().getZoneRegistry().resolveZoneKey(ZoneKey.mod("arena-test","arena")).orElseThrow();
+            manager.loadZoneAndAct(zone,0,LevelLoadMode.PREVIEW_CAPTURE);
+            assertEquals(rules,com.openggf.level.AuthoredRules.settings(manager.getCurrentLevel()));
+            assertEquals(20,session.player().getRingCount());
+            manager.advanceToNextLevel();
+            assertEquals(0,manager.getCurrentAct());
+            var dark=rules.withRule(Rule.DARKNESS,1);
+            var arena=(AbstractLevel)manager.getCurrentLevel();
+            var clear=session.render();
+            com.openggf.level.AuthoredRules.install(arena,dark);
+            var night=session.render();
+            assertFalse(java.util.Arrays.equals(clear.pixels(),night.pixels()));
+            assertArrayEquals(night.pixels(),session.render().pixels());
+            com.openggf.level.AuthoredRules.install(arena,rules);
+            var state = manager.getLevelGamestate();
+            state.setTimerFrames(90*60);
+            assertTrue(state.isTimeOver());
+            state.setTimerFrames(0);
+            var events = new java.util.HashSet<String>();
+            if (out!=null) sampleWeather(manager,rules,game);
+            var audio=GameServices.audio();
+            int fps=audio.presentationFrameRate();
+            try (var capture=out==null ? null : audio.beginLiveCaptureAudio(fps);
+                 var pcm=out==null ? java.io.OutputStream.nullOutputStream()
+                         : new java.io.BufferedOutputStream(Files.newOutputStream(out.resolve("audio.pcm")))) {
+                short[] samples=capture==null ? null : new short[2*capture.maxStereoFramesPerPacket()];
+                if(out!=null) Files.writeString(out.resolve("rate"),audio.outputSampleRate()+" "+fps);
+                int rewindFrames=0;
+                for (int frame=0;frame<480 && manager.getCurrentAct()==0;frame++) {
+                    session.holdLiveRewind(rewindFrames>0);
+                    int before=manager.getFrameCounter();
+                    session.step(new Bk2FrameInput(frame,frame<28 ? 0 : AbstractPlayableSprite.INPUT_RIGHT,0,false,""));
+                    if (rewindFrames>0) {
+                        assertTrue(manager.getFrameCounter()<before);
+                        rewindFrames--;
+                    } else if (manager.getCurrentAct()==0) {
+                        var objects=manager.getObjectManager();
+                        var actors=objects.activeObjectsOfType(CreationInstance.class);
+                        var progress=com.openggf.level.objects.CreationProgress.get(objects);
+                        if (progress.on(0,objects.getFrameCounter()) && events.add("switch")
+                                || actors.stream().anyMatch(a -> a.getSpawn().layoutIndex()<0) && events.add("maker")
+                                || actors.stream().anyMatch(a -> a.hitsLeft()==1) && events.add("wound")
+                                || events.contains("wound") && actors.stream().noneMatch(a -> a.hitsLeft()>0) && events.add("defeat"))
+                            rewindFrames=out==null ? 3 : 0;
+                    }
+                    if (capture!=null) {
+                        session.loop().presentOuterFrame(false,false);
+                        int count=2*capture.drainPresentationFrame(samples);
+                        for(int i=0;i<count;i++) { pcm.write(samples[i]&255); pcm.write((samples[i]>>>8)&255); }
+                        var image=session.render();
+                        PngCodec.write(out.resolve(String.format(java.util.Locale.ROOT,"%04d.png",frame)),
+                                new PixelImage(image.width(),image.height(),image.pixels()));
+                    }
+
+                }
+            }
+            assertEquals(java.util.Set.of("maker","switch","wound","defeat"),events);
+            assertEquals(1,manager.getCurrentAct());
+        }
+    }
+
+    private static void sampleWeather(com.openggf.level.LevelManager manager, ModLevelSettings rules, GameId game) {
+        var graphics=GameServices.graphics();
+        for (int kind=1;kind<=5;kind++) {
+            var weather=rules.withRule(Rule.WEATHER,kind).withRule(Rule.INTENSITY,2);
+            long[] samples=new long[101];
+            for (int i=0;i<samples.length;i++) {
+                long start=System.nanoTime();
+                com.openggf.game.presentation.LevelWeather.render(manager,graphics,320,weather);
+                graphics.flushScreenSpace();
+                samples[i]=System.nanoTime()-start;
+            }
+            java.util.Arrays.sort(samples);
+            System.out.println("WEATHER "+game+" kind="+kind+" medianNs="+samples[50]+" p95Ns="+samples[95]);
+        }
+    }
+
+    private static void place(EditorProjectDocument doc,String id,int x,int y) {
+        var s=doc.creations().find(id);
+        doc.level().addObjectSpawn(new ObjectSpawn(x,y,0,0,0,false,y,doc.level().getObjects().size(),"openggf","openggf:creation",
+                new Creation(s.width(),s.height(),id)));
     }
 
     private static void dialogue(GameplayCaptureSession session, String output, String tag, String message)

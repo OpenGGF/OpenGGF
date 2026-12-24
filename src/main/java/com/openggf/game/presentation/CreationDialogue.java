@@ -15,7 +15,13 @@ public final class CreationDialogue {
     public static void render(LevelManager manager, PixelFontTextRenderer text, GraphicsManager graphics,
                               int viewportWidth, float[] projection) {
         if (manager == null || !(manager.getCurrentLevel() instanceof AbstractLevel level)
-                || com.openggf.level.LevelCreations.library(level).isEmpty() || manager.getObjectManager() == null) return;
+                || manager.getObjectManager() == null) return;
+        var rules = com.openggf.level.AuthoredRules.settings(level);
+        if (!rules.rules().isEmpty()) {
+            LevelWeather.render(manager,graphics,viewportWidth,rules);
+            graphics.flushScreenSpace();
+        }
+        if (com.openggf.level.LevelCreations.library(level).isEmpty()) return;
         int hits = 0, keys = 0;
         for (var instance : manager.getObjectManager().getActiveObjects()) {
             if (instance instanceof CreationInstance actor && !actor.isDestroyed()) {
@@ -28,8 +34,9 @@ public final class CreationDialogue {
             int x = viewportWidth/2 - Math.min(hits,25)*3 + i%25*6;
             int y = 8+i/25*6;
             TransportHud.rect(graphics,x,y,6,6,MenuChrome.NAVY,255);
-            TransportHud.rect(graphics,x+1,y+1,4,4,MenuChrome.EDGE,255);
+            TransportHud.rect(graphics,x+1,y+1,4,4,MenuChrome.GOLD,255);
         }
+        if (hits>0) graphics.flushScreenSpace();
         if (needed>0) {
             graphics.flushScreenSpace();
             text.setProjectionMatrix(projection);

@@ -65,7 +65,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         switch (a.get(EFFECT)) {
             case 1,2,3,4,5 -> reward(player,new Pickup(Reward.values()[a.get(EFFECT)-1],10));
             case 6 -> emit(a.result(),false,0,0);
-            case 8 -> services().advanceToNextLevel();
+            case 8 -> next.requestFinish(true).install(services().objectManager());
             default -> { }
         }
     }
@@ -184,6 +184,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 fighting && sounds!=null ? sounds.explosion() : -1));
     }
 
+    public boolean givesLight() { return !shot && !hidden && behaviour() instanceof Scenery s && s.actions().has(LIGHT); }
     public int hitsLeft() { return fighting && behaviour() instanceof Enemy e ? e.hits()-wounds : 0; }
     public int keysNeeded() { return shot || behaviour()==null ? 0 : behaviour().actions().get(KEYS); }
 
@@ -218,6 +219,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                         var state = services().gameState();
                         var drowning = nativePlayer.getDrowningController();
                         if ((state == null || state.getCurrentBossId() == 0)
+                                && services().objectManager().activeObjectsOfType(CreationInstance.class)
+                                        .stream().noneMatch(actor -> actor.fighting)
                                 && (drowning == null || drowning.getRemainingAir() > 12))
                             services().playMusic(GameMusic.INVINCIBILITY);
                     }

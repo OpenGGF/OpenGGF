@@ -174,6 +174,8 @@ public final class SpriteStudioBehaviours {
         if (b instanceof Spring) return rows;
         var choice = of(b);
         if (choice==Choice.SWITCH || choice==Choice.MAKER) rows.clear();
+        if (choice==Choice.SCENERY)
+            rows.add(toggle(UiMessages.text("editor.creation.light"),a.has(LIGHT),b.withActions(a.set(LIGHT,a.has(LIGHT) ? 0 : 1))));
         if (choice==Choice.SWITCH || a.get(EFFECT)==7) {
             rows.add(select(b,COLOR,UiMessages.text("editor.creation.color"),
                     UiMessages.text("editor.creation.color0"),

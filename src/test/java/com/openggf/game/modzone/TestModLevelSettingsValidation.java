@@ -15,6 +15,21 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestModLevelSettingsValidation {
+    @Test void rulesRespectTheHostAndWeather() throws Exception {
+        var host = new Sonic1GameModule();
+        var wind = ModLevelSettings.DEFAULT.withRule(ModLevelSettings.Rule.WIND,-1);
+        assertThrows(IllegalArgumentException.class, () -> ModLevelSettingsValidation.validate(host,wind));
+        var snow = wind.withRule(ModLevelSettings.Rule.WEATHER,2).withRule(ModLevelSettings.Rule.TIME,-1);
+        ModLevelSettingsValidation.validate(host,snow);
+        assertEquals(snow,ModLevelSettingsJson.parse(ModLevelSettingsJson.toJson(snow)));
+        assertThrows(IllegalArgumentException.class, () -> ModLevelSettingsValidation.validate(host,
+                snow.withRule(ModLevelSettings.Rule.SHIELD_MOVES,2)));
+        assertThrows(IllegalArgumentException.class, () -> snow.withRule(ModLevelSettings.Rule.START_RINGS,1000));
+        var json = ModLevelSettingsJson.toJson(snow);
+        json.withObject("/rules").put("WIND",3);
+        assertThrows(java.io.IOException.class, () -> ModLevelSettingsJson.parse(json));
+    }
+
     @Test void sonic1RejectsRequiredSidekicksButAllowsEachExactSingleCharacter() {
         var host = new Sonic1GameModule();
         assertFalse(host.supportsSidekick());

@@ -181,6 +181,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
             var loaded = base().getGameService(com.openggf.game.internal.NativeProjectHost.class)
                     .load(nativeSource, nativeSnapshot, nativeStartX, nativeStartY);
             if (loaded instanceof com.openggf.level.AbstractLevel level) {
+                com.openggf.level.AuthoredRules.install(level,nativeMetadata.settings());
                 com.openggf.level.LevelCreations.installLooks(level, com.openggf.level.LevelCreations.looks(nativeSnapshot));
                 com.openggf.level.LevelCreations.install(level, com.openggf.level.LevelCreations.library(nativeSnapshot));
             }

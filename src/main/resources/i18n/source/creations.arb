@@ -387,5 +387,125 @@
   "editor.creation.sprite": "Sprite",
   "@editor.creation.sprite": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.light": "Gives light",
+  "@editor.creation.light": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_time": "Time limit",
+  "@editor.creation.rule_time": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_start_rings": "Starting rings",
+  "@editor.creation.rule_start_rings": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_finish_rings": "Rings to finish",
+  "@editor.creation.rule_finish_rings": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_finish_enemies": "Enemies to beat",
+  "@editor.creation.rule_finish_enemies": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_weather": "Weather",
+  "@editor.creation.rule_weather": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_intensity": "Strength",
+  "@editor.creation.rule_intensity": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_wind": "Wind",
+  "@editor.creation.rule_wind": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_darkness": "Darkness",
+  "@editor.creation.rule_darkness": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_low_gravity": "Low gravity",
+  "@editor.creation.rule_low_gravity": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_spin_dash": "Spin dash",
+  "@editor.creation.rule_spin_dash": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_shield_moves": "Shield moves",
+  "@editor.creation.rule_shield_moves": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_flight": "Flying",
+  "@editor.creation.rule_flight": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_glide": "Gliding",
+  "@editor.creation.rule_glide": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_super": "Super form",
+  "@editor.creation.rule_super": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.off": "Off",
+  "@editor.creation.off": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.on": "On",
+  "@editor.creation.on": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.native": "As in the game",
+  "@editor.creation.native": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather0": "Clear",
+  "@editor.creation.weather0": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather1": "Rain",
+  "@editor.creation.weather1": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather2": "Snow",
+  "@editor.creation.weather2": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather3": "Leaves",
+  "@editor.creation.weather3": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather4": "Embers",
+  "@editor.creation.weather4": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather5": "Fog",
+  "@editor.creation.weather5": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength0": "Light",
+  "@editor.creation.strength0": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength1": "Medium",
+  "@editor.creation.strength1": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength2": "Heavy",
+  "@editor.creation.strength2": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.left": "Left",
+  "@editor.creation.left": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.right": "Right",
+  "@editor.creation.right": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.wind_needs_weather": "Choose rain or snow to add wind.",
+  "@editor.creation.wind_needs_weather": {
+    "description": "Level settings for authored projects and their sprites."
   }
 }

@@ -1,5 +1,7 @@
 package com.openggf.editor.project;
 
+import com.openggf.game.modzone.ModLevelSettings.Rule;
+
 import com.openggf.i18n.UiMessages;
 import java.util.Map;
 
@@ -192,14 +194,65 @@ public final class EditorProjectWorkspace {
         host.status(UiMessages.text("editor.editor_project_workspace.level_settings_updated_playtest_to_preview_the_runtime_1kftc2p"));
     }
 
+
+    private static String ruleLabel(Rule rule) {
+        return switch (rule) {
+            case TIME -> UiMessages.text("editor.creation.rule_time");
+            case START_RINGS -> UiMessages.text("editor.creation.rule_start_rings");
+            case FINISH_RINGS -> UiMessages.text("editor.creation.rule_finish_rings");
+            case FINISH_ENEMIES -> UiMessages.text("editor.creation.rule_finish_enemies");
+            case WEATHER -> UiMessages.text("editor.creation.rule_weather");
+            case INTENSITY -> UiMessages.text("editor.creation.rule_intensity");
+            case WIND -> UiMessages.text("editor.creation.rule_wind");
+            case DARKNESS -> UiMessages.text("editor.creation.rule_darkness");
+            case LOW_GRAVITY -> UiMessages.text("editor.creation.rule_low_gravity");
+            case SPIN_DASH -> UiMessages.text("editor.creation.rule_spin_dash");
+            case SHIELD_MOVES -> UiMessages.text("editor.creation.rule_shield_moves");
+            case FLIGHT -> UiMessages.text("editor.creation.rule_flight");
+            case GLIDE -> UiMessages.text("editor.creation.rule_glide");
+            case SUPER -> UiMessages.text("editor.creation.rule_super");
+        };
+    }
+
+    private static String ruleValue(Rule rule,int n) {
+        String off = UiMessages.text("editor.creation.off");
+        String on = UiMessages.text("editor.creation.on");
+        String nativeValue = UiMessages.text("editor.creation.native");
+        return switch (rule) {
+            case TIME -> n<0 ? off : n==0 ? nativeValue : String.format(java.util.Locale.ROOT,"%d:%02d",n/60,n%60);
+            case WEATHER -> switch (n) { case 0 -> UiMessages.text("editor.creation.weather0"); case 1 -> UiMessages.text("editor.creation.weather1"); case 2 -> UiMessages.text("editor.creation.weather2"); case 3 -> UiMessages.text("editor.creation.weather3"); case 4 -> UiMessages.text("editor.creation.weather4"); case 5 -> UiMessages.text("editor.creation.weather5"); default -> throw new IllegalArgumentException(); };
+            case INTENSITY -> switch (n) { case 0 -> UiMessages.text("editor.creation.strength0"); case 1 -> UiMessages.text("editor.creation.strength1"); case 2 -> UiMessages.text("editor.creation.strength2"); default -> throw new IllegalArgumentException(); };
+            case WIND -> n==0 ? off : n<0 ? UiMessages.text("editor.creation.left") : UiMessages.text("editor.creation.right");
+            case DARKNESS, LOW_GRAVITY -> n==0 ? off : on;
+            case START_RINGS, FINISH_RINGS, FINISH_ENEMIES -> String.valueOf(n);
+            default -> n==0 ? nativeValue : n==1 ? off : on;
+        };
+    }
+
+    private int stepRule(Rule rule,int n,int direction) {
+        int step=Integer.signum(direction);
+        return switch (rule) {
+            case TIME -> step>0 ? n<0 ? 0 : n>=600 ? -1 : Math.min(600,n+30)
+                    : n<0 ? 600 : n==0 ? -1 : Math.max(0,n-30);
+            case WEATHER -> Math.floorMod(n+step,6);
+            case INTENSITY -> Math.floorMod(n+step,3);
+            case WIND -> Math.floorMod(n+1+step,3)-1;
+            case DARKNESS, LOW_GRAVITY -> 1-n;
+            case START_RINGS, FINISH_RINGS, FINISH_ENEMIES -> Math.clamp(n+step,0,999);
+            default -> Math.floorMod(n+step,com.openggf.game.modzone.ModLevelSettingsValidation.supports(host.currentModule(),rule) ? 3 : 2);
+        };
+    }
+
     public record SettingRow(String label, String value) { }
     public List<SettingRow> settingsRows() {
         var settings = requireDocument().metadata().settings();
         String background = (settings.background() == null ? UiMessages.text("editor.editor_project_workspace.flat_1azkp") : backgroundOptions().stream().filter(option -> option.source().equals(settings.background())).map(option -> option.label()).findFirst().orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source")));
-        return List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
+        var rows = new java.util.ArrayList<>(List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.liquid_11n8b4s"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.off_1p3j") : UiMessages.text("editor.editor_project_workspace.water_1dmhvb"))),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
-                new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team())));
+                new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team()))));
+        for (Rule rule:Rule.values()) rows.add(new SettingRow(ruleLabel(rule),ruleValue(rule,settings.value(rule))));
+        return rows;
     }
 
     public void stepSetting(int row, int direction) {
@@ -224,7 +277,15 @@ public final class EditorProjectWorkspace {
                 for (int i = 0; i < choices.size(); i++) if (Objects.equals(choices.get(i).team(), value.team())) index = i;
                 value = value.withTeam(choices.get(Math.floorMod(index + Integer.signum(direction), choices.size())).team());
             }
-            default -> throw new IllegalArgumentException(UiMessages.text("editor.editor_project_workspace.unknown_level_setting_xsx8am"));
+            default -> {
+                Rule rule=Rule.values()[row-4];
+                if (rule==Rule.WIND && value.value(Rule.WEATHER)!=1 && value.value(Rule.WEATHER)!=2) {
+                    host.status(UiMessages.text("editor.creation.wind_needs_weather"));
+                    return;
+                }
+                value=value.withRule(rule,stepRule(rule,value.value(rule),direction));
+                if (rule==Rule.WEATHER && value.value(rule)!=1 && value.value(rule)!=2) value=value.withRule(Rule.WIND,0);
+            }
         }
         applySettings(current, value);
     }
