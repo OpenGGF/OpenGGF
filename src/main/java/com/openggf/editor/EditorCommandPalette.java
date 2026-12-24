@@ -5,6 +5,7 @@ import com.openggf.i18n.UiMessages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Shared command catalogue for the built-in HUD and desktop editor hosts. */
 public final class EditorCommandPalette {
@@ -13,8 +14,9 @@ public final class EditorCommandPalette {
     private Runnable freshStart;
     private Runnable exit;
     private List<ExtraCommand> extraCommands = List.of();
-    private List<WorkflowCommand> hostCommands = List.of();
-    private List<HostCommand> workspaceCommands = List.of();
+    private Supplier<List<WorkflowCommand>> hostCommands = List::of;
+    private Supplier<List<HostCommand>> workspaceCommands = List::of;
+    private long labelledAt = UiMessages.revision();
     /** Semantic role used by the HUD, independent of localized wording. */
     public enum WorkflowKind { COMMAND, PLAYTEST, FRESH_START, FILTER }
 
@@ -37,17 +39,29 @@ public final class EditorCommandPalette {
     }
     /** Project and file commands from the host; the menu lists them under Project. */
     public void setHostCommands(List<HostCommand> commands) {
-        setWorkflowCommands(commands.stream()
-                .map(command -> new WorkflowCommand(WorkflowKind.COMMAND, command)).toList());
+        var fixed = List.copyOf(commands);
+        setHostCommands(() -> fixed);
+    }
+    /** The same, asked for again whenever the language changes so the labels follow it. */
+    public void setHostCommands(Supplier<List<HostCommand>> commands) {
+        hostCommands = () -> commands.get().stream()
+                .map(command -> new WorkflowCommand(WorkflowKind.COMMAND, command)).toList();
+        rebuildExtraCommands();
     }
     /** Engine hosts can identify special workflow commands without encoding their role in a label. */
     public void setWorkflowCommands(List<WorkflowCommand> commands) {
-        hostCommands = List.copyOf(commands);
+        var fixed = List.copyOf(commands);
+        hostCommands = () -> fixed;
         rebuildExtraCommands();
     }
     /** Commands that switch the editor's workspace (such as Stageplay); the menu lists them under Editor. */
     public void setWorkspaceCommands(List<HostCommand> commands) {
-        workspaceCommands = List.copyOf(commands);
+        var fixed = List.copyOf(commands);
+        setWorkspaceCommands(() -> fixed);
+    }
+    /** The same, asked for again whenever the language changes so the labels follow it. */
+    public void setWorkspaceCommands(Supplier<List<HostCommand>> commands) {
+        workspaceCommands = commands;
         rebuildExtraCommands();
     }
     /**
@@ -74,19 +88,19 @@ public final class EditorCommandPalette {
 
     /** Host and workflow commands only (projects, playtest, import), for hosts that draw their own menus. */
     public List<HostCommand> extraCommands() {
-        return extraCommands.stream().map(ExtraCommand::host).toList();
+        return extras().stream().map(ExtraCommand::host).toList();
     }
 
     /** The host and workflow commands the menu lists under {@code group}, in order. */
     public List<HostCommand> extraCommands(Group group) {
         java.util.Objects.requireNonNull(group, "group");
-        return extraCommands.stream().filter(command -> command.group() == group && command.kind() != WorkflowKind.FILTER)
+        return extras().stream().filter(command -> command.group() == group && command.kind() != WorkflowKind.FILTER)
                 .map(ExtraCommand::host).toList();
     }
 
     /** Semantic entries for the HUD; desktop chrome retains the original command projection. */
     public List<WorkflowCommand> extraWorkflowCommands() {
-        return extraCommands.stream().map(command -> new WorkflowCommand(command.kind(), command.host())).toList();
+        return extras().stream().map(command -> new WorkflowCommand(command.kind(), command.host())).toList();
     }
 
     /** Every editor action with its palette label, dispatched through {@code dispatch}. */
@@ -106,13 +120,19 @@ public final class EditorCommandPalette {
         return List.copyOf(commands);
     }
 
+    private List<ExtraCommand> extras() {
+        if (labelledAt != UiMessages.revision()) rebuildExtraCommands();
+        return extraCommands;
+    }
+
     private void rebuildExtraCommands() {
+        labelledAt = UiMessages.revision();
         List<ExtraCommand> commands = new ArrayList<>();
         // Both play the current edits; they differ only in where the player starts.
         if (playtest != null) commands.add(new ExtraCommand(new HostCommand(UiMessages.text("editor.editor_project_workspace.playtest_from_cursor_1o3u636"), "Shift+Tab", playtest), Group.PLAYTEST, WorkflowKind.PLAYTEST));
         if (freshStart != null) commands.add(new ExtraCommand(new HostCommand(UiMessages.text("editor.editor_project_workspace.playtest_from_level_start_qbtxze"), "F5", freshStart), Group.PLAYTEST, WorkflowKind.FRESH_START));
-        workspaceCommands.forEach(command -> commands.add(new ExtraCommand(command, Group.EDITOR, WorkflowKind.COMMAND)));
-        hostCommands.forEach(command -> commands.add(new ExtraCommand(command.command(),
+        workspaceCommands.get().forEach(command -> commands.add(new ExtraCommand(command, Group.EDITOR, WorkflowKind.COMMAND)));
+        hostCommands.get().forEach(command -> commands.add(new ExtraCommand(command.command(),
                 command.kind() == WorkflowKind.PLAYTEST || command.kind() == WorkflowKind.FRESH_START ? Group.PLAYTEST : Group.PROJECT,
                 command.kind())));
         extraCommands = List.copyOf(commands);
