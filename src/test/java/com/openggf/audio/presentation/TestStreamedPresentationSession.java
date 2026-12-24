@@ -12,6 +12,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestStreamedPresentationSession {
 
     @Test
+    void eachPacketHoldsOnlyItsOwnAudio() {
+        StreamedMusicVoice voice = new Fixture().track(1, "first");
+
+        assertEquals(100, mix(voice));
+        assertEquals(101, mix(voice));
+        assertEquals(102, mix(voice));
+    }
+
+    @Test
     void trackReplacementDoesNotLetOldVoiceStopNewVoice() {
         Fixture fixture = new Fixture();
         StreamedMusicVoice first = fixture.track(1, "first");
@@ -282,8 +291,8 @@ class TestStreamedPresentationSession {
                 default -> 300;
             };
             short sample = (short) (base + (int) current.sourceFramePosition());
-            output[0] = sample;
-            output[1] = sample;
+            output[0] += sample;
+            output[1] += sample;
             current = new State(current.track(), current.logicalMusicId(),
                     current.sourceFramePosition() + frames,
                     current.pauseMask(), current.fade(), current.rate());

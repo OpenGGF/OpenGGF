@@ -96,6 +96,8 @@ For downloads, upgrade instructions and known limits, see the
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.
+- Play replacement music from mods cleanly. Each frame was added on top of the last,
+  so songs grew louder and distorted within seconds.
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
   The Android launcher shows the current OpenGGF logo.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
@@ -3251,6 +3253,14 @@ For downloads, upgrade instructions and known limits, see the
 - [Redraw one playable pose](docs/modding/quickstarts/playable-skin.md)
   without writing Java. Make a blank template from your cartridge ROM,
   add `--id` to generate the manifest and package just the new art.
+- Reskin the Sonic 3 & Knuckles shields. A pack could already list a sheet for
+  the fire, lightning or bubble shield or the insta-shield, but the game kept
+  drawing its own. The new art now shows for every player who holds the shield,
+  and lightning sparks, the Launch Base opening splash and star post bonus
+  invitations take replacements too. Replaced art of any kind also stays intact
+  when a boss or transformation loads its own during an act. The
+  [guide](docs/modding/content-mods.md#sonic-3--knuckles-shields) lists each
+  shield's frames.
 - In **Mods → Discover**, look for **SOURCE** on bundled examples.
   The [lesson](docs/modding/guides/discover-examples.md) gives you the
   credits, matching kit, a file to change and the command to build it.
@@ -3281,6 +3291,9 @@ For downloads, upgrade instructions and known limits, see the
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
+- Play Ogg music that was cut from a longer recording and kept its old timestamps.
+  Mods refused these complete files as "OGG stream truncated during decode"; a few cuts
+  still are, and need encoding again. Loop points count from the first frame in the file.
 - Improve mod rendering, runtime dispatch and Android launch performance:
   - Batch adjacent mod overlay rectangles into a single draw call, pre-decode
     compact font glyphs and batch pixel-aligned scene images in a shared RGBA8
