@@ -1300,5 +1300,37 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "settings.mods.intro": "Elige un mod para cambiar su configuración.",
+  "@settings.mods.intro": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "74573ae8ccc06f87dfe455c645c1ae2a3b2a873d5bfa7213638984ad0f9a6d76"
+    }
+  },
+  "settings.mods.binding_help": "Presiona una tecla o usa el control para cambiar esa asignación. La otra se conserva.",
+  "@settings.mods.binding_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "bae03e0a048a5f3926a64ab7790616be5b164b1472acfca2ddc87cd37e5190f5"
+    }
+  },
+  "settings.mods.capture": "Presiona una tecla o un botón, aprieta un gatillo o mueve una palanca. Toca {button} para asignarlo.",
+  "@settings.mods.capture": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "552f8f3002b20516420f6d840565bb29e59fb539014979fe2834303c5266e8ab"
+    }
+  },
+  "settings.mods.pad": "Control {number} · {button}",
+  "@settings.mods.pad": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "ee51b27153cbbaae4b29824b2612b3d6bc9d4de1f490e196b6fa62ac77d83959"
+    }
   }
 }

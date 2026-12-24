@@ -235,8 +235,11 @@ disabled. Sitar Hero keeps separate player control/calibration files
 (`settings.txt`, `settings-p2.txt`), bounded story progress (`career.txt`) and
 independent score records (`profile.txt`),
 and the explicitly entered peer address (`online-address.txt`) in its owner-scoped
-scene storage. The settings menu selects the player and melodic/bongo profile;
-lefty flip, reduced flashes and highway speed are also player-specific. Network
+scene storage. With the mod enabled, **Settings → Mods → Sitar Hero** edits the
+same two files as the mod's own Settings menu. Choose a player and a profile,
+then press Enter or A on an action. The next key, button, trigger or stick
+direction replaces the matching binding. Hold B or press Escape to cancel.
+Lefty flip, reduced flashes and highway speed are also player-specific. Network
 host/join is opened only by the Direct-connect menu, using an explicit IP or
 localhost and port. See [Sitar Hero controls](examples/sitar-hero/README.md#controls).
 
@@ -519,10 +522,15 @@ draft open for another try. 21:9 and 32:9 aspect ratios are marked EXPERIMENTAL.
 
 ### Engine settings from the title
 
-**Settings** holds persisted engine preferences for every game; its header reads
-**ALL GAMES**. Categories are tabs across the top: **Display**, **Sound**,
-**Controls**, **Gameplay**, **Files** and **Capture**. Up from the first row
-focuses the tab strip, where Left/Right switches tabs; Down returns to the rows.
+**Settings** holds preferences for every game under **Display**, **Sound**,
+**Controls**, **Gameplay**, **Files** and **Capture**. The **Mods** tab
+appears when an enabled mod has registered a [settings page](docs/modding/guides/mod-scenes.md#add-a-page-to-settings).
+Choose a mod, then a group. Back offers to save or discard edits to that
+group. The values live in the mod's own save folder and take effect when
+it next starts. They stay separate from the engine draft and `config.yaml`.
+
+Press Up from the first row to focus the tabs. Left and Right switch tabs.
+Down returns to the rows.
 Controls first focuses its Player 1 / Player 2 / Controllers / Shortcuts group
 strip; Up again reaches the category tabs.
 On a row, Left/Right changes booleans, enums and numbers, and `Enter`/A opens a

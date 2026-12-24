@@ -32,6 +32,40 @@ class TestModCatalogValidator {
     @TempDir Path temp;
 
     @Test
+    void settingsUseTheVerifiedPackageEvenWithoutAJavaEntrypoint() throws Exception {
+        var mod = descriptor("lamp", "s2", Map.of(), Map.of(
+                com.openggf.mods.settings.ModSettingsSchema.PATH, bytes("""
+                {"formatVersion":1,"files":[{"name":"settings.txt","groups":[{"label":"Lamp","rows":[
+                    {"type":"toggle","key":"lit","label":"Light up","default":true}
+                ]}]}]}
+                """)));
+        var checked = descriptor(validator().validate(List.of(mod)), "lamp");
+        var catalog = new EffectiveModCatalog(List.of(checked));
+        var loaders = new com.openggf.mods.code.ModClassLoaderFactory(getClass().getClassLoader());
+        try (var runtime = loaders.create(catalog)) {
+            runtime.installStorageRoot(temp);
+            runtime.newRegistrationPlan();
+            assertEquals("lamp", runtime.settingsPages().getFirst().name());
+        }
+        writeJar(checked.jarPath(), Map.of("other.txt", bytes("replacement")));
+        try (var runtime = loaders.create(catalog)) {
+            runtime.newRegistrationPlan();
+            assertTrue(runtime.settingsPages().isEmpty());
+            assertTrue(runtime.rejectedOwners().containsKey("lamp"));
+        }
+    }
+
+    @Test
+    void invalidOptionalSettingsAreReportedWithoutDisablingTheMod() throws Exception {
+        var mod = descriptor("broken-page", "s1", Map.of(), Map.of(
+                com.openggf.mods.settings.ModSettingsSchema.PATH, bytes("{\"formatVersion\":42}")));
+        var checked = validator().validate(List.of(mod));
+        assertTrue(codes(checked, "broken-page").isEmpty());
+        assertTrue(warningCodes(checked, "broken-page").contains("MOD_SETTINGS_INVALID"));
+        assertTrue(descriptor(checked, "broken-page").settings().files().isEmpty());
+    }
+
+    @Test
     void validPackedAudioRegistersTracksAndMissingManifestIsOptionalWithoutOverrides() throws Exception {
         ModDescriptor valid = descriptor("valid", "s1", Map.of(0x81, "music"), Map.of(
                 "audio/audio-manifest.yaml", bytes(audio("music", "audio/music.ogg", false)),

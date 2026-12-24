@@ -278,6 +278,15 @@ public final class ModRuntime implements AutoCloseable {
         return titleEntries;
     }
 
+    /** Read the latest successful transactions each time Settings opens, including runtime disables. */
+    public synchronized List<OwnedModSettings> settingsPages() {
+        return registrationPlans.keySet().stream()
+                .filter(owner -> !descriptors.get(owner).settings().files().isEmpty())
+                .map(owner -> new OwnedModSettings(descriptors.get(owner),
+                        com.openggf.mods.scene.host.ModStorageFactory.forOwner(storageRoot, owner)))
+                .toList();
+    }
+
     public synchronized Map<String, ModRegistrationPlan> registrationPlans() {
         return registrationPlans;
     }

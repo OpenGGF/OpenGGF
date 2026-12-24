@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.mods.settings.ModSettingsSchema;
 
 /**
  * Valid manifest metadata and immutable-content identity for one packed mod. {@code messages}
@@ -11,7 +12,8 @@ import com.openggf.io.SnapshotModAssetRoot;
  */
 public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                             boolean containsCode, List<ModFinding> findings,
-                            SnapshotModAssetRoot retainedSource, ModMessageCatalog messages)
+                            SnapshotModAssetRoot retainedSource, ModMessageCatalog messages,
+                            ModSettingsSchema settings)
         implements ModCatalogEntry {
     public ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                          boolean containsCode, List<ModFinding> findings) {
@@ -22,7 +24,13 @@ public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                          SnapshotModAssetRoot retainedSource) {
         this(jarPath, manifest, sha256, containsCode, findings, retainedSource, null);
     }
+    public ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
+                         boolean containsCode, List<ModFinding> findings,
+                         SnapshotModAssetRoot retainedSource, ModMessageCatalog messages) {
+        this(jarPath, manifest, sha256, containsCode, findings, retainedSource, messages, ModSettingsSchema.EMPTY);
+    }
     public ModDescriptor {
+        Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(jarPath, "jarPath");
         Objects.requireNonNull(manifest, "manifest");
         Objects.requireNonNull(sha256, "sha256");
@@ -37,7 +45,7 @@ public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
 
     /** The same descriptor with new findings, keeping its retained source and catalog. */
     public ModDescriptor withFindings(List<ModFinding> replacement) {
-        return new ModDescriptor(jarPath, manifest, sha256, containsCode, replacement, retainedSource, messages);
+        return new ModDescriptor(jarPath, manifest, sha256, containsCode, replacement, retainedSource, messages, settings);
     }
 
     /** The mod's display name in the player's language ({@code mod.name}), else the manifest's. */

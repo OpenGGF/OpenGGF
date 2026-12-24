@@ -2683,6 +2683,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				reloadExternalContentAtTitle();
 				if (selectedId != null) TitleContentImportAccess.reopenMods(masterTitleScreen, selectedId);
 			});
+			screen.setModSettingsFactory(() -> com.openggf.mods.ui.ModSettingsMenu.create(modRuntime.settingsPages()));
 		}
 		// Built-in extras come first; each launches its host game, not a game of its own.
 		List<com.openggf.game.nativemenu.NativeExtra> extras =

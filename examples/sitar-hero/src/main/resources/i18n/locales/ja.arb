@@ -68,7 +68,7 @@
   "choose.frets_strum": "{lanes, plural, other {# フレット + ストラム}}",
   "choose.part_and_level": "パートと難度",
   "choose.keys_career": "ENTER / A: 演奏 / I / X: パート変更 / ESC / B: ワールドへ",
-  "choose.keys_default": "ENTER / A: 決定 / TAB: 設定 / ESC / B: 戻る",
+  "choose.keys_default": "ENTER / A: 決定 / {view}: 設定 / ESC / B: 戻る",
   "career.choose_journey": "ツアーを選択",
   "career.tour_progress": "メイン {cleared} 曲 / {worlds, plural, other {# ワールド}}",
   "career.tour_complete_detail": "メイン {cleared} 曲 / 全制覇",
@@ -127,10 +127,10 @@
   "hud.streak_best": "コンボ {streak} / 最大 {best}",
   "hud.streak_two_player": "P1コンボ {p1} / P2コンボ {p2}",
   "hud.player_score_mult": "スコア {score}  X{mult}",
-  "hud.keys_practice": "練習 / 記録なし / ESC: ポーズ",
-  "hud.keys_two_drums": "P1: ASDF + SPACE / P2: JKL; + P / ESC: ポーズ",
-  "hud.keys_two_frets": "P1: ASDFG / P2: JKL;' / ESC: ポーズ",
-  "hud.keys_solo": "ESC / START: ポーズ / スターパワーでスコア2倍",
+  "hud.keys_practice": "練習 / 記録なし / {pause}: ポーズ",
+  "hud.keys_two_drums": "P1: {p1} / P2: {p2} / {pause}: ポーズ",
+  "hud.keys_two_frets": "P1: {p1} / P2: {p2} / {pause}: ポーズ",
+  "hud.keys_solo": "{pause}: ポーズ / スターパワーでスコア2倍",
   "hud.go": "ゴー！",
   "highway.hit": "ヒット！",
   "highway.miss": "ミス",
@@ -178,7 +178,7 @@
   "records.best_streak": "最大コンボ {streak}{fc, select, yes { / フルコンボ} other {}}",
   "records.main_clears": "メインクリア数 {cleared}/{total}",
   "records.status": "上下: 曲変更 / 左右: 難易度変更",
-  "records.keys": "TAB: 楽器切替 / ESC / B: タイトル",
+  "records.keys": "{view}: 楽器切替 / ESC / B: タイトル",
   "help.heading": "遊び方",
   "help.drums": "ボンゴ: 色付きパッドがラインに来たら叩きます。金のバーはキックです。押しっぱなしではなく新しい入力で判定されます。",
   "help.melodic": "メロディ: 対応するフレットを押しながらラインでストラムします。長いノーツは押し続けます。白い中心のノーツはコンボ中にハンマリング可能。",
@@ -249,17 +249,18 @@
   "settings.value.on": "オン",
   "settings.value.off": "オフ",
   "settings.value.player": "P{player}",
-  "settings.status_capture": "キー・ボタン入力または軸を動かす / ESCでキャンセル",
-  "settings.keys_capture": "新しい入力を待機中...",
-  "settings.status_default": "ENTER / A: 変更    TAB: 機器切替    左右: 調整",
-  "settings.keys_default": "DELETE: 解除    ESC / B: 保存して戻る",
+  "settings.value.listening": "入力待ち...",
+  "settings.status_capture": "キーやボタンを押すか、トリガーを引くか、スティックを倒してください",
+  "settings.keys_capture": "{button}長押し/ESCで中止    短押しで割り当て",
+  "settings.status_default": "{confirm} 割り当て変更    左右で調整",
+  "settings.keys_default": "{clear} 解除    {back} 保存して戻る",
   "calibration.heading": "タップ調整",
-  "calibration.instructions": "ROMのドラム音に合わせて {key} / パッドA を8回以上タップしてください。中央値で入力オフセットを設定します。",
+  "calibration.instructions": "ドラムの拍に合わせて{key}を8回以上押し、入力のずれを測ります。",
   "calibration.taps": "{count, plural, other {# タップ}}",
   "calibration.ready": "保存できます",
   "calibration.keep_tapping": "続けてタップしてください",
-  "calibration.status": "{key} / パッドA: ドラムに合わせてタップ",
-  "calibration.keys": "ENTER: 8回以上で保存    ESC / B: キャンセル",
+  "calibration.status": "ドラムに合わせて{key}を押す",
+  "calibration.keys": "{save} 保存    {cancel} キャンセル",
   "notice.save_preserved": "未対応・破損セーブを保護中（今回の進行は保存されません）",
   "notice.save_failed": "進行はメモリに保持中（保存に失敗しました）",
   "notice.host_chooses_song": "次の曲はホストが選択します",
@@ -1268,7 +1269,7 @@
   "@choose.keys_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "1f744170733deb3869c3afda814e347a22cf9b389c0b7908b0606c25b5dd64bb",
+      "sourceHash": "c13a6d766a87e0b1d4934ba6b9e7374a70bc2d0c0ffab63c5e8b8a5422b133d3",
       "reviewed": false
     }
   },
@@ -1681,28 +1682,28 @@
   "@hud.keys_practice": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "d854a15c1a7a96f394c2205ba5ab1a8393e3dfeafe11044ac79a091db208981e",
+      "sourceHash": "7b804c37a4e85a94210858aca8d6e631716a04ce7275e1f310e6c2dc2ecfa6a9",
       "reviewed": false
     }
   },
   "@hud.keys_two_drums": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "f427abc37dec6c5fdedcc210e3eeef037d613d6fd7001565129a93d9a394b88b",
+      "sourceHash": "ae765227933e7e90300761e59c54dcc65c36cdbb7c174eae0ebf418e218e9d03",
       "reviewed": false
     }
   },
   "@hud.keys_two_frets": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "39d3def5f4007fb545905a4651cda8864177f1bc6ccfc9c79b69f95554bb40d8",
+      "sourceHash": "16c00dab6bded7e34b91ec01286df87fd32ec4f192e9d08d3ae111a0a37960a5",
       "reviewed": false
     }
   },
   "@hud.keys_solo": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "9a5896b3086682c7dc7e0b53945cfad65916be594662f1a2ed9704acbf9a3f74",
+      "sourceHash": "7bb588413533d4f814f029e4398b7c141e2635de28d3484a7f7fafdf2fbef88f",
       "reviewed": false
     }
   },
@@ -2038,7 +2039,7 @@
   "@records.keys": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "d1f8e25a4d2116fb98a6b9c39db668fedcb530c10e4a5ab7d5d48daa190ba4d4",
+      "sourceHash": "1f24b152da736cde70a7d00b6bbf17bad0ee91e5c57a418b229f9c70ad3a7655",
       "reviewed": false
     }
   },
@@ -2525,31 +2526,38 @@
       "reviewed": false
     }
   },
+  "@settings.value.listening": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e76204f74f6a041d4ff5bdf744cc64e95b96ee155a2f7a553737b9f8405ea627",
+      "reviewed": false
+    }
+  },
   "@settings.status_capture": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "e12f798fc14995bfcc3f99d7f1de6cc3e9d4d490edf8c76f773f8160c50be0f1",
+      "sourceHash": "fa027b8658deac1b72b6881b0d1d699b24091a5e286e841aee765b3eeb938f41",
       "reviewed": false
     }
   },
   "@settings.keys_capture": {
     "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "16635f545edf62c02f12716c9e6d1b83df058d19390f8383e4bd92d3c67db003",
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dfbf60384bc034dd818756741439e495f6bd6481ff8383e7ca5e5532996e1e50",
       "reviewed": false
     }
   },
   "@settings.status_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "532f4b70ba9e0b67340cca533f9c581551638ac9c901e08fecad6794913a3a35",
+      "sourceHash": "a2957bdf31ca847c6c9a1d9d79dcab39ec31ddd9c2d976a866b90ca65624ec9c",
       "reviewed": false
     }
   },
   "@settings.keys_default": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "ca8a7ac66908be256a0891763735d90c01a37ac7821f812840a58c3e166c4dcd",
+      "sourceHash": "b14c6c659855a4994521e6fc28415937683119aaf1001f4df52c2a8f5172fa14",
       "reviewed": false
     }
   },
@@ -2563,7 +2571,7 @@
   "@calibration.instructions": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "6a63997e026f145c990b9cc32e04b58881bf500ecb94031fbeef7de23266465c",
+      "sourceHash": "d870c78937039649cf345056c82cdee59c052f2fcbd875f0df319fb2a2c8743e",
       "reviewed": false
     }
   },
@@ -2591,14 +2599,14 @@
   "@calibration.status": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "79bb755fc9034f777e1ae1600d93dbe05d7709a974863f2c86cfa45e89981035",
+      "sourceHash": "41fb4dc550b778b9fae0293a5cf656fec47ed197f1f93f5158c040f0997e8acb",
       "reviewed": false
     }
   },
   "@calibration.keys": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "16882628b7b164c5ee0ebb558bd6d408c274493dbf3079db540288f4a32769be",
+      "sourceHash": "fd9f4ec8463519586fbbcd4a660077741b2a590b8418b90429541a9833922b3b",
       "reviewed": false
     }
   },
@@ -6563,6 +6571,174 @@
       "origin": "claude-opus-5-5",
       "sourceHash": "26ac309739c26f12a7176d52492ac0c917cc725b5a9ac90d8309fcca20716d04",
       "reviewed": false
+    }
+  },
+  "settings.global.p1_frets": "プレイヤー1 · フレット",
+  "@settings.global.p1_frets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "7c84f091f4f6755bcc25a5edb41e912a74106a136f938a638bc3525c51dcbfc0"
+    }
+  },
+  "settings.global.p1_bongos": "プレイヤー1 · ボンゴ",
+  "@settings.global.p1_bongos": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "b13ab08bde808269d941bdc2df9e9d98a0a3e1f701834b1c82bf960ea279071a"
+    }
+  },
+  "settings.global.p1_options": "プレイヤー1 · オプション",
+  "@settings.global.p1_options": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "3101f0acf91ba7f5fd316c7c91a096ca44ea1985a4ab62dfc3de2fe973fd1402"
+    }
+  },
+  "settings.global.p2_frets": "プレイヤー2 · フレット",
+  "@settings.global.p2_frets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "a0f28b84127605b1147f578f98f8aaef577aaed7715fdeda6f2cd4b3163b71bf"
+    }
+  },
+  "settings.global.p2_bongos": "プレイヤー2 · ボンゴ",
+  "@settings.global.p2_bongos": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "9be4a3ec3083283e995d9764003948cdfd8290a4c4b476911af16fc5c54b2107"
+    }
+  },
+  "settings.global.p2_options": "プレイヤー2 · オプション",
+  "@settings.global.p2_options": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "cc7e496871c41fe346683298937b8d433c73c88813e8bd034a319960fbf5cc17"
+    }
+  },
+  "settings.global.fret_1": "フレット 1",
+  "@settings.global.fret_1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "94981c3d7d87d660eb178754428253ee2593eb3cb7e16813071ad77fed16c232"
+    }
+  },
+  "settings.global.fret_2": "フレット 2",
+  "@settings.global.fret_2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "8cd2f545b7c1112888de5f15ea7bb5cb72153ea7fccf76606bbfc5dd706dc497"
+    }
+  },
+  "settings.global.fret_3": "フレット 3",
+  "@settings.global.fret_3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "f9499cbdbd8c5ca55dadeca0657d3bbdd8f51a9c9070e4d3bc63aaa0db0758a5"
+    }
+  },
+  "settings.global.fret_4": "フレット 4",
+  "@settings.global.fret_4": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "26b890c6ced00211c8ce16f990b02b8ffd77e260ffd423576d682d269f77f2c4"
+    }
+  },
+  "settings.global.fret_5": "フレット 5",
+  "@settings.global.fret_5": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "22edf7868932a8b1019425a86f39f6753b738f1712c3d5fe5777e764213cdd40"
+    }
+  },
+  "settings.global.pad_1": "パッド 1",
+  "@settings.global.pad_1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "8748c15303b86dc23ea73bc29723ef3f7bab8b70dde617ee8ec8d26a58dfcb75"
+    }
+  },
+  "settings.global.pad_2": "パッド 2",
+  "@settings.global.pad_2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "f2c2ca17c5c5780e6c6aa77c1d99a4a98b2bd94be39708f7375b29b6825d2bdd"
+    }
+  },
+  "settings.global.pad_3": "パッド 3",
+  "@settings.global.pad_3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "dceb39ace52f7046ad0335f0d2c7bb38f950741e09ab5cf8571cacd3d91390cf"
+    }
+  },
+  "settings.global.pad_4": "パッド 4",
+  "@settings.global.pad_4": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "ed687237f3c1209543efb5fe0fd89ea4c4eb9c5f93605871dc945cf13b7b48cd"
+    }
+  },
+  "settings.global.input_help": "入力のタイミングを調整します。Sitar Hero内でリズムに合わせて測ることもできます。",
+  "@settings.global.input_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "7226a95a293a0773cc40691873ee51b36c656c50e8570585a6a50c5771e6b0cb"
+    }
+  },
+  "settings.global.display_help": "判定は変えずに、画面に音符が出るタイミングを前後にずらします。",
+  "@settings.global.display_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "64a72c958a0a4d02dec72a0d3eb41c7497d255d8115dd62e3abbbdcc67699f71"
+    }
+  },
+  "settings.global.lefty_help": "レーンの並びを左右逆にします。",
+  "@settings.global.lefty_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "2c1159b3af58acccd0efcbe9dcdae55ad1f710b15eade4f2e2b09ab95a5c1e77"
+    }
+  },
+  "settings.global.flashes_help": "ヒット時の光を弱め、ステージの点滅を減らします。",
+  "@settings.global.flashes_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "144ccc361cf1039a0517d7477a4d287e99a4a043e7b2f9ab0401b347825cf0e1"
+    }
+  },
+  "settings.global.speed_help": "音符がラインに近づく速さを変えます。曲の速さは変わりません。",
+  "@settings.global.speed_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "bdc7fbc4400705fa34697c2e986a480c8d42b8779aef9f60460479aaed9b51e9"
+    }
+  },
+  "settings.global.crowd_help": "両プレイヤーの歓声を再生します。オフにしても星は表示されます。",
+  "@settings.global.crowd_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "a37e969dc712cc45da0b1a891e76000a348d0f26333f5de42a5df97413f1649c"
     }
   }
 }

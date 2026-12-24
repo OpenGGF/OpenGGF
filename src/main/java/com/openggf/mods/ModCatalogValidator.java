@@ -4,6 +4,7 @@ import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
 import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.mods.settings.ModSettingsSchema;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -19,8 +20,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Performs bounded static audio validation before eligibility freezes. */
+/** Validates bounded mod metadata and audio before eligibility freezes. */
 public final class ModCatalogValidator {
+    private static final class Metadata {
+        ModMessageCatalog messages;
+        ModSettingsSchema settings = ModSettingsSchema.EMPTY;
+    }
+
     public static final String AUDIO_MANIFEST_PATH = "audio/audio-manifest.yaml";
     private final Path root;
     private final ModInputLimits limits;
@@ -61,14 +67,14 @@ public final class ModCatalogValidator {
         for (int index = 0; index < entries.size(); index++) {
             if (!(entries.get(index) instanceof ModDescriptor descriptor)) continue;
             List<ModFinding> findings = new ArrayList<>(descriptor.findings());
-            ModMessageCatalog[] messages = {null};
+            Metadata metadata = new Metadata();
             ModFinding pathFailure = preflight.pathFailures().get(descriptor.jarPath());
             ModAudioManifest audio = pathFailure == null
                     ? validateDescriptor(descriptor, findings,
-                    preflight.expectedSizes().get(descriptor.jarPath()), messages) : null;
+                    preflight.expectedSizes().get(descriptor.jarPath()), metadata) : null;
             if (pathFailure != null) findings.add(pathFailure);
             parsed.set(index, audio);
-            entries.set(index, copy(descriptor, findings, messages[0]));
+            entries.set(index, copy(descriptor, findings, metadata));
         }
         addOverrideCollisions(entries);
         List<ModAudioTrack> tracks = new ArrayList<>();
@@ -90,10 +96,10 @@ public final class ModCatalogValidator {
         Objects.requireNonNull(descriptor, "descriptor");
         Objects.requireNonNull(assets, "assets");
         List<ModFinding> findings = new ArrayList<>(descriptor.findings());
-        ModMessageCatalog[] messages = {null};
+        Metadata metadata = new Metadata();
         ModAudioManifest audio;
         try {
-            audio = validateDescriptorContents(descriptor, findings, assets, messages);
+            audio = validateDescriptorContents(descriptor, findings, assets, metadata);
         } catch (ModManifestException error) {
             findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             audio = null;
@@ -102,7 +108,7 @@ public final class ModCatalogValidator {
                     descriptor.jarPath().getFileName().toString()));
             audio = null;
         }
-        ModDescriptor validated = copy(descriptor, findings, messages[0]);
+        ModDescriptor validated = copy(descriptor, findings, metadata);
         List<ModAudioTrack> tracks = !validated.hasErrors() && audio != null ? audio.tracks() : List.of();
         List<ModAudioSfx> sfx = !validated.hasErrors() && audio != null ? audio.sfx() : List.of();
         ValidationResult eligible = new ValidationResult(List.of(validated), tracks.isEmpty()
@@ -125,10 +131,10 @@ public final class ModCatalogValidator {
     }
 
     private ModAudioManifest validateDescriptor(ModDescriptor descriptor, List<ModFinding> findings,
-                                                long expectedBytes, ModMessageCatalog[] messages) {
+                                                long expectedBytes, Metadata metadata) {
         if (descriptor.retainedSource() != null) {
             try {
-                return validateDescriptorContents(descriptor, findings, descriptor.retainedSource(), messages);
+                return validateDescriptorContents(descriptor, findings, descriptor.retainedSource(), metadata);
             } catch (ModManifestException error) {
                 findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             } catch (IOException | SecurityException error) {
@@ -138,7 +144,7 @@ public final class ModCatalogValidator {
         }
         try (PackedModAssetRoot assets = ModAssetRoot.jar(
                 root, descriptor.jarPath(), limits, expectedBytes)) {
-            return validateDescriptorContents(descriptor, findings, assets, messages);
+            return validateDescriptorContents(descriptor, findings, assets, metadata);
         } catch (ModManifestException error) {
             findings.add(error("AUDIO_MANIFEST_INVALID", safeMessage(error), AUDIO_MANIFEST_PATH));
             return null;
@@ -151,7 +157,7 @@ public final class ModCatalogValidator {
     private ModAudioManifest validateDescriptorContents(ModDescriptor descriptor,
                                                          List<ModFinding> findings,
                                                          SnapshotModAssetRoot assets,
-                                                         ModMessageCatalog[] messages)
+                                                         Metadata metadata)
             throws IOException, ModManifestException {
         if (!assets.immutableSha256().equals(descriptor.sha256())) {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
@@ -166,8 +172,17 @@ public final class ModCatalogValidator {
                                 "META-INF/openggf-mod.yaml")));
         List<String> names = assets.validatedEntryNames();
         // The mod's own text catalog: problems are warnings and fall back to English.
-        messages[0] = ModMessageCatalog.load(descriptor.manifest().id(), assets, names, limits);
-        findings.addAll(messages[0].findings());
+        metadata.messages = ModMessageCatalog.load(descriptor.manifest().id(), assets, names, limits);
+        findings.addAll(metadata.messages.findings());
+        if (names.contains(ModSettingsSchema.PATH)) {
+            try {
+                metadata.settings = ModSettingsSchema.read(assets, limits);
+            } catch (IOException invalid) {
+                // A broken optional menu cannot grant write access or stop the game from running.
+                findings.add(new ModFinding(ModFindingSeverity.WARNING, "MOD_SETTINGS_INVALID",
+                        safeMessage(invalid), ModSettingsSchema.PATH));
+            }
+        }
         if (!names.contains(AUDIO_MANIFEST_PATH)) {
             if (!descriptor.manifest().audioOverrides().isEmpty()) {
                 findings.add(error("AUDIO_MANIFEST_MISSING",
@@ -312,10 +327,10 @@ public final class ModCatalogValidator {
     }
 
     private static ModDescriptor copy(ModDescriptor descriptor, List<ModFinding> findings,
-                                      ModMessageCatalog messages) {
+                                      Metadata metadata) {
         return new ModDescriptor(descriptor.jarPath(), descriptor.manifest(), descriptor.sha256(),
                 descriptor.containsCode(), findings, descriptor.retainedSource(),
-                messages == null ? descriptor.messages() : messages);
+                metadata.messages == null ? descriptor.messages() : metadata.messages, metadata.settings);
     }
     private static ModFinding error(String code,String message,String path){return new ModFinding(ModFindingSeverity.ERROR,code,message,path);}
     private static String safeMessage(Throwable error){String message=error.getMessage();return message==null||message.isBlank()?error.getClass().getSimpleName():message;}

@@ -44,6 +44,21 @@ public final class EngineSettingsScreen {
         Scope(EngineSettingsDraft.Category... tabs) { this.tabs = tabs; }
     }
 
+    /** Optional host-provided tab. Its pages have their own save scope and never become engine keys. */
+    public interface ModTab {
+        enum Focus { TABS, ROWS, UNCHANGED }
+        boolean insidePage();
+        Focus update(InputHandler input, MenuInput.Pointer pointer, int width, int top, boolean focused);
+        void render(PixelFont font, int width, int top, boolean focused);
+    }
+
+    private final ModTab modTab;
+    private boolean onMods() { return category == tabs.length; }
+    private int tabCount() { return tabs.length + (modTab == null ? 0 : 1); }
+    private String tabLabel(int index) {
+        return index == tabs.length ? UiMessages.text("settings.category.mods") : categoryLabel(tabs[index]);
+    }
+
     private static final int VISIBLE_ROWS = 8;
     private static final int TAB_Y = 33;
     private static final int ROW_Y = 54;
@@ -107,6 +122,11 @@ public final class EngineSettingsScreen {
     }
 
     public EngineSettingsScreen(SonicConfigurationService config, PixelFont font, Scope scope) {
+        this(config, font, scope, null);
+    }
+
+    EngineSettingsScreen(SonicConfigurationService config, PixelFont font, Scope scope, ModTab modTab) {
+        this.modTab = scope == Scope.MAIN ? modTab : null;
         this.config = config;
         this.draft = new EngineSettingsDraft(config);
         this.font = font;
@@ -189,6 +209,10 @@ public final class EngineSettingsScreen {
             if (touchSettings.update(input, localPointer, frame.width())) touchSettings = null;
             return;
         }
+        if (onMods() && modTab.insidePage()) {
+            modTab.update(input, localPointer, frame.width(), baseRowTop(), true);
+            return;
+        }
         if (languagePicker != null) {
             if (languagePicker.update(input, localPointer)) languagePicker = null;
             return;
@@ -220,7 +244,7 @@ public final class EngineSettingsScreen {
             }
             return;
         }
-        if (!MenuInput.back(input) && MenuInput.details(input) && !capturing && !tabsFocused && !saveFocused && !resetFocused && !groupsFocused) {
+        if (!onMods() && !MenuInput.back(input) && MenuInput.details(input) && !capturing && !tabsFocused && !saveFocused && !resetFocused && !groupsFocused) {
             details = new MenuDetailsScreen(detailsContent(selected()));
             MenuFeedback.emit(CONFIRM);
             return;
@@ -229,6 +253,14 @@ public final class EngineSettingsScreen {
         if (keyMenu || choosing) { updateOptions(input, localPointer); return; }
         if (MenuInput.back(input) || pointer.rightPressed()) { requestClose(); return; }
         if (updateLocalPointer(localPointer)) return;
+        if (onMods()) {
+            boolean focused = !tabsFocused && !saveFocused;
+            switch (modTab.update(input, localPointer, frame.width(), baseRowTop(), focused)) {
+                case ROWS -> { tabsFocused = saveFocused = false; return; }
+                case TABS -> { tabsFocused = true; saveFocused = false; return; }
+                case UNCHANGED -> { if (focused) return; }
+            }
+        }
         if (groupsFocused) {
             if (MenuInput.left(input) || MenuInput.right(input)) {
                 selectControlGroup(Math.floorMod(controlGroup + (MenuInput.left(input) ? -1 : 1), 4));
@@ -241,24 +273,24 @@ public final class EngineSettingsScreen {
         if (resetFocused) {
             if (MenuInput.accept(input)) openResetPrompt();
             else if (MenuInput.up(input)) { resetFocused = false; focusRow(keys().size() - 1); MenuFeedback.emit(NAVIGATE); }
-            else if (MenuInput.down(input)) { resetFocused = false; if (draft.dirty()) saveFocused = true; else { tabsFocused = tabs.length > 1; focusRow(0); } MenuFeedback.emit(NAVIGATE); }
+            else if (MenuInput.down(input)) { resetFocused = false; if (draft.dirty()) saveFocused = true; else { tabsFocused = tabCount() > 1; if (!onMods()) focusRow(0); } MenuFeedback.emit(NAVIGATE); }
             return;
         }
         if (saveFocused) {
             if (MenuInput.accept(input)) { if (apply()) closeRequested = true; }
-            else if (MenuInput.down(input)) { saveFocused = false; tabsFocused = tabs.length > 1; focusRow(0); MenuFeedback.emit(NAVIGATE); }
-            else if (MenuInput.up(input)) { saveFocused = false; tabsFocused = false; focusRow(keys().size() - 1); MenuFeedback.emit(NAVIGATE); }
+            else if (MenuInput.down(input)) { saveFocused = false; tabsFocused = tabCount() > 1; if (!onMods()) focusRow(0); MenuFeedback.emit(NAVIGATE); }
+            else if (MenuInput.up(input)) { saveFocused = false; tabsFocused = false; if (!onMods()) focusRow(keys().size() - 1); MenuFeedback.emit(NAVIGATE); }
             return;
         }
         if (tabsFocused) {
             if (MenuInput.up(input) && draft.dirty()) { saveFocused = true; tabsFocused = false; MenuFeedback.emit(NAVIGATE); return; }
             if (MenuInput.left(input) || MenuInput.right(input)) {
-                selectCategory(Math.floorMod(category + (MenuInput.left(input) ? -1 : 1), tabs.length));
+                selectCategory(Math.floorMod(category + (MenuInput.left(input) ? -1 : 1), tabCount()));
                 MenuFeedback.emit(NAVIGATE);
             }
-            if ((MenuInput.down(input) || MenuInput.accept(input)) && !keys().isEmpty()) {
+            if ((MenuInput.down(input) || MenuInput.accept(input)) && (onMods() || !keys().isEmpty())) {
                 tabsFocused = false;
-                focusRow(0);
+                if (!onMods()) focusRow(0);
                 MenuFeedback.emit(NAVIGATE);
             }
             return;
@@ -266,7 +298,7 @@ public final class EngineSettingsScreen {
         List<SonicConfiguration> keys = keys();
         if (MenuInput.up(input)) {
             if (row == 0 && tabs[category] == EngineSettingsDraft.Category.INPUT) groupsFocused = true;
-            else if (row == 0 && tabs.length > 1) tabsFocused = true;
+            else if (row == 0 && tabCount() > 1) tabsFocused = true;
             else if (row == 0 && draft.dirty()) saveFocused = true;
             else focusRow(Math.floorMod(row - 1, keys.size()));
             MenuFeedback.emit(NAVIGATE);
@@ -328,7 +360,7 @@ public final class EngineSettingsScreen {
         boolean moved = !touch && (pointer.x() != lastPointerX || pointer.y() != lastPointerY);
         lastPointerX = pointer.x();
         lastPointerY = pointer.y();
-        if (pointer.wheel() != 0 && !keys().isEmpty()) {
+        if (!onMods() && pointer.wheel() != 0 && !keys().isEmpty()) {
             if (touch) {
                 // Move the viewport on the first drag, including group captions.
                 // Keep a setting in view for Details and subsequent key input.
@@ -367,14 +399,14 @@ public final class EngineSettingsScreen {
             if (pointer.leftPressed() && apply()) closeRequested = true;
             return pointer.leftPressed();
         }
-        if (pointer.over(frame.width() - resetButtonWidth() - 8, resetButtonY(), resetButtonWidth(), resetButtonHeight())) {
+        if (!onMods() && pointer.over(frame.width() - resetButtonWidth() - 8, resetButtonY(), resetButtonWidth(), resetButtonHeight())) {
             if (moved || pointer.leftPressed()) { resetFocused = true; tabsFocused = false; saveFocused = false; groupsFocused = false; }
             if (pointer.leftPressed()) openResetPrompt();
             return pointer.leftPressed();
         }
-        int[] xs = tabXs(frame.width());
-        for (int i = 0; i < tabs.length && tabs.length > 1; i++) {
-            if (!pointer.over(xs[i], TAB_Y, tabWidth(i), tabHeight())) continue;
+        Tab[] strip = tabStrip(frame.width());
+        for (int i = 0; i < strip.length && strip.length > 1; i++) {
+            if (!pointer.over(strip[i].x(), TAB_Y, strip[i].width(), tabHeight())) continue;
             if (pointer.leftPressed() && (i != category || !tabsFocused)) {
                 selectCategory(i);
                 tabsFocused = true;
@@ -383,6 +415,7 @@ public final class EngineSettingsScreen {
             }
             return pointer.leftPressed();
         }
+        if (onMods()) return false;
         if (tabs[category] == EngineSettingsDraft.Category.INPUT) {
             for (int i = 0; i < 4; i++) {
                 int x = 8 + i * (frame.width() - 16) / 4;
@@ -448,7 +481,8 @@ public final class EngineSettingsScreen {
     private int cachedLinesGroup = -1;
 
     List<Line> lines() {
-        EngineSettingsDraft.Category tab = tabs[Math.min(category, tabs.length - 1)];
+        if (onMods()) return List.of();
+        EngineSettingsDraft.Category tab = tabs[category];
         if (tab == cachedLinesTab && controlGroup == cachedLinesGroup) return cachedLines;
         List<SonicConfiguration> keys = keys();
         List<Line> lines = new ArrayList<>(keys.size() + 8);
@@ -590,7 +624,7 @@ public final class EngineSettingsScreen {
                 : section.equals("input.controller") ? 2 : 3;
     }
     private void selectControlGroup(int group) { controlGroup = group; row = 0; scroll = 0; focusTicks = 0; }
-    private boolean controlsTab() { return tabs[category] == EngineSettingsDraft.Category.INPUT; }
+    private boolean controlsTab() { return !onMods() && tabs[category] == EngineSettingsDraft.Category.INPUT; }
     private int saveButtonWidth() {
         return Math.min(frame.width() - 32, Math.max(104, MenuChrome.compactWidth(UiMessages.text("settings.screen.save_changes_caps")) + 14));
     }
@@ -631,6 +665,7 @@ public final class EngineSettingsScreen {
     }
 
     private List<SonicConfiguration> keys() {
+        if (onMods()) return List.of();
         List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)])
                 .stream().filter(EngineSettingsScreen::hostSupports).toList();
         if (tabs[category] == EngineSettingsDraft.Category.INPUT)
@@ -917,6 +952,7 @@ public final class EngineSettingsScreen {
             categoryChanged.put(group, any);
         }
         presentationRevision = draft.revision();
+        if (onMods()) return;
         scroll = Math.clamp(scroll, 0, Math.max(0, lines().size() - visibleRows()));
         keepRowVisible();
     }
@@ -1025,28 +1061,41 @@ public final class EngineSettingsScreen {
     // Rendering
     // -------------------------------------------------------------------------
 
-    private int tabWidth(int i) {
-        int available = frame.width() - 16 - 3 * (tabs.length - 1);
-        int natural = 0;
-        for (var tab : tabs) natural += MenuChrome.compactWidth(categoryLabel(tab)) + 8;
-        int requested = MenuChrome.compactWidth(categoryLabel(tabs[i])) + 8;
-        if (natural <= available) return requested;
-        // Preserve the common baseline width, then share the remaining space by actual text width.
-        int minimum = Math.min(20, available / tabs.length);
-        int flexible = available - minimum * tabs.length;
-        return minimum + flexible * Math.max(0, requested - minimum) / Math.max(1, natural - minimum * tabs.length);
-    }
+    private record Tab(int x, int width, int inset) { }
 
-    private int[] tabXs(int width) {
-        int total = 0;
-        for (int i = 0; i < tabs.length; i++) total += tabWidth(i) + (i == 0 ? 0 : 3);
-        int x = (width - total) / 2;
-        int[] xs = new int[tabs.length];
-        for (int i = 0; i < tabs.length; i++) {
-            xs[i] = x;
-            x += tabWidth(i) + 3;
+    /** Tighten the gutters before paging any label, especially with seven tabs at 320px. */
+    private Tab[] tabStrip(int width) {
+        int count = tabCount();
+        int[] widths = new int[count];
+        int text = 0;
+        for (int i = 0; i < count; i++) {
+            widths[i] = MenuChrome.compactWidth(tabLabel(i));
+            text += widths[i];
         }
-        return xs;
+        boolean tight = text + 8 * count + 3 * (count - 1) > width - 16;
+        int inset = tight ? 2 : 4;
+        int gap = tight ? 2 : 3;
+        int available = width - 16 - gap * (count - 1);
+        int natural = text + 2 * inset * count;
+        int minimum = Math.min(20, available / count);
+        int stretch = 0;
+        for (int label : widths) stretch += Math.max(0, label + 2 * inset - minimum);
+        int total = gap * (count - 1);
+        for (int i = 0; i < count; i++) {
+            widths[i] += 2 * inset;
+            if (natural > available) {
+                widths[i] = minimum + (available - minimum * count) * Math.max(0, widths[i] - minimum)
+                        / stretch;
+            }
+            total += widths[i];
+        }
+        Tab[] strip = new Tab[count];
+        int x = (width - total) / 2;
+        for (int i = 0; i < count; i++) {
+            strip[i] = new Tab(x, widths[i], inset);
+            x += widths[i] + gap;
+        }
+        return strip;
     }
 
     public void render(int surfaceWidth) {
@@ -1072,8 +1121,12 @@ public final class EngineSettingsScreen {
         if (sidekickEditor != null) { sidekickEditor.render(font, width); return; }
         if (teamsEditor != null) { teamsEditor.render(font, width); return; }
         if (details != null) { details.render(font, width); return; }
+        if (onMods() && modTab.insidePage()) {
+            modTab.render(font, width, baseRowTop(), true);
+            return;
+        }
         refreshPresentation();
-        keepRowVisible();
+        if (!onMods()) keepRowVisible();
         if (textEditor != null) { textEditor.render(font, width, frame); return; }
         if (choosing) { renderChoice(width); return; }
         if (keyMenu || capturing) { renderKeyMenu(width); return; }
@@ -1095,6 +1148,12 @@ public final class EngineSettingsScreen {
                         saveX + 7, 10 + MenuChrome.compactMetrics().above(), MenuChrome.GOLD);
             }
             renderTabs(width);
+            if (onMods()) {
+                modTab.render(font, width, baseRowTop(), !tabsFocused && !saveFocused);
+                if (prompt) renderPrompt(width);
+                if (displayPrompt) renderDisplayPrompt(width);
+                return;
+            }
             renderRows(width, rowTop());
             if (tabs[category] == EngineSettingsDraft.Category.INPUT) renderControlGroups(width);
             int resetX = width - resetButtonWidth() - 8;
@@ -1145,24 +1204,25 @@ public final class EngineSettingsScreen {
 
     /** Draws the tab strip; returns the y where rows may begin. */
     private int renderTabs(int width) {
-        if (tabs.length <= 1) return ROW_Y;
-        int[] xs = tabXs(width);
-        for (int i = 0; i < tabs.length; i++) {
-            int tw = tabWidth(i);
+        if (tabCount() <= 1) return ROW_Y;
+        Tab[] strip = tabStrip(width);
+        for (int i = 0; i < strip.length; i++) {
+            Tab tab = strip[i];
+            int tw = tab.width();
             boolean selected = i == category;
-            if (selected && tabsFocused) MenuChrome.focus(font, xs[i], TAB_Y, tw, tabHeight(), focusTicks);
+            if (selected && tabsFocused) MenuChrome.focus(font, tab.x(), TAB_Y, tw, tabHeight(), focusTicks);
             if (selected) {
-                MenuChrome.fill(font, xs[i] + (tabsFocused ? 2 : 0), TAB_Y + (tabsFocused ? 2 : 0),
+                MenuChrome.fill(font, tab.x() + (tabsFocused ? 2 : 0), TAB_Y + (tabsFocused ? 2 : 0),
                         tw - (tabsFocused ? 4 : 0), tabHeight() - (tabsFocused ? 4 : 0), MenuChrome.GOLD);
             } else {
-                MenuChrome.panel(font, xs[i], TAB_Y, tw, tabHeight());
+                MenuChrome.panel(font, tab.x(), TAB_Y, tw, tabHeight());
             }
-            String label = pageCompact(categoryLabel(tabs[i]), tw - 8);
+            String label = pageCompact(tabLabel(i), tw - 2 * tab.inset());
             int textY = touchLayout ? MenuStyle.contentY(TAB_Y, tabHeight(), MenuChrome.compactLineHeight())
                     + MenuChrome.compactMetrics().above() : TAB_Y + 3;
-            MenuChrome.compact(font, label, xs[i] + 4, textY, selected ? MenuChrome.GOLD_INK : MenuChrome.TEXT);
-            if (Boolean.TRUE.equals(categoryChanged.get(tabs[i]))) {
-                MenuChrome.fill(font, xs[i] + tw - 4, TAB_Y + 1, 3, 3, selected ? new float[] {.63f, .29f, 0f} : MenuChrome.AMBER);
+            MenuChrome.compact(font, label, tab.x() + tab.inset(), textY, selected ? MenuChrome.GOLD_INK : MenuChrome.TEXT);
+            if (i < tabs.length && Boolean.TRUE.equals(categoryChanged.get(tabs[i]))) {
+                MenuChrome.fill(font, tab.x() + tw - 4, TAB_Y + 1, 3, 3, selected ? new float[] {.63f, .29f, 0f} : MenuChrome.AMBER);
             }
         }
         return ROW_Y;

@@ -27,7 +27,7 @@ whole screen. A scene can still need a ROM if it uses the game's pictures or mus
 | `ggfmod` | [Creates a project, converts art and levels, validates, packages and runs mods](ggfmod.md). |
 | `ggfmod catalogue` | [Build and verify a signed local catalogue](formats/catalogue.md) for data mods. |
 | `META-INF/openggf-mod.yaml` | [Describes the mod](formats/manifest.md), its version and the games it needs. [IDs and names](concepts/id-semantics.md) explains how two mods can both have a `runner`. |
-| [Signed catalogue](formats/catalogue.md) | List and verify data packs for Discover. |
+| `META-INF/openggf-settings.json` | [Offer bindings and preferences in the hub](guides/mod-scenes.md#add-a-page-to-settings). |
 | `audio/audio-manifest.yaml` | [Names music and effects](formats/audio-manifest.md). For sequenced music, see [SMPS packages](formats/smps-package.md). |
 | `.ggfp` and other converted files | [Baked art formats](formats/baked-containers.md) describe the data the engine reads. Edit your source and convert it again. |
 | `level.json` | [Level definitions](formats/level-definition.md) describe the layout, objects and assets for an act. |

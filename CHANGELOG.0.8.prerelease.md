@@ -3415,6 +3415,14 @@ under the matching area heading; see the
   boost for one step and react to broken spikes. Scenes can mix
   short generated sound effects.
 
+- **Settings → Mods** appears when an enabled mod supplies a settings page.
+  Mod authors can group switches, sliders, choices and bindings in
+  [a settings file](docs/modding/guides/mod-scenes.md#add-a-page-to-settings).
+  Sitar Hero shares both players' settings with the hub. You can remap every
+  fret, pad and action with a controller alone. Press a key or use a pad to
+  change that binding while keeping the other. Tap B to assign it or hold
+  it to cancel. You can also save tap calibration with a controller in
+  Sitar Hero.
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on
   the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)

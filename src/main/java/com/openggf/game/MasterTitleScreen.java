@@ -267,6 +267,11 @@ public class MasterTitleScreen {
     private final TitleHubNavigation navigation = new TitleHubNavigation();
     private InputHandler menuInput;
     private EngineSettingsScreen settingsScreen;
+    private java.util.function.Supplier<EngineSettingsScreen.ModTab> modSettings = () -> null;
+
+    public void setModSettingsFactory(java.util.function.Supplier<EngineSettingsScreen.ModTab> factory) {
+        modSettings = Objects.requireNonNull(factory);
+    }
     private float[] currentProjection;
     private boolean toolsOpen;
     private Runnable editorProjectsOpenHandler;
@@ -1314,7 +1319,7 @@ public class MasterTitleScreen {
     }
 
     private void openSettings() {
-        settingsScreen = new EngineSettingsScreen(configService, font);
+        settingsScreen = new EngineSettingsScreen(configService, font, EngineSettingsScreen.Scope.MAIN, modSettings.get());
         markPausedGame(settingsScreen);
         settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
