@@ -70,6 +70,18 @@ public final class ProfileView {
     private TextEntry nameEditor;
     private boolean closeRequested;
     private boolean savedOnce;
+    private final boolean online;
+
+    /** The rows this host shows; a solo-only host has no use for the name other racers see. */
+    Row[] rows() {
+        if (online) return Row.values();
+        return java.util.Arrays.stream(Row.values()).filter(r -> r != Row.NAME).toArray(Row[]::new);
+    }
+
+    private static int indexOf(Row[] rows, Row row) {
+        for (int i = 0; i < rows.length; i++) if (rows[i] == row) return i;
+        return 0;
+    }
 
     /**
      * @param gameId    the game whose character the palette belongs to, or null
@@ -93,6 +105,13 @@ public final class ProfileView {
 
     public ProfileView(TimeAttackSettings settings, String gameId, String character, int[] stockLine,
                        Runnable saved, Consumer<MenuCue> cues, ModMessages messages) {
+        this(settings, gameId, character, stockLine, saved, cues, messages, TimeAttackScene.onlineRacingSupported());
+    }
+
+    /** @param online false on a solo-only host, which leaves out the Name row only other racers see */
+    ProfileView(TimeAttackSettings settings, String gameId, String character, int[] stockLine,
+                Runnable saved, Consumer<MenuCue> cues, ModMessages messages, boolean online) {
+        this.online = online;
         this.stockLine = stockLine == null || stockLine.length != 16 || character == null ? null : stockLine.clone();
         this.settings = Objects.requireNonNull(settings, "settings");
         this.gameId = gameId;
@@ -143,10 +162,10 @@ public final class ProfileView {
             cues.accept(MenuCue.CANCEL);
             return;
         }
-        Row[] rows = Row.values();
+        Row[] rows = rows();
         Row before = focus;
-        if (input.up()) focus = rows[Math.floorMod(focus.ordinal() - 1, rows.length)];
-        if (input.down()) focus = rows[(focus.ordinal() + 1) % rows.length];
+        if (input.up()) focus = rows[Math.floorMod(indexOf(rows, focus) - 1, rows.length)];
+        if (input.down()) focus = rows[(indexOf(rows, focus) + 1) % rows.length];
         if (focus != before) cues.accept(MenuCue.NAVIGATE);
         int delta = input.left() ? -1 : input.right() ? 1 : 0;
         switch (focus) {
@@ -341,10 +360,10 @@ public final class ProfileView {
         boolean legend = rowH == MenuPage.ROW_H;
         int swatchY = legend ? SWATCH_Y : MenuPage.FOOTER_Y - SWATCH_H;
         int firstRowY = plateY + ROWS_TOP;
-        Row[] rows = Row.values();
+        Row[] rows = rows();
         int rowsBottom = character == null ? MenuPage.FOOTER_Y : swatchY - 2;
         int visible = Math.clamp((rowsBottom - firstRowY) / rowH, 1, rows.length);
-        scroll = MenuPage.scrollFirst(scroll, focus.ordinal(), rows.length, visible);
+        scroll = MenuPage.scrollFirst(scroll, indexOf(rows, focus), rows.length, visible);
         int colour = target < 0 ? base : look.colourAt(target, stock(target));
         for (int i = scroll; i < scroll + visible; i++) {
             Row row = rows[i];

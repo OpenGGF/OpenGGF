@@ -3265,7 +3265,9 @@ For downloads, upgrade instructions and known limits, see the
   **Will It Run?** needs a Doom WAD and stays on desktop. Stageplay scenes
   need a second program that Android cannot run, so **Stageplay Demo** is
   left out and **Three Islands** shows its written scenes instead. **Time Attack**
-  offers solo races on Android. LAN and online rooms stay on desktop.
+  offers solo races on Android and saves their best times and ghosts in the
+  app's own storage. Its Settings page there leaves out the name and the
+  online rows. LAN and online rooms stay on desktop.
   **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
   Host and Join stay on desktop.
   **Sitar Hero**'s menus work by touch; playing a song needs a controller or
