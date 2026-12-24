@@ -4,6 +4,7 @@ package willitrun.render;
 
 import willitrun.Doom;
 import willitrun.api.Renderer;
+import willitrun.api.Skin;
 import willitrun.core.Fixed;
 import willitrun.core.Screen;
 import willitrun.core.Tables;
@@ -21,7 +22,7 @@ import willitrun.world.Thinker;
  */
 public final class View implements Renderer {
     static final int LIGHTS = 16, SCALE_LIGHTS = 48, DISTANCE_LIGHTS = 128;
-    private static final int STATUS_BAR = 32, DARKEST = 31, ORIGINAL_HEIGHT = 200;
+    private static final int STATUS_BAR = 32, DARKEST = 31, ORIGINAL_HEIGHT = 200, LONGEST_STEP = 32 << 16;
 
     private final Doom doom;
     private final Textures textures;
@@ -176,10 +177,15 @@ public final class View implements Renderer {
         clipAngle = xToAngle[0];
     }
 
-    /** A position between last tic's and this one's. */
+    /**
+     * A position between last tic's and this one's. Nothing pushes itself more than 30 units in a tic, so a longer step
+     * is a jump, not a movement: a bullet puff put back under the ceiling, or the eye on a level's first tic.
+     */
     int blend(int before, int now) {
-        return before == now || frac >= Fixed.FRACUNIT ? now : before + (int) ((long) (now - before) * frac >> 16);
+        return Math.abs((long) now - before) > LONGEST_STEP ? now : before + part(now - before);
     }
+
+    private int part(int step) { return frac >= Fixed.FRACUNIT ? step : (int) ((long) step * frac >> 16); }
 
     @Override public void view(Player player, Screen to, int blocks, int frac) {
         blocks = Math.max(3, Math.min(blocks, 11));
@@ -196,7 +202,7 @@ public final class View implements Renderer {
         x = blend(eye.prevX, eye.x);
         y = blend(eye.prevY, eye.y);
         z = blend(player.prevViewz, player.viewz);
-        angle = blend(eye.prevAngle, eye.angle);
+        angle = eye.prevAngle + part(eye.angle - eye.prevAngle);
         sin = tables.sin(angle);
         cos = tables.cos(angle);
         extraLight = player.extralight;
@@ -209,6 +215,9 @@ public final class View implements Renderer {
         walls.draw(level);
         planes.draw();
         sprites.draw(player);
+        Skin skin = doom.wad.skin();
+        if (skin != null) skin.overView(to, left, top, width, height, player, fixedLight >= 0 ? fixedLight
+                : scaleLight[light(eye.subsector.sector.lightlevel)][SCALE_LIGHTS - 1], doom.game.leveltime);
     }
 
     /** R_PointToDist: distance from the eye. */

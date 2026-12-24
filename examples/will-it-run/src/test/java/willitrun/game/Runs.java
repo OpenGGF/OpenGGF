@@ -8,17 +8,17 @@ import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import willitrun.api.SaveStore;
 
 /**
- * Starts the game without a host. Also a command line that writes a demo's state in the reference build's format:
+ * Starts the game without a host. Also a command line that writes demos' states in the reference build's format:
  *
  * <pre>java -cp target/will-it-run-core/main:target/will-it-run-core/test:examples/will-it-run/src/main/resources \
- *     willitrun.game.Runs [iwad] [demo lump] [out.state] [detail tics, comma separated]</pre>
+ *     willitrun.game.Runs [iwad] [DEMO1,DEMO2...] [output directory] [detail tics, comma separated]</pre>
  */
 public final class Runs {
     static final long FNV_START = 0xcbf29ce484222325L;
@@ -65,19 +65,24 @@ public final class Runs {
     }
 
     public static void main(String[] args) throws IOException {
-        DoomApp app = app(Files.readAllBytes(Path.of(args[0])), new MemoryStore());
-        String[] detail = args.length > 3 ? args[3].split(",") : new String[0];
-        app.doom().control.playDemo(args[1]);
-        int tics = 0;
-        try (PrintStream out = new PrintStream(args[2])) {
-            for (app.tic(); app.doom().game.demoPlayback; app.tic()) {
-                String line = StateDump.line(app.doom());
-                if (line == null) continue;
-                if (Arrays.asList(detail).contains("" + app.doom().game.leveltime)) out.print(StateDump.detail(app.doom()));
-                out.println(line);
-                tics++;
+        byte[] wad = Files.readAllBytes(Path.of(args[0]));
+        List<String> detail = args.length > 3 ? List.of(args[3].split(",")) : List.of();
+        for (String demo : args[1].split(",")) {
+            DoomApp app = app(wad, new MemoryStore());
+            app.doom().control.playDemo(demo);
+            int tics = 0;
+            try (PrintStream out = new PrintStream(Path.of(args[2], demo + ".state").toFile())) {
+                for (app.tic(); app.doom().game.demoPlayback; app.tic()) {
+                    String line = StateDump.line(app.doom());
+                    if (line == null) continue;
+                    if (detail.contains("" + app.doom().game.leveltime)) out.print(StateDump.detail(app.doom()));
+                    out.println(line);
+                    tics++;
+                }
+            } catch (RuntimeException e) {
+                e.printStackTrace();
             }
+            System.out.println(demo + ": " + tics + " tics");
         }
-        System.out.println(tics + " tics");
     }
 }

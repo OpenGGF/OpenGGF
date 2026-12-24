@@ -6,4 +6,6 @@ package willitrun.api;
 public final class Options {
     public int sfxVolume = 8, musicVolume = 8, screenBlocks = 10, gamma;
     public boolean messages = true, alwaysRun, smooth = true;
+    /** Pictures and sounds from the player's Sonic ROMs; only offered when there are any. */
+    public boolean sonic = true, sonicOffered;
 }

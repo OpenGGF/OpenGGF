@@ -30,6 +30,12 @@ final class StatusBar {
             Defs.AM_CELL, Defs.AM_CELL, Defs.AM_NOAMMO, Defs.AM_SHELL};
     /** Rows of the four ammo counts: bullets, shells, cells, rockets. */
     private final int[] ammoRows = {5, 11, 23, 17};
+    /** The bar without anything on it (st_backing_screen). */
+    private final Screen plate = new Screen(320, HEIGHT);
+    /** Per weapon number: what was last drawn (-1 nothing, 0 grey, 1 yellow), and whose cells show the bare plate. */
+    private final int[] drawnArms = new int[6];
+    private final boolean[][] bareArms = new boolean[6][2];
+    private boolean refresh;
     private int face, faceCount, priority, attackDelay = -1, oldHealth = -1, random;
 
     StatusBar(Doom doom) {
@@ -59,7 +65,12 @@ final class StatusBar {
         oldHealth = -1;
         System.arraycopy(doom.game.console().weaponowned, 0, oldWeapons, 0, oldWeapons.length);
         Arrays.fill(keyBoxes, -1);
+        Arrays.fill(drawnArms, -1);
+        for (boolean[] bare : bareArms) Arrays.fill(bare, false);
     }
+
+    /** The next picture redraws the whole bar, as after opening the map or putting a help page away. */
+    void refresh() { refresh = true; }
 
     /** ST_Ticker. */
     void ticker() {
@@ -90,7 +101,8 @@ final class StatusBar {
             doom.video.tile(to, 0, y, x, HEIGHT, flat);
             doom.video.tile(to, x + 320, y, to.width - x - 320, HEIGHT, flat);
         }
-        picture(to, x, y, "STBAR");
+        picture(plate, 0, 0, "STBAR");
+        copyPlate(to, 0, 0, 320, HEIGHT);
         int kind = weaponAmmo[p.readyweapon];
         number(to, x + 44, y + 3, tall, kind == Defs.AM_NOAMMO ? NO_AMMO : p.ammo[kind], 3);
         for (int i = 0; i < Defs.NUMAMMO; i++) {
@@ -102,11 +114,32 @@ final class StatusBar {
         picture(to, x + 221, y + 3, "STTPRCNT");
         number(to, x + 221, y + 3, tall, p.armorpoints, 3);
         picture(to, x + 104, y, "STARMS");
-        for (int i = 0; i < 6; i++)
-            doom.video.patch(to, x + 111 + i % 3 * 12, y + 4 + i / 3 * 10, p.weaponowned[i + 1] ? small[i + 2] : grey[i]);
+        for (int i = 0; i < 6; i++) drawArm(to, i, p.weaponowned[i + 1] ? 1 : 0);
+        refresh = false;
         doom.video.patch(to, x + 143, y, faces[face]);
         for (int i = 0; i < 3; i++)
             if (keyBoxes[i] >= 0) doom.video.patch(to, x + 239, y + 3 + 10 * i, keys[keyBoxes[i]]);
+    }
+
+    /**
+     * STlib_updateMultIcon for a weapon number. The original wipes the old number with the plate, not with the ARMS
+     * panel that lies on it, so a cell drawn a second time keeps the plate's pixels until the next level.
+     */
+    private void drawArm(Screen to, int i, int owned) {
+        if (drawnArms[i] != -1 && (refresh || drawnArms[i] != owned)) bareArms[i][drawnArms[i]] = true;
+        drawnArms[i] = owned;
+        int x = 111 + i % 3 * 12, y = 4 + i / 3 * 10;
+        for (int icon = 0; icon < 2; icon++) {
+            int lump = icon == 0 ? grey[i] : small[i + 2];
+            if (bareArms[i][icon]) copyPlate(to, x - doom.video.patchLeft(lump), y - doom.video.patchTop(lump),
+                    doom.video.patchWidth(lump), doom.video.patchHeight(lump));
+        }
+        doom.video.patch(to, to.left() + x, to.height - HEIGHT + y, owned == 1 ? small[i + 2] : grey[i]);
+    }
+
+    private void copyPlate(Screen to, int x, int y, int width, int height) {
+        for (int row = y; row < y + height; row++)
+            System.arraycopy(plate.pixels, row * 320 + x, to.pixels, (to.height - HEIGHT + row) * to.width + to.left() + x, width);
     }
 
     private void picture(Screen to, int x, int y, String name) { doom.video.patch(to, x, y, doom.wad.num(name)); }

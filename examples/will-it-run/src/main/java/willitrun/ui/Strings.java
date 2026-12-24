@@ -44,8 +44,11 @@ final class Strings {
         return false;
     }
 
-    /** A level name cut to what a save slot holds. */
-    static String saveName(String text) { return text.substring(0, Math.min(23, text.length())); }
+    /** A level name in the 23 characters a save slot holds: a long one goes without its "MAP01: ". */
+    static String saveName(String text) {
+        if (text.length() > 23) text = text.substring(text.indexOf(": ") < 0 ? 0 : text.indexOf(": ") + 2);
+        return text.substring(0, Math.min(23, text.length()));
+    }
 
     /** Finale text for the level just finished: 'E', 'C', 'P' or 'T' and the original's number. */
     String finaleText(GameState game, int number) {

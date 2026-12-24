@@ -31,6 +31,8 @@ public interface Ui {
      * {@link #menuTicker}, which moves the melt on.
      */
     default boolean wiping() { return false; }
+    /** The colours changed: {@code map} gives the new number for each old one in a picture kept for the melt. */
+    default void recolour(byte[] map) { }
     /** Opens the menu (host's pause button) or closes it. */
     void toggleMenu();
 }

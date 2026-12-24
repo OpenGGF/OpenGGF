@@ -19,6 +19,8 @@ import willitrun.world.Mobj;
  */
 final class Menu {
     private static final int LINE = 16;
+    /** The last row of the options, there only for players with a Sonic ROM. */
+    private static final int SONIC = 7;
     /** How an item answers: not at all, to accept, or to left and right as well. */
     private static final int SKIPPED = -1, EMPTY = 0, ACCEPT = 1, SLIDER = 2;
     private static final int F1 = Event.F1, F2 = F1 + 1, F3 = F1 + 2, F4 = F1 + 3, F6 = F1 + 5, F7 = F1 + 6, F8 = F1 + 7,
@@ -120,7 +122,8 @@ final class Menu {
                 new Item(ACCEPT, null, "Always run:", 'a', i -> doom.options.alwaysRun ^= true),
                 new Item(ACCEPT, null, "Smooth motion:", 's', i -> doom.options.smooth ^= true),
                 new Item(SLIDER, "M_SCRNSZ", null, 's', this::resizeView), gap,
-                new Item(ACCEPT, "M_SVOL", null, 's', i -> open(volumePage())));
+                new Item(ACCEPT, "M_SVOL", null, 's', i -> open(volumePage())),
+                new Item(SKIPPED, null, "Sonic look:", 'l', i -> doom.options.sonic ^= true));
         volume = new Page(80, 64, options, this::drawVolume,
                 new Item(SLIDER, "M_SFXVOL", null, 's', i -> doom.options.sfxVolume = slide(doom.options.sfxVolume, i)), gap,
                 new Item(SLIDER, "M_MUSVOL", null, 'm', i -> doom.options.musicVolume = slide(doom.options.musicVolume, i)),
@@ -146,6 +149,8 @@ final class Menu {
     private void sound(int sfx) { doom.sound.start((Mobj) null, sfx); }
     private void setActive(boolean active) { doom.game.menuActive = active; }
     boolean active() { return doom.game.menuActive; }
+    /** inhelpscreens: a full-screen page is up. */
+    boolean coversScreen() { return active() && page == read && message == null; }
 
     /** M_StartControlPanel. */
     void open() {
@@ -214,7 +219,10 @@ final class Menu {
         close();
     }
 
-    private void openOptions() { open(options); }
+    private void openOptions() {
+        options.items[SONIC].status = doom.options.sonicOffered ? ACCEPT : SKIPPED;
+        open(options);
+    }
 
     private void openLoad() {
         open(load);
@@ -483,7 +491,7 @@ final class Menu {
         if (letter == 0) return false;
         for (int i = 1; i <= page.items.length; i++) {
             int at = (itemOn + i) % page.items.length;
-            if (page.items[at].letter != letter) continue;
+            if (page.items[at].letter != letter || page.items[at].status == SKIPPED) continue;
             itemOn = at;
             sound(Sfx.sfx_pstop);
             return true;
@@ -533,7 +541,7 @@ final class Menu {
         for (int i = 0; i < page.items.length; i++) {
             Item item = page.items[i];
             if (item.lump != null) picture(to, page.x, page.y + LINE * i, item.lump);
-            if (item.text != null) text(to, page.x, page.y + LINE * i + 4, item.text);
+            if (item.text != null && item.status != SKIPPED) text(to, page.x, page.y + LINE * i + 4, item.text);
         }
         picture(to, page.x - 32, page.y - 5 + LINE * itemOn, skullName());
     }
@@ -574,11 +582,13 @@ final class Menu {
         onOff(to, 1, o.messages);
         onOff(to, 2, o.alwaysRun);
         onOff(to, 3, o.smooth);
+        if (o.sonicOffered) onOff(to, SONIC, o.sonic);
         thermo(to, 60, 37 + LINE * 5, 9, Math.clamp(o.screenBlocks - 3, 0, 8));
     }
 
+    /** Eight pixels right of the original's place, which leaves room for the longest label. */
     private void onOff(Screen to, int item, boolean on) {
-        picture(to, 60 + 120, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
+        picture(to, 60 + 128, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
     }
 
     private void drawVolume(Screen to) {

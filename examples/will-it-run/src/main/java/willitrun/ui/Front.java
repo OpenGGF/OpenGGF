@@ -30,6 +30,8 @@ public final class Front implements Ui {
     /** What was last on the screen, for the melt to start from. */
     private byte[] shown = new byte[0];
     private int shownWidth;
+    /** The last level picture had no status bar, or a help page over it. */
+    private boolean barHidden, barCovered;
 
     public Front(Doom doom) {
         this.doom = doom;
@@ -38,7 +40,7 @@ public final class Front implements Ui {
         status = new StatusBar(doom);
         hud = new Hud(doom, paint, strings);
         cheats = new Cheats(doom, strings);
-        map = new Automap(doom, strings);
+        map = new Automap(doom, strings, status::refresh);
         menu = new Menu(doom, paint, strings, hud);
         tally = new Tally(doom, paint);
         finale = new Finale(doom, paint, strings, () -> drawnState = FORCE_MELT);
@@ -60,6 +62,8 @@ public final class Front implements Ui {
         return map.responder(event);
     }
 
+    @Override public void recolour(byte[] map) { for (int i = 0; i < shown.length; i++) shown[i] = map[shown[i] & 255]; }
+
     @Override public void toggleMenu() { menu.toggle(); }
 
     @Override public void menuTicker() {
@@ -71,6 +75,8 @@ public final class Front implements Ui {
     @Override public boolean wiping() { return melt.active(); }
 
     @Override public void levelStarted() {
+        // G_DoLoadLevel: starting a level from inside one, after dying for example, melts too.
+        if (drawnState == Defs.GS_LEVEL) drawnState = FORCE_MELT;
         map.stop();
         status.start();
         hud.start();
@@ -147,7 +153,11 @@ public final class Front implements Ui {
             doom.renderer.view(game.display(), to, blocks, frac);
             if (blocks < 10) doom.renderer.border(to, blocks);
         }
-        if (blocks < 11 || game.automapActive) status.draw(to);
+        boolean bar = blocks < 11 || game.automapActive;
+        if (barHidden && blocks < 11 || barCovered && !menu.coversScreen()) status.refresh();
+        barHidden = blocks >= 11;
+        barCovered = menu.coversScreen();
+        if (bar) status.draw(to);
         hud.draw(to);
     }
 

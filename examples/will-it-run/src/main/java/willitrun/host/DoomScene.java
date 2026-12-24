@@ -12,6 +12,7 @@ import willitrun.Doom;
 import willitrun.api.Event;
 import willitrun.core.Screen;
 import willitrun.game.DoomApp;
+import willitrun.skin.SonicLook;
 import willitrun.sound.Mixer;
 import willitrun.world.Defs;
 
@@ -111,6 +112,7 @@ final class DoomScene implements ModScene, Controls.Game {
             return;
         }
         mixer = (Mixer) app.doom().sound;
+        SonicLook.install(app.doom(), new RomArt(ctx.art()), new RomSound(ctx.audio(), ctx.art()));
         screen = new Screen(ctx.width(), ctx.height());
         pixels = new int[screen.pixels.length];
         picture = SceneImage.streaming(screen.width, screen.height);
