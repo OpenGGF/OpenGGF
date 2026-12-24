@@ -153,18 +153,22 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         var metadata = original.metadata();
         var level = original.level();
-        host.failPresentation = true;
 
+        // New camera limits are an ordinary undo step on top of the ring placed before.
         workspace.properties();
         workspace.menu().setValue("maxX", Integer.toString(metadata.maxX() - 16));
         workspace.menu().submit();
-        assertTrue(workspace.menu().error().contains("presentation failed"));
+        assertNull(workspace.menu().error());
         assertSame(original, workspace.document());
-        assertSame(original, host.shown);
         assertSame(level, host.controller.currentLevel());
+        assertEquals(metadata.maxX() - 16, level.getMaxX());
+        assertTrue(original.isModified());
+        host.controller.undo();
         assertEquals(metadata, original.metadata());
+        assertEquals(metadata.maxX(), level.getMaxX());
         assertFalse(original.isModified());
         assertTrue(before.contentEquals(original.level()));
+        host.failPresentation = true;
 
         workspace.resize();
         workspace.menu().setValue("width", "9");

@@ -888,18 +888,11 @@ public final class EditorProjectWorkspace {
                     number(values, "x"), number(values, "y"), number(values, "minX"), number(values, "maxX"),
                     number(values, "minY"), number(values, "maxY"), parseMusic(values.get("music")),
                     m.gameId() == GameId.S3K ? ModObjectZoneSet.valueOf(values.get("family").strip().toUpperCase(java.util.Locale.ROOT)) : null, m.settings(), m.campaign());
-            boolean newBounds = replacement.minX() != m.minX() || replacement.maxX() != m.maxX()
-                    || replacement.minY() != m.minY() || replacement.maxY() != m.maxY();
-            if (newBounds) {
-                var candidate = current.copyForReplacement();
-                candidate.setMetadata(replacement);
-                replaceDocument(candidate);
-            }
-            else host.execute(new EditorCommand() {
+            host.execute(new EditorCommand() {
                 @Override public void apply() { changeMetadata(current, replacement); }
                 @Override public void undo() { changeMetadata(current, m); }
             });
-            host.status((newBounds ? UiMessages.text("editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4") : UiMessages.text("editor.editor_project_workspace.properties_applied_1h5chq")));
+            host.status(UiMessages.text("editor.editor_project_workspace.properties_applied_1h5chq"));
         }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.bounds_limit_the_camera_keep_terrain_through_the_final_jiwqbu"));
     }
