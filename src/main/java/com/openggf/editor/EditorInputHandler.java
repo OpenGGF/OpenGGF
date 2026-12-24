@@ -149,7 +149,7 @@ public final class EditorInputHandler {
     private boolean mouseSelectingRegion;
     /** The left button started the current level-view gesture and ends it on release. */
     private boolean mouseGesture;
-    private boolean middleHeld, middleClicked;
+    private boolean middleDown, middleHeld, middleClicked;
     private double previousPanX, previousPanY;
     private double middleX, middleY;
     /** How close to the edge of the view a drag starts to scroll it, and how fast, in logical pixels. */
@@ -596,20 +596,22 @@ public final class EditorInputHandler {
         int[] point = EditorMouseTransform.canvasPoint(input, graphics, view);
         int wheel = com.openggf.control.MouseWheel.of(input).notches();
         boolean middle = input.isMouseButtonDown(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+        boolean pressed = middle && !middleDown;
+        middleDown = middle;
         if (!middle) {
             // Pressed and let go in place: the middle button picks what it is on.
             if (middleHeld && point[2] != 0) middleClicked = true;
             middleHeld = panningCanvas = false;
         }
-        if (point[2] == 0) {
-            middleHeld = panningCanvas = false;
-            return false;
-        }
+        // A drag goes on over the hotbar and past the edge, but none starts there.
+        boolean inside = point[2] != 0;
+        if (!inside && !panningCanvas) return false;
+        if (!inside) wheel = 0;
         if (wheel != 0) {
             finishActiveStroke();
             view.zoomAt(wheel, point[0], point[1]);
         }
-        if (middle) {
+        if (pressed || panningCanvas) {
             finishActiveStroke();
             if (!panningCanvas) {
                 middleHeld = true;
@@ -622,7 +624,7 @@ public final class EditorInputHandler {
             previousPanY = point[1];
             panningCanvas = true;
         }
-        return middle || wheel != 0;
+        return panningCanvas || wheel != 0;
     }
 
     private EditorMouseTransform.Result canvasHover(InputHandler input, Camera camera,

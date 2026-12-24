@@ -146,6 +146,30 @@ class TestEditorCanvasNavigation {
         MouseWheel.of(input).scroll(1);
         assertFalse(handler.handleCanvasNavigation(input));
         assertEquals(2, controller.canvasView().zoom(), "wheel outside canvas is discarded");
+
+        // A drag goes on over the hotbar and past the edge of the window, but none starts there.
+        input.update();
+        var view = controller.canvasView();
+        view.reset();
+        view.setFrame(new EditorCanvasNavigation.Frame(224, 0, 22, 320, 184, 1, 24, 272, 50));
+        input.handleMouseMove(160, 120);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_PRESS);
+        handler.handleCanvasNavigation(input);
+        for (int[] to : new int[][] {{160, 180}, {-40, 180}, {140, 130}}) {
+            double x = input.getMouseX(), y = input.getMouseY();
+            input.handleMouseMove(to[0], to[1]);
+            assertTrue(handler.handleCanvasNavigation(input));
+            assertEquals(new EditorCanvasNavigation.Pan(x - to[0], y - to[1]), view.consumePan());
+        }
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_RELEASE);
+        handler.handleCanvasNavigation(input);
+        input.handleMouseMove(160, 180);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_PRESS);
+        assertFalse(handler.handleCanvasNavigation(input));
+        input.update();
+        input.handleMouseMove(160, 120);
+        handler.handleCanvasNavigation(input);
+        assertFalse(view.consumePan().moved());
     }
 
     @Test
