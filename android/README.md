@@ -61,7 +61,8 @@ python3 tools/android/build_apk.py --non-debuggable
 The equivalent Gradle properties are `openggfCatalogueUrl` and
 `openggfCatalogueKey`. A configured APK adds internet permission and a
 signature verifier for API 29+. It stores data packs in private app storage,
-excluded from backup. Opening Discover checks for listings. Tap a pack for
+excluded from backup. The app connects only when the player chooses
+**Online mods** in Discover, which fetches the signed listings. Tap a pack for
 details and confirm the install, then enable it in Mods and choose **Apply**.
 Updates keep one eligible previous version. Android ignores loose JARs.
 Downloaded packages cannot add Java classes or native libraries. The
@@ -100,7 +101,17 @@ The exclusion file gives each left-out mod's reason. **Will It Run?** is left
 out because Android has no way to supply its Doom WAD. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its
 LAN, hosting and online room choices is hidden and online racing stays on
-desktop. The plain `release` type still builds without mods.
+desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
+Android: Host and Join need a typed address and show no message when nobody
+answers. The plain `release` type still builds without mods.
+
+Two more built-in mods have Android limits:
+
+- **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
+  picture. Choose both in the Sonic 3&K **Game Setup** before you press
+  **Start**; otherwise the start fails and the mod is switched off.
+- **Typing of the Hedgehog** needs a physical or Bluetooth keyboard. The
+  on-screen keyboard covers most of the game.
 
 ## Build with example mods
 

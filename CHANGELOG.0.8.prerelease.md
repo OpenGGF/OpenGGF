@@ -3252,7 +3252,8 @@ under the matching area heading; see the
   build carries the same mods under the release ID and key; every mod starts
   switched off. **Will It Run?** stays desktop only: Android cannot supply
   its Doom WAD. **Time Attack** races solo on Android, without the Mode row;
-  LAN and online rooms stay on desktop.
+  LAN and online rooms stay on desktop. **Putt-Putt Paradise** offers
+  Practice and Local Two Players on Android, without its online rows.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips. Decoded clips are kept in the app's cache
   folder (up to 128 MB), so later starts skip the decode; a spinner shows while
