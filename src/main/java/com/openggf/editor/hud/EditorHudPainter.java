@@ -68,7 +68,10 @@ final class EditorHudPainter implements AutoCloseable {
         }
         backdrop(c, layout);
         canvasFrame(c, layout.game(), hud.tick);
-        if (layout.workbench() == null) placements(c, layout, controller);
+        if (layout.workbench() == null) {
+            placements(c, layout, controller);
+            playtestTrail(c, layout, controller);
+        }
         if (layout.workbench() == null && level != null && hud.modal != Modal.MENU) worldCursor(c, layout, controller, level, hud.tick);
         if (level != null && layout.workbench() == null) region(c, layout, controller, level);
         topBar(c, layout, controller);
@@ -79,6 +82,11 @@ final class EditorHudPainter implements AutoCloseable {
         dock(c, layout, hud, controller, level);
         toast(c, layout, hud);
         promptBar(c, layout, hud);
+        hud.tourButtons = hud.modal == Modal.NONE && controller.projects() != null
+                ? com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawGuidedTour(
+                        welcomePort(c), layout, controller.projects().tour(),
+                        hud.controllerPrompts, ControllerPromptStyle.forName(hud.pad.deviceName()), hud.tick)
+                : com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
         switch (hud.modal) {
             case LIBRARY -> library(c, layout, hud, level);
             case WHEEL -> wheel(c, layout, hud);
@@ -305,6 +313,30 @@ final class EditorHudPainter implements AutoCloseable {
                 }
             }, g.x(), g.y(), g.w(), g.h(), unit, editor.getCamera().getXCopy(), editor.getCamera().getYCopy());
         } finally { c.unclip(); }
+    }
+
+    private void playtestTrail(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller) {
+        if (controller.projects() == null) return;
+        var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
+        if (editor == null || editor.getCamera() == null) return;
+        float unit = layout.gameViewport()[4] / (float) layout.uiScale() * controller.canvasView().zoom();
+        com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawPlaytestTrail(
+                welcomePort(c), layout.game(), controller.projects().playtestTrail(), unit,
+                Short.toUnsignedInt(editor.getCamera().getXCopy()), editor.getCamera().getYCopy());
+    }
+
+    private static com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort welcomePort(EditorHudCanvas c) {
+        return new com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort() {
+            public void rect(float x, float y, float w, float h, int rgb, float alpha) { c.rect(x, y, w, h, rgb, alpha); }
+            public void frame(float x, float y, float w, float h, float t, int rgb, float alpha) { c.frame(x, y, w, h, t, rgb, alpha); }
+            public void panel(float x, float y, float w, float h, int body, float alpha) { c.panel(x, y, w, h, body, alpha); }
+            public void pill(float x, float y, float w, float h, int rgb, float alpha) { c.pill(x, y, w, h, rgb, alpha); }
+            public void line(float x1, float y1, float x2, float y2, int rgb, float w) { c.line(x1, y1, x2, y2, rgb, w); }
+            public void textSmall(String text, float x, float y, int rgb, float alpha) { c.text(text, x, y, Size.SMALL, rgb, alpha); }
+            public void textBody(String text, float x, float y, int rgb, float alpha) { c.text(text, x, y, Size.BODY, rgb, alpha); }
+            public void clip(Rect rect) { c.clip(rect); }
+            public void unclip() { c.unclip(); }
+        };
     }
 
     private void toast(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {

@@ -20,6 +20,8 @@ public final class SpriteStudioWorkspace {
         /** Makes this creation the brush for placing objects in the level. */
         void selectBrush(String creationId);
         void status(String message);
+        /** Called whenever a finished Sprite Studio edit is published to the project. */
+        default void spriteEdited() { }
     }
 
     private final Host host;
@@ -59,7 +61,10 @@ public final class SpriteStudioWorkspace {
         return session;
     }
 
-    private void publish(CreationLibrary library) { document.setCreations(library); }
+    private void publish(CreationLibrary library) {
+        document.setCreations(library);
+        host.spriteEdited();
+    }
 
     /** Leaves the studio with the open creation ready to place in the level. */
     public void placeInLevel() {

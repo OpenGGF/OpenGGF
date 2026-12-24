@@ -488,6 +488,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						world.getCurrentZone(), world.getCurrentAct());
 			}
 			public void metadataChanged(EditorProjectDocument document) { configureEditorProjectSpawnEditing(document); }
+			public void focusWorld(int x, int y) { levelEditorController.setWorldCursor(new EditorCursorState(x, y)); }
             public boolean isPaletteCellEditable(int line, int color) { return levelEditorController.isPaletteCellEditable(line, color); }
             public void refreshPalette(int line) {
                 var level = levelEditorController.currentLevel();
@@ -573,6 +574,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
 			public void status(String message) { levelEditorController.setStatus(message); }
+			public void spriteEdited() { editorProjects.tour().recordSpriteStudioEdited(); }
 		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()
@@ -2470,6 +2472,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (newLevel) {
 			levelEditorController.setWorldCursor(cursor);
 			primeEditorSelection(cursor.x(), cursor.y());
+		} else {
+			var restoredView = editorProjects.playtestTrail().consumeSavedEditorView();
+			if (restoredView != null) setEditorCanvasCamera(restoredView.cameraX(), restoredView.cameraY());
 		}
 		shownEditorProject = document;
 		gameLoop.setGameMode(GameMode.EDITOR);
@@ -2499,7 +2504,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void startEditorProjectPlaytest(EditorProjectDocument document, boolean fromCursor) throws IOException {
 		editorInputHandler.finishPendingEdits();
-		EditorCursorState cursor = fromCursor ? levelEditorController.worldCursor()
+		EditorCursorState currentCursor = levelEditorController.worldCursor();
+		if (camera != null) editorProjects.playtestTrail().rememberEditorView(
+				Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
+		EditorCursorState cursor = fromCursor ? currentCursor
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
 		var module = EditorProjectRuntimeModule.prepare(editorProjectBaseModule, document, cursor.x(), cursor.y());
 		try {
@@ -2507,6 +2515,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeGameplayRuntime(gameplay, false);
 		levelManager.setEditorSaveManager(null);
 		loadEditorHostedPlaytest(gameplay, module.launchZone(), module.launchAct(), true, reason -> {
+				editorProjects.tour().recordPlaytestReturned();
 				try { showEditorProject(document); levelEditorController.setStatus(playtestFinished(reason)); }
 				catch (IOException | RuntimeException failure) { reportEditorProjectFailure(failure); }
 			});
@@ -2527,8 +2536,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				com.openggf.game.session.GameplayRunPolicy.DeathRestart.STOCK, true, true);
 		gameplay.beginGameplayRun(policy, zone, act);
 		gameLoop.beginHostedRun(new com.openggf.mods.run.RunSpec(module.getGameId().code(), zone, act,
-				configService.getString(SonicConfiguration.MAIN_CHARACTER_CODE), policy), new com.openggf.mods.run.RunHost() {},
-				reason -> { editorProjectPlaytestActive = false; returnToEditor.accept(reason); });
+				configService.getString(SonicConfiguration.MAIN_CHARACTER_CODE), policy), new com.openggf.mods.run.RunHost() {
+			@Override public void afterStep(com.openggf.mods.run.RunStep step) {
+				var pose = step.player();
+				var sprite = gameplay.getSpriteManager().getSprite(configService.getString(SonicConfiguration.MAIN_CHARACTER_CODE));
+				boolean air = sprite instanceof com.openggf.sprites.playable.AbstractPlayableSprite p && p.getAir();
+				int ySpd = sprite instanceof com.openggf.sprites.playable.AbstractPlayableSprite p ? p.getYSpeed() : 0;
+				editorProjects.playtestTrail().record(pose.centreX(), pose.centreY(), air, ySpd, pose.hurt(), step.playerDead(), step.actComplete());
+			}
+		}, reason -> { editorProjectPlaytestActive = false; returnToEditor.accept(reason); });
 		// A native authoring snapshot already owns its complete terrain library;
 		// it has no stock ROM load-selection token for a second terrain-art queue.
 		if (queueFreshRuntimeArt) levelManager.loadZoneAndActForFreshRuntime(zone, act);
@@ -2694,7 +2710,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 							&& InputHandlerInternalAccess.touchPresentation(inputHandler)) touchPulse();
 				});
 		screen.setPlaybackSelectionMemory(playbackSelection);
-		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openMenu);
+		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
 		suspension.installCard(screen, suspensionEffects);
 		if (ModSubsystem.current().policy().mayImportMods())
 			TitleContentImportAccess.bind(screen, this::openContentImport);
@@ -5314,6 +5330,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		});
 		cleanupStep("editor canvas", editorCanvasRenderPass::close);
 		cleanupStep("editor project menu", editorProjectMenuRenderer::close);
+		cleanupStep("editor welcome safety", editorProjects::close);
 		cleanupStep("text input overlay", textInputOverlay::close);
 		cleanupStep("text input window", () -> { if (textInputWindow != null) textInputWindow.close(); });
 		cleanupStep("content import", contentImportScreen::close);

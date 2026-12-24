@@ -67,6 +67,8 @@ public final class LevelEditorController {
     private com.openggf.editor.project.EditorProjectWorkspace projects;
     public void setProjects(com.openggf.editor.project.EditorProjectWorkspace value) { projects = value; }
     public com.openggf.editor.project.EditorProjectWorkspace projects() { return projects; }
+    private int editGeneration;
+    public int editGeneration() { return editGeneration; }
     private com.openggf.level.metadata.ObjectPropertyProvider propertyProvider;
     private java.util.function.BiPredicate<Integer, Integer> paletteEditable = (line, color) -> false;
     private java.util.function.IntConsumer paletteRefresh = line -> { };
@@ -269,6 +271,8 @@ public final class LevelEditorController {
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
+        editGeneration++;
+        if (projects != null) projects.tour().recordObjectPlaced();
         selectedObjectSpawn = spawn;
     }
 
@@ -567,11 +571,21 @@ public final class LevelEditorController {
         int before = Byte.toUnsignedInt(attachedLevel.getMap().getValue(layer, x, y));
         if (before == blockIndex) {setStatus(UiMessages.text("editor.level_editor_controller.cell_already_uses_this_block_1ls1kah"));return;}
         history.execute(new PlaceBlockCommand(attachedLevel, layer, x, y, before, blockIndex));
+        editGeneration++;
+        if (projects != null) projects.tour().recordTerrainPainted();
     }
 
     public void executeCommand(EditorCommand command) {
         finishPendingEdits();
         history.execute(command);
+        editGeneration++;
+        if (projects != null) {
+            if (command instanceof PlaceBlockCommand || command instanceof com.openggf.editor.commands.StrokeCommand) {
+                projects.tour().recordTerrainPainted();
+            } else if (command instanceof PlaceObjectSpawnCommand) {
+                projects.tour().recordObjectPlaced();
+            }
+        }
         refreshSelectionFromActiveTarget();
     }
 
@@ -1102,6 +1116,7 @@ public final class LevelEditorController {
         Objects.requireNonNull(cursor, "cursor");
         this.worldCursor = clampWorldCursor(cursor.x(), cursor.y());
         if (selectingRegion) extendRegionToCursor();
+        if (projects != null) projects.tour().recordCursorPosition(worldCursor.x(), worldCursor.y());
         cameraNavigationRequested = true;
     }
 
@@ -1120,6 +1135,7 @@ public final class LevelEditorController {
     public void moveWorldCursor(int dx, int dy) {
         worldCursor = clampWorldCursor(worldCursor.x() + dx, worldCursor.y() + dy);
         if (selectingRegion) extendRegionToCursor();
+        if (projects != null) projects.tour().recordCursorPosition(worldCursor.x(), worldCursor.y());
         cameraNavigationRequested = true;
     }
 
