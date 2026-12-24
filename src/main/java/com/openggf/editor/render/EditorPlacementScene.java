@@ -6,6 +6,7 @@ import com.openggf.editor.canvas.CanvasHit;
 import com.openggf.editor.canvas.CanvasText;
 import com.openggf.editor.canvas.EditorCanvas;
 import com.openggf.editor.canvas.LevelMarks;
+import com.openggf.editor.canvas.PlacementMotion;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.LevelEditorController;
@@ -22,7 +23,7 @@ public final class EditorPlacementScene {
         void chip(String label, float x, float y, int color, float alpha);
     }
     private static final int SELECTED = 0xffd36b, HOVERED = 0x70c8f0, RING_LINE = 0xffd36b, WATER = 0x4c9aff,
-            LIMIT = 0xff9bdd, START = 0x5bd68a;
+            LIMIT = 0xff9bdd, START = 0x5bd68a, PUFF = 0xe8eef8;
     /** Side of a resize grip, in the front end's own units: it stays the same size at every zoom. */
     private static final float GRIP = 6;
 
@@ -59,6 +60,7 @@ public final class EditorPlacementScene {
             }
         }
         EditorCanvas canvas = controller.canvas();
+        canvas.motion().frame(controller);
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         LevelMarks marks = controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS
                 ? canvas.draggedMarks() != null ? canvas.draggedMarks() : controller.levelMarks() : null;
@@ -71,6 +73,7 @@ public final class EditorPlacementScene {
         for (var ring : controller.currentLevel().getRings()) ring(controller, cache, painter, ring, view, hover, 0, 0, false);
         // Last, so nothing in the level hides the grips.
         if (gripped != null) object(controller, cache, painter, labels, resizing ? resized(gripped, canvas.box()) : gripped, view, hover, false, 0, 0);
+        for (var gone : canvas.motion().gone()) puff(cache, painter, view, gone, canvas.motion().progress(gone));
         var ghosts = canvas.ghosts();
         if (ghosts != null) {
             for (var spawn : ghosts.objects()) if (!ghosts.groups().containsKey(spawn))
@@ -85,7 +88,7 @@ public final class EditorPlacementScene {
             painter.rectangle(x, y, w, h, HOVERED, 1, false);
         }
         if (canvas.gesture() == EditorCanvas.Gesture.RINGS) for (int[] point : canvas.ringPoints())
-            ringPicture(cache, painter, view, point[0], point[1], .85f);
+            ringPicture(cache, painter, view, point[0], point[1], .85f, 1);
         // With a group selected a click lets go of it, so no brush is shown.
         if (!canvas.active() && hover == null && !controller.isPastePreviewActive() && controller.placementSelection().size() < 2) brush(controller, cache, painter, labels, view);
         if (hover != null && !hover.placement() && hover.kind() != CanvasHit.Kind.REGION_HANDLE)
@@ -108,7 +111,7 @@ public final class EditorPlacementScene {
                 brush = com.openggf.editor.properties.EditorGizmoPlacements.initialize(brush, controller.currentLevel());
             object(controller, cache, painter, labels, brush, view, null, true, 0, 0);
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
-            ringPicture(cache, painter, view, cursor.x(), cursor.y(), .5f);
+            ringPicture(cache, painter, view, cursor.x(), cursor.y(), .5f, 1);
         }
     }
 
@@ -158,9 +161,10 @@ public final class EditorPlacementScene {
         if (w > 0 && h > 0) painter.rectangle(x, y, w, h, held ? SELECTED : LIMIT, held ? 1 : .55f, true);
     }
 
-    private static void ringPicture(EditorObjectPreviewCache cache, Painter painter, View view, int worldX, int worldY, float alpha) {
+    private static void ringPicture(EditorObjectPreviewCache cache, Painter painter, View view, int worldX, int worldY, float alpha, float size) {
         float x = view.x(worldX), y = view.y(worldY), unit = view.unit();
-        if (view.misses(x, y, 8 * unit)) return;
+        if (size <= 0 || view.misses(x, y, 8 * unit)) return;
+        unit *= size;
         var sprite = cache.ring();
         if (sprite != null) painter.image(sprite, x - sprite.originX() * unit, y - sprite.originY() * unit,
                 sprite.width() * unit, sprite.height() * unit, alpha);
@@ -172,7 +176,7 @@ public final class EditorPlacementScene {
         float x = view.x(ring.x() + dx), y = view.y(ring.y() + dy), unit = view.unit();
         if (view.misses(x, y, 8 * unit)) return;
         boolean leaving = !ghost && controller.canvas().leaving(ring);
-        ringPicture(cache, painter, view, ring.x() + dx, ring.y() + dy, leaving ? .3f : 1);
+        ringPicture(cache, painter, view, ring.x() + dx, ring.y() + dy, leaving ? .3f : 1, ghost ? 1 : controller.canvas().motion().scale(ring));
         if (leaving) return;
         boolean selected = ghost || (controller.canvas().gesture() == EditorCanvas.Gesture.SELECT
                 ? controller.canvas().box().contains(ring.x(), ring.y()) : controller.placementSelection().rings().contains(ring.placementId()));
@@ -210,13 +214,37 @@ public final class EditorPlacementScene {
             float sx = x - sprite.originX() * unit, sy = y - sprite.originY() * unit;
             float w = sprite.width() * unit, h = sprite.height() * unit;
             if (sx + w < left || sy + h < top || sx > left + width || sy > top + height) return;
-            painter.image(sprite, sx, sy, w, h, alpha);
+            float size = ghost ? 1 : controller.canvas().motion().scale(spawn);
+            painter.image(sprite, sx + w * (1 - size) / 2, sy + h * (1 - size) / 2, w * size, h * size, alpha);
             if (selected || hovered || ghost) painter.rectangle(sx - 2, sy - 2, w + 4, h + 4, accent, ghost && !carried ? .65f : 1, false);
             if (hovered) labels.add(new Chip(controller.objectName(spawn), sx, sy - 18, accent, 1));
         } else if (controller.isSpawnEditing() && x >= left && y >= top && x < left + width && y < top + height
                 // The rings such an object stands for are drawn themselves.
                 && !controller.currentLevel().ringObjectPlacementMapping().containsKey(spawn)) {
             labels.add(new Chip(controller.objectName(spawn), x, y, selected || carried ? SELECTED : hovered ? HOVERED : 0xa8b3ce, leaving ? .3f : ghost && !carried ? .5f : .9f));
+        }
+    }
+
+    /** The last look of something just deleted: it swells and fades while six specks fly off. */
+    private static void puff(EditorObjectPreviewCache cache, Painter painter, View view, PlacementMotion.Gone gone, float progress) {
+        boolean ring = gone.ring() != null;
+        if (!ring && com.openggf.editor.selection.EditorPlacements.isRegion(gone.object())) return;
+        float x = view.x(ring ? gone.ring().x() : gone.object().x()), y = view.y(ring ? gone.ring().y() : gone.object().y()), unit = view.unit();
+        if (view.misses(x, y, 128 * unit)) return;
+        var sprite = ring ? cache.ring() : cache.sprite(gone.object());
+        float away = 1 - progress, reach = 8 * unit;
+        if (sprite != null) {
+            float w = sprite.width() * unit, h = sprite.height() * unit, size = 1 + .25f * progress;
+            x += w / 2 - sprite.originX() * unit;
+            y += h / 2 - sprite.originY() * unit;
+            reach = Math.min(w, h) / 2;
+            painter.image(sprite, x - w * size / 2, y - h * size / 2, w * size, h * size, .8f * away * away);
+        }
+        float speck = Math.max(1, 3 * unit * away), from = reach * (.6f + .7f * progress) + 4 * unit * progress;
+        for (int i = 0; i < 6; i++) {
+            double angle = Math.PI * (i + .5) / 3;
+            painter.rectangle(x + (float) Math.cos(angle) * from - speck / 2, y + (float) Math.sin(angle) * from - speck / 2, speck, speck,
+                    ring ? RING_LINE : PUFF, away, true);
         }
     }
 

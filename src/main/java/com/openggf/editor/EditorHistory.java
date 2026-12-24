@@ -7,10 +7,15 @@ import java.util.Objects;
 public final class EditorHistory {
     private final Deque<EditorCommand> undoStack = new ArrayDeque<>();
     private final Deque<EditorCommand> redoStack = new ArrayDeque<>();
+    private int revision;
+
+    /** Goes up with every edit, undo and redo. */
+    int revision() { return revision; }
 
     public void execute(EditorCommand command) {
         EditorCommand nonNullCommand = Objects.requireNonNull(command, "command");
         nonNullCommand.apply();
+        revision++;
         undoStack.push(nonNullCommand);
         redoStack.clear();
     }
@@ -22,6 +27,7 @@ public final class EditorHistory {
 
         EditorCommand command = undoStack.peek();
         command.undo();
+        revision++;
         undoStack.pop();
         redoStack.push(command);
         return true;
@@ -34,6 +40,7 @@ public final class EditorHistory {
 
         EditorCommand command = redoStack.peek();
         command.apply();
+        revision++;
         redoStack.pop();
         undoStack.push(command);
         return true;

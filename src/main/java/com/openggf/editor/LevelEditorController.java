@@ -1195,6 +1195,9 @@ public final class LevelEditorController {
         refreshSelectionFromActiveTarget();
     }
 
+    /** Changes with every edit, undo and redo. */
+    public int historyRevision() { return history.revision(); }
+
     public boolean hasUndoHistory() {
         return history.hasUndoEntries();
     }
