@@ -1,0 +1,14 @@
+formatVersion: 1
+id: will-it-run
+name: Will It Run?
+version: 0.1.0
+authors:
+  - OpenGGF contributors
+description: Yes, it runs Doom. A Java version of the 1993 engine that plays the IWAD you supply inside a mod scene. No Doom data is included.
+engineApiRange: ">=0.7.0 <0.8.0"
+type: patch
+baseGame: any
+entrypoint: willitrun.host.WillItRunMod
+dependencies: []
+audioOverrides: {}
+artOverrides: {}
