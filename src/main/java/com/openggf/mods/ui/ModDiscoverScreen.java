@@ -6,17 +6,22 @@ import com.openggf.game.MenuStyle;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ModManifest;
+import com.openggf.mods.ui.DiscoverExampleLessons.Kind;
+import com.openggf.mods.ui.DiscoverExampleLessons.Line;
 import com.openggf.mods.ui.ModManagerScreen.Hint;
 import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.mods.ui.ModManagerScreen.ReadingStyle;
 import com.openggf.mods.ui.ModManagerScreen.RowView;
 import com.openggf.mods.ui.ModManagerScreen.TextSink;
 import com.openggf.mods.ui.ModManagerScreen.Tone;
+import com.openggf.version.AppVersion;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static com.openggf.game.MenuStyle.COMPACT;
 import static com.openggf.mods.ui.ModManagerScreen.over;
@@ -26,6 +31,13 @@ final class ModDiscoverScreen {
     enum Result { NONE, CLOSE, MANAGE, LOCATE }
 
     record Listing(int managerRow, ModManifest manifest, RowView row) {
+        Optional<DiscoverExampleLessons.Lesson> lesson() {
+            // Only the manager's verified built-ins have matching source in the Creator Kit.
+            if (managerRow < 0 || !row.valid() || row.badges().contains("ERROR")
+                    || !row.badges().contains("BUNDLED")) return Optional.empty();
+            return DiscoverExampleLessons.bundled(manifest.id(), manifest.baseGame());
+        }
+
         // Editorial grouping only. Unknown bundles are still browsable, and membership never grants trust.
         Category category() {
             return switch (manifest.id()) {
@@ -119,9 +131,9 @@ final class ModDiscoverScreen {
     private List<Listing> listings;
     private int category, index, first;
     private boolean reading;
-    private int offset, action;
+    private int offset, action, lessonStartOffset = -1;
     private long language;
-    private List<String> lines;
+    private List<Line> lines;
 
     ModDiscoverScreen(List<Listing> bundled, String lastId) {
         all = bundled.stream().sorted(Comparator.comparing(item -> item.manifest().name(),
@@ -153,11 +165,25 @@ final class ModDiscoverScreen {
     private void openDetails() {
         reading = true;
         action = offset = 0;
+        lessonStartOffset = -1;
         Listing item = selected();
-        lines = new ArrayList<>();
-        for (String paragraph : List.of(item.manifest().name(), item.byline(), "", item.manifest().description())) {
-            lines.addAll(MenuStyle.wrap(paragraph, DETAIL_W, COMPACT));
+        List<Line> built = new ArrayList<>();
+        for (String wrapped : MenuStyle.wrap(item.manifest().name(), DETAIL_W, COMPACT)) {
+            built.add(new Line(wrapped, Kind.TITLE));
         }
+        for (String paragraph : List.of(item.byline(), "", item.manifest().description())) {
+            for (String wrapped : MenuStyle.wrap(paragraph, DETAIL_W, COMPACT)) {
+                built.add(new Line(wrapped, Kind.BODY));
+            }
+        }
+        var lesson = item.lesson();
+        if (lesson.isPresent()) {
+            // Land directly on the section caption, skipping the blank separator line above it.
+            lessonStartOffset = built.size() + 1;
+            built.addAll(DiscoverExampleLessons.detailLines(lesson.get(),
+                    String.join(", ", item.manifest().authors()), AppVersion.identity(), DETAIL_W));
+        }
+        lines = List.copyOf(built);
     }
 
     private void refreshLanguage() {
@@ -182,7 +208,13 @@ final class ModDiscoverScreen {
             boolean locate = StockGameCatalog.isCartridgeCode(selected().badge())
                     && Boolean.FALSE.equals(selected().cartridge(availability));
             int count = locate ? 3 : 2;
-            offset = Math.clamp(offset + dy, 0, Math.max(0, lines.size() - visibleLines()));
+            int maxOffset = Math.max(0, lines.size() - visibleLines());
+            if (details && lessonStartOffset >= 0) {
+                int target = Math.min(lessonStartOffset, maxOffset);
+                offset = offset == target ? 0 : target;
+                return Result.NONE;
+            }
+            offset = Math.clamp(offset + dy, 0, maxOffset);
             action = Math.floorMod(action + dx, count);
             for (int i = 0; hover && i < count; i++) {
                 if (!over(x, y, actionX(i, count), actionY(), actionWidth(count), actionHeight())) continue;
@@ -241,6 +273,9 @@ final class ModDiscoverScreen {
         if (reading) {
             renderDetails(text, availability, ticks);
             if (lines.size() > visibleLines()) hints.add(new Hint(vertical, UiMessages.text("menu.mods.merge.read")));
+            if (lessonStartOffset >= 0) {
+                hints.add(new Hint(input.detailsLabel(), UiMessages.text("menu.mods.discover.learn.badge_caps")));
+            }
             hints.add(new Hint(horizontal, UiMessages.text("menu.mods.merge.choose")));
             hints.add(new Hint(input.confirmLabel(), UiMessages.text("menu.mods.merge.select")));
         } else {
@@ -306,7 +341,16 @@ final class ModDiscoverScreen {
             int width = text.tagWidth(MenuChrome.gameBadgeText(item.badge()));
             text.gameBadge(31 - width / 2, cardY() + cardHeight() - pitch() - 8, item.badge());
         }
-        draw(text, MenuStyle.pageText(item.manifest().name(), COPY_W, 1, ticks), COPY_X, y, 1, MenuChrome.GOLD);
+        int titleWidth = COPY_W;
+        if (item.lesson().isPresent()) {
+            String tag = MenuStyle.pageText(UiMessages.text("menu.mods.discover.learn.badge_caps"), 72, COMPACT, ticks);
+            int tagWidth = text.tagWidth(tag);
+            int tagX = COPY_X + COPY_W - tagWidth;
+            int tagY = y + Math.max(0, (MenuChrome.labelLineHeight() - MenuChrome.compactLineHeight() - 2) / 2);
+            text.tag(tagX, tagY, tag, Tone.INFO);
+            titleWidth = Math.max(40, tagX - COPY_X - 4);
+        }
+        draw(text, MenuStyle.pageText(item.manifest().name(), titleWidth, 1, ticks), COPY_X, y, 1, MenuChrome.GOLD);
         y += MenuChrome.labelLineHeight() + 3;
         label(text, item.subtitle(), COPY_X, y, COPY_W, MenuChrome.CYAN, ticks);
         y += pitch() + 3;
@@ -344,9 +388,16 @@ final class ModDiscoverScreen {
         label(text, game, 130, y, 180, missing ? MenuChrome.AMBER : MenuChrome.MUTED, ticks);
         int height = actionY() - cardY() - 5;
         text.panel(6, cardY(), 308, height);
+        int above = MenuChrome.compactMetrics().above();
         for (int i = 0; i < visibleLines() && i + offset < lines.size(); i++) {
-            draw(text, lines.get(i + offset), 13, cardY() + 6 + i * (pitch() + 1), COMPACT,
-                    i + offset == 0 ? MenuChrome.GOLD : MenuChrome.TEXT);
+            Line line = lines.get(i + offset);
+            int lineY = cardY() + 6 + i * (pitch() + 1);
+            switch (line.kind()) {
+                case TITLE -> draw(text, line.text(), 13, lineY, COMPACT, MenuChrome.GOLD);
+                case SECTION -> text.readingLine(line.text(), 13, lineY + above, ReadingStyle.SECTION, Tone.INFO);
+                case FIELD -> text.readingLine(line.text(), 13, lineY + above, ReadingStyle.FIELD, Tone.MUTED);
+                case BODY -> draw(text, line.text(), 13, lineY, COMPACT, MenuChrome.TEXT);
+            }
         }
         text.scrollbar(308, cardY() + 3, height - 6, offset, visibleLines(), lines.size());
         int count = locate ? 3 : 2;

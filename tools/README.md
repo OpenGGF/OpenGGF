@@ -202,6 +202,11 @@ a navigation index. Nothing in the list was dropped.
   catalog/asset shapes. Origin: mod framework readiness, 2026-10-07; see
   [probe limits and acceptance](../docs/modding/tools/scalability.md).
 
+- [Copy a Creator Kit example](modding/copy_example.py) reads the unpacked
+  kit's inventory and copies one project to a fresh working directory with
+  its licence. It checks the exported file hashes and leaves out personal
+  settings and previous builds. See [Discover examples](../docs/modding/guides/discover-examples.md).
+
 - [Mod API consumption audit](modding/ModApiConsumptionAudit.java) compares the
   matching creator kit and signature pin, then lists pinned members rejected by
   the strict creator contract. The header gives the JDK 25 commands. Review

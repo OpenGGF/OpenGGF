@@ -11,6 +11,7 @@ import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.scene.SceneSpriteSet;
+import com.openggf.mods.state.VersionedSettings;
 import java.util.Map;
 
 /**
@@ -40,15 +41,24 @@ public final class HelloScene implements ModScene {
     private static final int GROUND = 176;
     private static final float RUN_SPEED = 2.5f;
     private static final float JUMP_SPEED = 6.5f;
+    private static final float HIGH_JUMP_SPEED = 8.2f;
     private static final float GRAVITY = 0.21875f; // Sonic's own gravity, $38 / 256
-    private static final int RING_COUNT = 6;
+    private static final int DEFAULT_RING_COUNT = 6;
+    private static final int MIN_RING_COUNT = 3;
+    private static final int MAX_RING_COUNT = 12;
     private static final String SAVE_FILE = "best.txt";
+    private static final String SETTINGS_FILE = "settings.txt";
 
     // Art, loaded once in enter(). Any of it may be null when the ROM art is not available.
     private SceneBackdrop background;
     private SceneSpriteSet sonic;
     private SceneSpriteSet ring;
     private SceneArtCache spriteCache;
+
+    // Settings loaded from host-managed owner storage (META-INF/openggf-settings.yaml).
+    private int ringCount = DEFAULT_RING_COUNT;
+    private String skyTheme = "azure";
+    private boolean highJump;
 
     // State.
     private float x = 60;
@@ -57,9 +67,9 @@ public final class HelloScene implements ModScene {
     private boolean facingLeft;
     private boolean running;
     private float target = Float.NaN; // where a mouse click sent Sonic
-    private final int[] ringX = new int[RING_COUNT];
-    private final int[] ringY = new int[RING_COUNT];
-    private final int[] collectedAt = new int[RING_COUNT]; // tick each ring was taken, or -1
+    private int[] ringX = new int[DEFAULT_RING_COUNT];
+    private int[] ringY = new int[DEFAULT_RING_COUNT];
+    private int[] collectedAt = new int[DEFAULT_RING_COUNT]; // tick each ring was taken, or -1
     private int rings;
     private int best;
     private boolean bestDirty, saveEligible = true;
@@ -80,14 +90,18 @@ public final class HelloScene implements ModScene {
             spriteCache = new SceneArtCache(rom, 4);
             ring = spriteCache.sprites(StockSceneArt.S3K_RING, palette);
         }
+        loadSettings(ctx);
         loadBest(ctx);
         placeRings(ctx.width());
         ctx.audio().playMusic(MUSIC_AIZ1);
     }
 
     private void placeRings(int width) {
-        for (int i = 0; i < RING_COUNT; i++) {
-            ringX[i] = 40 + i * (width - 80) / (RING_COUNT - 1);
+        ringX = new int[ringCount];
+        ringY = new int[ringCount];
+        collectedAt = new int[ringCount];
+        for (int i = 0; i < ringCount; i++) {
+            ringX[i] = 40 + i * (width - 80) / (ringCount - 1);
             ringY[i] = GROUND - 16 - (i % 2 == 0 ? 0 : 44);
             collectedAt[i] = -1;
         }
@@ -126,7 +140,7 @@ public final class HelloScene implements ModScene {
         x = Math.max(16, Math.min(ctx.width() - 16, x + move));
         // Jump with A, B or C, then fall back under gravity.
         if (height == 0 && ctx.buttonPressed(SceneButtons.ACTIONS)) {
-            fallSpeed = -JUMP_SPEED;
+            fallSpeed = -(highJump ? HIGH_JUMP_SPEED : JUMP_SPEED);
             ctx.audio().playSfx(SFX_JUMP);
         }
         if (height > 0 || fallSpeed < 0) {
@@ -142,7 +156,7 @@ public final class HelloScene implements ModScene {
     private void collectRings(SceneContext ctx) {
         int sonicY = Math.round(GROUND - height - 16);
         boolean anyLeft = false;
-        for (int i = 0; i < RING_COUNT; i++) {
+        for (int i = 0; i < ringCount; i++) {
             if (collectedAt[i] >= 0) {
                 continue;
             }
@@ -180,12 +194,12 @@ public final class HelloScene implements ModScene {
         if (background != null) {
             canvas.drawBackdrop(background, 0x100, x * 2, ticks);
         } else {
-            canvas.clear(0x2468B0);
+            canvas.clear(skyColor());
         }
-        canvas.fill(0, GROUND, width, ctx.height() - GROUND, 0xFF3C8C24);
-        canvas.fill(0, GROUND, width, 3, 0xFF8CDA48);
+        canvas.fill(0, GROUND, width, ctx.height() - GROUND, groundColor());
+        canvas.fill(0, GROUND, width, 3, groundHighlightColor());
 
-        for (int i = 0; i < RING_COUNT; i++) {
+        for (int i = 0; i < ringCount; i++) {
             drawRing(canvas, i);
         }
         drawSonic(canvas);
@@ -194,7 +208,7 @@ public final class HelloScene implements ModScene {
         // up as it is drawn, so a language change in Settings shows on the next frame.
         ModMessages text = ctx.messages();
         String bestText = text.text("hud.best", Map.of("score", best));
-        canvas.text(text.text("hud.rings", Map.of("count", rings)), 8, 8, 0xFFFFDA24);
+        canvas.text(text.text("hud.rings", Map.of("count", rings)), 8, 8, hudAccentColor());
         canvas.text(bestText, width - 8 - canvas.textWidth(bestText), 8, 0xFFFFFFFF);
         // Some scripts are taller than Latin, so measure a line instead of assuming its height.
         String exit = text.text("help.exit");
@@ -251,6 +265,66 @@ public final class HelloScene implements ModScene {
     @Override public void exit(SceneContext ctx) {
         saveBest(ctx);
         if (spriteCache != null) spriteCache.close();
+    }
+
+    private void loadSettings(SceneContext ctx) {
+        Map<String, String> values = Map.of();
+        try {
+            values = ctx.storage().read(SETTINGS_FILE)
+                    .map(text -> VersionedSettings.parse(text).requireVersion(1).entries())
+                    .orElse(Map.of());
+        } catch (IllegalArgumentException malformed) {
+            // A malformed or unsupported format falls back to the schema defaults.
+        }
+        ringCount = parseRingCount(values.get("ring-count"));
+        skyTheme = switch (values.getOrDefault("sky-theme", "azure")) {
+            case "sunset" -> "sunset";
+            case "twilight" -> "twilight";
+            default -> "azure";
+        };
+        highJump = "true".equals(values.get("high-jump"));
+    }
+
+    private static int parseRingCount(String raw) {
+        if (raw == null) return DEFAULT_RING_COUNT;
+        try {
+            int value = Integer.parseInt(raw.trim());
+            return value >= MIN_RING_COUNT && value <= MAX_RING_COUNT ? value : DEFAULT_RING_COUNT;
+        } catch (NumberFormatException ignored) {
+            return DEFAULT_RING_COUNT;
+        }
+    }
+
+    private int skyColor() {
+        return switch (skyTheme) {
+            case "sunset" -> 0xB84A24;
+            case "twilight" -> 0x1B1D4E;
+            default -> 0x2468B0;
+        };
+    }
+
+    private int groundColor() {
+        return switch (skyTheme) {
+            case "sunset" -> 0xFF7A4420;
+            case "twilight" -> 0xFF2B2D62;
+            default -> 0xFF3C8C24;
+        };
+    }
+
+    private int groundHighlightColor() {
+        return switch (skyTheme) {
+            case "sunset" -> 0xFFF0A848;
+            case "twilight" -> 0xFF6878D8;
+            default -> 0xFF8CDA48;
+        };
+    }
+
+    private int hudAccentColor() {
+        return switch (skyTheme) {
+            case "sunset" -> 0xFFFFE066;
+            case "twilight" -> 0xFF66E0FF;
+            default -> 0xFFFFDA24;
+        };
     }
 
     private void loadBest(SceneContext ctx) {

@@ -26,14 +26,14 @@ class TestModSettingsSchema {
             ]}]}
             """;
 
-    private ModSettingsSchema read(String json) throws IOException {
+    private GroupedSettingsSchema read(String json) throws IOException {
         Path dir = root.resolve("project");
-        Path file = dir.resolve(ModSettingsSchema.PATH);
+        Path file = dir.resolve(GroupedSettingsSchema.PATH);
         Files.createDirectories(file.getParent());
         Files.writeString(file, json);
         ModInputLimits limits = ModInputLimits.production();
         try (var assets = ModAssetRoot.snapshotDirectory(root, dir, limits, DirectoryAccess.TEST)) {
-            return ModSettingsSchema.read(assets, limits);
+            return GroupedSettingsSchema.read(assets, limits);
         }
     }
 
@@ -59,7 +59,7 @@ class TestModSettingsSchema {
         String bound = SCHEMA.replace("\"type\":\"toggle\",\"label\":\"Lights\",\"default\":false",
                 "\"type\":\"binding\",\"label\":\"Lights\",\"default\":\"K,-1,65,1\","
                         + "\"padKey\":\"button\",\"padDefault\":\"A,0,4,1\"");
-        assertInstanceOf(ModSettingsSchema.Binding.class,
+        assertInstanceOf(GroupedSettingsSchema.Binding.class,
                 read(bound).files().getFirst().groups().getFirst().rows().get(1).control());
         for (String invalid : new String[]{"K,-1,65,1", "B,0,15,1", "A,0,6,1", "A,0,4,-1"})
             assertThrows(IOException.class, () -> read(bound.replace("A,0,4,1", invalid)), invalid);
@@ -73,8 +73,8 @@ class TestModSettingsSchema {
         var storage = ModStorageFactory.forOwner(root, "my-mod");
         var other = ModStorageFactory.forOwner(root, "other-mod");
         assertTrue(storage.write(file.name(), "formatVersion=1\nextra=a=b\n"));
-        var draft = new ModSettingsDraft(storage, file);
-        var stale = new ModSettingsDraft(storage, file);
+        var draft = new GroupedSettingsDraft(storage, file);
+        var stale = new GroupedSettingsDraft(storage, file);
         assertFalse(draft.dirty());
         draft.step(rows.get(0), -1);
         draft.step(rows.get(1), 1);
@@ -90,13 +90,13 @@ class TestModSettingsSchema {
                 storage.read(file.name()).orElseThrow());
         draft.reset(file.groups().getFirst());
         assertTrue(draft.save());
-        assertEquals("blue", new ModSettingsDraft(storage, file).value(rows.getFirst()));
+        assertEquals("blue", new GroupedSettingsDraft(storage, file).value(rows.getFirst()));
     }
 
     @Test void failedWriteLeavesTheDraftEditableForRetry() throws Exception {
         var file = read(SCHEMA).files().getFirst();
         var storage = ModStorageFactory.forOwner(root, "my-mod");
-        var draft = new ModSettingsDraft(storage, file);
+        var draft = new GroupedSettingsDraft(storage, file);
         draft.step(file.groups().getFirst().rows().getFirst(), 1);
         // A directory where the file should go prevents the atomic rename on every platform.
         Path blocked = Files.createDirectories(root.resolve("mods/my-mod").resolve(file.name()));
@@ -114,11 +114,11 @@ class TestModSettingsSchema {
                 "formatVersion=1\nlight=0", "formatVersion=1\nbars=16",
                 "formatVersion=1\nlight=false\nlight=true", "formatVersion=1\nunknown=" + "a".repeat(512)}) {
             assertTrue(storage.write(file.name(), bad));
-            assertThrows(IllegalArgumentException.class, () -> new ModSettingsDraft(storage, file));
+            assertThrows(IllegalArgumentException.class, () -> new GroupedSettingsDraft(storage, file));
             assertEquals(bad, storage.read(file.name()).orElseThrow());
         }
         assertTrue(storage.writeBytes(file.name(), new byte[]{(byte) 0xff}));
-        assertThrows(IllegalArgumentException.class, () -> new ModSettingsDraft(storage, file));
+        assertThrows(IllegalArgumentException.class, () -> new GroupedSettingsDraft(storage, file));
         assertArrayEquals(new byte[]{(byte) 0xff}, storage.readBytes(file.name()).orElseThrow());
     }
 }

@@ -397,7 +397,7 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
     for file in sorted((root / "docs/modding").rglob("*")):
         if file.is_file():
             entries["handbook/" + file.relative_to(root / "docs/modding").as_posix()] = file.read_bytes()
-    for file in ("build_project.py", "prepare_catalogue.py", "catalogue-repository/README.md",
+    for file in ("build_project.py", "copy_example.py", "prepare_catalogue.py", "catalogue-repository/README.md",
                  "catalogue-repository/.github/workflows/catalogue.yml", "catalogue-repository/withdrawn.txt",
                  "catalogue-repository/submissions/.gitkeep"):
         entries["tools/" + file] = (root / "tools/modding" / file).read_bytes()
@@ -420,10 +420,29 @@ Open a terminal here, beside `ggfmod` and `engine.jar`. Keep this kit separate
 from your usual game and saves. The first lesson gives commands for macOS, Linux
 and Windows and shows you which game to pick.
 
+## Change the music in Angel Island
+
+On macOS or Linux, run these commands. In PowerShell, replace `sh ggfmod`
+with `.\\ggfmod.ps1`.
+
+```sh
+sh ggfmod init island-song --id island-song --kind music --game s3k
+sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+```
+
+The JAR contains a short test tone. Follow the [music lesson](handbook/quickstarts/music-pack.md)
+to replace it with your own tune. [Preview your changes](handbook/quickstarts/preview.md)
+before you package again. Choose a new output name for each JAR. You only need
+your Sonic 3 & Knuckles ROM to play the result in the game.
+
 ## Choose a different project
 
-- Have Sonic 2? [Replace a tune](handbook/quickstarts/music-pack.md) or
+- Have Sonic 2? [Replace a tune](handbook/quickstarts/emerald-hill-music.md) or
   [redraw the signpost](handbook/quickstarts/reskin.md) without writing code.
+- [Change one playable pose](handbook/quickstarts/playable-skin.md) or
+  [add mod settings](handbook/settings.md).
+- [Edit a bundled example from Discover](handbook/guides/discover-examples.md).
+  Run `python3 tools/copy_example.py hello-scene ../my-scene` for a fresh copy.
 - [Choose a lesson](handbook/index.md) or [find a worked example](handbook/guides/example-projects.md).
   Each project in `examples/` includes its own README. For games that use a
   cartridge or disc, supply your own copy.

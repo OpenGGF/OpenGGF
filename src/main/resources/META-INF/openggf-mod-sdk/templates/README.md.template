@@ -1,28 +1,32 @@
 # {{DISPLAY_NAME}}
 
-{{MEDIA}} {{FIRST_STEP}}
+{{MEDIA}}
 
-## Build and play
+Open a terminal in the Creator Kit folder. If `{{PROJECT_PATH}}` doesn't point to
+this project, replace the entire quoted argument. Use the same shell quoting
+as for `ggfmod init` and keep any suffix inside the quotes. For example, a
+project at `'mods/$demo'` runs from `'mods/$demo/target/classes'`.
+
+{{FIRST_STEP}}
+
+## Build and play with Python
 
 Use a Java 25 JDK, Python 3 and the same creator kit you used to create this project.
-Open a terminal **in the kit folder**. These commands assume your project is beside
-the kit in a folder called `{{MOD_ID}}`. If you chose another location, replace
-`../{{MOD_ID}}` with your project path.
 
 **macOS or Linux**
 
 ```sh
-python3 tools/build_project.py ../{{MOD_ID}} --doctor
-python3 tools/build_project.py ../{{MOD_ID}}
-sh ./ggfmod run ../{{MOD_ID}}/target/classes
+python3 tools/build_project.py '{{PROJECT_PATH}}' --doctor
+python3 tools/build_project.py '{{PROJECT_PATH}}'
+sh ./ggfmod run '{{PROJECT_PATH}}/target/classes'
 ```
 
 **Windows PowerShell**
 
 ```powershell
-py -3 tools/build_project.py ../{{MOD_ID}} --doctor
-py -3 tools/build_project.py ../{{MOD_ID}}
-.\ggfmod.ps1 run ../{{MOD_ID}}/target/classes
+py -3 tools/build_project.py '{{PROJECT_PATH}}' --doctor
+py -3 tools/build_project.py '{{PROJECT_PATH}}'
+.\ggfmod.ps1 run '{{PROJECT_PATH}}/target/classes'
 ```
 
 Look for `Doctor: pass`, then `Packaged`. After a change, save your work under `src/`,

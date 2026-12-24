@@ -672,6 +672,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));
+        }
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {
             return type.cast(Sonic3kNativeLettering.INSTANCE);
         }

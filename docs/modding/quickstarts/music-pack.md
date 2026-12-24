@@ -1,145 +1,98 @@
-# Put your own music in Sonic 2
+# Change the music in Angel Island
 
-In this lesson you'll replace the Emerald Hill music with a sound file of your own.
-There's no Java to write. If you can edit a text file, you can make this mod.
+Make a music pack for Sonic 3 & Knuckles. The starter plays a short tone so
+you can check the change before you record anything. It uses data only. You
+can preview and package it with a Java 25 JDK and the [Creator Kit](../getting-started.md).
+You only need your own game media to play it in OpenGGF.
 
-You need the [creator kit set up](../getting-started.md) and your own Sonic 2 ROM.
-The mod never contains the ROM. It only tells the engine which tune to swap.
+Have Sonic 2? [Follow the Emerald Hill lesson](emerald-hill-music.md) for a
+step-by-step introduction and a volume experiment.
 
-## 1. Make the starter project
+## Make and hear a first edit
 
-Open a terminal in the unpacked kit folder and run this.
-
-**macOS or Linux**
-
-```sh
-sh ./ggfmod init ../my-music --id my-music --kind music --package example.mymusic
-```
-
-**Windows PowerShell**
-
-```powershell
-.\ggfmod.ps1 init ../my-music --id my-music --kind music --package example.mymusic
-```
-
-You now have a `my-music` folder beside the kit. `my-music` is also the mod's **id**,
-the short name the engine uses to tell it apart from every other mod.
-
-## 2. Hear it before you change it
-
-The first command builds the mod. The second one starts the game with it.
-
-**macOS or Linux**
+Open a terminal in the unpacked kit, beside `ggfmod`. In PowerShell, use
+`.\ggfmod.ps1` wherever the examples say `sh ggfmod`.
 
 ```sh
-python3 tools/build_project.py ../my-music
-sh ./ggfmod run ../my-music/target/classes
+sh ggfmod init island-song --id island-song --kind music --game s3k
+sh ggfmod preview audio --project island-song
 ```
 
-**Windows PowerShell**
+You should hear the tone. Replace `island-song/src/main/resources/audio/theme.wav`
+with your own WAV and save. The [preview](preview.md) reloads the file.
+Press `p` and Enter to replay, or `q` and Enter to quit. To use an Ogg Vorbis
+file instead, place it alongside the WAV and change `assetPath` in
+`audio/audio-manifest.yaml` to its path relative to `src/main/resources/`.
+Remove unused recordings from that folder before packaging.
 
-```powershell
-py -3 tools/build_project.py ../my-music
-.\ggfmod.ps1 run ../my-music/target/classes
+## Share and play
+
+```sh
+sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
 ```
 
-The first time you do this, a short setup guide asks for your language and your games.
-Choose **Locate a game** and pick your Sonic 2 ROM. Your answers are saved in the kit folder,
-so you won't be asked again as long as you keep running these commands from there.
+Give players `island-song.jar`. Keep your project directory for the next
+edit. Choose a fresh output name when you rebuild.
 
-If you land on the list of games, choose **Sonic 2** and **Start**. Begin a one-player game, and in
-Emerald Hill you should hear a quiet, steady hum instead of the usual tune. It isn't much of a song,
-but it proves that the build, the engine and the swap all work. Close the game when you've heard it.
+[Import the local JAR](../installing-mods.md#install-a-local-jar) in
+OpenGGF and choose it in **Mods**. Start Angel Island Act 1. You should
+hear your recording. Act 2 should still use the original song. If another
+pack changes the same track, the last applicable pack in the order wins.
 
-## 3. Swap in your own sound
+## Start directly in the act
 
-1. Pick a WAV or Ogg Vorbis file that you made or have permission to use. MP3 isn't supported.
-2. Copy it to `my-music/src/main/resources/audio/` and give it a simple lower-case name
-   such as `my-song.ogg`.
-3. Open `audio-manifest.yaml` in the same folder. A **manifest** is a list that describes
-   the files in a mod.
-4. Change `assetPath` to point at your file, then save.
+With Python 3 and your own ROM, run this from the kit to try a fresh build
+without installing it. Close the game, edit and rerun the same command.
+
+```sh
+python3 tools/build_project.py island-song --run --s3k /path/to/game.gen --zone "Angel Island" --act 1
+```
+
+The launcher keeps this run in `island-song/target/play`. You can also
+[save your media path locally](../getting-started.md) so you can omit
+`--s3k /path/to/game.gen` next time.
+
+## Choose another track
+
+```sh
+sh ggfmod music-tracks --game s3k
+sh ggfmod init water-song --id water-song --kind music --game s3k --track HCZ1
+```
+
+Each row gives a decimal ID, a key and a title. For Hydrocity Act 1, `3`,
+`HCZ1` and `"Hydrocity Zone Act 1"` select the same track. Leave out
+`--game` to list all games. For a new project, omitting `--game` selects
+Sonic 2. These are the defaults when you omit `--track`.
+
+| Game | First track | Key | ID |
+| --- | --- | --- | --- |
+| `s1` | Green Hill Zone | `GHZ` | 129 |
+| `s2` | Emerald Hill Zone | `EMERALD_HILL` | 129 |
+| `s3k` | Angel Island Zone Act 1 | `AIZ1` | 1 |
+| `scd` | Palmtree Panic Present | `SCMD_R1AMUS` | 15 |
+
+To retarget an existing pack, edit `src/main/resources/META-INF/openggf-mod.yaml`.
+The number on the left is the game's track. The name on the right must match
+the local track `id` in `audio/audio-manifest.yaml`.
 
 ```yaml
-formatVersion: 1
-tracks:
-  - id: theme
-    assetPath: audio/my-song.ogg
-    loop: true
-    loopStartFrame: 0
-    gain: 0.25
-    tempoEffects: true
-sfx: []
+baseGame: s3k
+audioOverrides: {1: theme}
 ```
 
-Run the same two commands and start Emerald Hill again. That's your music.
+## Fix a failed build
 
-You need both commands after every change, because the game doesn't pick up changed files
-while it's running.
+- **AUDIO_OVERRIDE_ID_INVALID** — List the tracks for your `baseGame` and
+  correct the number in `audioOverrides`. The same number can mean different
+  things in two games.
+- **AUDIO_ASSET_MISSING** — Check spelling, case and the extension of
+  `assetPath`. The named file must be inside `src/main/resources/`.
+- **AUDIO_LOOP_INVALID** — Set `loopStartFrame` to zero and omit
+  `loopEndFrame` to loop the whole recording. Loop points count PCM frames.
+- **ENGINE_API_INCOMPATIBLE** — Use the kit matching your engine. Compare
+  your manifest with a fresh starter from that kit, check the
+  [API changes](../getting-started.md) and rebuild the pack from source.
 
-## How the swap works
-
-Open `my-music/src/main/resources/META-INF/openggf-mod.yaml` and find this line.
-
-```yaml
-audioOverrides: {129: theme}
-```
-
-Sonic 2 calls its Emerald Hill music number 129. The line says that whenever the game asks
-for 129, the engine should play your track called `theme`. The audio manifest then says
-which file `theme` is.
-
-Each Sonic game has its own numbers. In Sonic 2, 140 is Chemical Plant and 131 is Casino
-Night, so `{129: theme, 140: theme}` would play your track in both zones.
-
-## Try one experiment
-
-`gain` is the volume. The starter uses `0.25`, which is a quarter of the file's own level.
-Change it to `0.5`, rebuild and listen again. The allowed range is `0.0` to `4.0`, but
-anything above `1.0` can distort a track that was already loud.
-
-If your track has an introduction, `loopStartFrame` lets the loop skip it. It counts audio
-samples, so 5 seconds into a 44,100 Hz file is `220500`.
-
-## Checkpoint
-
-You're done when these are all true.
-
-- Emerald Hill plays your file at a comfortable volume.
-- The track carries on when it reaches the end.
-- The build printed `Validation passed`.
-
-## If something goes wrong
-
-| What you see | What to do |
-|---|---|
-| The build says `AUDIO_ASSET_MISSING` | Check that `assetPath` matches the file name exactly, including capitals |
-| The build says `AUDIO_ASSET_INVALID` | Export the sound again as a normal WAV or Ogg Vorbis file with one or two channels |
-| The build says `AUDIO_OVERRIDE_TRACK_MISSING` | Make the name after `129:` match the track's `id` |
-| The original music plays | Check that you started Emerald Hill, and that you rebuilt after saving |
-
-The [troubleshooting guide](../troubleshooting.md) covers every other message.
-
-## Share it
-
-Your finished mod is `my-music/target/my-music-mod.jar`. A **jar** is one file that holds
-the whole mod. Send that file, not the project folder and never your ROM. Say which
-version of the engine you built it with, and credit whoever made the music. The
-[installing guide](../installing-mods.md) explains what the other person has to do. Music
-packs contain no code, so the engine won't ask them to trust any.
-
-## Where to go next
-
-- Change a picture in [the reskin lesson](reskin.md). It needs no Java either.
-- Look up loop points, length limits and music numbers in the [full music guide](../music-packs.md).
-- Compare your project with the [music sample](../samples/phase4-gallery-music-pack/README.md).
-- Pick something else from [the handbook's front page](../index.md).
-
-## Using native chip music
-
-This part is optional. The engine can also play a song on its emulated Mega Drive sound
-chips instead of streaming a recording. You need a song package exported by a tool such as
-OpenSMPSDeck, made for the same game as your mod. The music number still goes in
-`audioOverrides`, and the package takes the place of the sound file in the audio manifest.
-Follow the [native SMPS package setup](../music-packs.md#native-smps-packages) for the steps.
-Don't share a package that contains music data from a retail game.
+Correct the project in place and rerun the package command.
+See the [audio format](../formats/audio-manifest.md) and [finding catalogue](../troubleshooting.md)
+for other errors.

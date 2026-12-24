@@ -1725,6 +1725,24 @@ Omit an override to follow the built-in default. Launch-profile `rewind` and
 The [bundled template](src/main/resources/config.yaml), also written to
 `config.yaml.example` on startup, is the maintained reference for the full example.
 
+## Settings for enabled mods
+
+**Settings → Mods** appears for enabled mods with a valid settings page.
+Changes are stored under `mods/<mod-id>/` in the active save folder,
+separately from `config.yaml`. The menu reads one declaration per mod.
+
+- [Hello Scene](examples/hello-scene/README.md) uses
+  [`META-INF/openggf-settings.yaml`](docs/modding/settings.md) for switches,
+  choices and sliders. It reads `settings.txt` when the scene opens. The menu
+  offers a repair for unreadable values and preserves the file until you save.
+- [Sitar Hero](examples/sitar-hero/README.md#controls) uses
+  [`META-INF/openggf-settings.json`](docs/modding/guides/mod-scenes.md#add-a-page-to-settings)
+  for grouped controls and two players' bindings. Reset affects the open
+  group. An unreadable file stays untouched.
+
+If a mod declares both, the menu hides its page and reports
+`MOD_SETTINGS_CONFLICT`. Other mods keep their own settings.
+
 ## Prepared mutator settings
 
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices

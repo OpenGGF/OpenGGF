@@ -173,9 +173,10 @@ with the closest fit for your screen highlighted. Desktop players can also
 go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
-Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
-for all three supported games. A missing game's card also opens its ROM browser.
-The browser has Home, Downloads and Last folder shortcuts and lists likely ROM
+If the shelf is empty, **Add your games** lets you locate one game
+or scan a folder for all four. A missing game's card also opens the
+file picker. Android imports a private copy and keeps the original.
+On desktop, the browser has Home, Downloads and Last folder shortcuts and lists likely ROM
 files first. Your files stay in their original locations.
 
 <details>
@@ -223,11 +224,11 @@ music** and its volume are under Settings → Sound.
 | **Settings** | Every game | Display, Sound, Controls, Gameplay, Files, Capture and, when available, Mods |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
 
-**Settings → Mods** appears when an enabled mod offers preferences. The hub's
-main **Mods** menu manages which mods are enabled. Save or discard a group of
-preferences separately from engine settings. They apply next time the mod
-starts. For example, [Sitar Hero](../../../examples/sitar-hero/README.md#controls)
-lets you remap both players with just a controller.
+**Settings → Mods** appears when an enabled mod offers preferences.
+Each mod saves separately from engine settings. Try [changing the ring
+count in Hello Scene](../../modding/settings.md) or [remapping both players
+in Sitar Hero](../../../examples/sitar-hero/README.md#controls). To enable
+or disable the mods themselves, use **Mods** and choose **Apply**.
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
@@ -240,6 +241,10 @@ to switch back.
 Engine settings, Game Setup and the mod manager keep drafts. The footer counts unsaved changes,
 and Back lists the old and new values before asking **Save**, **Discard** or
 **Keep editing**. Applied mod changes reload the mods at the title.
+
+To try editing a mod, open Details on a **SOURCE** card in Discover.
+The [example guide](../../modding/guides/discover-examples.md) shows how
+to make and test a copy from the Creator Kit.
 
 <details>
 <summary>Navigating Settings and its editors</summary>
@@ -270,7 +275,7 @@ defaults. A few settings you might want to change immediately:
 
 | Setting | What it does | Default |
 |---------|-------------|---------|
-| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, or `"s3k"`) | `"s2"` |
+| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, `"s3k"` or `"scd"`) | `"s2"` |
 | `roms.directory` | Folder scanned for ROM images, identified by size and header rather than name | `"."` |
 | `startup.masterTitleScreen` | Show game picker on launch | `true` |
 | `display.windowAutosize` | Derive the window size from the aspect preset | `true` |

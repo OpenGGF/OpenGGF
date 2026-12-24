@@ -158,6 +158,22 @@ class TestMasterTitleHub {
                 "chips never take focus; pointer clicks are covered by TestMasterTitleMouse");
     }
 
+    @Test void developmentLaunchUsesTheAvailableDiscCard() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var disc = MasterTitleEntry.Hosted.of(GameId.SCD);
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(
+                new MasterTitleEntry.Suspended(disc, "Palmtree Panic", true), disc));
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc");
+        assertThrows(IllegalStateException.class, () -> screen.selectEntry(MasterTitleScreen.GameEntry.SONIC_CD));
+        assertFalse(screen.isGameSelected());
+
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, null);
+        screen.selectEntry(MasterTitleScreen.GameEntry.SONIC_CD);
+        assertTrue(screen.isProgrammaticSelection());
+        assertEquals(new MasterTitleEntry.Launch(disc, MasterTitleEntry.Action.NEW_GAME), screen.getSelectedLaunch());
+    }
+
     @Test void hostedDiscWithS3kDonorShowsItsConfiguredTeam() {
         var config = SonicConfigurationService.createStandalone(directory);
         var store = new LaunchProfileStore(config);
