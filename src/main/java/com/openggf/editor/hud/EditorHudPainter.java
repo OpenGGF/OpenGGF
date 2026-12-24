@@ -349,16 +349,16 @@ final class EditorHudPainter implements AutoCloseable {
         int[] slots = hud.hotbar.slots(kind);
         int selected = hud.hotbar.selected(kind);
         // A narrow window shows the slots around the chosen one.
-        int first = Math.max(0, Math.min(slots.length - shown, selected - shown / 2));
-        for (int i = first; i < first + shown; i++) {
+        int from = Math.max(0, Math.min(slots.length - shown, selected - shown / 2));
+        for (int i = from; i < from + shown; i++) {
             if (i == selected) continue;
-            float x = x0 + (i - first) * (SLOT + SLOT_GAP);
+            float x = x0 + (i - from) * (SLOT + SLOT_GAP);
             slot(c, kind, slots[i], x, y0, SLOT, false, hud.tick, controller);
             c.rect(x + 1, y0 + SLOT - 10, 8, 9, SHADOW, .7f);
             c.cellText(Integer.toString((i + 1) % 10), x + 2, y0 + SLOT - 9, Size.SMALL, TEXT_DIM, 1);
             hits.add(new Hit(new Rect(x, y0, SLOT, SLOT), Modal.NONE, EditorHud.HIT_HOTBAR, i));
         }
-        float sx = x0 + (selected - first) * (SLOT + SLOT_GAP);
+        float sx = x0 + (selected - from) * (SLOT + SLOT_GAP);
         slot(c, kind, slots[selected], sx - 2, y0 - 3, SLOT + 4, true, hud.tick, controller);
         hits.add(new Hit(new Rect(sx, y0, SLOT, SLOT), Modal.NONE, EditorHud.HIT_HOTBAR, selected));
         String name = entryName(kind, slots[selected], controller);
