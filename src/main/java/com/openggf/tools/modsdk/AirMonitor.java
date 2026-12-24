@@ -69,16 +69,19 @@ final class AirMonitor {
         return false;
     }
 
-    static void convert(AirSprites sprites, Palette sonic, RomByteReader rom, Path resources,
+    static void convert(AirMod mod, AirSprites sprites, Palette sonic, RomByteReader rom, Path resources,
                         Map<String, String> artOverrides, AirImportReport report) throws IOException {
         var monitor = new AirMonitor(new int[][] {AirColours.of(sonic), sharedSecondLine(rom)});
-        List<Picture> pictures = frames().stream().map(sprites.pictures::get).toList();
+        AirSprites inColour = AirSprites.read(mod, true);
+        List<Picture> pictures = frames().stream().map(key -> monitor.coloured(
+                sprites.pictures.get(key), inColour.pictures.get(key))).toList();
         var mapping = new ArrayList<SpriteMappingFrame>();
         List<SpriteMappingPiece> body = monitor.pieces(pictures.getFirst(), 0, 1, CELL);
         mapping.add(new SpriteMappingFrame(body));
         for (Picture icon : pictures.subList(1, pictures.size() - 1)) {
             // The rising icon after a break is the frame's first piece, so it has to be a single one.
             var pieces = new ArrayList<>(monitor.pieces(icon, -ICON_RISE, 2, Math.max(8, Math.max(icon.width(), icon.height()))));
+            if (pieces.isEmpty()) pieces.add(monitor.clearPiece());
             pieces.addAll(body);
             mapping.add(new SpriteMappingFrame(pieces));
         }
@@ -89,6 +92,26 @@ final class AirMonitor {
         report.add(Fate.CARRIED, mapping.size(), "monitor frame", "the case, the broken case and " + ICONS.size() + " icons");
         long share = Math.round(100.0 * monitor.changed / Math.max(1, monitor.pixels));
         if (share > 0) report.check("About " + share + "% of the pixels in the monitors change colour, because they use the level's own palettes.");
+    }
+
+    /**
+     * Gives every pixel its colour. A BMP holds palette numbers, and the first 32 are the two lines a monitor
+     * uses. Any other number, or one whose colour changes from level to level, shows as in the BMP itself.
+     */
+    private Picture coloured(Picture picture, Picture inColour) {
+        int[] colours = picture.pixels().clone();
+        for (int i = 0; i < colours.length; i++) {
+            int pixel = colours[i];
+            if (pixel == 0 || pixel >= AirSprites.COLOUR) continue;
+            int colour = pixel < 32 ? lines[pixel >> 4][pixel & 15] : -1;
+            colours[i] = colour < 0 ? inColour.pixels()[i] : AirSprites.COLOUR | colour;
+        }
+        return new Picture(picture.x(), picture.y(), picture.width(), picture.height(), colours);
+    }
+
+    private SpriteMappingPiece clearPiece() {
+        tiles.add(new Pattern());
+        return new SpriteMappingPiece(0, 0, 1, 1, tiles.size() - 1, false, false, 0, false);
     }
 
     /** Cuts a picture into pieces of up to {@code cell} pixels, giving each the palette line that suits it best. */
@@ -128,7 +151,7 @@ final class AirMonitor {
      * Palette line 1 changes from level to level. Keeps the colours that at least 16 of the 26 acts share, and
      * marks the rest -1. Reads each act's palette number from LevelLoadBlock and its colours through PalPointers.
      */
-    private static int[] sharedSecondLine(RomByteReader rom) {
+    static int[] sharedSecondLine(RomByteReader rom) {
         var counts = new ArrayList<Map<Integer, Integer>>();
         for (int i = 0; i < 16; i++) counts.add(new HashMap<>());
         for (int act = 0; act < ZONES * 2; act++) {

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -100,6 +101,63 @@ class TestAirImportArt {
         }
         assertEquals(2, drawn("monitor.ggfs", 11).y());
         assertPackages();
+    }
+
+    /** A BMP sheet holds the game's palette numbers, not colours. */
+    @Test
+    void aMonitorSetDrawnInPaletteNumbersKeepsThem() throws Exception {
+        int[] second;
+        try (var game = new com.openggf.data.Rom()) {
+            assertTrue(game.open(rom.toString()));
+            second = AirMonitor.sharedSecondLine(com.openggf.data.RomByteReader.fromRom(game));
+        }
+        // Icons may use the second line. Take two of its colours that every level shares.
+        int[] shared = java.util.stream.IntStream.range(1, 16).filter(i -> second[i] >= 0
+                && java.util.stream.IntStream.range(1, i).noneMatch(j -> second[j] == second[i])).toArray();
+        int a = shared[0], b = shared[shared.length - 1];
+        int[] icon = new int[16 * 16], body = new int[32 * 32];
+        for (int i = 0; i < icon.length; i++) icon[i] = 16 + (i % 16 < 8 ? a : b);
+        for (int i = 0; i < body.length; i++) body[i] = i % 32 < 16 ? 2 : 9;
+        Files.write(mod.resolve("sprites/icon.bmp"), TestAirImport.bmp(16, 16, icon));
+        Files.write(mod.resolve("sprites/case.bmp"), TestAirImport.bmp(32, 32, body));
+        Files.write(mod.resolve("sprites/blank.bmp"), TestAirImport.bmp(16, 16, new int[256]));
+        Files.writeString(mod.resolve("sprites/monitors.json"), "{" + Stream.of("s3_intact", "s3_broken", "icon_static", "icon_sonic",
+                "icon_robotnik", "icon_ring", "icon_speedshoes", "icon_fireshield", "icon_lightningshield", "icon_bubbleshield",
+                "icon_invincibility", "icon_super").map(name -> "\"monitor_" + name + "\":{\"File\":\"" + (name.equals("icon_super")
+                ? "blank.bmp" : name.startsWith("icon") ? "icon.bmp" : "case.bmp") + "\"}").collect(Collectors.joining(",\n")) + "}");
+
+        assertTrue(importAir().contains("Carried over: 12 monitor frames."));
+        Picture intact = drawn("monitor.ggfs", 0);
+        for (int i = 0; i < body.length; i++) assertEquals(body[i], intact.pixels()[i], "case pixel " + i);
+        var sheet = BakedSheetReader.read(Files.readAllBytes(resources().resolve("art/monitor.ggfs")));
+        SpriteMappingPiece piece = sheet.frames().get(1).mapping().pieces().getFirst();
+        assertEquals(1, piece.paletteIndex());
+        assertEquals(List.of(a, b), List.of((int) sheet.patterns()[piece.tileIndex()].getPixel(0, 0),
+                (int) sheet.patterns()[piece.tileIndex() + 2].getPixel(0, 0)));
+        // The icon that rises from a broken monitor is the first piece, even when it is blank.
+        List<SpriteMappingPiece> blank = sheet.frames().get(10).mapping().pieces();
+        assertEquals(sheet.frames().getFirst().mapping().pieces(), blank.subList(1, blank.size()));
+        assertPackages();
+    }
+
+    @Test
+    void theReportNamesSlopeDrawingsAndColoursThatDoNotComeAcross() throws Exception {
+        // A square looks the same after a quarter turn, so frame 17 passes as finished. The other two are absent.
+        int[] square = new int[30 * 30];
+        java.util.Arrays.fill(square, 2);
+        Files.write(mod.resolve("sprites/square.bmp"), TestAirImport.bmp(30, 30, square));
+        Files.writeString(mod.resolve("sprites/sonic.json"), """
+                {"character_sonic_0x01":{"File":"square.bmp","Center":"15,15"},
+                 "character_sonic_0x11":{"File":"square.bmp","Center":"15,15"},
+                 "character_tails_0xff":{"File":"square.bmp","Center":"15,15"}}""");
+        Files.createDirectories(mod.resolve("palettes"));
+        Files.write(mod.resolve("palettes/character_palette_sonic.png"), TestAirImport.png(32, 1, 0xFF20E020));
+
+        String console = importAir(), notes = Files.readString(out.resolve("IMPORT.md"));
+        assertTrue(console.contains("Missing: 1 Sonic slope drawing, 1 palette."), console);
+        assertTrue(notes.contains("frames 17. At least half of the slope frames are unfinished"), notes);
+        assertTrue(notes.contains("`character_palette_sonic.png`. The other "), notes);
+        assertTrue(notes.contains("1 extra Tails pose"), notes);
     }
 
     private static PixelImage coloured(Picture picture, int[] line) {

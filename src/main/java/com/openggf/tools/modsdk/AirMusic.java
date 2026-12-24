@@ -107,7 +107,8 @@ final class AirMusic {
     }
 
     private static long wholeNumber(String text) {
-        try { return Math.max(0, Long.decode(text.strip())); }
+        String number = text.strip();
+        try { return Math.max(0, number.matches("0[xX].+") ? Long.decode(number) : Long.parseLong(number)); }
         catch (NumberFormatException none) { return 0; }
     }
 

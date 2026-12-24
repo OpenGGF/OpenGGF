@@ -237,8 +237,7 @@ public final class ModJarValidator {
         try {
             for (ModAudioTrack track : tracks.stream()
                     .filter(value -> !value.isSmpsPackage() && value.key().modId().equals(descriptor.manifest().id()))
-                    .filter(value -> paths.contains(value.assetPath()))
-                    .sorted(Comparator.comparing(value -> value.key().toString())).toList()) {
+                    .filter(value -> paths.contains(value.assetPath())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(track.assetPath(), limits.maxAssetBytes());
                     ModAudioAssetValidation.decodeAndValidate(track, encoded, limits, budget);
@@ -263,8 +262,7 @@ public final class ModJarValidator {
         try {
             for (ModAudioSfx value : sfx.stream()
                     .filter(item -> item.key().modId().equals(descriptor.manifest().id()))
-                    .filter(item -> paths.contains(item.assetPath()))
-                    .sorted(Comparator.comparing(item -> item.key().toString())).toList()) {
+                    .filter(item -> paths.contains(item.assetPath())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(value.assetPath(), limits.maxAssetBytes());
                     ModAudioAssetValidation.decodeAndValidate(value, encoded, limits, budget);

@@ -90,7 +90,7 @@ final class AirImporter {
             manifest(resources, id, audio, art);
             Files.writeString(staging.resolve("IMPORT.md"), notes(id, !audio.isEmpty(), !art.isEmpty()), StandardCharsets.UTF_8);
             Files.move(staging, output);
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | RuntimeException | Error failure) {
             ProjectScaffolder.deleteTree(staging, failure);
             throw failure;
         }
@@ -113,7 +113,7 @@ final class AirImporter {
         }
         for (String character : AirPoses.CHARACTERS) {
             if (!characters.contains(character)) {
-                reportPoses(sprites, character);
+                reportPoses(sprites, template, character);
                 continue;
             }
             PlayableSkinTool.StockSource stock = stock(romPath, character);
@@ -123,7 +123,7 @@ final class AirImporter {
             var palette = stock(romPath, "sonic").palette();
             try (Rom rom = new Rom()) {
                 if (!rom.open(romPath.toAbsolutePath().toString())) throw new IOException("Unable to open ROM: " + romPath);
-                AirMonitor.convert(sprites, palette, RomByteReader.fromRom(rom), resources, overrides, report);
+                AirMonitor.convert(mod, sprites, palette, RomByteReader.fromRom(rom), resources, overrides, report);
             }
         }
         otherSprites(sprites, template);
@@ -145,14 +145,19 @@ final class AirImporter {
         return false;
     }
 
-    /** A character whose frames are all A.I.R.'s own needs no ROM to say so. */
-    private void reportPoses(AirSprites sprites, String character) {
-        long untouched = sprites.pictures.keySet().stream().filter(key -> isPose(key) && key.startsWith("character_" + character)).count();
-        report.add(Fate.LEFT_OUT, (int) untouched, "untouched " + AirPoses.kind(character),
+    /** A character with no redrawn frame that the game has needs no ROM to say so. */
+    private void reportPoses(AirSprites sprites, Set<String> template, String character) {
+        Map<Boolean, List<String>> poses = sprites.pictures.keySet().stream()
+                .filter(key -> isPose(key) && key.startsWith("character_" + character + "_"))
+                .collect(Collectors.partitioningBy(key -> template.contains(sprites.pictures.get(key).fingerprint())));
+        report.add(Fate.LEFT_OUT, poses.get(true).size(), "untouched " + AirPoses.kind(character),
                 "They match the original art, which a mod can't include");
+        report.add(Fate.LEFT_OUT, poses.get(false).size(), "extra " + AirPoses.kind(character),
+                AirImportReport.names(poses.get(false)) + ". The game has no such frame");
     }
 
-    private static boolean isPose(String key) { return key.matches("character_(sonic|tails|knuckles)_0x[0-9a-fA-F]{2}"); }
+    /** A.I.R. looks these up in lower case. */
+    private static boolean isPose(String key) { return key.matches("character_(sonic|tails|knuckles)_0x[0-9a-f]{2}"); }
 
     private void otherSprites(AirSprites sprites, Set<String> template) {
         var missing = new LinkedHashMap<String, List<String>>();

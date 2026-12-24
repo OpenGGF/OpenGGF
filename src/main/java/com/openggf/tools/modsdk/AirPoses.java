@@ -103,6 +103,10 @@ final class AirPoses {
             written.add(pose.getKey());
         }
         report.add(Fate.CARRIED, written.size(), kind, "frames " + ranges(written));
+        if (written.size() < frames && recoloured(colours)) {
+            report.add(Fate.MISSING, 1, "palette", "`character_palette_" + character + ".png`. The other "
+                    + (frames - written.size()) + " " + name + " frames keep the game's own colours");
+        }
         report.add(Fate.MISSING, tooBig.size(), "oversized " + kind, "frames " + ranges(tooBig) + ". A pose can use "
                 + PlayableSkinValidation.MAX_POSE_TILES + " tiles");
         rebuilt.retainAll(written);
@@ -178,7 +182,12 @@ final class AirPoses {
             }
         }
         // An outline can match by luck, so a set that is half unfinished is rebuilt as a whole.
-        if (2 * doubtful.size() >= needed) doubtful.putAll(plausible);
+        if (2 * doubtful.size() >= needed) {
+            var supplied = new TreeSet<>(plausible.keySet());
+            report.add(Fate.MISSING, supplied.size(), kind(character).replace(" pose", " slope drawing"), "frames " + ranges(supplied)
+                    + ". At least half of the slope frames are unfinished, so all of them were made by turning the flat ones");
+            doubtful.putAll(plausible);
+        }
         poses.putAll(doubtful);
         return new TreeSet<>(doubtful.keySet());
     }
@@ -222,6 +231,12 @@ final class AirPoses {
             report.add(Fate.MISSING, 1, "palette", "`" + path + "`: " + unreadable.getMessage());
         }
         return colours;
+    }
+
+    /** Whether the mod's palette changes how the original frames look in A.I.R. */
+    private boolean recoloured(int[] colours) {
+        for (int i = 1; i < 16; i++) if (AirColours.visiblyDifferent(colours[i], line[i])) return true;
+        return false;
     }
 
     private static int colour(int pixel, int[] colours) {

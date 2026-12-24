@@ -12,7 +12,8 @@ import java.util.Set;
 /**
  * Predicts whether one mod's audio fits the memory {@link ModAudioPreparer} allows at launch, for creator
  * tools. The preparer switches the whole mod off when it doesn't, and packaging alone can't show that.
- * Assumes a 48 kHz output device and no other enabled mod with audio.
+ * Assumes a 48 kHz output device and no other enabled mod with audio. Does not count SMPS packages or
+ * the second copy of a sound that plays through the DAC. Add sounds in the manifest's order, tracks first.
  */
 public final class ModAudioLaunchBudget {
     private static final int OUTPUT_RATE = 48_000;
