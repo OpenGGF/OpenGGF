@@ -11,9 +11,17 @@ public final class ModAudioAssetValidation {
     /** Decodes one bounded source and validates its loop points without retaining PCM. */
     public static long decodeAndValidate(ModAudioTrack track, byte[] encoded,
                                          com.openggf.io.ModInputLimits limits) throws IOException {
+        return decodeAndValidate(track, encoded, limits, new ModAudioLaunchBudget(limits));
+    }
+
+    /** Also counts the decoded track towards the mod's launch memory. */
+    public static long decodeAndValidate(ModAudioTrack track, byte[] encoded,
+                                         com.openggf.io.ModInputLimits limits,
+                                         ModAudioLaunchBudget budget) throws IOException {
         Objects.requireNonNull(encoded, "encoded");
         PcmData decoded = new PcmDecoder().decode(track.assetPath(), encoded,
                 Objects.requireNonNull(limits, "limits"));
+        budget.add(encoded, decoded);
         validateLoop(track, decoded.frameCount());
         return decoded.frameCount();
     }
@@ -21,10 +29,18 @@ public final class ModAudioAssetValidation {
     /** Decodes one bounded one-shot source without retaining PCM. */
     public static long decodeAndValidate(ModAudioSfx sfx, byte[] encoded,
                                          com.openggf.io.ModInputLimits limits) throws IOException {
+        return decodeAndValidate(sfx, encoded, limits, new ModAudioLaunchBudget(limits));
+    }
+
+    /** Also counts the decoded sound towards the mod's launch memory. */
+    public static long decodeAndValidate(ModAudioSfx sfx, byte[] encoded,
+                                         com.openggf.io.ModInputLimits limits,
+                                         ModAudioLaunchBudget budget) throws IOException {
         Objects.requireNonNull(sfx, "sfx");
         Objects.requireNonNull(encoded, "encoded");
         PcmData decoded = new PcmDecoder().decodeSfx(sfx.assetPath(), encoded,
                 Objects.requireNonNull(limits, "limits"));
+        budget.add(encoded, decoded);
         return decoded.frameCount();
     }
 

@@ -49,6 +49,7 @@ public final class GgfModCli {
                 case "skin" -> { return PlayableSkinTool.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
                 case "preview" -> { return CreatorPreview.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
                 case "music-tracks" -> { return musicTracks(args, output); }
+                case "import-air" -> { return importAir(args, output); }
             }
         } catch (IllegalArgumentException | IOException | UncheckedIOException | SecurityException error) {
             output.println("ERROR CLI_INPUT_INVALID " + safeMessage(error));
@@ -378,6 +379,14 @@ public final class GgfModCli {
         return 0;
     }
 
+    private static int importAir(String[] args, PrintStream output) throws IOException {
+        if (args.length < 2 || args[1].startsWith("--")) return usage(output);
+        Map<String, String> flags = flags(args, 2);
+        requireExactFlags(flags, Set.of("--out", "--id", "--rom"), "import-air");
+        return AirImporter.run(Path.of(args[1]), path(flags, "--out"), flags.get("--id"),
+                flags.containsKey("--rom") ? path(flags, "--rom") : null, output);
+    }
+
     private static int runEngine(String[] args, PrintStream output) throws IOException, InterruptedException {
         if (args.length < 2) return usage(output);
         Process process = new ProcessBuilder(runCommand(Path.of(args[1]), flags(args, 2)))
@@ -444,6 +453,8 @@ public final class GgfModCli {
     private static int usage(PrintStream output) {
         output.println("Usage: ggfmod validate <mod.jar> [--format text|json] [--warnings allow|error] | init <dir> --id <id> [--package <java.pkg>] [--kind music|reskin|object|character|zone|scene|standalone] [--game "
                 + String.join("|", StockGameCatalog.stockCodes()) + "] [--track <id|key|label>]");
+        output.println("       ggfmod import-air <folder|zip> --out <new-project> [--id <mod-id>] [--rom <s3k.gen>]");
+        output.println("         Start an OpenGGF project from a Sonic 3 A.I.R. mod you made.");
         output.println("       ggfmod preview audio --project <dir> [--track <id> | --sfx <id>] [--once | --no-audio]");
         output.println("       ggfmod preview sprite [--playable] (--project <dir> | --image <png> --sheet <yaml>) [--out <png>] [--once]");
         output.println("       ggfmod skin poses --game <game> [--rom <file> --char <name>]");

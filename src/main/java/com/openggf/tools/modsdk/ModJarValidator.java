@@ -7,6 +7,7 @@ import com.openggf.io.PackedModAssetRoot;
 import com.openggf.level.objects.BakedSheetReader;
 import com.openggf.mods.ModApiVersion;
 import com.openggf.mods.ModAudioAssetValidation;
+import com.openggf.mods.ModAudioLaunchBudget;
 import com.openggf.mods.ModAudioSfx;
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModCatalogValidator;
@@ -139,8 +140,13 @@ public final class ModJarValidator {
             // Decode every present asset even if a different declaration failed.
             if (!audio.declaredTracks().isEmpty() || !audio.declaredSfx().isEmpty()) {
                 var paths = Set.copyOf(inventory);
-                validateAudioAssets(assets, descriptor, audio.declaredTracks(), paths, findings);
-                validateSfxAssets(assets, descriptor, audio.declaredSfx(), paths, findings);
+                var budget = new ModAudioLaunchBudget(limits);
+                validateAudioAssets(assets, descriptor, audio.declaredTracks(), paths, budget, findings);
+                validateSfxAssets(assets, descriptor, audio.declaredSfx(), paths, budget, findings);
+                if (budget.exceeded()) {
+                    findings.add(new Finding(Severity.WARNING, "AUDIO_LAUNCH_MEMORY_EXCEEDED",
+                            "audio/audio-manifest.yaml", "", budget.advice()));
+                }
             }
             validateCompiledCode(snapshotPath, descriptor, findings);
         } catch (IOException | SecurityException failure) {
@@ -224,7 +230,7 @@ public final class ModJarValidator {
 
     private void validateAudioAssets(PackedModAssetRoot assets, ModDescriptor descriptor,
                                      List<ModAudioTrack> tracks, Set<String> paths,
-                                     List<Finding> findings) {
+                                     ModAudioLaunchBudget budget, List<Finding> findings) {
         if (tracks.isEmpty()) {
             return;
         }
@@ -235,7 +241,7 @@ public final class ModJarValidator {
                     .sorted(Comparator.comparing(value -> value.key().toString())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(track.assetPath(), limits.maxAssetBytes());
-                    ModAudioAssetValidation.decodeAndValidate(track, encoded, limits);
+                    ModAudioAssetValidation.decodeAndValidate(track, encoded, limits, budget);
                 } catch (IOException | IllegalArgumentException | ArithmeticException failure) {
                     String code = failure.getMessage() != null
                             && failure.getMessage().startsWith("Loop metadata")
@@ -250,7 +256,7 @@ public final class ModJarValidator {
 
     private void validateSfxAssets(PackedModAssetRoot assets, ModDescriptor descriptor,
                                    List<ModAudioSfx> sfx, Set<String> paths,
-                                   List<Finding> findings) {
+                                   ModAudioLaunchBudget budget, List<Finding> findings) {
         if (sfx.isEmpty()) {
             return;
         }
@@ -261,7 +267,7 @@ public final class ModJarValidator {
                     .sorted(Comparator.comparing(item -> item.key().toString())).toList()) {
                 try {
                     byte[] encoded = assets.readBounded(value.assetPath(), limits.maxAssetBytes());
-                    ModAudioAssetValidation.decodeAndValidate(value, encoded, limits);
+                    ModAudioAssetValidation.decodeAndValidate(value, encoded, limits, budget);
                 } catch (IOException | IllegalArgumentException | ArithmeticException failure) {
                     findings.add(error("AUDIO_ASSET_INVALID", value.assetPath(),
                             value.key().toString(), safeMessage(failure)));

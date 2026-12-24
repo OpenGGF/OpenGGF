@@ -27,6 +27,7 @@
       { "pattern": "META-INF/openggf/(isolated-catalog|webzone-catalogue)\\.properties" },
       { "pattern": "\\QMETA-INF/openggf-mod-sdk/templates/\\E.*" },
       { "pattern": "\\QMETA-INF/openggf-mod-sdk/starters/\\E.*" },
+      { "pattern": "\\Qcom/openggf/tools/modsdk/air-template-sprites.txt\\E" },
       { "pattern": "\\QMETA-INF/services/com.openggf.level.resources.AuthoredLevelDecoder\\E" },
       { "pattern": "shaders/.*\\.(glsl|vert|frag)" },
       { "pattern": "fonts/.*\\.(bdf|hex)\\.gz" },

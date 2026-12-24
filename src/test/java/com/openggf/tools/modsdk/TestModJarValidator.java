@@ -122,6 +122,21 @@ class TestModJarValidator {
     }
 
     @Test
+    void musicThatWouldSwitchTheModOffAtLaunchIsAWarning() throws Exception {
+        var entries = validEntries();
+        entries.put("audio/audio-manifest.yaml", audioManifest(0, null));
+        byte[] silence = java.util.Arrays.copyOf(tinyWav(), 44 + 1_800);
+        java.nio.ByteBuffer.wrap(silence).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(4, silence.length - 8).putInt(40, 1_800);
+        entries.put("audio/test.wav", silence);
+        Path jar = jar(entries);
+        assertTrue(new ModJarValidator().validate(jar).findings().stream().noneMatch(finding -> finding.code().startsWith("AUDIO_")));
+        // The 8 kHz file needs 10,800 bytes at 48 kHz.
+        var report = new ModJarValidator(com.openggf.io.ModInputLimits.loweringBuilder().maxAudioCacheBytes(9_000).build()).validate(jar);
+        assertTrue(report.valid(), report.findings().toString());
+        assertCode(report, "AUDIO_LAUNCH_MEMORY_EXCEEDED");
+    }
+
+    @Test
     void reportsAudioManifestAssetDecodeAndLoopRules() throws Exception {
         Map<String, byte[]> malformedManifest = validEntries();
         malformedManifest.put("audio/audio-manifest.yaml", "formatVersion: nope\n".getBytes(StandardCharsets.UTF_8));

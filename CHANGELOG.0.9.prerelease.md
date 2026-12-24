@@ -192,6 +192,13 @@ matching area heading; see the
   with `ggfmod init island-song --id island-song --kind music --game s3k`.
   Use `ggfmod music-tracks` to pick another song by name. A bad track number
   now points to the field in the mod manifest.
+- Start an OpenGGF project from a Sonic 3 A.I.R. mod you made with
+  [`ggfmod import-air`](docs/modding/ggfmod.md#start-from-a-sonic-3-air-mod-you-made).
+  It carries over replacement music, redrawn characters and monitors, then lists
+  what is missing in `IMPORT.md`. Scripts and ROM changes don't come across, and
+  A.I.R. mods still can't be played in OpenGGF directly.
+- `ggfmod validate` and `package` warn when a mod's music would need too much
+  memory. OpenGGF switches such a mod off at launch, which packaging never showed.
 - [Preview music and sprite edits](docs/modding/quickstarts/preview.md)
   with `ggfmod preview`. Save to reload. If an edit fails, the last working
   preview stays available. Use `ggfmod run --zone` with `--act` to start
