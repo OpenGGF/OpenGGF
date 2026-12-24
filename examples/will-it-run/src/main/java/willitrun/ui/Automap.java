@@ -31,6 +31,8 @@ final class Automap {
 
     private final Doom doom;
     private final Strings strings;
+    /** Told when the map opens: the status bar redraws itself then. */
+    private final Runnable opened;
     private final Cheats.Word reveal = new Cheats.Word("iddt", 0);
     private final int[] numbers = new int[MARKS];
     private final int[] markX = new int[MARKS], markY = new int[MARKS];
@@ -50,9 +52,10 @@ final class Automap {
     private int panX, panY, zoom = FRACUNIT;
     private int followedX, followedY;
 
-    Automap(Doom doom, Strings strings) {
+    Automap(Doom doom, Strings strings, Runnable opened) {
         this.doom = doom;
         this.strings = strings;
+        this.opened = opened;
         for (int i = 0; i < MARKS; i++) numbers[i] = doom.wad.num("AMMNUM" + i);
         int r = 8 * PLAYERRADIUS / 7;
         arrow = new int[] {
@@ -119,6 +122,7 @@ final class Automap {
         mapY = mo.y - mapHeight / 2;
         move();
         save();
+        opened.run();
     }
 
     /** AM_findMinMaxBoundaries: how far to zoom out and in. */

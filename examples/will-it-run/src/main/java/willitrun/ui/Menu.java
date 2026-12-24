@@ -146,6 +146,8 @@ final class Menu {
     private void sound(int sfx) { doom.sound.start((Mobj) null, sfx); }
     private void setActive(boolean active) { doom.game.menuActive = active; }
     boolean active() { return doom.game.menuActive; }
+    /** inhelpscreens: a full-screen page is up. */
+    boolean coversScreen() { return active() && page == read && message == null; }
 
     /** M_StartControlPanel. */
     void open() {
