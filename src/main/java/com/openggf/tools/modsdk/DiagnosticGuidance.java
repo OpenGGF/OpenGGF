@@ -24,6 +24,8 @@ final class DiagnosticGuidance {
                             "Include the declared asset at the reported path; regenerate invalid bytes with the matching SDK converter and repackage.");
             case "UNKNOWN_ART_OVERRIDE_KEY" -> guide("#asset-level-and-audio-findings",
                     "Run ggfmod art-keys --game <baseGame> and use an exact case-sensitive key requested by that game's consumer.");
+            case "MOD_SETTINGS_INVALID" -> guide("#jar-manifest-dependency-and-budget-findings",
+                    "Correct the reported field in META-INF/openggf-settings.json and repackage the mod to make its settings available.");
             case "STATIC_STATE_UNSUPPORTED" -> guide("#compiled-code-and-rewind-findings",
                     "Move mutable gameplay state to instances or session services; retain only supported constants and verified simple immutable enums.");
             case "OBJECT_RECREATE_PATH_MISSING", "FINAL_SCALAR_REWIND_GAP", "OBJECT_REFERENCE_REWIND_ID_MISSING" ->

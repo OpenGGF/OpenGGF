@@ -2185,6 +2185,73 @@
   "@settings.screen.unbind_this_shortcut": {
     "description": "OpenGGF host UI: settings.screen.unbind_this_shortcut. Translate the complete message; preserve named arguments."
   },
+  "settings.category.mods": "Mods",
+  "@settings.category.mods": {
+    "description": "Settings tab for enabled mods with preferences."
+  },
+  "settings.mods.intro": "Choose a mod to change its settings.",
+  "@settings.mods.intro": {
+    "description": "Help when the Mods tab is in focus."
+  },
+  "settings.mods.scope": "Changes apply the next time you start this mod. Engine settings are saved separately.",
+  "@settings.mods.scope": {
+    "description": "Save scope for a group of mod preferences."
+  },
+  "settings.mods.binding_help": "Press a key or use a controller to replace that binding. The other one stays the same.",
+  "@settings.mods.binding_help": {
+    "description": "Each action has a keyboard and a controller binding."
+  },
+  "settings.mods.reset": "Restore defaults",
+  "@settings.mods.reset": {
+    "description": "Action to restore the current group."
+  },
+  "settings.mods.reset_prompt": "Restore the defaults for this group?",
+  "@settings.mods.reset_prompt": {
+    "description": "Confirm before resetting a group of mod preferences."
+  },
+  "settings.mods.reset_help": "Restore the original values for this group. Other groups stay as they are.",
+  "@settings.mods.reset_help": {
+    "description": "Help for the mod group reset action."
+  },
+  "settings.mods.save_prompt": "Save changes to this group?",
+  "@settings.mods.save_prompt": {
+    "description": "The player is leaving the group with unsaved changes."
+  },
+  "settings.mods.unreadable": "This settings file is unreadable or uses a different version. It has been left untouched.",
+  "@settings.mods.unreadable": {
+    "description": "Shown instead of opening an incompatible mod save."
+  },
+  "settings.mods.listening": "Listening…",
+  "@settings.mods.listening": {
+    "description": "Waiting for a new key or gamepad binding."
+  },
+  "settings.mods.capture": "Press a key or button, pull a trigger or move a stick. Tap {button} to bind it.",
+  "@settings.mods.capture": {
+    "description": "During capture, a tap binds the east face button and a hold cancels.",
+    "placeholders": {
+      "button": {"type": "String"}
+    }
+  },
+  "settings.mods.hold_cancel": "HOLD TO CANCEL",
+  "@settings.mods.hold_cancel": {
+    "description": "Hint beside the gamepad back button."
+  },
+  "settings.mods.clear": "UNBIND",
+  "@settings.mods.clear": {
+    "description": "Clear one keyboard or controller binding."
+  },
+  "settings.mods.pad": "Pad {number} · {button}",
+  "@settings.mods.pad": {
+    "description": "One-based controller number followed by a physical button or axis name.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "button": {
+        "type": "String"
+      }
+    }
+  },
   "settings.category.display": "Display",
   "@settings.category.display": {
     "description": "OpenGGF host UI: settings.category.display. Translate the complete message; preserve named arguments."

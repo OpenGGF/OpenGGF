@@ -32406,5 +32406,117 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "settings.category.mods": "التعديلات",
+  "@settings.category.mods": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "9400222fbbcb38eb421eb14807a0f00debff004eda6d702a388131470b58c9f4"
+    }
+  },
+  "settings.mods.intro": "اختر تعديلًا لتغيير إعداداته.",
+  "@settings.mods.intro": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "74573ae8ccc06f87dfe455c645c1ae2a3b2a873d5bfa7213638984ad0f9a6d76"
+    }
+  },
+  "settings.mods.scope": "تسري التغييرات عند تشغيل هذا التعديل في المرة القادمة. تُحفظ إعدادات المحرك بشكل منفصل.",
+  "@settings.mods.scope": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "a1016725f03bf8f9e2a1ea0a2258985af042ff49693beb1364230371e0b9039d"
+    }
+  },
+  "settings.mods.binding_help": "اضغط مفتاحًا أو استخدم وحدة تحكم لتغيير تعيينه. يبقى التعيين الآخر كما هو.",
+  "@settings.mods.binding_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "bae03e0a048a5f3926a64ab7790616be5b164b1472acfca2ddc87cd37e5190f5"
+    }
+  },
+  "settings.mods.reset": "استعادة الإعدادات الافتراضية",
+  "@settings.mods.reset": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "feb80be70f2bb25e225889b5b8f1b030643978de5bec3d71f88748ab0c0303a6"
+    }
+  },
+  "settings.mods.reset_prompt": "هل تريد استعادة القيم الافتراضية لهذه المجموعة؟",
+  "@settings.mods.reset_prompt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "c0fce6c109af0b49b0a07e1c8f63ba0eb8327c30831cba5fd2f6b9603b6c8ee8"
+    }
+  },
+  "settings.mods.reset_help": "استعد القيم الأصلية لهذه المجموعة وحدها. تبقى المجموعات الأخرى كما هي.",
+  "@settings.mods.reset_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "17bd010e0f44fc222f727f014ce5648842e03123c287464b5ad1a0a3da4c4208"
+    }
+  },
+  "settings.mods.save_prompt": "هل تريد حفظ تغييرات هذه المجموعة؟",
+  "@settings.mods.save_prompt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "760b1da3c4cfb92402fcd15087ff498012f1eec9b47b02a5c789423de1bd687f"
+    }
+  },
+  "settings.mods.unreadable": "تعذرت قراءة ملف الإعدادات أو أن إصداره مختلف. لم يُعدّل الملف.",
+  "@settings.mods.unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "44483af6de24da11efafe172ab04a7731aa2c7418df4bb5e7dddc5b17d3ceaae"
+    }
+  },
+  "settings.mods.listening": "بانتظار الإدخال…",
+  "@settings.mods.listening": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "3b290e27cf0adb4154ea2ba6b403fb0c4894cdc0f28ae2262db78d7a1fa91325"
+    }
+  },
+  "settings.mods.capture": "اضغط مفتاحًا أو زرًا أو اسحب الزناد أو حرّك العصا. اضغط {button} ضغطة قصيرة لتعيينه.",
+  "@settings.mods.capture": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "552f8f3002b20516420f6d840565bb29e59fb539014979fe2834303c5266e8ab"
+    }
+  },
+  "settings.mods.hold_cancel": "اضغط مطولًا للإلغاء",
+  "@settings.mods.hold_cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "9486404af604b191258408d6cb488c647df3374d020f3d9ac4ac199a54fd6b3f"
+    }
+  },
+  "settings.mods.clear": "إزالة التعيين",
+  "@settings.mods.clear": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "0b7498f451a8dcac3de5bf0b428e291777a7e88289b7622582b6591bd96da91a"
+    }
+  },
+  "settings.mods.pad": "وحدة التحكم {number} · {button}",
+  "@settings.mods.pad": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "ee51b27153cbbaae4b29824b2612b3d6bc9d4de1f490e196b6fa62ac77d83959"
+    }
   }
 }

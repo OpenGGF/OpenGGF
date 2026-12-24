@@ -67,6 +67,7 @@ from boot-time checks of the mods shipped with the engine build.
 | `DUPLICATE_MOD_ID` | Give each discovered jar a unique manifest id. |
 | `ENGINE_API_INCOMPATIBLE` | Compile against a supported API and correct `engineApiRange`. |
 | `DISABLED` | Enable the mod in the manager and choose Apply. |
+| `MOD_SETTINGS_INVALID` | The mod can still run. Check the reported field in [the settings resource](guides/mod-scenes.md#add-a-page-to-settings), rebuild and apply the mod again to restore its page. |
 | `CODE_TRUST_REQUIRED` | Review the source/findings, grant trust for this exact jar hash, and choose Apply. |
 | `DEPENDENCY_MISSING` / `DEPENDENCY_DISABLED` / `DEPENDENCY_BLOCKED` | Install/enable/fix the named dependency first. |
 | `DEPENDENCY_VERSION_INCOMPATIBLE` / `DEPENDENCY_BASE_GAME_MISMATCH` | Align dependency version range and patch base game. |
