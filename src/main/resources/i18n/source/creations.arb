@@ -507,5 +507,21 @@
   "editor.creation.wind_needs_weather": "Choose rain or snow to add wind.",
   "@editor.creation.wind_needs_weather": {
     "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.goal_rings": "The ring goal is higher than the available rings",
+  "@editor.creation.goal_rings": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_enemies": "The goal needs more enemies",
+  "@editor.creation.goal_enemies": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_ring_help": "Add rings or lower the ring goal in Level settings.",
+  "@editor.creation.goal_ring_help": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_enemy_help": "Add enemies or lower the number to beat in Level settings.",
+  "@editor.creation.goal_enemy_help": {
+    "description": "Level check finding about an unreachable finish requirement."
   }
 }
