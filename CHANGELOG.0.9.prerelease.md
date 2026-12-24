@@ -45,6 +45,11 @@ matching area heading; see the
   around the picture now carries on out to both edges of the window, in the attract
   sequence and in Visual Mode, where black bars used to show.
 
+- Keep Sonic CD's backdrops still in native widescreen while a level's title card
+  leaves. The background moved sideways for about a third of a second and then
+  moved back, just before control began. It also moved when the player died, or a
+  time warp began, close to either end of a level.
+
 - Show a progress bar while Sonic CD checks its disc. After the title fades, a
   check that runs longer than a quarter of a second shows the game's name over a
   meter that fills with the real share of the disc hashed, then the game starts at
