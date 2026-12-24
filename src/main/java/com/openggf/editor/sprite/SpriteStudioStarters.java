@@ -84,6 +84,38 @@ public final class SpriteStudioStarters {
         };
     }
 
+    /** The ready-made sprite that stands for a kind of thing to draw. */
+    public static CreationDefinition figure(Kind kind) {
+        return library().find(switch (kind) {
+            case ENEMY -> "snail";
+            case BLOCK -> "crate";
+            case PLATFORM -> "lift";
+            case SPRING -> "frog";
+            case PICKUP -> "gem";
+            case TALKER -> "robot";
+            case SCENERY -> "lantern";
+            case HAZARD -> "thornbloom";
+        });
+    }
+
+    /** The ready-made sprite that shows what a behaviour does. */
+    public static CreationDefinition figure(SpriteStudioBehaviours.Choice choice) {
+        return library().find(switch (choice) {
+            case WALK -> "snail";
+            case HOP -> "jelly";
+            case FLY -> "cloud";
+            case CHASE -> "ember";
+            case HAZARD -> "thornbloom";
+            case SPRING -> "frog";
+            case SOLID -> "crate";
+            case LIFT -> "lift";
+            case CRUMBLE -> "cracked";
+            case PICKUP -> "gem";
+            case TALKER -> "robot";
+            case SWITCH, MAKER, SCENERY -> "flag";
+        });
+    }
+
     /** A starter's name in the creator's language. */
     public static String name(String starter) {
         return switch (starter) {

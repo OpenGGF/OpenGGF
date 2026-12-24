@@ -1,0 +1,575 @@
+{
+  "@@locale": "en",
+  "editor.desktop.background_layer": "Background layer",
+  "@editor.desktop.background_layer": {
+    "description": "View menu entry of the desktop level editor: edit the level's background layer. Shows a check mark when chosen"
+  },
+  "editor.desktop.block_brush": "Block brush",
+  "@editor.desktop.block_brush": {
+    "description": "Heading over the block that a click paints into the level"
+  },
+  "editor.desktop.block_help": "Changes show everywhere this block is used. Press Esc to go back to the level.",
+  "@editor.desktop.block_help": {
+    "description": "Help at the end of the block editing panel. Keep the key name Esc"
+  },
+  "editor.desktop.block_here": "Block here",
+  "@editor.desktop.block_here": {
+    "description": "Label of the number of the block under the cursor"
+  },
+  "editor.desktop.cannot_paste_here": "You can't paste here",
+  "@editor.desktop.cannot_paste_here": {
+    "description": "Shown over the level while the copied area does not fit at the pointer"
+  },
+  "editor.desktop.cell": "Cell {x}, {y}",
+  "@editor.desktop.cell": {
+    "description": "Heading of one square inside a block or chunk, by column and row",
+    "placeholders": {
+      "x": {
+        "type": "String",
+        "example": "2"
+      },
+      "y": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.desktop.chunk_help": "Changes show in every block that uses this chunk. Press Esc to go back to the block.",
+  "@editor.desktop.chunk_help": {
+    "description": "Help at the end of the chunk editing panel. Keep the key name Esc"
+  },
+  "editor.desktop.collision_path_b": "Collision path B",
+  "@editor.desktop.collision_path_b": {
+    "description": "View menu entry: show the second of the two collision paths a level has, A and B. Shows a check mark when chosen"
+  },
+  "editor.desktop.color_locked": "This colour belongs to the game and can't be changed.",
+  "@editor.desktop.color_locked": {
+    "description": "Shown for a palette colour that the level's project does not own"
+  },
+  "editor.desktop.color_place": "Line {line}, colour {color}",
+  "@editor.desktop.color_place": {
+    "description": "Names one colour of the level palette: its palette line (0 to 3) and its place on the line (0 to 15)",
+    "placeholders": {
+      "line": {
+        "type": "String",
+        "example": "2"
+      },
+      "color": {
+        "type": "String",
+        "example": "5"
+      }
+    }
+  },
+  "editor.desktop.color_steps": "Each channel has 8 steps, like on the Mega Drive. You can undo every change.",
+  "@editor.desktop.color_steps": {
+    "description": "Help under the red, green and blue values of a level palette colour"
+  },
+  "editor.desktop.edit_this_block": "Edit this block",
+  "@editor.desktop.edit_this_block": {
+    "description": "Button that opens the block under the cursor for editing"
+  },
+  "editor.desktop.edit_this_chunk": "Edit this chunk",
+  "@editor.desktop.edit_this_chunk": {
+    "description": "Button that opens the selected chunk for editing"
+  },
+  "editor.desktop.filter_number": "Find by number, like $1A",
+  "@editor.desktop.filter_number": {
+    "description": "Hint in the search box over the block, chunk or pattern library. $1A is a hexadecimal number; keep it"
+  },
+  "editor.desktop.find_object": "Find an object",
+  "@editor.desktop.find_object": {
+    "description": "Hint in the search box over the object library"
+  },
+  "editor.desktop.flags": "Flags",
+  "@editor.desktop.flags": {
+    "description": "Label of the technical settings value of an object"
+  },
+  "editor.desktop.foreground": "Foreground",
+  "@editor.desktop.foreground": {
+    "description": "The level's front layer"
+  },
+  "editor.desktop.foreground_layer": "Foreground layer",
+  "@editor.desktop.foreground_layer": {
+    "description": "View menu entry of the desktop level editor: edit the level's front layer. Shows a check mark when chosen"
+  },
+  "editor.desktop.help": "Help",
+  "@editor.desktop.help": {
+    "description": "Button that shows help for the open form"
+  },
+  "editor.desktop.high_priority": "In front of characters",
+  "@editor.desktop.high_priority": {
+    "description": "Check box of a pattern: it is drawn in front of the characters (high priority)"
+  },
+  "editor.desktop.inspector": "Inspector",
+  "@editor.desktop.inspector": {
+    "description": "Name of the panel on the right that shows and changes the selected thing"
+  },
+  "editor.desktop.level_details": "Level details",
+  "@editor.desktop.level_details": {
+    "description": "Button that opens the form with the level's name and description"
+  },
+  "editor.desktop.map_cell": "Map square",
+  "@editor.desktop.map_cell": {
+    "description": "Label of the place on the level map under the cursor"
+  },
+  "editor.desktop.map_cell_place": "{x}, {y} of {width} x {height}",
+  "@editor.desktop.map_cell_place": {
+    "description": "A square of the level map by column and row, then how many columns and rows the map has",
+    "placeholders": {
+      "x": {
+        "type": "String",
+        "example": "4"
+      },
+      "y": {
+        "type": "String",
+        "example": "2"
+      },
+      "width": {
+        "type": "String",
+        "example": "128"
+      },
+      "height": {
+        "type": "String",
+        "example": "16"
+      }
+    }
+  },
+  "editor.desktop.no_block": "No block is selected.",
+  "@editor.desktop.no_block": {
+    "description": "Shown in the block panel when there is nothing to edit"
+  },
+  "editor.desktop.no_chunk": "No chunk is selected.",
+  "@editor.desktop.no_chunk": {
+    "description": "Shown in the chunk panel when there is nothing to edit"
+  },
+  "editor.desktop.no_level": "No level is open.",
+  "@editor.desktop.no_level": {
+    "description": "Shown in the library panel before a level is open"
+  },
+  "editor.desktop.no_objects": "No objects match. Clear the search, or show the game's inner objects too.",
+  "@editor.desktop.no_objects": {
+    "description": "Shown in the object library when the search finds nothing. The second way is the check box \"Show inner objects\""
+  },
+  "editor.desktop.nothing_matches": "Nothing matches \"{text}\".",
+  "@editor.desktop.nothing_matches": {
+    "description": "Shown in the library when the search finds nothing",
+    "placeholders": {
+      "text": {
+        "type": "String",
+        "example": "$9F"
+      }
+    }
+  },
+  "editor.desktop.object_art": "Pictures come from the game when the engine can draw the object.",
+  "@editor.desktop.object_art": {
+    "description": "Help at the top of the object library"
+  },
+  "editor.desktop.object_brush": "Object to place",
+  "@editor.desktop.object_brush": {
+    "description": "Heading over the object that a click places in the level"
+  },
+  "editor.desktop.object_help": "Click to place this object. Right-click an object to select it.",
+  "@editor.desktop.object_help": {
+    "description": "Help at the end of the object panel"
+  },
+  "editor.desktop.object_marker": "Marker",
+  "@editor.desktop.object_marker": {
+    "description": "Note on a library object that is shown as a plain marker because the engine has no picture of it"
+  },
+  "editor.desktop.object_picture": "Picture",
+  "@editor.desktop.object_picture": {
+    "description": "Note on a library object that is shown with its picture from the game"
+  },
+  "editor.desktop.object_tip": "Click to use it as the brush.",
+  "@editor.desktop.object_tip": {
+    "description": "Tooltip of an object in the library: a click makes it the object that is placed next"
+  },
+  "editor.desktop.paint_chunks": "Click to paint the chunk brush. Right-click to pick up a chunk.",
+  "@editor.desktop.paint_chunks": {
+    "description": "Help over the enlarged block"
+  },
+  "editor.desktop.paint_help": "Click to paint. Drag to keep painting. Right-click to pick up.",
+  "@editor.desktop.paint_help": {
+    "description": "Help beside the block brush"
+  },
+  "editor.desktop.paint_patterns": "Click to paint the pattern brush. Right-click to pick up a pattern.",
+  "@editor.desktop.paint_patterns": {
+    "description": "Help over the enlarged chunk"
+  },
+  "editor.desktop.palette_line": "Palette line {line}",
+  "@editor.desktop.palette_line": {
+    "description": "Tooltip of the button that previews the library with one of the four palette lines",
+    "placeholders": {
+      "line": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.desktop.palette_lines": "Palette line",
+  "@editor.desktop.palette_lines": {
+    "description": "Heading over the buttons that choose the palette line of a pattern"
+  },
+  "editor.desktop.pixels": "{count} px",
+  "@editor.desktop.pixels": {
+    "description": "A size in pixels",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "16"
+      }
+    }
+  },
+  "editor.desktop.playtest_uses_settings": "A playtest uses these settings.",
+  "@editor.desktop.playtest_uses_settings": {
+    "description": "Help under the level settings"
+  },
+  "editor.desktop.preview_palette": "Preview colours",
+  "@editor.desktop.preview_palette": {
+    "description": "Label of the buttons that choose the palette line the library is shown with"
+  },
+  "editor.desktop.region_help": "Select two corners, then copy, cut, fill or paste. A paste keeps each square's flips.",
+  "@editor.desktop.region_help": {
+    "description": "Help under the area selection buttons of the level editor"
+  },
+  "editor.desktop.reset_layout": "Reset the panels",
+  "@editor.desktop.reset_layout": {
+    "description": "View menu entry that puts the editor's panels back where they started"
+  },
+  "editor.desktop.respawn_tracked": "Remembers when it is gone",
+  "@editor.desktop.respawn_tracked": {
+    "description": "Object setting: once destroyed or collected, the object stays gone while the level runs (respawn tracked)"
+  },
+  "editor.desktop.rings_help": "Click in the level to place a ring. Delete removes the ring under the cursor.",
+  "@editor.desktop.rings_help": {
+    "description": "Shown in the library panel while rings are being placed. Delete is the key name"
+  },
+  "editor.desktop.select_object": "Right-click an object in the level to select it.",
+  "@editor.desktop.select_object": {
+    "description": "Shown in the inspector while no object is selected"
+  },
+  "editor.desktop.selected_object": "Selected object",
+  "@editor.desktop.selected_object": {
+    "description": "Heading over the settings of the object selected in the level"
+  },
+  "editor.desktop.show_internal": "Show inner objects",
+  "@editor.desktop.show_internal": {
+    "description": "Check box in the object library that also lists the game's helper objects"
+  },
+  "editor.desktop.show_internal_help": "Objects without a picture of their own, and the parts and helpers the game places itself.",
+  "@editor.desktop.show_internal_help": {
+    "description": "Tooltip of the check box \"Show inner objects\""
+  },
+  "editor.desktop.stageplay_trigger_help": "The first player in the scene takes the part. Pressing up starts a button trigger.",
+  "@editor.desktop.stageplay_trigger_help": {
+    "description": "Help for an object that starts a staged scene in the level"
+  },
+  "editor.desktop.thumbnail_size": "Size",
+  "@editor.desktop.thumbnail_size": {
+    "description": "Label of the slider that sets how large the library pictures are"
+  },
+  "editor.desktop.type_command": "Find a command",
+  "@editor.desktop.type_command": {
+    "description": "Hint in the search box of the list of all commands"
+  },
+  "editor.desktop.use_as_brush": "Use as brush",
+  "@editor.desktop.use_as_brush": {
+    "description": "Button that makes the block under the cursor the one a click paints"
+  },
+  "editor.desktop.use_block_brush": "Click to use as the block brush.",
+  "@editor.desktop.use_block_brush": {
+    "description": "Tooltip of a block in the library"
+  },
+  "editor.desktop.use_chunk_brush": "Click to use as the chunk brush.",
+  "@editor.desktop.use_chunk_brush": {
+    "description": "Tooltip of a chunk in the library"
+  },
+  "editor.desktop.use_pattern_brush": "Click to use as the pattern brush.",
+  "@editor.desktop.use_pattern_brush": {
+    "description": "Tooltip of a pattern in the library"
+  },
+  "editor.desktop.warp_help": "Place a second warp for the exit. A one-way warp starts at the one placed first.",
+  "@editor.desktop.warp_help": {
+    "description": "Help for a pair of warp objects"
+  },
+  "editor.desktop.workspaces": "Workspaces",
+  "@editor.desktop.workspaces": {
+    "description": "Menu that opens the editor's other work areas, such as Stageplay and the Sprite Studio"
+  },
+  "editor.desktop.world_help": "Enter edits the block under the cursor. L switches layers. Ctrl+Z undoes.",
+  "@editor.desktop.world_help": {
+    "description": "Help at the end of the level panel. Keep the key names"
+  },
+  "editor.desktop.zoom_hint": "{zoom}x   Ctrl and the mouse wheel zoom",
+  "@editor.desktop.zoom_hint": {
+    "description": "Below the level: how far it is zoomed in, and how to zoom. Ctrl is a key name",
+    "placeholders": {
+      "zoom": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.desktop.stageplay.ability": "Ability: {ability}, step {state}, {ticks} frames left",
+  "@editor.desktop.stageplay.ability": {
+    "description": "State of a live character's ability in a staged scene",
+    "placeholders": {
+      "ability": {
+        "type": "String",
+        "example": "FLIGHT"
+      },
+      "state": {
+        "type": "String",
+        "example": "1"
+      },
+      "ticks": {
+        "type": "String",
+        "example": "24"
+      }
+    }
+  },
+  "editor.desktop.stageplay.actions_help": "Move, jump or use an ability. The form can also wait for a condition or aim at an object.",
+  "@editor.desktop.stageplay.actions_help": {
+    "description": "Tooltip of the button that adds a direction for the selected actor"
+  },
+  "editor.desktop.stageplay.camera_key_help": "Camera keys pan and zoom over time. They can follow an actor or frame a group.",
+  "@editor.desktop.stageplay.camera_key_help": {
+    "description": "Tooltip of the camera keys button"
+  },
+  "editor.desktop.stageplay.camera_keys_help": "WASD or arrows pan, Q and E zoom, K keeps this view, R records, C goes back",
+  "@editor.desktop.stageplay.camera_keys_help": {
+    "description": "Keys while directing the camera, shown under the toolbar. Keep the key letters"
+  },
+  "editor.desktop.stageplay.capture_help": "WASD or arrows pan, Q and E zoom, Shift is faster. Moving to another frame forgets a view you did not keep.",
+  "@editor.desktop.stageplay.capture_help": {
+    "description": "Tooltip of the button that keeps the camera's view at this frame. Keep the key names"
+  },
+  "editor.desktop.stageplay.dead": "Dead",
+  "@editor.desktop.stageplay.dead": {
+    "description": "State of a live character in a staged scene"
+  },
+  "editor.desktop.stageplay.direct": "Direct",
+  "@editor.desktop.stageplay.direct": {
+    "description": "Menu with everything that directs a scene: actors, camera, dialogue, sound. A verb, as a film director directs"
+  },
+  "editor.desktop.stageplay.finish_take": "Finish take",
+  "@editor.desktop.stageplay.finish_take": {
+    "description": "Button that ends the recording of an actor or the camera"
+  },
+  "editor.desktop.stageplay.frame": "Frame {frame}",
+  "@editor.desktop.stageplay.frame": {
+    "description": "A point in time in a staged scene; there are 60 frames in a second",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "120"
+      }
+    }
+  },
+  "editor.desktop.stageplay.key_details": "Facing: {facing}. Visible: {visible}. Size: {scale}. Easing: {easing}.",
+  "@editor.desktop.stageplay.key_details": {
+    "description": "Tooltip with the rest of an actor's key",
+    "placeholders": {
+      "facing": {
+        "type": "String",
+        "example": "Right"
+      },
+      "visible": {
+        "type": "String",
+        "example": "Yes"
+      },
+      "scale": {
+        "type": "String",
+        "example": "1"
+      },
+      "easing": {
+        "type": "String",
+        "example": "Smooth"
+      }
+    }
+  },
+  "editor.desktop.stageplay.key_frame": "Key at frame {frame}",
+  "@editor.desktop.stageplay.key_frame": {
+    "description": "The key that decides the selected actor's place and pose now",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "60"
+      }
+    }
+  },
+  "editor.desktop.stageplay.length": "{frames} frames at 60 fps",
+  "@editor.desktop.stageplay.length": {
+    "description": "Length of the scene",
+    "placeholders": {
+      "frames": {
+        "type": "String",
+        "example": "600"
+      }
+    }
+  },
+  "editor.desktop.stageplay.level": "zone {zone}, act {act}",
+  "@editor.desktop.stageplay.level": {
+    "description": "The level a scene changes to, by number",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "0"
+      },
+      "act": {
+        "type": "String",
+        "example": "1"
+      }
+    }
+  },
+  "editor.desktop.stageplay.live_mode": "Live: the game moves this actor",
+  "@editor.desktop.stageplay.live_mode": {
+    "description": "How the selected actor is directed. \"Live\" is the name of the mode"
+  },
+  "editor.desktop.stageplay.mode_help": "A live actor moves and uses abilities like in the game. A posed actor follows your keys for place, animation and pose. A live player can switch to posed at a key and back again later.",
+  "@editor.desktop.stageplay.mode_help": {
+    "description": "Tooltip that explains the two modes, Live and Posed"
+  },
+  "editor.desktop.stageplay.native_world": "The level's own objects and rings are in the scene.",
+  "@editor.desktop.stageplay.native_world": {
+    "description": "Shown at the top of the cast panel"
+  },
+  "editor.desktop.stageplay.next_keys": "Later keys",
+  "@editor.desktop.stageplay.next_keys": {
+    "description": "Button that shows the next page of the list of keys and cues"
+  },
+  "editor.desktop.stageplay.pick_help": "Pick a position. Drag or use the wheel to pan. S snaps, Enter picks, Esc cancels.",
+  "@editor.desktop.stageplay.pick_help": {
+    "description": "Status line while a position is chosen in the stage picture. Keep the key names"
+  },
+  "editor.desktop.stageplay.placed_object": "Object #{object} + {x}, {y}",
+  "@editor.desktop.stageplay.placed_object": {
+    "description": "Where a direction aims: at a placed object, by number, with a distance from it",
+    "placeholders": {
+      "object": {
+        "type": "String",
+        "example": "179"
+      },
+      "x": {
+        "type": "String",
+        "example": "16"
+      },
+      "y": {
+        "type": "String",
+        "example": "0"
+      }
+    }
+  },
+  "editor.desktop.stageplay.posed_mode": "Posed: you set every key",
+  "@editor.desktop.stageplay.posed_mode": {
+    "description": "How the selected actor is directed. \"Posed\" is the name of the mode"
+  },
+  "editor.desktop.stageplay.previous_keys": "Earlier keys",
+  "@editor.desktop.stageplay.previous_keys": {
+    "description": "Button that shows the previous page of the list of keys and cues"
+  },
+  "editor.desktop.stageplay.record_actor": "Record actor",
+  "@editor.desktop.stageplay.record_actor": {
+    "description": "Button that records the selected actor while you play it"
+  },
+  "editor.desktop.stageplay.record_camera": "Record camera",
+  "@editor.desktop.stageplay.record_camera": {
+    "description": "Button that records the camera while you move it"
+  },
+  "editor.desktop.stageplay.recording": "Recording. Press Space to stop.",
+  "@editor.desktop.stageplay.recording": {
+    "description": "Shown while an actor or the camera is recorded. Space is the key name"
+  },
+  "editor.desktop.stageplay.release": "Lets go of the controls",
+  "@editor.desktop.stageplay.release": {
+    "description": "What a direction does: the actor stops pressing any button"
+  },
+  "editor.desktop.stageplay.riding": "Riding object #{object}",
+  "@editor.desktop.stageplay.riding": {
+    "description": "State of a live character that stands on a placed object, by number",
+    "placeholders": {
+      "object": {
+        "type": "String",
+        "example": "179"
+      }
+    }
+  },
+  "editor.desktop.stageplay.route_marks": "Square: start. Diamond: goal. Cross: where it stopped or ended up.",
+  "@editor.desktop.stageplay.route_marks": {
+    "description": "Tooltip that explains the marks of a planned route on the stage"
+  },
+  "editor.desktop.stageplay.select_actor": "Select an actor to direct.",
+  "@editor.desktop.stageplay.select_actor": {
+    "description": "Shown in the direction panel while no actor is selected"
+  },
+  "editor.desktop.stageplay.shake_help": "The shake is added on top of the camera keys.",
+  "@editor.desktop.stageplay.shake_help": {
+    "description": "Tooltip of the camera shake button"
+  },
+  "editor.desktop.stageplay.shared_rings": "Shared rings: {rings}",
+  "@editor.desktop.stageplay.shared_rings": {
+    "description": "Rings the players have, with the last change in brackets",
+    "placeholders": {
+      "rings": {
+        "type": "String",
+        "example": "12 (+1)"
+      }
+    }
+  },
+  "editor.desktop.stageplay.take_help": "One take is one undo. Live actor: A and D move, W jumps, S brakes. Posed actor: WASD moves. Camera: WASD or arrows pan, Q and E zoom.",
+  "@editor.desktop.stageplay.take_help": {
+    "description": "Tooltip of the record button. Keep the key letters"
+  },
+  "editor.desktop.stageplay.target": "Target: {status}",
+  "@editor.desktop.stageplay.target": {
+    "description": "State of the object a live character is sent to",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "AVAILABLE"
+      }
+    }
+  },
+  "editor.desktop.stageplay.timeline": "Timeline",
+  "@editor.desktop.stageplay.timeline": {
+    "description": "Name of the panel with every key and cue of the scene in time order"
+  },
+  "editor.desktop.stageplay.timeout": "gives up after {frames} frames",
+  "@editor.desktop.stageplay.timeout": {
+    "description": "How long a direction is tried",
+    "placeholders": {
+      "frames": {
+        "type": "String",
+        "example": "120"
+      }
+    }
+  },
+  "editor.desktop.stageplay.directing": "Directing",
+  "@editor.desktop.stageplay.directing": {
+    "description": "Name of the panel that directs the selected actor or the camera, as a film director does"
+  },
+  "editor.desktop.sprites.drag_order": "Drag to change the order",
+  "@editor.desktop.sprites.drag_order": {
+    "description": "Tooltip of one step of a sprite's animation in the timeline, on the line under \"Step 2\""
+  },
+  "editor.desktop.sprites.drag_in": "Drag it into order, or up onto the steps to play it",
+  "@editor.desktop.sprites.drag_in": {
+    "description": "Tooltip of one frame of a sprite, on the line under \"Frame 2\". The animation's steps lie right above the frames"
+  },
+  "editor.desktop.sprites.time_hint": "Drag sideways to change the time",
+  "@editor.desktop.sprites.time_hint": {
+    "description": "Tooltip of the time under one step of a sprite's animation, such as 0.13 s"
+  },
+  "editor.desktop.sprites.open": "Open in Sprite Studio",
+  "@editor.desktop.sprites.open": {
+    "description": "Button and menu entry in the level editor: opens the chosen custom sprite in the Sprite Studio, where it is drawn"
+  },
+  "editor.desktop.sprites.library_tip": "Click it, then click in the level to place it. Double-click to draw on it.",
+  "@editor.desktop.sprites.library_tip": {
+    "description": "Tooltip of a custom sprite in the level editor's list of objects, under its name and what it does"
+  },
+  "editor.desktop.sprites.game_objects": "From the game",
+  "@editor.desktop.sprites.game_objects": {
+    "description": "Heading over the game's own objects in the level editor's list, below the heading \"Your sprites\""
+  }
+}

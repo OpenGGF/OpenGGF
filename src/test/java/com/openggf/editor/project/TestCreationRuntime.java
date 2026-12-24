@@ -465,7 +465,8 @@ class TestCreationRuntime {
                 for(boolean left:new boolean[]{false,true}) {
                     com.openggf.level.objects.HudProfileAccess.setScreenLeftAnchorEnabled(hud,left);
                     if(left) assertFalse(com.openggf.level.AuthoredRules.tryGoal(manager.getObjectManager().getObjectServices()));
-                    session.step(IDLE);
+                    // S3K shows the label sprites one frame after its digits, so let a new anchor settle.
+                    for(int n=0;n<3;n++) session.step(IDLE);
                     var image=session.render();
                     var output=System.getProperty("goals.pictures");
                     if(output!=null) PngCodec.write(Path.of(output,game.code()+"-"+width+(left?"-left":"")+".png"),

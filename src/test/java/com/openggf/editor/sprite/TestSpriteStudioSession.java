@@ -58,6 +58,25 @@ class TestSpriteStudioSession {
     }
 
     @Test
+    void deletingASpriteThatOthersThrowOrLeaveBehindTakesItFromThem() {
+        starter("gem");
+        starter("crate");
+        studio.behaviour(studio.creation().behaviour().withActions(new CreationBehaviour.Actions(Map.of(), "", "gem")));
+        starter("snail");
+        var walks = studio.creation().behaviour();
+        var throwsGems = new CreationBehaviour.Actions(Map.of(CreationBehaviour.Option.ATTACK, 1), "gem", "");
+        studio.behaviour(walks.withActions(throwsGems));
+        studio.open("gem");
+        studio.delete();
+        assertNull(studio.library().find("gem"));
+        assertEquals("", studio.library().find("snail").behaviour().actions().target());
+        assertEquals("", studio.library().find("crate").behaviour().actions().result());
+        studio.undo();
+        assertEquals("gem", studio.library().find("snail").behaviour().actions().target(), "one undo brings it all back");
+        assertEquals("gem", studio.library().find("crate").behaviour().actions().result());
+    }
+
+    @Test
     void oneStrokeIsOnePublishedEditAndOneUndoStep() {
         blank(16, 16);
         studio.color(5);

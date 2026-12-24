@@ -188,12 +188,12 @@ public final class SpriteStudioSession {
                 open.frames(), open.animations(), open.hitbox(), open.behaviour())) != null;
     }
 
-    /** Deletes the open creation and opens its neighbour. */
+    /** Deletes the open creation and opens its neighbour. Sprites that threw, made or left it go on without it. */
     public void delete() {
         settle();
         if (creation() == null) return;
         int index = shown.creations().indexOf(creation());
-        var next = shown.without(creationId);
+        var next = shown.released(creationId).without(creationId);
         clearSelection();
         role = Role.IDLE;
         commit(next, next.isEmpty() || next.creations().isEmpty() ? null
