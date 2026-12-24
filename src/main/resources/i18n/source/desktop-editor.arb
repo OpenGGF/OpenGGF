@@ -547,5 +547,17 @@
   "editor.desktop.stageplay.directing": "Directing",
   "@editor.desktop.stageplay.directing": {
     "description": "Name of the panel that directs the selected actor or the camera, as a film director does"
+  },
+  "editor.desktop.sprites.drag_order": "Drag to change the order",
+  "@editor.desktop.sprites.drag_order": {
+    "description": "Tooltip of one step of a sprite's animation in the timeline, on the line under \"Step 2\""
+  },
+  "editor.desktop.sprites.drag_in": "Drag it into order, or up onto the steps to play it",
+  "@editor.desktop.sprites.drag_in": {
+    "description": "Tooltip of one frame of a sprite, on the line under \"Frame 2\". The animation's steps lie right above the frames"
+  },
+  "editor.desktop.sprites.time_hint": "Drag sideways to change the time",
+  "@editor.desktop.sprites.time_hint": {
+    "description": "Tooltip of the time under one step of a sprite's animation, such as 0.13 s"
   }
 }
