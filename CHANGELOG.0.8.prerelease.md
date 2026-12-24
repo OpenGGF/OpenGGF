@@ -3259,6 +3259,16 @@ under the matching area heading; see the
   ships in the all-mods edition with its parts, prompts and safety violations in
   [all 19 languages](examples/tractor-factor/README.md#translating-the-shed).
 
+- **Will It Run?** answers the usual question: yes, OpenGGF runs Doom. The
+  [example](examples/will-it-run/README.md) is a new Java version of the 1993 engine,
+  drawn into one scene image, with its menus, automap, saves, sound and music. It
+  plays the WAD you supply; none is included. The built-in demos of the shareware game
+  and Freedoom match the original on every tic.
+  With a Sonic ROM the monsters become badniks that free animals, each map takes a
+  zone's scenery and music, and Sonic runs in front of the camera. That look is built
+  in memory from your ROMs, and the options menu switches it off.
+  The code is under GPL-2.0-or-later.
+
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. An isolated CD act stays in the chosen period and hands
   the clear back to the mod after the tally. The campaign save stays untouched.
