@@ -260,7 +260,7 @@ public final class CdProgramScreenRenderer {
                     if ((word & 0x7FF) == 0 || ((word & 0x8000) != 0) != high) continue;
                     if (!drawn) {
                         // The water scrolls every line, so skip the draw when a run has no tiles at this priority.
-                        clip(gm, offset + region.left(), region.right() - region.left(), top, bottom);
+                        clip(gm, offset + region.left(), region.right() - region.left(), top, bottom, v);
                         gm.beginPatternBatch();
                         drawn = true;
                     }
@@ -278,7 +278,7 @@ public final class CdProgramScreenRenderer {
 
     /** Sprites in reverse list order, so the first entry is drawn last and lands on top. */
     private void sprites(GraphicsManager gm, Frame frame, boolean high, int offset, int left, int width) {
-        clip(gm, left, width, 0, 223);
+        clip(gm, left, width, 0, 223, 0);
         gm.beginPatternBatch();
         PatternDesc desc = new PatternDesc();
         List<Sprite> list = frame.sprites();
@@ -301,11 +301,15 @@ public final class CdProgramScreenRenderer {
     }
 
     /** Scissor to the program's active display lines [top, bottom], in the window's pixels. */
-    private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom) {
+    private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom, int vscroll) {
         int projection = Math.max(320, gm.getProjectionWidth());
         float sy = (float) gm.getViewportHeight() / 224;
         int x = gm.getViewportX() + firstPixel(offset, gm.getViewportWidth(), projection);
-        int y = gm.getViewportY() + Math.round((223 - bottom) * sy);
+        int below = 223 - bottom;
+        // Where runs meet on a tile edge, each draws only its own tile. If that edge lands exactly on a pixel row's
+        // centre, the GPU decides which tile owns the row, so both runs must include it or it can stay unpainted.
+        boolean tileEdge = ((bottom + 1 + vscroll) & 7) == 0;
+        int y = gm.getViewportY() + (tileEdge ? firstPixel(below, gm.getViewportHeight(), 224) : Math.round(below * sy));
         // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
         int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
         int edge = gm.getViewportY() + Math.round((224 - top) * sy);

@@ -48,8 +48,9 @@ under the matching area heading; see the
   leaves. The background moved sideways for about a third of a second and then
   moved back, just before control began. It also moved when the player died, or a
   time warp began, close to either end of a level.
-- Remove thin dark lines across the sea on the Sonic CD title screen at
-  window heights such as 720 and 1440 pixels.
+- Remove thin dark lines across Sonic CD's title screen and special stages.
+  They showed at some window sizes, and which ones depended on the graphics
+  hardware.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
