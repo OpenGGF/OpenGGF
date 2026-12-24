@@ -24,8 +24,41 @@ final class SpriteStudioView {
     private boolean fitted = true;
     boolean grid = true;
 
+    /** Moves a picture that is a window on something larger; returns how many of its pixels it really moved. */
+    interface Scroller { int by(int pixels); }
+    /** Whole steps of a {@link Scroller}. */
+    private static final int STEP = 16;
+    private Scroller across, down;
+    private int least = 1;
+
+    /** Follows the drawing area for a window on something larger, which moves along so that it always fills the area. */
+    void place(Rect next, int uiScale, int windowWidth, int windowHeight, int mostWidth, int mostHeight, Scroller moveAcross, Scroller moveDown) {
+        boolean first = across == null, changed = first || !next.equals(area) || uiScale != scale;
+        double middleX = cellX(area.x() + area.w() / 2), middleY = cellY(area.y() + area.h() / 2);
+        across = moveAcross;
+        down = moveDown;
+        width = windowWidth;
+        height = windowHeight;
+        if (!changed) return;
+        area = next;
+        scale = uiScale;
+        fitted = false;
+        least = Math.max(1, (int) Math.ceil(Math.max(area.w() * scale / mostWidth, area.h() * scale / mostHeight)));
+        if (first) focus(width / 2.0, height / 2.0, 0);
+        else focus(middleX, middleY, zoom);
+    }
+
+    /** Puts a pixel in the middle; a zoom of 0 is one at which shapes and pixels are both easy to see. */
+    void focus(double x, double y, int wanted) {
+        zoom = Math.clamp(wanted == 0 ? Math.max(least, 2 * scale) : wanted, least, MAX_ZOOM);
+        left = Math.floor(area.w() * scale / 2 - x * zoom);
+        top = Math.floor(area.h() * scale / 2 - y * zoom);
+        hold();
+    }
+
     /** Follows the drawing area and the sprite's size; a fitted view stays fitted. */
     void place(Rect next, int uiScale, int spriteWidth, int spriteHeight) {
+        if (across != null) { across = down = null; least = 1; width = 0; }
         boolean changed = !next.equals(area) || uiScale != scale || spriteWidth != width || spriteHeight != height;
         if (!changed) return;
         if (spriteWidth != width || spriteHeight != height) fitted = true;
@@ -38,6 +71,7 @@ final class SpriteStudioView {
     }
 
     void fit() {
+        if (across != null) { focus(cellX(area.x() + area.w() / 2), cellY(area.y() + area.h() / 2), least); return; }
         fitted = true;
         int roomX = (int) (area.w() * scale) - MARGIN * scale * 2, roomY = (int) (area.h() * scale) - MARGIN * scale * 2;
         zoom = Math.clamp(Math.min(roomX / width, roomY / height), 1, MAX_ZOOM);
@@ -51,7 +85,7 @@ final class SpriteStudioView {
         double cellX = (px - left) / zoom, cellY = (py - top) / zoom;
         int next = zoom;
         for (int i = 0; i < Math.abs(steps); i++) next = steps > 0 ? next + Math.max(1, next / 4) : next - Math.max(1, next / 5);
-        next = Math.clamp(next, 1, MAX_ZOOM);
+        next = Math.clamp(next, least, MAX_ZOOM);
         if (next == zoom) return;
         zoom = next;
         left = Math.round(px - cellX * zoom);
@@ -71,9 +105,22 @@ final class SpriteStudioView {
 
     /** Keeps some of the picture in sight. */
     private void hold() {
+        if (across != null) {
+            left = covered(left, width, area.w(), across);
+            top = covered(top, height, area.h(), down);
+            return;
+        }
         double edgeX = Math.min(width * zoom, area.w() * scale / 3), edgeY = Math.min(height * zoom, area.h() * scale / 3);
         left = Math.round(Math.clamp(left, edgeX - width * zoom, area.w() * scale - edgeX));
         top = Math.round(Math.clamp(top, edgeY - height * zoom, area.h() * scale - edgeY));
+    }
+
+    /** Moves the window under an area it would no longer fill, as far as there is more to show. */
+    private double covered(double at, int size, float room, Scroller window) {
+        double reach = size * zoom, space = room * scale;
+        if (at > 0) at += (double) window.by(-(int) Math.ceil(at / zoom / STEP) * STEP) * zoom;
+        else if (at + reach < space) at += (double) window.by((int) Math.ceil((space - at - reach) / zoom / STEP) * STEP) * zoom;
+        return Math.round(reach >= space ? Math.clamp(at, space - reach, 0) : (space - reach) / 2);
     }
 
     /** Scrolls just enough to show a pixel, for a cursor moved by keys or a pad. */

@@ -50,6 +50,7 @@ final class SpriteStudioBench {
             public void status(String message) { }
             public void execute(EditorCommand command) { level.executeCommand(command); }
             public void saveProject() { saves++; }
+            public com.openggf.editor.ground.GroundSession.Editor ground() { return level.ground(); }
             public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }
             public com.openggf.level.objects.ObjectSpawn chosen() { return chosen; }
             public Adoption makeProject() {

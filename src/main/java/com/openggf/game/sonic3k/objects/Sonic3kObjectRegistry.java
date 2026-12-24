@@ -104,6 +104,7 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
     @Override public boolean isPaletteCellEditable(int line, int color) {
         return com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy.isEditable(line, color);
     }
+    @Override public boolean isPaletteCellPaintable(int line, int color) { return isPaletteCellEditable(line, color); }
     @Override public com.openggf.level.metadata.ObjectPropertySchema objectProperties(int stockObjectId) {
         return Sonic3kObjectProperties.schema(stockObjectId);
     }

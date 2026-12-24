@@ -2,9 +2,12 @@ package com.openggf.editor.sprite;
 
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorStockObjectPalette;
+import com.openggf.editor.ground.GroundSession;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
+import com.openggf.game.GameId;
 import com.openggf.i18n.UiMessages;
+import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
@@ -51,6 +54,8 @@ public final class SpriteStudioWorkspace {
         default EditorStockObjectPalette stockObjects() { return null; }
         /** One of the level's four palette lines, or null when there is no level to ask. */
         default Palette levelPalette(int line) { return null; }
+        /** How the ground of the open project's level is changed, or null when that is not possible. */
+        default GroundSession.Editor ground() { return null; }
     }
 
     private final Host host;
@@ -69,6 +74,9 @@ public final class SpriteStudioWorkspace {
     /** What the project made of the last edit; it keeps a sprite that still stands in the level. */
     private CreationLibrary completed;
     private Path dropped;
+    /** The point and layer of the level whose ground is being painted, or null while sprites are. */
+    private int[] spot;
+    private GroundSession ground;
 
     public SpriteStudioWorkspace(Host host) { this.host = Objects.requireNonNull(host, "host"); }
 
@@ -80,10 +88,46 @@ public final class SpriteStudioWorkspace {
     public Host host() { return host; }
 
     /** Opens the studio on the project's sprites. Without a project it opens on an offer to make one. */
-    public void activate() { looksFirst = false; enter(); }
+    public void activate() { looksFirst = false; spot = null; enter(); }
 
     /** Opens the studio on the look of the thing chosen in the level, or on everything whose look can change. */
-    public void activateLooks() { looksFirst = true; enter(); }
+    public void activateLooks() { looksFirst = true; spot = null; enter(); }
+
+    /**
+     * Opens the ground around a point of the level for painting; layer 0 is the front one. Without a
+     * project the studio offers to make one first and then carries on with the same spot.
+     */
+    public void paintGround(int worldX, int worldY, int layer) {
+        if (host.document() != null && (host.document().nativeSource() != null || host.ground() == null)) {
+            host.status(UiMessages.text("editor.sprite_studio.ground.not_here"));
+            return;
+        }
+        if (active) deactivate();
+        spot = new int[] {worldX, worldY, layer};
+        looksFirst = false;
+        enter();
+    }
+
+    /** Opens the place of a block that is nearest to a point of the level; says so when the block stands nowhere yet. */
+    public void paintBlock(int block, int worldX, int worldY, int layer) {
+        MutableLevel level = host.document() == null ? null : host.document().level();
+        if (level == null) { paintGround(worldX, worldY, layer); return; }
+        int size = level.getBlockPixelSize(), nearX = 0, nearY = 0;
+        long nearest = Long.MAX_VALUE;
+        for (int y = 0; y < level.getMap().getHeight(); y++) for (int x = 0; x < level.getMap().getWidth(); x++) {
+            if (Byte.toUnsignedInt(level.getMap().getValue(layer, x, y)) != block) continue;
+            long dx = x * size + size / 2 - worldX, dy = y * size + size / 2 - worldY, away = dx * dx + dy * dy;
+            if (away < nearest) { nearest = away; nearX = x * size + size / 2; nearY = y * size + size / 2; }
+        }
+        if (nearest == Long.MAX_VALUE) host.status(UiMessages.text("editor.sprite_studio.ground.not_placed"));
+        else paintGround(nearX, nearY, layer);
+    }
+
+    /** Whether the studio was opened to paint the ground, even if there is no project for it yet. */
+    public boolean painting() { return spot != null; }
+
+    /** The ground that is open for painting, or null while sprites are. */
+    public GroundSession ground() { return spot == null || session() == null ? null : ground; }
 
     /** Whether this visit began with the looks, so leaving them leads back to the level. */
     public boolean looksFirst() { return looksFirst; }
@@ -96,6 +140,12 @@ public final class SpriteStudioWorkspace {
         if (!active) visits++;
         active = true;
         if (session() == null) return;
+        if (spot != null) {
+            // The tool, the colour and the choices in hand stay from one visit to the next.
+            if (ground == null) ground = new GroundSession(document.level(), document.metadata().gameId() != GameId.S1, document.importedPatternSlots(), host.ground());
+            ground.open(spot[0], spot[1], spot[2]);
+            return;
+        }
         lookable = null;
         var chosen = host.chosen();
         var wanted = looksFirst ? lookOf(chosen) : null;
@@ -109,6 +159,7 @@ public final class SpriteStudioWorkspace {
 
     public void deactivate() {
         if (session != null) putDown();
+        if (ground != null) ground.release();
         active = false;
     }
 
@@ -124,6 +175,7 @@ public final class SpriteStudioWorkspace {
             session = null;
             subject = null;
             look = null;
+            ground = null;
             if (open != null) show(null);
         } else session.follow(subject.library(), look == null && subject.library() == completed);
         return session;
@@ -274,6 +326,8 @@ public final class SpriteStudioWorkspace {
         host.finishPendingEdits();
         active = false;
         Adoption made = host.makeProject();
+        // A fresh level has other ground than the one that was pointed at; its own begins at its start.
+        if (made == Adoption.FRESH && spot != null) spot = new int[] {host.document().metadata().startX() + 96, host.document().metadata().startY(), 0};
         if (made != Adoption.NONE) enter();
         return made;
     }
@@ -288,7 +342,7 @@ public final class SpriteStudioWorkspace {
 
     /** Takes a file dropped on the window while the studio is open; false when it is not for the studio. */
     public boolean drop(List<Path> files) {
-        if (!active || host.document() == null || files.size() != 1 || !SpriteStudioFiles.readable(files.getFirst())) return false;
+        if (!active || spot != null || host.document() == null || files.size() != 1 || !SpriteStudioFiles.readable(files.getFirst())) return false;
         dropped = files.getFirst();
         return true;
     }

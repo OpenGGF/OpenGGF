@@ -41,6 +41,7 @@ public final class LiveEngineScript {
     private volatile Throwable failure;
     private HostWindow.Events events;
     private Path picture;
+    private Runnable between;
     private int modifiers;
     private int loudest;
 
@@ -90,6 +91,9 @@ public final class LiveEngineScript {
         scriptTurn.acquireUninterruptibly();
         if (done) throw new IllegalStateException("The engine stopped before the script was finished");
     }
+
+    /** Does something on the engine's own thread, between two frames. */
+    public void inEngine(Runnable work) { between = work; frame(); }
 
     public void frames(int count) { for (int i = 0; i < count; i++) frame(); }
 
@@ -182,6 +186,10 @@ public final class LiveEngineScript {
             presented = false;
             scriptTurn.release();
             engineTurn.acquireUninterruptibly();
+            if (between == null) return;
+            Runnable work = between;
+            between = null;
+            work.run();
         }
         @Override public void swapBuffers() {
             presented = true;

@@ -60,7 +60,7 @@ final class SpriteStudioPages {
             case WHEEL -> wheel(all);
             case IMPORT -> bring(all);
             case CONFIRM -> confirm(all);
-            case STUDIO -> { }
+            case STUDIO, GROUND -> { }
         }
     }
 
@@ -106,7 +106,7 @@ final class SpriteStudioPages {
         var figure = SpriteStudioStarters.library().find("robot");
         ui.frame(new Rect(x - 1, y - 1, w + 2, stage.h() + 2), LINE, 1);
         if (ui.drawing()) SpriteStudioScene.act(ui, stage, figure, hud.starterStrip(figure), SpriteStudioBehaviours.Choice.TALKER, hud.tick, false);
-        y = ui.wrappedCentred(UiMessages.text("editor.sprite_studio.needs_project"), x, stage.bottom() + 10, w, TEXT) + 8;
+        y = ui.wrappedCentred(hud.workspace().painting() ? UiMessages.text("editor.sprite_studio.ground.needs_project") : UiMessages.text("editor.sprite_studio.needs_project"), x, stage.bottom() + 10, w, TEXT) + 8;
         String label = UiMessages.text("editor.sprite_studio.make_project");
         float width = Math.min(w, SpriteStudioUi.buttonWidth(label, Icon.ADD) + 20);
         ui.button("offer.project", new Rect(Math.round((r.w() - width) / 2), y, width, 24), label, Icon.ADD, true, true).run(hud::makeProject);
@@ -563,9 +563,11 @@ final class SpriteStudioPages {
         Rect r = sheet(all, 624, 330, UiMessages.text("editor.sprite_studio.menu"));
         record Entry(String caption, Command command) { }
         var entries = new ArrayList<Entry>();
-        for (Group group : new Group[] {Group.SPRITE, Group.PICTURE, Group.FRAMES, Group.VIEW, Group.TOOLS}) {
-            entries.add(new Entry(SpriteStudioCommands.name(group), null));
-            for (Command command : hud.commands()) if (command.group() == group) entries.add(new Entry(null, command));
+        for (Group group : new Group[] {Group.SPRITE, Group.GROUND, Group.PICTURE, Group.FRAMES, Group.VIEW, Group.TOOLS}) {
+            var commands = hud.commands().stream().filter(command -> command.group() == group).toList();
+            if (commands.isEmpty()) continue;
+            entries.add(new Entry(group == Group.SPRITE && hud.ground() != null ? UiMessages.text("editor.sprite_studio.ground.project") : SpriteStudioCommands.name(group), null));
+            for (Command command : commands) entries.add(new Entry(null, command));
         }
         int columns = compact ? 1 : 3;
         float gap = 8, w = (float) Math.floor((r.w() - (columns - 1) * gap - (compact ? 4 : 0)) / columns), row = Math.max(compact ? 16 : 14, SpriteStudioUi.line() + 5);
@@ -657,14 +659,15 @@ final class SpriteStudioPages {
     /** {@code part} 1 is the tools, 2 everything else and 0 both. */
     private List<Hint> keyHints(int part) {
         var hints = new ArrayList<Hint>();
-        if (part != 2) for (Command command : hud.commands()) if (command.id().startsWith("tool.")) hints.add(new Hint(null, command.key(), command.label()));
+        if (part != 2) for (Command command : hud.commands()) if (command.id().startsWith("tool.") || command.group() == Group.GROUND) hints.add(new Hint(null, command.key(), command.label()));
         if (part == 1) return hints;
-        hints.add(new Hint(null, "[ ]", UiMessages.text("editor.sprite_studio.help.brush")));
-        hints.add(new Hint(null, "X Y", UiMessages.text("editor.sprite_studio.help.mirror")));
-        hints.add(new Hint(null, "Q W", UiMessages.text("editor.sprite_studio.help.color")));
-        hints.add(new Hint(null, ", .", UiMessages.text("editor.sprite_studio.help.frame")));
+        if (hud.offered("option.brush_more")) hints.add(new Hint(null, "[ ]", UiMessages.text("editor.sprite_studio.help.brush")));
+        if (hud.offered("option.mirror_h")) hints.add(new Hint(null, "X Y", UiMessages.text("editor.sprite_studio.help.mirror")));
+        if (hud.offered("color.next")) hints.add(new Hint(null, "Q W", UiMessages.text("editor.sprite_studio.help.color")));
+        else hints.add(new Hint(null, "1-6", UiMessages.text("editor.sprite_studio.ground.pieces")));
+        if (hud.offered("frame.next")) hints.add(new Hint(null, ", .", UiMessages.text("editor.sprite_studio.help.frame")));
         if (hud.look() != null) hints.add(new Hint(null, "A", UiMessages.text("editor.sprite_studio.look.show")));
-        for (String id : new String[] {"look.restore", "frame.add", "frame.duplicate", "frame.play", "frame.onion", "edit.undo", "edit.redo", "edit.copy", "edit.paste", "edit.all", "sprite.place"}) {
+        for (String id : new String[] {"look.restore", "frame.add", "frame.duplicate", "frame.play", "frame.onion", "edit.undo", "edit.redo", "edit.copy", "edit.paste", "edit.all", "sprite.place", "ground.picture", "ground.shape"}) {
             if (!hud.offered(id)) continue;
             Command command = hud.command(id);
             hints.add(new Hint(null, command.key(), command.label()));
@@ -677,6 +680,19 @@ final class SpriteStudioPages {
     }
 
     private List<Hint> padHints() {
+        if (hud.ground() != null) return List.of(new Hint(Glyph.DPAD, "", UiMessages.text("editor.sprite_studio.help.cursor")),
+                new Hint(Glyph.SOUTH, "", UiMessages.text("editor.sprite_studio.help.hold_draw")),
+                new Hint(Glyph.NORTH, "", wheel().isEmpty() ? UiMessages.text("editor.sprite_studio.ground.pieces") : UiMessages.text("editor.sprite_studio.help.wheel_tools")),
+                new Hint(Glyph.WEST, "", hud.command("edit.undo").label()),
+                new Hint(null, "R3", hud.command("edit.redo").label()),
+                new Hint(Glyph.BUMPERS, "", wheel().isEmpty() ? UiMessages.text("editor.sprite_studio.ground.next_piece") : UiMessages.text("editor.sprite_studio.help.color")),
+                new Hint(Glyph.LT, "", hud.command("ground.picture").label()),
+                new Hint(Glyph.RT, "", hud.command("ground.shape").label()),
+                new Hint(null, "L3", UiMessages.text("editor.sprite_studio.help.panel")),
+                new Hint(null, "RS", UiMessages.text("editor.sprite_studio.help.zoom")),
+                new Hint(Glyph.MENU, "", UiMessages.text("editor.sprite_studio.help.menu")),
+                new Hint(Glyph.VIEW, "", hud.command("view.help").label()),
+                new Hint(Glyph.EAST, "", UiMessages.text("editor.sprite_studio.help.back")));
         return List.of(new Hint(Glyph.DPAD, "", UiMessages.text("editor.sprite_studio.help.cursor")),
                 new Hint(Glyph.SOUTH, "", UiMessages.text("editor.sprite_studio.help.hold_draw")),
                 new Hint(Glyph.NORTH, "", UiMessages.text("editor.sprite_studio.help.wheel_tools")),
@@ -695,14 +711,14 @@ final class SpriteStudioPages {
     // ------------------------------------------------------------------ tool wheel
 
     /** The tools on the wheel; a look keeps the game's own touch area. */
-    List<Tool> wheel() { return java.util.Arrays.stream(WHEEL).filter(tool -> hud.look() == null || tool != Tool.HITBOX).toList(); }
+    List<Tool> wheel() { return java.util.Arrays.stream(WHEEL).filter(tool -> hud.offered("tool." + tool.name().toLowerCase(java.util.Locale.ROOT))).toList(); }
 
     private void wheel(Rect all) {
         ui.widgets.clear();
         ui.rect(all.x(), all.y(), all.w(), all.h(), BACKDROP, .6f);
         ui.add("page.shade", all).run(hud::back).pointerOnly();
         float radius = compact ? 62 : 84, size = compact ? 26 : 34, cx = all.w() / 2, cy = all.h() / 2;
-        Tool chosen = hud.session().tool();
+        Tool chosen = hud.canvas().tool();
         List<Tool> tools = wheel();
         for (int i = 0; i < tools.size(); i++) {
             Tool tool = tools.get(i);

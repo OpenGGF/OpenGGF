@@ -73,15 +73,20 @@ final class SpriteStudioScreen {
 
     // ------------------------------------------------------------------ top bar
 
-    private void topBar(Rect bar) {
+    /** The top bar, the tool buttons and the like are the same while the ground is painted. */
+    void borrow(SpriteStudioUi target, boolean small) { ui = target; compact = small; }
+
+    void topBar(Rect bar) {
         ui.rect(bar.x(), bar.y(), bar.w(), bar.h(), PANEL, 1);
         ui.rect(bar.x(), bar.bottom() - 1, bar.w(), 1, LINE, 1);
         float h = bar.h() - 4, x = bar.x() + 2, y = 2;
-        command("sprite.all", new Rect(x, y, h, h), Icon.GALLERY);
+        boolean ground = hud.ground() != null;
+        if (ground) ui.iconButton("ground.leave", new Rect(x, y, h, h), Icon.BACK, false, true).run(hud::leave).tip(UiMessages.text("editor.sprite_studio.leave"), "Esc");
+        else command("sprite.all", new Rect(x, y, h, h), Icon.GALLERY);
         x += h + 3;
 
         // A sprite goes into the level next; a look is there already.
-        boolean look = hud.look() != null;
+        boolean look = hud.look() != null || ground;
         String place = look ? UiMessages.text("editor.sprite_studio.leave") : UiMessages.text("editor.sprite_studio.command.place"), key = look ? "" : "Ctrl+Enter";
         Icon placeIcon = look ? Icon.PLAY : Icon.PLACE;
         Runnable done = look ? hud::leave : hud::place;
@@ -105,7 +110,7 @@ final class SpriteStudioScreen {
         }
 
         // Tabs show their names while there is room; the open one keeps its name longest.
-        String[] tabs = look ? new String[] {"tab.draw", "tab.colors"} : new String[] {"tab.draw", "tab.animate", "tab.colors", "tab.behaviour"};
+        String[] tabs = ground ? hud.ground().shaped() ? new String[] {"ground.picture", "ground.shape"} : new String[] {"ground.picture"} : look ? new String[] {"tab.draw", "tab.colors"} : new String[] {"tab.draw", "tab.animate", "tab.colors", "tab.behaviour"};
         float nameWidth = compact ? 54 : 112, room = right - x - nameWidth - 10, every = 0;
         for (String id : tabs) every += tabWidth(id, true) + 2;
         boolean all = every <= room;
@@ -144,6 +149,11 @@ final class SpriteStudioScreen {
     }
 
     private void name(Rect r) {
+        if (hud.ground() != null) {
+            String title = UiMessages.text("editor.sprite_studio.ground.title");
+            if (SpriteStudioUi.width(title) <= r.w() - 6) ui.text(title, r.x() + 3, Math.round(r.y() + (r.h() - SpriteStudioUi.line()) / 2), r.w() - 6, TEXT);
+            return;
+        }
         if (hud.look() != null) {
             ui.name(hud.heading(creation), r.x() + 3, Math.round(r.y() + (r.h() - SpriteStudioUi.line()) / 2), r.w() - 6, Size.SMALL, TEXT);
             return;
@@ -158,7 +168,7 @@ final class SpriteStudioScreen {
     }
 
     /** An icon button that runs a command and explains it on hover or focus. */
-    private Widget command(String id, Rect r, Icon icon) {
+    Widget command(String id, Rect r, Icon icon) {
         Command command = hud.command(id);
         return ui.iconButton(id, r, icon == null ? command.icon() : icon, command.on().getAsBoolean(), command.enabled().getAsBoolean())
                 .run(command.run()).tip(command.label(), command.key());
@@ -181,16 +191,19 @@ final class SpriteStudioScreen {
             command(ids[i], new Rect(left + i % 2 * cell + .5f, y + .5f, cell - 1, cell - 1), icon);
             if (i % 2 == 1) y += cell;
         }
-        y += divider(r, y);
-        // Brush size: the square between the arrows is the brush itself.
+        brushes(left, y + divider(r, y), cell);
+    }
+
+    /** Brush size: the square between the arrows is the brush itself. */
+    void brushes(float left, float y, float cell) {
         float third = 2 * cell / 3, height = compact ? 15 : 20;
         brushButton("option.brush_less", new Rect(left, y, third, height), true);
         brushButton("option.brush_more", new Rect(left + 2 * third, y, third, height), false);
-        float dot = compact ? 2 : 3, span = session.brush() * dot;
+        float dot = compact ? 2 : 3, span = hud.canvas().brush() * dot;
         ui.rect(ui.snap(left + cell - span / 2), ui.snap(y + (height - span) / 2), span, span, TEXT, 1);
     }
 
-    private float divider(Rect r, float y) {
+    float divider(Rect r, float y) {
         float gap = compact ? 3 : 7;
         ui.rect(r.x() + 4, y + (int) (gap / 2), r.w() - 9, 1, LINE, 1);
         return gap;
@@ -391,7 +404,7 @@ final class SpriteStudioScreen {
         return y + height + 3;
     }
 
-    private static float buttonHeight(String label, float w) { return Math.max(18, SpriteStudioUi.rows(label, w - 24) * (SpriteStudioUi.line() + 1) + 7); }
+    static float buttonHeight(String label, float w) { return Math.max(18, SpriteStudioUi.rows(label, w - 24) * (SpriteStudioUi.line() + 1) + 7); }
 
     private float button(String id, float x, float y, float w, String label, Icon icon, Runnable run) {
         float height = buttonHeight(label, w);

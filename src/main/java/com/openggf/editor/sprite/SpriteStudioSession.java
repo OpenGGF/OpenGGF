@@ -28,7 +28,7 @@ import java.util.function.IntFunction;
  * <p>Three things are previews: a stroke between {@link #press} and {@link #release}, a floating
  * piece until {@link #drop}, and everything between {@link #beginChange} and {@link #endChange}.
  */
-public final class SpriteStudioSession {
+public final class SpriteStudioSession implements SpriteStudioCanvas {
     public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, MOVE, PICK, REPLACE, HITBOX }
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
     /** Why the last command did nothing, for the front end to say in words. */
@@ -279,10 +279,12 @@ public final class SpriteStudioSession {
 
     // ------------------------------------------------------------------ settings
 
-    public Tool tool() { return tool; }
+    @Override public int width() { return creation() == null ? 1 : creation().width(); }
+    @Override public int height() { return creation() == null ? 1 : creation().height(); }
+    @Override public Tool tool() { return tool; }
 
     /** Chooses a tool. Drawing tools put a carried piece down first, so nothing is lost or in the way. */
-    public void tool(Tool value) {
+    @Override public void tool(Tool value) {
         Objects.requireNonNull(value);
         release();
         if (value != Tool.SELECT && value != Tool.MOVE && value != Tool.PICK) deselect();
@@ -297,11 +299,11 @@ public final class SpriteStudioSession {
         if (value < 0 || value >= CreationPalette.SIZE) throw new IllegalArgumentException("Colour must be 0..15");
         color = value;
     }
-    public int brush() { return brush; }
-    public void brush(int size) { brush = Math.clamp(size, 1, MAX_BRUSH); }
+    @Override public int brush() { return brush; }
+    @Override public void brush(int size) { brush = Math.clamp(size, 1, MAX_BRUSH); }
     /** Whether rectangles and ellipses are solid. */
-    public boolean filled() { return filled; }
-    public void filled(boolean value) { filled = value; }
+    @Override public boolean filled() { return filled; }
+    @Override public void filled(boolean value) { filled = value; }
     public boolean onionBefore() { return onionBefore; }
     public boolean onionAfter() { return onionAfter; }
     /** Shows the frames before and after faintly behind the picture. */
@@ -353,13 +355,13 @@ public final class SpriteStudioSession {
 
     // ------------------------------------------------------------------ strokes
 
-    public boolean stroking() { return gesture != Gesture.NONE; }
+    @Override public boolean stroking() { return gesture != Gesture.NONE; }
 
     /** Starts a stroke. {@code secondary} is the right button: it erases with drawing tools and picks with the rest. */
     public void press(int x, int y, boolean secondary) { press(x, y, secondary, false); }
 
     /** {@code wide} is Shift: fill every matching pixel, or keep a replacement to this frame. */
-    public void press(int x, int y, boolean secondary, boolean wide) {
+    @Override public void press(int x, int y, boolean secondary, boolean wide) {
         release();
         if (creation() == null) return;
         startX = lastX = x;
@@ -402,7 +404,7 @@ public final class SpriteStudioSession {
     public void drag(int x, int y, boolean secondary) { drag(x, y, secondary, false); }
 
     /** {@code constrain} is Shift: straight lines, even boxes and movement along one axis. */
-    public void drag(int x, int y, boolean secondary, boolean constrain) {
+    @Override public void drag(int x, int y, boolean secondary, boolean constrain) {
         if (gesture == Gesture.NONE) return;
         switch (gesture) {
             case DRAW -> {
@@ -430,7 +432,7 @@ public final class SpriteStudioSession {
     }
 
     /** Finishes the stroke in progress as one edit. */
-    public void release() {
+    @Override public void release() {
         Gesture finished = gesture;
         gesture = Gesture.NONE;
         switch (finished) {
@@ -525,7 +527,7 @@ public final class SpriteStudioSession {
     }
 
     /** Takes the colour under a pixel. */
-    public void pick(int x, int y) { if (creation() != null && inside(x, y)) color = pixel(x, y); }
+    @Override public void pick(int x, int y) { if (creation() != null && inside(x, y)) color = pixel(x, y); }
 
     /** Changes one colour into another in this frame, or in every frame of the sprite. */
     public void replaceColor(int from, int to, boolean everyFrame) {

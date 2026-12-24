@@ -6,6 +6,8 @@ import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.ground.GroundWalk;
+import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
 import com.openggf.game.GameId;
 import com.openggf.game.GameMode;
@@ -26,6 +28,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -57,12 +60,11 @@ class SpriteStudioInGame {
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void aSonicOfYourOwnRunsInTheGame(GameId id) { run(id, this::restyle); }
 
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void aHillOfYourOwnCarriesSonic(GameId id) { run(id, this::raise); }
+
     private void run(GameId id, LiveEngineScript.Script script) {
-        File rom = switch (id) {
-            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
-            case S2 -> RomTestUtils.ensureSonic2RomAvailable();
-            default -> RomTestUtils.ensureSonic3kRomAvailable();
-        };
+        File rom = rom(id);
         assumeTrue(rom != null, "Needs the " + id + " ROM");
         game = id.code();
         LiveEngineScript.play(data, WIDTH, HEIGHT, config -> {
@@ -81,6 +83,81 @@ class SpriteStudioInGame {
             config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
             config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 0);
         }, engine -> { live = engine; script.play(engine); });
+    }
+
+    private static File rom(GameId id) {
+        return switch (id) {
+            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
+            case S2 -> RomTestUtils.ensureSonic2RomAvailable();
+            default -> RomTestUtils.ensureSonic3kRomAvailable();
+        };
+    }
+
+    /** Where the hill begins in the level. */
+    private int hill;
+
+    /** Puts a ready hill in the way, paints on it, and walks over it; then saves, reopens and walks again. */
+    private void raise(LiveEngineScript engine) throws Exception {
+        enterTheEditor();
+        command("editor.sprite_studio.ground.title");
+        picture("ground-offer");
+        click("offer.project");
+        live.until("the project", 300, () -> project() && studio().active());
+        live.frames(10);
+        start = level().worldCursor();
+        picture("ground");
+        click("ground.shape");
+        click("piece.HILL");
+        var ground = studio().ground();
+        int column = (start.x() + 48 >> 4) - (ground.originX() >> 4), surface = ground(level().currentLevel(), start.x() + 96, Math.max(0, start.y() - 24));
+        int row = Math.round(surface / 16f) - 1, x = (column + 4) * 16, y = row * 16 + 8 - ground.originY();
+        aim(x, y);
+        live.frames(40);
+        picture("ground-hill");
+        hill = ground.originX() + ground.pieceColumn(x) * 16;
+        press(x, y);
+        live.frames(60);
+        picture("ground-shaped");
+        click("ground.picture");
+        click("panel.paint." + (2 * 16 + 3));
+        ground.brush(3);
+        for (int i = 0; i < 3; i++) stroke(hill - ground.originX() + 46 + i * 12, y - 8, hill - ground.originX() + 52 + i * 12, y - 2);
+        live.frames(3);
+        picture("ground-painted");
+        assertEquals(List.of(), hud().ui().cut, "interface text was cut");
+        live.tap(GLFW_KEY_ESCAPE);
+        live.frames(3);
+        assertTrue(!studio().active() && mode() == GameMode.EDITOR);
+        picture("ground-back");
+        playtest("ground-playtest");
+
+        // What was saved opens as the same level, and plays the same.
+        var workspace = live.engine().getEditorProjectWorkspace();
+        var store = new EditorProjectStore();
+        var file = data.resolve("hill.ogfproject");
+        store.save(file, workspace.document());
+        var reopened = store.open(file);
+        GroundWalk.same(workspace.document().level(), reopened.level());
+        live.tap(GLFW_KEY_TAB, GLFW_KEY_LEFT_SHIFT);
+        live.until("the editor", 300, () -> mode() == GameMode.EDITOR);
+        live.inEngine(() -> workspace.openProject(reopened));
+        live.frames(5);
+        playtest("ground-reopened");
+    }
+
+    private void playtest(String name) {
+        level().setWorldCursor(start);
+        live.tap(GLFW_KEY_TAB, GLFW_KEY_LEFT_SHIFT);
+        live.until("the playtest; the editor says: " + level().statusText(), 600, () -> mode() == GameMode.LEVEL && player() != null);
+        live.until("Sonic on the ground", 300, () -> !player().getAir());
+        live.frames(60);
+        var walk = new GroundWalk(hill);
+        live.hold(GLFW_KEY_RIGHT);
+        live.until("Sonic on the hill", 400, () -> { walk.note(player()); return player().getCentreX() >= hill + 64; });
+        picture(name);
+        live.until("Sonic beyond the hill", 400, () -> { walk.note(player()); return player().getCentreX() >= hill + 140; });
+        live.release(GLFW_KEY_RIGHT);
+        walk.check(game + " " + name);
     }
 
     /** Draws on Sonic and an object of the game, and sees both while playing. */
@@ -151,7 +228,7 @@ class SpriteStudioInGame {
         live.tap(GLFW_KEY_ESCAPE);
         live.frames(3);
         picture("looks-changed");
-        assertEquals(java.util.List.of(), hud().ui().cut, "interface text was cut");
+        assertEquals(List.of(), hud().ui().cut, "interface text was cut");
         live.tap(GLFW_KEY_ESCAPE);
         live.tap(GLFW_KEY_ESCAPE);
         assertTrue(!studio().active());
@@ -248,8 +325,11 @@ class SpriteStudioInGame {
 
     // ------------------------------------------------------------------ what a player does
 
-    private void openStudio() {
-        String name = UiMessages.text("editor.host.sprite_studio_workspace");
+    private void openStudio() { command("editor.host.sprite_studio_workspace"); }
+
+    /** Chooses an entry of the level editor's command list. */
+    private void command(String label) {
+        String name = UiMessages.text(label);
         EditorCommandPalette.forController(level()).extraCommands().stream().filter(command -> command.label().equals(name))
                 .findFirst().orElseThrow().action().run();
         live.frames(4);
@@ -263,6 +343,15 @@ class SpriteStudioInGame {
         int scale = layout().uiScale();
         live.click((widget.rect.x() + widget.rect.w() / 2) * scale, (widget.rect.y() + widget.rect.h() / 2) * scale);
         live.frame();
+    }
+
+    /** Points at a pixel of the picture. */
+    private void aim(int x, int y) { live.point(hud().view.x(x + .5) * layout().uiScale(), hud().view.y(y + .5) * layout().uiScale()); }
+
+    private void press(int x, int y) {
+        aim(x, y);
+        live.button(GLFW_MOUSE_BUTTON_LEFT, true);
+        live.button(GLFW_MOUSE_BUTTON_LEFT, false);
     }
 
     private void stroke(int fromX, int fromY, int toX, int toY) {

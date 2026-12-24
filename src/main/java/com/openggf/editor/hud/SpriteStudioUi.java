@@ -276,6 +276,11 @@ final class SpriteStudioUi {
         if (strict) for (String word : text.split(" ")) if (width(word) > w) cut.add(word);
     }
 
+    static boolean wordsFit(String text, float w) {
+        for (String word : text.split(" ")) if (width(word) > w) return false;
+        return true;
+    }
+
     static int rows(String text, float w) { return MenuStyle.wrap(text, Math.max(1, (int) w), Size.SMALL.scale).size(); }
 
     boolean rightToLeft() { return rightToLeft; }
@@ -367,11 +372,13 @@ final class SpriteStudioUi {
 
     /** A switch row; returns the y below it. */
     float toggle(String id, float x, float y, float w, String label, boolean on, Runnable flip) {
-        float labelHeight = rows(label, w - 38) * (line() + 2) - 2;
-        var r = new Rect(x, y, w, Math.max(18, labelHeight + 8));
+        // Beside the switch when the words fit there, over it when they do not.
+        boolean stacked = !wordsFit(label, w - 38) || w < 130 && rows(label, w - 38) > 2;
+        float labelWidth = stacked ? w - 10 : w - 38, labelHeight = rows(label, labelWidth) * (line() + 2) - 2;
+        var r = new Rect(x, y, w, stacked ? labelHeight + 21 : Math.max(18, labelHeight + 8));
         rowPlate(id, r);
-        wrapped(label, rightToLeft ? x + 32 : x + 6, Math.round(y + (r.h() - labelHeight) / 2), w - 38, TEXT);
-        float switchX = rightToLeft ? x + 5 : r.right() - 27, switchY = Math.round(y + (r.h() - 10) / 2);
+        wrapped(label, rightToLeft && !stacked ? x + 32 : x + 6, stacked ? y + 4 : Math.round(y + (r.h() - labelHeight) / 2), labelWidth, TEXT);
+        float switchX = rightToLeft ? x + 5 : r.right() - 27, switchY = stacked ? r.bottom() - 13 : Math.round(y + (r.h() - 10) / 2);
         pill(new Rect(switchX, switchY, 22, 10), on ? GOOD : LINE, 1);
         pill(new Rect(switchX + (on ? 12 : 1), switchY + 1, 9, 8), on ? TEXT : TEXT_DIM, 1);
         if (focused(id)) focusFrame(r);

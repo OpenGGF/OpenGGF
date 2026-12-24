@@ -1,5 +1,7 @@
 package com.openggf.editor.sprite;
 
+import com.openggf.editor.ground.GroundSession;
+import com.openggf.editor.ground.GroundShape;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
@@ -69,6 +71,26 @@ public final class SpriteStudioText {
             case NIGHT -> UiMessages.text("editor.sprite_studio.preset.night");
             case METAL -> UiMessages.text("editor.sprite_studio.preset.metal");
             case PASTEL -> UiMessages.text("editor.sprite_studio.preset.pastel");
+        };
+    }
+
+    public static String piece(GroundShape piece) {
+        return switch (piece) {
+            case FLAT -> UiMessages.text("editor.sprite_studio.ground.piece.flat");
+            case GENTLE -> UiMessages.text("editor.sprite_studio.ground.piece.gentle");
+            case STEEP -> UiMessages.text("editor.sprite_studio.ground.piece.steep");
+            case HILL -> UiMessages.text("editor.sprite_studio.ground.piece.hill");
+            case HALF_PIPE -> UiMessages.text("editor.sprite_studio.ground.piece.half_pipe");
+            case CEILING -> UiMessages.text("editor.sprite_studio.ground.piece.ceiling");
+        };
+    }
+
+    public static String refusal(GroundSession.Refusal refusal) {
+        return switch (refusal) {
+            case NO_TILES, NO_CHUNKS, NO_BLOCKS -> UiMessages.text("editor.sprite_studio.ground.refusal.full");
+            case NO_SHAPES -> UiMessages.text("editor.sprite_studio.ground.refusal.shapes");
+            case COLORS -> UiMessages.text("editor.sprite_studio.ground.refusal.colors");
+            case NOTHING_THERE -> UiMessages.text("editor.sprite_studio.ground.refusal.nothing_there");
         };
     }
 

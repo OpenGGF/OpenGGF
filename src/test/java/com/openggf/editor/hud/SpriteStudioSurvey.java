@@ -47,7 +47,6 @@ class SpriteStudioSurvey {
     @Test
     void everyPageInEveryWindowAndLanguage() throws Exception {
         Files.createDirectories(target);
-        String only = System.getProperty("openggf.survey.only", "");
         var before = UiLocaleState.capture();
         String drafts = System.getProperty("openggf.survey.drafts", "");
         try (var context = PresentationOffscreenTestContext.openConfigured(1920, 1080, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
@@ -56,9 +55,9 @@ class SpriteStudioSurvey {
             for (String language : List.of("en", "de", "ar", "ja")) {
                 before.restore();
                 DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
-                for (int[] window : WINDOWS) if ((language + window[0]).contains(only)) pages(canvas, language, window[0], window[1]);
+                for (int[] window : WINDOWS) if (wanted(language + window[0])) pages(canvas, language, window[0], window[1]);
             }
-            if ("bars".contains(only)) bars(canvas, before);
+            if (wanted("bars")) bars(canvas, before);
         } finally { before.restore(); }
         assertEquals(List.of(), cut, "interface text was cut");
     }
@@ -66,6 +65,28 @@ class SpriteStudioSurvey {
     /** The pages that redraw the game's own Sonic and monitors, with the pictures of a real game. */
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void looksInEveryWindowAndLanguage(GameId game) throws Exception {
+        inGame(game, "looks", (canvas, prefix, window) -> {
+            var document = SpriteStudioProjects.open(game);
+            LevelObjectArt.inherit(document.level(), (AbstractLevel) GameServices.level().getCurrentLevel());
+            var bench = new SpriteStudioBench(document, window[0], window[1]);
+            bench.stockObjects = new EditorStockObjectPalette(GameServices.level().getGameModule().createObjectRegistry());
+            looks(canvas, prefix, bench);
+        });
+    }
+
+    /** The page that paints the ground, on the first level of each game. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void groundInEveryWindowAndLanguage(GameId game) throws Exception {
+        inGame(game, "ground", (canvas, prefix, window) -> {
+            var bench = new SpriteStudioBench(SpriteStudioProjects.copy(game, GameServices.level().getCurrentLevel()), window[0], window[1]);
+            var player = GameServices.camera().getFocusedSprite();
+            ground(canvas, prefix, bench, player.getCentreX() + 60, player.getCentreY() + 20);
+        });
+    }
+
+    private interface Pages { void draw(EditorHudCanvas canvas, String prefix, int[] window) throws Exception; }
+
+    private void inGame(GameId game, String kind, Pages pages) throws Exception {
         var rom = switch (game) {
             case S1 -> RomTestUtils.ensureSonic1RomAvailable();
             case S2 -> RomTestUtils.ensureSonic2RomAvailable();
@@ -73,14 +94,14 @@ class SpriteStudioSurvey {
         };
         assumeTrue(rom != null, "Needs the " + game + " ROM");
         Files.createDirectories(target);
-        String only = System.getProperty("openggf.survey.only", ""), drafts = System.getProperty("openggf.survey.drafts", "");
+        String drafts = System.getProperty("openggf.survey.drafts", "");
+        if (!List.of("en", "de", "ar", "ja").stream().flatMap(language -> java.util.Arrays.stream(WINDOWS).map(window -> prefix(kind, game, language, window))).anyMatch(SpriteStudioSurvey::wanted)) return;
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
         var before = UiLocaleState.capture();
         try (var session = new GameplayCaptureSession(settings)) {
-            session.boot(rom.toPath(), 0, 0, settings);
+            // Green Hill has loops, which a project cannot copy.
+            session.boot(rom.toPath(), game == GameId.S1 ? 1 : 0, 0, settings);
             session.step(new Bk2FrameInput(0, 0, 0, false, ""));
-            var level = (AbstractLevel) GameServices.level().getCurrentLevel();
-            var objects = new EditorStockObjectPalette(GameServices.level().getGameModule().createObjectRegistry());
             // The game has a small window of its own; the pages are drawn beside it.
             int page = glGenFramebuffers(), pixels = glGenRenderbuffers();
             glBindFramebuffer(GL_FRAMEBUFFER, page);
@@ -93,13 +114,8 @@ class SpriteStudioSurvey {
                     before.restore();
                     DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
                     for (int[] window : WINDOWS) {
-                        String prefix = "looks-" + game.name().toLowerCase(java.util.Locale.ROOT) + "-" + language + "-" + window[0] + "-";
-                        if (!prefix.contains(only)) continue;
-                        var document = SpriteStudioProjects.open(game);
-                        LevelObjectArt.inherit(document.level(), level);
-                        var bench = new SpriteStudioBench(document, window[0], window[1]);
-                        bench.stockObjects = objects;
-                        looks(canvas, prefix, bench);
+                        String prefix = prefix(kind, game, language, window);
+                        if (wanted(prefix)) pages.draw(canvas, prefix, window);
                     }
                 }
             } finally {
@@ -109,6 +125,55 @@ class SpriteStudioSurvey {
             }
         } finally { before.restore(); }
         assertEquals(List.of(), cut, "interface text was cut");
+    }
+
+    /** Whether the pictures asked for include these; the choice is a regular expression. */
+    private static boolean wanted(String pictures) { return pictures.matches(".*(" + System.getProperty("openggf.survey.only", "") + ").*"); }
+
+    private static String prefix(String kind, GameId game, String language, int[] window) {
+        return kind + "-" + game.name().toLowerCase(java.util.Locale.ROOT) + "-" + language + "-" + window[0] + "-";
+    }
+
+    private void ground(EditorHudCanvas canvas, String prefix, SpriteStudioBench bench, int x, int y) throws Exception {
+        var ground = new com.openggf.editor.ground.GroundSession[1];
+        shot(canvas, prefix + "picture", bench, b -> {
+            b.workspace.paintGround(x, y, 0);
+            b.ticks(2);
+            ground[0] = b.workspace.ground();
+            b.point(b.layout.width() / 2.0, b.layout.height() / 2.0);
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "painted", bench, b -> {
+            int cx = b.hud.cellX, cy = b.hud.cellY;
+            b.hud.view.zoom(2);
+            ground[0].brush(3);
+            b.stroke(GLFW_MOUSE_BUTTON_LEFT, cx - 12, cy, cx, cy - 6, cx + 14, cy + 4);
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "everywhere", bench, b -> {
+            b.click("panel.everywhere");
+            b.hud.view.fit();
+            b.point(b.layout.width() / 2.0, b.layout.height() * .62);
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "shape", bench, b -> {
+            b.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+            b.click("panel.here");
+            b.click("ground.shape");
+            b.point(b.layout.width() / 2.0, b.layout.height() * .4);
+            b.ticks(70);
+        });
+        shot(canvas, prefix + "piece", bench, b -> {
+            b.stroke(GLFW_MOUSE_BUTTON_LEFT, b.hud.cellX, b.hud.cellY);
+            b.click("piece.HALF_PIPE");
+            b.point(b.layout.width() * .62, b.layout.height() * .4);
+            b.ticks(60);
+        });
+        shot(canvas, prefix + "menu", bench, b -> b.click("top.menu"));
+        shot(canvas, prefix + "help", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.key(GLFW_KEY_SLASH, GLFW_KEY_LEFT_SHIFT); });
+        shot(canvas, prefix + "pad", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.pad(com.openggf.control.PhysicalGamepad.BUTTON_DPAD_RIGHT); });
+        shot(canvas, prefix + "offer", new SpriteStudioBench(null, bench.layout.width() * bench.layout.uiScale(), bench.layout.height() * bench.layout.uiScale()), b -> { b.workspace.paintGround(x, y, 0); b.ticks(3); });
+        bench.hud.close();
     }
 
     private void looks(EditorHudCanvas canvas, String prefix, SpriteStudioBench bench) throws Exception {
