@@ -91,7 +91,7 @@ final class Harm {
         }
     }
 
-    /** P_KillMobj. The user interface closes the automap when it sees the player dead. */
+    /** P_KillMobj. */
     private void kill(Mobj source, Mobj target) {
         target.flags &= ~(MF_SHOOTABLE | MF_FLOAT | MF_SKULLFLY);
         if (target.type != MT_SKULL) target.flags &= ~MF_NOGRAVITY;
@@ -111,6 +111,7 @@ final class Harm {
             target.flags &= ~MF_SOLID;
             victim.playerstate = PST_DEAD;
             play.weapons.drop(victim);
+            if (victim == game.console()) game.automapActive = false; // nobody dies looking at the map
         }
 
         boolean gibbed = target.health < -target.info.spawnhealth && target.info.xdeathstate != 0;
