@@ -26,6 +26,11 @@ public interface Ui {
      * May be called more or less often than the tics. {@code frac} is as in {@link Renderer#view}.
      */
     void draw(Screen to, int frac);
+    /**
+     * True while the melt runs. The original stops the game for it: until it ends, a tic should call only
+     * {@link #menuTicker}, which moves the melt on.
+     */
+    default boolean wiping() { return false; }
     /** Opens the menu (host's pause button) or closes it. */
     void toggleMenu();
 }
