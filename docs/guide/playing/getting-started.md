@@ -78,8 +78,9 @@ differences and later rerelease patches are separate from this revision choice.
 
 The [experimental Android app](../../../android/README.md) runs on Android 10
 or newer with OpenGL ES 3.0. The app imports a copy of each game into
-private storage. Use the desktop version for mods, Time Attack and online
-racing.
+private storage. It includes the built-in mods, switched off until you turn
+them on in **Mods**, and Time Attack's solo runs. Use the desktop version for
+LAN and online racing and for **Will It Run?**.
 
 For desktop, choose one of the two options below. Native packages need no Java install.
 
