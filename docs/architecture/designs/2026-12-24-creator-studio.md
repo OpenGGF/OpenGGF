@@ -120,8 +120,12 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
    foresee is a typed reason with its own text, never a raw exception message.
 3. Dropping a shared level on the window offers to play it at once. "Play it as a friend would"
    installs the finished file and plays that file, not the project in memory.
+   Import runs the whole registration once and refuses a file that could never be switched on.
 4. A sprite file (`.ogfsprite`) is the same library JSON for a chosen set of sprites, including
    everything they send out.
+5. A shared level's own music and art replace the game's only while one of its zones is played
+   (`PlayedZone`), from the zone's load to the next title, menu or ending. Mods without a campaign
+   replace them everywhere, as before.
 
 ## Lanes
 

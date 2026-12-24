@@ -97,7 +97,7 @@ class TestSmpsPackageInterop {
                     owners -> fail("The package must not disable its owner"));
             try (var session = preparer.prepare(catalog, registry, ModSfxRegistry.EMPTY, 48_000, game, null);
                  var music = PreparedModMusic.build(catalog, registry, session, 48_000)) {
-                var song = music.resolveSmpsOverride(game, 0x81);
+                var song = music.resolveSmpsOverride(game, 0x81, null);
                 assertNotNull(song, () -> findings.findingsFor("fixture").toString());
                 return song;
             }

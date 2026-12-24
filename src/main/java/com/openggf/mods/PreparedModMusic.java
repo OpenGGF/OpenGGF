@@ -25,6 +25,9 @@ public final class PreparedModMusic implements AutoCloseable {
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
     private Map<String, Map<Integer, TrackKey>> overrides;
+    private record OwnZones(String game, String owner) {}
+    /** Overrides that apply only while a zone of their owner is played. */
+    private Map<OwnZones, Map<Integer, TrackKey>> ownZoneOverrides;
     private record CharacterSong(String characterKey, CharacterSlot slot) {}
     private Map<CharacterSong, TrackKey> characterSongs;
     private List<OverrideTarget> overrideReport;
@@ -35,6 +38,7 @@ public final class PreparedModMusic implements AutoCloseable {
                              Map<TrackKey, Integer> trackIndices,
                              Map<SfxKey, Integer> sfxIndices,
                              Map<String, Map<Integer, TrackKey>> overrides,
+                             Map<OwnZones, Map<Integer, TrackKey>> ownZoneOverrides,
                              Map<CharacterSong, TrackKey> characterSongs,
                              List<OverrideTarget> overrideReport,
                              boolean permanentEmpty) {
@@ -43,13 +47,14 @@ public final class PreparedModMusic implements AutoCloseable {
         this.trackIndices = trackIndices;
         this.sfxIndices = sfxIndices;
         this.overrides = overrides;
+        this.ownZoneOverrides = ownZoneOverrides;
         this.characterSongs = Map.copyOf(characterSongs);
         this.overrideReport = List.copyOf(overrideReport);
         this.permanentEmpty = permanentEmpty;
     }
 
     static PreparedModMusic permanentEmpty() {
-        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), List.of(), true);
+        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(), true);
     }
 
     /**
@@ -153,6 +158,7 @@ public final class PreparedModMusic implements AutoCloseable {
             }
 
             LinkedHashMap<String, LinkedHashMap<Integer, TrackKey>> mutableOverrides = new LinkedHashMap<>();
+            LinkedHashMap<OwnZones, Map<Integer, TrackKey>> mutableOwnZones = new LinkedHashMap<>();
             Map<String, List<TrackKey>> successfulSources = new java.util.TreeMap<>();
             for (String game : StockGameCatalog.stockCodes()) mutableOverrides.put(game, new LinkedHashMap<>());
             for (ModDescriptor descriptor : descriptors) {
@@ -181,6 +187,15 @@ public final class PreparedModMusic implements AutoCloseable {
                     } else if (!localIndices.containsKey(target)) {
                         throw new IllegalArgumentException("Override target was not prepared: " + target);
                     }
+                    if (descriptor.manifest().overridesOnlyItsOwnZones()) {
+                        mutableOwnZones.computeIfAbsent(new OwnZones(baseGame, owner),
+                                ignored -> new LinkedHashMap<>()).put(musicId, target);
+                        continue;
+                    }
+                    // The later mod wins there too, as it does everywhere else.
+                    mutableOwnZones.forEach((zones, values) -> {
+                        if (zones.game().equals(baseGame)) values.remove(musicId);
+                    });
                     mutableOverrides.get(baseGame).put(musicId, target);
                     successfulSources.computeIfAbsent(baseGame + "/" + musicId,
                             ignored -> new ArrayList<>()).add(target);
@@ -201,7 +216,8 @@ public final class PreparedModMusic implements AutoCloseable {
             }).toList();
             return new PreparedModMusic(outputRate, session, frozenIndices,
                     immutableLinkedMap(localSfxIndices),
-                    immutableLinkedMap(frozenOverrides), characterSongs, report, false);
+                    immutableLinkedMap(frozenOverrides), immutableLinkedMap(mutableOwnZones),
+                    characterSongs, report, false);
         }
     }
 
@@ -232,20 +248,26 @@ public final class PreparedModMusic implements AutoCloseable {
         return resolved;
     }
 
-    synchronized ResolvedMusic resolveStockOverride(String gameCode, int musicId) {
+    private TrackKey override(String gameCode, int musicId, String playedOwner) {
+        TrackKey own = playedOwner == null ? null
+                : ownZoneOverrides.getOrDefault(new OwnZones(gameCode, playedOwner), Map.of()).get(musicId);
+        return own != null ? own : overrides.getOrDefault(gameCode, Map.of()).get(musicId);
+    }
+
+    /** {@code playedOwner} is the mod whose zone is played, or null in the stock game. */
+    synchronized ResolvedMusic resolveStockOverride(String gameCode, int musicId, String playedOwner) {
         requireOpen();
-        Map<Integer, TrackKey> byId = overrides.get(gameCode);
-        TrackKey key = byId == null ? null : byId.get(musicId);
+        TrackKey key = override(gameCode, musicId, playedOwner);
         if (key == null) return null;
         PreparedTrack track = resolve(key);
         if (track == null) return null;
         return new ResolvedMusic(musicId, track);
     }
 
-    public synchronized PreparedSmpsTrack resolveSmpsOverride(String gameCode, int musicId) {
+    public synchronized PreparedSmpsTrack resolveSmpsOverride(String gameCode, int musicId, String playedOwner) {
         requireOpen();
         if (session == null) return null;
-        TrackKey key = overrides.getOrDefault(gameCode, Map.of()).get(musicId);
+        TrackKey key = override(gameCode, musicId, playedOwner);
         return key == null ? null : session.smpsTracks().get(key);
     }
 
@@ -290,6 +312,7 @@ public final class PreparedModMusic implements AutoCloseable {
         trackIndices = Map.of();
         sfxIndices = Map.of();
         overrides = Map.of();
+        ownZoneOverrides = Map.of();
         characterSongs = Map.of();
         overrideReport = List.of();
         PreparedAudioSession owned = session;

@@ -172,7 +172,7 @@ class TestLevelShareAndBundle {
              var preparedMusic = PreparedModMusic.build(effective, trackRegistry, audioSession, 44100)) {
             assertTrue(audioSession.failedOwners().isEmpty());
             assertEquals(2, audioSession.tracks().size());
-            assertFalse(preparedMusic.overrideReport().isEmpty());
+            assertTrue(preparedMusic.overrideReport().isEmpty(), "A shared level replaces no music in the stock game");
         }
 
         // Production campaign/zone loader registers the playable level with its custom track!
@@ -1393,7 +1393,7 @@ class TestLevelShareAndBundle {
                         new com.openggf.level.objects.creation.CreationBehaviour.Hazard()));
     }
 
-    private static EditorProjectDocument createProject(String name, GameId game,
+    static EditorProjectDocument createProject(String name, GameId game,
                                                        FullLevelExporter.ExportMusic music,
                                                        EditorProjectMedia media,
                                                        List<AuthoredObjectProperties> gizmos) {
@@ -1406,7 +1406,7 @@ class TestLevelShareAndBundle {
         return doc;
     }
 
-    private static byte[] tinyPcmWav(int sampleRate, int sampleCount) {
+    static byte[] tinyPcmWav(int sampleRate, int sampleCount) {
         int dataBytes = sampleCount * 2;
         ByteBuffer buf = ByteBuffer.allocate(44 + dataBytes).order(ByteOrder.LITTLE_ENDIAN);
         buf.put("RIFF".getBytes(StandardCharsets.US_ASCII));
@@ -1429,23 +1429,27 @@ class TestLevelShareAndBundle {
         return buf.array();
     }
 
-    private static byte[] tinyValidGgfs() throws IOException {
+    private static byte[] tinyValidGgfs() throws IOException { return tinyValidGgfs(1); }
+
+    static byte[] tinyValidGgfs(int frames) throws IOException {
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(raw)) {
             out.writeBytes("GGFS");
             out.writeShort(1);       // version
             out.writeInt(1);         // 1 pattern (32 bytes)
             out.write(new byte[32]); // 1 8x8 tile
-            out.writeShort(1);       // 1 frame
-            out.writeShort(1);       // frame 0 delay
-            out.writeShort(1);       // frame 0 pieceCount
-            out.writeShort(0);       // xOffset
-            out.writeShort(0);       // yOffset
-            out.writeByte(1);        // widthTiles
-            out.writeByte(1);        // heightTiles
-            out.writeInt(0);         // tileIndex
-            out.writeByte(0);        // flags
-            out.writeByte(0);        // paletteIndex
+            out.writeShort(frames);
+            for (int frame = 0; frame < frames; frame++) {
+                out.writeShort(1);       // delay
+                out.writeShort(1);       // pieceCount
+                out.writeShort(0);       // xOffset
+                out.writeShort(0);       // yOffset
+                out.writeByte(1);        // widthTiles
+                out.writeByte(1);        // heightTiles
+                out.writeInt(0);         // tileIndex
+                out.writeByte(0);        // flags
+                out.writeByte(0);        // paletteIndex
+            }
             out.writeByte(0);        // hasPalette = 0
         }
         return raw.toByteArray();
