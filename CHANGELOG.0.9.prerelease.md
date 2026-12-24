@@ -45,6 +45,10 @@ matching area heading; see the
   around the picture now carries on out to both edges of the window, in the attract
   sequence and in Visual Mode, where black bars used to show.
 
+- Paint every row of Sonic CD's title and special stages at every window size. On
+  some graphics hardware a dark line one pixel high could cross the picture, for
+  example at 21:9 on a 2400 x 1080 screen.
+
 - Keep Sonic CD's backdrops still in native widescreen while a level's title card
   leaves. The background moved sideways for about a third of a second and then
   moved back, just before control began. It also moved when the player died, or a
