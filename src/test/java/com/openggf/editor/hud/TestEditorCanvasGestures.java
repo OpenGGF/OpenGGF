@@ -232,6 +232,26 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
     }
 
     @Test
+    void controlKeepsALetterFromRunningItsPlainCommand() {
+        place(MONITOR, 96, 96);
+        var before = objects();
+        var ran = new java.util.ArrayList<com.openggf.editor.EditorInputHandler.Action>();
+        editor.setDispatchListener(ran::add);
+        for (int letter : new int[] {GLFW_KEY_B, GLFW_KEY_E, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H, GLFW_KEY_I, GLFW_KEY_J, GLFW_KEY_K, GLFW_KEY_L,
+                GLFW_KEY_M, GLFW_KEY_N, GLFW_KEY_O, GLFW_KEY_P, GLFW_KEY_Q, GLFW_KEY_R, GLFW_KEY_T, GLFW_KEY_U}) chord(GLFW_KEY_LEFT_CONTROL, letter);
+        assertEquals(List.of(), ran);
+        assertEquals(EditorHud.Modal.NONE, hud.modal);
+        assertEquals(before, objects());
+
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_Z);
+        assertTrue(objects().isEmpty());
+        key(GLFW_KEY_LEFT_SHIFT, true);
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_Z);
+        key(GLFW_KEY_LEFT_SHIFT, false);
+        assertEquals(before, objects(), "Ctrl+Shift+Z is redo");
+    }
+
+    @Test
     void ringArcIsDrawnBentRespacedAndPlacedAsOneStepByMouseAndByPad() {
         controller.setSpawnEditMode(EditorSpawnEditMode.RINGS);
         press(GLFW_KEY_3);

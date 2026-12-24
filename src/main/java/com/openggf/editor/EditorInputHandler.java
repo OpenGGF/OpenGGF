@@ -224,9 +224,11 @@ public final class EditorInputHandler {
             }
         }
         boolean exportChord = controlDown && shiftDown && inputHandler.isKeyPressed(GLFW_KEY_E);
+        // With Ctrl a letter is a different command or none at all.
+        java.util.function.IntPredicate plain = key -> !controlDown && inputHandler.isKeyPressed(key);
         boolean rawPrimary = inputHandler.isKeyPressed(GLFW_KEY_SPACE);
-        boolean rawEyedrop = !exportChord && inputHandler.isKeyPressed(GLFW_KEY_E);
-        boolean rawModeCycle = inputHandler.isKeyPressed(GLFW_KEY_O);
+        boolean rawEyedrop = plain.test(GLFW_KEY_E);
+        boolean rawModeCycle = plain.test(GLFW_KEY_O);
         boolean rawDelete = inputHandler.isKeyPressed(GLFW_KEY_DELETE);
         boolean regionDelete = rawDelete && controller.regionSelection() != null;
         if (rawPrimary && !controller.isSpawnEditing()) {
@@ -235,7 +237,7 @@ public final class EditorInputHandler {
         if (rawEyedrop && !controller.isSpawnEditing()) {
             handleAction(Action.PERFORM_EYEDROP);
         }
-        if (inputHandler.isKeyPressed(GLFW_KEY_L)) {
+        if (plain.test(GLFW_KEY_L)) {
             handleAction(Action.TOGGLE_LAYER);
         }
         // Enter owns descent even when it is also the configured P1 Start key.
@@ -248,33 +250,33 @@ public final class EditorInputHandler {
         if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_C)) handleAction(Action.COPY_REGION);
         if (controlDown && inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_X)) handleAction(Action.CUT_REGION);
         if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_V)) handleAction(Action.PASTE_REGION);
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_H))handleAction(Action.TOGGLE_H_FLIP);
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_J))handleAction(Action.TOGGLE_V_FLIP);
+        if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_H))handleAction(Action.TOGGLE_H_FLIP);
+        if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_J))handleAction(Action.TOGGLE_V_FLIP);
         boolean placing = controller.isSpawnEditing();
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION : Action.CYCLE_PATTERN_PALETTE);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_K)) handleAction(Action.SAVE_STAMP);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F)) handleAction(Action.TOGGLE_FULL_VIEW);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_U)) handleAction(Action.PLACE_STAMP);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_B)) handleAction(Action.BOX_SELECT);
+        if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION : Action.CYCLE_PATTERN_PALETTE);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_K)) handleAction(Action.SAVE_STAMP);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_F)) handleAction(Action.TOGGLE_FULL_VIEW);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_U)) handleAction(Action.PLACE_STAMP);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_B)) handleAction(Action.BOX_SELECT);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_A)) handleAction(controlDown ? Action.SELECT_ALL_PLACEMENTS : Action.ADD_TO_SELECTION);
         if (controlDown && inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_D)) handleAction(Action.DUPLICATE_SELECTION);
-        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_N)) handleAction(Action.NEXT_RING_TOOL);
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_T))handleAction(Action.TOGGLE_PATTERN_PRIORITY);
+        if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_N)) handleAction(Action.NEXT_RING_TOOL);
+        if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_T))handleAction(Action.TOGGLE_PATTERN_PRIORITY);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_EQUAL))handleAction(controlDown ? Action.ZOOM_IN : Action.INCREMENT_SELECTED_SUBTYPE);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_MINUS))handleAction(controlDown ? Action.ZOOM_OUT : Action.DECREMENT_SELECTED_SUBTYPE);
         if(controlDown && inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_0))handleAction(Action.RESET_CANVAS_ZOOM);
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_R))handleAction(Action.TOGGLE_SELECTED_RESPAWN);
-        if (inputHandler.isKeyPressed(GLFW_KEY_M)) {
+        if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_R))handleAction(Action.TOGGLE_SELECTED_RESPAWN);
+        if (plain.test(GLFW_KEY_M)) {
             handleAction(Action.MOVE_SELECTED_SPAWN_TO_CURSOR);
         }
-        if (!controlDown && inputHandler.isKeyPressed(GLFW_KEY_C)) {
+        if (plain.test(GLFW_KEY_C)) {
             handleAction(Action.TOGGLE_COLLISION_OVERLAY);
         }
-        if (inputHandler.isKeyPressed(GLFW_KEY_P)) {
+        if (plain.test(GLFW_KEY_P)) {
             handleAction(Action.TOGGLE_COLLISION_PATH);
         }
-        if (!controlDown && inputHandler.isKeyPressed(GLFW_KEY_V)) {
+        if (plain.test(GLFW_KEY_V)) {
             handleAction(Action.CYCLE_COLLISION_MODE);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_RIGHT_BRACKET)) {
@@ -295,7 +297,7 @@ public final class EditorInputHandler {
             }
         }
         if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_Z)) {
-            handleAction(Action.UNDO);
+            handleAction(shiftDown ? Action.REDO : Action.UNDO);
         }
         if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_S)) {
             handleAction(Action.SAVE);
