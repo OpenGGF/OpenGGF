@@ -126,6 +126,13 @@ they do not certify all mods, drivers, routes or performance. The [feasibility r
 documents observed failures and coverage. No code-mod kind is rejected
 solely because the application is native.
 
+Run `--check-online-mods` manually to check the shipped **Online mods** source.
+The executable needs Internet access for this check. It loads the packaged
+URL and Ed25519 public key, fetches just the index and signature over HTTPS
+and checks them in a fresh temporary directory. A signed, current index with
+zero listings is valid. It rejects catalogue overrides and leaves player files
+alone. Startup, `--audit` and release CI do not contact the service.
+
 Use `--check-catalogue <directory> <public-key.der>` with the
 [local signed fixture](../../docs/modding/formats/catalogue.md) to exercise
 signature verification, preview decoding, data-only installation, boot
