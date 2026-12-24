@@ -232,7 +232,7 @@ public final class EditorProjectDocument {
     }
 
     /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
-    boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
+    public boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
         var kept = level.getObjects().stream().filter(unusable.negate()).toList();
         if (kept.size() == level.getObjects().size()) return false;
         level.replaceObjectSpawnsPersisted(kept);

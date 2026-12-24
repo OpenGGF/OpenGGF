@@ -4,20 +4,23 @@ import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectLevel;
 import com.openggf.editor.project.EditorProjectMetadata;
+import com.openggf.editor.project.EditorProjectRuntimeModule;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModLevelSettingsProvider;
 import com.openggf.game.modzone.ModObjectZoneSet;
+import com.openggf.game.modzone.ModZoneRegistrationException;
+import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.ChunkDesc;
-import com.openggf.level.DelegatingLevel;
 import com.openggf.level.Level;
+import com.openggf.level.LevelCreations;
 import com.openggf.level.LevelObjectArt;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
@@ -234,74 +237,69 @@ public final class EditorStarterTemplates {
         return ModLevelSettings.DEFAULT;
     }
 
-    private static EditorProjectDocument buildStockCopy(
-            GameModule module, Level rawLibrary, int zone, int act, String fingerprint, String name) throws IOException {
-        Level source = rawLibrary;
-        if (!(source instanceof com.openggf.game.internal.NativeProjectLevel)
-                && !(source instanceof MutableLevel)
-                && !(source instanceof EditorProjectLevel)) {
-            source = LevelObjectArt.authoringLibrary(source, module.getObjectArtProvider());
-        }
-        var zones = module.getZoneRegistry();
-        int[] start = source instanceof com.openggf.game.internal.NativeProjectLevel nativeLevel
-                ? nativeLevel.nativeProjectStart() : zones.getStartPosition(zone, act);
-        ModObjectZoneSet family = module.getGameId() == GameId.S3K
-                ? ModObjectZoneSet.valueOf((source instanceof Sonic3kLevel nativeLevel
-                        ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(source.getZoneIndex())).name())
-                : null;
-        if (source instanceof com.openggf.game.internal.NativeProjectLevel) {
-            var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
-                    start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
-                    exportMusic(zones.getMusicReference(zone, act)), family);
-            return EditorProjectDocument.cloneLevel(metadata, source);
-        }
-        int blockPx = source.getBlockPixelSize();
-        int maxMapX = Math.max(0, source.getMap().getWidth() * blockPx - 1);
-        int maxMapY = Math.max(0, source.getMap().getHeight() * blockPx - 1);
-        int minX = Math.clamp(source.getMinX(), 0, maxMapX);
-        int maxX = Math.clamp(Math.max(minX, source.getMaxX()), minX, maxMapX);
-        int minY = Math.clamp(source.getMinY(), 0, maxMapY);
-        int maxY = Math.clamp(Math.max(minY, source.getMaxY()), minY, maxMapY);
-        int startX = Math.clamp(start[0], minX, maxX);
-        int startY = Math.clamp(start[1], minY, maxY);
-        Level copySource = new StockCopySourceView(source, minX, maxX, minY, maxY, module.getGameId() == GameId.S1);
-        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
-        var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
-                startX, startY, minX, maxX, minY, maxY,
-                exportMusic(zones.getMusicReference(zone, act)), family, settings);
-        return EditorProjectDocument.cloneLevel(metadata, copySource);
-    }
+    /** Outcome of copying a stock act into a playable authored project. */
+    public enum StockCopyOutcome { COPIED, TRIMMED, FRESH }
+
+    /** A playable project produced from a stock act, plus whether it was copied, trimmed, or built fresh. */
+    public record StockCopyResult(EditorProjectDocument document, StockCopyOutcome outcome) { }
 
     /**
-     * Bounded view used only when copying a stock act into a flat authored project: clamps native
-     * camera bounds inside the map pixel extent (e.g. S3K AIZ1) and flattens S1's unrepresentable
-     * loop-flag collision remaps so copying a Sonic 1 act succeeds cleanly.
+     * Single shared rule used by both "Copy a level from the game" ({@link Template#STOCK_COPY})
+     * and "Make a project from the level on screen" ({@code EditorProjectWorkspace.adoptLevelOnScreen}):
+     * clones the stock act strictly (preserving {@link EditorProjectLevel#copyOf}'s rejection of
+     * native-only mechanics such as Sonic 1 loop-flag collision remaps), drops stock objects that
+     * only work in their original stage ({@link ModZoneStockObjects}), and validates playability
+     * through {@link EditorProjectRuntimeModule#prepare}. Acts that cannot run outside their
+     * original game (such as Sonic 1 Green Hill / Star Light loops) become a fresh playable flat
+     * starter level in the same zone's style, tiles, palettes, background, and scroll.
      */
-    private static final class StockCopySourceView extends DelegatingLevel {
-        private final int minX;
-        private final int maxX;
-        private final int minY;
-        private final int maxY;
-        private final boolean flattenCollisionRemaps;
-
-        StockCopySourceView(Level source, int minX, int maxX, int minY, int maxY, boolean flattenCollisionRemaps) {
-            super(source);
-            this.minX = minX;
-            this.maxX = maxX;
-            this.minY = minY;
-            this.maxY = maxY;
-            this.flattenCollisionRemaps = flattenCollisionRemaps;
+    public static StockCopyResult buildPlayableStockCopy(
+            GameModule module, Level rawLibrary, int zone, int act, String fingerprint, String name) throws IOException {
+        Objects.requireNonNull(module, "module");
+        Objects.requireNonNull(rawLibrary, "rawLibrary");
+        Objects.requireNonNull(fingerprint, "fingerprint");
+        String resolvedName = (name == null || name.isBlank()) ? Template.STOCK_COPY.defaultName() : name.strip();
+        try {
+            Level source = rawLibrary;
+            if (!(source instanceof com.openggf.game.internal.NativeProjectLevel)
+                    && !(source instanceof MutableLevel)
+                    && !(source instanceof EditorProjectLevel)) {
+                source = LevelObjectArt.authoringLibrary(source, module.getObjectArtProvider());
+            }
+            var zones = module.getZoneRegistry();
+            int[] start = source instanceof com.openggf.game.internal.NativeProjectLevel nativeLevel
+                    ? nativeLevel.nativeProjectStart() : zones.getStartPosition(zone, act);
+            ModObjectZoneSet family = module.getGameId() == GameId.S3K
+                    ? ModObjectZoneSet.valueOf((source instanceof Sonic3kLevel nativeLevel
+                            ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(source.getZoneIndex())).name())
+                    : null;
+            ModLevelSettings settings = source instanceof com.openggf.game.internal.NativeProjectLevel
+                    ? ModLevelSettings.DEFAULT : resolveStarterSettings(module, zone, act);
+            var metadata = new EditorProjectMetadata(module.getGameId(), resolvedName, zone, act, fingerprint,
+                    start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
+                    exportMusic(zones.getMusicReference(zone, act)), family, settings);
+            var copy = EditorProjectDocument.cloneLevel(metadata, source);
+            copy.setCreations(LevelCreations.library(source));
+            copy.setLooks(LevelCreations.looks(source));
+            StockCopyOutcome outcome = StockCopyOutcome.COPIED;
+            if (!(source instanceof com.openggf.game.internal.NativeProjectLevel)) {
+                if (module.getModZoneAdapter() instanceof ModZoneStockObjects stock
+                        && copy.leaveOut(spawn -> spawn.objectKey() == null
+                                && !stock.runsOutsideItsStage(family, spawn.objectId()))) {
+                    outcome = StockCopyOutcome.TRIMMED;
+                }
+                EditorProjectRuntimeModule.prepare(module, copy, copy.metadata().startX(), copy.metadata().startY());
+            }
+            return new StockCopyResult(copy, outcome);
+        } catch (IllegalArgumentException | ModZoneRegistrationException needsItsOwnGame) {
+            var fresh = build(module, rawLibrary, zone, act, fingerprint, Template.FLAT_GROUND, resolvedName);
+            return new StockCopyResult(fresh, StockCopyOutcome.FRESH);
         }
+    }
 
-        @Override public int getMinX() { return minX; }
-        @Override public int getMaxX() { return maxX; }
-        @Override public int getMinY() { return minY; }
-        @Override public int getMaxY() { return maxY; }
-
-        @Override
-        public int resolveCollisionBlockIndex(int blockIndex, int mapX, int mapY) {
-            return flattenCollisionRemaps ? blockIndex : super.resolveCollisionBlockIndex(blockIndex, mapX, mapY);
-        }
+    private static EditorProjectDocument buildStockCopy(
+            GameModule module, Level rawLibrary, int zone, int act, String fingerprint, String name) throws IOException {
+        return buildPlayableStockCopy(module, rawLibrary, zone, act, fingerprint, name).document();
     }
 
     // ------------------------------------------------------------------ Flat ground

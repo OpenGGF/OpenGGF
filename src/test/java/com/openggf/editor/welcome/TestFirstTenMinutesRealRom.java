@@ -31,11 +31,14 @@ import com.openggf.game.LevelLoadMode;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModZoneLevelData;
+import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.Sonic1Level;
+import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
@@ -48,6 +51,7 @@ import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
+import com.openggf.level.DelegatingLevel;
 import com.openggf.level.Level;
 import com.openggf.level.LevelObjectArt;
 import com.openggf.level.Palette;
@@ -312,6 +316,138 @@ class TestFirstTenMinutesRealRom {
             ScreenshotCapture.savePNG(frame, outDir.resolve("starter-bg-" + game.code() + ".png"));
             assertRenderedSkyHasRealBackground(frame, game.code());
         }
+    }
+
+    @Test
+    void sonic1GreenHillLoopCannotBeFlattenedSoStockCopyUsesFreshStyleFallback() throws Exception {
+        File romFile = romFor(GameId.S1);
+        assumeTrue(romFile != null, "Requires configured Sonic 1 ROM");
+
+        rom = new Rom();
+        assertTrue(rom.open(romFile.getAbsolutePath()));
+        TestEnvironment.configureRomFixture(rom);
+        configureHost(GameId.S1, romFile);
+        GameModule module = GameModuleRegistry.getCurrent();
+        var dataSource = StockGameDataSources.pinned(rom, module);
+        int totalStockZones = module.getZoneRegistry().getZoneCount();
+
+        Level rawGhz1 = loadStockLevel(module, dataSource, 0, 0);
+        assertInstanceOf(Sonic1Level.class, rawGhz1);
+        Sonic1Level s1Ghz1 = (Sonic1Level) rawGhz1;
+
+        // Locate the first Green Hill Act 1 loop block (0xB5 = 0x35 | loop bit 7).
+        int loopMx = -1;
+        int loopMy = -1;
+        outer:
+        for (int mx = 0; mx < s1Ghz1.getMap().getWidth(); mx++) {
+            for (int my = 0; my < s1Ghz1.getMap().getHeight(); my++) {
+                if (s1Ghz1.getRawFgValue(mx, my) == Sonic1Constants.GHZ_LOOP1) {
+                    loopMx = mx;
+                    loopMy = my;
+                    break outer;
+                }
+            }
+        }
+        assertTrue(loopMx > 1, "Expected GHZ Act 1 to contain a native 0xB5 loop block");
+
+        int loopLeftX = loopMx * 256;
+        int loopExitX = loopLeftX + 256 + 32;
+        int approachX = loopLeftX - 240;
+        int approachY = findSurfaceY(s1Ghz1, approachX,
+                Math.max(0, loopMy * 256 - 128),
+                Math.min(s1Ghz1.getMap().getHeight() * 256 - 16, (loopMy + 2) * 256 - 16)) - 20;
+
+        // 1. Unified rule check on GHZ Act 1: Template.STOCK_COPY and adoptLevelOnScreen() both fall back to FRESH.
+        var ghzResult = EditorStarterTemplates.buildPlayableStockCopy(
+                module, rawGhz1, 0, 0, "s1-loop-proof", "Green Hill Copy");
+        assertEquals(EditorStarterTemplates.StockCopyOutcome.FRESH, ghzResult.outcome(),
+                "GHZ1 has native loop collision remaps and must fall back to a fresh GHZ-styled level");
+        assertTrue(ghzResult.document().isStartedFromTemplate());
+        assertNotNull(ghzResult.document().metadata().settings().background(),
+                "Fresh GHZ-styled fallback must keep GHZ's real parallax scroll");
+
+        // 2. Loop-free Sonic 1 act (Marble Zone Act 1) copies cleanly without falling back to FRESH.
+        Level rawMz1 = loadStockLevel(module, dataSource, 1, 0);
+        var mzResult = EditorStarterTemplates.buildPlayableStockCopy(
+                module, rawMz1, 1, 0, "s1-loop-proof", "Marble Copy");
+        assertNotEquals(EditorStarterTemplates.StockCopyOutcome.FRESH, mzResult.outcome(),
+                "Loop-free Sonic 1 act (Marble Zone Act 1) must copy cleanly");
+
+        // 3. Build a deliberately flattened GHZ1 copy (stripping loop-flag collision remaps) and share it to a mod JAR
+        //    so we can test whether Sonic can actually run through a flattened GHZ1 loop.
+        Level authoredGhz1 = LevelObjectArt.authoringLibrary(rawGhz1, module.getObjectArtProvider());
+        Level flattenedView = new DelegatingLevel(authoredGhz1) {
+            @Override public int resolveCollisionBlockIndex(int blockIndex, int mapX, int mapY) { return blockIndex; }
+        };
+        var flattenedMeta = new EditorProjectMetadata(GameId.S1, "Flattened GHZ1", 0, 0, "s1-loop-proof",
+                approachX, approachY, authoredGhz1.getMinX(), authoredGhz1.getMaxX(),
+                authoredGhz1.getMinY(), authoredGhz1.getMaxY(),
+                new FullLevelExporter.ExportMusic.Stock(0x81), null,
+                EditorStarterTemplates.resolveStarterSettings(module, 0, 0));
+        EditorProjectDocument flattenedDoc = EditorProjectDocument.cloneLevel(flattenedMeta, flattenedView);
+        if (module.getModZoneAdapter() instanceof ModZoneStockObjects stock) {
+            flattenedDoc.leaveOut(s -> s.objectKey() == null && !stock.runsOutsideItsStage(null, s.objectId()));
+        }
+        Path flattenedJar = temp.resolve("s1-flattened-ghz1.jar");
+        new LevelShareService().shareLevel(flattenedDoc,
+                new LevelShareService.ShareRequest("Flattened GHZ1", "Test", "Loop physics test", true, flattenedJar),
+                module);
+
+        cleanup();
+
+        // 4A. Positive control: on real native Sonic 1 GHZ Act 1, Sonic runs right through the loop past loopExitX.
+        int nativeMaxX = approachX;
+        try (var session = new GameplayCaptureSession(CAPTURE_SETTINGS)) {
+            session.boot(romFile.toPath(), 0, 0, CAPTURE_SETTINGS);
+            session.player().setCentreX((short) approachX);
+            session.player().setCentreY((short) approachY);
+            GameServices.camera().updatePosition(true);
+            for (int f = 0; f < 15; f++) session.step(IDLE);
+            session.player().setGSpeed((short) 0x600);
+            session.player().setXSpeed((short) 0x600);
+            for (int f = 0; f < 300; f++) {
+                session.step(RUN_RIGHT);
+                nativeMaxX = Math.max(nativeMaxX, session.player().getCentreX());
+                if (nativeMaxX >= loopExitX) break;
+            }
+        }
+        assertTrue(nativeMaxX >= loopExitX,
+                "Positive control failed: Sonic should run through native GHZ1 loop past " + loopExitX
+                        + " (reached " + nativeMaxX + ")");
+
+        // 4B. Flattened GHZ1 copy: without Sonic1LoopManager / loop-flag remaps, block 0x35 never swaps to 0x36,
+        //     so Sonic gets blocked by the unswapped loop collision and CANNOT pass loopExitX!
+        int flattenedMaxX = approachX;
+        try (var session = new GameplayCaptureSession(CAPTURE_SETTINGS)) {
+            session.applyMod(flattenedJar);
+            session.boot(romFile.toPath(), totalStockZones, 0, CAPTURE_SETTINGS);
+            for (int f = 0; f < 15; f++) session.step(IDLE);
+            session.player().setGSpeed((short) 0x600);
+            session.player().setXSpeed((short) 0x600);
+            for (int f = 0; f < 300; f++) {
+                session.step(RUN_RIGHT);
+                flattenedMaxX = Math.max(flattenedMaxX, session.player().getCentreX());
+            }
+        }
+        assertTrue(flattenedMaxX < loopExitX,
+                "Flattened GHZ1 loop unexpectedly allowed Sonic past " + loopExitX
+                        + " (reached " + flattenedMaxX + "); verify loop collision behavior");
+    }
+
+    private static int findSurfaceY(Level level, int worldX, int minY, int maxY) {
+        int blockPx = level.getBlockPixelSize();
+        for (int y = minY; y <= maxY; y += 16) {
+            int bx = worldX / blockPx;
+            int by = y / blockPx;
+            int bIdx = Byte.toUnsignedInt(level.getMap().getValue(0, bx, by));
+            if (bIdx >= level.getBlockCount()) continue;
+            int cx = (worldX % blockPx) / 16;
+            int cy = (y % blockPx) / 16;
+            if (level.getBlock(bIdx).getChunkDesc(cx, cy).hasPrimarySolidity()) {
+                return y;
+            }
+        }
+        return (minY + maxY) / 2;
     }
 
     @ParameterizedTest(name = "{0}: real-ROM first ten minutes (hub -> templates -> tour -> play -> win -> celebrate -> share -> hub)")

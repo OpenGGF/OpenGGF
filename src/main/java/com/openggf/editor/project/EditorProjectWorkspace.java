@@ -843,18 +843,14 @@ public final class EditorProjectWorkspace {
     }
 
     private EditorProjectDocument playableCopy(GameModule module, Level level, int zone, int act) throws IOException {
-        try {
-            var copy = copy(module, level, zone, act);
-            var family = copy.metadata().objectZoneSet();
-            if (module.getModZoneAdapter() instanceof com.openggf.game.modzone.ModZoneStockObjects stock && copy.leaveOut(
-                    spawn -> spawn.objectKey() == null && !stock.runsOutsideItsStage(family, spawn.objectId()))) adoption = Adoption.TRIMMED;
-            EditorProjectRuntimeModule.prepare(module, copy, copy.metadata().startX(), copy.metadata().startY());
-            return copy;
-        } catch (IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException needsItsOwnGame) {
-            adoption = Adoption.FRESH;
-            return EditorStarterTemplates.build(module, level, zone, act, host.sourceFingerprint(),
-                    EditorStarterTemplates.Template.FLAT_GROUND, adoptedName(module, zone, act));
-        }
+        var result = EditorStarterTemplates.buildPlayableStockCopy(
+                module, level, zone, act, host.sourceFingerprint(), adoptedName(module, zone, act));
+        adoption = switch (result.outcome()) {
+            case COPIED -> Adoption.COPIED;
+            case TRIMMED -> Adoption.TRIMMED;
+            case FRESH -> Adoption.FRESH;
+        };
+        return result.document();
     }
 
     private static String adoptedName(GameModule module, int zone, int act) {
