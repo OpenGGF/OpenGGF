@@ -6,6 +6,7 @@ mod=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 out="$mod/../../target/will-it-run-core"
 junit="$HOME/.m2/repository/org/junit/platform/junit-platform-console-standalone/1.10.3/junit-platform-console-standalone-1.10.3.jar"
 mkdir -p "$out/main" "$out/test"
+python3 "$mod/generate_resources.py" "$out/main"
 find "$mod/src/main/java" -name '*.java' ! -path '*/host/*' > "$out/main.txt"
 find "$mod/src/test/java" -name '*.java' ! -path '*/host/*' > "$out/test.txt"
 javac -Xlint:all --release 25 -d "$out/main" @"$out/main.txt"
