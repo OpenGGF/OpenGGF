@@ -178,13 +178,16 @@ class TestCdProgramScreenDrawCost {
     void theNativePictureMeetsItsSidesAtFractionalWindowScales() {
         graphics.projection = 528;
         graphics.viewportX = 9;
-        for (int width : new int[]{1697, 2560, 3200}) {
+        // At 1023, 2145 and 3201 the left edge falls exactly on a pixel's centre.
+        for (int width : new int[]{1023, 1697, 2145, 2560, 3200, 3201}) {
             graphics.viewportWidth = width;
             graphics.spans.clear();
             renderer.draw(frame(new BitSet(), plane(28), line -> 0), (column, row) -> 7);
 
-            // A side cell covers the pixels whose centres lie outside native x 104 and 424.
-            int left = 9 + (int) Math.ceil(104.0 * width / 528 - 0.5), right = 9 + (int) Math.ceil(424.0 * width / 528 - 0.5);
+            // The picture owns every pixel whose centre is in columns 104 to 424, counting the left edge only.
+            int left = 9, right = 9;
+            while ((left - 9 + 0.5) * 528 < 104.0 * width) left++;
+            while ((right - 9 + 0.5) * 528 < 424.0 * width) right++;
             assertFalse(graphics.spans.isEmpty());
             for (Span span : graphics.spans) assertEquals(new Span(left, right), span, "window " + width);
         }
