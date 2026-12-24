@@ -177,10 +177,8 @@ public final class EditorProjectDocument {
 
     public void setMetadata(EditorProjectMetadata value) {
         validateMetadata(Objects.requireNonNull(value, "metadata"), level);
-        boolean boundsChanged = value.minX() != level.getMinX() || value.maxX() != level.getMaxX()
-                || value.minY() != level.getMinY() || value.maxY() != level.getMaxY();
-        if (boundsChanged) replace(value, level);
-        else metadata = value;
+        com.openggf.level.LevelBoundsEdit.apply(level, value.minX(), value.maxX(), value.minY(), value.maxY());
+        metadata = value;
     }
 
     /** Atomic document replacement suitable for host-owned undoable property/resize commands. */

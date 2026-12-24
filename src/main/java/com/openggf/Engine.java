@@ -3305,11 +3305,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var pan = view.consumePan();
 			if (pan.moved() && levelEditorController.currentLevel() != null) {
 				setEditorCanvasCamera(Short.toUnsignedInt(camera.getX()) + pan.dx(), camera.getY() + pan.dy());
-			} else if (followCursor && view.zoom() != 1 && levelEditorController.currentLevel() != null) {
+			} else if (followCursor && levelEditorController.currentLevel() != null
+					&& (view.zoom() != 1 || editorProjects.document() != null)) {
 				setEditorCanvasCamera(cursor.x() - projectionWidth / (2 * view.zoom()),
 						cursor.y() - realHeight / (2 * view.zoom()));
 			} else if (followCursor) {
-				camera.setX(editorProjects.document() != null || shownEditorProject != null
+				camera.setX(shownEditorProject != null
 						? (short) Math.clamp(cursor.x() - camera.getWidth() / 2, camera.getMinX() & 0xFFFF, camera.getMaxX() & 0xFFFF)
 						: clampCameraAxisWithWrap(cursor.x() - camera.getWidth() / 2, camera.getMinX(), camera.getMaxX()));
 				camera.setY(clampCameraAxisWithWrap(cursor.y() - camera.getHeight() / 2, camera.getMinY(), camera.getMaxY()));
@@ -3791,7 +3792,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private boolean routeDisplayInput() {
 		return com.openggf.game.TitleInputOwnership.routeDisplay(
-				getCurrentGameMode(), masterTitleScreen, globalShortcutInputClaimed(),
+				getCurrentGameMode(), masterTitleScreen, globalShortcutInputClaimed() || editorChromeActive,
 				displayShaderPickerController != null && displayShaderPickerController.isOpen(),
 				this::updateDisplayShaderInput,
 				() -> {

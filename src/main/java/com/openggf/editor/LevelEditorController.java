@@ -4,15 +4,19 @@ import com.openggf.i18n.UiMessages;
 import java.util.Map;
 
 
+import com.openggf.editor.canvas.CanvasHit;
+import com.openggf.editor.canvas.EditorCanvas;
+import com.openggf.editor.canvas.LevelMarks;
+import com.openggf.editor.canvas.RingTool;
 import com.openggf.editor.commands.PlaceBlockCommand;
 import com.openggf.editor.commands.DeleteObjectSpawnCommand;
 import com.openggf.editor.commands.DeleteRingSpawnCommand;
-import com.openggf.editor.commands.MoveObjectSpawnCommand;
-import com.openggf.editor.commands.MoveRingSpawnCommand;
 import com.openggf.editor.commands.PlaceObjectSpawnCommand;
 import com.openggf.editor.commands.PlaceRingSpawnCommand;
 import com.openggf.editor.persistence.EditorSaveManager;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.selection.EditorPlacementOperations;
+import com.openggf.editor.selection.PlacementSelection;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.ChunkDesc;
@@ -33,6 +37,13 @@ public final class LevelEditorController {
 
     private final EditorCanvasNavigation canvasView = new EditorCanvasNavigation();
     public EditorCanvasNavigation canvasView() { return canvasView; }
+    private final EditorCanvas canvas = new EditorCanvas(this);
+    /** Dragging, box selection, handles and ring shapes in the level view. */
+    public EditorCanvas canvas() { return canvas; }
+    private PlacementSelection placementSelection = PlacementSelection.EMPTY;
+    private EditorPlacementOperations.Clip placementClipboard;
+    private boolean pointerCursor;
+    private boolean placingOnGrid;
     private com.openggf.editor.selection.CellRectangle regionSelection;
     private com.openggf.editor.selection.EditorRegionOperations.Clipboard clipboard;
     private final java.util.Set<Integer> clipboardBlocks = new java.util.HashSet<>();
@@ -89,6 +100,7 @@ public final class LevelEditorController {
     private Runnable pendingEditsFinisher = () -> { };
     private boolean cameraNavigationRequested = true;
     private boolean statusNotification;
+    private int statusCount;
     private String statusText = UiMessages.text("editor.level_editor_controller.ready_1axoqr");
     private java.util.function.BooleanSupplier modifiedState;
     private java.util.function.BooleanSupplier canvasNavigation = () -> false;
@@ -112,7 +124,9 @@ public final class LevelEditorController {
 
     public void finishPendingEdits() { pendingEditsFinisher.run(); }
     public String statusText() { return statusText; }
-    public void setStatus(String text) { statusText = Objects.requireNonNull(text, "text"); statusNotification = true; }
+    public void setStatus(String text) { statusText = Objects.requireNonNull(text, "text"); statusNotification = true; statusCount++; }
+    /** Grows with every message, so the same words said twice are news twice. */
+    public int statusCount() { return statusCount; }
     public boolean hasStatusNotification() { return statusNotification; }
     public boolean consumeCameraNavigationRequest() {
         boolean requested = cameraNavigationRequested;
@@ -122,8 +136,19 @@ public final class LevelEditorController {
     /** Pointer hover never asks the camera to follow itself. */
     public void setPointerWorldCursor(EditorCursorState cursor) {
         worldCursor = clampWorldCursor(cursor.x(), cursor.y());
+        pointerCursor = placingOnGrid = true;
         if (selectingRegion) extendRegionToCursor();
+        canvas.follow();
     }
+    /** A stick moves the cursor as loosely as a mouse, so new placements line up with the grid again. */
+    public void placeOnGrid() { placingOnGrid = true; }
+    /** Where a new object or ring lands: on the grid under a mouse or stick, exactly on a stepped cursor. */
+    public EditorCursorState placementPoint() {
+        if (!placingOnGrid || canvas.free()) return worldCursor;
+        return clampWorldCursor(EditorCanvas.snap(worldCursor.x()), EditorCanvas.snap(worldCursor.y()));
+    }
+    /** True while the mouse, not keys or a pad, last moved the cursor. */
+    public boolean isPointerCursor() { return pointerCursor; }
     public void focusRegion(EditorFocusRegion region) {
         finishPendingEdits();
         focusRegion = Objects.requireNonNull(region, "region");
@@ -148,6 +173,7 @@ public final class LevelEditorController {
         canvasView.reset();
         regionSelection = null; clipboard = null; selectingRegion = false; pastePreview = false;
         clipboardBlocks.clear(); clipboardChunks.clear();
+        canvas.cancel(); placementSelection = PlacementSelection.EMPTY; placementClipboard = null;
         cameraNavigationRequested = true;
         statusText = UiMessages.text("editor.level_editor_controller.ready_1axoqr");
         statusNotification = false;
@@ -174,9 +200,7 @@ public final class LevelEditorController {
         paletteEditable = (line, color) -> false;
         spawnFactory = null;
         placementIds = null;
-        selectedObjectSpawn = null;
-        selectedRingSpawn = null;
-        selectedRingBackingObject = null;
+        showPropertiesOf(PlacementSelection.EMPTY);
         collisionOverlayEnabled = false;
         collisionPath = EditorCollisionPath.PRIMARY;
     }
@@ -222,10 +246,10 @@ public final class LevelEditorController {
             depth=EditorHierarchyDepth.WORLD;focusRegion=EditorFocusRegion.WORLD_CANVAS;
             selection=new EditorSelectionState(blockBrushIndex,null);
         }
-        selectedObjectSpawn = null;
-        selectedRingSpawn = null;
-        selectedRingBackingObject = null;
-        setStatus(switch (mode) {
+        selectPlacements(PlacementSelection.EMPTY);
+        // The level view explains the new tool itself, so this is status text and not a notification.
+        statusNotification = false;
+        statusText = (switch (mode) {
             case TILES -> UiMessages.text("editor.level_editor_controller.terrain_brush_ready_y45ak2");
             case OBJECTS -> UiMessages.text("editor.level_editor_controller.choose_an_object_then_place_it_at_the_cursor_1rv355o");
             case RINGS -> UiMessages.text("editor.level_editor_controller.ring_brush_ready_pick_a_ring_to_move_or_delete_it_19gfga9");
@@ -260,16 +284,17 @@ public final class LevelEditorController {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
             return;
         }
+        EditorCursorState at = placementPoint();
         ObjectSpawn spawn = objectPalette().selectedIsKeyed()
-                ? requireSpawnFactory().createKeyedObjectSpawn(worldCursor.x(), worldCursor.y(),
+                ? requireSpawnFactory().createKeyedObjectSpawn(at.x(), at.y(),
                         objectPalette().selectedObjectKey(), objectPalette().selectedSubtype(), objectPalette().renderFlags(), objectPalette().respawnTracked())
-                : requireSpawnFactory().createObjectSpawn(worldCursor.x(), worldCursor.y(),
+                : requireSpawnFactory().createObjectSpawn(at.x(), at.y(),
                         objectPalette().selectedObjectId(), objectPalette().selectedSubtype(), objectPalette().renderFlags(), objectPalette().respawnTracked());
         if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
-        selectedObjectSpawn = spawn;
+        selectPlacements(PlacementSelection.ofObject(spawn.layoutIndex()));
     }
 
     /** Makes a custom sprite the object brush. */
@@ -281,11 +306,11 @@ public final class LevelEditorController {
     public void placeRingSpawnAtCursor() {
         finishPendingEdits();
         requireSpawnMode(EditorSpawnEditMode.RINGS);
-        RingSpawn spawn = requireSpawnFactory().createRingSpawn(worldCursor.x(), worldCursor.y());
+        EditorCursorState at = placementPoint();
+        RingSpawn spawn = requireSpawnFactory().createRingSpawn(at.x(), at.y());
         ObjectSpawn backingObject = requireSpawnFactory().createRingBackingObject(spawn);
         history.execute(new PlaceRingSpawnCommand(requireLevel(), spawn, backingObject));
-        selectedRingSpawn = spawn;
-        selectedRingBackingObject = backingObject;
+        selectPlacements(PlacementSelection.ofRing(spawn.placementId()));
     }
 
     public void placeSpawnAtCursor() {
@@ -300,52 +325,237 @@ public final class LevelEditorController {
             ObjectSpawn spawn = findObjectAtCursor();
             if (spawn != null) {
                 history.execute(new DeleteObjectSpawnCommand(attachedLevel, spawn));
-                if (selectedObjectSpawn != null && selectedObjectSpawn.layoutIndex() == spawn.layoutIndex()) selectedObjectSpawn = null;
+                reconcileSpawnSelection();
             }
         } else if (spawnEditMode == EditorSpawnEditMode.RINGS) {
             RingSpawn spawn = findRingAtCursor();
             if (spawn != null) {
                 ObjectSpawn backingObject = attachedLevel.ringBackingObject(spawn);
                 history.execute(new DeleteRingSpawnCommand(attachedLevel, spawn, backingObject));
-                if (selectedRingSpawn != null && selectedRingSpawn.placementId() == spawn.placementId()) selectedRingSpawn = null;
-                selectedRingBackingObject = null;
+                reconcileSpawnSelection();
             }
         }
     }
 
-    public void moveSelectedSpawn(int x, int y) {
+    // ------------------------------------------------------------------ selected placements
+
+    /** Every selected object and ring; {@link #selectedObjectSpawn} is the one whose properties are shown. */
+    public PlacementSelection placementSelection() { return placementSelection; }
+    public EditorPlacementOperations placementOperations() { return new EditorPlacementOperations(requireLevel(), requireSpawnFactory()); }
+    /** The start, camera limits and water of the open project, or null when this level has no editable ones. */
+    public LevelMarks levelMarks() { return projects == null ? null : projects.levelMarks(); }
+    public void applyLevelMarks(LevelMarks marks) {
+        projects.applyLevelMarks(marks);
+        setStatus(UiMessages.text("editor.canvas.status.level_mark_moved"));
+    }
+
+    public void selectPlacements(PlacementSelection wanted) {
+        placementSelection = level == null ? PlacementSelection.EMPTY : EditorPlacementOperations.normalize(level, wanted);
+        showPropertiesOf(placementSelection);
+    }
+
+    /** Selects what was hit with everything that moves with it; a ring stays the one its group is measured from. */
+    public void selectPlacement(CanvasHit hit) {
+        selectPlacements(canvas.selectionOf(hit));
+        if (hit.kind() == CanvasHit.Kind.RING && selectedRingSpawn != null) for (RingSpawn ring : level.getRings())
+            if (ring.placementId() == hit.id()) selectedRingSpawn = ring;
+    }
+
+    /** One kind of object shows its shared properties; a mixture has none to show. */
+    private void showPropertiesOf(PlacementSelection selected) {
+        ObjectSpawn object = null;
+        RingSpawn ring = null;
+        if (level != null && !selected.objects().isEmpty()) {
+            for (ObjectSpawn candidate : level.getObjects()) {
+                if (!selected.objects().contains(candidate.layoutIndex())) continue;
+                if (object == null) object = candidate;
+                else if (object.objectId() != candidate.objectId() || !Objects.equals(object.objectKey(), candidate.objectKey())) { object = null; break; }
+            }
+        } else if (level != null && !selected.rings().isEmpty()) {
+            int group = 0;
+            for (RingSpawn candidate : level.getRings()) if (selected.rings().contains(candidate.placementId())) {
+                if (ring == null || selectedRingSpawn != null && candidate.placementId() == selectedRingSpawn.placementId()) ring = candidate;
+                group++;
+            }
+            ObjectSpawn body = ring == null ? null : level.ringBackingObject(ring);
+            if (group > 1 && (body == null || level.ringObjectPlacementMapping().get(body).size() != group)) ring = null;
+        }
+        selectedObjectSpawn = object;
+        selectedRingSpawn = ring;
+        selectedRingBackingObject = ring == null ? null : level.ringBackingObject(ring);
+    }
+
+    /** Runs a placement edit as one undo step and selects its result; an edit that changes nothing leaves no step. */
+    public void apply(EditorPlacementOperations.Edit edit) {
+        if (edit.changesLevel()) executeCommand(edit.command());
+        selectPlacements(edit.selection());
+    }
+
+    private PlacementSelection requirePlacements() {
+        if (placementSelection.isEmpty()) throw new IllegalStateException(UiMessages.text("editor.canvas.error.nothing_selected"));
+        return placementSelection;
+    }
+
+    public void grabSelection(boolean duplicate) {
+        canvas.grab(duplicate);
+        setStatus(UiMessages.text("editor.canvas.status.carrying"));
+    }
+
+    public void cancelGesture() {
+        canvas.cancel();
+        setStatus(UiMessages.text("editor.canvas.status.cancelled"));
+    }
+
+    /** Ends a held button's gesture; true when it was only a click on empty space. */
+    public boolean releaseGesture() {
+        try { return canvas.release(); }
+        catch (IllegalArgumentException | IllegalStateException failure) { setStatus(failure.getMessage()); return false; }
+    }
+
+    /** A box around objects and rings, or around terrain blocks when the terrain tool is active. */
+    public void beginBoxSelection() {
+        if (!isSpawnEditing()) { toggleRegionCorner(); return; }
+        canvas.selectBox();
+        setStatus(UiMessages.text("editor.canvas.status.draw_box"));
+    }
+
+    // ------------------------------------------------------------------ ring shapes
+
+    public boolean drawsRingShapes() {
+        return spawnEditMode == EditorSpawnEditMode.RINGS && depth == EditorHierarchyDepth.WORLD && canvas.ringTool() != RingTool.ONE;
+    }
+
+    public void nextRingTool(int direction) {
+        boolean switching = spawnEditMode != EditorSpawnEditMode.RINGS;
+        if (switching) setSpawnEditMode(EditorSpawnEditMode.RINGS);
+        else canvas.setRingTool(canvas.ringTool().next(direction));
+        setStatus(com.openggf.editor.canvas.CanvasText.ringTool(canvas.ringTool()));
+    }
+
+    public void setRingTool(RingTool tool) {
+        canvas.setRingTool(tool);
+        setStatus(com.openggf.editor.canvas.CanvasText.ringTool(tool));
+    }
+
+    public void changeRingSpacing(int steps) {
+        if (spawnEditMode != EditorSpawnEditMode.RINGS) { setStatus(UiMessages.text("editor.canvas.error.choose_ring_tool")); return; }
+        canvas.changeSpacing(steps);
+        setStatus(UiMessages.text("editor.canvas.status.ring_spacing", Map.of("pixels", canvas.spacing())));
+    }
+
+    public void changeRingBend(int steps) { canvas.changeBend(steps); }
+
+    /** What the delete key means: the selection, or what the cursor is on when keys or a pad steer it. */
+    public void deletePlacements() {
         finishPendingEdits();
-        MutableLevel attachedLevel = requireLevel();
-        if (spawnEditMode == EditorSpawnEditMode.OBJECTS && selectedObjectSpawn != null) {
-            ObjectSpawn moved = requireSpawnFactory().moveObjectSpawn(selectedObjectSpawn, x, y);
-            history.execute(new MoveObjectSpawnCommand(attachedLevel, selectedObjectSpawn, moved));
-            selectedObjectSpawn = moved;
-        } else if (spawnEditMode == EditorSpawnEditMode.RINGS && selectedRingSpawn != null) {
-            RingSpawn moved = requireSpawnFactory().moveRingSpawn(selectedRingSpawn, x, y);
-            int dx = x - selectedRingSpawn.x();
-            int dy = y - selectedRingSpawn.y();
-            ObjectSpawn movedBackingObject = selectedRingBackingObject == null ? null
-                    : requireSpawnFactory().moveRingBackingObject(selectedRingBackingObject,
-                            selectedRingBackingObject.x() + dx,
-                            selectedRingBackingObject.y() + dy);
-            history.execute(new MoveRingSpawnCommand(attachedLevel, selectedRingSpawn, moved,
-                    selectedRingBackingObject, movedBackingObject));
-            selectedRingSpawn = moved;
-            selectedRingBackingObject = movedBackingObject;
+        PlacementSelection target = placementSelection;
+        CanvasHit under = canvas.hover();
+        boolean single = target.size() <= 1 || selectedRingSpawn != null;
+        if (under != null && under.placement() && (target.isEmpty() || single && !pointerCursor))
+            target = EditorPlacementOperations.normalize(requireLevel(), canvas.selectionOf(under));
+        if (target.isEmpty()) { setStatus(UiMessages.text("editor.canvas.error.nothing_to_delete")); return; }
+        PlacementSelection left = placementSelection.minus(target);
+        apply(placementOperations().delete(target));
+        selectPlacements(left);
+        setStatus(UiMessages.text("editor.canvas.status.deleted", Map.of("count", target.size())));
+    }
+
+    public void selectAllPlacements() {
+        finishPendingEdits();
+        if (!isSpawnEditing()) setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        var map = requireLevel().getMap();
+        int size = requireLevel().getBlockPixelSize();
+        selectPlacements(EditorPlacementOperations.within(level, new com.openggf.editor.selection.EditorPlacements.Box(
+                Short.MIN_VALUE, Short.MIN_VALUE, map.getWidth() * size - Short.MIN_VALUE, Short.MAX_VALUE - Short.MIN_VALUE),
+                spawnEditMode == EditorSpawnEditMode.OBJECTS, true));
+        setStatus(UiMessages.text("editor.canvas.status.selected", Map.of("count", placementSelection.size())));
+    }
+
+    /** A copy one grid step away, already selected and ready to drag. */
+    public void duplicateSelection() {
+        finishPendingEdits();
+        var clip = placementOperations().copy(requirePlacements());
+        int[] offset = placementOperations().clampMove(clip.extent(), 16, 0);
+        if (offset[0] == 0) offset = placementOperations().clampMove(clip.extent(), -16, 0);
+        apply(placementOperations().place(clip, offset[0], offset[1]));
+        setStatus(UiMessages.text("editor.canvas.status.copied", Map.of("count", placementSelection.size())));
+    }
+
+    /** Adds what the cursor is on to the selection, or takes it out again. */
+    public void toggleSelectedAtCursor() {
+        finishPendingEdits();
+        CanvasHit under = canvas.hover();
+        if (under == null || !under.placement()) { setStatus(UiMessages.text("editor.canvas.error.nothing_here")); return; }
+        selectPlacements(placementSelection.toggled(canvas.selectionOf(under)));
+        setStatus(UiMessages.text("editor.canvas.status.selected", Map.of("count", placementSelection.size())));
+    }
+
+    /**
+     * Eyedropper for anything: an object or ring under the cursor becomes the brush and is selected,
+     * otherwise the terrain block does. Either way the matching tool is ready afterwards.
+     */
+    public void pickAnything() {
+        finishPendingEdits();
+        if (depth != EditorHierarchyDepth.WORLD) { performEyedrop(); return; }
+        MutableLevel attached = requireLevel();
+        CanvasHit hit = canvas.placementAt(worldCursor.x(), worldCursor.y(), true, true);
+        if (hit == null) {
+            if (spawnEditMode != EditorSpawnEditMode.TILES) setSpawnEditMode(EditorSpawnEditMode.TILES);
+            focusRegion = EditorFocusRegion.WORLD_CANVAS;
+            performEyedrop();
+            setStatus(UiMessages.text("editor.canvas.status.picked_block", Map.of("number", blockBrushIndex)));
+            return;
+        }
+        EditorSpawnEditMode mode = hit.kind() == CanvasHit.Kind.OBJECT ? EditorSpawnEditMode.OBJECTS : EditorSpawnEditMode.RINGS;
+        if (spawnEditMode != mode) setSpawnEditMode(mode);
+        selectPlacement(hit);
+        if (mode == EditorSpawnEditMode.RINGS) {
+            canvas.setRingTool(RingTool.ONE);
+            setStatus(UiMessages.text("editor.canvas.status.picked_ring"));
+            return;
+        }
+        for (ObjectSpawn object : attached.getObjects()) if (object.layoutIndex() == hit.id()) useAsBrush(object);
+    }
+
+    private void useAsBrush(ObjectSpawn object) {
+        try {
+            objectPalette().eyedrop(object);
+            setStatus(UiMessages.text("editor.canvas.status.picked_object", Map.of("name", objectName(object))));
+        } catch (IllegalArgumentException missing) {
+            setStatus(UiMessages.text("editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy", Map.of("value0", String.valueOf(object.objectKey()))));
         }
     }
 
+    /** The name the object library shows, without its number. */
+    public String objectName(ObjectSpawn object) {
+        if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(object.objectKey()))
+            return com.openggf.editor.render.EditorPlacementScene.gizmoLabel(object.objectKey());
+        String label = object.objectKey() != null || objectPalette == null
+                ? String.valueOf(object.objectKey()) : objectPalette.entries().get(object.objectId() & 0xFF).label();
+        return EditorStockObjectPalette.displayName(label);
+    }
+
+    public void moveSelectedSpawn(int x, int y) {
+        finishPendingEdits();
+        if (!isSpawnEditing() || placementSelection.isEmpty()) return;
+        var operations = placementOperations();
+        int fromX, fromY;
+        if (selectedObjectSpawn != null) { fromX = selectedObjectSpawn.x(); fromY = selectedObjectSpawn.y(); }
+        else if (selectedRingSpawn != null) { fromX = selectedRingSpawn.x(); fromY = selectedRingSpawn.y(); }
+        else { var extent = operations.extent(placementSelection); fromX = extent.x(); fromY = extent.y(); }
+        apply(operations.move(placementSelection, x - fromX, y - fromY));
+    }
+
     public void eyedropSpawnAtCursor() {
-        if (spawnEditMode == EditorSpawnEditMode.OBJECTS) {
-            selectedObjectSpawn = findObjectAtCursor();
-            if (selectedObjectSpawn != null) {
-                try {objectPalette().eyedrop(selectedObjectSpawn);setStatus(UiMessages.text("editor.level_editor_controller.object_selected_subtype_h_j_flip_r_respawn_bffi6e"));}
-                catch(IllegalArgumentException missing) {setStatus(UiMessages.text("editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy", Map.of("value0", String.valueOf(selectedObjectSpawn.objectKey()))));}
-            } else setStatus(UiMessages.text("editor.level_editor_controller.no_object_within_8_pixels_of_the_cursor_43qydy"));
-        } else if (spawnEditMode == EditorSpawnEditMode.RINGS) {
-            selectedRingSpawn = findRingAtCursor();
-            selectedRingBackingObject = selectedRingSpawn == null ? null : requireLevel().ringBackingObject(selectedRingSpawn);
+        CanvasHit hit = canvas.placementAt(worldCursor.x(), worldCursor.y(), spawnEditMode == EditorSpawnEditMode.OBJECTS,
+                spawnEditMode == EditorSpawnEditMode.RINGS);
+        if (hit == null) {
+            selectPlacements(PlacementSelection.EMPTY);
+            setStatus(UiMessages.text("editor.canvas.error.nothing_here"));
+            return;
         }
+        selectPlacement(hit);
+        if (selectedObjectSpawn != null) useAsBrush(selectedObjectSpawn);
     }
 
     private long cursorDistance(int x,int y) {
@@ -366,15 +576,20 @@ public final class LevelEditorController {
     }
     public ObjectSpawn selectedObjectSpawn() {return selectedObjectSpawn;}
     public com.openggf.level.metadata.ObjectPropertySchema selectedObjectProperties() {
-        return selectedObjectSpawn == null || propertyProvider == null
-                ? com.openggf.level.metadata.ObjectPropertySchema.FALLBACK : propertyProvider.objectProperties(selectedObjectSpawn);
+        return selectedObjectSpawn == null ? com.openggf.level.metadata.ObjectPropertySchema.FALLBACK : objectProperties(selectedObjectSpawn);
+    }
+    public com.openggf.level.metadata.ObjectPropertySchema objectProperties(ObjectSpawn object) {
+        return propertyProvider == null ? com.openggf.level.metadata.ObjectPropertySchema.FALLBACK : propertyProvider.objectProperties(object);
     }
     public void setSelectedObjectProperty(String fieldId, int value) {
         if (selectedObjectSpawn == null) { setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_its_properties_1tnztd6")); return; }
         var field = selectedObjectProperties().editableFields().stream().filter(f -> f.id().equals(fieldId))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException(UiMessages.text("editor.level_editor_controller.unknown_object_property_gjgyg9", Map.of("value0", String.valueOf(fieldId)))));
-        int subtype = field.encode(selectedObjectSpawn.subtype(), value);
-        if (subtype != selectedObjectSpawn.subtype()) editSelectedSpawnProperties(subtype, selectedObjectSpawn.renderFlags(), selectedObjectSpawn.respawnTracked());
+        if (field.encode(selectedObjectSpawn.subtype(), value) == selectedObjectSpawn.subtype()
+                && placementSelection.objects().size() == 1) return;
+        // Every selected object of this kind keeps its other fields and takes this one.
+        editSelectedObjects(spawn -> requireSpawnFactory().withProperties(spawn, field.encode(spawn.subtype(), value),
+                spawn.renderFlags(), spawn.respawnTracked()));
     }
     public void stepSelectedObjectProperty(int fieldIndex, int delta) {
         if (selectedObjectSpawn == null) return;
@@ -388,27 +603,28 @@ public final class LevelEditorController {
     }
     public void setSelectedGizmoProperty(String key, Object value) {
         if (selectedObjectSpawn == null || selectedObjectSpawn.authoredProperties() == null) return;
-        var previous = selectedObjectSpawn;
-        var properties = com.openggf.editor.properties.AuthoredGizmoPropertyFields.withValue(previous.authoredProperties(), key, value);
-        if (properties.equals(previous.authoredProperties())) return;
-        if (properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger trigger && !trigger.blocking())
-            throw new IllegalArgumentException(UiMessages.text("editor.level_editor_controller.the_public_stageplay_player_currently_requires_blocking_865edz"));
-        var replacement = com.openggf.editor.properties.EditorGizmoPlacements.withProperties(previous, properties);
-        var commands = new java.util.ArrayList<EditorCommand>();
-        commands.add(new MoveObjectSpawnCommand(requireLevel(), previous, replacement));
-        if (key.equals("twoWay") && properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Warp warp) {
-            for (var other : requireLevel().getObjects()) if (other.layoutIndex() != previous.layoutIndex()
-                    && other.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Warp endpoint
-                    && endpoint.link().equals(warp.link()))
-                commands.add(new MoveObjectSpawnCommand(requireLevel(), other,
-                        com.openggf.editor.properties.EditorGizmoPlacements.withProperties(other,
-                                new com.openggf.level.objects.authored.AuthoredObjectProperties.Warp(endpoint.width(), endpoint.height(), endpoint.link(), warp.twoWay()))));
-        }
-        executeCommand(new EditorCommand() {
-            @Override public void apply() { commands.forEach(EditorCommand::apply); }
-            @Override public void undo() { commands.reversed().forEach(EditorCommand::undo); }
+        var warps = new java.util.HashMap<String, Boolean>();
+        var edit = placementOperations().edit(placementSelection, spawn -> {
+            var properties = com.openggf.editor.properties.AuthoredGizmoPropertyFields.withValue(spawn.authoredProperties(), key, value);
+            if (properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger trigger && !trigger.blocking())
+                throw new IllegalArgumentException(UiMessages.text("editor.level_editor_controller.the_public_stageplay_player_currently_requires_blocking_865edz"));
+            if (key.equals("twoWay") && properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Warp warp)
+                warps.put(warp.link(), warp.twoWay());
+            return com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn, properties);
         });
-        selectedObjectSpawn = replacement;
+        if (!warps.isEmpty()) {
+            // Both ends of a warp agree on its direction, selected or not.
+            var ends = new java.util.HashSet<Integer>();
+            for (var other : requireLevel().getObjects())
+                if (other.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Warp end
+                        && warps.containsKey(end.link())) ends.add(other.layoutIndex());
+            edit = new EditorPlacementOperations.Edit(placementOperations().edit(new PlacementSelection(ends, java.util.Set.of()), spawn -> {
+                var end = (com.openggf.level.objects.authored.AuthoredObjectProperties.Warp) spawn.authoredProperties();
+                return com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn,
+                        new com.openggf.level.objects.authored.AuthoredObjectProperties.Warp(end.width(), end.height(), end.link(), warps.get(end.link())));
+            }).command(), placementSelection);
+        }
+        apply(edit);
     }
     public void stepSelectedGizmoProperty(int index, int delta) {
         var fields = selectedGizmoFields();
@@ -436,21 +652,34 @@ public final class LevelEditorController {
     public void editSelectedSpawnProperties(int subtype,int flags,boolean respawn) {
         finishPendingEdits();
         if(selectedObjectSpawn==null) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_its_properties_1tnztd6"));return;}
-        ObjectSpawn changed=requireSpawnFactory().withProperties(selectedObjectSpawn,subtype,flags,respawn);
-        executeCommand(new MoveObjectSpawnCommand(requireLevel(),selectedObjectSpawn,changed));
-        selectedObjectSpawn=changed;setStatus(UiMessages.text("editor.level_editor_controller.updated_selected_object_brush_preserved_5idf0u"));
+        editSelectedObjects(spawn -> requireSpawnFactory().withProperties(spawn,subtype,flags,respawn));
+    }
+    private void editSelectedObjects(java.util.function.UnaryOperator<ObjectSpawn> edit) {
+        apply(placementOperations().edit(placementSelection, edit));
+        setStatus(UiMessages.text("editor.level_editor_controller.updated_selected_object_brush_preserved_5idf0u"));
     }
     public void adjustSelectedSpawnSubtype(int delta) {
+        finishPendingEdits();
         if(selectedObjectSpawn==null) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_its_subtype_15cts4j"));return;}
-        editSelectedSpawnProperties((selectedObjectSpawn.subtype()+delta)&255,selectedObjectSpawn.renderFlags(),selectedObjectSpawn.respawnTracked());
+        editSelectedObjects(spawn -> requireSpawnFactory().withProperties(spawn,(spawn.subtype()+delta)&255,spawn.renderFlags(),spawn.respawnTracked()));
     }
+    /** One object turns on the spot; several mirror as a layout, so an arrangement keeps its shape. */
     public void toggleSelectedSpawnFlag(int mask) {
-        if(selectedObjectSpawn==null) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_flags_gp9joo"));return;}
-        editSelectedSpawnProperties(selectedObjectSpawn.subtype(),selectedObjectSpawn.renderFlags()^mask,selectedObjectSpawn.respawnTracked());
+        finishPendingEdits();
+        if(placementSelection.objects().isEmpty() && placementSelection.size()<2) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_flags_gp9joo"));return;}
+        if(placementSelection.size()==1)
+            editSelectedObjects(spawn -> requireSpawnFactory().withProperties(spawn,spawn.subtype(),spawn.renderFlags()^mask,spawn.respawnTracked()));
+        else {
+            apply(placementOperations().flip(placementSelection, mask==1));
+            setStatus(UiMessages.text("editor.canvas.status.flipped", Map.of("count", placementSelection.size())));
+        }
     }
+    /** A mixed selection first agrees on being remembered, then toggles together. */
     public void toggleSelectedSpawnRespawn() {
-        if(selectedObjectSpawn==null) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_respawn_tracking_1henm3y"));return;}
-        editSelectedSpawnProperties(selectedObjectSpawn.subtype(),selectedObjectSpawn.renderFlags(),!selectedObjectSpawn.respawnTracked());
+        finishPendingEdits();
+        if(placementSelection.objects().isEmpty()) {setStatus(UiMessages.text("editor.level_editor_controller.pick_an_object_before_changing_respawn_tracking_1henm3y"));return;}
+        boolean tracked=!placementOperations().objects(placementSelection).stream().allMatch(ObjectSpawn::respawnTracked);
+        editSelectedObjects(spawn -> requireSpawnFactory().withProperties(spawn,spawn.subtype(),spawn.renderFlags(),tracked));
     }
     public String brushSummary() {
         if(spawnEditMode==EditorSpawnEditMode.RINGS)return UiMessages.text("editor.level_editor_controller.rings_1b0ieb");
@@ -508,14 +737,16 @@ public final class LevelEditorController {
         if (regionSelection != null) setStatus(UiMessages.text("editor.level_editor_controller.region_x_cells_selected_o0q3pr", Map.of("value0", String.valueOf(regionSelection.width()), "value1", String.valueOf(regionSelection.height()))));
     }
     public void toggleRegionCorner() { if (selectingRegion) finishRegionSelection(); else beginRegionAtCursor(); }
-    public void clearRegionSelection() { finishPendingEdits(); selectingRegion = false; regionSelection = null; pastePreview = false; }
+    public void clearRegionSelection() { finishPendingEdits(); selectingRegion = false; regionSelection = null; pastePreview = false; selectPlacements(PlacementSelection.EMPTY); }
+    /** Whether copy, cut and duplicate mean the selected placements rather than a terrain region. */
+    private boolean copiesPlacements() { return regionSelection == null && !selectingRegion && !placementSelection.isEmpty(); }
     private com.openggf.editor.selection.CellRectangle requireRegion() {
         finishRegionSelection();
         if (regionSelection == null) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.select_two_region_corners_first_f6_5nied3"));
         return regionSelection;
     }
     private void retainClipboard(com.openggf.editor.selection.EditorRegionOperations.Clipboard copied) {
-        clipboard = copied;
+        clipboard = copied; placementClipboard = null;
         clipboardBlocks.clear(); clipboardChunks.clear(); clipboardBlocks.addAll(copied.blocks());
         for (int index : clipboardBlocks) {
             Block block = requireLevel().getBlock(index);
@@ -524,11 +755,23 @@ public final class LevelEditorController {
         }
     }
     public void copyRegion() {
-        finishPendingEdits(); retainClipboard(regionOperations().copy(activeLayer, requireRegion()));
+        finishPendingEdits();
+        if (copiesPlacements()) {
+            placementClipboard = placementOperations().copy(placementSelection);
+            setStatus(UiMessages.text("editor.canvas.status.clipboard", Map.of("count", placementSelection.size())));
+            return;
+        } retainClipboard(regionOperations().copy(activeLayer, requireRegion()));
         setStatus(UiMessages.text("editor.level_editor_controller.region_copied_paste_opens_a_movable_preview_1xtc4f2"));
     }
     public void cutRegion() {
-        finishPendingEdits(); var cut = regionOperations().cut(activeLayer, requireRegion());
+        finishPendingEdits();
+        if (copiesPlacements()) {
+            placementClipboard = placementOperations().copy(placementSelection);
+            int count = placementSelection.size();
+            apply(placementOperations().delete(placementSelection));
+            setStatus(UiMessages.text("editor.canvas.status.clipboard", Map.of("count", count)));
+            return;
+        } var cut = regionOperations().cut(activeLayer, requireRegion());
         executeCommand(cut.command()); retainClipboard(cut.clipboard()); reconcileSpawnSelection(); setStatus(UiMessages.text("editor.level_editor_controller.region_cut_u5h2"));
     }
     public void deleteRegion() {
@@ -536,9 +779,21 @@ public final class LevelEditorController {
     }
     public void beginPastePreview() {
         finishPendingEdits();
+        if (placementClipboard != null) {
+            startPaste(placementClipboard);
+            return;
+        }
         if (clipboard == null) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.copy_or_cut_a_region_first_i3xtw3"));
         if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
         selectingRegion = false; pastePreview = true; setStatus(UiMessages.text("editor.level_editor_controller.paste_preview_move_enter_south_to_place_escape_east_can_hb88zi"));
+    }
+    private void startPaste(EditorPlacementOperations.Clip clip) {
+        if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
+        EditorSpawnEditMode mode = clip.objects().size() == clip.groups().size() ? EditorSpawnEditMode.RINGS : EditorSpawnEditMode.OBJECTS;
+        if (!isSpawnEditing() || spawnEditMode == EditorSpawnEditMode.RINGS && mode == EditorSpawnEditMode.OBJECTS) setSpawnEditMode(mode);
+        regionSelection = null;
+        canvas.paste(clip);
+        setStatus(UiMessages.text("editor.canvas.status.paste_ready"));
     }
     /** Invalid previews are visibly rejected and never mutate the level. */
     public com.openggf.editor.selection.EditorRegionOperations.Preview pastePreview() {
@@ -747,26 +1002,7 @@ public final class LevelEditorController {
     }
 
     private void reconcileSpawnSelection() {
-        if (level == null) {
-            selectedObjectSpawn = null;
-            selectedRingSpawn = null;
-            selectedRingBackingObject = null;
-            return;
-        }
-        if (selectedObjectSpawn != null) {
-            int placementId = selectedObjectSpawn.layoutIndex();
-            selectedObjectSpawn = level.getObjects().stream()
-                    .filter(spawn -> spawn.layoutIndex() == placementId)
-                    .findFirst().orElse(null);
-        }
-        if (selectedRingSpawn != null) {
-            int placementId = selectedRingSpawn.placementId();
-            selectedRingSpawn = level.getRings().stream()
-                    .filter(spawn -> spawn.placementId() == placementId)
-                    .findFirst().orElse(null);
-        }
-        selectedRingBackingObject = selectedRingSpawn == null
-                ? null : level.ringBackingObject(selectedRingSpawn);
+        selectPlacements(placementSelection);
     }
 
     public int activeLayer() {
@@ -1101,7 +1337,9 @@ public final class LevelEditorController {
     public void setWorldCursor(EditorCursorState cursor) {
         Objects.requireNonNull(cursor, "cursor");
         this.worldCursor = clampWorldCursor(cursor.x(), cursor.y());
+        pointerCursor = placingOnGrid = false;
         if (selectingRegion) extendRegionToCursor();
+        canvas.follow();
         cameraNavigationRequested = true;
     }
 
@@ -1119,7 +1357,9 @@ public final class LevelEditorController {
 
     public void moveWorldCursor(int dx, int dy) {
         worldCursor = clampWorldCursor(worldCursor.x() + dx, worldCursor.y() + dy);
+        pointerCursor = placingOnGrid = false;
         if (selectingRegion) extendRegionToCursor();
+        canvas.follow();
         cameraNavigationRequested = true;
     }
 

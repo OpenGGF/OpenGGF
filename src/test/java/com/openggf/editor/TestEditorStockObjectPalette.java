@@ -42,6 +42,14 @@ class TestEditorStockObjectPalette {
         assertEquals(0x83, palette.selectedSubtype());
     }
 
+    @Test
+    void registryNamesReadAsPlainWordsAndASharedObjectNamesNoZone() {
+        var entries = new EditorStockObjectPalette(new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry()).entries();
+        assertEquals("18: Platform", entries.get(0x18).label());
+        assertEquals("1F: Collapsing Platform", entries.get(0x1F).label());
+        assertEquals("49: EHZ Waterfall", entries.get(0x49).label());
+    }
+
     private static final class LabelRegistry implements ObjectRegistry {
         @Override public ObjectInstance create(ObjectSpawn spawn) { return null; }
         @Override public void reportCoverage(List<ObjectSpawn> spawns) { }

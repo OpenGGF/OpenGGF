@@ -59,8 +59,10 @@ public final class EditorHud {
     private static final java.util.Map<Action, PadCap> PAD_CAPS = java.util.Map.of(
             Action.APPLY_PRIMARY_ACTION, new PadCap(Glyph.SOUTH, ""),
             Action.PERFORM_EYEDROP, new PadCap(Glyph.WEST, ""),
+            Action.PICK_ANYTHING, new PadCap(Glyph.LT, ""),
+            Action.ADD_TO_SELECTION, new PadCap(Glyph.RT, ""),
             Action.DESCEND, new PadCap(Glyph.RT, ""),
-            Action.ASCEND, new PadCap(Glyph.LT, ""),
+            Action.ASCEND, new PadCap(Glyph.EAST, ""),
             Action.TOGGLE_LAYER, new PadCap(null, "L3"),
             Action.TOGGLE_COLLISION_OVERLAY, new PadCap(null, "R3"));
     /** Pointer target recorded by the painter for the next update. */
@@ -141,6 +143,9 @@ public final class EditorHud {
     private double pointerY = Double.NaN;
     // Painting
     private PadStroke stroke;
+    /** South started the current level-view gesture and ends it when let go. */
+    private boolean padGesture;
+    private boolean padFree;
     private int paintedCell = -1;
     private EditorHierarchyDepth lastDepth;
     private float cursorRemainderX;
@@ -202,6 +207,7 @@ public final class EditorHud {
         PadStroke finishing = stroke;
         stroke = null;
         paintedCell = -1;
+        controller.canvas().settle();
         if (finishing != null) finishing.commit(controller);
     }
 
@@ -233,8 +239,7 @@ public final class EditorHud {
         if (click || rightClick) {
             Hit hit = hitAt(Modal.NONE);
             if (hit != null && hit.kind() == HIT_HOTBAR) {
-                hotbar.select(kind(), hit.index());
-                applyBrush(kind(), hotbar.value(kind()));
+                selectSlot(hit.index());
                 return true;
             }
             if (hit != null && hit.kind() == HIT_CELL) {
@@ -246,16 +251,13 @@ public final class EditorHud {
             }
         }
         boolean shift = input.isKeyDown(GLFW_KEY_LEFT_SHIFT) || input.isKeyDown(GLFW_KEY_RIGHT_SHIFT);
-        if (input.isKeyPressed(GLFW_KEY_TAB) && !shift) { openLibrary(); return true; }
+        if (input.isKeyPressed(GLFW_KEY_TAB) && !shift) { finishPendingEdits(); openLibrary(); return true; }
         if (input.isKeyPressed(GLFW_KEY_F1)) { openMenu(); return true; }
         if (input.isKeyPressed(GLFW_KEY_Q)) { openWheel(false); return true; }
         boolean control = input.isKeyDown(GLFW_KEY_LEFT_CONTROL) || input.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
         // Ctrl+0 resets the zoom (EditorInputHandler); only a plain digit picks a hotbar slot.
         for (int slot = 0; slot < EditorHudHotbar.SLOTS && !control; slot++) {
-            if (input.isKeyPressed(slot == 9 ? GLFW_KEY_0 : GLFW_KEY_1 + slot)) {
-                hotbar.select(kind(), slot);
-                applyBrush(kind(), hotbar.value(kind()));
-            }
+            if (input.isKeyPressed(slot == 9 ? GLFW_KEY_0 : GLFW_KEY_1 + slot)) selectSlot(slot);
         }
         // Target the editing canvas for the current composition depth.
         if (controller.depth() == EditorHierarchyDepth.WORLD) {
@@ -267,10 +269,15 @@ public final class EditorHud {
         if (pad.pressed(MENU)) { finishPendingEdits(); openMenu(); return true; }
         if (pad.pressed(NORTH)) { finishPendingEdits(); openLibrary(); return true; }
         if (pad.pressed(VIEW)) { finishPendingEdits(); openWheel(true); return true; }
-        if (pad.pressed(LB)) cycleBrush(-1);
-        if (pad.pressed(RB)) cycleBrush(1);
-        if (pad.pressed(RT)) descend();
-        if (pad.pressed(LT) || pad.pressed(EAST)) act(Action.ASCEND);
+        if (controller.canvas().active()) { updateGesturePad(); return false; }
+        boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD;
+        if (pad.pressed(LB)) { if (rings) controller.nextRingTool(-1); else cycleBrush(-1); }
+        if (pad.pressed(RB)) { if (rings) controller.nextRingTool(1); else cycleBrush(1); }
+        if (pad.pressed(RT)) { if (controller.isSpawnEditing()) act(Action.ADD_TO_SELECTION); else descend(); }
+        if (controller.depth() == EditorHierarchyDepth.WORLD) {
+            if (pad.pressed(LT)) { act(Action.PICK_ANYTHING); pad.consumeHeld(); }
+            if (pad.pressed(EAST)) act(Action.CLEAR_REGION);
+        } else if (pad.pressed(LT) || pad.pressed(EAST)) act(Action.ASCEND);
         if (pad.pressed(L3)) act(Action.TOGGLE_LAYER);
         if (pad.pressed(R3)) act(Action.TOGGLE_COLLISION_OVERLAY);
         // A South held through a zoom must not paint the new view's first cell.
@@ -280,7 +287,35 @@ public final class EditorHud {
         return false;
     }
 
-    private void updateWorldPad(MutableLevel level) {
+    private void selectSlot(int slot) {
+        if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD) {
+            var tools = com.openggf.editor.canvas.RingTool.values();
+            if (slot < tools.length) controller.setRingTool(tools[slot]);
+            return;
+        }
+        hotbar.select(kind(), slot);
+        applyBrush(kind(), hotbar.value(kind()));
+    }
+
+    /** While something is held or being drawn the pad steers it and nothing else. */
+    private void updateGesturePad() {
+        var canvas = controller.canvas();
+        if (pad.held(RT) != padFree) { padFree = pad.held(RT); canvas.setFree(padFree); }
+        if (canvas.gesture() == com.openggf.editor.canvas.EditorCanvas.Gesture.RINGS) {
+            if (pad.repeated(LB)) act(Action.RING_SPACING_DOWN);
+            if (pad.repeated(RB)) act(Action.RING_SPACING_UP);
+        }
+        if (pad.pressed(EAST)) { padGesture = false; controller.cancelGesture(); pad.consumeHeld(); return; }
+        moveCursorByPad(canvas.ringTool() == com.openggf.editor.canvas.RingTool.ARC
+                && canvas.gesture() == com.openggf.editor.canvas.EditorCanvas.Gesture.RINGS);
+        if (padGesture && !pad.held(SOUTH)) {
+            padGesture = false;
+            if (controller.releaseGesture()) act(Action.APPLY_PRIMARY_ACTION);
+        } else if (!padGesture && pad.pressed(SOUTH)) act(Action.APPLY_PRIMARY_ACTION);
+    }
+
+    /** Stick and D-pad steer the world cursor; {@code bending} gives D-pad up and down to the arc. */
+    private void moveCursorByPad(boolean bending) {
         float[] left = pad.leftStick(), right = pad.rightStick();
         float speed = CURSOR_SPEED * curve(left);
         float fast = FAST_CURSOR_SPEED * curve(right);
@@ -289,18 +324,33 @@ public final class EditorHud {
         int dx = (int) cursorRemainderX, dy = (int) cursorRemainderY;
         cursorRemainderX -= dx;
         cursorRemainderY -= dy;
-        if (dx != 0 || dy != 0) controller.moveWorldCursor(dx, dy);
+        if (dx != 0 || dy != 0) { controller.moveWorldCursor(dx, dy); controller.placeOnGrid(); }
         int stepX = 0, stepY = 0;
         if (pad.repeated(DPAD_LEFT)) stepX--;
         if (pad.repeated(DPAD_RIGHT)) stepX++;
         if (pad.repeated(DPAD_UP)) stepY--;
         if (pad.repeated(DPAD_DOWN)) stepY++;
+        if (bending && stepY != 0) {
+            controller.changeRingBend(-stepY);
+            stepY = 0;
+        }
         if (stepX != 0 || stepY != 0) {
             controller.stepWorldCursor(stepX, stepY);
+            controller.placeOnGrid();
         }
+    }
+
+    private void updateWorldPad(MutableLevel level) {
+        moveCursorByPad(false);
         if (pad.pressed(WEST)) act(Action.PERFORM_EYEDROP);
         if (controller.isSpawnEditing()) {
-            if (pad.pressed(SOUTH)) act(Action.APPLY_PRIMARY_ACTION);
+            if (pad.pressed(SOUTH)) {
+                finishPendingEdits();
+                padGesture = true;
+                padFree = false;
+                controller.canvas().setFree(false);
+                controller.canvas().press(controller.worldCursor().x(), controller.worldCursor().y(), false);
+            }
             return;
         }
         if (pad.pressed(SOUTH)) {
@@ -512,19 +562,13 @@ public final class EditorHud {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.erase_140o7a"), UiMessages.text("editor.editor_hud.blank_129gdw"), () -> act(Action.ERASE_SELECTION)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.back_187if"), UiMessages.text("editor.editor_hud.to_block_iad9e0"), () -> act(Action.ASCEND)));
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS) {
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.delete_xskn2j"), UiMessages.text("editor.editor_hud.at_cursor_11owjn"), () -> act(Action.DELETE_SPAWN)));
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.move_1fj75"), UiMessages.text("editor.editor_hud.to_cursor_1ybopyz"), () -> act(Action.MOVE_SELECTED_SPAWN_TO_CURSOR)));
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.type_15ocz51"), UiMessages.text("editor.editor_hud.subtype_1voaw62"), () -> act(Action.INCREMENT_SELECTED_SUBTYPE)));
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.type_15ocz53"), UiMessages.text("editor.editor_hud.subtype_1voaw62"), () -> act(Action.DECREMENT_SELECTED_SUBTYPE)));
+            placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.flip_1azrh"), UiMessages.text("editor.editor_hud.selected_krx2nv"), () -> act(Action.TOGGLE_H_FLIP)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.rings_1b0ieb"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.RINGS)));
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.delete_xskn2j"), UiMessages.text("editor.editor_hud.at_cursor_11owjn"), () -> act(Action.DELETE_SPAWN)));
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.move_1fj75"), UiMessages.text("editor.editor_hud.to_cursor_1ybopyz"), () -> act(Action.MOVE_SELECTED_SPAWN_TO_CURSOR)));
+            placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.terrain_3zm3o5"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.TILES)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
-            items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
-                    () -> act(Action.TOGGLE_COLLISION_OVERLAY)));
             items.add(playtestItem());
         } else {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.layer_17kv1t"), (controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud.fg_bg_1v53zhi") : UiMessages.text("editor.editor_hud.bg_fg_8fiuou")),
@@ -538,6 +582,20 @@ public final class EditorHud {
             items.add(playtestItem());
         }
         return List.copyOf(items);
+    }
+
+    /** What to do with the thing under the cursor or everything selected. */
+    private void placementItems(List<WheelItem> items) {
+        items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.pick_up"), UiMessages.text("editor.canvas.wheel.and_move"), () -> act(Action.GRAB_SELECTION)));
+        items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.duplicate"), UiMessages.text("editor.canvas.wheel.and_place"), this::carryCopy));
+        items.add(new WheelItem(UiMessages.text("editor.editor_hud.delete_xskn2j"), "", () -> act(Action.DELETE_SPAWN)));
+        items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.box"), UiMessages.text("editor.canvas.wheel.box_detail"), () -> act(Action.BOX_SELECT)));
+    }
+
+    private void carryCopy() {
+        finishPendingEdits();
+        try { controller.grabSelection(true); }
+        catch (IllegalStateException nothing) { controller.setStatus(nothing.getMessage()); }
     }
 
     private WheelItem playtestItem() {
@@ -880,18 +938,30 @@ public final class EditorHud {
     // ------------------------------------------------------------------ shared
 
     private void act(Action action) {
-        finishPendingEdits();
+        if (!controller.canvas().active() || !com.openggf.editor.EditorInputHandler.keepsGesture(action)) finishPendingEdits();
         dispatch.accept(action);
         contentChanged = true;
     }
 
+    private com.openggf.game.session.EditorCursorState toastCursor;
+    private int lastStatusCount;
+
+    /** Whether the world cursor has moved on since the message appeared. */
+    boolean cursorLeftToast() {
+        var now = controller.worldCursor();
+        return toastCursor != null && Math.abs(now.x() - toastCursor.x()) + Math.abs(now.y() - toastCursor.y()) > 8;
+    }
+
     private void trackStatus() {
         String status = controller.statusText();
-        if (status != null && !status.equals(lastStatus)) {
+        if (controller.canvas().dragging()) toastFrames = 0;
+        if (status != null && (!status.equals(lastStatus) || controller.statusCount() != lastStatusCount)) {
             lastStatus = status;
+            lastStatusCount = controller.statusCount();
             if (controller.hasStatusNotification()) {
                 toast = status;
                 toastFrames = TOAST_FRAMES;
+                toastCursor = controller.worldCursor();
             }
         } else if (toastFrames > 0) {
             toastFrames--;
@@ -953,6 +1023,8 @@ public final class EditorHud {
             case NONE -> {
                 EditorHierarchyDepth depth = controller.depth();
                 boolean spawns = controller.isSpawnEditing();
+                List<Prompt> canvas = depth == EditorHierarchyDepth.WORLD ? EditorCanvasInfo.prompts(this) : null;
+                if (canvas != null) return canvas;
                 prompts.add(new Prompt(depth == EditorHierarchyDepth.WORLD ? Glyph.LSTICK : Glyph.DPAD, "Arrows",
                         (depth == EditorHierarchyDepth.WORLD ? UiMessages.text("editor.editor_hud.move_1fj75") : UiMessages.text("editor.editor_hud.cell_18xoi"))));
                 prompts.add(new Prompt(Glyph.SOUTH, "Space", (spawns ? UiMessages.text("editor.editor_hud.place_19ykfb") : UiMessages.text("editor.editor_hud.paint_19rpry"))));

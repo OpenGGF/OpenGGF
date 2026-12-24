@@ -1,0 +1,140 @@
+package com.openggf.editor.hud;
+
+import com.openggf.editor.EditorSpawnEditMode;
+import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.canvas.CanvasHit;
+import com.openggf.editor.canvas.CanvasText;
+import com.openggf.editor.canvas.EditorCanvas;
+import com.openggf.editor.canvas.RingTool;
+import com.openggf.editor.hud.EditorHud.Glyph;
+import com.openggf.editor.hud.EditorHud.Prompt;
+import com.openggf.i18n.UiMessages;
+
+import java.util.List;
+import java.util.Map;
+
+/** The level view's one-line help: what is happening, what is under the cursor or what to do next. */
+final class EditorCanvasInfo {
+    private EditorCanvasInfo() { }
+
+    enum Tone { BUSY, NEWS, THING, HINT }
+
+    record Line(Tone tone, String text) { }
+
+    static Line line(EditorHud hud) {
+        LevelEditorController controller = hud.controller();
+        EditorCanvas canvas = controller.canvas();
+        if (canvas.dragging()) return new Line(Tone.BUSY, busy(controller, canvas));
+        CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
+        // News stays until the cursor goes on to something else.
+        if (hud.toastFrames > 0 && hud.toast != null && (hover == null || !hud.cursorLeftToast())) return new Line(Tone.NEWS, hud.toast);
+        if (hover != null) return new Line(Tone.THING, CanvasText.describe(controller, hover));
+        boolean pad = hud.controllerPrompts;
+        int selected = controller.placementSelection().size();
+        if (selected == 1 && controller.selectedObjectSpawn() != null) {
+            var name = Map.<String, Object>of("name", controller.objectName(controller.selectedObjectSpawn()));
+            return new Line(Tone.HINT, pad ? UiMessages.text("editor.canvas.hint.one_selected_pad", name)
+                    : UiMessages.text("editor.canvas.hint.one_selected", name));
+        }
+        if (selected > 0) {
+            var count = Map.<String, Object>of("count", selected);
+            return new Line(Tone.HINT, pad ? UiMessages.text("editor.canvas.hint.many_selected_pad", count)
+                    : UiMessages.text("editor.canvas.hint.many_selected", count));
+        }
+        if (controller.isPastePreviewActive()) return new Line(Tone.HINT, UiMessages.text("editor.canvas.status.paste_ready"));
+        if (controller.isSelectingRegion()) return new Line(Tone.HINT, UiMessages.text("editor.canvas.status.draw_box"));
+        var region = controller.regionSelection();
+        if (region != null) return new Line(Tone.HINT, UiMessages.text("editor.canvas.hint.region",
+                Map.of("width", CanvasText.number(region.width()), "height", CanvasText.number(region.height()))));
+        return new Line(Tone.HINT, next(controller, canvas, pad));
+    }
+
+    private static String next(LevelEditorController controller, EditorCanvas canvas, boolean pad) {
+        if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && controller.objectPaletteOrNull() != null) {
+            var brush = Map.<String, Object>of("name", CanvasText.brushName(controller));
+            return pad ? UiMessages.text("editor.canvas.hint.objects_pad", brush) : UiMessages.text("editor.canvas.hint.objects", brush);
+        }
+        if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
+            if (canvas.ringTool() != RingTool.ONE)
+                return UiMessages.text(pad ? "editor.canvas.hint.ring_shape_pad" : "editor.canvas.hint.ring_shape");
+            return UiMessages.text(pad ? "editor.canvas.hint.rings_pad" : "editor.canvas.hint.rings");
+        }
+        return UiMessages.text(pad ? "editor.canvas.hint.terrain_pad" : "editor.canvas.hint.terrain");
+    }
+
+    private static String busy(LevelEditorController controller, EditorCanvas canvas) {
+        return switch (canvas.gesture()) {
+            case MOVE -> UiMessages.text("editor.canvas.busy.moving", place(canvas));
+            case DUPLICATE -> UiMessages.text("editor.canvas.busy.copying", place(canvas));
+            case PASTE -> UiMessages.text("editor.canvas.busy.pasting", place(canvas));
+            case SELECT -> UiMessages.text("editor.canvas.busy.selecting", Map.of("count", canvas.boxedCount()));
+            case RESIZE -> UiMessages.text("editor.canvas.busy.resizing",
+                    size(canvas.box()));
+            case LEVEL_MARK -> {
+                var marks = canvas.draggedMarks();
+                yield switch (canvas.held().kind()) {
+                    case START -> UiMessages.text("editor.canvas.busy.start", Map.of("x", CanvasText.number(marks.startX()), "y", CanvasText.number(marks.startY())));
+                    case WATER -> UiMessages.text("editor.canvas.busy.water", Map.of("y", CanvasText.number(marks.water())));
+                    default -> UiMessages.text("editor.canvas.busy.camera", size(marks.edges()));
+                };
+            }
+            case RINGS -> UiMessages.text("editor.canvas.busy.rings",
+                    Map.of("count", canvas.ringPoints().size(), "spacing", canvas.spacing()));
+            case NONE, PRESSED -> "";
+        };
+    }
+
+    private static Map<String, Object> place(EditorCanvas canvas) {
+        return Map.of("x", CanvasText.number(canvas.landingX()), "y", CanvasText.number(canvas.landingY()));
+    }
+
+    private static Map<String, Object> size(com.openggf.editor.selection.EditorPlacements.Box box) {
+        return Map.of("width", CanvasText.number(box.width()), "height", CanvasText.number(box.height()));
+    }
+
+    /** Buttons and keys that matter right now in the level view, or null for the ordinary terrain set. */
+    static List<Prompt> prompts(EditorHud hud) {
+        LevelEditorController controller = hud.controller();
+        EditorCanvas canvas = controller.canvas();
+        boolean pad = hud.controllerPrompts;
+        if (canvas.active()) return busyPrompts(canvas);
+        if (!controller.isSpawnEditing()) return null;
+        boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS;
+        Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"));
+        Prompt menu = new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr"));
+        if (!controller.placementSelection().isEmpty()) {
+            Prompt clear = new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.canvas.prompt.clear"));
+            if (pad) return List.of(new Prompt(Glyph.LSTICK, "", UiMessages.text("editor.editor_hud.move_1fj75")),
+                    new Prompt(Glyph.SOUTH, "", UiMessages.text("editor.canvas.prompt.hold_to_drag")),
+                    new Prompt(Glyph.RT, "", UiMessages.text("editor.canvas.prompt.add")), clear, tools, menu);
+            return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75")),
+                    new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate")),
+                    new Prompt(null, "H", UiMessages.text("editor.canvas.prompt.flip")),
+                    new Prompt(null, "Del", UiMessages.text("editor.canvas.prompt.delete")), clear, tools, menu);
+        }
+        Prompt move = new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75"));
+        Prompt place = new Prompt(Glyph.SOUTH, "Space", canvas.ringTool() != RingTool.ONE && rings
+                ? UiMessages.text("editor.canvas.prompt.draw") : UiMessages.text("editor.editor_hud.place_19ykfb"));
+        Prompt pick = new Prompt(Glyph.WEST, "E", UiMessages.text("editor.editor_hud.pick_1hb9d"));
+        Prompt second = rings ? new Prompt(Glyph.BUMPERS, "1-4", UiMessages.text("editor.canvas.prompt.shape"))
+                : new Prompt(Glyph.NORTH, "Tab", UiMessages.text("editor.editor_hud.library_ua1q57"));
+        if (rings) return List.of(move, place, second, pick, tools, menu);
+        return List.of(move, place, pick, second, new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96")), tools, menu);
+    }
+
+    private static List<Prompt> busyPrompts(EditorCanvas canvas) {
+        var prompts = new java.util.ArrayList<Prompt>(5);
+        prompts.add(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75")));
+        if (canvas.gesture() == EditorCanvas.Gesture.RINGS) {
+            prompts.add(new Prompt(Glyph.BUMPERS, "[ ]", UiMessages.text("editor.canvas.prompt.spacing")));
+            if (canvas.ringTool() == RingTool.ARC) prompts.add(new Prompt(Glyph.DPAD, "- =", UiMessages.text("editor.canvas.prompt.curve")));
+        }
+        if (canvas.carried()) prompts.add(new Prompt(Glyph.SOUTH, "Space", switch (canvas.gesture()) {
+            case SELECT -> UiMessages.text("editor.editor_hud.select_14w8yl8");
+            default -> UiMessages.text("editor.editor_hud.place_19ykfb");
+        }));
+        if (canvas.gesture() != EditorCanvas.Gesture.SELECT) prompts.add(new Prompt(Glyph.RT, "Ctrl", UiMessages.text("editor.canvas.prompt.no_grid")));
+        prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.cancel_x9d2fu")));
+        return prompts;
+    }
+}

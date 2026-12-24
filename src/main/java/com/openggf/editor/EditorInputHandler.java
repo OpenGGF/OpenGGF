@@ -102,8 +102,27 @@ public final class EditorInputHandler {
         DELETE_REGION,
         FILL_REGION,
         FLOOD_FILL,
-        CLEAR_REGION
+        CLEAR_REGION,
+        PICK_ANYTHING,
+        GRAB_SELECTION,
+        BOX_SELECT,
+        ADD_TO_SELECTION,
+        SELECT_ALL_PLACEMENTS,
+        DUPLICATE_SELECTION,
+        NEXT_RING_TOOL,
+        RING_SPACING_UP,
+        RING_SPACING_DOWN
     }
+
+    /** Commands that change the view or the shape being drawn; a drag in progress carries on through them. */
+    private static final java.util.Set<Action> KEEP_GESTURE = java.util.EnumSet.of(Action.PAN_LEFT, Action.PAN_RIGHT,
+            Action.PAN_UP, Action.PAN_DOWN, Action.ZOOM_IN, Action.ZOOM_OUT, Action.RESET_CANVAS_ZOOM,
+            Action.TOGGLE_COLLISION_OVERLAY, Action.TOGGLE_COLLISION_PATH, Action.APPLY_PRIMARY_ACTION,
+            Action.NEXT_RING_TOOL, Action.RING_SPACING_UP, Action.RING_SPACING_DOWN,
+            Action.INCREMENT_SELECTED_SUBTYPE, Action.DECREMENT_SELECTED_SUBTYPE);
+
+    /** Whether {@code action} leaves the running level-view gesture alone. */
+    public static boolean keepsGesture(Action action) { return KEEP_GESTURE.contains(action); }
 
     private static final int WORLD_MOVE_SPEED = 3;
 
@@ -117,7 +136,13 @@ public final class EditorInputHandler {
     private double previousMouseY = Double.NaN;
     private boolean panningCanvas;
     private boolean mouseSelectingRegion;
+    /** The left button started the current level-view gesture and ends it on release. */
+    private boolean mouseGesture;
+    private boolean middleHeld, middleClicked;
     private double previousPanX, previousPanY;
+    private double middleX, middleY;
+    /** How close to the edge of the view a drag starts to scroll it, and how fast, in logical pixels. */
+    private static final int EDGE_SCROLL_MARGIN = 10, EDGE_SCROLL_SPEED = 6;
 
     public EditorInputHandler(LevelEditorController controller) {
         this(controller, () -> null, () -> null, () -> {});
@@ -154,6 +179,7 @@ public final class EditorInputHandler {
         inputFrame++;
         if (frontEnd != null && frontEnd.update(inputHandler)) {
             finishActiveStroke();
+            middleClicked = false;
             return;
         }
         handleMouseInput(inputHandler);
@@ -170,15 +196,13 @@ public final class EditorInputHandler {
         if (inputHandler.isDirectionHeld(GLFW_KEY_UP, AbstractPlayableSprite.INPUT_UP)) dy -= 1;
         if (inputHandler.isDirectionHeld(GLFW_KEY_DOWN, AbstractPlayableSprite.INPUT_DOWN)) dy += 1;
         if ((dx != 0 || dy != 0) && activeStroke == null) {
-            if (controlDown && controller.depth() == EditorHierarchyDepth.WORLD) {
+            if (controller.canvas().active() && !mouseGesture) {
+                stepCarriedGesture(inputHandler, controlDown);
+            } else if (controlDown && controller.depth() == EditorHierarchyDepth.WORLD) {
                 controller.canvasView().panBy(dx * WORLD_MOVE_SPEED, dy * WORLD_MOVE_SPEED);
             } else if (controller.depth() == EditorHierarchyDepth.WORLD) {
-                int stepX = 0, stepY = 0;
-                if (repeatDirection(inputHandler, GLFW_KEY_LEFT, AbstractPlayableSprite.INPUT_LEFT)) stepX--;
-                if (repeatDirection(inputHandler, GLFW_KEY_RIGHT, AbstractPlayableSprite.INPUT_RIGHT)) stepX++;
-                if (repeatDirection(inputHandler, GLFW_KEY_UP, AbstractPlayableSprite.INPUT_UP)) stepY--;
-                if (repeatDirection(inputHandler, GLFW_KEY_DOWN, AbstractPlayableSprite.INPUT_DOWN)) stepY++;
-                if (stepX != 0 || stepY != 0) controller.stepWorldCursor(stepX, stepY);
+                int[] step = repeatedStep(inputHandler);
+                if (step[0] != 0 || step[1] != 0) controller.stepWorldCursor(step[0], step[1]);
             } else {
                 controller.moveActiveSelection(dx, dy);
             }
@@ -210,7 +234,13 @@ public final class EditorInputHandler {
         if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_V)) handleAction(Action.PASTE_REGION);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_H))handleAction(Action.TOGGLE_H_FLIP);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_J))handleAction(Action.TOGGLE_V_FLIP);
-        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(Action.CYCLE_PATTERN_PALETTE);
+        boolean placing = controller.isSpawnEditing();
+        if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION : Action.CYCLE_PATTERN_PALETTE);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_B)) handleAction(Action.BOX_SELECT);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_A)) handleAction(controlDown ? Action.SELECT_ALL_PLACEMENTS : Action.ADD_TO_SELECTION);
+        if (controlDown && inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_D)) handleAction(Action.DUPLICATE_SELECTION);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_N)) handleAction(Action.NEXT_RING_TOOL);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_T))handleAction(Action.TOGGLE_PATTERN_PRIORITY);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_EQUAL))handleAction(controlDown ? Action.ZOOM_IN : Action.INCREMENT_SELECTED_SUBTYPE);
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_MINUS))handleAction(controlDown ? Action.ZOOM_OUT : Action.DECREMENT_SELECTED_SUBTYPE);
@@ -229,10 +259,10 @@ public final class EditorInputHandler {
             handleAction(Action.CYCLE_COLLISION_MODE);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_RIGHT_BRACKET)) {
-            handleAction(Action.INCREMENT_SOLID_TILE_INDEX);
+            handleAction(placing ? Action.RING_SPACING_UP : Action.INCREMENT_SOLID_TILE_INDEX);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_LEFT_BRACKET)) {
-            handleAction(Action.DECREMENT_SOLID_TILE_INDEX);
+            handleAction(placing ? Action.RING_SPACING_DOWN : Action.DECREMENT_SOLID_TILE_INDEX);
         }
         if (controller.isSpawnEditing()) {
             if (rawPrimary || (logicalActions & InputActionMasks.ACTION_A) != 0) {
@@ -258,14 +288,33 @@ public final class EditorInputHandler {
             handleAction(Action.REDO);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_ENTER)) {
-            if (controller.isPastePreviewActive()) handleAction(Action.APPLY_PRIMARY_ACTION);
+            if (controller.isPastePreviewActive() || controller.canvas().active()) handleAction(Action.APPLY_PRIMARY_ACTION);
             else handleAction(Action.DESCEND);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_ESCAPE)) {
-            if (controller.isPastePreviewActive()) controller.cancelPastePreview();
-            else if (controller.regionSelection() != null) handleAction(Action.CLEAR_REGION);
+            if (controller.canvas().active()) controller.cancelGesture();
+            else if (controller.isPastePreviewActive()) controller.cancelPastePreview();
+            else if (controller.regionSelection() != null || !controller.placementSelection().isEmpty()) handleAction(Action.CLEAR_REGION);
             else handleAction(Action.ASCEND);
         }
+    }
+
+    private int[] repeatedStep(InputHandler input) {
+        int x = 0, y = 0;
+        if (repeatDirection(input, GLFW_KEY_LEFT, AbstractPlayableSprite.INPUT_LEFT)) x--;
+        if (repeatDirection(input, GLFW_KEY_RIGHT, AbstractPlayableSprite.INPUT_RIGHT)) x++;
+        if (repeatDirection(input, GLFW_KEY_UP, AbstractPlayableSprite.INPUT_UP)) y--;
+        if (repeatDirection(input, GLFW_KEY_DOWN, AbstractPlayableSprite.INPUT_DOWN)) y++;
+        return new int[] {x, y};
+    }
+
+    /** Arrows carry a picked-up thing one grid step at a time; with Ctrl one pixel, off the grid. */
+    private void stepCarriedGesture(InputHandler input, boolean fine) {
+        int[] step = repeatedStep(input);
+        if (step[0] == 0 && step[1] == 0) return;
+        controller.canvas().setFree(fine);
+        if (fine) controller.moveWorldCursor(step[0], step[1]);
+        else controller.stepWorldCursor(step[0], step[1]);
     }
 
     private boolean repeatDirection(InputHandler input, int key, int direction) {
@@ -276,13 +325,15 @@ public final class EditorInputHandler {
     public void handleAction(Action action) {
         Objects.requireNonNull(action, "action");
         dispatchListener.accept(action);
-        finishPendingEdits();
+        if (!controller.canvas().active() || !keepsGesture(action)) finishPendingEdits();
         try {
         switch (action) {
             case DESCEND -> controller.descend();
             case ASCEND -> controller.ascend();
             case APPLY_PRIMARY_ACTION -> {
-                if (controller.isPastePreviewActive()) controller.commitPastePreview();
+                if (controller.canvas().active()) controller.canvas().drop();
+                else if (controller.isPastePreviewActive()) controller.commitPastePreview();
+                else if (controller.drawsRingShapes()) controller.canvas().drawRings();
                 else controller.applyPrimaryAction();
             }
             case PERFORM_EYEDROP -> controller.performEyedrop();
@@ -296,7 +347,7 @@ public final class EditorInputHandler {
             case PREVIOUS_OBJECT -> controller.objectPalette().navigate(EditorStockObjectPalette.Navigation.PREVIOUS_OBJECT);
             case INCREMENT_SUBTYPE -> controller.objectPalette().navigate(EditorStockObjectPalette.Navigation.INCREMENT_SUBTYPE);
             case DECREMENT_SUBTYPE -> controller.objectPalette().navigate(EditorStockObjectPalette.Navigation.DECREMENT_SUBTYPE);
-            case DELETE_SPAWN -> controller.deleteSpawnAtCursor();
+            case DELETE_SPAWN -> controller.deletePlacements();
             case MOVE_SELECTED_SPAWN_TO_CURSOR -> controller.moveSelectedSpawn(
                     controller.worldCursor().x(), controller.worldCursor().y());
             case TOGGLE_COLLISION_OVERLAY -> controller.toggleCollisionOverlay();
@@ -309,8 +360,8 @@ public final class EditorInputHandler {
             case TOGGLE_V_FLIP -> {if(controller.isSpawnEditing())controller.toggleSelectedSpawnFlag(2);else controller.toggleDescriptorVFlip();}
             case CYCLE_PATTERN_PALETTE -> controller.cyclePatternPalette();
             case TOGGLE_PATTERN_PRIORITY -> controller.togglePatternPriority();
-            case INCREMENT_SELECTED_SUBTYPE -> controller.adjustSelectedSpawnSubtype(1);
-            case DECREMENT_SELECTED_SUBTYPE -> controller.adjustSelectedSpawnSubtype(-1);
+            case INCREMENT_SELECTED_SUBTYPE -> { if (controller.drawsRingShapes()) controller.changeRingBend(1); else if (settledForEdit()) controller.adjustSelectedSpawnSubtype(1); }
+            case DECREMENT_SELECTED_SUBTYPE -> { if (controller.drawsRingShapes()) controller.changeRingBend(-1); else if (settledForEdit()) controller.adjustSelectedSpawnSubtype(-1); }
             case TOGGLE_SELECTED_RESPAWN -> controller.toggleSelectedSpawnRespawn();
             case TOGGLE_BRUSH_H_FLIP -> controller.objectPalette().toggleRenderFlag(1);
             case TOGGLE_BRUSH_V_FLIP -> controller.objectPalette().toggleRenderFlag(2);
@@ -330,6 +381,15 @@ public final class EditorInputHandler {
             case FILL_REGION -> controller.fillRegion();
             case FLOOD_FILL -> controller.floodFillAtCursor();
             case CLEAR_REGION -> controller.clearRegionSelection();
+            case PICK_ANYTHING -> controller.pickAnything();
+            case GRAB_SELECTION -> controller.grabSelection(false);
+            case BOX_SELECT -> controller.beginBoxSelection();
+            case ADD_TO_SELECTION -> controller.toggleSelectedAtCursor();
+            case SELECT_ALL_PLACEMENTS -> controller.selectAllPlacements();
+            case DUPLICATE_SELECTION -> controller.duplicateSelection();
+            case NEXT_RING_TOOL -> controller.nextRingTool(1);
+            case RING_SPACING_UP -> controller.changeRingSpacing(1);
+            case RING_SPACING_DOWN -> controller.changeRingSpacing(-1);
         }
         } catch (IllegalArgumentException | IllegalStateException failure) {
             controller.setStatus(failure.getMessage()==null?failure.getClass().getSimpleName():failure.getMessage());
@@ -338,8 +398,11 @@ public final class EditorInputHandler {
 
     public void finishPendingEdits() {
         finishActiveStroke();
+        controller.canvas().settle();
         if (frontEnd != null) frontEnd.finishPendingEdits();
     }
+
+    private boolean settledForEdit() { finishPendingEdits(); return true; }
 
     public void setFrontEnd(FrontEnd frontEnd) { this.frontEnd = frontEnd; }
 
@@ -369,7 +432,9 @@ public final class EditorInputHandler {
                 mouseSelectingRegion = false;
             }
         }
-        if (handleCanvasNavigation(inputHandler)) return;
+        boolean navigated = handleCanvasNavigation(inputHandler);
+        // A drag keeps following the pointer while the view zooms or pans underneath it.
+        if (navigated && !mouseGesture) return;
         if (!inputHandler.hasMouseInputSeen()) return;
         MutableLevel level = controller.currentLevel();
         Camera camera = cameraSupplier.get();
@@ -378,16 +443,35 @@ public final class EditorInputHandler {
         double mouseX = inputHandler.getMouseX(), mouseY = inputHandler.getMouseY();
         boolean moved = mouseX != previousMouseX || mouseY != previousMouseY;
         previousMouseX = mouseX; previousMouseY = mouseY;
+        if (mouseGesture) {
+            followMouseGesture(inputHandler, camera, graphics, level, leftDown);
+            return;
+        }
         EditorMouseTransform.Result hover = canvasHover(inputHandler, camera, graphics, level);
         if (!hover.inViewport()) return;
         // Composition cells belong to the HUD or desktop workbench, outside the game canvas.
         if (controller.depth() != EditorHierarchyDepth.WORLD) return;
         boolean click = inputHandler.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
         boolean pick = inputHandler.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT);
-        if (moved || click || pick || activeStroke != null)
+        boolean pickAnything = middleClicked;
+        middleClicked = false;
+        if (moved || click || pick || pickAnything || activeStroke != null) {
+            controller.canvas().setFree(controlDown(inputHandler));
             controller.setPointerWorldCursor(new com.openggf.game.session.EditorCursorState(hover.worldX(),hover.worldY()));
+        }
         if ((click || pick)&&controller.focusRegion()!=EditorFocusRegion.WORLD_CANVAS) controller.focusRegion(EditorFocusRegion.WORLD_CANVAS);
+        if (pickAnything) { handleAction(Action.PICK_ANYTHING); return; }
+        if (controller.canvas().active()) {
+            // Carried by the keyboard: a click puts it down, the other button puts it back.
+            if (click) handleAction(Action.APPLY_PRIMARY_ACTION);
+            else if (pick) controller.cancelGesture();
+            return;
+        }
         boolean shift = inputHandler.isKeyDown(GLFW_KEY_LEFT_SHIFT) || inputHandler.isKeyDown(GLFW_KEY_RIGHT_SHIFT);
+        if (click && shift && controller.isSpawnEditing() && !controller.isPastePreviewActive()) {
+            var under = controller.canvas().hover();
+            if (under != null && under.placement()) { handleAction(Action.ADD_TO_SELECTION); return; }
+        }
         if (click && shift && !mouseSelectingRegion) {
             finishActiveStroke();
             controller.beginRegionAtCursor();
@@ -404,12 +488,44 @@ public final class EditorInputHandler {
         }
         if (pick) controller.performEyedrop();
         if (controller.isSpawnEditing()) {
-            if (click) handleAction(Action.APPLY_PRIMARY_ACTION);
+            if (click) {
+                finishPendingEdits();
+                boolean alt = inputHandler.isKeyDown(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT)
+                        || inputHandler.isKeyDown(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_ALT);
+                mouseGesture = true;
+                controller.canvas().press(controller.worldCursor().x(), controller.worldCursor().y(), alt);
+            }
             return;
         }
         if (click && activeStroke == null) activeStroke = new DragStroke(level,controller.activeLayer());
         if (leftDown && activeStroke != null)
             activeStroke.record(level,hover.tileX(),hover.tileY(),controller.selectedBlockIndex());
+    }
+
+    private static boolean controlDown(InputHandler input) {
+        return input.isKeyDown(GLFW_KEY_LEFT_CONTROL) || input.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
+    }
+
+    /** One tick of a held left button: the grab stays with the pointer, even past the edge of the view. */
+    private void followMouseGesture(InputHandler input, Camera camera, GraphicsManager graphics, MutableLevel level, boolean leftDown) {
+        var canvas = controller.canvas();
+        // Esc, or a command from the keyboard, already ended it.
+        if (!canvas.active()) { mouseGesture = leftDown; return; }
+        if (input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT)) { controller.cancelGesture(); return; }
+        canvas.setFree(controlDown(input));
+        int width = graphics.getProjectionWidth(), height = Math.max(224, (int) graphics.getScreenHeight());
+        int[] point = EditorMouseTransform.logicalPoint(input, graphics);
+        int x = Math.clamp(point[0], 0, width - 1), y = Math.clamp(point[1], 0, height - 1);
+        if (leftDown && canvas.dragging()) controller.canvasView().panBy(edgeScroll(point[0], width), edgeScroll(point[1], height));
+        var world = worldPoint(camera, level, x, y);
+        controller.setPointerWorldCursor(new com.openggf.game.session.EditorCursorState(world.worldX(), world.worldY()));
+        if (leftDown) return;
+        mouseGesture = false;
+        if (controller.releaseGesture()) handleAction(Action.APPLY_PRIMARY_ACTION);
+    }
+
+    private static int edgeScroll(int position, int size) {
+        return position < EDGE_SCROLL_MARGIN ? -EDGE_SCROLL_SPEED : position >= size - EDGE_SCROLL_MARGIN ? EDGE_SCROLL_SPEED : 0;
     }
 
     /** Front ends that own the tick may call this while the game canvas owns the pointer. */
@@ -424,9 +540,13 @@ public final class EditorInputHandler {
         int[] point = EditorMouseTransform.logicalPoint(input, graphics);
         int wheel = com.openggf.control.MouseWheel.of(input).notches();
         boolean middle = input.isMouseButtonDown(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
-        if (!middle) panningCanvas = false;
+        if (!middle) {
+            // Pressed and let go in place: the middle button picks what it is on.
+            if (middleHeld && point[2] != 0) middleClicked = true;
+            middleHeld = panningCanvas = false;
+        }
         if (point[2] == 0) {
-            panningCanvas = false;
+            middleHeld = panningCanvas = false;
             return false;
         }
         if (wheel != 0) {
@@ -435,6 +555,12 @@ public final class EditorInputHandler {
         }
         if (middle) {
             finishActiveStroke();
+            if (!panningCanvas) {
+                middleHeld = true;
+                middleClicked = false;
+                middleX = point[0];
+                middleY = point[1];
+            } else if (Math.hypot(point[0] - middleX, point[1] - middleY) > 3) middleHeld = false;
             if (panningCanvas) view.panBy(previousPanX - point[0], previousPanY - point[1]);
             previousPanX = point[0];
             previousPanY = point[1];
@@ -447,9 +573,13 @@ public final class EditorInputHandler {
                                                      GraphicsManager graphics, MutableLevel level) {
         int[] point = EditorMouseTransform.logicalPoint(input, graphics);
         if (point[2] == 0) return new EditorMouseTransform.Result(false, 0, 0, -1, -1);
+        return worldPoint(camera, level, point[0], point[1]);
+    }
+
+    private EditorMouseTransform.Result worldPoint(Camera camera, MutableLevel level, int logicalX, int logicalY) {
         var view = controller.canvasView();
-        int x = Short.toUnsignedInt(camera.getX()) + (int) Math.floor(view.worldOffset(point[0]));
-        int y = camera.getY() + (int) Math.floor(view.worldOffset(point[1]));
+        int x = Short.toUnsignedInt(camera.getX()) + (int) Math.floor(view.worldOffset(logicalX));
+        int y = camera.getY() + (int) Math.floor(view.worldOffset(logicalY));
         return new EditorMouseTransform.Result(true, x, y,
                 Math.clamp(x / level.getBlockPixelSize(), 0, level.getMap().getWidth() - 1),
                 Math.clamp(y / level.getBlockPixelSize(), 0, level.getMap().getHeight() - 1));

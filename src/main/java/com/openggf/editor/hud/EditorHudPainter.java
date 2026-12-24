@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static com.openggf.editor.hud.EditorHudTheme.*;
+import com.openggf.editor.canvas.RingTool;
 
 /** Draws the editor HUD for one frame and records pointer targets for the next update. */
 final class EditorHudPainter implements AutoCloseable {
@@ -77,7 +78,8 @@ final class EditorHudPainter implements AutoCloseable {
             workbench(c, layout.workbench(), hud, controller, level);
         }
         dock(c, layout, hud, controller, level);
-        toast(c, layout, hud);
+        if (layout.workbench() != null) toast(c, layout, hud);
+        else if (level != null) helpLine(c, layout, hud);
         promptBar(c, layout, hud);
         switch (hud.modal) {
             case LIBRARY -> library(c, layout, hud, level);
@@ -193,6 +195,10 @@ final class EditorHudPainter implements AutoCloseable {
         float barW = EditorHudHotbar.SLOTS * SLOT + (EditorHudHotbar.SLOTS - 1) * SLOT_GAP;
         float x0 = (dock.w() - barW) / 2f;
         float y0 = dock.y() + 16;
+        if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD) {
+            ringTools(c, dock, hud, controller);
+            return;
+        }
         if (kind == LibraryKind.NONE) {
             String text = UiMessages.text(hud.controllerPrompts
                     ? "editor.editor_hud_painter.rings_mode_south_places_a_ring_at_the_cursor_19yjmak"
@@ -232,6 +238,61 @@ final class EditorHudPainter implements AutoCloseable {
             c.text((controller.isSpawnEditing() ? UiMessages.text("editor.editor_hud_painter.selection_hpfass") : UiMessages.text("editor.editor_hud_painter.under_cursor_8shfpa")), rx, dock.y() + 14, Size.SMALL, TEXT_FAINT, 1);
             c.fittedText(underCursor(controller, level), rx, dock.y() + 25, dock.w() - rx - 8, Size.BODY, TEXT, 1);
         }
+    }
+
+    /** Four ways to lay rings, chosen like brushes: a small picture of each, its key and how far apart rings sit. */
+    private void ringTools(EditorHudCanvas c, Rect dock, EditorHud hud, LevelEditorController controller) {
+        var canvas = controller.canvas();
+        RingTool[] tools = RingTool.values();
+        float barW = tools.length * SLOT + (tools.length - 1) * SLOT_GAP, x0 = (dock.w() - barW) / 2f, y0 = dock.y() + 16;
+        for (int i = 0; i < tools.length; i++) {
+            boolean selected = tools[i] == canvas.ringTool();
+            float grow = selected ? 2 : 0, x = x0 + i * (SLOT + SLOT_GAP) - grow, y = y0 - (selected ? 3 : 0), size = SLOT + 2 * grow;
+            c.rect(x, y, size, size, TILE, 1);
+            var ring = objectArt.ring();
+            for (int[] point : tools[i].points(tools[i] == RingTool.CIRCLE ? 21 : tools[i] == RingTool.ONE ? 20 : tools[i] == RingTool.LINE ? 12 : 9,
+                    tools[i] == RingTool.ARC ? 23 : tools[i] == RingTool.LINE ? 25 : 19,
+                    tools[i] == RingTool.LINE ? 34 : tools[i] == RingTool.ARC ? 33 : 32, tools[i] == RingTool.ARC ? 23 : tools[i] == RingTool.LINE ? 9 : 19,
+                    RING_ICON_SPACING, RingTool.DEFAULT_BEND)) {
+                float px = x + grow + point[0], py = y + grow + point[1];
+                if (ring != null) c.image(ring.texture(), px - 5, py - 5, 10, 10, 0, 0, 1, 1, 1);
+                else c.frame(px - 4, py - 4, 8, 8, 2, GOLD, 1);
+            }
+            if (selected) c.frame(x - 1, y - 1, size + 2, size + 2, 2, GOLD, .75f + .25f * (float) Math.sin(hud.tick * .12));
+            else c.frame(x, y, size, size, 1, LINE, 1);
+            c.text(Integer.toString(i + 1), x + 2, y0 + SLOT - 9, Size.SMALL, TEXT_DIM, 1);
+            hits.add(new Hit(new Rect(x0 + i * (SLOT + SLOT_GAP), y0, SLOT, SLOT), Modal.NONE, EditorHud.HIT_HOTBAR, i));
+        }
+        String name = com.openggf.editor.canvas.CanvasText.ringTool(canvas.ringTool());
+        float nw = EditorHudCanvas.textWidth(name, Size.SMALL) + 8;
+        float centre = x0 + canvas.ringTool().ordinal() * (SLOT + SLOT_GAP) + SLOT / 2f;
+        c.pill(Math.clamp(centre - nw / 2, 4, dock.w() - nw - 4), dock.y() + 2, nw, 10, GOLD, 1);
+        c.text(name, Math.clamp(centre - nw / 2, 4, dock.w() - nw - 4) + 4, dock.y() + 3, Size.SMALL, 0x1A1300, 1);
+        if (hud.controllerPrompts) {
+            glyph(c, Glyph.LB, x0 - 31, y0 + SLOT / 2f, hud);
+            glyph(c, Glyph.RB, x0 + barW + 8, y0 + SLOT / 2f, hud);
+        }
+        if (canvas.ringTool() == RingTool.ONE) return;
+        float rx = x0 + barW + 44;
+        c.fittedText(UiMessages.text("editor.canvas.ring_detail", Map.of("spacing", canvas.spacing())), rx, y0 + 10, dock.w() - rx - 8, Size.SMALL, TEXT, 1);
+        float kx = rx;
+        if (!hud.controllerPrompts) for (String key : new String[] {"[", "]"}) kx += keycap(c, key, kx, y0 + 28) + 3;
+        else glyph(c, Glyph.BUMPERS, kx, y0 + 28, hud);
+    }
+
+    private static final int RING_ICON_SPACING = 12;
+
+    /** What is happening, what the cursor is on or what to do next, always in the same place. */
+    private static void helpLine(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
+        if (hud.modal != Modal.NONE) return;
+        EditorCanvasInfo.Line line = EditorCanvasInfo.line(hud);
+        if (line.text().isEmpty()) return;
+        Rect row = layout.helpLine();
+        int colour = switch (line.tone()) { case BUSY -> GOLD; case NEWS, THING -> TEXT; case HINT -> TEXT_DIM; };
+        String text = com.openggf.game.MenuStyle.pageText(line.text(), (int) row.w() - 28, Size.SMALL.scale, (int) hud.tick);
+        float w = EditorHudCanvas.textWidth(text, Size.SMALL), x = (row.w() - w) / 2f;
+        c.rect(x - 9, row.y() + 4, 4, 4, switch (line.tone()) { case BUSY, NEWS -> GOLD; case THING -> ACCENT; case HINT -> LINE; }, 1);
+        c.text(text, x, row.y() + 2, Size.SMALL, colour, 1);
     }
 
     private void slot(EditorHudCanvas c, LibraryKind kind, int value, float x, float y, float size, boolean selected,
@@ -295,7 +356,7 @@ final class EditorHudPainter implements AutoCloseable {
                     else c.frame(x, y, w, h, 1, color, alpha);
                 }
                 public void chip(String label, float x, float y, int color, float alpha) {
-                    String text = EditorHudCanvas.fit(label, Math.min(125, g.w() - 20), Size.SMALL);
+                    String text = EditorHudCanvas.fit(label, g.w() - 20, Size.SMALL);
                     float w = EditorHudCanvas.textWidth(text, Size.SMALL) + 16;
                     x = Math.clamp(x, g.x() + 2, g.right() - w - 2);
                     y = Math.clamp(y, g.y() + 2, g.bottom() - 16);
