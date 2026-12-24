@@ -61,7 +61,8 @@ is the only list of choices, in menu order and append-only, because a project st
 Each game maps the list to its own effects in one `CreationSounds` service. A choice replaces the
 usual effect where that would have played, so the engine's effect priority applies unchanged.
 
-`CreationArena` alone owns a boss fight's locked screen and music. The first boss takes them and
+`CreationArena` alone owns a boss fight's locked screen and music. As at the ROMs' own bosses,
+invincibility does not replace that music and a lack of air does; a music zone waits for the end. The first boss takes them and
 the last one gives them back, whether it is beaten, unloaded or lost. A boss that falls out of the
 level returns once to where the fight began, with its wounds, and counts as beaten the second time.
 Counting the first fall as a win would hand out keys and goals without a fight.

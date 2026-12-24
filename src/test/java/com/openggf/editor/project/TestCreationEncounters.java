@@ -82,6 +82,51 @@ class TestCreationEncounters {
         }, act);
     }
 
+    /** The games keep the music of their own bosses in the same places. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void theMusicOfAFightPlaysToItsEnd(GameId game) throws Exception {
+        var act = act(game, ModLevelSettings.DEFAULT, boss("boss", Movement.STILL, 0, 0, Map.of()));
+        place(act, "boss", 290, 150);
+        int tune = game == GameId.S3K ? 0x05 : 0x83;
+        var zone = new AuthoredObjectProperties.MusicZone(40, 288, MusicReference.stock(tune), true);
+        var objects = act.level().getObjects();
+        act.level().addObjectSpawn(new ObjectSpawn(200, 0, 0, 0, 0, false, 0, objects.size(), "openggf", zone.objectKey(), zone));
+        act.level().addObjectSpawn(new ObjectSpawn(100, 150, game == GameId.S3K ? 0x01 : 0x26,
+                switch (game) { case S1 -> 5; case S2 -> 7; default -> 8; }, 0, false, 150, act.level().getObjects().size()));
+        play(game, () -> {
+            step(2);
+            var player = session.player();
+            assertNotNull(progress().arena());
+            NativePositionOps.writeXPosResetSubpixel(player, 100);
+            for (int frame = 0; frame < 120 && player.getInvincibleFrames() == 0; frame++) {
+                player.setRolling(true);
+                step(1);
+            }
+            assertTrue(player.getInvincibleFrames() > 0, "the monitor makes Sonic invincible");
+            player.setRolling(false);
+            NativePositionOps.writeXPosResetSubpixel(player, 215);
+            step(4);
+            assertEquals(List.of(boss()), music, "invincibility and the music zone wait for the end of the fight");
+
+            player.setInvincibleFrames(2);
+            step(12);
+            assertEquals(0, player.getInvincibleFrames());
+            assertEquals(List.of(boss()), music, "the end of invincibility");
+
+            var air = player.getDrowningController();
+            while (air.getRemainingAir() > 11) air.update();
+            int countdown = GameServices.audio().getAudioProfile().getDrowningMusicId();
+            assertEquals(List.of(boss(), countdown), music, "a lack of air is heard, as at the games' own bosses");
+            air.replenishAir();
+            assertEquals(List.of(boss(), countdown, boss()), music, "new air brings back the fight");
+
+            music.clear();
+            beat(bosses().getFirst());
+            step(2);
+            assertEquals(List.of(manager.getCurrentLevelMusicId(), tune), music, "the zone Sonic stands in follows");
+        }, act);
+    }
+
     @Test void aBossThatDisappearsLeavesAnOpenScreenAndCameraZonesKeepTheirOwnLimits() throws Exception {
         var act = act(GameId.S2, ModLevelSettings.DEFAULT, boss("boss", Movement.STILL, 0, 0, Map.of()));
         var zone = new AuthoredObjectProperties.CameraZone(400, 500, 0, 440, 0, 288,
