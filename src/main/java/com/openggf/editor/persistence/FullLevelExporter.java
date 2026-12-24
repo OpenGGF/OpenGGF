@@ -69,6 +69,16 @@ public final class FullLevelExporter {
         }
     }
 
+    /** Level bounds say where the camera's top left corner may go; a level may start anywhere it then shows. */
+    public static boolean startInView(Level level, int x, int y) {
+        return startInView(level.getMinX(), level.getMaxX(), level.getMinY(), level.getMaxY(), x, y)
+                && x < level.getMap().getWidth() * level.getBlockPixelSize() && y < level.getMap().getHeight() * level.getBlockPixelSize();
+    }
+
+    public static boolean startInView(int minX, int maxX, int minY, int maxY, int x, int y) {
+        return x >= minX && x < maxX + 320 && y >= minY && y < maxY + 224;
+    }
+
     /** Rejects every lossy or out-of-contract value before a staging directory is created. */
     private void preflight(MutableLevel level, ExportRequest request) throws IOException {
         if (level.getChunksPerBlockSide() != 8 && level.getChunksPerBlockSide() != 16)
@@ -88,8 +98,7 @@ public final class FullLevelExporter {
         if (level.getMinX() < 0 || level.getMaxX() > 0xFFFF
                 || level.getMinY() < Short.MIN_VALUE || level.getMaxY() > Short.MAX_VALUE
                 || level.getMinX() > level.getMaxX() || level.getMinY() > level.getMaxY()
-                || request.startX() < level.getMinX() || request.startX() > level.getMaxX()
-                || request.startY() < level.getMinY() || request.startY() > level.getMaxY())
+                || !startInView(level, request.startX(), request.startY()))
             throw new IllegalArgumentException("start must lie inside ordered level bounds");
         for (int i=0;i<level.getSolidTileCount();i++) {
             SolidTile profile=level.getSolidTile(i);

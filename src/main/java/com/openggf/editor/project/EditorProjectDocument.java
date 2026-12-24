@@ -78,7 +78,16 @@ public final class EditorProjectDocument {
 
     public static EditorProjectDocument cloneLevel(EditorProjectMetadata metadata, Level source) {
         if (source instanceof com.openggf.game.internal.NativeProjectLevel) return create(metadata, source);
-        return create(metadata, EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source)));
+        var copy = EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source));
+        return create(bounded(metadata, copy, copy.getMinX(), copy.getMaxX(), copy.getMinY(), copy.getMaxY()), copy);
+    }
+
+    /** New bounds move the start only when the level would no longer show it. */
+    private static EditorProjectMetadata bounded(EditorProjectMetadata metadata, Level level, int minX, int maxX, int minY, int maxY) {
+        var result = metadata.withBounds(minX, maxX, minY, maxY);
+        int x = metadata.startX(), y = metadata.startY(), size = level.getBlockPixelSize();
+        return x < level.getMap().getWidth() * size && y < level.getMap().getHeight() * size
+                && com.openggf.editor.persistence.FullLevelExporter.startInView(minX, maxX, minY, maxY, x, y) ? result.withStart(x, y) : result;
     }
 
     public static EditorProjectDocument blank(EditorProjectMetadata metadata, Level library, int width, int height) {
@@ -173,6 +182,39 @@ public final class EditorProjectDocument {
                 recovered = missing ? creations.find(id) : null;
             }
             private void restore(List<ObjectSpawn> objects) {
+                level.replaceObjectSpawnsPersisted(objects);
+                reconcilePlacements(creations);
+                level.markModifiedSinceLastSave();
+            }
+        };
+    }
+
+    /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
+    boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
+        var kept = level.getObjects().stream().filter(unusable.negate()).toList();
+        if (kept.size() == level.getObjects().size()) return false;
+        level.replaceObjectSpawnsPersisted(kept);
+        return true;
+    }
+
+    /** Where a sprite stands in the level, for {@link #returnPlacedCreations}. */
+    public List<ObjectSpawn> creationPlacements(String id) {
+        return level.getObjects().stream().filter(spawn -> spawn.authoredProperties() instanceof Creation p
+                && p.creationId().equals(id)).toList();
+    }
+
+    /** Puts removed sprites back where they stood, beside whatever was placed since. Their definition must exist. */
+    public EditorCommand returnPlacedCreations(List<ObjectSpawn> placements) {
+        return new EditorCommand() {
+            private List<ObjectSpawn> before;
+            @Override public void apply() {
+                before = List.copyOf(level.getObjects());
+                var objects = new java.util.ArrayList<>(before);
+                objects.addAll(placements);
+                change(objects);
+            }
+            @Override public void undo() { change(before); }
+            private void change(List<ObjectSpawn> objects) {
                 level.replaceObjectSpawnsPersisted(objects);
                 reconcilePlacements(creations);
                 level.markModifiedSinceLastSave();
@@ -291,7 +333,7 @@ public final class EditorProjectDocument {
         EditorProjectLevel resized = EditorProjectLevel.resized(level, width, height, allowCrop);
         int maxX = Math.max(0, width * size - 1 - rightMargin);
         int maxY = Math.max(0, height * size - 1 - bottomMargin);
-        replace(metadata.withBounds(Math.min(metadata.minX(), maxX), maxX,
+        replace(bounded(metadata, resized, Math.min(metadata.minX(), maxX), maxX,
                 Math.min(metadata.minY(), maxY), maxY), resized);
     }
 

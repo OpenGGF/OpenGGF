@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.util.*;
 
 /** Bounded flat Sonic 1 authoring host. Stock zone scripts and loop flags are not inherited. */
-public final class Sonic1ModZoneAdapter implements ModZoneAdapter {
+public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockObjects {
     private final Sonic1GameModule module;
     public Sonic1ModZoneAdapter(Sonic1GameModule module) {
         this.module = Objects.requireNonNull(module);
@@ -28,6 +28,8 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter {
             default -> false;
         };
     }
+
+    @Override public boolean runsOutsideItsStage(ModObjectZoneSet family, int objectId) { return supportsStockObject(objectId); }
 
     @Override public void validate(String owner, ModZoneLevelData data) {
         Objects.requireNonNull(owner); Objects.requireNonNull(data);

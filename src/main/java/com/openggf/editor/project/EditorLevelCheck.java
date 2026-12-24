@@ -110,7 +110,8 @@ public final class EditorLevelCheck {
         boolean startValid = true;
         boolean startInBounds = document.nativeSource() != null
                 ? startX >= 0 && startX < mapWidthPx && startY >= 0 && startY < mapHeightPx
-                : startX >= meta.minX() && startX <= meta.maxX() && startY >= meta.minY() && startY <= meta.maxY();
+                : com.openggf.editor.persistence.FullLevelExporter.startInView(meta.minX(), meta.maxX(), meta.minY(), meta.maxY(), startX, startY)
+                        && startX < mapWidthPx && startY < mapHeightPx;
         if (!startInBounds) {
             startValid = false;
             findings.add(new Finding(
