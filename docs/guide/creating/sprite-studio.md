@@ -46,12 +46,18 @@ changes with the page you have open: **Draw**, **Animate**, **Colours** or
 | `R` | Rectangle | `H` | Touch area |
 | `O` | Ellipse | `[` `]` | Brush size |
 
-- The right mouse button erases, and `Alt` picks a colour from the picture.
+- With the pencil, line and shapes, the right mouse button erases. With the other
+  tools it picks a colour. `Alt` picks a colour with every tool.
 - Hold `Shift` for straight lines, even shapes, or to fill every matching pixel.
 - `X` and `Y` mirror what you draw, from left to right and from top to bottom.
+- `Esc` gives up a line or stroke while you still hold the button.
 - Turn the wheel to zoom. Drag with the middle button, or with `Space` held, to
   slide the picture.
 - `Z` changes the size of the canvas. Choose which side stays where it is.
+
+Copy a selection with `Ctrl+C` and paste it with `Ctrl+V` in another sprite, a new
+look or the ground. The studio uses the closest colours there and says so if some had
+to change. From a new look, only the pixels you drew can be copied.
 
 The **touch area** is the part the player can bump into. **Fit to picture** sets it
 for you.
@@ -76,6 +82,9 @@ colours of the Mega Drive. Use a ready-made set, share a set between sprites, or
 a sprite its own. You can blend from one colour to another, swap two, or copy one to
 a different place.
 
+A new blank sprite has its own colours. If you change colours that other sprites use
+too, the studio asks once whether to change **Only this sprite** or **All of them**.
+
 You can also use the level's own colours. If you change one of those, the sprite
 gets its own set and the level keeps its colours.
 
@@ -88,6 +97,9 @@ gets its own set and the level keeps its colours.
 | Flies around | Falls when you land | Just looks nice |
 | Chases you | Bounces you | Sends out sprites |
 | Hurts to touch | Works as a switch | |
+
+Sprites that walk, hop or chase use your blocks and platforms as ground, and turn
+around at walls. Flying enemies pass through them.
 
 Each behaviour has a few settings, such as speed, how far it goes and how many hits it
 takes. **More settings** has the rest:
@@ -119,7 +131,8 @@ over its poses with the usual tools. It keeps doing what it always did.
 - `Shift+A` puts the original back for one pose, and `Ctrl+Shift+A` for all of them.
 - A new look can use the level's colours or have its own.
 
-The look works in this project and in the levels you share from it. The game itself
+The look works in every level of this project and in what you share from it, including
+a campaign. The game itself
 doesn't change. Your project and shared files hold only the pixels you changed, and
 the rest comes from each player's own ROM.
 
@@ -128,11 +141,13 @@ of room, and the studio says so if a drawing needs more.
 
 ## Paint the ground
 
-In **Paint the ground**, the picture is the level itself.
+Choose **Paint the ground** from the project menu (`F1`). Here the picture is the level
+itself.
 
 **Picture** draws on the tiles. A tile is often used in many places, and the studio
 tells you how many. Choose **Change it only here** to leave the others alone, or
-**Change it everywhere**.
+**Change it everywhere**. The **Select** tool cuts, copies, pastes and nudges a part of
+the picture.
 
 **Shape** decides where the ground is solid. Blue is solid, and you can jump up
 through gold.
@@ -173,6 +188,8 @@ have permission to use.
 | Steps in an animation | 64 |
 | Sprites in a project | 64 |
 | Sets of colours in a project | 8 |
-| PNG picture | 16 MiB, 4096 pixels on the longest side |
+| 8 × 8 tiles in all frames of all sprites together | 8,192 |
+| PNG picture | 16 MiB, 2048 × 2048 pixels in all, 4096 on the longest side |
+| Sprite file (`.ogfsprite`) | 8 MiB |
 
 The names of the games' own objects are in English in every language.
