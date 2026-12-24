@@ -16,6 +16,7 @@ import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.TexturedQuadRenderer;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -210,9 +211,13 @@ public final class EditorProjectMenu {
     }
     public void configureField(String key, String label, List<String> choices, Map<String,String> labels) {
         var old = requireField(key);
+        String currentVal = values.getOrDefault(key, old.value());
+        String nextVal = (!choices.isEmpty() && !choices.contains(currentVal)) ? choices.getFirst() : currentVal;
         var copy = new java.util.ArrayList<>(fields);
-        copy.set(copy.indexOf(old), new Field(key, label, old.value(), old.mode(), old.maxLength(), choices));
-        fields = List.copyOf(copy); setValueLabels(key, labels);
+        copy.set(copy.indexOf(old), new Field(key, label, nextVal, old.mode(), old.maxLength(), choices));
+        fields = List.copyOf(copy);
+        values.put(key, nextVal);
+        setValueLabels(key, labels);
     }
     private Field requireField(String key) {
         return fields.stream().filter(f -> f.key().equals(key)).findFirst()
@@ -258,6 +263,7 @@ public final class EditorProjectMenu {
     private final LinkedHashMap<String, String> values = new LinkedHashMap<>();
     private Consumer<Map<String, String>> submit;
     private java.util.function.BiConsumer<String, String> valueChanged;
+    private Runnable onBack;
     private String submitLabel;
     private MenuTextEditor textEditor;
     private String editingKey;
@@ -314,14 +320,34 @@ public final class EditorProjectMenu {
         if (presenter != null) presenter.accept(this);
     }
 
+    /** Custom full-screen modal page (such as the Project Hub or Level Check) sharing menu ownership. */
+    public interface CustomPage {
+        /** Processes one frame of input; return false to close the page. */
+        boolean update(InputHandler input, int width);
+        /** Renders the page on the native menu grid; {@code renderer} may be null in font-only tests. */
+        void render(PixelFont font, TexturedQuadRenderer renderer, int width);
+        /** Releases any owned GL textures when the page closes or is replaced. */
+        default void close() { }
+    }
+
+    private CustomPage customPage;
+
+    public void showCustom(String title, CustomPage page) {
+        reset(title);
+        this.customPage = Objects.requireNonNull(page, "page");
+    }
+
+    public CustomPage customPage() { return customPage; }
+
     private void reset(String title) {
+        if (customPage != null) { customPage.close(); customPage = null; }
         presentationKind = PresentationKind.DEFAULT;
         this.title = Objects.requireNonNull(title);
         subtitle = ""; help = ""; sections.clear(); expanded.clear(); valueLabels.clear();
         helpConfigured=false; suspended=false; originalLabels.clear(); actionLabels.clear(); primaryAction=-1; statusLine=""; tone=Tone.INFO; positions.clear();
         groups.clear(); sectionSummaries.clear(); units.clear(); pairs.clear(); multiline.clear(); generation++;
         actions = List.of(); fields = List.of(); values.clear();
-        submit = null; valueChanged = null; submitLabel = null; textEditor = null; editingKey = null;
+        submit = null; valueChanged = null; onBack = null; submitLabel = null; textEditor = null; editingKey = null;
         details = null; detailsContent=null; error = null; selected = 0; open = true;
         chromeFrame = 0; lastInput = null;
     }
@@ -366,13 +392,23 @@ public final class EditorProjectMenu {
         if (valueChanged != null) valueChanged.accept(key, value);
     }
     public void onValueChanged(java.util.function.BiConsumer<String, String> listener) { valueChanged = listener; }
-    public void close() { open = false; suspended=false; textEditor = null; details = null; }
+    public void onBack(Runnable listener) { onBack = listener; }
+    public void close() {
+        if (customPage != null) { customPage.close(); customPage = null; }
+        open = false; suspended=false; textEditor = null; details = null;
+    }
 
     /** Returns true whenever this frame is owned by the modal, including its closing frame. */
     public boolean update(InputHandler input) {
         if (!isOpen()) return false;
         lastInput = input; chromeFrame++;
         accept = MenuInput.confirmLabel(input); back = MenuInput.backLabel(input); detailsLabel = MenuInput.detailsLabel(input);
+        if (customPage != null) {
+            MenuInput.consumeText(input);
+            CustomPage active = customPage;
+            if (!active.update(input, width) && customPage == active) close();
+            return true;
+        }
         if (details != null) {
             if (details.update(input)) details = null;
             return true;
@@ -400,7 +436,13 @@ public final class EditorProjectMenu {
         }
         // Typing outside a field never becomes a later field's input.
         MenuInput.consumeText(input);
-        if (MenuInput.back(input)) { close(); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return true; }
+        if (MenuInput.back(input)) {
+            Runnable backAction = onBack;
+            close();
+            if (backAction != null) backAction.run();
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+            return true;
+        }
         if (MenuInput.details(input)) { openDetails(); return true; }
         if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F2)) {
             var rows=formRows();
@@ -640,8 +682,13 @@ public final class EditorProjectMenu {
     }
 
     public void render(PixelFont font, int width) {
+        render(font, null, width);
+    }
+
+    public void render(PixelFont font, TexturedQuadRenderer renderer, int width) {
         if (!isOpen()) return;
         this.width = Math.max(320, width);
+        if (customPage != null) { customPage.render(font, renderer, this.width); return; }
         if (details != null) { details.render(font, this.width); return; }
         if (textEditor != null) { textEditor.render(font, this.width); return; }
         MenuChrome.background(font, this.width);

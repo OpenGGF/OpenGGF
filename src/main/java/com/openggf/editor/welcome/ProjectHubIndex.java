@@ -1,0 +1,394 @@
+package com.openggf.editor.welcome;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.serialization.EngineMappers;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.logging.Logger;
+
+/**
+ * Persistent recent-projects index, thumbnail cache, recoverable trash, and host folder reveal
+ * for the Project Hub. Scales smoothly from 0 to 200+ projects without loading full level payloads
+ * while browsing.
+ */
+public final class ProjectHubIndex {
+    private static final Logger LOGGER = Logger.getLogger(ProjectHubIndex.class.getName());
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ROOT);
+
+    public record ProjectEntry(
+            Path path,
+            String name,
+            GameId gameId,
+            long lastEditedMillis,
+            Path thumbnailPath
+    ) {
+        public ProjectEntry {
+            Objects.requireNonNull(path, "path");
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(gameId, "gameId");
+        }
+    }
+
+    public record TrashEntry(
+            Path trashedFile,
+            Path originalPath,
+            String name,
+            GameId gameId,
+            long deletedAtMillis
+    ) { }
+
+    private record StoredEntry(String path, String name, String gameCode, long lastEditedMillis, String thumbnailPath) { }
+    private record StoredIndex(List<StoredEntry> entries) { }
+    private record TrashMeta(String originalPath, String name, String gameCode, long deletedAtMillis) { }
+
+    @FunctionalInterface
+    public interface FolderOpener {
+        boolean openFolder(Path target) throws IOException;
+    }
+
+    private final Path projectsRoot;
+    private final Path hubRoot;
+    private final Path indexFile;
+    private final Path thumbsDir;
+    private final Path trashDir;
+    private final ObjectMapper mapper = EngineMappers.json();
+    private final EditorProjectStore store = new EditorProjectStore();
+    private final FolderOpener folderOpener;
+
+    public ProjectHubIndex(Path projectsRoot) {
+        this(projectsRoot, projectsRoot.resolve(".openggf-hub"), ProjectHubIndex::defaultOpenFolder);
+    }
+
+    public ProjectHubIndex(Path projectsRoot, Path hubRoot) {
+        this(projectsRoot, hubRoot, ProjectHubIndex::defaultOpenFolder);
+    }
+
+    public ProjectHubIndex(Path projectsRoot, Path hubRoot, FolderOpener folderOpener) {
+        this.projectsRoot = Objects.requireNonNull(projectsRoot, "projectsRoot").toAbsolutePath().normalize();
+        this.hubRoot = Objects.requireNonNull(hubRoot, "hubRoot").toAbsolutePath().normalize();
+        this.indexFile = this.hubRoot.resolve("index.json");
+        this.thumbsDir = this.hubRoot.resolve("thumbs");
+        this.trashDir = this.hubRoot.resolve("trash");
+        this.folderOpener = Objects.requireNonNull(folderOpener, "folderOpener");
+    }
+
+    public Path projectsRoot() { return projectsRoot; }
+    public Path hubRoot() { return hubRoot; }
+
+    /** Lists all existing projects (from the index plus any discovered in {@link #projectsRoot}), newest first. */
+    public List<ProjectEntry> listProjects() {
+        Map<Path, ProjectEntry> byPath = new LinkedHashMap<>();
+        boolean dirty = false;
+
+        for (StoredEntry stored : loadStoredEntries()) {
+            if (stored == null || stored.path() == null || stored.name() == null || stored.gameCode() == null) continue;
+            Path path = Path.of(stored.path()).toAbsolutePath().normalize();
+            if (!Files.isRegularFile(path)) {
+                dirty = true;
+                continue;
+            }
+            try {
+                GameId game = GameId.fromCode(stored.gameCode());
+                long mtime = Files.getLastModifiedTime(path).toMillis();
+                long lastEdited = Math.max(stored.lastEditedMillis(), mtime);
+                Path thumb = (stored.thumbnailPath() != null && !stored.thumbnailPath().isBlank())
+                        ? Path.of(stored.thumbnailPath()) : thumbnailPathFor(path);
+                if (!Files.isRegularFile(thumb)) thumb = null;
+                byPath.put(path, new ProjectEntry(path, stored.name(), game, lastEdited, thumb));
+            } catch (IOException | IllegalArgumentException ignored) {
+                dirty = true;
+            }
+        }
+
+        // Also discover any .ogfproject files placed directly in projectsRoot.
+        if (Files.isDirectory(projectsRoot)) {
+            try (var stream = Files.list(projectsRoot)) {
+                for (Path file : stream.toList()) {
+                    Path abs = file.toAbsolutePath().normalize();
+                    if (!Files.isRegularFile(abs)
+                            || !abs.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogfproject")
+                            || byPath.containsKey(abs)) continue;
+                    ProjectEntry peeked = peekProjectHeader(abs);
+                    if (peeked != null) {
+                        byPath.put(abs, peeked);
+                        dirty = true;
+                    }
+                }
+            } catch (IOException ignored) { }
+        }
+
+        List<ProjectEntry> sorted = new ArrayList<>(byPath.values());
+        sorted.sort(Comparator.comparingLong(ProjectEntry::lastEditedMillis).reversed()
+                .thenComparing(ProjectEntry::name, String.CASE_INSENSITIVE_ORDER));
+        if (dirty) saveEntries(sorted);
+        return List.copyOf(sorted);
+    }
+
+    /** Records a saved or opened project and renders its thumbnail PNG cleanly. */
+    public ProjectEntry recordSaved(EditorProjectDocument document, Path file) {
+        Objects.requireNonNull(document, "document");
+        Path abs = Objects.requireNonNull(file, "file").toAbsolutePath().normalize();
+        Path thumbPath = thumbnailPathFor(abs);
+        try {
+            PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level());
+            ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
+        } catch (IOException | IllegalArgumentException failure) {
+            LOGGER.warning("Unable to render project thumbnail: " + failure.getMessage());
+            thumbPath = Files.isRegularFile(thumbPath) ? thumbPath : null;
+        }
+        long now = System.currentTimeMillis();
+        ProjectEntry entry = new ProjectEntry(abs, document.metadata().name(), document.metadata().gameId(), now, thumbPath);
+        upsertEntry(entry);
+        return entry;
+    }
+
+    /** Updates the index after opening a project (generating a thumbnail if missing). */
+    public ProjectEntry recordOpened(EditorProjectDocument document, Path file) {
+        Objects.requireNonNull(document, "document");
+        if (file == null) return null;
+        Path abs = file.toAbsolutePath().normalize();
+        Path thumbPath = thumbnailPathFor(abs);
+        if (!Files.isRegularFile(thumbPath)) {
+            try {
+                PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level());
+                ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
+            } catch (IOException | IllegalArgumentException ignored) {
+                thumbPath = null;
+            }
+        }
+        long mtime = System.currentTimeMillis();
+        try { mtime = Files.getLastModifiedTime(abs).toMillis(); } catch (IOException ignored) { }
+        ProjectEntry entry = new ProjectEntry(abs, document.metadata().name(), document.metadata().gameId(), mtime, thumbPath);
+        upsertEntry(entry);
+        return entry;
+    }
+
+    /** Renames a saved project's authored name inside its .ogfproject file and refreshes the index. */
+    public ProjectEntry rename(ProjectEntry entry, String newName) throws IOException {
+        Objects.requireNonNull(entry, "entry");
+        if (newName == null || newName.isBlank()) throw new IllegalArgumentException("Project name cannot be blank");
+        String trimmed = newName.strip();
+        EditorProjectDocument doc = store.open(entry.path());
+        doc.setMetadata(doc.metadata().withName(trimmed));
+        store.save(entry.path(), doc);
+        return recordSaved(doc, entry.path());
+    }
+
+    /** Duplicates a saved project to a new sibling file with an independent copy and thumbnail. */
+    public ProjectEntry duplicate(ProjectEntry entry) throws IOException {
+        Objects.requireNonNull(entry, "entry");
+        EditorProjectDocument doc = store.open(entry.path());
+        String copyName = entry.name() + " Copy";
+        EditorProjectDocument copy = doc.duplicate(doc.metadata().withName(copyName));
+        Path parent = entry.path().getParent() != null ? entry.path().getParent() : projectsRoot;
+        Path dest = uniqueProjectPath(parent, slug(copyName));
+        store.save(dest, copy);
+        return recordSaved(copy, dest);
+    }
+
+    /** Moves a project to the recoverable trash directory (never permanently destroying the user's file). */
+    public TrashEntry moveToTrash(ProjectEntry entry) throws IOException {
+        Objects.requireNonNull(entry, "entry");
+        Files.createDirectories(trashDir);
+        long now = System.currentTimeMillis();
+        String baseName = entry.path().getFileName().toString();
+        Path trashedFile = trashDir.resolve(now + "-" + baseName);
+        while (Files.exists(trashedFile)) {
+            now++;
+            trashedFile = trashDir.resolve(now + "-" + baseName);
+        }
+        Files.move(entry.path(), trashedFile, StandardCopyOption.REPLACE_EXISTING);
+        TrashMeta meta = new TrashMeta(entry.path().toString(), entry.name(), entry.gameId().code(), now);
+        Path metaFile = trashDir.resolve(trashedFile.getFileName() + ".meta.json");
+        Files.write(metaFile, mapper.writeValueAsBytes(meta));
+        removeEntry(entry.path());
+        return new TrashEntry(trashedFile, entry.path(), entry.name(), entry.gameId(), now);
+    }
+
+    /** Lists deleted projects currently recoverable from trash, newest deleted first. */
+    public List<TrashEntry> listTrash() {
+        if (!Files.isDirectory(trashDir)) return List.of();
+        List<TrashEntry> items = new ArrayList<>();
+        try (var stream = Files.list(trashDir)) {
+            for (Path metaFile : stream.toList()) {
+                String name = metaFile.getFileName().toString();
+                if (!name.endsWith(".meta.json")) continue;
+                Path projectFile = trashDir.resolve(name.substring(0, name.length() - ".meta.json".length()));
+                if (!Files.isRegularFile(projectFile)) continue;
+                try {
+                    TrashMeta meta = mapper.readValue(Files.readAllBytes(metaFile), TrashMeta.class);
+                    items.add(new TrashEntry(projectFile, Path.of(meta.originalPath()), meta.name(),
+                            GameId.fromCode(meta.gameCode()), meta.deletedAtMillis()));
+                } catch (IOException | IllegalArgumentException ignored) { }
+            }
+        } catch (IOException ignored) {
+            return List.of();
+        }
+        items.sort(Comparator.comparingLong(TrashEntry::deletedAtMillis).reversed());
+        return List.copyOf(items);
+    }
+
+    /** Restores a trashed project back to its original location (or a unique sibling if taken). */
+    public ProjectEntry restoreFromTrash(TrashEntry entry) throws IOException {
+        Objects.requireNonNull(entry, "entry");
+        Path dest = entry.originalPath().toAbsolutePath().normalize();
+        if (Files.exists(dest)) {
+            Path parent = dest.getParent() != null ? dest.getParent() : projectsRoot;
+            dest = uniqueProjectPath(parent, slug(entry.name()));
+        } else if (dest.getParent() != null) {
+            Files.createDirectories(dest.getParent());
+        }
+        Files.move(entry.trashedFile(), dest, StandardCopyOption.REPLACE_EXISTING);
+        Files.deleteIfExists(trashDir.resolve(entry.trashedFile().getFileName() + ".meta.json"));
+        EditorProjectDocument doc = store.open(dest);
+        return recordSaved(doc, dest);
+    }
+
+    public boolean canShowInFolder() {
+        return PlatformRuntime.capabilities().externalProcesses();
+    }
+
+    public boolean showInFolder(Path projectFile) {
+        if (!canShowInFolder() || projectFile == null) return false;
+        try {
+            return folderOpener.openFolder(projectFile.toAbsolutePath().normalize());
+        } catch (IOException | UnsupportedOperationException failure) {
+            LOGGER.warning("Unable to reveal project folder: " + failure.getMessage());
+            return false;
+        }
+    }
+
+    /** Chooses a unique default project path under {@link #projectsRoot} for a new project name. */
+    public Path suggestProjectPath(String name) {
+        return uniqueProjectPath(projectsRoot, slug(name));
+    }
+
+    public static String formatRelativeTime(long lastEditedMillis, long nowMillis) {
+        long deltaSec = Math.max(0L, (nowMillis - lastEditedMillis) / 1000L);
+        if (deltaSec < 60L) return UiMessages.text("editor.welcome.time.just_now");
+        long minutes = deltaSec / 60L;
+        if (minutes < 60L) return UiMessages.text("editor.welcome.time.minutes_ago", Map.of("count", Long.toString(minutes)));
+        long hours = minutes / 60L;
+        if (hours < 24L) return UiMessages.text("editor.welcome.time.hours_ago", Map.of("count", Long.toString(hours)));
+        long days = hours / 24L;
+        if (days < 14L) return UiMessages.text("editor.welcome.time.days_ago", Map.of("count", Long.toString(days)));
+        return SHORT_DATE.format(Instant.ofEpochMilli(lastEditedMillis).atZone(ZoneId.systemDefault()));
+    }
+
+    private Path thumbnailPathFor(Path projectFile) {
+        return thumbsDir.resolve(ProjectSafetyService.hashPath(projectFile) + ".png");
+    }
+
+    private void upsertEntry(ProjectEntry entry) {
+        List<ProjectEntry> current = new ArrayList<>(listProjects());
+        current.removeIf(existing -> existing.path().equals(entry.path()));
+        current.addFirst(entry);
+        saveEntries(current);
+    }
+
+    private void removeEntry(Path path) {
+        Path abs = path.toAbsolutePath().normalize();
+        List<ProjectEntry> current = new ArrayList<>(listProjects());
+        if (current.removeIf(existing -> existing.path().equals(abs))) {
+            saveEntries(current);
+        }
+    }
+
+    private List<StoredEntry> loadStoredEntries() {
+        if (!Files.isRegularFile(indexFile)) return List.of();
+        try {
+            StoredIndex index = mapper.readValue(Files.readAllBytes(indexFile), StoredIndex.class);
+            return index == null || index.entries() == null ? List.of() : index.entries();
+        } catch (IOException failure) {
+            LOGGER.warning("Ignoring unreadable project hub index: " + failure.getMessage());
+            return List.of();
+        }
+    }
+
+    private void saveEntries(List<ProjectEntry> entries) {
+        try {
+            Files.createDirectories(hubRoot);
+            List<StoredEntry> stored = entries.stream()
+                    .map(e -> new StoredEntry(e.path().toString(), e.name(), e.gameId().code(),
+                            e.lastEditedMillis(), e.thumbnailPath() == null ? null : e.thumbnailPath().toString()))
+                    .toList();
+            Path tmp = Files.createTempFile(hubRoot, ".index-", ".json.tmp");
+            try {
+                Files.write(tmp, mapper.writeValueAsBytes(new StoredIndex(stored)));
+                Files.move(tmp, indexFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+        } catch (IOException failure) {
+            LOGGER.warning("Unable to persist project hub index: " + failure.getMessage());
+        }
+    }
+
+    /** Lightweight header read for discovering unindexed .ogfproject files without full level decoding. */
+    private ProjectEntry peekProjectHeader(Path file) {
+        try {
+            JsonNode root = mapper.readTree(file.toFile());
+            JsonNode meta = root.path("payload").path("metadata");
+            String name = meta.path("name").asText("");
+            String gameCode = meta.path("gameCode").asText("");
+            if (name.isBlank() || gameCode.isBlank()) return null;
+            GameId game = GameId.fromCode(gameCode);
+            long mtime = Files.getLastModifiedTime(file).toMillis();
+            Path thumb = thumbnailPathFor(file);
+            return new ProjectEntry(file, name, game, mtime, Files.isRegularFile(thumb) ? thumb : null);
+        } catch (IOException | IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static Path uniqueProjectPath(Path dir, String stem) {
+        Path candidate = dir.resolve(stem + ".ogfproject").toAbsolutePath().normalize();
+        int n = 2;
+        while (Files.exists(candidate)) {
+            candidate = dir.resolve(stem + "-" + n + ".ogfproject").toAbsolutePath().normalize();
+            n++;
+        }
+        return candidate;
+    }
+
+    private static String slug(String text) {
+        String s = text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-|-$", "");
+        return s.isBlank() ? "level" : s;
+    }
+
+    private static boolean defaultOpenFolder(Path file) throws IOException {
+        Path folder = Files.isDirectory(file) ? file : file.getParent();
+        if (folder == null || !Files.exists(folder)) return false;
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        ProcessBuilder pb;
+        if (os.contains("win")) {
+            pb = new ProcessBuilder("explorer.exe", "/select,", file.toString());
+        } else if (os.contains("mac")) {
+            pb = new ProcessBuilder("open", "-R", file.toString());
+        } else {
+            pb = new ProcessBuilder("xdg-open", folder.toString());
+        }
+        pb.start();
+        return true;
+    }
+}

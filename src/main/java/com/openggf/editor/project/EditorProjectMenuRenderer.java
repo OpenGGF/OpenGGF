@@ -25,7 +25,7 @@ public final class EditorProjectMenuRenderer implements AutoCloseable {
         }
         renderer.setProjectionMatrix(projection);
         font.beginMegaBatch();
-        menu.render(font, width);
+        menu.render(font, renderer, width);
         font.endMegaBatch();
     }
 
