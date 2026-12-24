@@ -31,6 +31,14 @@ class TestCdSpecialStageWidescreen {
             }
             assertEquals(0, mismatches, "the centred 256 x 224 crop stays pixel-identical");
 
+            // The far end of the floor starts below these lines, so only the fixed backdrop shows.
+            for (int y = 128; y < 131; y++) {
+                for (int x = 0; x < 400; x++) {
+                    assertEquals(wideFrame.argb(72 + Math.floorMod(x - 72, 256), y), wideFrame.argb(x, y),
+                            "the horizon reaches both edges at " + x + "," + y);
+                }
+            }
+
             HashSet<Integer> left = new HashSet<>();
             HashSet<Integer> right = new HashSet<>();
             for (int y = 140; y < 224; y++) {

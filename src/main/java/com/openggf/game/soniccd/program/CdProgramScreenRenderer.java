@@ -68,7 +68,10 @@ public final class CdProgramScreenRenderer {
         draw(frame, drawFloorSides);
     }
 
-    private record PlaneRegion(int left, int right, int top, int bottom) { }
+    /** The part of the screen a plane covers, sampling it with a period of {@code period} pixels. */
+    private record PlaneRegion(int left, int right, int top, int bottom, int period) {
+        PlaneRegion(int left, int right, int top, int bottom) { this(left, right, top, bottom, 512); }
+    }
 
     private void draw(Frame frame, Runnable drawFloorSides) {
         GraphicsManager gm = GameServices.graphics();
@@ -78,15 +81,18 @@ public final class CdProgramScreenRenderer {
         int projection = Math.max(320, gm.getProjectionWidth());
         int offset = (projection - frame.width()) / 2;
         var nativeRegion = new PlaneRegion(0, frame.width(), 0, 224);
-        var background = drawFloorSides == null
-                ? nativeRegion : new PlaneRegion(-offset, projection - offset, 0, 224);
+        var scenery = new PlaneRegion(-offset, projection - offset, 0, 128);
+        // The backdrop behind the floor is one fixed 256-pixel screen; the plane is empty beyond it.
+        var floorBackdrop = new PlaneRegion(-offset, projection - offset, 128, 224, 256);
         for (int priority = 0; priority < 2; priority++) {
             boolean high = priority == 1;
-            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, background);
             if (drawFloorSides == null) {
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, nativeRegion);
                 plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset, nativeRegion);
             } else {
-                specialStageForeground(gm, frame, offset, background, high);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, scenery);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, floorBackdrop);
+                specialStageForeground(gm, frame, offset, scenery, high);
                 if (!high) {
                     gm.disableScissor();
                     drawFloorSides.run();
@@ -161,7 +167,7 @@ public final class CdProgramScreenRenderer {
                 // fills a wide tunnel beyond its first plane period; fixed programs keep width 320/256.
                 int firstX = region.left() - ((region.left() - value) & 7);
                 for (int screenX = firstX; screenX < region.right(); screenX += 8) {
-                    int column = ((screenX - value) & 0x1FF) >> 3;
+                    int column = ((screenX - value) & (region.period() - 1)) >> 3;
                     int word = map[row * 64 + column];
                     if ((word & 0x7FF) == 0 || ((word & 0x8000) != 0) != high) continue;
                     if (!drawn) {

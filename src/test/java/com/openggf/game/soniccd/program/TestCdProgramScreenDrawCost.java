@@ -101,6 +101,19 @@ class TestCdProgramScreenDrawCost {
         assertEquals(41, draws.size());
     }
 
+    @Test
+    void aWideSpecialStageRepeatsTheFixedBackdropBehindTheFloorOutToBothEdges() {
+        graphics.projection = 400;
+        int[] planeB = new int[64 * 32];
+        for (int row = 16; row < 28; row++) {
+            for (int column = 0; column < 32; column++) planeB[row * 64 + column] = 3;
+        }
+        renderer.drawWideSpecialStage(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(),
+                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), () -> { });
+
+        assertEquals(400 / 8 * 12, count("draw " + (BASE + 3)));
+    }
+
     private long count(String prefix) {
         return graphics.events.stream().filter(event -> event.startsWith(prefix)).count();
     }
@@ -119,12 +132,13 @@ class TestCdProgramScreenDrawCost {
 
     private static final class RecordingGraphics extends GraphicsManager {
         final List<String> events = new ArrayList<>();
+        int projection = 320;
 
         @Override public boolean isHeadlessMode() { return false; }
-        @Override public int getProjectionWidth() { return 320; }
+        @Override public int getProjectionWidth() { return projection; }
         @Override public int getViewportX() { return 0; }
         @Override public int getViewportY() { return 0; }
-        @Override public int getViewportWidth() { return 320; }
+        @Override public int getViewportWidth() { return projection; }
         @Override public int getViewportHeight() { return 224; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
         @Override public void endPatternAtlasBatch() { events.add("atlas end"); }
