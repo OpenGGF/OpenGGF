@@ -176,6 +176,13 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     }
 
     @Override
+    public boolean showStamps() {
+        if (!active || hud == null) return false;
+        hud.openStamps();
+        return true;
+    }
+
+    @Override
     public void finishPendingEdits() {
         if (hud != null) hud.finishPendingEdits();
         if (stageplay != null) stageplay.finishPendingEdits();

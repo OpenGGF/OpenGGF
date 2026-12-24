@@ -7,11 +7,14 @@ import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectRuntimeModule;
 import com.openggf.editor.project.EditorProjectSpawnValidator;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableArtOverrideKey;
 import com.openggf.game.PlayableSkinValidation;
 import com.openggf.game.modzone.ModLevelSettingsValidation;
+import com.openggf.i18n.LocaleView;
+import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.MutableLevel;
@@ -35,16 +38,61 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Runs a fast pre-share level check before packaging, separating blocking errors (with what to fix
- * next) from advisory warnings (such as a level with no objects or rings yet).
+ * Reusable pre-share level check separating blocking errors from advisory warnings.
+ *
+ * <p>Every issue carries a stable {@link IssueCode} and fully localized {@link LocaleView} copy so
+ * callers (including both Share flows and the welcome lane's level-check UI) never parse text.
  */
 public final class LevelShareCheck {
     private LevelShareCheck() { }
 
-    public enum Severity { ERROR, WARNING }
+    public enum Severity {
+        ERROR, WARNING;
 
-    public record Issue(Severity severity, String summary, String nextStep) {
+        public String displayLabel() {
+            return displayLabel(UiMessages.current());
+        }
+
+        public String displayLabel(LocaleView messages) {
+            Objects.requireNonNull(messages, "messages");
+            return this == ERROR
+                    ? messages.text("share.check.severity.error")
+                    : messages.text("share.check.severity.warning");
+        }
+    }
+
+    /** Stable machine-readable issue identity for UI grouping and automated callers. */
+    public enum IssueCode {
+        NATIVE_PROJECT,
+        WRONG_GAME,
+        INVALID_SPAWN,
+        INVALID_SETTINGS,
+        EXTERNAL_OBJECT,
+        NON_BLOCKING_STAGEPLAY,
+        STAGEPLAY_UNSAVED,
+        MUSIC_ZONE_MISSING,
+        EXTERNAL_MUSIC,
+        MISSING_LEVEL_MUSIC,
+        MEDIA_UNSAVED,
+        MEDIA_OUTSIDE_PROJECT,
+        MEDIA_MISSING,
+        MEDIA_INVALID_PATH,
+        MEDIA_TOO_LARGE,
+        AUDIO_INVALID,
+        ART_INVALID,
+        PACKAGE_TOO_LARGE,
+        PREFLIGHT_FAILED,
+        EMPTY_LEVEL,
+        BUNDLE_PROJECT_UNREADABLE
+    }
+
+    public record Issue(IssueCode code, Severity severity, String summary, String nextStep) {
+        public Issue(Severity severity, String summary, String nextStep) {
+            this(IssueCode.PREFLIGHT_FAILED, severity, summary, nextStep);
+        }
+
         public Issue {
+            Objects.requireNonNull(code, "code");
             Objects.requireNonNull(severity, "severity");
             Objects.requireNonNull(summary, "summary");
             Objects.requireNonNull(nextStep, "nextStep");
@@ -70,48 +118,59 @@ public final class LevelShareCheck {
     /** Checks a single project document before sharing. */
     public static Report check(EditorProjectDocument document, GameModule host) {
         return check(document, document.path() == null ? null : document.path().getParent(),
-                host, ModInputLimits.production());
+                host, ModInputLimits.production(), UiMessages.current());
     }
 
     /** Checks a project document using explicit asset root and size limits. */
     public static Report check(EditorProjectDocument document, Path assetRoot, GameModule host,
                                ModInputLimits limits) {
+        return check(document, assetRoot, host, limits, UiMessages.current());
+    }
+
+    /** Checks a project document using explicit asset root, size limits, and message catalogue. */
+    public static Report check(EditorProjectDocument document, Path assetRoot, GameModule host,
+                               ModInputLimits limits, LocaleView messages) {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(host, "host");
         Objects.requireNonNull(limits, "limits");
+        Objects.requireNonNull(messages, "messages");
         List<Issue> issues = new ArrayList<>();
         EditorProjectMetadata metadata = document.metadata();
 
         if (document.nativeSource() != null) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Native-stage projects cannot be shared as standalone mod JARs.",
-                    "Use Export native project from the Project menu instead."));
+            issues.add(new Issue(IssueCode.NATIVE_PROJECT, Severity.ERROR,
+                    messages.text("share.check.issue.native_project.summary"),
+                    messages.text("share.check.issue.native_project.next")));
             return new Report(issues);
         }
 
         if (metadata.gameId() != host.getGameId()) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Project game (" + metadata.gameId().code() + ") does not match the active game ("
-                            + host.getGameId().code() + ").",
-                    "Switch to " + metadata.gameId().code() + " before sharing this level."));
+            String projectGame = localizedGameName(metadata.gameId(), messages);
+            String activeGame = localizedGameName(host.getGameId(), messages);
+            issues.add(new Issue(IssueCode.WRONG_GAME, Severity.ERROR,
+                    messages.text("share.check.issue.wrong_game.summary",
+                            Map.of("projectGame", projectGame, "activeGame", activeGame)),
+                    messages.text("share.check.issue.wrong_game.next",
+                            Map.of("projectGame", projectGame))));
         }
 
         // Check spawn clearance and bounds.
         try {
             EditorProjectSpawnValidator.validate(document.level(), metadata.startX(), metadata.startY());
         } catch (IllegalArgumentException invalidSpawn) {
-            issues.add(new Issue(Severity.ERROR,
-                    invalidSpawn.getMessage(),
-                    "Move the player start into open space inside the level bounds."));
+            issues.add(new Issue(IssueCode.INVALID_SPAWN, Severity.ERROR,
+                    messages.text("share.check.issue.invalid_spawn.summary"),
+                    messages.text("share.check.issue.invalid_spawn.next")));
         }
 
         // Check level settings (background, water, allowed team).
         try {
             ModLevelSettingsValidation.validate(host, metadata.settings());
         } catch (IllegalArgumentException invalidSettings) {
-            issues.add(new Issue(Severity.ERROR,
-                    invalidSettings.getMessage(),
-                    "Adjust background, liquid or team in Level settings."));
+            issues.add(new Issue(IssueCode.INVALID_SETTINGS, Severity.ERROR,
+                    messages.text("share.check.issue.invalid_settings.summary",
+                            Map.of("reason", safeMessage(invalidSettings))),
+                    messages.text("share.check.issue.invalid_settings.next")));
         }
 
         // Check host-owned objects and blocking Stageplay triggers.
@@ -119,63 +178,69 @@ public final class LevelShareCheck {
         boolean hasStageplay = false;
         for (ObjectSpawn spawn : document.level().getObjects()) {
             if (spawn.objectKey() != null && (hostKeys == null || !hostKeys.hasHostObjectKey(spawn.objectKey()))) {
-                issues.add(new Issue(Severity.ERROR,
-                        "Object " + spawn.objectKey() + " belongs to an external mod.",
-                        "Remove external mod objects so the shared level works on a clean install."));
+                issues.add(new Issue(IssueCode.EXTERNAL_OBJECT, Severity.ERROR,
+                        messages.text("share.check.issue.external_object.summary",
+                                Map.of("objectKey", spawn.objectKey())),
+                        messages.text("share.check.issue.external_object.next")));
                 break;
             }
             if (spawn.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger trigger) {
                 hasStageplay = true;
                 if (!trigger.blocking()) {
-                    issues.add(new Issue(Severity.ERROR,
-                            "Stageplay trigger '" + trigger.resource() + "' is not blocking.",
-                            "Enable blocking playback on the Stageplay trigger before sharing."));
+                    issues.add(new Issue(IssueCode.NON_BLOCKING_STAGEPLAY, Severity.ERROR,
+                            messages.text("share.check.issue.non_blocking_stageplay.summary",
+                                    Map.of("resource", trigger.resource())),
+                            messages.text("share.check.issue.non_blocking_stageplay.next")));
                 }
             }
             if (spawn.authoredProperties() instanceof AuthoredObjectProperties.MusicZone mz
                     && mz.music() instanceof MusicReference.Namespaced namespaced) {
                 if (!EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(namespaced.owner())
                         || document.media().findTrack(namespaced.localName()) == null) {
-                    issues.add(new Issue(Severity.ERROR,
-                            "Music zone references missing or external track " + namespaced.owner()
-                                    + ":" + namespaced.localName() + ".",
-                            "Attach a project WAV/OGG track or switch the music zone to stock music."));
+                    String trackLabel = namespaced.owner() + ":" + namespaced.localName();
+                    issues.add(new Issue(IssueCode.MUSIC_ZONE_MISSING, Severity.ERROR,
+                            messages.text("share.check.issue.music_zone_missing.summary",
+                                    Map.of("track", trackLabel)),
+                            messages.text("share.check.issue.music_zone_missing.next")));
                 }
             }
         }
         if (hasStageplay && assetRoot == null) {
-            issues.add(new Issue(Severity.ERROR,
-                    "This level uses a Stageplay cutscene and has not been saved yet.",
-                    "Save the project first so its Stageplay files can be bundled."));
+            issues.add(new Issue(IssueCode.STAGEPLAY_UNSAVED, Severity.ERROR,
+                    messages.text("share.check.issue.stageplay_unsaved.summary"),
+                    messages.text("share.check.issue.stageplay_unsaved.next")));
         }
 
         // Check custom music selection and attached WAV/OGG tracks.
         if (metadata.music() instanceof FullLevelExporter.ExportMusic.Track trackRef) {
             if (!EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(trackRef.owner())) {
-                issues.add(new Issue(Severity.ERROR,
-                        "Level music " + trackRef.owner() + ":" + trackRef.localName()
-                                + " belongs to an external mod.",
-                        "Pick a stock track or attach a project WAV/OGG file under Level music."));
+                String trackLabel = trackRef.owner() + ":" + trackRef.localName();
+                issues.add(new Issue(IssueCode.EXTERNAL_MUSIC, Severity.ERROR,
+                        messages.text("share.check.issue.external_music.summary",
+                                Map.of("track", trackLabel)),
+                        messages.text("share.check.issue.external_music.next")));
             } else if (document.media().findTrack(trackRef.localName()) == null) {
-                issues.add(new Issue(Severity.ERROR,
-                        "Selected custom music '" + trackRef.localName() + "' is not attached.",
-                        "Attach the WAV/OGG file in Level music or switch to a stock track."));
+                issues.add(new Issue(IssueCode.MISSING_LEVEL_MUSIC, Severity.ERROR,
+                        messages.text("share.check.issue.missing_level_music.summary",
+                                Map.of("track", trackRef.localName())),
+                        messages.text("share.check.issue.missing_level_music.next")));
             }
         }
 
         long mediaBytes = 0L;
         for (EditorProjectMedia.CustomTrack track : document.media().tracks()) {
-            mediaBytes += checkCustomTrack(track, assetRoot, limits, issues);
+            mediaBytes += checkCustomTrack(track, assetRoot, limits, messages, issues);
         }
         for (Map.Entry<String, String> art : document.media().artOverrides().entrySet()) {
             mediaBytes += checkArtOverride(art.getKey(), art.getValue(), metadata.gameId().code(),
-                    assetRoot, limits, issues);
+                    assetRoot, limits, messages, issues);
         }
         if (mediaBytes > limits.maxModValidationBytes()) {
-            issues.add(new Issue(Severity.ERROR,
-                    EditorCampaignExportService.formatSizeExceeded("Attached custom media", mediaBytes,
-                            limits.maxModValidationBytes()) + ".",
-                    "Trim or remove large audio/art files to fit within the package limit."));
+            issues.add(new Issue(IssueCode.PACKAGE_TOO_LARGE, Severity.ERROR,
+                    EditorCampaignExportService.formatSizeExceeded(
+                            messages.text("share.error.attached_media"),
+                            mediaBytes, limits.maxModValidationBytes(), messages),
+                    messages.text("share.check.issue.package_too_large.next")));
         }
 
         // Run FullLevelExporter host-data preflight (catches S1 loop flags, S3K palette line 0, bounds, etc.).
@@ -190,37 +255,82 @@ public final class LevelShareCheck {
                         metadata.gameId(), metadata.objectZoneSet(), metadata.settings());
                 exporter.prepareHostData(MutableLevel.snapshot(document.snapshot()), req);
             } catch (IOException | IllegalArgumentException preflightFailure) {
-                issues.add(new Issue(Severity.ERROR,
-                        preflightFailure.getMessage() == null ? "Level data failed validation." : preflightFailure.getMessage(),
-                        "Fix the reported level issue and run Share level again."));
+                issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
+                        messages.text("share.check.issue.preflight.summary",
+                                Map.of("reason", safeMessage(preflightFailure))),
+                        messages.text("share.check.issue.preflight.next")));
             }
         }
 
         // Advisory warnings (never block sharing).
         if (document.level().getObjects().isEmpty() && document.level().getRings().isEmpty()) {
-            issues.add(new Issue(Severity.WARNING,
-                    "This level has no objects or rings placed yet.",
-                    "Players can still explore the terrain, or you can place objects before sharing."));
+            issues.add(new Issue(IssueCode.EMPTY_LEVEL, Severity.WARNING,
+                    messages.text("share.check.issue.empty_level.summary"),
+                    messages.text("share.check.issue.empty_level.next")));
         }
         return new Report(issues);
     }
 
+    /** Builds a localized issue when a campaign bundle level file cannot be opened. */
+    public static Issue unreadableBundleProject(String fileName, String reason) {
+        return unreadableBundleProject(fileName, reason, UiMessages.current());
+    }
+
+    public static Issue unreadableBundleProject(String fileName, String reason, LocaleView messages) {
+        Objects.requireNonNull(messages, "messages");
+        return new Issue(IssueCode.BUNDLE_PROJECT_UNREADABLE, Severity.ERROR,
+                messages.text("share.check.issue.bundle_project_unreadable.summary",
+                        Map.of("file", fileName, "reason", reason == null ? "" : reason)),
+                messages.text("share.check.issue.bundle_project_unreadable.next"));
+    }
+
+    /** Prefixes a single-level issue with its level name for multi-act bundle reports. */
+    public static Issue forBundleLevel(String levelName, Issue issue) {
+        return forBundleLevel(levelName, issue, UiMessages.current());
+    }
+
+    public static Issue forBundleLevel(String levelName, Issue issue, LocaleView messages) {
+        Objects.requireNonNull(messages, "messages");
+        return new Issue(issue.code(), issue.severity(),
+                messages.text("share.check.issue.bundle_prefix",
+                        Map.of("level", levelName, "summary", issue.summary())),
+                issue.nextStep());
+    }
+
+    /** Localized display name for a game id. */
+    public static String localizedGameName(GameId game) {
+        return localizedGameName(game, UiMessages.current());
+    }
+
+    public static String localizedGameName(GameId game, LocaleView messages) {
+        Objects.requireNonNull(messages, "messages");
+        return switch (game.code()) {
+            case "s1" -> messages.text("editor.editor_project_workspace.sonic_1_1t0f5st");
+            case "s2" -> messages.text("editor.editor_project_workspace.sonic_2_1t0f5su");
+            case "s3k" -> messages.text("launch.value.sonic_3_k");
+            case "scd" -> messages.text("editor.project.sonic_cd");
+            default -> messages.text("import.ui.standalone");
+        };
+    }
+
     private static long checkCustomTrack(EditorProjectMedia.CustomTrack track, Path assetRoot,
-                                         ModInputLimits limits, List<Issue> issues) {
+                                         ModInputLimits limits, LocaleView messages, List<Issue> issues) {
         if (assetRoot == null) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Custom music '" + track.assetPath() + "' requires a saved project folder.",
-                    "Save the project first so attached music files can be found."));
+            issues.add(new Issue(IssueCode.MEDIA_UNSAVED, Severity.ERROR,
+                    messages.text("share.check.issue.media_unsaved.summary",
+                            Map.of("file", track.assetPath())),
+                    messages.text("share.check.issue.media_unsaved.next")));
             return 0L;
         }
-        Path resolved = resolveSafe(assetRoot, track.assetPath(), "Custom music", issues);
+        Path resolved = resolveSafe(assetRoot, track.assetPath(), messages, issues);
         if (resolved == null) return 0L;
         try {
             long size = Files.size(resolved);
             if (size > limits.maxAssetBytes()) {
-                issues.add(new Issue(Severity.ERROR,
-                        EditorCampaignExportService.formatSizeExceeded(track.assetPath(), size, limits.maxAssetBytes()) + ".",
-                        "Compress the track to OGG Vorbis or shorten it so it fits under the limit."));
+                issues.add(new Issue(IssueCode.MEDIA_TOO_LARGE, Severity.ERROR,
+                        EditorCampaignExportService.formatSizeExceeded(
+                                track.assetPath(), size, limits.maxAssetBytes(), messages),
+                        messages.text("share.check.issue.media_too_large.next")));
                 return size;
             }
             byte[] bytes = Files.readAllBytes(resolved);
@@ -232,29 +342,32 @@ public final class LevelShareCheck {
             ModAudioAssetValidation.decodeAndValidate(modTrack, bytes, limits);
             return size;
         } catch (IOException | IllegalArgumentException invalid) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Custom music '" + track.assetPath() + "' cannot be loaded: " + invalid.getMessage(),
-                    "Use a valid 16-bit PCM WAV or OGG Vorbis file (8..192 kHz, mono or stereo)."));
+            issues.add(new Issue(IssueCode.AUDIO_INVALID, Severity.ERROR,
+                    messages.text("share.check.issue.audio_invalid.summary",
+                            Map.of("file", track.assetPath(), "reason", safeMessage(invalid))),
+                    messages.text("share.check.issue.audio_invalid.next")));
             return 0L;
         }
     }
 
     private static long checkArtOverride(String key, String relativePath, String gameCode,
-                                         Path assetRoot, ModInputLimits limits, List<Issue> issues) {
+                                         Path assetRoot, ModInputLimits limits, LocaleView messages, List<Issue> issues) {
         if (assetRoot == null) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Art override '" + relativePath + "' requires a saved project folder.",
-                    "Save the project first so attached art sheets can be found."));
+            issues.add(new Issue(IssueCode.MEDIA_UNSAVED, Severity.ERROR,
+                    messages.text("share.check.issue.media_unsaved.summary",
+                            Map.of("file", relativePath)),
+                    messages.text("share.check.issue.media_unsaved.next")));
             return 0L;
         }
-        Path resolved = resolveSafe(assetRoot, relativePath, "Art override", issues);
+        Path resolved = resolveSafe(assetRoot, relativePath, messages, issues);
         if (resolved == null) return 0L;
         try {
             long size = Files.size(resolved);
             if (size > limits.maxAssetBytes()) {
-                issues.add(new Issue(Severity.ERROR,
-                        EditorCampaignExportService.formatSizeExceeded(relativePath, size, limits.maxAssetBytes()) + ".",
-                        "Reduce the number of tiles or frames in the baked sheet."));
+                issues.add(new Issue(IssueCode.MEDIA_TOO_LARGE, Severity.ERROR,
+                        EditorCampaignExportService.formatSizeExceeded(
+                                relativePath, size, limits.maxAssetBytes(), messages),
+                        messages.text("share.check.issue.media_too_large.next")));
                 return size;
             }
             byte[] bytes = Files.readAllBytes(resolved);
@@ -265,35 +378,44 @@ public final class LevelShareCheck {
             }
             return size;
         } catch (IOException | IllegalArgumentException invalid) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Art override '" + relativePath + "' is invalid: " + invalid.getMessage(),
-                    "Rebuild the .ggfs art sheet or remove the override."));
+            issues.add(new Issue(IssueCode.ART_INVALID, Severity.ERROR,
+                    messages.text("share.check.issue.art_invalid.summary",
+                            Map.of("file", relativePath, "reason", safeMessage(invalid))),
+                    messages.text("share.check.issue.art_invalid.next")));
             return 0L;
         }
     }
 
-    private static Path resolveSafe(Path assetRoot, String relativePath, String label, List<Issue> issues) {
+    private static Path resolveSafe(Path assetRoot, String relativePath, LocaleView messages, List<Issue> issues) {
         try {
             String normalized = ModAssetRoot.requireNormalizedEntry(relativePath);
             Path resolved = assetRoot.resolve(normalized).normalize();
             if (!resolved.startsWith(assetRoot) || Files.isSymbolicLink(resolved)) {
-                issues.add(new Issue(Severity.ERROR,
-                        label + " path '" + relativePath + "' escapes the project folder.",
-                        "Keep attached media inside the project folder."));
+                issues.add(new Issue(IssueCode.MEDIA_OUTSIDE_PROJECT, Severity.ERROR,
+                        messages.text("share.check.issue.media_outside.summary",
+                                Map.of("file", relativePath)),
+                        messages.text("share.check.issue.media_outside.next")));
                 return null;
             }
             if (!Files.isRegularFile(resolved, LinkOption.NOFOLLOW_LINKS)) {
-                issues.add(new Issue(Severity.ERROR,
-                        "Missing " + label.toLowerCase(Locale.ROOT) + " file: " + relativePath,
-                        "Copy the file into the project folder or remove the attachment."));
+                issues.add(new Issue(IssueCode.MEDIA_MISSING, Severity.ERROR,
+                        messages.text("share.check.issue.media_missing.summary",
+                                Map.of("file", relativePath)),
+                        messages.text("share.check.issue.media_missing.next")));
                 return null;
             }
             return resolved;
         } catch (IllegalArgumentException invalid) {
-            issues.add(new Issue(Severity.ERROR,
-                    "Invalid " + label.toLowerCase(Locale.ROOT) + " path: " + relativePath,
-                    "Use a relative path inside the project folder."));
+            issues.add(new Issue(IssueCode.MEDIA_INVALID_PATH, Severity.ERROR,
+                    messages.text("share.check.issue.media_invalid_path.summary",
+                            Map.of("file", relativePath)),
+                    messages.text("share.check.issue.media_invalid_path.next")));
             return null;
         }
+    }
+
+    private static String safeMessage(Throwable error) {
+        return error.getMessage() == null || error.getMessage().isBlank()
+                ? error.getClass().getSimpleName() : error.getMessage();
     }
 }

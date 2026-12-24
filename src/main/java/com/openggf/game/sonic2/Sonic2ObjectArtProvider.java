@@ -45,7 +45,7 @@ import java.util.logging.Logger;
  * This provider lazily initializes the art loader when first needed, obtaining the ROM
  * from RomManager.
  */
-public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource,
+public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.game.LookSheetSource, HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.presentation.RomSceneArtSource,
         com.openggf.game.internal.TeamSuperShieldArt,
@@ -1026,6 +1026,10 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      */
     public ObjectArtData getArtData() {
         return artData;
+    }
+
+    @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
+        return Sonic2PlcArtRegistry.lookSheet(key, artLoader);
     }
 
     @Override public java.util.Map<String, ObjectSpriteSheet> editorPreviewSheets(Level level) {

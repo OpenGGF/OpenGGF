@@ -67,6 +67,9 @@ public final class EditorProjectWorkspace {
         default void cloneNativeLayout() throws IOException { }
         default void modInstalled(Path installedJar) { }
         default void focusWorld(int x, int y) { }
+        default void previewStockMusic(int engineId) { }
+        default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
+        default void stopMusicPreview() { }
     }
 
     private final Host host;
@@ -116,8 +119,25 @@ public final class EditorProjectWorkspace {
             @Override public void importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
                 EditorProjectWorkspace.this.importSpriteFile(spriteFile);
             }
+            @Override public void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview,
+                                                String suggestedName) throws IOException {
+                EditorProjectWorkspace.this.importPicture(preview, suggestedName);
+            }
             @Override public void status(String message) { host.status(message); }
             @Override public void modInstalled(Path installedJar) { host.modInstalled(installedJar); }
+            @Override public int[] currentViewCenter() {
+                EditorCursorState cursor = host.cursor();
+                return cursor == null ? null : new int[]{cursor.x(), cursor.y()};
+            }
+            @Override public void previewStockMusic(int engineId) { host.previewStockMusic(engineId); }
+            @Override public void previewCustomMusic(Path audioFile, boolean loop) throws IOException {
+                host.previewCustomMusic(audioFile, loop);
+            }
+            @Override public void stopMusicPreview() { host.stopMusicPreview(); }
+            @Override public void saveProjectFirst(Runnable afterSaved) {
+                if (document != null && document.path() == null) saveAsThen(afterSaved);
+                else afterSaved.run();
+            }
         });
     }
 
@@ -170,6 +190,30 @@ public final class EditorProjectWorkspace {
             @Override public void undo() { changeMetadata(current, previous); }
         });
         host.status(UiMessages.text("editor.editor_project_workspace.level_settings_updated_playtest_to_preview_the_runtime_1kftc2p"));
+    }
+
+    /** Where the player starts, how far the camera goes and the water surface, for the level view. */
+    public com.openggf.editor.canvas.LevelMarks levelMarks() {
+        if (document == null) return null;
+        var m = document.metadata();
+        var level = document.level();
+        return new com.openggf.editor.canvas.LevelMarks(m.startX(), m.startY(), m.minX(), m.maxX(), m.minY(), m.maxY(),
+                m.settings().waterHeight(), level.getMap().getWidth() * level.getBlockPixelSize(),
+                level.getMap().getHeight() * level.getBlockPixelSize());
+    }
+
+    /** One undo step for marks dragged in the level view. */
+    public void applyLevelMarks(com.openggf.editor.canvas.LevelMarks marks) {
+        var current = requireDocument();
+        var before = current.metadata();
+        var moved = before.withBounds(marks.minX(), marks.maxX(), marks.minY(), marks.maxY()).withStart(marks.startX(), marks.startY());
+        var after = java.util.Objects.equals(marks.water(), before.settings().waterHeight()) ? moved
+                : moved.withSettings(before.settings().withWaterHeight(marks.water()));
+        if (after.equals(before)) return;
+        host.execute(new EditorCommand() {
+            @Override public void apply() { changeMetadata(current, after); }
+            @Override public void undo() { changeMetadata(current, before); }
+        });
     }
 
     public record SettingRow(String label, String value) { }
@@ -649,7 +693,10 @@ public final class EditorProjectWorkspace {
         var metadata = new EditorProjectMetadata(module.getGameId(), adoptedName(module, zone, act),
                 zone, act, host.sourceFingerprint(), start[0], start[1], level.getMinX(), level.getMaxX(),
                 level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family);
-        return EditorProjectDocument.cloneLevel(metadata, level);
+        var imported = EditorProjectDocument.cloneLevel(metadata, level);
+        imported.setCreations(com.openggf.level.LevelCreations.library(level));
+        imported.setLooks(com.openggf.level.LevelCreations.looks(level));
+        return imported;
     }
 
     private void chooseGame() {
@@ -792,7 +839,10 @@ public final class EditorProjectWorkspace {
                 parsed.start().x(), parsed.start().y(), parsed.bounds().minX(), parsed.bounds().maxX(),
                 parsed.bounds().minY(), parsed.bounds().maxY(), music,
                 parsed.hostMetadata().map(m -> m.objectZoneSet()).orElse(null), parsed.settings());
-        replaceDocument(EditorProjectDocument.cloneLevel(metadata, level));
+        var imported = EditorProjectDocument.cloneLevel(metadata, level);
+        imported.setCreations(com.openggf.level.LevelCreations.library(level));
+        imported.setLooks(com.openggf.level.LevelCreations.looks(level));
+        replaceDocument(imported);
         host.status(UiMessages.text("editor.editor_project_workspace.imported_save_it_as_a_new_editor_project_15lojpa", Map.of("value0", String.valueOf(parsed.zoneName()))));
     }
 
@@ -1013,6 +1063,11 @@ public final class EditorProjectWorkspace {
     }
     public void levelMusic() { shareFlow.openLevelMusic(); }
     public void spriteFiles() { shareFlow.openSpriteFiles(); }
+    public void openPngImportPreview(Path pngFile) { shareFlow.openPngImportPreview(pngFile); }
+    public void openSpriteImportPreview(com.openggf.editor.share.SpriteFile spriteFile, String sourceName) {
+        shareFlow.openSpriteFilePreview(spriteFile, sourceName);
+    }
+    public void openDroppedMusic(Path audioFile) { shareFlow.openDroppedMusic(audioFile); }
 
     /** Updates the level's selected music and attached project media as one undoable command. */
     public void applyMusicAndMedia(EditorProjectDocument expected,

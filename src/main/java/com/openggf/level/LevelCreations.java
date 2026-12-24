@@ -6,6 +6,13 @@ import com.openggf.level.objects.creation.CreationLibrary;
 /** Engine access to a level's immutable library and its derived presentation cache. */
 public final class LevelCreations {
     private LevelCreations() { }
+    public static com.openggf.level.objects.creation.LookSet looks(Level level) {
+        return level instanceof AbstractLevel base ? base.looks : com.openggf.level.objects.creation.LookSet.EMPTY;
+    }
+    public static void installLooks(AbstractLevel level, com.openggf.level.objects.creation.LookSet looks) {
+        if (level.looks != looks) level.releaseLooks();
+        level.looks = java.util.Objects.requireNonNull(looks);
+    }
     public static CreationLibrary library(Level level) {
         return level instanceof AbstractLevel base ? base.creations() : CreationLibrary.EMPTY;
     }

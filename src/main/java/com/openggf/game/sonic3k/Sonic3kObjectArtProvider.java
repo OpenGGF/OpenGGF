@@ -62,7 +62,7 @@ import java.util.logging.Logger;
  * This provider builds sprite sheets from the loaded level's pattern data
  * after the level has been loaded.
  */
-public class Sonic3kObjectArtProvider implements ObjectArtProvider,
+public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.game.LookSheetSource,
         com.openggf.game.internal.CarriedPlainShieldArt,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
@@ -219,6 +219,19 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         return new Sonic3k(GameServices.rom().getRom()).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
                 Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
     }
+    @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
+        for (int zone = 0; zone < Sonic3kZoneIds.MAIN_ZONE_COUNT; zone++) {
+            for (int act = 0; act <= 1; act++) {
+                for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArt()) {
+                    if (!entry.key().equals(key)) continue;
+                    Rom rom = GameServices.rom().getRom();
+                    return new Sonic3kObjectArt(null, RomByteReader.fromRom(rom)).loadStandaloneSheet(rom, entry);
+                }
+            }
+        }
+        return null;
+    }
+
     @Override public java.util.Map<String, ObjectSpriteSheet> editorPreviewSheets(Level level) throws IOException {
         if (!(level instanceof Sonic3kLevel)) return java.util.Map.of();
         var prepared = buildLevelArtSheets(level, level.getZoneIndex(), currentActIndex,

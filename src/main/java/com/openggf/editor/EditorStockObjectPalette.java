@@ -35,11 +35,24 @@ public final class EditorStockObjectPalette {
         this.registry = Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(names, "names");
         java.util.ArrayList<Entry> built = new java.util.ArrayList<>(256 + registry.browsableObjectKeys().size());
-        for (int id = 0; id <= 0xFF; id++) built.add(Entry.stock(id, names.apply(id),
+        for (int id = 0; id <= 0xFF; id++) built.add(Entry.stock(id, sharedName(names.apply(id), registry.getAliases(id)),
                 registry.editorPreviewArtKey(id).orElse(null)));
         registry.browsableObjectKeys().forEach(key -> built.add(Entry.keyed(key,
                 registry.editorPreviewArtKey(key).orElse(null))));
         entries = java.util.List.copyOf(built);
+    }
+
+    private static final java.util.regex.Pattern ZONE_PREFIX = java.util.regex.Pattern.compile("^[A-Z]{2}Z(?=[A-Z][a-z])");
+
+    /** An object the registry names once per zone belongs to none of them: ARZPlatform, also EHZPlatform, is a Platform. */
+    private static String sharedName(String name, java.util.List<String> aliases) {
+        var own = ZONE_PREFIX.matcher(name);
+        if (!own.find()) return name;
+        for (String alias : aliases) {
+            var other = ZONE_PREFIX.matcher(alias);
+            if (other.find() && !other.group().equals(own.group())) return name.substring(own.end());
+        }
+        return name;
     }
 
     public void navigate(Navigation navigation) {
@@ -54,6 +67,8 @@ public final class EditorStockObjectPalette {
     public void nextObject() { cursor = Math.floorMod(cursor + 1, entries.size()); }
     public void previousObject() { cursor = Math.floorMod(cursor - 1, entries.size()); }
     public int selectedObjectId() { return entries.get(cursor).stockObjectId() == null ? 0 : entries.get(cursor).stockObjectId(); }
+    /** Place of the brush in {@link #entries()}. */
+    public int selectedIndex() { return cursor; }
     public String selectedObjectKey() { return entries.get(cursor).objectKey(); }
     public boolean selectedIsKeyed() { return selectedObjectKey() != null; }
     public void setObjectId(int objectId) {
@@ -78,6 +93,13 @@ public final class EditorStockObjectPalette {
         subtype = spawn.subtype();
         renderFlags=spawn.renderFlags();respawnTracked=spawn.respawnTracked();
     }
+    /** Whether the game's own registry declares this object a badnik or a boss in {@code zone}. */
+    public boolean isEnemy(Entry entry, int zone) {
+        if (entry.stockObjectId() == null) return false;
+        var role = com.openggf.level.objects.ObjectRegistryCatalog.entry(registry,
+                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, 0), entry.stockObjectId()).semantics().role();
+        return role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BADNIK || role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BOSS;
+    }
     /** Query-only: previews never execute registry factories or gameplay initialization. */
     public com.openggf.level.metadata.ObjectPreview preview(ObjectSpawn spawn) {
         if (registry instanceof com.openggf.level.metadata.ObjectPreviewProvider provider) return provider.objectPreview(spawn);
@@ -89,7 +111,10 @@ public final class EditorStockObjectPalette {
     public static String displayName(String value) {
         if (value.startsWith("openggf:")) value = value.substring(8);
         value = value.replaceAll("^[0-9A-Fa-f]{2}: ", "").replace('_', ' ').replace('-', ' ')
-                .replaceAll("([a-z])([A-Z])", "$1 $2").replaceAll("([A-Z0-9])([A-Z][a-z])", "$1 $2");
+                .replaceAll("([a-z])([A-Z])", "$1 $2").replaceAll("([A-Z0-9])([A-Z][a-z])", "$1 $2")
+                // The registries keep the disassemblies' shortened words.
+                .replaceAll("\\bPform(s?)\\b", "Platform$1").replaceAll("\\bCollaps\\b", "Collapsing")
+                .replaceAll("\\bRot\\b", "Rotating");
         return value.isEmpty() ? UiMessages.text("editor.object.unnamed")
                 : Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
@@ -102,6 +127,8 @@ public final class EditorStockObjectPalette {
         return new ObjectSpawn(x, y, spawn.objectId(), subtype, renderFlags, false, y, -1, spawn.ownerModId(), spawn.objectKey());
     }
     public record Entry(Integer stockObjectId, String objectKey, String label, String previewArtKey) {
+        /** Stable name for lists that outlive the palette: the object's key, or its number after a "#". */
+        public String id() { return objectKey != null ? objectKey : "#%02X".formatted(stockObjectId); }
         static Entry stock(int id, String name,String preview) { return new Entry(id, null, "%02X: %s".formatted(id, displayName(name)),preview); }
         static Entry keyed(String key,String preview) { return new Entry(null, key, displayName(key),preview); }
     }

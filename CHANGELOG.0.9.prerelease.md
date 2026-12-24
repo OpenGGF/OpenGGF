@@ -151,6 +151,19 @@ matching area heading; see the
 
 ## Modding and tools
 
+- Make your own levels, sprites and mods in the
+  [level editor](docs/guide/creating/level-editor.md):
+  - Draw animated sprites in the new Sprite Studio. It has a pixel editor with
+    palettes, mirror drawing and an onion skin, imports PNG files, and lets you
+    choose how a sprite moves and what it does without code. Place your sprites
+    in a level and play it straight away.
+  - Drag, resize and box-select objects and rings directly on the level. Lay
+    rings in shapes, save stamps to reuse, and pick from a library of pictures.
+    Undo now also covers camera limits.
+  - Start from a template, follow a short tour, and recover unsaved work after
+    a crash.
+  - Share a level as one file with a cover picture, add it to your mods, or
+    bundle several levels into a campaign. Use your own music.
 - Play mods in a separate, restricted game process on supported builds.
   Choose a package and the games it can read in **Mods**. This also applies
   to the [Android examples](android/README.md#build-with-example-mods).

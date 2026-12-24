@@ -27,10 +27,16 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     private final Map<Key, Sprite> sprites = new LinkedHashMap<>(32, .75f, true);
     private final java.util.List<Integer> retired = new java.util.ArrayList<>();
     private Level level;
+    private com.openggf.level.objects.creation.LookSet looks;
+    private Map<String, ObjectSpriteSheet> sourceArt;
     private Map<String, ObjectSpriteSheet> art = Map.of();
     private EditorStockObjectPalette palette;
     private int[] colors;
     private ObjectSpriteSheet ringSheet;
+    private int generation;
+
+    /** Changes whenever other objects may have gained or lost their picture. */
+    public int generation() { return generation; }
 
     public void refresh(Level level, EditorStockObjectPalette palette) {
         // ImGui/HUD commands retain texture handles until their frame is submitted.
@@ -44,8 +50,15 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                 next[line * 16 + color] = 0xff000000 | (rgb.r & 255) << 16 | (rgb.g & 255) << 8 | rgb.b & 255;
             }
         var current = level instanceof com.openggf.level.AbstractLevel base ? com.openggf.level.LevelCreations.library(base) : null;
-        if (library != current || this.level != level || this.art != art || !java.util.Arrays.equals(colors, next)) {
+        var nextLooks = com.openggf.level.LevelCreations.looks(level);
+        if (looks != nextLooks || library != current || this.level != level || sourceArt != art || this.palette != palette) generation++;
+        if (looks != nextLooks || library != current || this.level != level || sourceArt != art || !java.util.Arrays.equals(colors, next)) {
             close();
+            sourceArt = art;
+            looks = nextLooks;
+            this.art = new java.util.HashMap<>(art);
+            looks.entries().forEach((key, look) -> this.art.computeIfPresent(key,
+                    (ignored, sheet) -> com.openggf.game.LookArt.sheet(sheet, look, 0)));
             var rings = level == null ? null : level.getRingSpriteSheet();
             ringSheet = rings == null || rings.getFrameCount() == 0 ? null : new ObjectSpriteSheet(rings.getPatterns(),
                     java.util.List.of(new com.openggf.level.render.SpriteMappingFrame(rings.getFrame(0).pieces().stream()
@@ -55,7 +68,6 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         }
         library = current;
         this.level = level;
-        this.art = art;
         this.palette = palette;
         colors = next;
     }
@@ -66,6 +78,26 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         if (entry.stockObjectId() != null && entry.previewArtKey() == null
                 && !LevelObjectArt.sourceIds(level).contains(entry.stockObjectId())) return false;
         return palette != null && resolve(palette.previewSpawn(entry, 0, 0)) != null;
+    }
+
+    /** Preview the first changed character pose at the project start. */
+    Sprite player(com.openggf.editor.project.EditorProjectDocument doc, String subject) {
+        var key = new Key(subject, false, false);
+        if (sprites.containsKey(key)) return sprites.get(key);
+        var sprite = com.openggf.editor.sprite.EditorLooks.preview(doc, subject);
+        if (sprite != null) {
+            var frame = sprite.frames().getFirst();
+            int[] pixels = new int[frame.length()];
+            for (int i = 0; i < pixels.length; i++) {
+                int index = frame.pixel(i);
+                if (index != 0) pixels[i] = sprite.usesCustomPalette()
+                        ? 0xff000000 | com.openggf.level.objects.creation.CreationPalette.rgb(looks.find(subject).colors().color(index))
+                        : colors[sprite.palette()*16 + index];
+            }
+            return upload(key, new Picture(sprite.width(), sprite.height(), sprite.width()/2, sprite.height()/2, pixels));
+        }
+        sprites.put(key, null);
+        return null;
     }
 
     private record Resolved(ObjectPreview pose, java.util.List<ObjectSpriteSheet> sheets) { }
@@ -110,6 +142,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         var key = new Key(resolved, (flags & 1) != 0, (flags & 2) != 0);
         if (sprites.containsKey(key)) return sprites.get(key);
         var pieces = new java.util.ArrayList<com.openggf.level.render.SpriteMappingPiece>();
+        int[] palette = colors;
         var tiles = new java.util.ArrayList<com.openggf.level.Pattern>();
         var offsets = new java.util.IdentityHashMap<ObjectSpriteSheet, Integer>();
         for (int i = 0; i < resolved.pose().parts().size(); i++) {
@@ -119,6 +152,13 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                 int base = tiles.size(); java.util.Collections.addAll(tiles, source.getPatterns()); return base;
             });
             int paletteLine = part.paletteLine() < 0 ? sheet.getPaletteIndex() : part.paletteLine();
+            var look = looks.find(part.artKey());
+            if (look != null && look.colors() != null) {
+                if (palette == colors) palette = colors.clone();
+                int line = (Math.max(0, paletteLine) + sheet.getFrame(part.frame()).pieces().getFirst().paletteIndex()) & 3;
+                for (int n = 1; n < 16; n++) palette[line*16+n] = 0xff000000
+                        | com.openggf.level.objects.creation.CreationPalette.rgb(look.colors().color(n));
+            }
             for (var piece : sheet.getFrame(part.frame()).pieces()) {
                 int x = part.x() + (part.hFlip() ? -piece.xOffset() - piece.widthTiles() * 8 : piece.xOffset());
                 int y = part.y() + (part.vFlip() ? -piece.yOffset() - piece.heightTiles() * 8 : piece.yOffset());
@@ -128,7 +168,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
             }
         }
         var pixels = SpriteMappingRasterizer.rasterize(new com.openggf.level.render.SpriteMappingFrame(pieces),
-                tiles.toArray(com.openggf.level.Pattern[]::new), colors, 0, 0);
+                tiles.toArray(com.openggf.level.Pattern[]::new), palette, 0, 0);
         if (pixels.width() > 2048 || pixels.height() > 2048) return null;
         return upload(key, new Picture(pixels.width(), pixels.height(), pixels.originX(), pixels.originY(), pixels.argb()));
     }

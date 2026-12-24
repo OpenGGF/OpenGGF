@@ -269,6 +269,12 @@ public final class EditorProjectMenu {
     private String editingKey;
     private MenuDetailsScreen details;
     private MenuDetailsScreen.Content detailsContent;
+    private com.openggf.game.MenuPathBrowser pathBrowser;
+    private Consumer<java.nio.file.Path> pathBrowserPicked;
+    private com.openggf.platform.image.PixelImage previewImage;
+    private String previewCaption = "";
+    private java.util.function.IntConsumer selectionChanged;
+    private Runnable closeListener;
     private String error;
     private int selected;
     private int width = 320;
@@ -276,6 +282,56 @@ public final class EditorProjectMenu {
     private String accept = "Enter", back = "Esc", detailsLabel = "F1";
     private InputHandler lastInput;
     private int chromeFrame;
+
+    /** Framed preview card bounds in MenuChrome top-left logical coordinates. */
+    public record PreviewRect(int x, int y, int width, int height,
+                              int imageX, int imageY, int imageWidth, int imageHeight) { }
+
+    public void setPreviewImage(com.openggf.platform.image.PixelImage image) {
+        setPreviewImage(image, "");
+    }
+
+    public void setPreviewImage(com.openggf.platform.image.PixelImage image, String caption) {
+        previewImage = image;
+        previewCaption = caption == null ? "" : caption;
+    }
+
+    public com.openggf.platform.image.PixelImage previewImage() { return previewImage; }
+    public String previewCaption() { return previewCaption; }
+    public boolean showingOverlay() { return details != null || textEditor != null || pathBrowser != null; }
+    public boolean showingPathBrowser() { return pathBrowser != null; }
+    public int selectedIndex() { return selected; }
+    public void onSelectionChanged(java.util.function.IntConsumer listener) { selectionChanged = listener; }
+    public void onClose(Runnable listener) { closeListener = listener; }
+
+    /** Opens the shared local path browser on top of this menu without losing menu state on cancel. */
+    public void openPathBrowser(String initial, boolean filesOnly, String browserTitle, String instruction,
+                                Consumer<java.nio.file.Path> onPicked) {
+        Objects.requireNonNull(onPicked, "onPicked");
+        if (pathBrowser != null) pathBrowser.cancel();
+        pathBrowser = new com.openggf.game.MenuPathBrowser(initial, filesOnly, browserTitle, instruction);
+        pathBrowserPicked = onPicked;
+    }
+
+    public PreviewRect previewBounds(int renderWidth) {
+        if (previewImage == null) return null;
+        int w = Math.max(320, renderWidth);
+        int cardW = w >= 360 ? 128 : 98;
+        int cardX = w - cardW - 10;
+        int cardY = rowsTop();
+        int captionH = previewCaption.isEmpty() ? 0 : MenuChrome.compactLineHeight() + 3;
+        int maxInnerW = cardW - 6;
+        int maxInnerH = Math.min(w >= 360 ? 86 : 66, Math.max(36, rowsBottom() - cardY - captionH - 8));
+        int srcW = Math.max(1, previewImage.getWidth());
+        int srcH = Math.max(1, previewImage.getHeight());
+        double scale = Math.min((double) maxInnerW / srcW, (double) maxInnerH / srcH);
+        int fitW = Math.max(1, (int) Math.round(srcW * scale));
+        int fitH = Math.max(1, (int) Math.round(srcH * scale));
+        int cardH = maxInnerH + 6 + captionH;
+        int imgX = cardX + 3 + (maxInnerW - fitW) / 2;
+        int imgY = cardY + 3 + (maxInnerH - fitH) / 2;
+        return new PreviewRect(cardX, cardY, cardW, cardH, imgX, imgY, fitW, fitH);
+    }
 
     public void showActions(String title, List<Action> actions) {
         showActions(title, actions, 0);
@@ -341,6 +397,11 @@ public final class EditorProjectMenu {
 
     private void reset(String title) {
         if (customPage != null) { customPage.close(); customPage = null; }
+        notifyClosed();
+        if (pathBrowser != null) { pathBrowser.cancel(); pathBrowser = null; }
+        pathBrowserPicked = null;
+        previewImage = null; previewCaption = "";
+        selectionChanged = null;
         presentationKind = PresentationKind.DEFAULT;
         this.title = Objects.requireNonNull(title);
         subtitle = ""; help = ""; sections.clear(); expanded.clear(); valueLabels.clear();
@@ -350,6 +411,12 @@ public final class EditorProjectMenu {
         submit = null; valueChanged = null; onBack = null; submitLabel = null; textEditor = null; editingKey = null;
         details = null; detailsContent=null; error = null; selected = 0; open = true;
         chromeFrame = 0; lastInput = null;
+    }
+
+    private void notifyClosed() {
+        Runnable listener = closeListener;
+        closeListener = null;
+        if (listener != null) listener.run();
     }
 
     public void setSubtitle(String subtitle) {
@@ -395,6 +462,9 @@ public final class EditorProjectMenu {
     public void onBack(Runnable listener) { onBack = listener; }
     public void close() {
         if (customPage != null) { customPage.close(); customPage = null; }
+        notifyClosed();
+        if (pathBrowser != null) { pathBrowser.cancel(); pathBrowser = null; }
+        pathBrowserPicked = null;
         open = false; suspended=false; textEditor = null; details = null;
     }
 
@@ -411,6 +481,31 @@ public final class EditorProjectMenu {
         }
         if (details != null) {
             if (details.update(input)) details = null;
+            return true;
+        }
+        if (pathBrowser != null) {
+            var browserPointer = MenuInput.pointer(input, width, 224);
+            if (browserPointer.inside()) {
+                pathBrowser.pointer(browserPointer.x(), browserPointer.y(), true,
+                        browserPointer.leftPressed(), browserPointer.rightPressed(), browserPointer.wheel());
+            }
+            pathBrowser.update(input);
+            if (pathBrowser.selected() != null) {
+                java.nio.file.Path picked = java.nio.file.Path.of(pathBrowser.selected());
+                Consumer<java.nio.file.Path> callback = pathBrowserPicked;
+                pathBrowser = null;
+                pathBrowserPicked = null;
+                if (callback != null) {
+                    try { callback.accept(picked); }
+                    catch (IllegalArgumentException | IllegalStateException
+                           | UnsupportedOperationException | java.io.UncheckedIOException failure) {
+                        report(failure);
+                    }
+                }
+            } else if (pathBrowser.cancelled()) {
+                pathBrowser = null;
+                pathBrowserPicked = null;
+            }
             return true;
         }
         if (textEditor != null) {
@@ -459,15 +554,19 @@ public final class EditorProjectMenu {
         boolean clicked = false;
         if (pointer.inside() && pointer.leftPressed()) {
             var layout = new RowLayout();
+            int hitRight = rowRight(width);
             for (var row : layout.visible) {
-                if (pointer.over(9, row.top(), width - 18, row.height())) {
+                if (pointer.over(9, row.top(), hitRight - 6, row.height())) {
                     selected = row.index();
                     clicked = true;
                     break;
                 }
             }
         }
-        if (previous != selected) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+        if (previous != selected) {
+            MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+            if (selectionChanged != null) selectionChanged.accept(selected);
+        }
         if (MenuInput.accept(input) || clicked) activate();
         return true;
     }
@@ -623,8 +722,17 @@ public final class EditorProjectMenu {
         String line = text.split("\\R", 2)[0];
         return MenuStyle.fit(line, width);
     }
-    private int valueColumn() { return Math.round(width * .45f); }
-    private int valueWidth() { return width - valueColumn() - 15; }
+    private int rowRight(int renderWidth) {
+        PreviewRect rect = previewBounds(renderWidth);
+        return rect == null ? renderWidth - 12 : rect.x() - 6;
+    }
+    private int valueColumn() {
+        if (previewImage == null) return Math.round(width * .45f);
+        return Math.round(rowRight(width) * .50f);
+    }
+    private int valueWidth() {
+        return Math.max(24, rowRight(width) - valueColumn() - 3);
+    }
     private void right(PixelFont font, String value, int y, float r, float g, float b) {
         String fitted = MenuStyle.fit(value, valueWidth());
         MenuStyle.text(font, fitted, width - 15 - MenuChrome.compactWidth(fitted), y, valueWidth(), r, g, b);
@@ -690,9 +798,12 @@ public final class EditorProjectMenu {
         this.width = Math.max(320, width);
         if (customPage != null) { customPage.render(font, renderer, this.width); return; }
         if (details != null) { details.render(font, this.width); return; }
+        if (pathBrowser != null) { pathBrowser.render(font, this.width); return; }
         if (textEditor != null) { textEditor.render(font, this.width); return; }
         MenuChrome.background(font, this.width);
         var layout = new RowLayout();
+        PreviewRect preview = previewBounds(this.width);
+        int rightEdge = preview == null ? this.width - 12 : preview.x() - 6;
         boolean scrolling = layout.visible.size() < layout.count;
         String position = scrolling ? numericDisplay((selected + 1) + " / " + layout.count) : null;
         int titleRoom = this.width - 18 - (position == null ? 0 : MenuChrome.tagWidth(position) + 10);
@@ -705,32 +816,32 @@ public final class EditorProjectMenu {
             var row = i < rows.size() ? rows.get(i) : null;
             if (submit != null && row != null && row.heading() != null) {
                 int headingY = y - gapBefore(i, rows) + HEADING_GAP + above;
-                MenuChrome.section(font, row.heading().toUpperCase(java.util.Locale.ROOT), 15, headingY, this.width - 30);
+                MenuChrome.section(font, row.heading().toUpperCase(java.util.Locale.ROOT), 15, headingY, rightEdge - 18);
             }
             // A button row shows focus on the button itself rather than a second frame around it.
             boolean buttonRow = submit == null ? i == primaryAction : i == rows.size();
             int textY = y + layout.spacing / 2 + 2 + above;
             if (i == selected && !buttonRow) {
                 int inset = Math.max(1, layout.spacing / 2);
-                MenuChrome.focus(font, 12, y + inset, this.width - 24, height - 2 * inset, chromeFrame);
+                MenuChrome.focus(font, 12, y + inset, rightEdge - 12, height - 2 * inset, chromeFrame);
             }
             if (submit == null) {
                 String label=actionLabels.getOrDefault(i,actions.get(i).label());
                 // Actions read as a list; the primary one keeps the shared gold-edged button.
                 if (i==primaryAction) {
-                    int w=Math.min(this.width-30,MenuChrome.compactWidth(label)+20);
+                    int w=Math.min(rightEdge-18,MenuChrome.compactWidth(label)+20);
                     MenuChrome.button(font,15,y,w,height,label,i==selected,true,chromeFrame);
                 } else {
                     // A chevron marks rows that open another page, like folders in the path browser.
-                    MenuChrome.compact(font,MenuChrome.fitCompact(label,this.width-44),18,textY,i==selected?MenuChrome.WHITE:MenuChrome.TEXT);
+                    MenuChrome.compact(font,MenuChrome.fitCompact(label,rightEdge-32),18,textY,i==selected?MenuChrome.WHITE:MenuChrome.TEXT);
                     String note=actions.get(i).note();
-                    if (!note.isEmpty()) MenuChrome.compact(font,MenuChrome.fitCompact(note,this.width-44),18,textY+actionNotePitch(),
+                    if (!note.isEmpty()) MenuChrome.compact(font,MenuChrome.fitCompact(note,rightEdge-32),18,textY+actionNotePitch(),
                             i==selected?MenuChrome.MUTED:MenuChrome.DIM);
-                    MenuChrome.triangle(font,this.width-24,y+(height-6)/2,3,'R',i==selected?MenuChrome.GOLD:MenuChrome.DIM,1f);
+                    MenuChrome.triangle(font,rightEdge-12,y+(height-6)/2,3,'R',i==selected?MenuChrome.GOLD:MenuChrome.DIM,1f);
                 }
             }
             else if (i == rows.size()) {
-                int buttonWidth = Math.min(this.width - 30, MenuChrome.compactWidth(submitLabel) + 20);
+                int buttonWidth = Math.min(rightEdge - 18, MenuChrome.compactWidth(submitLabel) + 20);
                 MenuChrome.button(font, 15, y, buttonWidth, height, submitLabel, i == selected, true, chromeFrame);
             } else if (row.section() != null) {
                 String section = row.section();
@@ -740,12 +851,21 @@ public final class EditorProjectMenu {
             } else {
                 if (row.group() != null) MenuChrome.fill(font, 15, y, 1, height, MenuChrome.EDGE);
                 int labelX = row.group() == null ? 18 : 22;
-                MenuChrome.compact(font, MenuChrome.fitCompact(row.field().label(), valueColumn() - labelX - 8), labelX, textY,
+                MenuChrome.compact(font, MenuChrome.fitCompact(row.field().label(), valueColumn() - labelX - 6), labelX, textY,
                         i == selected ? MenuChrome.WHITE : MenuChrome.MUTED);
                 drawValue(font, row.field(), textY);
             }
         }
-        if (scrolling) MenuChrome.scrollbar(font, this.width - 10, rowsTop(),
+        if (preview != null) {
+            MenuChrome.panel(font, preview.x(), preview.y(), preview.width(), preview.height());
+            if (!previewCaption.isEmpty()) {
+                String cap = MenuChrome.fitCompact(previewCaption, preview.width() - 6);
+                int capX = preview.x() + (preview.width() - MenuChrome.compactWidth(cap)) / 2;
+                int capY = preview.y() + preview.height() - MenuChrome.compactLineHeight() - 1;
+                MenuChrome.compact(font, cap, capX, capY, MenuChrome.MUTED);
+            }
+        }
+        if (scrolling) MenuChrome.scrollbar(font, rightEdge + 2, rowsTop(),
                 rowsBottom() - rowsTop(),
                 layout.visible.getFirst().index(), layout.visible.size(), layout.count);
         // Status and errors use the shared tone icons and colours above the footer.
