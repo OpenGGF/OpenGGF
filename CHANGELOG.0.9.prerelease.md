@@ -41,6 +41,10 @@ matching area heading; see the
   widescreen. A black strip showed on both sides of the original picture. Special
   stage 8's sky, which is one screen wide, now carries on past its edges too.
 
+- Fill the sides of Sonic CD's opening movie in widescreen. The patterned border
+  around the picture now carries on out to both edges of the window, in the attract
+  sequence and in Visual Mode, where black bars used to show.
+
 - Keep Sonic CD's backdrops still in native widescreen while a level's title card
   leaves. The background moved sideways for about a third of a second and then
   moved back, just before control began. It also moved when the player died, or a

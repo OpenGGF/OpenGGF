@@ -63,6 +63,39 @@ public final class CdProgramScreenRenderer {
         draw(frame, PlaneFill.WHOLE_PLANE, null);
     }
 
+    /** Map words for the cells on either side of a program's native picture; column 0 is the picture's left edge. */
+    @FunctionalInterface
+    public interface SideCells {
+        int word(int column, int row);
+    }
+
+    /** As {@link #draw(Frame)}, with {@code sides} filling a wider window out to both edges; null leaves them clear. */
+    public void draw(Frame frame, SideCells sides) {
+        draw(frame);
+        GraphicsManager gm = GameServices.graphics();
+        if (sides == null || gm.isHeadlessMode() || !frame.display()) return;
+        int origin = (Math.max(320, gm.getProjectionWidth()) - frame.width()) / 2;
+        if (origin <= 0) return;
+        int columns = (origin + 7) >> 3, right = frame.width() >> 3;
+        PatternDesc desc = new PatternDesc();
+        gm.beginPatternBatch();
+        for (int row = 0; row < 28; row++) {
+            for (int i = 0; i < columns; i++) {
+                sideCell(gm, desc, sides, -1 - i, row, origin);
+                sideCell(gm, desc, sides, right + i, row, origin);
+            }
+        }
+        gm.flushPatternBatch();
+        gm.flushScreenSpace();
+    }
+
+    private static void sideCell(GraphicsManager gm, PatternDesc desc, SideCells sides, int column, int row, int origin) {
+        int word = sides.word(column, row);
+        if ((word & 0x7FF) == 0) return;
+        desc.set(word);
+        gm.renderPatternWithId(BASE + (word & 0x7FF), desc, origin + column * 8, row * 8);
+    }
+
     /**
      * Extends the scenery outside the stage's native H32 floor, HUD and sprite region.
      * {@code fixedScenery} is for a backdrop that never scrolls and is drawn for one native screen only.
@@ -237,10 +270,20 @@ public final class CdProgramScreenRenderer {
     /** Scissor to the program's active display lines [top, bottom], in the window's pixels. */
     private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom) {
         int projection = Math.max(320, gm.getProjectionWidth());
-        float sx = (float) gm.getViewportWidth() / projection;
         float sy = (float) gm.getViewportHeight() / 224;
-        int x = gm.getViewportX() + Math.round(offset * sx);
+        int x = gm.getViewportX() + firstPixel(offset, gm.getViewportWidth(), projection);
         int y = gm.getViewportY() + Math.round((223 - bottom) * sy);
-        gm.enableScissor(x, y, Math.round(width * sx), Math.max(1, Math.round((bottom - top + 1) * sy)));
+        // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
+        int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
+        int edge = gm.getViewportY() + Math.round((224 - top) * sy);
+        gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
+    }
+
+    /**
+     * The first window pixel whose centre is at or past projection column {@code x}. The GPU gives a pixel centred
+     * exactly on a shared edge to the quad on its right; {@code Math.round} would give it to the left.
+     */
+    private static int firstPixel(int x, int viewport, int projection) {
+        return (int) Math.ceil((double) x * viewport / projection - 0.5);
     }
 }
