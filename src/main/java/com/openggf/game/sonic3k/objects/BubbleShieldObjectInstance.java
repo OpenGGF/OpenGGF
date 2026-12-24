@@ -12,7 +12,6 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.SolidWireCommands;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.List;
 
@@ -61,13 +60,12 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance implements 
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             AbstractPlayableSprite player = ((AbstractPlayableSprite) getPlayer());
             if (player == null) return;
             int cx = player.getCentreX();
             int cy = player.getCentreY();
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, false, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, false, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {
@@ -110,7 +108,9 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance implements 
     }
 
     @Override public Playback detachedPlayback() {
-        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        var override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        var art = override != null ? override.streamed()
+                : getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
         return animationLifecycle.detachedPlayback(art, Integer.MAX_VALUE, false);
     }
 
@@ -122,6 +122,8 @@ public class BubbleShieldObjectInstance extends ShieldObjectInstance implements 
     }
 
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider == null) {
             return null;
