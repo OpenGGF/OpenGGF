@@ -1,20 +1,27 @@
 package com.openggf.editor.sprite;
 
 import com.openggf.editor.EditorCommand;
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The Sprite Studio: draws custom sprites for the open project. Both editors present this one
@@ -38,6 +45,10 @@ public final class SpriteStudioWorkspace {
         default Adoption makeProject() { return Adoption.NONE; }
         /** Saves the project as the editor's own save command does. */
         default void saveProject() { }
+        /** The object chosen in the level, or null. */
+        default ObjectSpawn chosen() { return null; }
+        /** The game's own objects, or null when there is no level to ask. */
+        default EditorStockObjectPalette stockObjects() { return null; }
         /** One of the level's four palette lines, or null when there is no level to ask. */
         default Palette levelPalette(int line) { return null; }
     }
@@ -46,8 +57,13 @@ public final class SpriteStudioWorkspace {
     private EditorProjectDocument document;
     private SpriteStudioSubject subject;
     private SpriteStudioSession session;
-    private boolean active;
+    private boolean active, looksFirst, direct;
     private int visits;
+    /** The character or object whose look is open, or null for the project's own sprites. */
+    private SpriteStudioLook look;
+    private final Map<String, SpriteStudioSession> sessions = new HashMap<>();
+    private final Map<String, SpriteStudioLook> looks = new HashMap<>();
+    private Map<String, List<EditorLooks.Subject>> lookable;
     /** Where deleted sprites stood in the level, so that undoing the deletion brings those back too. */
     private final Map<String, List<ObjectSpawn>> stood = new HashMap<>();
     /** What the project made of the last edit; it keeps a sprite that still stands in the level. */
@@ -63,34 +79,64 @@ public final class SpriteStudioWorkspace {
 
     public Host host() { return host; }
 
-    /** Opens the studio. Without a project it opens on an offer to make one. */
-    public void activate() {
+    /** Opens the studio on the project's sprites. Without a project it opens on an offer to make one. */
+    public void activate() { looksFirst = false; enter(); }
+
+    /** Opens the studio on the look of the thing chosen in the level, or on everything whose look can change. */
+    public void activateLooks() { looksFirst = true; enter(); }
+
+    /** Whether this visit began with the looks, so leaving them leads back to the level. */
+    public boolean looksFirst() { return looksFirst; }
+
+    /** Whether what is open is what was chosen in the level, so there was no list on the way in. */
+    public boolean direct() { return direct; }
+
+    private void enter() {
         host.finishPendingEdits();
         if (!active) visits++;
         active = true;
-        session();
+        if (session() == null) return;
+        lookable = null;
+        var chosen = host.chosen();
+        var wanted = looksFirst ? lookOf(chosen) : null;
+        if (wanted != null) openLook(wanted.key());
+        else if (look != null) openSprites();
+        String own = looksFirst || chosen == null || !(chosen.authoredProperties() instanceof AuthoredObjectProperties.Creation placed) ? null : placed.creationId();
+        if (own != null && session.library().find(own) != null) session.open(own);
+        else own = null;
+        direct = wanted != null || own != null;
     }
 
     public void deactivate() {
-        if (session != null) { session.settle(); session.endChange(); }
+        if (session != null) putDown();
         active = false;
     }
 
-    /** The session for the open project. It carries on when something else changes the project's sprites. */
+    /** The session for what is open. It carries on when something else changes the project's pictures. */
     public SpriteStudioSession session() {
         EditorProjectDocument open = host.document();
-        if (open == null) { session = null; subject = null; document = null; stood.clear(); return null; }
-        if (session == null || document != open) {
+        if (open == null || document != open) {
             document = open;
             stood.clear();
-            subject = new Sprites();
-            session = new SpriteStudioSession(subject.library(), subject::publish, this::levelColors);
-        } else session.follow(subject.library(), subject.library() == completed);
+            sessions.clear();
+            looks.clear();
+            lookable = null;
+            session = null;
+            subject = null;
+            look = null;
+            if (open != null) show(null);
+        } else session.follow(subject.library(), look == null && subject.library() == completed);
         return session;
     }
 
     /** What the session edits; null without a project. */
     public SpriteStudioSubject subject() { return subject; }
+
+    private void show(SpriteStudioLook next) {
+        look = next;
+        subject = next == null ? new Sprites() : next;
+        session = sessions.computeIfAbsent(next == null ? "" : next.key(), key -> new SpriteStudioSession(subject, this::levelColors));
+    }
 
     /** The project's own sprites. */
     private final class Sprites implements SpriteStudioSubject {
@@ -101,6 +147,81 @@ public final class SpriteStudioWorkspace {
             completed = document.creations();
             host.spriteEdited();
         }
+    }
+
+    // ------------------------------------------------------------------ looks for what the game already has
+
+    /** A character or object of the game whose look can change. */
+    public record Lookable(String key, String name, boolean character) { }
+
+    /** Everything whose look can change in this project, characters first; read once per visit. */
+    public List<Lookable> lookables() {
+        if (document == null) return List.of();
+        if (lookable == null) {
+            lookable = new LinkedHashMap<>();
+            for (var part : EditorLooks.subjects(document, host.stockObjects()))
+                lookable.computeIfAbsent(part.key(), key -> new ArrayList<>()).add(part);
+        }
+        var all = lookable.values().stream().map(parts -> new Lookable(parts.getFirst().key(), name(parts), parts.getFirst().character())).toList();
+        // Six springs that are all called "Spring" are told apart by what the game calls their pictures.
+        return all.stream().map(each -> all.stream().filter(other -> other.name().equals(each.name())).count() == 1 ? each
+                : new Lookable(each.key(), plain(ZONE.matcher(EditorStockObjectPalette.displayName(each.key())).replaceFirst(zone -> zone.group().toUpperCase(Locale.ROOT))),
+                        each.character())).toList();
+    }
+
+    private static final Pattern ZONE = Pattern.compile("^[A-Z][a-z]z\\b");
+
+    /** The ones for Sonic 3 & Knuckles say so in their names, which tells a creator nothing. */
+    private static String plain(String name) {
+        String rest = name.replaceFirst("^S3k ", "");
+        return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
+    }
+
+    /** Chapters are numbered from one when there are several; to the creator they are one thing. */
+    private static String name(List<EditorLooks.Subject> parts) {
+        String name = parts.getFirst().name();
+        return plain(parts.size() > 1 ? name.substring(0, name.length() - 2) : name).replaceFirst("^(?:[A-Z]{2,3}Z)+\\d? (?=.)", "");
+    }
+
+    /** Which things the project draws differently from the game. */
+    public Set<String> changedLooks() { return document.looks().entries().keySet(); }
+
+    /** The look that is open; null while the project's own sprites are. */
+    public SpriteStudioLook look() { return look; }
+
+    /** Whether a look has been read from the game already; reading a character's takes a moment. */
+    public boolean read(String key) { return looks.containsKey(key); }
+
+    /** The look of one thing from {@link #lookables}, whether or not it has been changed. */
+    public SpriteStudioLook look(String key) {
+        return looks.computeIfAbsent(key, wanted -> new SpriteStudioLook(document,
+                lookables().stream().filter(each -> each.key().equals(wanted)).findFirst().orElseThrow().name(), lookable.get(wanted)));
+    }
+
+    /** Opens the look of one thing from {@link #lookables} in the session. */
+    public void openLook(String key) { putDown(); direct = false; show(look(key)); }
+
+    /** Goes back to the project's own sprites. */
+    public void openSprites() { putDown(); direct = false; show(null); }
+
+    /** Opens one picture of what is open; a look may have it in another chapter. */
+    public void open(String id) {
+        if (look != null && session.library().find(id) == null) {
+            putDown();
+            look.turnTo(id);
+            session.follow(look.library(), true);
+        }
+        session.open(id);
+    }
+
+    private void putDown() { session.settle(); session.endChange(); }
+
+    /** What this thing in the level is drawn with, if that can change. */
+    private Lookable lookOf(ObjectSpawn spawn) {
+        if (spawn == null || spawn.objectKey() != null || host.stockObjects() == null) return null;
+        for (var part : host.stockObjects().preview(spawn).parts())
+            for (var each : lookables()) if (each.key().equals(part.artKey())) return each;
+        return null;
     }
 
     private int[] levelColors(int line) {
@@ -153,7 +274,7 @@ public final class SpriteStudioWorkspace {
         host.finishPendingEdits();
         active = false;
         Adoption made = host.makeProject();
-        if (made != Adoption.NONE) activate();
+        if (made != Adoption.NONE) enter();
         return made;
     }
 

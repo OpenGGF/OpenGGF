@@ -6,8 +6,10 @@ import com.openggf.game.GameId;
 public final class SpriteStudioProjects {
     private SpriteStudioProjects() { }
 
-    public static EditorProjectDocument open() {
-        var level = new TestEditorProjects.Fixture(GameId.S2);
-        return EditorProjectDocument.create(TestEditorProjects.metadata(GameId.S2, level), level);
+    public static EditorProjectDocument open() { return open(GameId.S2); }
+
+    public static EditorProjectDocument open(GameId game) {
+        var level = new TestEditorProjects.Fixture(game);
+        return EditorProjectDocument.create(TestEditorProjects.metadata(game, level), level);
     }
 }

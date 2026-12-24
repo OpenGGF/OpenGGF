@@ -32,7 +32,7 @@ final class SpriteStudioPictures implements AutoCloseable {
         PENCIL, ERASER, FILL, LINE, RECTANGLE, RECTANGLE_FILLED, ELLIPSE, ELLIPSE_FILLED, SELECT, MOVE, PICK, REPLACE,
         HITBOX, MIRROR_H, MIRROR_V, ONION, GRID, UNDO, REDO, HELP, MENU, PLAY, PAUSE, ADD, DUPLICATE, DELETE, LOOP,
         PING_PONG, ONCE, GALLERY, RENAME, FLIP_H, FLIP_V, ROTATE, SIZE, COLORS, ANIMATE, BEHAVIOUR, PLACE, PICTURE,
-        COPY, PASTE, CUT, FIT, BACK, MINUS, PLUS, SWAP, RAMP, FORWARD
+        COPY, PASTE, CUT, FIT, BACK, MINUS, PLUS, SWAP, RAMP, FORWARD, EYE, LOOK
     }
 
     /** A sprite's frames side by side in one texture. */
@@ -50,6 +50,7 @@ final class SpriteStudioPictures implements AutoCloseable {
     private int icons, canvas, live;
     private long shownRevision = -1;
     private SpriteStudioSession shownSession;
+    private boolean shownOwn;
     private int[] shownWords = new int[0];
     private final byte[] indices = new byte[LIVE * LIVE];
     private ByteBuffer pixels;
@@ -95,17 +96,19 @@ final class SpriteStudioPictures implements AutoCloseable {
         });
     }
 
-    /** Brings the canvas textures up to date with the session. */
-    void refresh(SpriteStudioSession session) {
-        var creation = session.creation();
-        int[] words = session.colors();
-        if (session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
+    /** Brings the canvas textures up to date with the session, or with the open frame of another picture meanwhile. */
+    void refresh(SpriteStudioSession session, CreationDefinition creation) {
+        int[] words = session.colors(creation.palette());
+        boolean own = creation == session.creation();
+        if (own == shownOwn && session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
+        shownOwn = own;
         shownSession = session;
         shownRevision = session.revision();
         shownWords = words;
         if (pixels == null) pixels = MemoryUtil.memAlloc(LIVE * LIVE * 4);
         int width = creation.width(), height = creation.height(), frame = session.frame(), count = creation.frames().size();
-        session.copyPixels(indices);
+        if (own) session.copyPixels(indices);
+        else for (int i = 0; i < width * height; i++) indices[i] = (byte) creation.frames().get(frame).pixel(i);
         var before = session.onionBefore() && count > 1 ? creation.frames().get(Math.floorMod(frame - 1, count)) : null;
         var after = session.onionAfter() && count > 1 ? creation.frames().get((frame + 1) % count) : null;
         pixels.clear();

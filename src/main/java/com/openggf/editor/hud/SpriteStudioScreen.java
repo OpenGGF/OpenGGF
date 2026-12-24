@@ -80,16 +80,20 @@ final class SpriteStudioScreen {
         command("sprite.all", new Rect(x, y, h, h), Icon.GALLERY);
         x += h + 3;
 
-        String place = UiMessages.text("editor.sprite_studio.command.place");
-        float placeWidth = compact ? h + 4 : SpriteStudioUi.buttonWidth(place, Icon.PLACE);
+        // A sprite goes into the level next; a look is there already.
+        boolean look = hud.look() != null;
+        String place = look ? UiMessages.text("editor.sprite_studio.leave") : UiMessages.text("editor.sprite_studio.command.place"), key = look ? "" : "Ctrl+Enter";
+        Icon placeIcon = look ? Icon.PLAY : Icon.PLACE;
+        Runnable done = look ? hud::leave : hud::place;
+        float placeWidth = compact ? h + 4 : SpriteStudioUi.buttonWidth(place, placeIcon);
         float right = bar.right() - placeWidth - 3;
         var spot = new Rect(right, y, placeWidth, h);
         if (compact) {
             ui.pill(spot, ui.hot("top.place") ? 0xFFE08A : GOLD, 1);
-            ui.icon(Icon.PLACE, ui.snap(spot.x() + (spot.w() - 12) / 2), ui.snap(y + (h - 12) / 2), 12, 1);
+            ui.icon(placeIcon, ui.snap(spot.x() + (spot.w() - 12) / 2), ui.snap(y + (h - 12) / 2), 12, 1);
             if (ui.focused("top.place")) ui.focusFrame(spot);
-            ui.add("top.place", spot).run(hud::place).tip(place, "Ctrl+Enter");
-        } else ui.button("top.place", spot, place, Icon.PLACE, true, true).run(hud::place).tip(place, "Ctrl+Enter");
+            ui.add("top.place", spot).run(done).tip(place, key);
+        } else ui.button("top.place", spot, place, placeIcon, true, true).run(done).tip(place, key);
         right -= 4;
         for (String id : new String[] {"view.help", "view.menu", "edit.redo", "edit.undo"}) {
             right -= h;
@@ -101,11 +105,11 @@ final class SpriteStudioScreen {
         }
 
         // Tabs show their names while there is room; the open one keeps its name longest.
-        String[] tabs = {"tab.draw", "tab.animate", "tab.colors", "tab.behaviour"};
+        String[] tabs = look ? new String[] {"tab.draw", "tab.colors"} : new String[] {"tab.draw", "tab.animate", "tab.colors", "tab.behaviour"};
         float nameWidth = compact ? 54 : 112, room = right - x - nameWidth - 10, every = 0;
         for (String id : tabs) every += tabWidth(id, true) + 2;
         boolean all = every <= room;
-        boolean one = all || 3 * (tabWidth(tabs[0], false) + 2) + widest(tabs) + 2 <= room;
+        boolean one = all || (tabs.length - 1) * (tabWidth(tabs[0], false) + 2) + widest(tabs) + 2 <= room;
         float used = 0;
         for (String id : tabs) used += tabWidth(id, all || one && hud.command(id).on().getAsBoolean()) + 2;
         float tabX = right - 6 - used;
@@ -140,6 +144,10 @@ final class SpriteStudioScreen {
     }
 
     private void name(Rect r) {
+        if (hud.look() != null) {
+            ui.name(hud.heading(creation), r.x() + 3, Math.round(r.y() + (r.h() - SpriteStudioUi.line()) / 2), r.w() - 6, Size.SMALL, TEXT);
+            return;
+        }
         boolean hot = ui.hot("top.name");
         if (hot) ui.pill(r, PANEL_HIGHLIGHT, 1);
         float room = r.w() - 6 - (hot ? 14 : 0);
@@ -164,7 +172,10 @@ final class SpriteStudioScreen {
         float left = r.x() + (r.w() - 1 - 2 * cell) / 2, y = r.y() + 2;
         String[] ids = {"tool.pencil", "tool.eraser", "tool.fill", "tool.replace", "tool.line", "tool.pick", "tool.rectangle", "tool.ellipse",
                 "tool.select", "tool.move", "tool.hitbox", "option.filled", "", "", "option.mirror_h", "option.mirror_v", "view.grid", "view.fit"};
+        // A look keeps the game's own touch area; the other tools close the gap.
+        if (hud.look() != null) { ids[10] = ids[11]; ids[11] = null; }
         for (int i = 0; i < ids.length; i++) {
+            if (ids[i] == null) { y += cell; continue; }
             if (ids[i].isEmpty()) { if (i % 2 == 0) y += divider(r, y); continue; }
             Icon icon = !session.filled() ? null : ids[i].equals("tool.rectangle") ? Icon.RECTANGLE_FILLED : ids[i].equals("tool.ellipse") ? Icon.ELLIPSE_FILLED : null;
             command(ids[i], new Rect(left + i % 2 * cell + .5f, y + .5f, cell - 1, cell - 1), icon);
@@ -214,7 +225,7 @@ final class SpriteStudioScreen {
 
     // ------------------------------------------------------------------ filmstrip
 
-    private Strip strip() { return hud.strip(creation); }
+    private Strip strip() { return hud.original() ? hud.originalStrip() : hud.strip(creation); }
 
     private int playingFrame() {
         var animation = session.animation();
@@ -230,11 +241,15 @@ final class SpriteStudioScreen {
         ui.iconButton("frame.play", new Rect(x, y, button, button - 1), hud.playing ? Icon.PAUSE : Icon.PLAY, false, true).run(play.run()).tip(play.label(), play.key());
         command("frame.onion", new Rect(x, y + button, button, button - 1), null);
         float right = r.right() - 4 - 2 * button - 1;
-        command("frame.add", new Rect(right, y, button, button - 1), null);
-        command("frame.duplicate", new Rect(right + button + 1, y, button, button - 1), null);
-        command("frame.delete", new Rect(right, y + button, button, button - 1), null);
-        ui.iconButton("dock.speed", new Rect(right + button + 1, y + button, button, button - 1), Icon.ANIMATE, false, true)
-                .run(() -> hud.tab(hud.tab == Tab.ANIMATE ? Tab.DRAW : Tab.ANIMATE)).tip(UiMessages.text("editor.sprite_studio.tab.animate"), "Shift+2");
+        var look = hud.look();
+        if (look != null) right = r.right() - 4;
+        else {
+            command("frame.add", new Rect(right, y, button, button - 1), null);
+            command("frame.duplicate", new Rect(right + button + 1, y, button, button - 1), null);
+            command("frame.delete", new Rect(right, y + button, button, button - 1), null);
+            ui.iconButton("dock.speed", new Rect(right + button + 1, y + button, button, button - 1), Icon.ANIMATE, false, true)
+                    .run(() -> hud.tab(hud.tab == Tab.ANIMATE ? Tab.DRAW : Tab.ANIMATE)).tip(UiMessages.text("editor.sprite_studio.tab.animate"), "Shift+2");
+        }
 
         var strip = new Rect(x + button + 6, r.y() + 2, right - x - button - 12, r.h() - 3);
         float size = strip.h() - 2, pitch = size + 3;
@@ -267,11 +282,19 @@ final class SpriteStudioScreen {
                 ui.digits(number, cell.x() + 1, cell.bottom() - 9, SpriteStudioUi.width(number) + 3, open ? TEXT : TEXT_DIM);
             }
             if (count > 1 && i == playing && hud.playing) ui.rect(cell.x() + 3, cell.y(), cell.w() - 6, 2, GOLD, 1);
+            if (look != null && look.changed(creation, i)) mark(cell);
             if (ui.focused(id)) ui.focusFrame(cell);
-            ui.add(id, cell).run(() -> hud.showFrame(frame)).drag(this::dragFrame)
-                    .tip(UiMessages.text("editor.sprite_studio.frame_number", Map.of("number", number)), "");
+            var widget = ui.add(id, cell).run(() -> hud.showFrame(frame)).tip(UiMessages.text("editor.sprite_studio.frame_number", Map.of("number", number)), "");
+            if (look == null) widget.drag(this::dragFrame);
         }
         ui.unclip();
+    }
+
+    /** The corner that says a picture is the creator's own and no longer the game's. */
+    private void mark(Rect cell) { mark(ui, cell); }
+
+    static void mark(SpriteStudioUi ui, Rect cell) {
+        for (int i = 0; i < 5; i++) ui.rect(cell.right() - 6 + i, cell.y() + 1 + i, 5 - i, 1, GOLD, 1);
     }
 
     /** Moves the open frame to wherever the pointer is; the whole drag is one undo step. */
@@ -339,19 +362,39 @@ final class SpriteStudioScreen {
             y = ui.wrapped(UiMessages.text("editor.sprite_studio.hint.hitbox"), x, y, w, TEXT_DIM) + 3;
             return button("panel.fit", x, y, w, UiMessages.text("editor.sprite_studio.fit_hitbox"), Icon.HITBOX, session::fitHitbox);
         }
-        String[] ids = {"edit.cut", "edit.copy", "edit.paste", "edit.clear", "sprite.size", "edit.flip_h", "edit.flip_v", "edit.rotate", "edit.all", "edit.deselect"};
+        var look = hud.look();
+        String[] ids = look == null ? new String[] {"edit.cut", "edit.copy", "edit.paste", "edit.clear", "sprite.size", "edit.flip_h", "edit.flip_v", "edit.rotate", "edit.all", "edit.deselect"}
+                : new String[] {"edit.cut", "edit.copy", "edit.paste", "edit.clear", "edit.all", "edit.flip_h", "edit.flip_v", "edit.rotate", "sprite.import", "edit.deselect"};
         int columns = compact ? 4 : 5;
         float cell = (float) Math.floor((w + 2) / columns), height = compact ? 15 : 22;
         for (int i = 0; i < ids.length; i++) {
             if (compact && i > 7) break;
             command(ids[i], new Rect(x + i % columns * cell, y + i / columns * (height + 2), cell - 2, height), null);
         }
-        y += (compact ? 2 : 2) * (height + 2) + 2;
+        y += 2 * (height + 2) + 2;
+        if (look != null) return originals(x, y, w);
         return button("panel.colors", x, y, w, UiMessages.text("editor.sprite_studio.choose_palette"), Icon.COLORS, () -> hud.open(Page.PALETTES));
     }
 
+    /** The game's own picture, to look at and to go back to. */
+    private float originals(float x, float y, float w) {
+        String show = UiMessages.text("editor.sprite_studio.look.show");
+        Command restore = hud.command("look.restore");
+        // A narrow panel has room for the two pictures only; their names come up on the help line.
+        boolean narrow = w < 90;
+        float height = narrow ? 18 : buttonHeight(show, w), each = narrow ? (w - 3) / 2 : w;
+        ui.button("panel.original", new Rect(x, y, each, height), narrow ? "" : show, Icon.EYE, false, true).shows().tip(show, "A");
+        if (!narrow) y += height + 3;
+        if (!narrow) height = buttonHeight(restore.label(), w);
+        ui.button("panel.restore", new Rect(narrow ? x + each + 3 : x, y, each, height), narrow ? "" : restore.label(), restore.icon(), false, restore.enabled().getAsBoolean())
+                .run(restore.run()).tip(restore.label(), restore.key());
+        return y + height + 3;
+    }
+
+    private static float buttonHeight(String label, float w) { return Math.max(18, SpriteStudioUi.rows(label, w - 24) * (SpriteStudioUi.line() + 1) + 7); }
+
     private float button(String id, float x, float y, float w, String label, Icon icon, Runnable run) {
-        float height = Math.max(18, SpriteStudioUi.rows(label, w - 24) * (SpriteStudioUi.line() + 1) + 7);
+        float height = buttonHeight(label, w);
         ui.button(id, new Rect(x, y, w, height), label, icon, false, true).run(run);
         return y + height + 3;
     }
@@ -371,11 +414,18 @@ final class SpriteStudioScreen {
             case RAMP -> UiMessages.text("editor.sprite_studio.hint.ramp");
             default -> UiMessages.text("editor.sprite_studio.hint.copy");
         }, x, y, w, GOLD) + 2;
-        float third = (float) Math.floor((w + 2) / 3), height = compact ? 15 : 20;
-        blend("panel.copy", new Rect(x, y, third - 2, height), Icon.COPY, Blend.COPY, UiMessages.text("editor.sprite_studio.color.copy"));
-        blend("panel.swap", new Rect(x + third, y, third - 2, height), Icon.SWAP, Blend.SWAP, UiMessages.text("editor.sprite_studio.color.swap"));
-        blend("panel.ramp", new Rect(x + 2 * third, y, third - 2, height), Icon.RAMP, Blend.RAMP, UiMessages.text("editor.sprite_studio.color.ramp"));
+        boolean look = hud.look() != null;
+        int kinds = look ? 2 : 3;
+        float part = (float) Math.floor((w + 2) / kinds), height = compact ? 15 : 20;
+        blend("panel.copy", new Rect(x, y, part - 2, height), Icon.COPY, Blend.COPY, UiMessages.text("editor.sprite_studio.color.copy"));
+        // Swapping redraws every pose in the other numbers, which gains a look nothing.
+        if (!look) blend("panel.swap", new Rect(x + part, y, part - 2, height), Icon.SWAP, Blend.SWAP, UiMessages.text("editor.sprite_studio.color.swap"));
+        blend("panel.ramp", new Rect(x + (kinds - 1) * part, y, part - 2, height), Icon.RAMP, Blend.RAMP, UiMessages.text("editor.sprite_studio.color.ramp"));
         y += height + 3;
+        if (look) {
+            y = ui.wrapped(UiMessages.text("editor.sprite_studio.look.colors"), x, y, w, TEXT_DIM) + 2;
+            return creation.usesCustomPalette() ? button("panel.level_colors", x, y, w, UiMessages.text("editor.sprite_studio.look.level_colors"), Icon.ONCE, hud::levelColors) : y;
+        }
         y = button("panel.palettes", x, y, w, UiMessages.text("editor.sprite_studio.choose_palette"), Icon.COLORS, () -> hud.open(Page.PALETTES));
         int others = session.paletteUsers() - 1;
         if (!creation.usesCustomPalette()) return ui.wrapped(UiMessages.text("editor.sprite_studio.hint.level_palette"), x, y, w, TEXT_DIM);

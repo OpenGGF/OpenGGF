@@ -1,13 +1,23 @@
 package com.openggf.editor.hud;
 
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
+import com.openggf.game.GameId;
+import com.openggf.game.GameServices;
 import com.openggf.i18n.DraftTranslations;
 import com.openggf.i18n.UiLocaleState;
+import com.openggf.level.AbstractLevel;
+import com.openggf.level.LevelObjectArt;
 import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.lwjgl.BufferUtils;
 
 import javax.imageio.ImageIO;
@@ -19,6 +29,7 @@ import java.util.function.Consumer;
 
 import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lwjgl.glfw.GLFW.*;
 
 /**
@@ -50,6 +61,79 @@ class SpriteStudioSurvey {
             if ("bars".contains(only)) bars(canvas, before);
         } finally { before.restore(); }
         assertEquals(List.of(), cut, "interface text was cut");
+    }
+
+    /** The pages that redraw the game's own Sonic and monitors, with the pictures of a real game. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void looksInEveryWindowAndLanguage(GameId game) throws Exception {
+        var rom = switch (game) {
+            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
+            case S2 -> RomTestUtils.ensureSonic2RomAvailable();
+            default -> RomTestUtils.ensureSonic3kRomAvailable();
+        };
+        assumeTrue(rom != null, "Needs the " + game + " ROM");
+        Files.createDirectories(target);
+        String only = System.getProperty("openggf.survey.only", ""), drafts = System.getProperty("openggf.survey.drafts", "");
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+        var before = UiLocaleState.capture();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom.toPath(), 0, 0, settings);
+            session.step(new Bk2FrameInput(0, 0, 0, false, ""));
+            var level = (AbstractLevel) GameServices.level().getCurrentLevel();
+            var objects = new EditorStockObjectPalette(GameServices.level().getGameModule().createObjectRegistry());
+            // The game has a small window of its own; the pages are drawn beside it.
+            int page = glGenFramebuffers(), pixels = glGenRenderbuffers();
+            glBindFramebuffer(GL_FRAMEBUFFER, page);
+            glBindRenderbuffer(GL_RENDERBUFFER, pixels);
+            glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, 1920, 1080);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, pixels);
+            try (var canvas = new EditorHudCanvas()) {
+                canvas.init();
+                for (String language : List.of("en", "de", "ar", "ja")) {
+                    before.restore();
+                    DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
+                    for (int[] window : WINDOWS) {
+                        String prefix = "looks-" + game.name().toLowerCase(java.util.Locale.ROOT) + "-" + language + "-" + window[0] + "-";
+                        if (!prefix.contains(only)) continue;
+                        var document = SpriteStudioProjects.open(game);
+                        LevelObjectArt.inherit(document.level(), level);
+                        var bench = new SpriteStudioBench(document, window[0], window[1]);
+                        bench.stockObjects = objects;
+                        looks(canvas, prefix, bench);
+                    }
+                }
+            } finally {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDeleteFramebuffers(page);
+                glDeleteRenderbuffers(pixels);
+            }
+        } finally { before.restore(); }
+        assertEquals(List.of(), cut, "interface text was cut");
+    }
+
+    private void looks(EditorHudCanvas canvas, String prefix, SpriteStudioBench bench) throws Exception {
+        shot(canvas, prefix + "list", bench, b -> { b.key(GLFW_KEY_L, GLFW_KEY_LEFT_CONTROL); b.ticks(b.workspace.lookables().size() + 2); });
+        shot(canvas, prefix + "sonic", bench, b -> { b.click("subject.playable:sonic"); b.ticks(20); });
+        shot(canvas, prefix + "draw", bench, b -> {
+            b.click("gallery.draw");
+            b.ticks(3);
+            b.session().color(8);
+            for (int y = 12; y < 14; y++) b.stroke(GLFW_MOUSE_BUTTON_LEFT, 14, y, 34, y);
+        });
+        shot(canvas, prefix + "restored", bench, b -> { b.key(GLFW_KEY_A, GLFW_KEY_LEFT_SHIFT); b.tick(); });
+        shot(canvas, prefix + "colours", bench, b -> {
+            b.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+            b.click("tab.colors");
+            for (int color = 1; color < 8; color++) {
+                int word = b.session().colors()[color], blue = word >> 9 & 7, red = word >> 1 & 7;
+                if (blue > red + 1) b.session().editColor(color, blue << 5 | red << 1, "Green");
+            }
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "menu", bench, b -> b.click("top.menu"));
+        shot(canvas, prefix + "sonic-changed", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.hud.open(SpriteStudioHud.Page.GALLERY); b.ticks(20); });
+        shot(canvas, prefix + "list-changed", bench, b -> { b.hud.open(SpriteStudioHud.Page.LOOKS); b.ticks(3); });
+        bench.hud.close();
     }
 
     /** The level view's prompts, whose accented letters need capitals as good as the plain ones. */

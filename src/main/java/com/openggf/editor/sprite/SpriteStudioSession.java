@@ -56,6 +56,8 @@ public final class SpriteStudioSession {
     private enum Gesture { NONE, DRAW, SHAPE, MARQUEE, CARRY, HITBOX }
 
     private final Consumer<CreationLibrary> publisher;
+    /** The look being edited, or null. All its poses share one set of colours, and they may fill several libraries. */
+    private final SpriteStudioLook look;
     private final IntFunction<int[]> levelColors;
     private final Deque<Entry> undo = new ArrayDeque<>();
     private final Deque<Entry> redo = new ArrayDeque<>();
@@ -100,9 +102,19 @@ public final class SpriteStudioSession {
 
     /** {@code levelColors} gives the sixteen Genesis colours of a level palette line 0..3. */
     public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors) {
+        this(library, publisher, levelColors, null);
+    }
+
+    /** Edits what the studio has open. */
+    SpriteStudioSession(SpriteStudioSubject subject, IntFunction<int[]> levelColors) {
+        this(subject.library(), subject::publish, levelColors, subject instanceof SpriteStudioLook look ? look : null);
+    }
+
+    private SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors, SpriteStudioLook look) {
         this.library = this.shown = Objects.requireNonNull(library, "library");
         this.publisher = Objects.requireNonNull(publisher, "publisher");
         this.levelColors = Objects.requireNonNull(levelColors, "levelColors");
+        this.look = look;
         if (!library.creations().isEmpty()) creationId = library.creations().getFirst().id();
     }
 
@@ -232,6 +244,13 @@ public final class SpriteStudioSession {
         role = Role.IDLE;
         commit(next, next.isEmpty() || next.creations().isEmpty() ? null
                 : next.creations().get(Math.min(index, next.creations().size() - 1)).id(), 0);
+    }
+
+    /** Carries on with a library made from this one, such as with a pose put back, as one step. */
+    public void change(CreationLibrary next) {
+        settle();
+        clearSelection();
+        commit(next, creationId, frame);
     }
 
     /** Replaces the open creation with an edited copy, such as a new name, hitbox or behaviour. */
@@ -935,8 +954,9 @@ public final class SpriteStudioSession {
         if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return refuse(Refusal.PALETTES_FULL);
         var palettes = new ArrayList<>(library.palettes());
         palettes.add(new CreationPalette(name, colors()));
-        commit(library.withPalettes(palettes).with(painted(library.find(creationId),
-                CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1, null)), creationId, frame);
+        int own = CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
+        commit(look != null ? new CreationLibrary(palettes, library.creations().stream().map(each -> painted(each, own, null)).toList())
+                : library.withPalettes(palettes).with(painted(library.find(creationId), own, null)), creationId, frame);
         return true;
     }
 
@@ -1092,9 +1112,11 @@ public final class SpriteStudioSession {
     private void step(Deque<Entry> from, Deque<Entry> to) {
         if (from.isEmpty()) return;
         Entry next = from.peek();
+        // The poses a step replaces may be others than the ones on show.
+        CreationLibrary replaced = look == null ? library : look.present(next.library());
         if (!publish(next.library())) return;
         from.pop();
-        to.push(new Entry(library, creationId, frame));
+        to.push(replaced == library ? new Entry(library, creationId, frame) : new Entry(replaced, next.creationId(), next.frame()));
         library = next.library();
         clearSelection();
         show(next.library(), next.creationId(), next.frame());

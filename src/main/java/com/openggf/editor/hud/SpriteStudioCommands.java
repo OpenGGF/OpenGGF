@@ -13,6 +13,7 @@ import com.openggf.i18n.UiMessages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import static org.lwjgl.glfw.GLFW.*;
@@ -35,6 +36,12 @@ final class SpriteStudioCommands {
         }
     }
 
+    /** What a sprite has and a look does not: its behaviour, frames, size and touch area stay the game's own. */
+    private static final Set<String> ONLY_SPRITES = Set.of("tool.hitbox", "frame.add", "frame.duplicate", "frame.earlier", "frame.later", "frame.delete",
+            "sprite.place", "sprite.rename", "sprite.size", "sprite.duplicate", "sprite.delete", "sprite.new", "sprite.save_picture", "sprite.save_sheet",
+            "sprite.share", "tab.animate", "tab.behaviour");
+    private static final Set<String> ONLY_LOOKS = Set.of("look.restore", "look.restore_all");
+
     private static final BooleanSupplier ALWAYS = () -> true, NEVER = () -> false;
     private final SpriteStudioHud hud;
     private List<Command> commands = List.of();
@@ -46,6 +53,11 @@ final class SpriteStudioCommands {
         if (language != UiMessages.revision()) { language = UiMessages.revision(); commands = build(); }
         return commands;
     }
+
+    /** What applies to what is open now. */
+    List<Command> offered() { return all().stream().filter(command -> offered(command.id())).toList(); }
+
+    boolean offered(String id) { return !(hud.look() == null ? ONLY_LOOKS : ONLY_SPRITES).contains(id); }
 
     Command find(String id) {
         for (Command command : all()) if (command.id().equals(id)) return command;
@@ -146,6 +158,12 @@ final class SpriteStudioCommands {
                 ALWAYS, NEVER, () -> hud.delete());
         add(list, "sprite.new", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.new"), Icon.ADD, "Ctrl+N", GLFW_KEY_N, CTRL, null, false,
                 ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.NEW));
+        add(list, "look.restore", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore"), Icon.ONCE, "Shift+A", GLFW_KEY_A, SHIFT, null, false,
+                () -> hud.changed(), NEVER, () -> hud.restore());
+        add(list, "look.restore_all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore_all"), Icon.LOOP, "Ctrl+Shift+A", GLFW_KEY_A, CTRL | SHIFT, null, false,
+                () -> hud.look().changed(), NEVER, () -> hud.restoreAll());
+        add(list, "sprite.looks", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.looks"), Icon.LOOK, "Ctrl+L", GLFW_KEY_L, CTRL, null, false,
+                ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.LOOKS));
         add(list, "sprite.import", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.import"), Icon.PICTURE, "Ctrl+O", GLFW_KEY_O, CTRL, null, false,
                 ALWAYS, NEVER, () -> hud.browse());
         add(list, "sprite.save_picture", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.save_picture"), Icon.PICTURE, "Ctrl+E", GLFW_KEY_E, CTRL, null, false,

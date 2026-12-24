@@ -41,7 +41,7 @@ import static org.lwjgl.glfw.GLFW.*;
  */
 @Isolated
 class SpriteStudioInGame {
-    private static final int WIDTH = 1280, HEIGHT = 720;
+    private static final int WIDTH = Integer.getInteger("openggf.survey.width", 1280), HEIGHT = Integer.getInteger("openggf.survey.height", 720);
 
     @TempDir Path data;
     private final Path target = Path.of(System.getProperty("openggf.survey.dir", "target/sprite-studio-in-game"));
@@ -52,7 +52,12 @@ class SpriteStudioInGame {
     private EditorCursorState start;
 
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
-    void aSpriteMadeInTheEditorIsMetInTheGame(GameId id) {
+    void aSpriteMadeInTheEditorIsMetInTheGame(GameId id) { run(id, this::play); }
+
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void aSonicOfYourOwnRunsInTheGame(GameId id) { run(id, this::restyle); }
+
+    private void run(GameId id, LiveEngineScript.Script script) {
         File rom = switch (id) {
             case S1 -> RomTestUtils.ensureSonic1RomAvailable();
             case S2 -> RomTestUtils.ensureSonic2RomAvailable();
@@ -75,11 +80,93 @@ class SpriteStudioInGame {
             config.setConfigValue(SonicConfiguration.EDITOR_ENABLED, true);
             config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
             config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 0);
-        }, this::play);
+        }, engine -> { live = engine; script.play(engine); });
     }
 
-    private void play(LiveEngineScript engine) {
-        live = engine;
+    /** Draws on Sonic and an object of the game, and sees both while playing. */
+    private void restyle(LiveEngineScript engine) throws Exception {
+        enterTheEditor();
+        openStudio();
+        click("offer.project");
+        live.until("the project", 300, () -> project() && studio().active());
+        String language = System.getProperty("openggf.survey.language", ""), drafts = System.getProperty("openggf.survey.drafts", "");
+        if (!language.isEmpty()) com.openggf.i18n.DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
+        game += language + WIDTH;
+        hud().ui().strict = true;
+        live.frames(4);
+        picture("new");
+        live.tap(GLFW_KEY_L, GLFW_KEY_LEFT_CONTROL);
+        live.frames(2);
+        assertEquals(SpriteStudioHud.Page.LOOKS, hud().page);
+        live.frames(studio().lookables().size());
+        live.frames(5);
+        picture("looks");
+        click("subject.playable:sonic");
+        live.frames(20);
+        picture("sonic");
+        click("gallery.draw");
+        live.frames(5);
+        picture("sonic-pose");
+        click("panel.color.8");
+        stroke(16, 12, 30, 12);
+        stroke(16, 13, 30, 13);
+        assertTrue(studio().look().changed());
+        picture("sonic-drawn");
+        var button = hud().ui().find("panel.original").rect;
+        int scale = layout().uiScale();
+        live.point((button.x() + 5) * scale, (button.y() + 5) * scale);
+        live.button(GLFW_MOUSE_BUTTON_LEFT, true);
+        picture("sonic-original");
+        live.button(GLFW_MOUSE_BUTTON_LEFT, false);
+        click("panel.restore");
+        assertTrue(!studio().look().changed());
+        picture("sonic-restored");
+        live.tap(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertTrue(studio().look().changed());
+        click("tab.colors");
+        picture("sonic-colours");
+        // Sonic goes green: the brightest blues of the palette become greens, in every pose.
+        for (int color = 1; color < 8; color++) {
+            int word = studio().session().colors()[color], blue = word >> 9 & 7, red = word >> 1 & 7;
+            if (blue > red + 1) studio().session().editColor(color, blue << 5 | red << 1, "Green");
+        }
+        live.frames(2);
+        picture("sonic-green");
+        live.tap(GLFW_KEY_ESCAPE);
+        live.tap(GLFW_KEY_ESCAPE);
+        live.frames(20);
+        picture("sonic-changed");
+        click("gallery.looks");
+        while (hud().ui().find("subject.monitor").rect.h() < 60) { hud().ui().scrollBy("looks", 24); live.frame(); }
+        click("subject.monitor");
+        live.frames(4);
+        picture("monitor");
+        click("gallery.draw");
+        click("panel.color.6");
+        stroke(8, 8, 30, 8);
+        stroke(8, 9, 30, 9);
+        live.frames(2);
+        picture("monitor-drawn");
+        click("sprite.all");
+        live.tap(GLFW_KEY_ESCAPE);
+        live.frames(3);
+        picture("looks-changed");
+        assertEquals(java.util.List.of(), hud().ui().cut, "interface text was cut");
+        live.tap(GLFW_KEY_ESCAPE);
+        live.tap(GLFW_KEY_ESCAPE);
+        assertTrue(!studio().active());
+        live.frames(3);
+        picture("back");
+        live.tap(GLFW_KEY_TAB, GLFW_KEY_LEFT_SHIFT);
+        live.until("the playtest; the editor says: " + level().statusText(), 600, () -> mode() == GameMode.LEVEL && player() != null);
+        live.frames(110);
+        picture("playtest");
+        live.hold(GLFW_KEY_RIGHT);
+        for (int i = 0; i < 3; i++) { live.frames(16); picture("run-" + i); }
+        live.release(GLFW_KEY_RIGHT);
+    }
+
+    private void enterTheEditor() {
         int[] playing = new int[1];
         live.until("the level after its title card", 1200, () -> {
             playing[0] = mode() == GameMode.LEVEL && player() != null && !player().getAir() ? playing[0] + 1 : 0;
@@ -91,6 +178,10 @@ class SpriteStudioInGame {
         live.until("the editor", 120, () -> mode() == GameMode.EDITOR);
         live.frames(5);
         picture("editor");
+    }
+
+    private void play(LiveEngineScript engine) {
+        enterTheEditor();
         openStudio();
         picture("offer");
         live.frames(90);

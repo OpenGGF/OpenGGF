@@ -31,7 +31,7 @@ final class SpriteStudioUi {
         IntConsumer adjust;
         IntConsumer drag;
         String tip = "", key = "";
-        boolean focusable = true, enabled = true;
+        boolean focusable = true, enabled = true, shows;
 
         Widget(String id, Rect rect) { this.id = id; this.rect = rect; }
 
@@ -43,6 +43,8 @@ final class SpriteStudioUi {
         /** Called with the pointer's x in units while the button that pressed this stays down. */
         Widget drag(IntConsumer value) { drag = value; return this; }
         Widget tip(String text, String cap) { tip = text; key = cap; return this; }
+        /** Shows the game's own picture for as long as it is held down. */
+        Widget shows() { shows = true; return this; }
         Widget pointerOnly() { focusable = false; return this; }
         Widget enabled(boolean value) { enabled = value; return this; }
     }

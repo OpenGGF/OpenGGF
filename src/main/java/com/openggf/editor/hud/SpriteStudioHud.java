@@ -13,6 +13,7 @@ import com.openggf.editor.sprite.SpriteStudioAnimations;
 import com.openggf.editor.sprite.SpriteStudioBehaviours;
 import com.openggf.editor.sprite.SpriteStudioFiles;
 import com.openggf.editor.sprite.SpriteStudioImport;
+import com.openggf.editor.sprite.SpriteStudioLook;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
@@ -36,6 +37,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -50,10 +52,10 @@ import static org.lwjgl.glfw.GLFW.*;
  * turns mouse, keyboard and pad input into session edits; the pages only lay themselves out.
  */
 final class SpriteStudioHud {
-    enum Page { OFFER, GALLERY, NEW, STUDIO, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM }
+    enum Page { OFFER, GALLERY, NEW, LOOKS, STUDIO, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM }
     enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
     /** What the held button is doing. */
-    private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD }
+    private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD, SHOW }
 
     private static final int TOAST = 170, TIP_DELAY = 20;
 
@@ -101,6 +103,8 @@ final class SpriteStudioHud {
     /** A question about something that is hard to take back. */
     record Question(String title, String text, String yes, String no, Runnable run) { }
     Question question;
+    /** The game's own picture is on show for as long as this holds. */
+    private Predicate<InputHandler> showing;
 
     SpriteStudioHud(SpriteStudioWorkspace workspace) { this.workspace = workspace; }
 
@@ -111,14 +115,16 @@ final class SpriteStudioHud {
     }
 
     /** Another screen read the pads meanwhile; buttons still held belong to it. */
-    void reactivated() { pad.resync(); held = Held.NONE; }
+    void reactivated() { pad.resync(); letGo(); }
+
+    private void letGo() { held = Held.NONE; showing = null; }
 
     void finishPendingEdits() {
         var session = workspace.session();
         if (session == null) return;
         session.settle();
         session.endChange();
-        held = Held.NONE;
+        letGo();
     }
 
     void close() { pictures.close(); }
@@ -127,9 +133,13 @@ final class SpriteStudioHud {
 
     SpriteStudioSession session() { return workspace.session(); }
     SpriteStudioSubject subject() { return workspace.subject(); }
+    SpriteStudioWorkspace workspace() { return workspace; }
+    /** The look that is open, or null for the project's own sprites. */
+    SpriteStudioLook look() { return workspace.look(); }
     EditorHudPad pad() { return pad; }
     boolean controller() { return controller; }
-    List<Command> commands() { return commands.all(); }
+    List<Command> commands() { return commands.offered(); }
+    boolean offered(String id) { return commands.offered(id); }
     Command command(String id) { return commands.find(id); }
     int frames() { return session().creation().frames().size(); }
     boolean canPaste() { return session().canPaste(); }
@@ -142,7 +152,34 @@ final class SpriteStudioHud {
     private boolean onCanvas() { return page == Page.STUDIO && tab != Tab.BEHAVIOUR; }
 
     /** A sprite's filmstrip, or null while only the controls are being laid out. */
-    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.strip("sprite:" + creation.id(), creation, session().colors(creation.palette())); }
+    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.strip(stripKey(creation), creation, session().colors(creation.palette())); }
+    private String stripKey(CreationDefinition creation) { return look() == null ? "sprite:" + creation.id() : "look:" + look().key() + ":" + creation.id(); }
+
+    /** Whether the game's own picture is on show instead of the creator's. */
+    boolean original() { return showing != null && look() != null; }
+    /** The open set of poses as the game draws it. */
+    Strip originalStrip() {
+        var original = look().original(session().creation().id());
+        return !ui.drawing() ? null : pictures.strip("original", original, session().colors(original.palette()));
+    }
+
+    /** What a character or object on the list of looks is like now; null until it has been read. */
+    Strip lookStrip(String key) {
+        if (!ui.drawing() || !workspace.read(key)) return null;
+        var picture = workspace.look(key).pictures().getFirst();
+        return pictures.strip("subject:" + key, picture, picture.usesCustomPalette()
+                ? workspace.look(key).library().palettes().get(picture.palette() - CreationDefinition.CUSTOM_PALETTE).colors() : session().colors(picture.palette()));
+    }
+
+    /** A sprite's own name, or what a set of poses of the open look is called. */
+    String name(CreationDefinition creation) { return look() == null ? creation.name() : look().name(creation.id()); }
+
+    /** The name over the canvas; a character's poses say whose they are. */
+    String heading(CreationDefinition creation) {
+        String name = name(creation);
+        return look() == null || name.startsWith(look().title()) ? name
+                : UiMessages.text("editor.sprite_studio.look.heading", Map.of("name", look().title(), "pose", name));
+    }
     Strip starterStrip(CreationDefinition starter) {
         return !ui.drawing() ? null : pictures.strip("starter:" + starter.id(), starter, SpriteStudioStarters.colors(SpriteStudioStarters.library(), starter));
     }
@@ -172,17 +209,19 @@ final class SpriteStudioHud {
         tab = Tab.DRAW;
         SpriteStudioSession session = session();
         int count = session == null ? 0 : session.shown().creations().size();
-        page = session == null ? Page.OFFER : count == 0 ? Page.NEW : count == 1 ? Page.STUDIO : Page.GALLERY;
+        page = session == null ? Page.OFFER : look() != null ? lookPage() : workspace.looksFirst() ? Page.LOOKS
+                : count == 0 ? Page.NEW : count == 1 || workspace.direct() ? Page.STUDIO : Page.GALLERY;
         focusPage();
     }
 
     void open(Page next) {
         finishPendingEdits();
         blendOff();
+        toastUntil = 0;
         if (sheet(next)) {
             if (!sheet(page)) { under = page; returnFocus = ui.focus; }
-            toastUntil = 0;
-        } else if (next == Page.STUDIO && session().creation() == null) next = Page.NEW;
+        } else if (next == Page.LOOKS) workspace.openSprites();
+        else if (next == Page.STUDIO && session().creation() == null) next = Page.NEW;
         page = next;
         focusPage();
     }
@@ -190,7 +229,7 @@ final class SpriteStudioHud {
     private static boolean sheet(Page page) {
         return switch (page) {
             case SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM -> true;
-            case OFFER, GALLERY, NEW, STUDIO -> false;
+            case OFFER, GALLERY, NEW, LOOKS, STUDIO -> false;
         };
     }
 
@@ -200,10 +239,11 @@ final class SpriteStudioHud {
             case OFFER -> "offer.project";
             case GALLERY -> creation == null ? "gallery.new" : "sprite." + creation.id();
             case NEW -> "starter.snail";
+            case LOOKS -> workspace.lookables().isEmpty() ? "page.back" : "subject." + workspace.lookables().getFirst().key();
             case STUDIO -> tab == Tab.BEHAVIOUR ? "choice." + SpriteStudioBehaviours.of(creation.behaviour()) : null;
             case SIZE -> "size.width";
             case PALETTES -> "palette.keep";
-            case MENU -> "menu.sprite.place";
+            case MENU -> look() == null ? "menu.sprite.place" : "menu.sprite.looks";
             case WHEEL -> "wheel." + session().tool();
             case IMPORT -> "import.add";
             case CONFIRM -> "confirm.no";
@@ -241,7 +281,10 @@ final class SpriteStudioHud {
         MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
         if (sheet(page)) { closeSheet(); return; }
         if (page != Page.STUDIO) {
-            if (page == Page.NEW && session != null && !session.shown().creations().isEmpty()) open(Page.GALLERY);
+            boolean sprites = session != null && !session.shown().creations().isEmpty();
+            if (page == Page.GALLERY && look() != null) leaveLook();
+            else if (page == Page.LOOKS && !workspace.looksFirst()) open(sprites ? Page.GALLERY : Page.NEW);
+            else if (page == Page.NEW && sprites) open(Page.GALLERY);
             else leave();
             return;
         }
@@ -250,10 +293,20 @@ final class SpriteStudioHud {
         else if (session.carriedArea() != null) session.deselect();
         else if (tab != Tab.BEHAVIOUR && ui.focus != null && ui.focusShown) ui.focus = null;
         else if (tab != Tab.DRAW) tab(Tab.DRAW);
+        else if (look() != null && lookPage() == Page.STUDIO) leaveLook();
         else open(Page.GALLERY);
     }
 
-    private void leave() { finishPendingEdits(); workspace.deactivate(); }
+    /** A thing with one picture needs no gallery. */
+    private Page lookPage() { return look().pictures().size() == 1 ? Page.STUDIO : Page.GALLERY; }
+
+    /** Back to the list of looks, or to the level when the look was opened from there. */
+    private void leaveLook() {
+        if (workspace.direct()) leave();
+        else open(Page.LOOKS);
+    }
+
+    void leave() { finishPendingEdits(); workspace.deactivate(); }
 
     private void blendOff() { screen.blend = SpriteStudioScreen.Blend.NONE; }
 
@@ -356,10 +409,10 @@ final class SpriteStudioHud {
     private void deleteNow() {
         String name = session().creation().name();
         session().delete();
-        say(UiMessages.text("editor.sprite_studio.toast.deleted", Map.of("name", name)));
         if (session().creation() == null) open(Page.NEW);
         else if (page == Page.STUDIO) open(Page.GALLERY);
         else focusSprite();
+        say(UiMessages.text("editor.sprite_studio.toast.deleted", Map.of("name", name)));
     }
 
     private void focusSprite() { if (page == Page.GALLERY) ui.focus = "sprite." + session().creation().id(); }
@@ -367,7 +420,34 @@ final class SpriteStudioHud {
     /** The first press chooses a sprite, a press on the chosen one opens it. */
     void chooseSprite(String id) {
         if (id.equals(session().creation().id())) open(Page.STUDIO);
-        else session().open(id);
+        else workspace.open(id);
+    }
+
+    void openLook(String key) {
+        workspace.openLook(key);
+        tab = Tab.DRAW;
+        open(lookPage());
+    }
+
+    /** Whether the open pose differs from the game's own. */
+    boolean changed() { return look().changed(session().creation(), session().frame()); }
+
+    void restore() {
+        finishPendingEdits();
+        session().change(look().restored(session().library(), session().creation().id(), session().frame()));
+        say(UiMessages.text("editor.sprite_studio.toast.restored"));
+    }
+
+    void restoreAll() {
+        finishPendingEdits();
+        session().change(look().restored(session().library()));
+        say(UiMessages.text("editor.sprite_studio.toast.restored"));
+    }
+
+    /** Has every pose drawn in the level's colours again. */
+    void levelColors() {
+        finishPendingEdits();
+        session().change(look().inLevelColors(session().library()));
     }
 
     void start(CreationDefinition starter) {
@@ -427,7 +507,11 @@ final class SpriteStudioHud {
         picture = null;
         sharedFile = null;
         try {
-            if (SpriteStudioFiles.isSprite(file)) sharedFile = SpriteFile.read(file);
+            if (SpriteStudioFiles.isSprite(file)) {
+                sharedFile = SpriteFile.read(file);
+                // Sprites join the project's own, whatever is open.
+                if (look() != null) { finishPendingEdits(); workspace.openSprites(); page = Page.GALLERY; }
+            }
             else picture = SpriteStudioFiles.picture(file);
             open(Page.IMPORT);
         } catch (IOException | IllegalArgumentException unusable) {
@@ -481,8 +565,16 @@ final class SpriteStudioHud {
         SpriteStudioSession session = session();
         if (visit != workspace.visits() || session == null && page != Page.OFFER) enter();
         else if (session != null && page == Page.OFFER) enter();
-        else if (session != null && session.creation() == null && page != Page.NEW && !(sheet(page) && under == Page.NEW)) { page = Page.NEW; focusPage(); }
+        else if (session != null && session.creation() == null && !starting(sheet(page) ? under : page)) { page = Page.NEW; focusPage(); }
         device(input);
+        if (showing != null) {
+            if (!showing.test(input)) showing = null;
+            return true;
+        }
+        if (page == Page.LOOKS) {
+            // One at a time, so the list is there at once and fills up as you look.
+            for (var each : workspace.lookables()) if (!workspace.read(each.key())) { workspace.look(each.key()); break; }
+        }
         if (browser != null) { browse(input); return true; }
         if (dialog != null) { dialog(input); return true; }
         Path dropped = workspace.takeDropped();
@@ -495,10 +587,13 @@ final class SpriteStudioHud {
         if (!acted && page == before && workspace.active() && dialog == null && browser == null) keys(input);
         if (workspace.active() && session() != null) {
             var refusal = session().consumeRefusal();
-            if (refusal != null) { say(SpriteStudioText.refusal(refusal)); MenuFeedback.emit(MenuFeedback.Cue.ERROR); }
+            if (refusal != null) { say(SpriteStudioText.refusal(refusal, look() != null)); MenuFeedback.emit(MenuFeedback.Cue.ERROR); }
         }
         return true;
     }
+
+    /** Pages that make sense before there is a sprite. */
+    private static boolean starting(Page page) { return page == Page.NEW || page == Page.LOOKS; }
 
     /** Remembers which device is in use, which decides the prompts and whether focus is drawn. */
     private void device(InputHandler input) {
@@ -626,6 +721,11 @@ final class SpriteStudioHud {
 
     private void press(Widget widget, boolean mouse) {
         if (!widget.enabled) return;
+        if (widget.shows) {
+            showing = mouse ? input -> input.isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT)
+                    : input -> input.isKeyDown(GLFW_KEY_ENTER) || pad.held(SOUTH);
+            return;
+        }
         // Whoever pressed it knows what it is; its name need not cover the result.
         hoverSince = Long.MAX_VALUE / 2;
         if (widget.drag != null && mouse) {
@@ -662,6 +762,7 @@ final class SpriteStudioHud {
         }
         if (session != null && shortcuts(input)) return;
         if (page == Page.STUDIO) {
+            if (look() != null && MenuInput.textKeyPressed(input, GLFW_KEY_A) && !input.isAnyModifierDown()) { showing = held -> held.isKeyDown(GLFW_KEY_A); return; }
             if (pad.pressed(MENU)) { open(Page.MENU); return; }
             if (pad.pressed(LT) && frames() > 1) frame(-1);
             if (pad.pressed(RT) && frames() > 1) frame(1);
@@ -672,9 +773,10 @@ final class SpriteStudioHud {
 
     private boolean shortcuts(InputHandler input) {
         boolean drawing = page == Page.STUDIO || (page == Page.MENU || page == Page.HELP) && under == Page.STUDIO;
-        for (Command command : commands.all()) {
-            boolean here = drawing || page == Page.GALLERY && session().creation() != null && command.id().startsWith("sprite.")
-                    || !sheet(page) && (command.id().equals("edit.undo") || command.id().equals("edit.redo") || command.id().equals("sprite.import"));
+        for (Command command : commands()) {
+            boolean here = drawing || page == Page.GALLERY && session().creation() != null && command.group() == SpriteStudioCommands.Group.SPRITE
+                    || !sheet(page) && page != Page.LOOKS && (command.id().equals("edit.undo") || command.id().equals("edit.redo")
+                    || command.id().equals("sprite.import") || command.id().equals("sprite.looks"));
             if (!here || !command.pressed(input) || !command.enabled().getAsBoolean()) continue;
             if (sheet(page)) fromSheet(command.run());
             else command.run().run();
@@ -758,7 +860,8 @@ final class SpriteStudioHud {
             if ((MenuInput.textKeyPressed(input, GLFW_KEY_TAB) || pad.pressed(L3)) && tab != Tab.BEHAVIOUR) { ui.focus = null; homeCursor(); return; }
             int turn = (pad.pressed(RB) ? 1 : 0) - (pad.pressed(LB) ? 1 : 0);
             if (turn != 0) {
-                Tab next = Tab.values()[Math.floorMod(tab.ordinal() + turn, Tab.values().length)];
+                Tab next = tab;
+                do next = Tab.values()[Math.floorMod(next.ordinal() + turn, Tab.values().length)]; while (!offered("tab." + next.name().toLowerCase(Locale.ROOT)));
                 tab(next);
                 if (next != Tab.BEHAVIOUR) { build(null); focusPanel(); }
                 return;
@@ -780,8 +883,9 @@ final class SpriteStudioHud {
     /** Push the stick towards a tool and let go of the wheel button, or step round it and confirm. */
     private void wheel(InputHandler input) {
         float[] stick = pad.leftStick();
-        int count = SpriteStudioPages.WHEEL.length, at = 0;
-        for (int i = 0; i < count; i++) if (("wheel." + SpriteStudioPages.WHEEL[i]).equals(ui.focus)) at = i;
+        List<Tool> tools = pages.wheel();
+        int count = tools.size(), at = 0;
+        for (int i = 0; i < count; i++) if (("wheel." + tools.get(i)).equals(ui.focus)) at = i;
         if (Math.hypot(stick[0], stick[1]) > .5) {
             at = Math.floorMod(Math.round((float) ((Math.atan2(stick[1], stick[0]) + Math.PI / 2) / (2 * Math.PI) * count)), count);
         } else {
@@ -789,11 +893,11 @@ final class SpriteStudioHud {
                     + (pad.repeated(DPAD_RIGHT) || pad.repeated(DPAD_DOWN) ? 1 : 0) - (pad.repeated(DPAD_LEFT) || pad.repeated(DPAD_UP) ? 1 : 0);
             at = Math.floorMod(at + step, count);
         }
-        String next = "wheel." + SpriteStudioPages.WHEEL[at];
+        String next = "wheel." + tools.get(at);
         if (!next.equals(ui.focus)) { ui.focus = next; MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE); }
-        boolean moved = SpriteStudioPages.WHEEL[at] != session().tool();
+        boolean moved = tools.get(at) != session().tool();
         if (pad.pressed(SOUTH) || MenuInput.textKeyPressed(input, GLFW_KEY_ENTER) || pad.released(NORTH) && moved) {
-            tool(SpriteStudioPages.WHEEL[at]);
+            tool(tools.get(at));
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
             closeSheet();
             pad.consumeHeld();
@@ -824,11 +928,13 @@ final class SpriteStudioHud {
         if (visit != workspace.visits() || (session == null) != (page == Page.OFFER)) enter();
         if (session != null) {
             var alive = new HashSet<String>();
-            for (var creation : session.shown().creations()) alive.add("sprite:" + creation.id());
+            for (var creation : look() == null ? session.shown().creations() : look().pictures()) alive.add(stripKey(creation));
+            if (page == Page.LOOKS) for (var each : workspace.lookables()) alive.add("subject:" + each.key());
+            if (original()) alive.add("original");
             if (picture != null) alive.add("import:" + picture.sprite().id());
             if (sharedFile != null) for (var creation : sharedFile.library().creations()) alive.add("import:" + creation.id());
             pictures.retain(alive);
-            if (session.creation() != null) pictures.refresh(session);
+            if (session.creation() != null) pictures.refresh(session, original() ? look().original(session.creation().id()) : session.creation());
         }
         build(canvas);
         toast(canvas);
@@ -870,7 +976,7 @@ final class SpriteStudioHud {
     }
 
     private List<EditorHud.Prompt> prompts() {
-        var back = new EditorHud.Prompt(Glyph.EAST, "Esc", page == Page.GALLERY || page == Page.OFFER ? UiMessages.text("editor.sprite_studio.leave")
+        var back = new EditorHud.Prompt(Glyph.EAST, "Esc", page == Page.GALLERY && look() == null || page == Page.OFFER ? UiMessages.text("editor.sprite_studio.leave")
                 : UiMessages.text("editor.sprite_studio.back"));
         var help = new EditorHud.Prompt(Glyph.VIEW, "?", UiMessages.text("editor.sprite_studio.prompt.help"));
         var choose = new EditorHud.Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.sprite_studio.prompt.choose"));
@@ -879,7 +985,7 @@ final class SpriteStudioHud {
         if (page != Page.STUDIO) return List.of(choose, back, help);
         if (!onCanvas() || ui.focus != null) {
             if (tab == Tab.BEHAVIOUR && !controller) return List.of(choose, new EditorHud.Prompt(null, "Ctrl+Enter", UiMessages.text("editor.sprite_studio.command.place")), back, help);
-            var tabs = new EditorHud.Prompt(Glyph.BUMPERS, "Shift+1-4", UiMessages.text("editor.sprite_studio.prompt.tabs"));
+            var tabs = new EditorHud.Prompt(Glyph.BUMPERS, look() == null ? "Shift+1-4" : "Shift+1 3", UiMessages.text("editor.sprite_studio.prompt.tabs"));
             return tab == Tab.BEHAVIOUR ? List.of(choose, tabs, back, help)
                     : List.of(choose, tabs, new EditorHud.Prompt(null, controller ? "L3" : "Tab", UiMessages.text("editor.sprite_studio.prompt.canvas")), back, help);
         }

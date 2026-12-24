@@ -30,6 +30,9 @@ final class SpriteStudioBench {
     EditorProjectDocument offered;
     Adoption made = Adoption.COPIED;
     int saves;
+    /** The game's own objects, and the one chosen in the level. */
+    com.openggf.editor.EditorStockObjectPalette stockObjects;
+    com.openggf.level.objects.ObjectSpawn chosen;
     /** The level editor behind the studio, with its own undo history. */
     final LevelEditorController level = new LevelEditorController();
     final SpriteStudioWorkspace workspace;
@@ -47,6 +50,8 @@ final class SpriteStudioBench {
             public void status(String message) { }
             public void execute(EditorCommand command) { level.executeCommand(command); }
             public void saveProject() { saves++; }
+            public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }
+            public com.openggf.level.objects.ObjectSpawn chosen() { return chosen; }
             public Adoption makeProject() {
                 askedForProject = true;
                 document = offered;

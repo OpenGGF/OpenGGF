@@ -1281,5 +1281,79 @@
   "editor.sprite_studio.toast.trimmed_project": "Your project is ready. Some things that only work in the original level were left out. Pick your first sprite!",
   "@editor.sprite_studio.toast.trimmed_project": {
     "description": "Shown after the level on screen became a project, when some of the game's own objects had to be left out because they only work in the original level"
+  },
+  "editor.sprite_studio.command.looks": "Change a character or object",
+  "@editor.sprite_studio.command.looks": {
+    "description": "Opens the list of the game's own characters and objects, whose pictures a creator can redraw"
+  },
+  "editor.sprite_studio.command.restore": "Put the original back",
+  "@editor.sprite_studio.command.restore": {
+    "description": "Replaces the open picture of a redrawn character or object with the game's own"
+  },
+  "editor.sprite_studio.command.restore_all": "Put everything back",
+  "@editor.sprite_studio.command.restore_all": {
+    "description": "Replaces every redrawn picture of a character or object with the game's own"
+  },
+  "editor.sprite_studio.look.heading": "{name}: {pose}",
+  "@editor.sprite_studio.look.heading": {
+    "description": "Heading over the canvas; {name} is a character such as Sonic and {pose} what it does in these pictures, such as Walking",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      },
+      "pose": {
+        "type": "String",
+        "example": "Walking"
+      }
+    }
+  },
+  "editor.sprite_studio.look.show": "Hold to see the original",
+  "@editor.sprite_studio.look.show": {
+    "description": "Button that shows the game's own picture for as long as it is held down"
+  },
+  "editor.sprite_studio.look.colors": "All the pictures share these colours. The level keeps its own.",
+  "@editor.sprite_studio.look.colors": {
+    "description": "Shown in the Colours tab while redrawing a character or object of the game"
+  },
+  "editor.sprite_studio.look.level_colors": "Use the level's colours",
+  "@editor.sprite_studio.look.level_colors": {
+    "description": "Button that gives a redrawn character the level's own colours again"
+  },
+  "editor.sprite_studio.look.facts": "You change how it looks. What it does stays the same.",
+  "@editor.sprite_studio.look.facts": {
+    "description": "Shown beside a character or object of the game whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.look.others": "Other characters and objects",
+  "@editor.sprite_studio.look.others": {
+    "description": "Button that goes back to the list of things whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.title": "Characters and objects",
+  "@editor.sprite_studio.looks.title": {
+    "description": "Title of the page with the game's own characters and objects, whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.intro": "Pick something and give it your own look. It only changes in this project.",
+  "@editor.sprite_studio.looks.intro": {
+    "description": "Line above the game's own characters and objects"
+  },
+  "editor.sprite_studio.looks.none": "There is nothing here to change in this level.",
+  "@editor.sprite_studio.looks.none": {
+    "description": "Shown when no character or object of the level can be redrawn"
+  },
+  "editor.sprite_studio.looks.characters": "Characters",
+  "@editor.sprite_studio.looks.characters": {
+    "description": "Heading above the playable characters"
+  },
+  "editor.sprite_studio.looks.objects": "Objects and enemies",
+  "@editor.sprite_studio.looks.objects": {
+    "description": "Heading above the game's own objects and enemies"
+  },
+  "editor.sprite_studio.toast.restored": "The original is back. Undo brings yours back.",
+  "@editor.sprite_studio.toast.restored": {
+    "description": "Shown after a redrawn picture was replaced with the game's own"
+  },
+  "editor.sprite_studio.refusal.pose_full": "There is no room for that much picture in this pose, so it stays as it was.",
+  "@editor.sprite_studio.refusal.pose_full": {
+    "description": "Shown when a redrawn pose would need more picture than the game can show; nothing has changed"
   }
 }

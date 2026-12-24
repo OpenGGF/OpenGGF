@@ -588,6 +588,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
 			public void execute(com.openggf.editor.EditorCommand command) { levelEditorController.executeCommand(command); }
 			public void saveProject() { editorProjects.save(); }
+			public com.openggf.level.objects.ObjectSpawn chosen() { return levelEditorController.selectedObjectSpawn(); }
+			public com.openggf.editor.EditorStockObjectPalette stockObjects() { return levelEditorController.objectPaletteOrNull(); }
 			public EditorProjectWorkspace.Adoption makeProject() {
 				var made = editorProjects.adoptLevelOnScreen();
 				if (made == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
@@ -648,7 +650,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		editorPalette.setWorkspaceCommands(java.util.List.of(
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.stageplay_workspace"), "F4", stageplay::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
-				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate)));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate),
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.command.looks"), spriteStudio::activateLooks)));
 		editorPalette.setHostCommands(editorCommands);
 		editorPalette.setExitAction(this::requestEditorExit);
 

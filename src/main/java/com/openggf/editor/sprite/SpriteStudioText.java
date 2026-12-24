@@ -72,7 +72,9 @@ public final class SpriteStudioText {
         };
     }
 
-    public static String refusal(SpriteStudioSession.Refusal refusal) {
+    /** {@code look} is for a pose of something the game already has, which only has room for so much picture. */
+    public static String refusal(SpriteStudioSession.Refusal refusal, boolean look) {
+        if (look && refusal == SpriteStudioSession.Refusal.NOT_POSSIBLE) return UiMessages.text("editor.sprite_studio.refusal.pose_full");
         return switch (refusal) {
             case FRAMES_FULL -> UiMessages.text("editor.sprite_studio.refusal.frames_full");
             case LAST_FRAME -> UiMessages.text("editor.sprite_studio.refusal.last_frame");
