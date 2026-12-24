@@ -118,6 +118,10 @@ under the matching area heading; see the
   safely save your changes, the Mods page tells you to check access to
   `modstate.json` and restart the game.
 - **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
+- **Tractor Factor** keeps the tractor on the finish sign until the screen
+  fades to black. The fuel gauge now fades back in with the level after a
+  crash. Other mods that run an act get the same fades for custom player
+  sprites, signposts and HUDs.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The

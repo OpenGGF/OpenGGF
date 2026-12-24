@@ -279,6 +279,13 @@ scene overlay, focus loss or minimization replaces it with a neutral frame.
 That withdrawal does not run scene updates, redraw creator content or capture
 another gameplay frame. Normal rendering resumes when the window is active.
 
+During the [return fade from a run](gameplay-runs.md), the scene receives
+no callbacks until `resumed`. A focus loss still advances the counter and
+withdraws the picture immediately. The host delivers `focusLost` once on
+resumption, before the next update or draw. Only the completed act's
+uncovered HUD can reappear during the fade. Mark menus that reveal private
+information with `RunHandle.setLevelCovered(true)`.
+
 Gamepad timestamps describe polling observation, not hardware delivery. The live
 window polls during its frame wait, but rendering/OS scheduling can still delay
 observations. Choose one menu convention: ordinary raw pad A/B must not also be
