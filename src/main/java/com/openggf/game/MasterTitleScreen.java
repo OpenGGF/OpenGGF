@@ -1623,6 +1623,11 @@ public class MasterTitleScreen {
     private void drawModManager() {
         modManagerScreen.renderOn(renderer);
         Image next = modManagerScreen.screenshot();
+        boolean detailCover = false;
+        if (next == null) {
+            next = modManagerScreen.detailCover();
+            detailCover = next != null;
+        }
         if (next != modScreenshot) releaseModScreenshot();
         if (next == null || renderer == null) return;
         if (modScreenshotTexture == 0) {
@@ -1630,7 +1635,9 @@ public class MasterTitleScreen {
             modScreenshot = next;
         }
         int height = MenuStyle.footerTop() - 34 - Math.max(30, MenuChrome.compactLineHeight() + 17);
-        PreviewLayout layout = cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
+        PreviewLayout layout = detailCover
+                ? cardLogoLayout(next.width(), next.height(), 206, 54, 96, 66)
+                : cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
         renderer.drawTexture(modScreenshotTexture, layout.x(), layout.y(), layout.width(), layout.height());
     }
 
@@ -3512,6 +3519,7 @@ public class MasterTitleScreen {
     public interface ModManagerView {
         default void close() { }
         default Image screenshot() { return null; }
+        default Image detailCover() { return null; }
         default String reloadSelection() { return null; }
         default void focusInstalled(String id) { }
         default void setGameFilter(String gameId) { }

@@ -26,6 +26,9 @@ public final class EditorProjectDocument {
     private final com.openggf.game.internal.NativeProjectSource nativeSource;
     private MutableLevel level;
     private Path path;
+    private Path originPath;
+    private String recoverySlotId;
+    private boolean startedFromTemplate;
     private EditorProjectMetadata savedMetadata;
     private EditorProjectLevel savedLevel;
     private EditorProjectAssets assets = EditorProjectAssets.EMPTY;
@@ -108,6 +111,18 @@ public final class EditorProjectDocument {
     public MutableLevel level() { return level; }
     public EditorProjectMetadata metadata() { return metadata; }
     public Path path() { return path; }
+    /** Saved file path if saved, otherwise the original project path remembered across recovery or version restore. */
+    public Path originPath() { return path != null ? path : originPath; }
+    /** Folder used to resolve project-relative custom music and art overrides. */
+    public Path assetDirectory() { Path p = originPath(); return p == null ? null : p.getParent(); }
+    public void setOriginPath(Path originalProjectFile) {
+        this.originPath = originalProjectFile == null ? null : originalProjectFile.toAbsolutePath().normalize();
+    }
+    /** Stable per-project slot key used for isolated crash-recovery snapshots. */
+    public String recoverySlotId() { return recoverySlotId; }
+    public void setRecoverySlotId(String slotId) { this.recoverySlotId = slotId; }
+    public boolean isStartedFromTemplate() { return startedFromTemplate; }
+    public void markStartedFromTemplate() { this.startedFromTemplate = true; }
     public BitSet importedPatternSlots() { return assets.slots(); }
     boolean needsObjectPreviewLibrary() { return objectPreviewLibraryMissing; }
     void requireObjectPreviewLibrary() { objectPreviewLibraryMissing = true; }
@@ -309,6 +324,9 @@ public final class EditorProjectDocument {
     EditorProjectDocument copyForReplacement() {
         var candidate = restore(metadata, level, nativeSource);
         candidate.path = path;
+        candidate.originPath = originPath;
+        candidate.recoverySlotId = recoverySlotId;
+        candidate.startedFromTemplate = startedFromTemplate;
         candidate.savedMetadata = savedMetadata;
         candidate.savedLevel = savedLevel;
         candidate.assets = assets;
@@ -388,6 +406,7 @@ public final class EditorProjectDocument {
         savedMetadata = persistedMetadata;
         savedLevel = EditorProjectLevel.copyOf(persistedLevel);
         path = file.toAbsolutePath().normalize();
+        originPath = path;
         if (!isModified()) level.markSaved();
     }
 }

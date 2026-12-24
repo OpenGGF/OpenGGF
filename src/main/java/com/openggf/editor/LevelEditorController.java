@@ -86,6 +86,13 @@ public final class LevelEditorController {
     public com.openggf.editor.project.EditorProjectWorkspace projects() { return projects; }
     private int editGeneration;
     public int editGeneration() { return editGeneration; }
+    private int flashSpotX, flashSpotY, flashSpotFrames;
+    public void flashWorldSpot(int x, int y) { flashSpotX = x; flashSpotY = y; flashSpotFrames = 96; }
+    public boolean hasFlashSpot() { return flashSpotFrames > 0; }
+    public int flashSpotX() { return flashSpotX; }
+    public int flashSpotY() { return flashSpotY; }
+    public int flashSpotFrames() { return flashSpotFrames; }
+    public void tickFlashSpot() { if (flashSpotFrames > 0) flashSpotFrames--; }
     private com.openggf.level.metadata.ObjectPropertyProvider propertyProvider;
     private java.util.function.BiPredicate<Integer, Integer> paletteEditable = (line, color) -> false;
     private java.util.function.BiPredicate<Integer, Integer> palettePaintable = (line, color) -> true;

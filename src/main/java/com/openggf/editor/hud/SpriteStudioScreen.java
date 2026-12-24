@@ -602,7 +602,7 @@ final class SpriteStudioScreen {
             case CRUMBLE -> "cracked";
             case PICKUP -> "gem";
             case TALKER -> "robot";
-            case SCENERY -> "flag";
+            case SWITCH, MAKER, SCENERY -> "flag";
         };
     }
 

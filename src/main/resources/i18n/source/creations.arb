@@ -1,8 +1,8 @@
 {
   "@@locale": "en",
-  "editor.creation.choose": "Choose a sprite in Sprite Studio first.",
+  "editor.creation.choose": "Choose a sprite",
   "@editor.creation.choose": {
-    "description": "Shown when the sprite brush has no drawing selected."
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
   "editor.look.walk": "Walking",
   "@editor.look.walk": {
@@ -135,5 +135,393 @@
   "editor.look.full": "This project has too many changed pixels or poses. Restore a pose to make room.",
   "@editor.look.full": {
     "description": "Why Sprite Studio cannot open or save this look."
+  },
+  "editor.creation.switch": "Switch",
+  "@editor.creation.switch": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.maker": "Maker",
+  "@editor.creation.maker": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.color": "Switch",
+  "@editor.creation.color": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.color0": "Red plus",
+  "@editor.creation.color0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.color1": "Blue cross",
+  "@editor.creation.color1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.color2": "Green diamond",
+  "@editor.creation.color2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.color3": "Yellow square",
+  "@editor.creation.color3": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.trigger": "How to press",
+  "@editor.creation.trigger": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.trigger0": "Stand on it",
+  "@editor.creation.trigger0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.trigger1": "Touch it",
+  "@editor.creation.trigger1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.trigger2": "Hit from below",
+  "@editor.creation.trigger2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.mode": "What happens",
+  "@editor.creation.mode": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.mode0": "Flip on or off",
+  "@editor.creation.mode0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.mode1": "Turn on once",
+  "@editor.creation.mode1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.mode2": "Turn on for a while",
+  "@editor.creation.mode2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.boss": "This is a boss",
+  "@editor.creation.boss": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack": "Throws",
+  "@editor.creation.attack": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack0": "Nothing",
+  "@editor.creation.attack0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack1": "Straight ahead",
+  "@editor.creation.attack1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack2": "At the player",
+  "@editor.creation.attack2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack3": "In an arc",
+  "@editor.creation.attack3": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.attack4": "In a ring",
+  "@editor.creation.attack4": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.faster": "Faster at half health",
+  "@editor.creation.faster": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.bounce": "Shots bounce",
+  "@editor.creation.bounce": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim": "Send",
+  "@editor.creation.aim": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim0": "Up",
+  "@editor.creation.aim0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim1": "Up left",
+  "@editor.creation.aim1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim2": "Up right",
+  "@editor.creation.aim2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim3": "Left",
+  "@editor.creation.aim3": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim4": "Right",
+  "@editor.creation.aim4": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.aim5": "Down",
+  "@editor.creation.aim5": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.limit": "At most at once",
+  "@editor.creation.limit": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.seconds": "Seconds",
+  "@editor.creation.seconds": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.path": "Path",
+  "@editor.creation.path": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.path0": "Back and forth",
+  "@editor.creation.path0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.path1": "Circle",
+  "@editor.creation.path1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.path2": "Wave",
+  "@editor.creation.path2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.wait": "Wait for a rider",
+  "@editor.creation.wait": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.key": "Counts as a key",
+  "@editor.creation.key": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.vanish": "Disappear after talking",
+  "@editor.creation.vanish": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect": "Afterwards",
+  "@editor.creation.effect": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect0": "Nothing",
+  "@editor.creation.effect0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect1": "Give ten rings",
+  "@editor.creation.effect1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect2": "Give a shield",
+  "@editor.creation.effect2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect3": "Make invincible",
+  "@editor.creation.effect3": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect4": "Give speed shoes",
+  "@editor.creation.effect4": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect5": "Give a life",
+  "@editor.creation.effect5": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect6": "Make a sprite appear",
+  "@editor.creation.effect6": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect7": "Flip a switch",
+  "@editor.creation.effect7": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.effect8": "Finish the level",
+  "@editor.creation.effect8": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate": "Visible when",
+  "@editor.creation.gate": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate0": "Always",
+  "@editor.creation.gate0": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate1": "Red plus on",
+  "@editor.creation.gate1": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate2": "Blue cross on",
+  "@editor.creation.gate2": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate3": "Green diamond on",
+  "@editor.creation.gate3": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate4": "Yellow square on",
+  "@editor.creation.gate4": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate5": "Red plus off",
+  "@editor.creation.gate5": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate6": "Blue cross off",
+  "@editor.creation.gate6": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate7": "Green diamond off",
+  "@editor.creation.gate7": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.gate8": "Yellow square off",
+  "@editor.creation.gate8": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.keys": "Keys to open",
+  "@editor.creation.keys": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.ball": "Plain ball",
+  "@editor.creation.ball": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.sprite": "Sprite",
+  "@editor.creation.sprite": {
+    "description": "Sprite Studio behaviour card or setting for drawn sprites."
+  },
+  "editor.creation.light": "Gives light",
+  "@editor.creation.light": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_time": "Time limit",
+  "@editor.creation.rule_time": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_start_rings": "Starting rings",
+  "@editor.creation.rule_start_rings": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_finish_rings": "Rings to finish",
+  "@editor.creation.rule_finish_rings": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_finish_enemies": "Enemies to beat",
+  "@editor.creation.rule_finish_enemies": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_weather": "Weather",
+  "@editor.creation.rule_weather": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_intensity": "Strength",
+  "@editor.creation.rule_intensity": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_wind": "Wind",
+  "@editor.creation.rule_wind": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_darkness": "Darkness",
+  "@editor.creation.rule_darkness": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_low_gravity": "Low gravity",
+  "@editor.creation.rule_low_gravity": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_spin_dash": "Spin dash",
+  "@editor.creation.rule_spin_dash": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_shield_moves": "Shield moves",
+  "@editor.creation.rule_shield_moves": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_flight": "Flying",
+  "@editor.creation.rule_flight": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_glide": "Gliding",
+  "@editor.creation.rule_glide": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.rule_super": "Super form",
+  "@editor.creation.rule_super": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.off": "Off",
+  "@editor.creation.off": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.on": "On",
+  "@editor.creation.on": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.native": "As in the game",
+  "@editor.creation.native": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather0": "Clear",
+  "@editor.creation.weather0": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather1": "Rain",
+  "@editor.creation.weather1": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather2": "Snow",
+  "@editor.creation.weather2": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather3": "Leaves",
+  "@editor.creation.weather3": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather4": "Embers",
+  "@editor.creation.weather4": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.weather5": "Fog",
+  "@editor.creation.weather5": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength0": "Light",
+  "@editor.creation.strength0": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength1": "Medium",
+  "@editor.creation.strength1": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.strength2": "Heavy",
+  "@editor.creation.strength2": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.left": "Left",
+  "@editor.creation.left": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.right": "Right",
+  "@editor.creation.right": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.wind_needs_weather": "Choose rain or snow to add wind.",
+  "@editor.creation.wind_needs_weather": {
+    "description": "Level settings for authored projects and their sprites."
+  },
+  "editor.creation.goal_rings": "The ring goal is higher than the available rings",
+  "@editor.creation.goal_rings": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_enemies": "The goal needs more enemies",
+  "@editor.creation.goal_enemies": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_ring_help": "Add rings or lower the ring goal in Level settings.",
+  "@editor.creation.goal_ring_help": {
+    "description": "Level check finding about an unreachable finish requirement."
+  },
+  "editor.creation.goal_enemy_help": "Add enemies or lower the number to beat in Level settings.",
+  "@editor.creation.goal_enemy_help": {
+    "description": "Level check finding about an unreachable finish requirement."
   }
 }

@@ -1,5 +1,6 @@
 package com.openggf.editor.welcome;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.ControllerPromptStyle;
 import com.openggf.i18n.UiMessages;
@@ -14,13 +15,16 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * Skippable, resumable, action-driven guided tour of 8 core creator steps. Advances when the
- * creator performs each real action in the editor, adapts its copy to the input device in their
- * hands (keyboard/mouse vs Xbox/PlayStation/generic gamepad), and never blocks editor input.
+ * Skippable, reversible, resumable, action-driven guided tour of 8 core creator steps, plus a
+ * one-time celebratory banner when the creator beats a template level for the first time during
+ * playtest. Advances when the creator performs each real action (step 8 completes only on a real
+ * share or export, never on opening a menu), adapts copy to the input device in their hands, and
+ * never blocks editor input.
  */
 public final class EditorGuidedTour {
     private static final Logger LOGGER = Logger.getLogger(EditorGuidedTour.class.getName());
     private static final int MOVE_THRESHOLD_PX = 32;
+    private static final int CELEBRATION_DURATION_FRAMES = 300;
 
     /** Which real editor control the tour's pointer indicator highlights. */
     public enum Target { CANVAS, HOTBAR, MENU_BUTTON, PROMPT_BAR, UNSAVED_CHIP }
@@ -58,7 +62,14 @@ public final class EditorGuidedTour {
         public int number() { return ordinal() + 1; }
     }
 
-    private record PersistedState(int stepIndex, boolean active, boolean completed, boolean paused) { }
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record PersistedState(
+            int stepIndex,
+            boolean active,
+            boolean completed,
+            boolean paused,
+            boolean celebratedFirstClear
+    ) { }
 
     private final Path stateFile;
     private final ObjectMapper mapper = EngineMappers.json();
@@ -66,6 +77,8 @@ public final class EditorGuidedTour {
     private boolean active;
     private boolean completed;
     private boolean paused;
+    private boolean celebratedFirstClear;
+    private int celebrationFrames;
     private boolean moveAnchorSet;
     private int moveAnchorX;
     private int moveAnchorY;
@@ -80,6 +93,7 @@ public final class EditorGuidedTour {
     public boolean isActive() { return active && !completed && !paused && stepIndex < Step.values().length; }
     public boolean isCompleted() { return completed; }
     public boolean isPaused() { return paused && !completed; }
+    public boolean canGoBack() { return isActive() && stepIndex > 0; }
     public int totalSteps() { return Step.values().length; }
 
     public Step currentStep() {
@@ -102,7 +116,7 @@ public final class EditorGuidedTour {
         }
     }
 
-    /** Restarts the tour from step 1 (callable from the editor menu at any time). */
+    /** Restarts the tour from step 1 (callable from keyboard, mouse, or controller via the editor menu). */
     public void replay() {
         stepIndex = 0;
         active = true;
@@ -138,6 +152,35 @@ public final class EditorGuidedTour {
         if (!isActive()) return;
         advance();
     }
+
+    /** Returns to the previous tour step so creators can review an earlier step at any time. */
+    public boolean previousStep() {
+        if (!canGoBack()) return false;
+        stepIndex--;
+        completed = false;
+        active = true;
+        paused = false;
+        resetMoveAnchor();
+        save();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ First-template celebration
+
+    /** Triggers the one-time first-clear celebration when a creator finishes a template level in playtest. */
+    public boolean triggerFirstTemplateClear() {
+        if (celebratedFirstClear) return false;
+        celebratedFirstClear = true;
+        celebrationFrames = CELEBRATION_DURATION_FRAMES;
+        save();
+        return true;
+    }
+
+    public boolean isCelebrationVisible() { return celebrationFrames > 0; }
+    public int celebrationFramesRemaining() { return celebrationFrames; }
+    public void tickCelebration() { if (celebrationFrames > 0) celebrationFrames--; }
+    public void dismissCelebration() { celebrationFrames = 0; }
+    public void showCelebrationPreview() { celebrationFrames = CELEBRATION_DURATION_FRAMES; }
 
     /** Returns the localized instruction tailored to the creator's active input device. */
     public String instruction(Step step, boolean controller, ControllerPromptStyle style) {
@@ -222,7 +265,8 @@ public final class EditorGuidedTour {
         return advanceIf(Step.SAVE_PROJECT);
     }
 
-    public boolean recordLevelCheckedOrShared() {
+    /** Completes step 8 ONLY when a playable level or campaign was really shared or exported. */
+    public boolean recordLevelSharedOrExported() {
         return advanceIf(Step.SHARE_LEVEL);
     }
 
@@ -255,6 +299,7 @@ public final class EditorGuidedTour {
             active = false;
             completed = false;
             paused = false;
+            celebratedFirstClear = false;
             return;
         }
         try {
@@ -264,6 +309,7 @@ public final class EditorGuidedTour {
                 completed = persisted.completed() || stepIndex >= Step.values().length;
                 paused = persisted.paused() && !completed;
                 active = persisted.active() && !completed && !paused;
+                celebratedFirstClear = persisted.celebratedFirstClear();
             }
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Ignoring unreadable guided tour state: " + failure.getMessage());
@@ -276,7 +322,8 @@ public final class EditorGuidedTour {
             if (parent != null) Files.createDirectories(parent);
             Path tmp = Files.createTempFile(parent, ".tour-", ".json.tmp");
             try {
-                Files.write(tmp, mapper.writeValueAsBytes(new PersistedState(stepIndex, active, completed, paused)));
+                Files.write(tmp, mapper.writeValueAsBytes(new PersistedState(
+                        stepIndex, active, completed, paused, celebratedFirstClear)));
                 Files.move(tmp, stateFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(tmp);

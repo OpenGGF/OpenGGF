@@ -1546,6 +1546,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** Sonic_CheckSpindash: Check for spindash initiation (s2.asm:37555) */
 	private boolean doCheckSpindash() {
+		if (com.openggf.level.AuthoredRules.disabled(sprite,com.openggf.game.modzone.ModLevelSettings.Rule.SPIN_DASH)) return false;
 		// Feature gate: skip entirely if spindash is disabled (e.g., Sonic 1)
 		PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
 		if (capabilityRules != null && !capabilityRules.spindashEnabled()) {
@@ -1900,6 +1901,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private boolean tryActivateTailsFlight() {
+		if (com.openggf.level.AuthoredRules.disabled(sprite,com.openggf.game.modzone.ModLevelSettings.Rule.FLIGHT)) return false;
 		PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
 		if (capabilityRules == null
 				|| !(capabilityRules.tailsFlightEnabled()
@@ -2009,6 +2011,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// gates below; the Super/emerald transform is handled upstream in
 		// tryActivateSuperFromAirAbility (ROM Knux_Test_For_Glide loc_1785E).
 		if (sprite.getSecondaryAbility() == SecondaryAbility.GLIDE) {
+			if (com.openggf.level.AuthoredRules.disabled(sprite,com.openggf.game.modzone.ModLevelSettings.Rule.GLIDE)) return false;
 			var betaFlight = com.openggf.sprites.playable.PlayableSpriteInternalAccess.betaFlight(sprite);
 			if (betaFlight != null && betaFlight.enabledFor(sprite)) {
 				// Beta-flight mutator replaces the glide entry (CES $1794C-$179D4).
@@ -2052,6 +2055,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
 			// Sonic: elemental shield abilities OR insta-shield
 			if (hasElemental && shield != null) {
+			if (com.openggf.level.AuthoredRules.disabled(sprite,com.openggf.game.modzone.ModLevelSettings.Rule.SHIELD_MOVES)) return false;
 				switch (shield) {
 					case FIRE -> fireShieldDash();
 					case LIGHTNING -> lightningShieldJump();

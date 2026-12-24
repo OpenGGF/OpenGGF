@@ -39,6 +39,12 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
 
     public static EditorProjectRuntimeModule prepare(GameModule base, EditorProjectDocument document,
                                                      int spawnX, int spawnY) throws IOException {
+        return prepare(base, document, spawnX, spawnY, false);
+    }
+
+    public static EditorProjectRuntimeModule prepare(GameModule base, EditorProjectDocument document,
+                                                     int spawnX, int spawnY,
+                                                     boolean useFallbackStockMusic) throws IOException {
         Objects.requireNonNull(base); Objects.requireNonNull(document);
         if (document.nativeSource() != null) {
             if (base.getGameId() != document.metadata().gameId()) throw new IOException("Project game does not match the active host");
@@ -68,10 +74,10 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
         var resources = document.level().getObjects().stream().map(com.openggf.level.objects.ObjectSpawn::authoredProperties)
                 .filter(properties -> properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)
                 .map(properties -> ((com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)properties).resource()).distinct().toList();
-        if (!resources.isEmpty() && document.path() == null) throw new IOException("Save the project to resolve Stageplay resources");
+        if (!resources.isEmpty() && document.assetDirectory() == null) throw new IOException("Save the project to resolve Stageplay resources");
         var scenes = resources.isEmpty() ? null : com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(
-                document.path().getParent(), metadata.gameId().code(), resources);
-        return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes);
+                document.assetDirectory(), metadata.gameId().code(), resources);
+        return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes, useFallbackStockMusic);
     }
 
     public static FullLevelExporter.ExportRequest request(EditorProjectDocument document, Path output,
@@ -95,17 +101,25 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
 
     private EditorProjectRuntimeModule(GameModule base, EditorProjectMetadata metadata,
                                        ModZoneLevelData data, int startX, int startY,
-                                       com.openggf.mods.code.AuthoredStageplayServices.Prepared scenes) {
+                                       com.openggf.mods.code.AuthoredStageplayServices.Prepared scenes,
+                                       boolean useFallbackStockMusic) {
         super(base, "editor-project");
         this.data = data;
         this.scenes = scenes;
         var descriptor = new ProjectAct(LEVEL_INDEX, startX, startY);
         var contribution = new ModZoneRuntimeContribution(OWNER, "project", data,
                 base.getModZoneAdapter().runtimeProfile(OWNER, data));
-        MusicReference music = metadata.music() instanceof FullLevelExporter.ExportMusic.Stock stock
-                ? MusicReference.stock(stock.id())
-                : MusicReference.namespaced(((FullLevelExporter.ExportMusic.Track) metadata.music()).owner(),
-                        ((FullLevelExporter.ExportMusic.Track) metadata.music()).localName());
+        MusicReference music;
+        if (metadata.music() instanceof FullLevelExporter.ExportMusic.Stock stock) {
+            music = MusicReference.stock(stock.id());
+        } else if (useFallbackStockMusic) {
+            int srcZone = Math.clamp(metadata.sourceZone(), 0, base.getZoneRegistry().getZoneCount() - 1);
+            int srcAct = Math.clamp(metadata.sourceAct(), 0, base.getZoneRegistry().getActCount(srcZone) - 1);
+            music = base.getZoneRegistry().getMusicReference(srcZone, srcAct);
+        } else {
+            var track = (FullLevelExporter.ExportMusic.Track) metadata.music();
+            music = MusicReference.namespaced(track.owner(), track.localName());
+        }
         zones = new ZoneRegistry() {
             @Override public int getZoneCount() { return 1; }
             @Override public int getActCount(int zone) { check(zone, 0); return 1; }
@@ -181,6 +195,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
             var loaded = base().getGameService(com.openggf.game.internal.NativeProjectHost.class)
                     .load(nativeSource, nativeSnapshot, nativeStartX, nativeStartY);
             if (loaded instanceof com.openggf.level.AbstractLevel level) {
+                com.openggf.level.AuthoredRules.install(level,nativeMetadata.settings());
                 com.openggf.level.LevelCreations.installLooks(level, com.openggf.level.LevelCreations.looks(nativeSnapshot));
                 com.openggf.level.LevelCreations.install(level, com.openggf.level.LevelCreations.library(nativeSnapshot));
             }

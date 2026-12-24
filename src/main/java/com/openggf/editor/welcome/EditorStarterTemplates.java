@@ -172,6 +172,7 @@ public final class EditorStarterTemplates {
             case LOOP_RUN -> buildLoopRun(document, level, rawLibrary, authoringLib, chunks, allocator, game);
             default -> { }
         }
+        document.markStartedFromTemplate();
         return document;
     }
 

@@ -4744,7 +4744,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 if (hurt) {
                         return 0x30; // Reduced hurt gravity (SPG: 0.1875 = 48 subpixels)
                 }
-                return gravity; // Normal gravity (0x38)
+                return com.openggf.level.AuthoredRules.lowGravity(this) ? gravity/2 : gravity;
         }
 
         public byte getAngle() {

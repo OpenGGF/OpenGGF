@@ -15,7 +15,37 @@ public final class CreationDialogue {
     public static void render(LevelManager manager, PixelFontTextRenderer text, GraphicsManager graphics,
                               int viewportWidth, float[] projection) {
         if (manager == null || !(manager.getCurrentLevel() instanceof AbstractLevel level)
-                || com.openggf.level.LevelCreations.library(level).isEmpty() || manager.getObjectManager() == null) return;
+                || manager.getObjectManager() == null) return;
+        var rules = com.openggf.level.AuthoredRules.settings(level);
+        if (!rules.rules().isEmpty()) {
+            LevelWeather.render(manager,graphics,viewportWidth,rules);
+            graphics.flushScreenSpace();
+        }
+        GoalCounters.render(manager,text,graphics,viewportWidth,projection,rules);
+        if (com.openggf.level.LevelCreations.library(level).isEmpty()) return;
+        int hits = 0, keys = 0;
+        for (var instance : manager.getObjectManager().getActiveObjects()) {
+            if (instance instanceof CreationInstance actor && !actor.isDestroyed()) {
+                hits = Math.max(hits,actor.hitsLeft());
+                keys = Math.max(keys,actor.keysNeeded());
+            }
+        }
+        int needed = Math.max(0,keys-com.openggf.level.objects.CreationProgress.get(manager.getObjectManager()).keys());
+        for (int i=0;i<hits;i++) {
+            int x = viewportWidth/2 - Math.min(hits,16)*3 + i%16*6;
+            int y = 8+i/16*6;
+            TransportHud.rect(graphics,x,y,6,6,MenuChrome.NAVY,255);
+            TransportHud.rect(graphics,x+1,y+1,4,4,MenuChrome.GOLD,255);
+        }
+        if (hits>0) graphics.flushScreenSpace();
+        if (needed>0) {
+            graphics.flushScreenSpace();
+            text.setProjectionMatrix(projection);
+            text.beginBatch();
+            try {
+                text.drawShadowedText((keys-needed)+"/"+keys, viewportWidth/2-15,52,TransportHud.color(MenuChrome.TEXT),1);
+            } finally { text.endBatch(); }
+        }
         for (var instance : manager.getObjectManager().getActiveObjects()) {
             if (!(instance instanceof CreationInstance actor) || actor.isDestroyed()) continue;
             String message = actor.message();

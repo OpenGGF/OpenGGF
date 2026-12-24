@@ -120,7 +120,7 @@ final class SpriteStudioScene {
             case CRUMBLE -> 60;
             case PICKUP -> 40;
             case TALKER -> 80;
-            case SCENERY -> 60;
+            case SWITCH, MAKER, SCENERY -> 60;
         };
     }
 
@@ -202,7 +202,7 @@ final class SpriteStudioScene {
                         t < 40 ? stop - (40 - t) * 1.6f : t > 215 ? stop - (t - 215) * 1.6f : stop, 0, t > 215);
                 if (talking) bubble(Math.min(6, w / 6), creation.height() * size + 3, t);
             }
-            case SCENERY -> {
+            case SWITCH, MAKER, SCENERY -> {
                 boolean front = behaviour instanceof CreationBehaviour.Scenery scenery && scenery.inFront();
                 long t = tick % 130;
                 float x = -w - 14 + t * (area.w() + 28) / 130f;

@@ -1590,6 +1590,12 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
             result[i + 1] = new Palette();
             result[i + 1].fromSegaFormat(creatorLines[i]);
         }
+        // Flat exports store only the cells used by creator terrain and sprites.
+        // Seed host-reserved HUD colours before the initial palette texture upload.
+        for (int color=1;color<Palette.PALETTE_SIZE;color++) {
+            if (S3kHudPaletteUseContract.isReserved(1,color))
+                result[1].getColor(color).fromSegaFormat(S3kHudPaletteUseContract.hostSegaWord(1,color));
+        }
         return result;
     }
 

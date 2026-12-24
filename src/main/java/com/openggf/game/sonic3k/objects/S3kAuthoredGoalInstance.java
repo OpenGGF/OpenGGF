@@ -30,6 +30,7 @@ public final class S3kAuthoredGoalInstance extends AbstractObjectInstance implem
         if (triggered || !(entity instanceof AbstractPlayableSprite player)) return;
         int dx = (player.getCentreX() & 0xFFFF) - spawn.x();
         if (dx < 0 || dx >= 32 || Math.abs(player.getCentreY() - spawn.y()) > 64) return;
+        if (!com.openggf.level.AuthoredRules.tryGoal(tryServices())) return;
         S3kSignpostInstance sign = spawnFreeChild(() -> new S3kSignpostInstance(spawn.x(), 0, true));
         // Preserve the trigger if the native allocator is full; a later pass may retry.
         if (sign != null && !sign.isDestroyed() && sign.getSlotIndex() >= 0) triggered = true;

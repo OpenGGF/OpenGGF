@@ -22,6 +22,7 @@ public final class CreationArt {
     private ObjectVisualGraphicsAccess.ArtBank art;
     private PatternSpriteRenderer renderer;
     private final int bankCount;
+    private final int symbols;
     private final int[] bases = new int[2];
 
     public CreationArt(CreationLibrary library) {
@@ -54,6 +55,15 @@ public final class CreationArt {
                 if (!pieces.isEmpty()) mappings.add(new SpriteMappingFrame(List.copyOf(pieces)));
             }
         }
+        symbols = mappings.size();
+        for (long mask : new long[]{0x003c7e7e7e7e3c00L,0x181818ffff181818L,0x8142241818244281L,
+                0x183c66c3c3663c18L,0xff818181818181ffL}) {
+            var tile = new Pattern();
+            for (int i=0;i<64;i++) if ((mask & (1L<<i))!=0) tile.setPixel(i%8,i/8,(byte)(i<24 ? 1 : 3));
+            patterns.add(tile);
+            for (int line=0;line<4;line++) mappings.add(new SpriteMappingFrame(List.of(
+                    new SpriteMappingPiece(-4,-4,1,1,patterns.size()-1,false,false,line))));
+        }
         sheet = new ObjectSpriteSheet(patterns.toArray(Pattern[]::new), mappings, 0, 0);
         for (int i = 0; i < 8; i++) {
             var row = new Palette();
@@ -85,6 +95,12 @@ public final class CreationArt {
         int batches = (sprite.width() * sprite.height() + 4095) / 4096;
         int first = starts.get(sprite.id()) + frame * batches;
         for (int i = 0; i < batches; i++) renderer.drawFrameIndexWithPaletteBase(first + i, x, y, h, v, base);
+    }
+
+    void symbol(GraphicsManager graphics, CreationDefinition sprite, int symbol, int x, int y) {
+        if (!ObjectVisualGraphicsAccess.validArt(art,graphics,this)) prepare(graphics);
+        int base = sprite.usesCustomPalette() ? bases[(sprite.palette()-4)/4] : 0;
+        renderer.drawFrameIndexWithPaletteBase(symbols+4*symbol+(sprite.palette()&3),x,y,false,false,base);
     }
 
     public void release() {

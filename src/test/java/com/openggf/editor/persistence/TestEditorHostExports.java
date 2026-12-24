@@ -150,6 +150,8 @@ class TestEditorHostExports {
             var services=new StubObjectServices() {
                 @Override public ObjectManager objectManager() { return objects[0]; }
                 @Override public LevelManager levelManager() { return manager; }
+                private final LevelGamestate clock=new LevelGamestate();
+                @Override public LevelState levelGamestate() { return clock; }
                 @Override public Level currentLevel() { return loaded; }
                 @Override public int romZoneId() { return 64; }
                 @Override public com.openggf.camera.Camera camera() { return camera; }
@@ -179,6 +181,19 @@ class TestEditorHostExports {
             var registry=module.createObjectRegistry();
             var goal=ObjectConstructionContext.construct(services,()->registry.create(loaded.getObjects().getFirst()));
             objects[0].addDynamicObject(goal);
+            var rules=com.openggf.game.modzone.ModLevelSettings.DEFAULT.withRule(
+                    com.openggf.game.modzone.ModLevelSettings.Rule.FINISH_RINGS,10);
+            com.openggf.level.AuthoredRules.install((com.openggf.level.AbstractLevel)loaded,rules);
+            for(int i=0;i<16;i++) goal.update(i,player);
+            assertFalse(services.levelGamestate().isTimerPaused());
+            assertEquals(1,objects[0].getActiveObjects().size());
+            assertTrue(com.openggf.level.objects.CreationProgress.get(objects[0]).warningUntil()>0);
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player,0);
+            goal.update(16,player);
+            services.levelGamestate().setRings(10);
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player,32);
+            goal.update(17,player);
+            services.levelGamestate().setRings(0);
             boolean sawResults=false;
             for(int frame=0;frame<3000 && !returned[0];frame++) {
                 if(!manager.isLevelInactiveForTransition())

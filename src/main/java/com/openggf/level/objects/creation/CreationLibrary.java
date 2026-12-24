@@ -26,7 +26,30 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
                 throw new IllegalArgumentException("Creation uses a missing palette: " + creation.id());
             tiles += creation.frames().size() * (creation.width() / 8) * (creation.height() / 8);
         }
+        var checked = new HashSet<String>();
+        for (var sprite : creations) checkLinks(sprite, creations, new HashSet<>(), checked);
         if (tiles > MAX_TILES) throw new IllegalArgumentException("This level's creations use too many tiles");
+    }
+
+    public List<CreationDefinition> usersOf(String id) {
+        return creations.stream().filter(s -> links(s).contains(id)).toList();
+    }
+
+    private static List<String> links(CreationDefinition sprite) {
+        var a = sprite.behaviour().actions();
+        return List.of(a.target(), a.result());
+    }
+
+    private static void checkLinks(CreationDefinition sprite, List<CreationDefinition> all, HashSet<String> path, HashSet<String> checked) {
+        if (checked.contains(sprite.id())) return;
+        if (!path.add(sprite.id())) throw new IllegalArgumentException("Circular sprite reference: " + sprite.id());
+        for (String id : links(sprite)) if (!id.isEmpty()) {
+            var child = all.stream().filter(s -> s.id().equals(id)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Missing sprite: " + id));
+            checkLinks(child, all, path, checked);
+        }
+        path.remove(sprite.id());
+        checked.add(sprite.id());
     }
 
     public boolean isEmpty() { return palettes.isEmpty() && creations.isEmpty(); }
