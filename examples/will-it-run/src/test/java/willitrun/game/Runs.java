@@ -1,0 +1,64 @@
+// Derived from Doom: Copyright (C) 1993-1996 Id Software, Inc.; Copyright (C) 2005-2014 Simon Howard.
+// Java version: OpenGGF contributors, 2026. GPL-2.0-or-later, see LICENSE.
+package willitrun.game;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import willitrun.api.SaveStore;
+
+/**
+ * Starts the game without a host. Also a command line that writes a demo's state in the reference build's format:
+ *
+ * <pre>java -cp target/will-it-run-core/main:target/will-it-run-core/test:examples/will-it-run/src/main/resources \
+ *     willitrun.game.Runs [iwad] [demo lump] [out.state] [detail tics, comma separated]</pre>
+ */
+public final class Runs {
+    private Runs() { }
+
+    /** Files in memory. */
+    public static final class MemoryStore implements SaveStore {
+        public final Map<String, byte[]> files = new HashMap<>();
+        @Override public byte[] read(String name) { return files.get(name); }
+        @Override public boolean write(String name, byte[] data) {
+            if (!name.matches("[a-z0-9._-]{1,64}") || data.length > 4 << 20) return false;
+            files.put(name, data.clone());
+            return true;
+        }
+    }
+
+    public static DoomApp app(byte[] wad, SaveStore saves) {
+        return new DoomApp(wad, resource("tables.bin"), resource("info.bin"), saves, (rate, mono) -> true);
+    }
+
+    public static byte[] resource(String name) {
+        try (InputStream in = Runs.class.getResourceAsStream("/willitrun/" + name)) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        DoomApp app = app(Files.readAllBytes(Path.of(args[0])), new MemoryStore());
+        String[] detail = args.length > 3 ? args[3].split(",") : new String[0];
+        app.doom().control.playDemo(args[1]);
+        int tics = 0;
+        try (PrintStream out = new PrintStream(args[2])) {
+            for (app.tic(); app.doom().game.demoPlayback; app.tic()) {
+                String line = StateDump.line(app.doom());
+                if (line == null) continue;
+                if (Arrays.asList(detail).contains("" + app.doom().game.leveltime)) out.print(StateDump.detail(app.doom()));
+                out.println(line);
+                tics++;
+            }
+        }
+        System.out.println(tics + " tics");
+    }
+}

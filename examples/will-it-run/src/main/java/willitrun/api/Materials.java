@@ -19,4 +19,6 @@ public interface Materials {
     int[] flatTranslation();
     /** F_SKY1's flat number. */
     int skyFlat();
+    /** Forgets every cached picture, sprite size and light table after {@link willitrun.core.Wad#skin}. */
+    default void reload() { }
 }
