@@ -20,15 +20,15 @@
   "@share.menu.music_command": {
     "description": "Editor command that chooses stock or custom WAV/OGG music for the open level"
   },
-  "share.menu.music_note": "Pick stock music or attach a WAV or OGG track",
+  "share.menu.music_note": "Pick music by name or add a WAV or OGG track",
   "@share.menu.music_note": {
     "description": "Short consequence line shown under the Level music command in the project menu"
   },
   "share.menu.sprites_command": "Sprite files",
   "@share.menu.sprites_command": {
-    "description": "Editor command that imports or exports .ogfsprite custom sprite files"
+    "description": "Editor command that imports or exports .ogfsprite and PNG sprite files"
   },
-  "share.menu.sprites_note": "Import or export .ogfsprite custom sprites",
+  "share.menu.sprites_note": "Import PNG or .ogfsprite files, or export sprites",
   "@share.menu.sprites_note": {
     "description": "Short consequence line shown under the Sprite files command in the project menu"
   },
@@ -61,7 +61,7 @@
       }
     }
   },
-  "share.form.help": "Writes a playable mod file with no code. Friends drop it into OpenGGF to play.",
+  "share.form.help": "Writes a playable mod file with no code. Leave summary blank to use the title.",
   "@share.form.help": {
     "description": "Help text on the Share level form explaining what the created file does"
   },
@@ -75,11 +75,27 @@
   },
   "share.form.field_description": "Summary",
   "@share.form.field_description": {
-    "description": "Label for the one-line description field on the Share form"
+    "description": "Label for the optional one-line description field on the Share form"
   },
   "share.form.field_remix": "Allow remix",
   "@share.form.field_remix": {
     "description": "Label for the toggle allowing others to reopen the shared file as an editable project"
+  },
+  "share.form.field_cover": "Cover",
+  "@share.form.field_cover": {
+    "description": "Label for the cover picture source choice on the Share form"
+  },
+  "share.form.cover_start": "Level start",
+  "@share.form.cover_start": {
+    "description": "Cover choice using the area around the player start position"
+  },
+  "share.form.cover_view": "Use this view",
+  "@share.form.cover_view": {
+    "description": "Cover choice retaking the cover picture from the current editor view"
+  },
+  "share.form.cover_caption": "Cover",
+  "@share.form.cover_caption": {
+    "description": "Short caption under the cover preview picture on the Share form and Share result"
   },
   "share.form.yes": "Yes",
   "@share.form.yes": {
@@ -135,6 +151,408 @@
   "@share.check.details": {
     "description": "Action opening the full wrapped checklist details page"
   },
+  "share.check.severity.error": "Error",
+  "@share.check.severity.error": {
+    "description": "Label for a blocking issue in the level checklist"
+  },
+  "share.check.severity.warning": "Note",
+  "@share.check.severity.warning": {
+    "description": "Label for an advisory warning in the level checklist"
+  },
+  "share.check.issue.native_project.summary": "Native-stage projects cannot be shared as standalone mod files.",
+  "@share.check.issue.native_project.summary": {
+    "description": "Level check error when trying to share a native ROM stage project as a standalone JAR"
+  },
+  "share.check.issue.native_project.next": "Use Export native project from the Project menu instead.",
+  "@share.check.issue.native_project.next": {
+    "description": "Suggested next step when trying to share a native ROM stage project"
+  },
+  "share.check.issue.wrong_game.summary": "This project uses {projectGame}, not the active game ({activeGame}).",
+  "@share.check.issue.wrong_game.summary": {
+    "description": "Level check error when a project's game does not match the active editor game",
+    "placeholders": {
+      "projectGame": {
+        "type": "String"
+      },
+      "activeGame": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.wrong_game.next": "Switch to {projectGame} before sharing this level.",
+  "@share.check.issue.wrong_game.next": {
+    "description": "Suggested next step when a project's game does not match the active editor game",
+    "placeholders": {
+      "projectGame": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.invalid_spawn.summary": "The player start is blocked or outside the level bounds.",
+  "@share.check.issue.invalid_spawn.summary": {
+    "description": "Level check error when the player start position overlaps solid terrain or leaves bounds"
+  },
+  "share.check.issue.invalid_spawn.next": "Move the player start into open space inside the level.",
+  "@share.check.issue.invalid_spawn.next": {
+    "description": "Suggested next step when the player start position is invalid"
+  },
+  "share.check.issue.invalid_settings.summary": "Level settings are not supported by this game: {reason}",
+  "@share.check.issue.invalid_settings.summary": {
+    "description": "Level check error when background, water, or team settings are invalid for the host game",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.invalid_settings.next": "Adjust background, water or team in Level settings.",
+  "@share.check.issue.invalid_settings.next": {
+    "description": "Suggested next step when level settings are invalid"
+  },
+  "share.check.issue.external_object.summary": "Object {objectKey} belongs to another mod.",
+  "@share.check.issue.external_object.summary": {
+    "description": "Level check error when a level places an object owned by an external mod",
+    "placeholders": {
+      "objectKey": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.external_object.next": "Remove external mod objects so this level runs on a clean install.",
+  "@share.check.issue.external_object.next": {
+    "description": "Suggested next step when an external mod object is placed in the level"
+  },
+  "share.check.issue.non_blocking_stageplay.summary": "Cutscene trigger {resource} must pause gameplay while playing.",
+  "@share.check.issue.non_blocking_stageplay.summary": {
+    "description": "Level check error when an authored Stageplay trigger is non-blocking",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.non_blocking_stageplay.next": "Turn on blocking playback on the cutscene trigger before sharing.",
+  "@share.check.issue.non_blocking_stageplay.next": {
+    "description": "Suggested next step for a non-blocking Stageplay trigger"
+  },
+  "share.check.issue.stageplay_unsaved.summary": "Save this project before sharing a level with a cutscene.",
+  "@share.check.issue.stageplay_unsaved.summary": {
+    "description": "Level check error when a level with a Stageplay cutscene has not been saved yet"
+  },
+  "share.check.issue.stageplay_unsaved.next": "Save the project first so its cutscene files can be packed.",
+  "@share.check.issue.stageplay_unsaved.next": {
+    "description": "Suggested next step when a project with a cutscene is unsaved"
+  },
+  "share.check.issue.music_zone_missing.summary": "A music zone uses missing or external track {track}.",
+  "@share.check.issue.music_zone_missing.summary": {
+    "description": "Level check error when a MusicZone gizmo points to an unattached or external track",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.music_zone_missing.next": "Add a WAV or OGG track to this project or switch the zone to game music.",
+  "@share.check.issue.music_zone_missing.next": {
+    "description": "Suggested next step when a MusicZone references a missing or external track"
+  },
+  "share.check.issue.external_music.summary": "Level music {track} belongs to another mod.",
+  "@share.check.issue.external_music.summary": {
+    "description": "Level check error when the level selects music owned by an external mod",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.external_music.next": "Open Level music and choose game music or a track in this project.",
+  "@share.check.issue.external_music.next": {
+    "description": "Suggested next step when level music belongs to an external mod"
+  },
+  "share.check.issue.missing_level_music.summary": "Selected custom music {track} is not attached to this project.",
+  "@share.check.issue.missing_level_music.summary": {
+    "description": "Level check error when the level's chosen custom music track is missing from project media",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.missing_level_music.next": "Add the WAV or OGG track again in Level music, or pick game music.",
+  "@share.check.issue.missing_level_music.next": {
+    "description": "Suggested next step when selected custom level music is missing"
+  },
+  "share.check.issue.media_unsaved.summary": "Attached file {file} needs a saved project folder.",
+  "@share.check.issue.media_unsaved.summary": {
+    "description": "Level check error when attached custom music or art exists on an unsaved project",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.media_unsaved.next": "Save the project first so its attached files can be packed.",
+  "@share.check.issue.media_unsaved.next": {
+    "description": "Suggested next step when an unsaved project has attached media"
+  },
+  "share.check.issue.media_outside.summary": "Attached file {file} is outside the project folder.",
+  "@share.check.issue.media_outside.summary": {
+    "description": "Level check error when a custom music or art path escapes the project folder",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.media_outside.next": "Keep attached music and art files inside the project folder.",
+  "@share.check.issue.media_outside.next": {
+    "description": "Suggested next step when an attached media path is outside the project folder"
+  },
+  "share.check.issue.media_missing.summary": "Missing attached file: {file}",
+  "@share.check.issue.media_missing.summary": {
+    "description": "Level check error when an attached custom music or art file cannot be found on disk",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.media_missing.next": "Add the file back into the project folder or remove the attachment.",
+  "@share.check.issue.media_missing.next": {
+    "description": "Suggested next step when an attached custom music or art file is missing"
+  },
+  "share.check.issue.media_invalid_path.summary": "Invalid attached file path: {file}",
+  "@share.check.issue.media_invalid_path.summary": {
+    "description": "Level check error when an attached media path has invalid syntax",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.media_invalid_path.next": "Choose a file inside the project folder.",
+  "@share.check.issue.media_invalid_path.next": {
+    "description": "Suggested next step for an invalid attached media path"
+  },
+  "share.check.issue.media_too_large.next": "Compress to OGG Vorbis or shorten the file to fit under the limit.",
+  "@share.check.issue.media_too_large.next": {
+    "description": "Suggested next step when an attached music or art file exceeds the size limit"
+  },
+  "share.check.issue.audio_invalid.summary": "Music file {file} could not be decoded: {reason}",
+  "@share.check.issue.audio_invalid.summary": {
+    "description": "Level check error when a custom WAV or OGG file fails audio validation",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.audio_invalid.next": "Use a 16-bit PCM WAV or OGG Vorbis file (8 to 192 kHz, mono or stereo).",
+  "@share.check.issue.audio_invalid.next": {
+    "description": "Suggested next step when a custom audio file fails decoding"
+  },
+  "share.check.issue.art_invalid.summary": "Art file {file} is not a valid baked sheet: {reason}",
+  "@share.check.issue.art_invalid.summary": {
+    "description": "Level check error when an attached .ggfs art override fails validation",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.art_invalid.next": "Rebuild the .ggfs sheet or remove the art override.",
+  "@share.check.issue.art_invalid.next": {
+    "description": "Suggested next step when an art override fails validation"
+  },
+  "share.check.issue.package_too_large.next": "Shorten custom music or remove unused files to fit the package limit.",
+  "@share.check.issue.package_too_large.next": {
+    "description": "Suggested next step when the total shared package exceeds the size budget"
+  },
+  "share.check.issue.preflight.summary": "Level data check failed: {reason}",
+  "@share.check.issue.preflight.summary": {
+    "description": "Level check error when level export validation fails",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.preflight.next": "Fix the level issue above and run Share level again.",
+  "@share.check.issue.preflight.next": {
+    "description": "Suggested next step when level export preflight validation fails"
+  },
+  "share.check.issue.empty_level.summary": "This level has no objects or rings yet.",
+  "@share.check.issue.empty_level.summary": {
+    "description": "Non-blocking level check note when a level has neither objects nor rings placed"
+  },
+  "share.check.issue.empty_level.next": "Players can still explore the terrain, or you can place objects before sharing.",
+  "@share.check.issue.empty_level.next": {
+    "description": "Advisory guidance when a level has no objects or rings yet"
+  },
+  "share.check.issue.bundle_project_unreadable.summary": "Could not open bundle level {file}: {reason}",
+  "@share.check.issue.bundle_project_unreadable.summary": {
+    "description": "Level check error when one of the saved projects in a campaign bundle cannot be read",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.issue.bundle_project_unreadable.next": "Save a valid project at that path or remove it from the campaign order.",
+  "@share.check.issue.bundle_project_unreadable.next": {
+    "description": "Suggested next step when a project in a campaign bundle cannot be opened"
+  },
+  "share.check.issue.bundle_prefix": "{level}: {summary}",
+  "@share.check.issue.bundle_prefix": {
+    "description": "Prefixes a level check issue with the act's level name inside a campaign bundle",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "share.error.size_exceeded": "{item} is {actual}, which is {over} over the {limit} limit.",
+  "@share.error.size_exceeded": {
+    "description": "Error telling the creator which file or package is too big and by how much",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "share.error.attached_media": "Attached custom media",
+  "@share.error.attached_media": {
+    "description": "Subject label used in size-limit messages for combined custom music and art"
+  },
+  "share.error.exported_package": "Shared package",
+  "@share.error.exported_package": {
+    "description": "Subject label used in size-limit messages for the whole exported mod package"
+  },
+  "share.error.remix_disallowed": "The author did not allow remixing {title}.",
+  "@share.error.remix_disallowed": {
+    "description": "Error shown when a player tries to remix a shared level whose author turned Allow remix off",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "share.error.remix_missing": "This file does not include an editable project copy.",
+  "@share.error.remix_missing": {
+    "description": "Error shown when a mod JAR has no remix project inside it"
+  },
+  "share.error.install_conflict": "Mods folder already has {existingTitle} by {existingAuthor}.",
+  "@share.error.install_conflict": {
+    "description": "Error shown when installing a shared level would overwrite a different creator's mod with the same file",
+    "placeholders": {
+      "existingTitle": {
+        "type": "String"
+      },
+      "existingAuthor": {
+        "type": "String"
+      }
+    }
+  },
+  "share.error.sprites_full": "{needed, plural, one {No room for {needed} sprite: {used} of {max} used ({free} free).} other {No room for {needed} sprites: {used} of {max} used ({free} free).}}",
+  "@share.error.sprites_full": {
+    "description": "Error shown when importing sprites would exceed the project's 64-sprite limit",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
+      }
+    }
+  },
+  "share.error.tiles_full": "No room for these sprites: they need {needed} tiles, which is {over} over the {max}-tile limit ({free} free).",
+  "@share.error.tiles_full": {
+    "description": "Error shown when importing sprites would exceed the project's 8192-tile limit",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "over": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
+      }
+    }
+  },
+  "share.error.palettes_full": "{needed, plural, one {No room for {needed} custom palette: {used} of {max} already used.} other {No room for {needed} custom palettes: {used} of {max} already used.}}",
+  "@share.error.palettes_full": {
+    "description": "Error shown when importing sprites needs more custom palettes than the project's 8-palette limit allows",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "share.error.title_required": "Enter a title before creating the shared file.",
+  "@share.error.title_required": {
+    "description": "Validation error when the Title field on the Share form is left blank"
+  },
+  "share.error.author_required": "Enter an author name before creating the shared file.",
+  "@share.error.author_required": {
+    "description": "Validation error when the Author field on the Share form is left blank"
+  },
+  "share.conflict.title": "Replace existing mod?",
+  "@share.conflict.title": {
+    "description": "Confirmation dialog title when Add to my mods finds an existing mod with a different author or title"
+  },
+  "share.conflict.replace": "Replace existing mod",
+  "@share.conflict.replace": {
+    "description": "Confirm button replacing the existing mod file in the mods folder"
+  },
+  "share.conflict.replace_note": "Overwrite the older mod file in your mods folder",
+  "@share.conflict.replace_note": {
+    "description": "Consequence note under Replace existing mod"
+  },
+  "share.conflict.keep": "Keep existing mod",
+  "@share.conflict.keep": {
+    "description": "Cancel button leaving the existing mod untouched"
+  },
+  "share.conflict.keep_note": "Leave your mods folder unchanged",
+  "@share.conflict.keep_note": {
+    "description": "Consequence note under Keep existing mod"
+  },
   "share.result.title": "Ready to share",
   "@share.result.title": {
     "description": "Page title shown after a shared level or campaign mod JAR is written"
@@ -151,16 +569,20 @@
       }
     }
   },
-  "share.result.status": "Saved for {game}. Give this file to a friend.",
+  "share.result.friend_hint": "Drop this file on OpenGGF or put it in the mods folder.",
+  "@share.result.friend_hint": {
+    "description": "One-line instruction on the Share result page telling the creator what their friend does with the file"
+  },
+  "share.result.status": "Saved for {game}. Drop it on OpenGGF or put it in mods.",
   "@share.result.status": {
-    "description": "Status line on the Share result page naming the required game",
+    "description": "Status line on the Share result page naming the required game and how a friend plays it",
     "placeholders": {
       "game": {
         "type": "String"
       }
     }
   },
-  "share.result.status_installed": "Added to your mods and ready to play.",
+  "share.result.status_installed": "Added to your mods. Leave the editor to play it now.",
   "@share.result.status_installed": {
     "description": "Status line after Add to my mods succeeds"
   },
@@ -176,7 +598,7 @@
   "@share.result.show_file": {
     "description": "Action revealing the shared mod file in the system file manager"
   },
-  "share.result.show_file_note": "Open the folder holding this shared file",
+  "share.result.show_file_note": "Open the folder with this file",
   "@share.result.show_file_note": {
     "description": "Consequence line under Show file"
   },
@@ -225,66 +647,106 @@
   "@share.result.details_engine": {
     "description": "Field label for the OpenGGF engine version in the details view"
   },
+  "share.result.details_friend": "How to play",
+  "@share.result.details_friend": {
+    "description": "Field label for the friend playback instructions in the details view"
+  },
   "share.music.title": "Level music",
   "@share.music.title": {
-    "description": "Page title of the custom music picker for a project level"
+    "description": "Page title of the music picker for a project level"
   },
-  "share.music.subtitle": "Current: {music}",
+  "share.music.subtitle": "Now playing: {music}",
   "@share.music.subtitle": {
-    "description": "Subtitle showing the level's currently selected music track",
+    "description": "Subtitle showing the level's currently selected music track by name",
     "placeholders": {
       "music": {
         "type": "String"
       }
     }
   },
-  "share.music.attach": "Attach WAV or OGG track",
-  "@share.music.attach": {
-    "description": "Action that attaches a custom WAV or OGG file from the project folder and uses it for this level"
+  "share.music.preview_status": "Move to preview a track. Press Enter to choose.",
+  "@share.music.preview_status": {
+    "description": "Status line at the bottom of the Level music list explaining preview and selection"
   },
-  "share.music.attach_note": "Use your own music file inside the project folder",
-  "@share.music.attach_note": {
-    "description": "Consequence line under Attach WAV or OGG track"
+  "share.music.add_own": "Add your own music",
+  "@share.music.add_own": {
+    "description": "Action opening the file browser to choose a WAV or OGG file and copy it into the project"
   },
-  "share.music.use_stock": "Use stock music",
-  "@share.music.use_stock": {
-    "description": "Action switching the level back to a built-in cartridge track"
+  "share.music.add_own_note": "Choose a WAV or OGG file, or drop one on the window",
+  "@share.music.add_own_note": {
+    "description": "Consequence line under Add your own music"
   },
-  "share.music.use_stock_note": "Pick a built-in track id from this game",
-  "@share.music.use_stock_note": {
-    "description": "Consequence line under Use stock music"
+  "share.music.browse_title": "CHOOSE MUSIC FILE",
+  "@share.music.browse_title": {
+    "description": "All-caps title of the file browser when picking a custom WAV or OGG music track"
   },
-  "share.music.attach_title": "Attach music track",
-  "@share.music.attach_title": {
-    "description": "Form title for attaching a custom WAV or OGG track"
+  "share.music.browse_hint": "Pick a WAV or OGG audio file to copy into this project",
+  "@share.music.browse_hint": {
+    "description": "Instruction line in the file browser when picking custom music"
   },
-  "share.music.field_id": "Track name",
-  "@share.music.field_id": {
-    "description": "Form field for the track identifier"
+  "share.music.custom_note": "{loop, select, true {Custom track, loops} other {Custom track, plays once}}",
+  "@share.music.custom_note": {
+    "description": "Consequence note shown under a project custom music track in the Level music list",
+    "placeholders": {
+      "loop": {
+        "type": "String"
+      }
+    }
   },
-  "share.music.field_path": "Audio file",
-  "@share.music.field_path": {
-    "description": "Form field for the relative WAV or OGG file path inside the project folder"
+  "share.music.stock_note": "Game music",
+  "@share.music.stock_note": {
+    "description": "Consequence note shown under a built-in cartridge track in the Level music list"
+  },
+  "share.music.stock_fallback": "Track {id}",
+  "@share.music.stock_fallback": {
+    "description": "Fallback track name when a stock music id is not in the named catalog",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "share.music.confirm_title": "Add custom music",
+  "@share.music.confirm_title": {
+    "description": "Form title confirming a chosen or dropped WAV/OGG file before using it for the level"
+  },
+  "share.music.confirm_subtitle": "Copied into project as {file}",
+  "@share.music.confirm_subtitle": {
+    "description": "Subtitle on the Add custom music confirmation form",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.music.field_name": "Track name",
+  "@share.music.field_name": {
+    "description": "Form field for the track name derived from the audio file"
   },
   "share.music.field_loop": "Loop track",
   "@share.music.field_loop": {
     "description": "Form field choosing whether the custom track loops"
   },
-  "share.music.attach_submit": "Use this track",
-  "@share.music.attach_submit": {
-    "description": "Primary submit button on the Attach music track form"
+  "share.music.confirm_submit": "Use for this level",
+  "@share.music.confirm_submit": {
+    "description": "Primary submit button on the Add custom music form"
   },
-  "share.music.stock_title": "Stock music",
-  "@share.music.stock_title": {
-    "description": "Form title for selecting a built-in game music id"
+  "share.music.save_first": "Save the project first so custom music can be copied into its folder.",
+  "@share.music.save_first": {
+    "description": "Error shown when adding custom music to an unsaved project"
   },
-  "share.music.field_stock_id": "Track number",
-  "@share.music.field_stock_id": {
-    "description": "Form field for the numeric built-in music track id"
+  "share.music.missing_file": "Music file not found: {path}",
+  "@share.music.missing_file": {
+    "description": "Error shown when a custom music file referenced by a project is missing on disk",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   },
-  "share.music.stock_submit": "Set stock music",
-  "@share.music.stock_submit": {
-    "description": "Primary submit button on the Stock music form"
+  "share.music.unsupported_format": "Choose a WAV (.wav) or OGG Vorbis (.ogg) audio file.",
+  "@share.music.unsupported_format": {
+    "description": "Error shown when a creator picks an audio file that is neither WAV nor OGG"
   },
   "share.music.updated": "Level music set to {music}",
   "@share.music.updated": {
@@ -297,13 +759,21 @@
   },
   "share.sprites.title": "Sprite files",
   "@share.sprites.title": {
-    "description": "Page title for importing and exporting .ogfsprite files"
+    "description": "Page title for importing PNG pictures, importing .ogfsprite files, and exporting sprites"
+  },
+  "share.sprites.import_png": "Import PNG picture",
+  "@share.sprites.import_png": {
+    "description": "Action opening the file browser to import a PNG picture or sprite sheet"
+  },
+  "share.sprites.import_png_note": "Preview frames, colours and dither before adding",
+  "@share.sprites.import_png_note": {
+    "description": "Consequence line under Import PNG picture"
   },
   "share.sprites.import": "Import sprite file",
   "@share.sprites.import": {
-    "description": "Action importing sprites from an .ogfsprite file into the open project"
+    "description": "Action opening the file browser to import an .ogfsprite file"
   },
-  "share.sprites.import_note": "Merge sprites and palettes into this project",
+  "share.sprites.import_note": "Browse for an .ogfsprite file and preview its sprites",
   "@share.sprites.import_note": {
     "description": "Consequence line under Import sprite file"
   },
@@ -315,13 +785,49 @@
   "@share.sprites.export_note": {
     "description": "Consequence line under Export project sprites"
   },
-  "share.sprites.field_path": "Sprite file",
-  "@share.sprites.field_path": {
-    "description": "Form field for the .ogfsprite file path"
+  "share.sprites.browse_png_title": "CHOOSE PNG PICTURE",
+  "@share.sprites.browse_png_title": {
+    "description": "All-caps title of the file browser when picking a PNG sprite picture"
   },
-  "share.sprites.import_submit": "Import sprites",
-  "@share.sprites.import_submit": {
-    "description": "Primary submit button on the Import sprite file form"
+  "share.sprites.browse_png_hint": "Pick a PNG picture or sprite sheet to preview",
+  "@share.sprites.browse_png_hint": {
+    "description": "Instruction line in the file browser when picking a PNG picture"
+  },
+  "share.sprites.browse_sprite_title": "CHOOSE SPRITE FILE",
+  "@share.sprites.browse_sprite_title": {
+    "description": "All-caps title of the file browser when picking an .ogfsprite file"
+  },
+  "share.sprites.browse_sprite_hint": "Pick an .ogfsprite file to preview its sprites",
+  "@share.sprites.browse_sprite_hint": {
+    "description": "Instruction line in the file browser when picking an .ogfsprite file"
+  },
+  "share.sprites.preview_title": "Import sprites",
+  "@share.sprites.preview_title": {
+    "description": "Title of the .ogfsprite thumbnail preview page shown before merging into a project"
+  },
+  "share.sprites.preview_subtitle": "{count, plural, one {{count} sprite in {file}} other {{count} sprites in {file}}}",
+  "@share.sprites.preview_subtitle": {
+    "description": "Subtitle on the .ogfsprite preview page giving sprite count and file name",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.sprites.preview_add": "Add sprites to project",
+  "@share.sprites.preview_add": {
+    "description": "Primary confirm button on the .ogfsprite preview page"
+  },
+  "share.sprites.preview_cancel": "Cancel",
+  "@share.sprites.preview_cancel": {
+    "description": "Cancel button on the .ogfsprite preview page"
+  },
+  "share.sprites.field_name": "File name",
+  "@share.sprites.field_name": {
+    "description": "Form field for the exported .ogfsprite file name"
   },
   "share.sprites.export_submit": "Save sprite file",
   "@share.sprites.export_submit": {
@@ -349,6 +855,91 @@
   "@share.sprites.none_to_export": {
     "description": "Error shown when trying to export sprites from a project that has none"
   },
+  "share.png.title": "Import picture",
+  "@share.png.title": {
+    "description": "Title of the PNG import preview screen shown before adding a sprite to the project"
+  },
+  "share.png.subtitle": "{frames, plural, one {{frames} frame ({width}x{height}), {before} to {after} colours} other {{frames} frames ({width}x{height}), {before} to {after} colours}}",
+  "@share.png.subtitle": {
+    "description": "Subtitle on the PNG import preview showing frames found, frame size, and colours before and after quantisation",
+    "placeholders": {
+      "frames": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "share.png.field_name": "Sprite name",
+  "@share.png.field_name": {
+    "description": "Label for the custom sprite name field on the PNG import preview screen"
+  },
+  "share.png.field_cell": "Cell size",
+  "@share.png.field_cell": {
+    "description": "Label for the sheet cell size selector on the PNG import preview"
+  },
+  "share.png.field_scale": "Downscale",
+  "@share.png.field_scale": {
+    "description": "Label for the pixel downscale selector (1x to 4x) on the PNG import preview"
+  },
+  "share.png.field_dither": "Dither",
+  "@share.png.field_dither": {
+    "description": "Label for the ordered-dither on/off toggle on the PNG import preview"
+  },
+  "share.png.field_transparency": "Transparent",
+  "@share.png.field_transparency": {
+    "description": "Label for the transparency mode selector on the PNG import preview"
+  },
+  "share.png.cell_auto": "Auto ({width}x{height})",
+  "@share.png.cell_auto": {
+    "description": "Auto-detected cell size label on the PNG import preview",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "share.png.cell_single": "Whole image",
+  "@share.png.cell_single": {
+    "description": "Cell size choice treating the whole PNG as one single frame"
+  },
+  "share.png.trans_auto": "Alpha",
+  "@share.png.trans_auto": {
+    "description": "Transparency choice using PNG alpha transparency"
+  },
+  "share.png.trans_corner": "Top-left colour",
+  "@share.png.trans_corner": {
+    "description": "Transparency choice treating the top-left corner pixel colour as transparent"
+  },
+  "share.png.dither_off": "Off",
+  "@share.png.dither_off": {
+    "description": "Value when ordered dithering is disabled"
+  },
+  "share.png.dither_on": "On",
+  "@share.png.dither_on": {
+    "description": "Value when ordered dithering is enabled"
+  },
+  "share.png.submit": "Add to project",
+  "@share.png.submit": {
+    "description": "Primary confirm button on the PNG import preview screen"
+  },
+  "share.png.status_ready": "Preview ready. Adjust options or add to project.",
+  "@share.png.status_ready": {
+    "description": "Status line on the PNG import preview screen"
+  },
   "share.import.sprite_caps": "SPRITE FILE",
   "@share.import.sprite_caps": {
     "description": "All-caps badge tag on the drop/import screen for an .ogfsprite file"
@@ -356,6 +947,10 @@
   "share.import.picture_caps": "PICTURE",
   "@share.import.picture_caps": {
     "description": "All-caps badge tag on the drop/import screen for a dropped PNG picture"
+  },
+  "share.import.audio_caps": "MUSIC FILE",
+  "@share.import.audio_caps": {
+    "description": "All-caps badge tag on the drop/import screen for a dropped WAV or OGG music file"
   },
   "share.import.sprite_facts": "{count, plural, one {{count} sprite} other {{count} sprites}}",
   "@share.import.sprite_facts": {
@@ -366,13 +961,13 @@
       }
     }
   },
-  "share.import.sprite_detail": "Adds these custom sprites and palettes to the open project.",
+  "share.import.sprite_detail": "Preview these custom sprites and palettes before adding them.",
   "@share.import.sprite_detail": {
     "description": "One-sentence description of what confirming a dropped .ogfsprite file does"
   },
-  "share.import.picture_facts": "{width}x{height}, {frames, plural, one {{frames} frame} other {{frames} frames}}",
+  "share.import.picture_facts": "{width}x{height}, {frames, plural, one {{frames} frame} other {{frames} frames}}, {before} to {after} colours",
   "@share.import.picture_facts": {
-    "description": "Short fact line on the import screen for a dropped PNG picture showing Genesis frame size and frame count",
+    "description": "Short fact line on the import screen for a dropped PNG picture showing size, frames, and colour reduction",
     "placeholders": {
       "width": {
         "type": "int"
@@ -382,28 +977,42 @@
       },
       "frames": {
         "type": "int"
+      },
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
       }
     }
   },
-  "share.import.picture_detail": "Converts this PNG to 15 Genesis colours and adds it to the open project.",
+  "share.import.picture_detail": "Opens the PNG preview to adjust cell size, scale and dither before adding.",
   "@share.import.picture_detail": {
     "description": "One-sentence description of what confirming a dropped PNG file does"
   },
-  "share.import.action_sprites": "Add sprites to project",
-  "@share.import.action_sprites": {
-    "description": "Primary confirm button label when a .ogfsprite file is dropped"
+  "share.import.audio_detail": "Copies this track into the open project and lets you pick it as level music.",
+  "@share.import.audio_detail": {
+    "description": "One-sentence description of what confirming a dropped WAV or OGG file does"
   },
-  "share.import.action_picture": "Import picture as sprite",
+  "share.import.action_sprites": "Preview sprites",
+  "@share.import.action_sprites": {
+    "description": "Primary confirm button label when an .ogfsprite file is dropped"
+  },
+  "share.import.action_picture": "Preview and import",
   "@share.import.action_picture": {
     "description": "Primary confirm button label when a PNG picture is dropped"
+  },
+  "share.import.action_audio": "Add to project music",
+  "@share.import.action_audio": {
+    "description": "Primary confirm button label when a WAV or OGG file is dropped"
   },
   "share.import.action_remix": "Open copy to remix",
   "@share.import.action_remix": {
     "description": "Button label on the import screen when a dropped shared level JAR allows remixing"
   },
-  "share.import.needs_project": "Open or create a project before importing sprites or pictures.",
+  "share.import.needs_project": "Open or create a project before importing sprites, pictures or music.",
   "@share.import.needs_project": {
-    "description": "Error shown when a player drops a sprite file or PNG without an open editor project"
+    "description": "Error shown when a player drops a sprite file, PNG, or music file without an open editor project"
   },
   "share.import.tag_sprite": ".OGFSPRITE",
   "@share.import.tag_sprite": {

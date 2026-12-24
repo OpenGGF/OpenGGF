@@ -104,6 +104,21 @@ class TestSpriteFile {
         assertThrows(IOException.class, () -> SpriteFile.decode(new byte[]{(byte) 0xFF, (byte) 0xFE, 0x7B}));
     }
 
+    @Test
+    void renderThumbnailSheetProducesVisiblePreviewPixels() {
+        CreationPalette pal = palette("Warm", 0x000E, 0x00AE);
+        CreationLibrary lib = new CreationLibrary(List.of(pal), List.of(
+                creation("a", "A", CreationDefinition.CUSTOM_PALETTE),
+                creation("b", "B", CreationDefinition.CUSTOM_PALETTE)));
+        var sheet = SpriteFile.renderThumbnailSheet(lib);
+        assertTrue(sheet.getWidth() >= 32 && sheet.getHeight() >= 32);
+        boolean sawBright = false;
+        for (int argb : sheet.pixels()) {
+            if (((argb >> 16) & 0xFF) > 180) { sawBright = true; break; }
+        }
+        assertTrue(sawBright, "Thumbnail sheet must render sprite pixels");
+    }
+
     private static CreationPalette palette(String name, int c1, int c2) {
         int[] colors = new int[16];
         colors[1] = c1;

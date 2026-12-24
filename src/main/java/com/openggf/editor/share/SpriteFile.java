@@ -8,10 +8,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationLibraryJson;
 import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
 
 import java.io.IOException;
@@ -239,18 +241,22 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         int neededCreations = incoming.creations().size();
         int availableCreations = CreationLibrary.MAX_CREATIONS - target.creations().size();
         if (neededCreations > availableCreations) {
-            throw new IOException("Not enough room for " + neededCreations + " sprite(s): this project has "
-                    + target.creations().size() + " of " + CreationLibrary.MAX_CREATIONS
-                    + " sprites (" + availableCreations + " free). Delete unused sprites first.");
+            throw new IOException(UiMessages.text("share.error.sprites_full", Map.of(
+                    "needed", neededCreations,
+                    "used", target.creations().size(),
+                    "max", CreationLibrary.MAX_CREATIONS,
+                    "free", availableCreations)));
         }
 
         int existingTiles = countTiles(target.creations());
         int incomingTiles = countTiles(incoming.creations());
         if (existingTiles + incomingTiles > CreationLibrary.MAX_TILES) {
             int over = (existingTiles + incomingTiles) - CreationLibrary.MAX_TILES;
-            throw new IOException("Not enough tile room for these sprites: they need " + incomingTiles
-                    + " tiles, which is " + over + " tiles over the " + CreationLibrary.MAX_TILES
-                    + "-tile limit (" + (CreationLibrary.MAX_TILES - existingTiles) + " free).");
+            throw new IOException(UiMessages.text("share.error.tiles_full", Map.of(
+                    "needed", incomingTiles,
+                    "over", over,
+                    "max", CreationLibrary.MAX_TILES,
+                    "free", CreationLibrary.MAX_TILES - existingTiles)));
         }
 
         List<CreationPalette> mergedPalettes = new ArrayList<>(target.palettes());
@@ -271,10 +277,10 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             } else {
                 if (mergedPalettes.size() >= CreationLibrary.MAX_PALETTES) {
                     int stillNeeded = countUnmatchedPalettes(incoming, mergedPalettes, paletteSlotRemap);
-                    throw new IOException("Not enough palette room: this project already uses "
-                            + target.palettes().size() + " of " + CreationLibrary.MAX_PALETTES
-                            + " custom palettes and needs " + stillNeeded
-                            + " more. Remove an unused palette or re-import using an existing palette.");
+                    throw new IOException(UiMessages.text("share.error.palettes_full", Map.of(
+                            "needed", stillNeeded,
+                            "used", target.palettes().size(),
+                            "max", CreationLibrary.MAX_PALETTES)));
                 }
                 int newIdx = mergedPalettes.size();
                 mergedPalettes.add(candidate);
@@ -298,6 +304,73 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             addedIds.add(freshId);
         }
         return new MergeResult(working, addedIds, reusedPalettes, addedPalettes);
+    }
+
+    /**
+     * Renders a compact thumbnail sheet of up to 6 sprites from {@code library} for previewing a
+     * {@code .ogfsprite} file before merging it into a project.
+     */
+    public static PixelImage renderThumbnailSheet(CreationLibrary library) {
+        Objects.requireNonNull(library, "library");
+        int count = Math.min(6, library.creations().size());
+        if (count == 0) {
+            return PixelImage.blank(32, 32);
+        }
+        int cols = Math.min(3, count);
+        int rows = (count + cols - 1) / cols;
+        int cell = 32;
+        int pad = 4;
+        int width = cols * cell + (cols + 1) * pad;
+        int height = rows * cell + (rows + 1) * pad;
+        int[] argb = new int[width * height];
+        // Subtle dark checkerboard behind transparent sprite pixels so light & dark ink both read clearly.
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                boolean light = (((x / 4) + (y / 4)) & 1) == 0;
+                argb[y * width + x] = light ? 0xFF1A2540 : 0xFF131B30;
+            }
+        }
+        CreationPalette fallbackPalette = defaultPreviewPalette();
+        for (int i = 0; i < count; i++) {
+            CreationDefinition creation = library.creations().get(i);
+            CreationPalette palette = creation.usesCustomPalette()
+                    ? library.palettes().get(creation.palette() - CreationDefinition.CUSTOM_PALETTE)
+                    : fallbackPalette;
+            PixelImage frame = SpritePictures.renderFrame(creation.frames().getFirst(),
+                    creation.width(), creation.height(), palette);
+            int col = i % cols;
+            int row = i / cols;
+            int dstX = pad + col * (cell + pad);
+            int dstY = pad + row * (cell + pad);
+            blitFitted(frame, argb, width, dstX, dstY, cell, cell);
+        }
+        return new PixelImage(width, height, argb);
+    }
+
+    private static void blitFitted(PixelImage src, int[] dst, int dstStride, int dstX, int dstY, int boxW, int boxH) {
+        int sw = src.getWidth();
+        int sh = src.getHeight();
+        double scale = Math.min((double) boxW / sw, (double) boxH / sh);
+        int drawW = Math.max(1, (int) Math.round(sw * scale));
+        int drawH = Math.max(1, (int) Math.round(sh * scale));
+        int ox = dstX + (boxW - drawW) / 2;
+        int oy = dstY + (boxH - drawH) / 2;
+        for (int y = 0; y < drawH; y++) {
+            int sy = Math.min(sh - 1, (y * sh) / drawH);
+            for (int x = 0; x < drawW; x++) {
+                int sx = Math.min(sw - 1, (x * sw) / drawW);
+                int pixel = src.getRGB(sx, sy);
+                if ((pixel >>> 24) >= 128) {
+                    dst[(oy + y) * dstStride + (ox + x)] = pixel;
+                }
+            }
+        }
+    }
+
+    private static CreationPalette defaultPreviewPalette() {
+        int[] colors = {0, 0x0EEE, 0x0CCC, 0x0888, 0x0444, 0x000E, 0x00AE, 0x00EE,
+                0x00E0, 0x0080, 0x0EE0, 0x0E80, 0x0E00, 0x0E0E, 0x080E, 0x0222};
+        return new CreationPalette("Preview", colors);
     }
 
     private static int findMatchingPalette(List<CreationPalette> existing, CreationPalette candidate) {

@@ -8,6 +8,7 @@ import com.openggf.game.ModKeySyntax;
 import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableArtOverrideKey;
 import com.openggf.game.PlayableSkinValidation;
+import com.openggf.i18n.UiMessages;
 import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
@@ -404,11 +405,19 @@ public final class EditorCampaignExportService {
         return copy;
     }
 
-    /** Formats a clear creator-facing over-limit message naming what is too big and by how much. */
+    /** Formats a localized creator-facing over-limit message naming what is too big and by how much. */
     public static String formatSizeExceeded(String assetLabel, long actualBytes, long maxBytes) {
+        return formatSizeExceeded(assetLabel, actualBytes, maxBytes, UiMessages.current());
+    }
+
+    public static String formatSizeExceeded(String assetLabel, long actualBytes, long maxBytes,
+                                            com.openggf.i18n.LocaleView messages) {
         long over = Math.max(1L, actualBytes - maxBytes);
-        return assetLabel + " is " + formatBytes(actualBytes) + ", which is " + formatBytes(over)
-                + " over the " + formatBytes(maxBytes) + " limit";
+        return messages.text("share.error.size_exceeded", Map.of(
+                "item", assetLabel,
+                "actual", formatBytes(actualBytes),
+                "over", formatBytes(over),
+                "limit", formatBytes(maxBytes)));
     }
 
     public static String formatBytes(long bytes) {
@@ -429,8 +438,8 @@ public final class EditorCampaignExportService {
             }
         }
         if (stagedBytes > maxBytes) {
-            throw new IOException(formatSizeExceeded("Exported package", stagedBytes, maxBytes)
-                    + ". Shorten custom music or remove unused assets before sharing.");
+            throw new IOException(formatSizeExceeded(UiMessages.text("share.error.exported_package"), stagedBytes, maxBytes)
+                    + " " + UiMessages.text("share.check.issue.package_too_large.next"));
         }
     }
 

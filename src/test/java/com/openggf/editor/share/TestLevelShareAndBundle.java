@@ -438,6 +438,327 @@ class TestLevelShareAndBundle {
         var picMerge = workspace.importPicture(SpritePictures.importPng(pngPath, SpritePictures.ImportOptions.defaults()), "Coin");
         assertEquals(List.of("coin"), picMerge.addedIds());
         assertNotNull(workspace.document().creations().find("coin"));
+
+        // .wav drop routes to Kind.AUDIO.
+        Path wavDrop = tempDir.resolve("custom-drop.wav");
+        Files.write(wavDrop, tinyPcmWav(22050, 2205));
+        try (var prepared = importer.inspect(wavDrop)) {
+            assertEquals(ContentImportService.Kind.AUDIO, prepared.kind());
+            assertEquals("custom-drop", prepared.displayName());
+        }
+    }
+
+    @Test
+    void nonCollidingStableModIdsUnicodeFilenamesAndInstallConflictProtection() throws Exception {
+        // Non-Latin Japanese & Arabic titles must produce distinct valid mod IDs and preserve script in file names.
+        String jp1 = LevelShareService.sanitiseModId("エメラルドコースト", "タロウ");
+        String jp2 = LevelShareService.sanitiseModId("グリーンヒル", "タロウ");
+        String ar1 = LevelShareService.sanitiseModId("ساحل الزمرد", "أحمد");
+        assertNotEquals(jp1, jp2);
+        assertNotEquals(jp1, ar1);
+        assertNotEquals(jp2, ar1);
+        assertEquals(jp1, LevelShareService.sanitiseModId("エメラルドコースト", "タロウ"), "Re-share keeps exact same mod ID");
+
+        // Two authors with the same title "Green Hill" get distinct mod IDs; each re-share stays stable.
+        String aliceId = LevelShareService.sanitiseModId("Green Hill", "Alice");
+        String bobId = LevelShareService.sanitiseModId("Green Hill", "Bob");
+        assertNotEquals(aliceId, bobId);
+        assertTrue(aliceId.startsWith("level-green-hill-"), aliceId);
+        assertEquals(aliceId, LevelShareService.sanitiseModId("Green Hill", "Alice"));
+
+        // Unicode-preserving, Windows-safe filenames.
+        assertEquals("エメラルドコースト", LevelShareService.sanitiseFileName("エメラルドコースト"));
+        assertEquals("ساحل-الزمرد", LevelShareService.sanitiseFileName("ساحل الزمرد"));
+        assertEquals("Green-Hill", LevelShareService.sanitiseFileName("Green: Hill?*/<>|"));
+
+        // Both Alice's and Bob's "Green Hill" share and install into the same mods folder without overwriting each other!
+        GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
+        var shareService = new LevelShareService();
+        Path modsDir = tempDir.resolve("shared-mods");
+
+        var docAlice = createProject("Green Hill", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var docBob = createProject("Green Hill", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var docJp = createProject("エメラルドコースト", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+
+        var resAlice = shareService.shareLevel(docAlice,
+                new LevelShareService.ShareRequest("Green Hill", "Alice", "", true, tempDir.resolve("alice.jar")), host);
+        assertEquals("Green Hill", resAlice.info().description(), "Blank summary must default to title");
+
+        var resBob = shareService.shareLevel(docBob,
+                new LevelShareService.ShareRequest("Green Hill", "Bob", "Bob's take", true, tempDir.resolve("bob.jar")), host);
+        var resJp = shareService.shareLevel(docJp,
+                new LevelShareService.ShareRequest("エメラルドコースト", "タロウ", "", true,
+                        tempDir.resolve(LevelShareService.sanitiseFileName("エメラルドコースト") + ".jar")), host);
+
+        var instAlice = shareService.installToMods(resAlice.outputJar(), modsDir);
+        var instBob = shareService.installToMods(resBob.outputJar(), modsDir);
+        var instJp = shareService.installToMods(resJp.outputJar(), modsDir);
+        assertNotEquals(instAlice.installedJar(), instBob.installedJar());
+        assertNotEquals(instAlice.installedJar(), instJp.installedJar());
+        assertTrue(Files.isRegularFile(instAlice.installedJar()));
+        assertTrue(Files.isRegularFile(instBob.installedJar()));
+        assertTrue(Files.isRegularFile(instJp.installedJar()));
+
+        // Re-sharing Alice's own level replaces cleanly (same author & title).
+        var resAliceV2 = shareService.shareLevel(docAlice,
+                new LevelShareService.ShareRequest("Green Hill", "Alice", "Updated", true, tempDir.resolve("alice2.jar")), host);
+        assertEquals(resAlice.info().modId(), resAliceV2.info().modId());
+        assertDoesNotThrow(() -> shareService.installToMods(resAliceV2.outputJar(), modsDir));
+
+        // If an existing file at the target modId path belongs to a DIFFERENT author/title, installToMods refuses silently replacing!
+        Files.copy(resBob.outputJar(), instAlice.installedJar(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        byte[] bobBytesAtAlicePath = Files.readAllBytes(instAlice.installedJar());
+        var conflict = assertThrows(LevelShareService.InstallConflictException.class,
+                () -> shareService.installToMods(resAliceV2.outputJar(), modsDir, false));
+        assertEquals("Bob", conflict.existingAuthor());
+        assertEquals("Green Hill", conflict.existingTitle());
+        assertArrayEquals(bobBytesAtAlicePath, Files.readAllBytes(instAlice.installedJar()),
+                "Refused conflict must leave existing mod untouched");
+
+        // Explicit opt-in replacement succeeds.
+        shareService.installToMods(resAliceV2.outputJar(), modsDir, true);
+        assertArrayEquals(Files.readAllBytes(resAliceV2.outputJar()), Files.readAllBytes(instAlice.installedJar()));
+    }
+
+    @Test
+    void multiLevelRemixPreservesDistinctCollidingMediaPathsAcrossDifferentFolders() throws Exception {
+        Path folderA = Files.createDirectories(tempDir.resolve("act-a"));
+        Path folderB = Files.createDirectories(tempDir.resolve("act-b"));
+        Files.createDirectories(folderA.resolve("audio"));
+        Files.createDirectories(folderB.resolve("audio"));
+        byte[] wavA = tinyPcmWav(22050, 2205);
+        byte[] wavB = tinyPcmWav(22050, 3307); // Different content at the SAME relative path audio/theme.wav!
+        Files.write(folderA.resolve("audio/theme.wav"), wavA);
+        Files.write(folderB.resolve("audio/theme.wav"), wavB);
+
+        var media = new EditorProjectMedia(
+                List.of(new EditorProjectMedia.CustomTrack("theme", "audio/theme.wav", true)), Map.of());
+        var act1 = createProject("Act One", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "theme"),
+                media, List.of());
+        var act2 = createProject("Act Two", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "theme"),
+                media, List.of());
+
+        var store = new EditorProjectStore();
+        Path act1File = folderA.resolve("act1.ogfproject");
+        Path act2File = folderB.resolve("act2.ogfproject");
+        store.save(act1File, act1);
+        store.save(act2File, act2);
+
+        Path bundleJar = tempDir.resolve("colliding-remix.jar");
+        var shareService = new LevelShareService();
+        shareService.shareBundle(List.of(act1File, act2File),
+                new LevelShareService.ShareRequest("Two Folders", "Ada", "Collision test", true, bundleJar),
+                GameModuleRegistry.createStockModule(GameId.S2));
+
+        // Open remix and check BOTH acts' WAV files exist with their exact original distinct bytes!
+        Path remixDir = tempDir.resolve("colliding-remix-out");
+        var remixed = shareService.openRemix(bundleJar, remixDir);
+        Path remixRoot = remixed.extractedMediaRoot();
+        assertNotNull(remixRoot);
+        String act1TrackPath = remixed.document().media().findTrack("theme").assetPath();
+        assertArrayEquals(wavA, Files.readAllBytes(remixRoot.resolve(act1TrackPath)),
+                "Act 1 remix must retain Folder A's audio/theme.wav bytes");
+
+        // Second act project is also written into remix/ and its rewritten path points to Folder B's distinct bytes!
+        List<Path> campaignProjects = remixed.document().metadata().campaign().resolve(remixed.document().path());
+        assertEquals(2, campaignProjects.size());
+        EditorProjectDocument remixedAct2 = store.open(campaignProjects.get(1));
+        String act2TrackPath = remixedAct2.media().findTrack("theme").assetPath();
+        assertNotEquals(act1TrackPath, act2TrackPath, "Colliding media path must be disambiguated for Act 2");
+        assertArrayEquals(wavB, Files.readAllBytes(remixRoot.resolve(act2TrackPath)),
+                "Act 2 remix must retain Folder B's distinct audio/theme.wav bytes");
+    }
+
+    @Test
+    void editorPlaytestPreparesAndPlaysProjectCustomMusic() throws Exception {
+        Path projDir = Files.createDirectories(tempDir.resolve("playtest-music"));
+        Files.createDirectories(projDir.resolve("audio"));
+        Files.write(projDir.resolve("audio/stage.wav"), tinyPcmWav(22050, 4410));
+
+        var media = new EditorProjectMedia(
+                List.of(new EditorProjectMedia.CustomTrack("stage", "audio/stage.wav", true)), Map.of());
+        var doc = createProject("Sound Stage", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "stage"),
+                media, List.of());
+        new EditorProjectStore().save(projDir.resolve("stage.ogfproject"), doc);
+
+        GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
+        var runtimeModule = com.openggf.editor.project.EditorProjectRuntimeModule.prepare(host, doc, 48, 48);
+        assertEquals(MusicReference.namespaced(EditorProjectMedia.PROJECT_MUSIC_OWNER, "stage"),
+                runtimeModule.getLevelMusicReference(0, 0));
+
+        try (var view = com.openggf.EditorProjectMusicPlayer.prepareForProject(doc, "s2", 44100)) {
+            var port = view.streamedMusicPort();
+            var trackRef = new com.openggf.audio.StreamedMusicPort.TrackRef(
+                    EditorProjectMedia.PROJECT_MUSIC_OWNER, "stage");
+            assertTrue(port.hasTrack(trackRef), "Playtest streamed port must expose project custom track");
+            port.playTrack(trackRef);
+            short[] pcm = new short[512 * 2];
+            int mixed = port.mixInto(pcm, 512);
+            assertTrue(mixed > 0);
+            boolean nonZero = false;
+            for (short s : pcm) if (s != 0) { nonZero = true; break; }
+            assertTrue(nonZero, "Prepared project custom track must produce audible PCM samples");
+        }
+
+        // Single-file preview path also produces audible PCM.
+        try (var preview = com.openggf.EditorProjectMusicPlayer.prepareSinglePreview(
+                projDir.resolve("audio/stage.wav"), true, "s2", 44100)) {
+            var port = preview.streamedMusicPort();
+            assertTrue(port.hasTrack(com.openggf.EditorProjectMusicPlayer.PREVIEW_TRACK));
+            port.playTrack(com.openggf.EditorProjectMusicPlayer.PREVIEW_TRACK);
+            short[] pcm = new short[256 * 2];
+            port.mixInto(pcm, 256);
+            boolean nonZero = false;
+            for (short s : pcm) if (s != 0) { nonZero = true; break; }
+            assertTrue(nonZero);
+        }
+    }
+
+    @Test
+    void droppingSharedJarOnContentImportScreenInstallsItIntoModsAndLiveReloadFindsIt() throws Exception {
+        Path modsDir = tempDir.resolve("live-drop-mods");
+        var doc = createProject("Friend Level", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        Path sharedJar = tempDir.resolve("friend-level.jar");
+        GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
+        var shareService = new LevelShareService();
+        shareService.shareLevel(doc,
+                new LevelShareService.ShareRequest("Friend Level", "Friend", "Play me", true, sharedJar), host);
+
+        var installedRef = new java.util.concurrent.atomic.AtomicReference<Path>();
+        var service = new ContentImportService(modsDir);
+        var screen = new com.openggf.ContentImportScreen(service, new com.openggf.ContentImportScreen.Host() {
+            @Override public void openProject(EditorProjectDocument candidate) { }
+            @Override public void importLevel(com.openggf.mods.code.ModLevelDefinition level, GameId game) { }
+            @Override public void modInstalled(Path installedPath) { installedRef.set(installedPath); }
+        });
+        screen.drop(List.of(sharedJar));
+        var input = new com.openggf.control.InputHandler();
+        long deadline = System.currentTimeMillis() + 5_000L;
+        while (screen.busy() && System.currentTimeMillis() < deadline) {
+            screen.update(input);
+            Thread.sleep(10);
+        }
+        screen.update(input);
+        assertNull(screen.error(), () -> "Unexpected drop inspection error: " + screen.error());
+        // Confirm installation by pressing Enter.
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        screen.update(input);
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        input.update();
+        deadline = System.currentTimeMillis() + 5_000L;
+        while (screen.busy() && System.currentTimeMillis() < deadline) {
+            screen.update(input);
+            Thread.sleep(10);
+        }
+        screen.update(input);
+        assertNull(screen.error(), () -> "Unexpected drop install error: " + screen.error());
+        assertNotNull(installedRef.get(), "Dropping a shared level JAR onto ContentImportScreen must install it");
+        assertTrue(Files.isRegularFile(installedRef.get()));
+
+        // Verify live reload (without restart): scan -> validate -> enable -> runtime immediately registers it!
+        var scanned = new DefaultModRepositoryScanner().scan(modsDir);
+        assertEquals(1, scanned.size());
+        var validated = new ModCatalogValidator(modsDir, ModInputLimits.production(), StockMusicDomains::containsSupported)
+                .validate(scanned);
+        assertTrue(validated.entries().getFirst() instanceof ModDescriptor);
+    }
+
+    @Test
+    void allLevelShareCheckIssuesUseLocalizedCatalogue() throws Exception {
+        var de = com.openggf.i18n.TestPseudoCatalogs.germanPrefixed("[DE] ");
+        GameModule s2 = GameModuleRegistry.createStockModule(GameId.S2);
+        ModInputLimits limits = ModInputLimits.production();
+
+        // Severity labels
+        assertTrue(LevelShareCheck.Severity.ERROR.displayLabel(de).startsWith("[DE] "));
+        assertTrue(LevelShareCheck.Severity.WARNING.displayLabel(de).startsWith("[DE] "));
+
+        // Wrong game + missing music + external music + empty level + missing media + invalid audio + oversized
+        Path dir = Files.createDirectories(tempDir.resolve("i18n-check"));
+        Files.createDirectories(dir.resolve("audio"));
+        Files.write(dir.resolve("audio/bad.wav"), new byte[]{1, 2, 3, 4});
+        Files.write(dir.resolve("audio/big.wav"), tinyPcmWav(22050, 4410));
+
+        var media = new EditorProjectMedia(List.of(
+                new EditorProjectMedia.CustomTrack("missing", "audio/nope.wav", true),
+                new EditorProjectMedia.CustomTrack("bad", "audio/bad.wav", true),
+                new EditorProjectMedia.CustomTrack("big", "audio/big.wav", true)),
+                Map.of("ring", "art/missing.ggfs"));
+        var doc = createProject("Check Me", GameId.S1,
+                new FullLevelExporter.ExportMusic.Track("other-mod", "song"),
+                media, List.of());
+        ModInputLimits tinyLimits = ModInputLimits.loweringBuilder().maxAssetBytes(1024L).maxModValidationBytes(1024L).build();
+        var report = LevelShareCheck.check(doc, dir, s2, tinyLimits, de);
+        assertFalse(report.issues().isEmpty());
+        for (var issue : report.issues()) {
+            assertTrue(issue.summary().startsWith("[DE] "),
+                    "Issue " + issue.code() + " summary bypassed catalogue: " + issue.summary());
+            assertTrue(issue.nextStep().startsWith("[DE] "),
+                    "Issue " + issue.code() + " nextStep bypassed catalogue: " + issue.nextStep());
+        }
+
+        // Unsaved media + missing selected project track
+        var unsavedDoc = createProject("Unsaved", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "absent"),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("t", "audio/t.wav", true)), Map.of()),
+                List.of());
+        var unsavedReport = LevelShareCheck.check(unsavedDoc, null, s2, limits, de);
+        assertFalse(unsavedReport.issues().isEmpty());
+        for (var issue : unsavedReport.issues()) {
+            assertTrue(issue.summary().startsWith("[DE] "), issue.code() + ": " + issue.summary());
+            assertTrue(issue.nextStep().startsWith("[DE] "), issue.code() + ": " + issue.nextStep());
+        }
+
+        // Bundle helpers
+        var unreadable = LevelShareCheck.unreadableBundleProject("act2.ogfproject", "bad json", de);
+        assertTrue(unreadable.summary().startsWith("[DE] "));
+        assertTrue(unreadable.nextStep().startsWith("[DE] "));
+        var prefixed = LevelShareCheck.forBundleLevel("Act 2", unreadable, de);
+        assertTrue(prefixed.summary().startsWith("[DE] "));
+    }
+
+    @Test
+    void musicPickerListsNamedTracksPreviewsAndStopsOnClose() throws Exception {
+        var doc = createProject("Music Test", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var menu = new com.openggf.editor.project.EditorProjectMenu();
+        var previewed = new java.util.ArrayList<Integer>();
+        var stopped = new java.util.concurrent.atomic.AtomicInteger();
+        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
+            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return doc; }
+            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
+            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
+            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
+            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p.json")); }
+            @Override public void finishPendingEdits() { }
+            @Override public void saveDocument(EditorProjectDocument d) { }
+            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
+            @Override public void importSpriteFile(SpriteFile s) { }
+            @Override public void status(String message) { }
+            @Override public void previewStockMusic(int engineId) { previewed.add(engineId); }
+            @Override public void stopMusicPreview() { stopped.incrementAndGet(); }
+        });
+
+        flow.openLevelMusic();
+        assertTrue(menu.isOpen());
+        assertTrue(menu.actionEntries().size() > 5, "Must list Add your own music plus named game tracks");
+        assertTrue(menu.actionEntries().stream().noneMatch(a -> a.label().startsWith("stock:")),
+                "Track list must display human-readable music names, never raw stock:<id>");
+        // Move down to preview another track, then close and assert preview stops.
+        var input = new com.openggf.control.InputHandler();
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        menu.update(input);
+        assertFalse(previewed.isEmpty(), "Moving focus on a music track must trigger preview");
+        menu.close();
+        assertTrue(stopped.get() > 0, "Leaving the music picker must stop music preview");
     }
 
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {

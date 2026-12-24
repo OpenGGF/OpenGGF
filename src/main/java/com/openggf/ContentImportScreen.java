@@ -50,7 +50,13 @@ public final class ContentImportScreen implements AutoCloseable {
         default void importSprites(com.openggf.editor.share.SpriteFile spriteFile) {
             throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
         }
+        default void importSprites(com.openggf.editor.share.SpriteFile spriteFile, Path source) {
+            importSprites(spriteFile);
+        }
         default void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview, Path source) {
+            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+        }
+        default void importAudio(Path source) {
             throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
         }
         default boolean allowedToInstallMods() { return true; }
@@ -102,6 +108,29 @@ public final class ContentImportScreen implements AutoCloseable {
     public boolean installing() { return installing != null; }
     public boolean capturesText() { return open && menu.capturesText(); }
     public String error() { return error; }
+
+    record PreviewBox(int x, int y, int width, int height) { }
+
+    com.openggf.platform.image.PixelImage previewImage() {
+        if (!open || menu.isOpen() || details != null || candidate == null) return null;
+        return candidate.previewImage();
+    }
+
+    PreviewBox previewBox(int renderWidth) {
+        com.openggf.platform.image.PixelImage img = previewImage();
+        if (img == null) return null;
+        int w = Math.max(320, renderWidth);
+        int topBase = candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
+        int boxH = Math.max(24, (topBase - 6) - 49 - 8);
+        int boxW = Math.min(w >= 360 ? 96 : 76, Math.max(36, boxH * 4 / 3));
+        int boxX = w - 16 - boxW;
+        int boxY = 53;
+        double scale = Math.min((double) boxW / Math.max(1, img.getWidth()),
+                (double) boxH / Math.max(1, img.getHeight()));
+        int fitW = Math.max(1, (int) Math.round(img.getWidth() * scale));
+        int fitH = Math.max(1, (int) Math.round(img.getHeight() * scale));
+        return new PreviewBox(boxX + (boxW - fitW) / 2, boxY + (boxH - fitH) / 2, fitW, fitH);
+    }
 
     /** Update-thread entry point, including replacement drops while a candidate is open. */
     public void drop(List<Path> paths) {
@@ -257,7 +286,8 @@ public final class ContentImportScreen implements AutoCloseable {
             return;
         }
         if (accepted.kind() == ContentImportService.Kind.SPRITE
-                || accepted.kind() == ContentImportService.Kind.PICTURE) {
+                || accepted.kind() == ContentImportService.Kind.PICTURE
+                || accepted.kind() == ContentImportService.Kind.AUDIO) {
             importShareContent(accepted);
             return;
         }
@@ -279,7 +309,9 @@ public final class ContentImportScreen implements AutoCloseable {
         open = false;
         try {
             if (accepted.kind() == ContentImportService.Kind.SPRITE) {
-                host.importSprites(accepted.spriteFile());
+                host.importSprites(accepted.spriteFile(), accepted.source());
+            } else if (accepted.kind() == ContentImportService.Kind.AUDIO) {
+                host.importAudio(accepted.source());
             } else {
                 host.importPicture(accepted.picturePreview(), accepted.source());
             }
@@ -428,9 +460,11 @@ public final class ContentImportScreen implements AutoCloseable {
         int topBase = candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
         int bottom = topBase - 6;
         MenuChrome.descriptionBox(font, 12, 49, width - 24, Math.max(1, bottom - 49), List.of(), List.of());
+        PreviewBox preview = previewBox(width);
+        int textMaxWidth = preview == null ? width - 40 : Math.max(80, preview.x() - 28);
         int y = 55;
         if (y + MenuChrome.labelLineHeight() <= bottom) {
-            MenuChrome.label(font, MenuStyle.pageText(singleLine(candidate.displayName()), width - 40, 1f, ticks), 20, y, MenuChrome.WHITE);
+            MenuChrome.label(font, MenuStyle.pageText(singleLine(candidate.displayName()), textMaxWidth, 1f, ticks), 20, y, MenuChrome.WHITE);
             y += MenuChrome.labelLineHeight() + 4;
         }
         String kind = switch (candidate.kind()) {
@@ -439,6 +473,7 @@ public final class ContentImportScreen implements AutoCloseable {
             case MOD -> UiMessages.text("menu.contentimportscreen.mod_mutator");
             case SPRITE -> UiMessages.text("share.import.sprite_caps");
             case PICTURE -> UiMessages.text("share.import.picture_caps");
+            case AUDIO -> UiMessages.text("share.import.audio_caps");
         };
         if (y + MenuChrome.compactLineHeight() + 4 <= bottom) {
             int x = 20 + MenuChrome.tag(font, 20, y, kind, MenuChrome.CYAN) + 4;
@@ -446,10 +481,10 @@ public final class ContentImportScreen implements AutoCloseable {
             y += MenuChrome.compactLineHeight() + 8;
         }
         if (!candidate.facts().isEmpty() && y + MenuChrome.compactLineHeight() <= bottom) {
-            MenuChrome.compact(font, MenuStyle.pageText(singleLine(candidate.facts()), width - 40, MenuStyle.COMPACT, ticks), 20, y, MenuChrome.MUTED);
+            MenuChrome.compact(font, MenuStyle.pageText(singleLine(candidate.facts()), textMaxWidth, MenuStyle.COMPACT, ticks), 20, y, MenuChrome.MUTED);
             y += MenuChrome.compactLineHeight() + 8;
         }
-        for (String line : MenuStyle.wrap(singleLine(candidate.detail()), width - 40, MenuStyle.COMPACT)) {
+        for (String line : MenuStyle.wrap(singleLine(candidate.detail()), textMaxWidth, MenuStyle.COMPACT)) {
             if (y + MenuChrome.compactLineHeight() > bottom) break;
             MenuChrome.compact(font, line, 20, y, MenuChrome.TEXT);
             y += Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
@@ -471,6 +506,7 @@ public final class ContentImportScreen implements AutoCloseable {
             case LEVEL -> UiMessages.text("import.ui.import_level_into_editor");
             case SPRITE -> UiMessages.text("share.import.action_sprites");
             case PICTURE -> UiMessages.text("share.import.action_picture");
+            case AUDIO -> UiMessages.text("share.import.action_audio");
         };
     }
 
@@ -485,6 +521,7 @@ public final class ContentImportScreen implements AutoCloseable {
                     case MOD -> UiMessages.text("import.ui.mod_mutator_package_caps");
                     case SPRITE -> UiMessages.text("share.import.sprite_caps");
                     case PICTURE -> UiMessages.text("share.import.picture_caps");
+                    case AUDIO -> UiMessages.text("share.import.audio_caps");
                 }, "source", candidate.source().toString(), "action", actionLabel()))
                 + (candidate.facts().isEmpty() ? "" : "\n" + UiMessages.text("import.details.identity", java.util.Map.of("identity", candidate.facts())))
                 + (selectedGame == null ? "" : "\n" + UiMessages.text("import.details.game", java.util.Map.of("game", gameLabel(selectedGame))))
