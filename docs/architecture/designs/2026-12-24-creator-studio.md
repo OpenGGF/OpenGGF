@@ -56,6 +56,11 @@ paths, what happens afterwards) is one `CreationBehaviour.Actions`: bounded numb
 options, plus the ids of the sprite sent out and the sprite that appears. Adding a choice adds an
 option, not a class. A sprite cannot send out itself, directly or through others.
 
+`CreationArena` alone owns a boss fight's locked screen and music. The first boss takes them and
+the last one gives them back, whether it is beaten, unloaded or lost. A boss that falls out of the
+level returns once to where the fight began, with its wounds, and counts as beaten the second time.
+Counting the first fall as a win would hand out keys and goals without a fight.
+
 Level goals and rules (`AuthoredRules`) belong to the level settings, not to a sprite: time limit,
 starting rings, rings or enemies to finish, weather, darkness, low gravity and allowed moves. Goal
 counters are shown beside the native HUD and are captured for rewind. The level check reports goals

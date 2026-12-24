@@ -35,21 +35,34 @@ public final class AuthoredRules {
         return tryGoal(services,0,0);
     }
 
-    public static boolean tryGoal(com.openggf.level.objects.ObjectServices services, int rings, int enemies) {
+    /** The goal with these gains counted, without telling the player what is missing. */
+    public static boolean goalMet(com.openggf.level.objects.ObjectServices services, int rings, int enemies) {
         if (services==null) return true;
         var rules=settings(services.currentLevel());
         if (rules.value(FINISH_RINGS)==0 && rules.value(FINISH_ENEMIES)==0) return true;
+        return services.levelGamestate().getRings()+rings>=rules.value(FINISH_RINGS)
+                && CreationProgress.get(services.objectManager()).defeated()+enemies>=rules.value(FINISH_ENEMIES);
+    }
+
+    public static boolean tryGoal(com.openggf.level.objects.ObjectServices services, int rings, int enemies) {
+        if (goalMet(services,rings,enemies)) return true;
         var objects=services.objectManager();
         var progress=CreationProgress.get(objects);
-        if (services.levelGamestate().getRings()+rings>=rules.value(FINISH_RINGS)
-                && progress.defeated()+enemies>=rules.value(FINISH_ENEMIES)) return true;
         int now=objects.getFrameCounter();
         if (progress.warningUntil()<=now) progress.warn(now).install(objects);
         return false;
     }
 
+    /** Whether a custom boss holds the screen, so that its music has to play on. */
+    public static boolean bossFight(LevelManager manager) {
+        return manager!=null && manager.objectManager!=null && manager.level instanceof AbstractLevel base
+                && !base.creations().isEmpty() && CreationProgress.get(manager.objectManager).arena()!=null;
+    }
+
     static void tick(LevelManager manager, AbstractPlayableSprite player) {
-        if (manager.objectManager==null || player==null || player.getDead()) return;
+        if (manager.objectManager==null) return;
+        com.openggf.level.objects.creation.CreationArena.release(manager.objectManager.getObjectServices());
+        if (player==null || player.getDead()) return;
         var progress=CreationProgress.get(manager.objectManager);
         if (progress.finish()) {
             progress.requestFinish(false).install(manager.objectManager);

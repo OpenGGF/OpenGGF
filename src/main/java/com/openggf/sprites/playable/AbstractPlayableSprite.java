@@ -3164,7 +3164,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 int musicId = levelManager.getCurrentLevelMusicId();
                 if (musicId >= 0) {
                         currentAudioManager().playMusic(musicId);
-                }
+                } else levelManager.playCurrentLevelMusic();
         }
 
         /** ROM: {@code tst.b (Boss_flag).w} — a boss fight owns the music. */

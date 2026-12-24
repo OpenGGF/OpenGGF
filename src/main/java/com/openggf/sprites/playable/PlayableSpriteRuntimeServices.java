@@ -62,6 +62,7 @@ final class PlayableSpriteRuntimeServices {
                 if (state != null && state.getCurrentBossId() != 0) {
                         return true;
                 }
+                if (com.openggf.level.AuthoredRules.bossFight(levelOrNull(sprite))) return true;
                 return levelEventsOrNull(sprite) instanceof com.openggf.game.AbstractLevelEventManager events
                                 && events.isBossActive();
         }

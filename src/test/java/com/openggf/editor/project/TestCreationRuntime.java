@@ -636,7 +636,7 @@ class TestCreationRuntime {
     }
 
     /** Real foreground collision. A 16px hill between two flats, a wall at 224 and an isolated island. */
-    private static final class Course extends TestEditorProjects.Fixture {
+    static final class Course extends TestEditorProjects.Fixture {
         Course() {
             super(GameId.S2);
             byte[] solid = new byte[16], slope = new byte[16];
