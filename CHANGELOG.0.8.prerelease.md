@@ -3262,6 +3262,9 @@ under the matching area heading; see the
   offers solo races on Android. LAN and online rooms stay on desktop.
   **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
   Host and Join stay on desktop.
+  **Sitar Hero**'s menus work by touch; playing a song needs a controller or
+  keyboard. Touch presses no longer switch it off, and Android controllers
+  now appear as pads 0 to 15, so a mod's default pad bindings reach them.
   Mod scenes have touch controls for A, B, C and Start. On narrower screens
   the pad and buttons stay above the key hints at the bottom of the scene,
   even when you swap sides. Android plays the bundled Vorbis voice clips.

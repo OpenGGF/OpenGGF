@@ -49,7 +49,9 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
 
     private final InputManager input;
     private final Handler ui;
+    /** Keyed by raw Android device ID; the engine sees {@link #slots} instead. */
     private final Map<Integer, Pad> pads = new HashMap<>();
+    private final ControllerSlots slots = new ControllerSlots();
     private boolean listening;
 
     AndroidGamepads(Context context, Handler ui) {
@@ -72,6 +74,7 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
             if (!pads.containsKey(id)) updateDevice(id);
         }
         pads.keySet().retainAll(connected);
+        slots.retainAll(connected);
     }
 
     synchronized void close() {
@@ -79,6 +82,7 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
         listening = false;
         input.unregisterInputDeviceListener(this);
         pads.clear();
+        slots.clear();
     }
 
     @Override public synchronized void onInputDeviceAdded(int id) {
@@ -87,12 +91,20 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
 
     @Override public void onInputDeviceChanged(int id) { onInputDeviceAdded(id); }
 
-    @Override public synchronized void onInputDeviceRemoved(int id) { pads.remove(id); }
+    @Override public synchronized void onInputDeviceRemoved(int id) {
+        pads.remove(id);
+        slots.release(id);
+    }
 
     private void updateDevice(int id) {
         InputDevice device = InputDevice.getDevice(id);
-        if (isController(device)) pads.put(id, new Pad(device));
-        else pads.remove(id);
+        // A changed controller keeps its slot; a seventeenth controller is ignored.
+        if (isController(device) && slots.assign(id) >= 0) {
+            pads.put(id, new Pad(device));
+        } else {
+            pads.remove(id);
+            slots.release(id);
+        }
     }
 
     static boolean isController(InputDevice device) {
@@ -178,14 +190,18 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
 
     @Override public synchronized List<Sample> pollDevices() {
         List<Sample> states = new ArrayList<>(pads.size());
-        for (var entry : pads.entrySet()) {
-            Pad pad = entry.getValue();
+        // Publish slots 0..15 in slot order: raw Android IDs are arbitrary and usually above 15,
+        // while engine bindings (and creator defaults on device 0) use small device numbers.
+        for (int slot = 0; slot < ControllerSlots.COUNT; slot++) {
+            if (!slots.used(slot)) continue;
+            Pad pad = pads.get(slots.rawIdAt(slot));
+            if (pad == null) continue;
             boolean[] buttons = pad.buttons.clone();
             buttons[11] |= pad.hatY < -0.5f;
             buttons[12] |= pad.hatX > 0.5f;
             buttons[13] |= pad.hatY > 0.5f;
             buttons[14] |= pad.hatX < -0.5f;
-            states.add(new Sample(entry.getKey(), pad.name, buttons, pad.axes.clone()));
+            states.add(new Sample(slot, pad.name, buttons, pad.axes.clone()));
         }
         return states;
     }
