@@ -3247,8 +3247,9 @@ under the matching area heading; see the
   you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
-  Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips.
+  Mod scenes have touch controls for A, B, C and Start. On narrower screens
+  the pad and buttons stay above the key hints at the bottom of the scene,
+  even when you swap sides. Android plays the bundled Vorbis voice clips.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.

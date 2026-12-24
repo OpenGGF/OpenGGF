@@ -189,7 +189,9 @@ public final class BundledModPackager {
             log.println("Bundled " + manifest.id() + " " + manifest.version() + " from " + project);
         }
         BundledModManifest manifest = new BundledModManifest(entries);
-        writeAtomically(manifestOutput.toAbsolutePath().normalize(), manifest.toJson());
+        byte[] listing = manifest.toJson();
+        BundledModManifest.parse(listing); // Keep the shipped index within the player's input limits.
+        writeAtomically(manifestOutput.toAbsolutePath().normalize(), listing);
         deleteTree(work);
         return manifest;
     }

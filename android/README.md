@@ -100,6 +100,11 @@ own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and
 installation. The ordinary Android builds omit the example catalog.
 
+For background on running mods in a separate process, see the
+[draw list benchmark](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
+and [startup scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+Both reports describe experiments.
+
 ## Run in an emulator window
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can

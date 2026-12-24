@@ -457,6 +457,13 @@ class PortabilityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_exceptions({"new": "error"}, {"new": " "})
 
+    def test_release_may_strip_but_cannot_gain_exceptions_or_debug_libraries(self):
+        engine = {"kept": "reviewed", "stripped": "reviewed", "missingFromApp": "old"}
+        app = {"kept": "ref", "stripped": "ref", "debugOnly": "ref"}
+        release = {"kept": "ref", "debugOnly": "ref", "missingFromApp": "ref", "unknown": "ref"}
+        self.assertEqual(check_portability.compare_release(release, app, engine),
+                         ["debugOnly", "missingFromApp", "unknown"])
+
     def test_dex_overload_descriptors(self):
         data = bytearray(256)
         strings = [b"Ljava/lang/String;", b"I", b"V", b"test"]

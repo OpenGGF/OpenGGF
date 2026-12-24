@@ -133,8 +133,8 @@ public class S2DataSelectImageCacheManager {
         if (Files.notExists(manifestPath)) {
             return null;
         }
-        try {
-            return mapper.readValue(manifestPath.toFile(), S2DataSelectImageManifest.class);
+        try (var input = Files.newInputStream(manifestPath)) {
+            return mapper.readValue(input, S2DataSelectImageManifest.class);
         } catch (IOException e) {
             return null;
         }

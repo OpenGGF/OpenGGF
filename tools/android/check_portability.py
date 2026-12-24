@@ -2,7 +2,8 @@
 """Run python3 tools/android/check_portability.py after package_engine.py.
 Requires JDK 25 and glslangValidator on PATH. Checks D8 at the app minimum API,
 surviving JDK signatures, and bundled shaders as OpenGL ES 3.0.
-Use --apk to check the actual app DEX instead of running D8 on the engine.
+Use --apk to check the actual app DEX. Add --release-apk to check the
+optimised build against the same audited engine surface in the same run.
 """
 
 import argparse
@@ -156,25 +157,13 @@ def d8_library(min_api):
     return Path(java).resolve().parents[1]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    supported = sorted(int(name[3:-10]) for name in TOOLS if name.endswith(".signature"))
-    parser.add_argument("--min-api", type=int, choices=supported,
-                        help="minimum Android API to check (defaults to the app minSdk)")
-    parser.add_argument("--apk", type=Path, help="inspect DEX from an assembled APK")
-    args = parser.parse_args()
-    min_api = args.min_api or app_min_sdk()
-    if min_api not in supported:
-        parser.error(f"No pinned signature for app minSdk {min_api}")
-    if args.apk is None and not JAR.is_file():
-        raise SystemExit("Run tools/android/package_engine.py first.")
-    inventory = json.loads((HERE / "portability_exceptions.json").read_text())
+def inspect_bundle(apk, min_api, inventory):
     # Rewrite verifies that these LWJGL references originate in the optional desktop font face.
     guarded_dex = set(inventory["guardedDex"]["com/openggf/graphics/text/OpenTypeFace"])
-    with tempfile.TemporaryDirectory(dir=None if args.apk else OUTPUT) as directory:
+    with tempfile.TemporaryDirectory(dir=None if apk else OUTPUT) as directory:
         work = Path(directory)
-        if args.apk:
-            with ZipFile(args.apk) as archive:
+        if apk:
+            with ZipFile(apk) as archive:
                 for name in archive.namelist():
                     if re.fullmatch(r"classes[0-9]*\.dex", name):
                         (work / name).write_bytes(archive.read(name))
@@ -186,18 +175,53 @@ def main():
         dex_files = sorted(work.glob("classes*.dex"))
         if not dex_files:
             raise ValueError("No classes*.dex files found")
-        source = "APK" if args.apk else "D8"
+        source = apk.name if apk else "D8"
         print(f"{source} API {min_api}: " + ", ".join(f"{f.name} {f.stat().st_size:,} bytes" for f in dex_files), flush=True)
         references = {ref for path in dex_files for ref in dex_references(path.read_bytes())}
         failures = api_failures(references, work, min_api)
         failures.update(dependency_failures(references, guarded_dex))
-        failures.update(shader_failures(args.apk or JAR, work))
-    variant = f"apk{min_api}" if args.apk else "d8"
-    exceptions = inventory["common"] | inventory[str(min_api)] | inventory[variant]
+        failures.update(shader_failures(apk or JAR, work))
+    if not apk:
+        # Only the unshrunk engine must retain every optional desktop font signature.
+        missing = sorted(guarded_dex - {" ".join(ref) for ref in references})
+    else:
+        missing = []
+    return failures, missing
+
+
+def compare_release(release, unshrunk, engine_exceptions):
+    # R8 strips unused APIs. Require every surviving exception to be both reviewed
+    # and present in the unshrunk app. Debug-only dependencies never qualify.
+    return sorted(release.keys() - (unshrunk.keys() & engine_exceptions.keys()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    supported = sorted(int(name[3:-10]) for name in TOOLS if name.endswith(".signature"))
+    parser.add_argument("--min-api", type=int, choices=supported,
+                        help="minimum Android API to check (defaults to the app minSdk)")
+    parser.add_argument("--apk", type=Path, help="inspect DEX from a matching unshrunk APK")
+    parser.add_argument("--release-apk", type=Path, help="also inspect the corresponding shrunk release")
+    args = parser.parse_args()
+    min_api = args.min_api or app_min_sdk()
+    if min_api not in supported:
+        parser.error(f"No pinned signature for app minSdk {min_api}")
+    if args.release_apk and not args.apk:
+        parser.error("--release-apk requires --apk from the same build")
+    if args.apk is None and not JAR.is_file():
+        raise SystemExit("Run tools/android/package_engine.py first.")
+    inventory = json.loads((HERE / "portability_exceptions.json").read_text())
+    failures, missing = inspect_bundle(args.apk, min_api, inventory)
+    engine = inventory["common"] | inventory[str(min_api)]
+    variant = inventory[f"apk{min_api}"] if args.apk else inventory["d8"]
+    exceptions = engine | variant
     new, stale = compare_exceptions(failures, exceptions)
-    if args.apk is None:
-        # The unshrunk engine retains all guarded font signatures. R8 may omit them in an APK.
-        stale.extend(sorted(guarded_dex - {" ".join(ref) for ref in references}))
+    stale.extend(missing)
+    if args.release_apk:
+        release, _ = inspect_bundle(args.release_apk, min_api, inventory)
+        for key in compare_release(release, failures, engine):
+            failures["release " + key] = release[key]
+            new.append("release " + key)
     for reason, count in sorted(Counter(exceptions[key] for key in failures.keys() & exceptions.keys()).items()):
         print(f"{count:4d} reviewed: {reason}")
     for key in new:

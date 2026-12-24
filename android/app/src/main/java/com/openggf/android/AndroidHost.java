@@ -14,6 +14,7 @@ import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.text.FontShaper;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -34,7 +35,15 @@ final class AndroidHost implements PlatformHost {
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
-        storage = StorageLocations.rootedAt(application.getFilesDir().toPath());
+        Path files = application.getFilesDir().toPath();
+        try {
+            // Android 10 aliases /data/user/0 to /data/data. Resolve only the OS-owned
+            // parent so links at files/ or inside the package stores still fail validation.
+            files = files.getParent().toRealPath().resolve(files.getFileName());
+        } catch (IOException unavailable) {
+            // Keep the game usable. The catalogue still rejects any unresolved link.
+        }
+        storage = StorageLocations.rootedAt(files);
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
     }
