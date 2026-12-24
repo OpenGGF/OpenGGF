@@ -378,9 +378,8 @@ public final class MmzScrollHandler extends AbstractZoneScrollHandler implements
     @Override
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         final Object state = captureRewindState();
         final int[][] table = java.util.Arrays.stream(tables()).map(int[]::clone).toArray(int[][]::new);
@@ -395,7 +394,7 @@ public final class MmzScrollHandler extends AbstractZoneScrollHandler implements
             scratch.bg3X += (dx << 8) * rates.bg3();
             scratch.bg2X += (dx << 8) * rates.bg2();
             scratch.bgX += (dx << 8) * rates.bg();
-            scratch.bgY = (((view.cameraY() & 0xffff) >>> rates.bgYShift()) << 16) | (scratch.bgY & 0xffff);
+            if (!stopped) scratch.bgY = (((view.cameraY() & 0xffff) >>> rates.bgYShift()) << 16) | (scratch.bgY & 0xffff);
             scratch.publish(words, view.cameraX());
             int[] raster = new int[view.height()];
             // Presentation-only extra raster holds the last native line; no extra native work.
