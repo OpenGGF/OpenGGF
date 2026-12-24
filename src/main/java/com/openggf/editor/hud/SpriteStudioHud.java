@@ -165,6 +165,12 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         };
     }
 
+    /** True while the creator is mid-stroke on the sprite/ground canvas; autosave waits until release. */
+    boolean isStroking() {
+        var s = session();
+        return held != Held.NONE || (s != null && s.stroking());
+    }
+
     private void focusPage() {
         var creation = session() == null ? null : session().creation();
         ui.focus = switch (page) {

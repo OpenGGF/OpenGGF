@@ -109,6 +109,23 @@ public final class EditorProjectDocument {
     public void setOriginPath(Path originalProjectFile) {
         this.originPath = originalProjectFile == null ? null : originalProjectFile.toAbsolutePath().normalize();
     }
+
+    /** Detaches an open document from its deleted backing file so the editor clearly marks it unsaved. */
+    public void detachFromFile() {
+        this.path = null;
+        this.originPath = null;
+        this.savedLevel = null;
+        this.savedMetadata = null;
+        this.recoverySlotId = null;
+    }
+
+    /** Updates the saved-baseline name after an in-place hub rename of a clean open project. */
+    public void syncRenamedMetadata(EditorProjectMetadata renamed) {
+        this.metadata = Objects.requireNonNull(renamed, "renamed");
+        if (this.savedMetadata != null) {
+            this.savedMetadata = this.savedMetadata.withName(renamed.name());
+        }
+    }
     /** Stable per-project slot key used for isolated crash-recovery snapshots. */
     public String recoverySlotId() { return recoverySlotId; }
     public void setRecoverySlotId(String slotId) { this.recoverySlotId = slotId; }

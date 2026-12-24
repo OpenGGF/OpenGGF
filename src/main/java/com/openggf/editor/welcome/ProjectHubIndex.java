@@ -46,8 +46,13 @@ public final class ProjectHubIndex implements AutoCloseable {
             String name,
             GameId gameId,
             long lastEditedMillis,
-            Path thumbnailPath
+            Path thumbnailPath,
+            boolean reachable
     ) {
+        public ProjectEntry(Path path, String name, GameId gameId, long lastEditedMillis, Path thumbnailPath) {
+            this(path, name, gameId, lastEditedMillis, thumbnailPath, true);
+        }
+
         public ProjectEntry {
             Objects.requireNonNull(path, "path");
             Objects.requireNonNull(name, "name");
@@ -109,7 +114,11 @@ public final class ProjectHubIndex implements AutoCloseable {
     public Path projectsRoot() { return projectsRoot; }
     public Path hubRoot() { return hubRoot; }
 
-    /** Lists all existing projects (from the index plus any discovered in {@link #projectsRoot}), newest first. */
+    /**
+     * Lists all indexed projects (keeping temporarily unreachable files, e.g. on an unplugged drive,
+     * marked {@code reachable = false} so they return automatically when the drive reconnects) plus
+     * any projects discovered in {@link #projectsRoot}, newest first.
+     */
     public List<ProjectEntry> listProjects() {
         Map<Path, ProjectEntry> byPath = new LinkedHashMap<>();
         boolean dirty = false;
@@ -117,20 +126,20 @@ public final class ProjectHubIndex implements AutoCloseable {
         for (StoredEntry stored : loadStoredEntries()) {
             if (stored == null || stored.path() == null || stored.name() == null || stored.gameCode() == null) continue;
             Path path = Path.of(stored.path()).toAbsolutePath().normalize();
-            if (!Files.isRegularFile(path)) {
-                dirty = true;
-                continue;
-            }
             try {
                 GameId game = GameId.fromCode(stored.gameCode());
-                long mtime = Files.getLastModifiedTime(path).toMillis();
-                long lastEdited = Math.max(stored.lastEditedMillis(), mtime);
                 Path thumb = (stored.thumbnailPath() != null && !stored.thumbnailPath().isBlank())
                         ? Path.of(stored.thumbnailPath()) : thumbnailPathFor(path);
                 if (!Files.isRegularFile(thumb)) thumb = null;
-                byPath.put(path, new ProjectEntry(path, stored.name(), game, lastEdited, thumb));
+                boolean reachable = Files.isRegularFile(path);
+                long lastEdited = stored.lastEditedMillis();
+                if (reachable) {
+                    long mtime = Files.getLastModifiedTime(path).toMillis();
+                    lastEdited = Math.max(lastEdited, mtime);
+                }
+                byPath.put(path, new ProjectEntry(path, stored.name(), game, lastEdited, thumb, reachable));
             } catch (IOException | IllegalArgumentException ignored) {
-                dirty = true;
+                // Keep unreadable/unplugged paths rather than silently erasing them from the index.
             }
         }
 
@@ -288,31 +297,55 @@ public final class ProjectHubIndex implements AutoCloseable {
         return recordSaved(copy, dest);
     }
 
-    /** Moves a project to the recoverable trash directory (never permanently destroying the user's file). */
+    /** Explicitly forgets an unreachable project entry from the hub index (never deletes any file). */
+    public void forgetEntry(Path path) {
+        if (path == null) return;
+        removeEntry(path);
+    }
+
+    /**
+     * Moves a project to the recoverable Trash directory (never permanently destroying the user's file).
+     * Writes the trash metadata record atomically BEFORE moving the project file so a disk error can
+     * never leave a moved project invisible in both the hub and Trash.
+     */
     public TrashEntry moveToTrash(ProjectEntry entry) throws IOException {
         Objects.requireNonNull(entry, "entry");
         Files.createDirectories(trashDir);
         long now = System.currentTimeMillis();
         String baseName = entry.path().getFileName().toString();
         Path trashedFile = trashDir.resolve(now + "-" + baseName);
-        while (Files.exists(trashedFile)) {
+        Path metaFile = trashDir.resolve(trashedFile.getFileName() + ".meta.json");
+        while (Files.exists(trashedFile) || Files.exists(metaFile)) {
             now++;
             trashedFile = trashDir.resolve(now + "-" + baseName);
+            metaFile = trashDir.resolve(trashedFile.getFileName() + ".meta.json");
         }
-        Files.move(entry.path(), trashedFile, StandardCopyOption.REPLACE_EXISTING);
         TrashMeta meta = new TrashMeta(entry.path().toString(), entry.name(), entry.gameId().code(), now);
-        Path metaFile = trashDir.resolve(trashedFile.getFileName() + ".meta.json");
-        Files.write(metaFile, mapper.writeValueAsBytes(meta));
+        Path tmpMeta = Files.createTempFile(trashDir, ".trash-", ".meta.tmp");
+        try {
+            Files.write(tmpMeta, mapper.writeValueAsBytes(meta));
+            Files.move(tmpMeta, metaFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(tmpMeta);
+        }
+        try {
+            Files.move(entry.path(), trashedFile, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException moveFailure) {
+            try { Files.deleteIfExists(metaFile); } catch (IOException ignored) { }
+            throw moveFailure;
+        }
         removeEntry(entry.path());
         return new TrashEntry(trashedFile, entry.path(), entry.name(), entry.gameId(), now);
     }
 
-    /** Lists deleted projects currently recoverable from trash, newest deleted first. */
+    /** Lists deleted projects currently recoverable from Trash, newest deleted first. */
     public List<TrashEntry> listTrash() {
         if (!Files.isDirectory(trashDir)) return List.of();
         List<TrashEntry> items = new ArrayList<>();
+        java.util.Set<Path> seenFiles = new java.util.HashSet<>();
         try (var stream = Files.list(trashDir)) {
-            for (Path metaFile : stream.toList()) {
+            List<Path> children = stream.toList();
+            for (Path metaFile : children) {
                 String name = metaFile.getFileName().toString();
                 if (!name.endsWith(".meta.json")) continue;
                 Path projectFile = trashDir.resolve(name.substring(0, name.length() - ".meta.json".length()));
@@ -321,7 +354,20 @@ public final class ProjectHubIndex implements AutoCloseable {
                     TrashMeta meta = mapper.readValue(Files.readAllBytes(metaFile), TrashMeta.class);
                     items.add(new TrashEntry(projectFile, Path.of(meta.originalPath()), meta.name(),
                             GameId.fromCode(meta.gameCode()), meta.deletedAtMillis()));
+                    seenFiles.add(projectFile.toAbsolutePath().normalize());
                 } catch (IOException | IllegalArgumentException ignored) { }
+            }
+            // Defense in depth: also surface any orphaned .ogfproject file in Trash whose metadata was lost.
+            for (Path candidate : children) {
+                Path abs = candidate.toAbsolutePath().normalize();
+                if (seenFiles.contains(abs) || !Files.isRegularFile(abs)
+                        || !abs.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogfproject")) continue;
+                ProjectEntry peeked = peekProjectHeader(abs);
+                if (peeked == null) continue;
+                String rawName = abs.getFileName().toString();
+                String cleanName = rawName.replaceFirst("^\\d+-", "");
+                items.add(new TrashEntry(abs, projectsRoot.resolve(cleanName), peeked.name(),
+                        peeked.gameId(), peeked.lastEditedMillis()));
             }
         } catch (IOException ignored) {
             return List.of();

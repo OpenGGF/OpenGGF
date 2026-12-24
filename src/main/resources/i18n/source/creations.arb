@@ -120,19 +120,19 @@
   "@editor.look.other": {
     "description": "Poses outside the named animation groups."
   },
-  "editor.look.size": "Keep the original frame count and canvas size.",
+  "editor.look.size": "This picture has to keep its size and its number of frames.",
   "@editor.look.size": {
     "description": "Explains why a look cannot change animation structure."
   },
-  "editor.look.tiles": "This pose uses too many tiles. Draw closer to the original picture.",
+  "editor.look.tiles": "There is no room for that much picture in this pose. Stay closer to the original.",
   "@editor.look.tiles": {
     "description": "The game cannot draw a character with this many tiles."
   },
-  "editor.look.unavailable": "This picture is unavailable in this level.",
+  "editor.look.unavailable": "This level doesn't have this picture.",
   "@editor.look.unavailable": {
     "description": "Why Sprite Studio cannot open or save this look."
   },
-  "editor.look.full": "This project has too many changed pixels or poses. Restore a pose to make room.",
+  "editor.look.full": "This project has no room for more changed pictures. Put an original back first.",
   "@editor.look.full": {
     "description": "Why Sprite Studio cannot open or save this look."
   },
@@ -508,19 +508,19 @@
   "@editor.creation.wind_needs_weather": {
     "description": "Level settings for authored projects and their sprites."
   },
-  "editor.creation.goal_rings": "The ring goal is higher than the available rings",
+  "editor.creation.goal_rings": "The level asks for more rings than it has",
   "@editor.creation.goal_rings": {
     "description": "Level check finding about an unreachable finish requirement."
   },
-  "editor.creation.goal_enemies": "The goal needs more enemies",
+  "editor.creation.goal_enemies": "The level asks for more enemies than it has",
   "@editor.creation.goal_enemies": {
     "description": "Level check finding about an unreachable finish requirement."
   },
-  "editor.creation.goal_ring_help": "Add rings or lower the ring goal in Level settings.",
+  "editor.creation.goal_ring_help": "Place more rings, or ask for fewer in Level settings.",
   "@editor.creation.goal_ring_help": {
     "description": "Level check finding about an unreachable finish requirement."
   },
-  "editor.creation.goal_enemy_help": "Add enemies or lower the number to beat in Level settings.",
+  "editor.creation.goal_enemy_help": "Place more enemies, or ask for fewer in Level settings.",
   "@editor.creation.goal_enemy_help": {
     "description": "Level check finding about an unreachable finish requirement."
   }

@@ -144,6 +144,8 @@ public final class EditorHud {
     List<Hit> hits = List.of();
     com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons tourButtons =
             com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
+    EditorHudLayout.Rect celebrationRect;
+    private boolean runtimeOwnsWelcomeTick;
     private double pointerUnits = Double.NaN;
     private double pointerX = Double.NaN;
     private double pointerY = Double.NaN;
@@ -168,6 +170,13 @@ public final class EditorHud {
     /** Window pixels to UI units, refreshed by the runtime each frame. */
     void setPointerScale(double unitsPerWindowPixel) { pointerUnits = unitsPerWindowPixel; }
 
+    void setRuntimeOwnsWelcomeTick(boolean owned) { runtimeOwnsWelcomeTick = owned; }
+
+    /** True while a level-view brush stroke or drag gesture is actively in progress. */
+    boolean isStroking() {
+        return stroke != null || padGesture || controller.canvas().active();
+    }
+
     /**
      * Runs one editor tick. Returns true when the HUD owned the whole frame (a sheet, wheel or menu
      * is open, or it consumed a shortcut), so the world editing input handler must not also act on it.
@@ -177,7 +186,9 @@ public final class EditorHud {
         tick++;
         pad.sample(input.capturePhysicalInput().gamepads());
         controllerPrompts = MenuInput.controller(input);
-        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
+        if (!runtimeOwnsWelcomeTick && !isStroking() && controller.projects() != null) {
+            controller.projects().tickWelcome(controller.editGeneration());
+        }
         trackStatus();
         if (reader.isOpen()) { reader.update(input, pad); return true; }
         if (modal != Modal.NONE && (input.isKeyPressed(GLFW_KEY_F1) || pad.pressed(R3))) {
@@ -255,20 +266,28 @@ public final class EditorHud {
                 tour.previousStep();
                 return true;
             }
-            if (click && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
-                if (tour.isCelebrationVisible()) {
+            if ((click || rightClick) && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
+                if (tour.isCelebrationVisible() && celebrationRect != null
+                        && celebrationRect.contains(pointerX, pointerY)) {
                     tour.dismissCelebration();
-                }
-                if (tourButtons.back() != null && tourButtons.back().contains(pointerX, pointerY)) {
-                    tour.previousStep();
                     return true;
                 }
-                if (tourButtons.skip() != null && tourButtons.skip().contains(pointerX, pointerY)) {
-                    tour.skipStep();
-                    return true;
+                if (click) {
+                    if (tourButtons.back() != null && tourButtons.back().contains(pointerX, pointerY)) {
+                        tour.previousStep();
+                        return true;
+                    }
+                    if (tourButtons.skip() != null && tourButtons.skip().contains(pointerX, pointerY)) {
+                        tour.skipStep();
+                        return true;
+                    }
+                    if (tourButtons.hide() != null && tourButtons.hide().contains(pointerX, pointerY)) {
+                        tour.pause();
+                        return true;
+                    }
                 }
-                if (tourButtons.hide() != null && tourButtons.hide().contains(pointerX, pointerY)) {
-                    tour.pause();
+                if (tourButtons.card() != null && tourButtons.card().contains(pointerX, pointerY)) {
+                    // Consume clicks on the tour card itself so they never paint behind it.
                     return true;
                 }
             }
@@ -921,14 +940,15 @@ public final class EditorHud {
         hotbar.clear();
         int blocks = Math.min(256, level.getBlockCount());
         int[] blockUse = new int[blocks];
+        boolean[] emptyBlocks = new boolean[blocks];
+        for (int i = 0; i < blocks; i++) emptyBlocks[i] = isEmptyBlock(level, i);
         var map = level.getMap();
-        for (int layer = 0; layer < map.getLayerCount(); layer++)
-            for (int y = 0; y < map.getHeight(); y++)
-                for (int x = 0; x < map.getWidth(); x++) {
-                    int value = Byte.toUnsignedInt(map.getValue(layer, x, y));
-                    if (value < blocks) blockUse[value]++;
-                }
-        hotbar.seed(LibraryKind.BLOCK, ranked(blockUse));
+        for (int y = 0; y < map.getHeight(); y++)
+            for (int x = 0; x < map.getWidth(); x++) {
+                int value = Byte.toUnsignedInt(map.getValue(0, x, y));
+                if (value < blocks && !emptyBlocks[value]) blockUse[value]++;
+            }
+        hotbar.seed(LibraryKind.BLOCK, rankedBlocks(level, blockUse, emptyBlocks));
         int chunks = Math.min(1024, level.getChunkCount());
         int[] chunkUse = new int[chunks];
         for (int i = 0; i < blocks; i++) {
@@ -950,10 +970,82 @@ public final class EditorHud {
                 }
         hotbar.seed(LibraryKind.PATTERN, ranked(patternUse));
         seedObjectHotbar(level);
+        // Never leave the creator holding an empty block as their initial brush on an Empty template.
+        int blockBrush = currentBrush(LibraryKind.BLOCK);
+        int firstBlock = hotbar.value(LibraryKind.BLOCK);
+        if (firstBlock >= 0 && firstBlock < emptyBlocks.length && !emptyBlocks[firstBlock]
+                && (blockBrush < 0 || (blockBrush < emptyBlocks.length && emptyBlocks[blockBrush]))) {
+            applyBrush(LibraryKind.BLOCK, firstBlock);
+        }
         // The brush already in hand stays highlighted without pushing out a most-used entry.
         for (LibraryKind kind : LibraryKind.values()) {
             if (kind != LibraryKind.NONE) hotbar.adopt(kind, currentBrush(kind));
         }
+    }
+
+    /**
+     * Picks up to 10 paintable blocks for the hotbar: most-used non-empty foreground blocks first,
+     * then non-empty solid/visible library blocks (so an Empty template's slot 1 is always a real
+     * paintable block, even when the level's empty block index is non-zero).
+     */
+    private static int[] rankedBlocks(MutableLevel level, int[] use, boolean[] empty) {
+        Integer[] order = new Integer[use.length];
+        for (int i = 0; i < use.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> use[a] != use[b] ? Integer.compare(use[b], use[a]) : Integer.compare(a, b));
+        List<Integer> ranked = new ArrayList<>(EditorHudHotbar.SLOTS);
+        for (Integer index : order) {
+            if (ranked.size() == EditorHudHotbar.SLOTS) break;
+            if (use[index] > 0 && !empty[index]) ranked.add(index);
+        }
+        // Prefer non-empty solid blocks next (ideal first paint on an Empty template).
+        for (int i = 0; i < use.length && ranked.size() < EditorHudHotbar.SLOTS; i++) {
+            if (!empty[i] && !ranked.contains(i) && hasSolidChunk(level, i)) ranked.add(i);
+        }
+        for (int i = 0; i < use.length && ranked.size() < EditorHudHotbar.SLOTS; i++) {
+            if (!empty[i] && !ranked.contains(i)) ranked.add(i);
+        }
+        for (int i = 1; i < use.length && ranked.size() < EditorHudHotbar.SLOTS; i++) {
+            if (!ranked.contains(i)) ranked.add(i);
+        }
+        return ranked.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static boolean isEmptyBlock(MutableLevel level, int blockIndex) {
+        Block blk = level.getBlock(blockIndex);
+        int side = blk.getGridSide();
+        for (int cy = 0; cy < side; cy++) {
+            for (int cx = 0; cx < side; cx++) {
+                var desc = blk.getChunkDesc(cx, cy);
+                if (desc.hasPrimarySolidity() || desc.hasSecondarySolidity()) return false;
+                int ci = desc.getChunkIndex();
+                if (ci < 0 || ci >= level.getChunkCount()) continue;
+                var chunk = level.getChunk(ci);
+                for (int py = 0; py < 2; py++) {
+                    for (int px = 0; px < 2; px++) {
+                        int pi = chunk.getPatternDesc(px, py).getPatternIndex();
+                        if (pi < 0 || pi >= level.getPatternCount()) continue;
+                        var pat = level.getPattern(pi);
+                        for (int y = 0; y < 8; y++) {
+                            for (int x = 0; x < 8; x++) {
+                                if (pat.getPixel(x, y) != 0) return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasSolidChunk(MutableLevel level, int blockIndex) {
+        Block blk = level.getBlock(blockIndex);
+        int side = blk.getGridSide();
+        for (int cy = 0; cy < side; cy++) {
+            for (int cx = 0; cx < side; cx++) {
+                if (blk.getChunkDesc(cx, cy).hasPrimarySolidity()) return true;
+            }
+        }
+        return false;
     }
 
     /** Used indices by descending use, then unused ones; index 0 (the empty entry) is never offered. */

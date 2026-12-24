@@ -10,6 +10,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.hud.EditorHud;
@@ -28,6 +29,8 @@ import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelLoadMode;
 import com.openggf.game.StockGameDataSources;
+import com.openggf.game.modzone.ModObjectZoneSet;
+import com.openggf.game.modzone.ModZoneLevelData;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplaySessionFactory;
@@ -40,15 +43,28 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.io.DirectoryAccess;
+import com.openggf.io.ModAssetRoot;
+import com.openggf.io.ModInputLimits;
+import com.openggf.level.Block;
+import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.LevelObjectArt;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.mods.code.BakedLevelRef;
+import com.openggf.mods.code.ModLevelDefinition;
+import com.openggf.mods.code.ModLevelDefinitionParser;
+import com.openggf.mods.code.ModLevelExportStagingValidator;
+import com.openggf.mods.code.ModZoneLoader;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -65,16 +81,22 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static com.openggf.platform.Keys.*;
 import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /**
  * Round 3 end-to-end real-ROM proof (zero mocks):
  * <ul>
  *   <li>Renders real project thumbnails from actual ROM/disc levels in S1, S2, S3K, and Sonic CD
  *       (when the USA disc is present), verifying real tiles, palettes, and object art.</li>
+ *   <li>Verifies per game (S1, S2, S3K) that every fresh starter template across every stock zone
+ *       fills layer 1 with the zone's real background blocks, sets its supported background scroll,
+ *       preserves all needed colors in the exported level (never pitch-black sky), and renders a
+ *       real in-game exported level picture to {@code -Dopenggf.welcome.pictures} (scratch only).</li>
  *   <li>Drives the full first-ten-minutes creator journey per cartridge game (S1, S2, S3K) using
  *       real {@link Engine}, {@link EditorProjectWorkspace}, {@link EditorHud}, keyboard, mouse,
  *       controller, playtest, goal clear, celebration, save, Level Check, share JAR, and hub
@@ -84,6 +106,12 @@ import static org.lwjgl.glfw.GLFW.*;
  */
 @Isolated
 class TestFirstTenMinutesRealRom {
+    private static final GameplayCaptureSession.Settings CAPTURE_SETTINGS =
+            new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+    private static final Bk2FrameInput IDLE = new Bk2FrameInput(0, 0, 0, false, "");
+    private static final Bk2FrameInput RUN_RIGHT = new Bk2FrameInput(
+            0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+
     @TempDir Path temp;
     private Rom rom;
     private Engine engine;
@@ -125,12 +153,13 @@ class TestFirstTenMinutesRealRom {
             TestEnvironment.configureRomFixture(rom);
             configureHost(game, romFile);
             GameModule module = GameModuleRegistry.getCurrent();
-            Level rawLevel = loadStockLevel(module, StockGameDataSources.pinned(rom, module));
+            Level rawLevel = loadStockLevel(module, StockGameDataSources.pinned(rom, module), 0, 0);
             Level withArt = LevelObjectArt.authoringLibrary(rawLevel, module.getObjectArtProvider());
             int[] start = module.getZoneRegistry().getStartPosition(0, 0);
+            ModObjectZoneSet family = game == GameId.S3K ? ModObjectZoneSet.S3KL : null;
             var meta = new EditorProjectMetadata(game, module.getZoneRegistry().getZoneName(0), 0, 0, "real-rom",
                     start[0], start[1], withArt.getMinX(), withArt.getMaxX(), withArt.getMinY(), withArt.getMaxY(),
-                    new FullLevelExporter.ExportMusic.Stock(0x81), null);
+                    new FullLevelExporter.ExportMusic.Stock(0x81), family);
             EditorStockObjectPalette palette = new EditorStockObjectPalette(module.createObjectRegistry());
             PixelImage thumb = ProjectThumbnailRenderer.render(meta, withArt, CreationLibrary.EMPTY, palette);
             assertRichRealThumbnail(thumb, game.code());
@@ -149,7 +178,7 @@ class TestFirstTenMinutesRealRom {
                 config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
                 AudioManager.getInstance().setBackend(new NullAudioBackend());
                 GraphicsManager.getInstance().initHeadless();
-                Level rawCd = loadStockLevel(cdModule, disc);
+                Level rawCd = loadStockLevel(cdModule, disc, 0, 0);
                 Level cdArt = LevelObjectArt.authoringLibrary(rawCd, cdModule.getObjectArtProvider());
                 int[] start = cdModule.getZoneRegistry().getStartPosition(0, 0);
                 var meta = new EditorProjectMetadata(GameId.SCD, cdModule.getZoneRegistry().getZoneName(0), 0, 0, "real-cd",
@@ -162,6 +191,126 @@ class TestFirstTenMinutesRealRom {
             } finally {
                 cleanup();
             }
+        }
+    }
+
+    @Test
+    void sonic1StarterTemplateBackgroundVisibleInExportedLevel() throws Exception {
+        verifyStarterTemplateBackgroundsForGame(GameId.S1, 7); // GHZ..FZ
+    }
+
+    @Test
+    void sonic2StarterTemplateBackgroundVisibleInExportedLevel() throws Exception {
+        verifyStarterTemplateBackgroundsForGame(GameId.S2, 11); // EHZ..DEZ
+    }
+
+    @Test
+    void sonic3kStarterTemplateBackgroundVisibleInExportedLevel() throws Exception {
+        verifyStarterTemplateBackgroundsForGame(GameId.S3K, 12); // AIZ..DEZ
+    }
+
+    private void verifyStarterTemplateBackgroundsForGame(GameId game, int stockZoneCountToCheck) throws Exception {
+        File romFile = romFor(game);
+        assumeTrue(romFile != null, "Requires configured " + game.code() + " ROM");
+
+        Path outDir = picturesDir();
+        Files.createDirectories(outDir);
+
+        rom = new Rom();
+        assertTrue(rom.open(romFile.getAbsolutePath()));
+        TestEnvironment.configureRomFixture(rom);
+        configureHost(game, romFile);
+        GameModule module = GameModuleRegistry.getCurrent();
+        var dataSource = StockGameDataSources.pinned(rom, module);
+        int totalStockZones = module.getZoneRegistry().getZoneCount();
+        int zonesToCheck = Math.min(stockZoneCountToCheck, totalStockZones);
+        var exporter = new FullLevelExporter(new ModLevelExportStagingValidator(module));
+
+        Path sharedJar = temp.resolve("starter-bg-" + game.code() + ".jar");
+        EditorProjectDocument heroDoc = null;
+
+        for (int z = 0; z < zonesToCheck; z++) {
+            Level rawZone = loadStockLevel(module, dataSource, z, 0);
+            List<EditorStarterTemplates.Template> templatesToTest = z == 0
+                    ? EditorStarterTemplates.availableFor(game).stream()
+                            .filter(t -> t != EditorStarterTemplates.Template.STOCK_COPY).toList()
+                    : List.of(EditorStarterTemplates.Template.FLAT_GROUND, EditorStarterTemplates.Template.EMPTY);
+
+            for (var tpl : templatesToTest) {
+                EditorProjectDocument doc = EditorStarterTemplates.build(
+                        module, rawZone, z, 0, "bg-proof", tpl, game.code() + " Z" + z + " " + tpl.name());
+                if (z == 0 && tpl == EditorStarterTemplates.Template.HILLS) {
+                    heroDoc = doc;
+                }
+
+                // Verify Empty template's initial hotbar slot 1 is a real paintable block (never the empty block).
+                if (z == 0 && tpl == EditorStarterTemplates.Template.EMPTY) {
+                    var ctrl = new com.openggf.editor.LevelEditorController();
+                    ctrl.attachLevel(doc.level());
+                    var hud = new EditorHud(ctrl);
+                    hud.update(new InputHandler(), a -> { });
+                    int before = Byte.toUnsignedInt(doc.level().getMap().getValue(0, 1, 1));
+                    Integer chosen = ctrl.selectedBlockIndex();
+                    assertNotNull(chosen, () -> game + " EMPTY template must select a paintable block");
+                    assertNotEquals(before, chosen.intValue(),
+                            () -> game + " EMPTY template slot 1 must not be the empty block " + before);
+                    ctrl.placeBlock(0, 1, 1, chosen);
+                    assertEquals(chosen.intValue(), Byte.toUnsignedInt(doc.level().getMap().getValue(0, 1, 1)));
+                }
+                // Verify supported stock scroll setting is chosen whenever the host supports this zone.
+                boolean hostSupportsZoneScroll = module.getModLevelSettingsProvider().stockScrollSources()
+                        .stream().anyMatch(o -> o.source().zone() == z);
+                assertEquals(hostSupportsZoneScroll, doc.metadata().settings().background() != null,
+                        () -> game + " zone " + z + " (" + module.getZoneRegistry().getZoneName(z)
+                                + ") scroll setting mismatch");
+
+                // Export to disk and reload through the real ModLevelDefinitionParser + ModZoneAdapter!
+                Path exportDir = temp.resolve("exp-" + game.code() + "-z" + z + "-" + tpl.name());
+                var m = doc.metadata();
+                var req = new FullLevelExporter.ExportRequest(exportDir, m.name(), 0x40, 0x400,
+                        m.startX(), m.startY(), m.music(), game, m.objectZoneSet(), m.settings());
+                exporter.export(doc.level(), req);
+
+                ModLevelDefinition def;
+                try (ModAssetRoot assets = ModAssetRoot.directory(temp, exportDir,
+                        ModInputLimits.production(), DirectoryAccess.TEST)) {
+                    def = ModLevelDefinitionParser.read(assets, new BakedLevelRef("level.json"));
+                }
+                ModZoneLevelData hostData = ModZoneLoader.prepareHostData(def);
+                assertTrue(hostData.backgroundMap().isPresent(),
+                        () -> game + " z" + z + " " + tpl + " exported level missing bg-map.bin");
+                Level loaded = module.getModZoneAdapter().load("editor", hostData);
+
+                boolean bgHasVisibleArt = levelBackgroundHasVisiblePixels(loaded);
+                Palette.Color backdrop = loaded.getBackdropColor();
+                boolean backdropNotBlack = Byte.toUnsignedInt(backdrop.r) > 0
+                        || Byte.toUnsignedInt(backdrop.g) > 0
+                        || Byte.toUnsignedInt(backdrop.b) > 0;
+                assertTrue(bgHasVisibleArt || backdropNotBlack,
+                        () -> game + " z" + z + " (" + module.getZoneRegistry().getZoneName(z) + ") " + tpl
+                                + " exported level has neither visible background tiles nor a non-black sky!");
+            }
+        }
+
+        // Share the real Hills starter level from zone 0 into a playable mod JAR, then boot and render it in-game!
+        assertNotNull(heroDoc);
+        var shareService = new LevelShareService();
+        shareService.shareLevel(heroDoc, new LevelShareService.ShareRequest(
+                heroDoc.metadata().name(), "Creator", "Starter background proof", true, sharedJar), module);
+        assertTrue(Files.isRegularFile(sharedJar));
+
+        // Release the session/ROM cleanly before booting GameplayCaptureSession on the real exported mod JAR.
+        cleanup();
+
+        try (var session = new GameplayCaptureSession(CAPTURE_SETTINGS)) {
+            session.applyMod(sharedJar);
+            session.boot(romFile.toPath(), totalStockZones, 0, CAPTURE_SETTINGS);
+            for (int f = 0; f < 30; f++) session.step(IDLE);
+            for (int f = 0; f < 45; f++) session.step(RUN_RIGHT);
+            session.renderFrame();
+            RgbaImage frame = ScreenshotCapture.captureFramebuffer(320, 224);
+            ScreenshotCapture.savePNG(frame, outDir.resolve("starter-bg-" + game.code() + ".png"));
+            assertRenderedSkyHasRealBackground(frame, game.code());
         }
     }
 
@@ -181,7 +330,8 @@ class TestFirstTenMinutesRealRom {
         TestEnvironment.configureRomFixture(rom);
         configureHost(game, romFile);
         GameModule baseModule = GameModuleRegistry.getCurrent();
-        Level rawLibrary = loadStockLevel(baseModule, StockGameDataSources.pinned(rom, baseModule));
+        Level rawLibrary = loadStockLevel(baseModule, StockGameDataSources.pinned(rom, baseModule), 0, 0);
+        EditorStockObjectPalette objPalette = new EditorStockObjectPalette(baseModule.createObjectRegistry());
 
         engine = new Engine();
         injectTempWorkspace(engine, projectsDir, hubRoot);
@@ -225,13 +375,28 @@ class TestFirstTenMinutesRealRom {
                 workspace.menu().close();
                 workspace.tour().ensureStartedForNewSession();
                 assertEquals(EditorGuidedTour.Step.MOVE_VIEW, workspace.tour().currentStep());
-                captureHud(hud, journeyDir.resolve("03-tour-step1-move.png"));
+                PixelImage levelPreview = ProjectThumbnailRenderer.render(
+                        doc.metadata(), doc.level(), doc.creations(), objPalette);
+                captureHud(hud, levelPreview, journeyDir.resolve("03-tour-step1-move.png"));
 
                 // Drive Step 1 with keyboard movement -> advances to Step 2 (PAINT_GROUND).
                 workspace.tour().recordCursorPosition(doc.metadata().startX(), doc.metadata().startY());
                 workspace.tour().recordCursorPosition(doc.metadata().startX() + 64, doc.metadata().startY());
                 assertEquals(EditorGuidedTour.Step.PAINT_GROUND, workspace.tour().currentStep());
-                captureHud(hud, journeyDir.resolve("04-tour-step2-paint.png"));
+                captureHud(hud, levelPreview, journeyDir.resolve("04-tour-step2-paint.png"));
+
+                // Exercise real keyboard Alt+Left (back) & Alt+Right (skip) through EditorHud!
+                input.handleKeyEvent(GLFW_KEY_LEFT_ALT, GLFW_PRESS);
+                input.handleKeyEvent(GLFW_KEY_LEFT, GLFW_PRESS);
+                hud.update(input, a -> { });
+                input.handleKeyEvent(GLFW_KEY_LEFT, GLFW_RELEASE);
+                assertEquals(EditorGuidedTour.Step.MOVE_VIEW, workspace.tour().currentStep());
+                input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
+                hud.update(input, a -> { });
+                input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
+                input.handleKeyEvent(GLFW_KEY_LEFT_ALT, GLFW_RELEASE);
+                input.update();
+                assertEquals(EditorGuidedTour.Step.PAINT_GROUND, workspace.tour().currentStep());
 
                 // Step 4 (Tour Step 2): Paint a ground block -> advances to Step 3 (PLACE_ENEMY).
                 controller.selectBlock(1);
@@ -239,23 +404,31 @@ class TestFirstTenMinutesRealRom {
                 workspace.tour().recordTerrainPainted();
                 assertEquals(EditorGuidedTour.Step.PLACE_ENEMY, workspace.tour().currentStep());
 
+                // Exercise controller prompt switch (Menu button opens HUD menu with Tour controls!).
+                InputHandlerInternalAccess.suppressGamepad(input, false);
+                padButtons[7] = true; // Start / Menu button on Xbox pad
+                input.update();
+                hud.update(input, a -> { });
+                padButtons[7] = false;
+                input.update();
+                padButtons[1] = true; // East / B closes menu
+                input.update();
+                hud.update(input, a -> { });
+                padButtons[1] = false;
+                InputHandlerInternalAccess.suppressGamepad(input, true);
+                input.update();
+
                 // Step 5 (Tour Step 3): Switch to Objects and place a ring/object -> advances to Step 4 (DRAW_SPRITE).
                 controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
                 workspace.tour().recordObjectPlaced();
                 assertEquals(EditorGuidedTour.Step.DRAW_SPRITE, workspace.tour().currentStep());
-                captureHud(hud, journeyDir.resolve("05-tour-step4-sprite.png"));
-
-                // Verify Back & Skip work via Tour API (keyboard Alt+Left/Alt+Right and controller menu call these).
-                assertTrue(workspace.tour().previousStep());
-                assertEquals(EditorGuidedTour.Step.PLACE_ENEMY, workspace.tour().currentStep());
-                workspace.tour().skipStep();
-                assertEquals(EditorGuidedTour.Step.DRAW_SPRITE, workspace.tour().currentStep());
+                captureHud(hud, levelPreview, journeyDir.resolve("05-tour-step4-sprite.png"));
 
                 // Step 6 (Tour Step 4): Add a drawn custom sprite -> advances to Step 5 (PLAYTEST).
-                doc.setCreations(CreationLibrary.EMPTY.with(TestProjectSafetyAndHub.customRedSprite("hero_gem", "Ruby Gem")));
+                doc.setCreations(CreationLibrary.EMPTY.with(TestProjectSafetyAndHub.customRedSprite("hero-gem", "Ruby Gem")));
                 doc.level().addObjectSpawn(new ObjectSpawn(doc.metadata().startX() + 64, doc.metadata().startY(),
                         0, 0, 0, false, doc.metadata().startY(), 99,
-                        "openggf", "openggf:creation", new AuthoredObjectProperties.Creation(16, 16, "hero_gem")));
+                        "openggf", "openggf:creation", new AuthoredObjectProperties.Creation(16, 16, "hero-gem")));
                 workspace.tour().recordSpriteStudioEdited();
                 assertEquals(EditorGuidedTour.Step.PLAYTEST, workspace.tour().currentStep());
 
@@ -269,7 +442,9 @@ class TestFirstTenMinutesRealRom {
                 assertTrue(workspace.tour().isCelebrationVisible(),
                         "Beating a template level for the first time must show the celebration banner");
                 assertEquals(EditorGuidedTour.Step.SAVE_PROJECT, workspace.tour().currentStep());
-                captureHud(hud, journeyDir.resolve("06-first-clear-celebration.png"));
+                PixelImage updatedPreview = ProjectThumbnailRenderer.render(
+                        doc.metadata(), doc.level(), doc.creations(), objPalette);
+                captureHud(hud, updatedPreview, journeyDir.resolve("06-first-clear-celebration.png"));
                 workspace.tour().dismissCelebration();
 
                 // Step 8 (Tour Step 7): Save real project + run unified Level Check!
@@ -329,6 +504,65 @@ class TestFirstTenMinutesRealRom {
         }
     }
 
+    private static boolean levelBackgroundHasVisiblePixels(Level level) {
+        if (level.getMap() == null || level.getMap().getLayerCount() < 2) return false;
+        int w = level.getMap().getWidth();
+        int h = level.getMap().getHeight();
+        for (int by = 0; by < Math.min(h, 4); by++) {
+            for (int bx = 0; bx < Math.min(w, 8); bx++) {
+                int bIdx = Byte.toUnsignedInt(level.getMap().getValue(1, bx, by));
+                if (bIdx >= level.getBlockCount()) continue;
+                Block blk = level.getBlock(bIdx);
+                int side = blk.getGridSide();
+                for (int cy = 0; cy < side; cy++) {
+                    for (int cx = 0; cx < side; cx++) {
+                        int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
+                        if (ci < 0 || ci >= level.getChunkCount()) continue;
+                        Chunk chunk = level.getChunk(ci);
+                        for (int py = 0; py < 2; py++) {
+                            for (int px = 0; px < 2; px++) {
+                                int pi = chunk.getPatternDesc(px, py).getPatternIndex();
+                                if (pi < 0 || pi >= level.getPatternCount()) continue;
+                                Pattern pat = level.getPattern(pi);
+                                for (int iy = 0; iy < 8; iy++) {
+                                    for (int ix = 0; ix < 8; ix++) {
+                                        if (pat.getPixel(ix, iy) != 0) return true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void assertRenderedSkyHasRealBackground(RgbaImage img, String label) {
+        int w = img.width();
+        int h = img.height();
+        Set<Integer> skyColors = new HashSet<>();
+        int total = 0;
+        int pureBlack = 0;
+        // Sample the upper sky/background band above the ground, skipping the top-left HUD counter box.
+        for (int y = 20; y < Math.min(110, h); y++) {
+            for (int x = 0; x < w; x++) {
+                if (y < 52 && x < 116) continue;
+                int argb = img.argb(x, y);
+                int rgb = argb & 0xFFFFFF;
+                total++;
+                if (rgb == 0) pureBlack++;
+                else skyColors.add(rgb);
+            }
+        }
+        int nonBlackColors = skyColors.size();
+        int blackPct = total == 0 ? 100 : (int) ((pureBlack * 100L) / total);
+        assertTrue(blackPct < 35,
+                () -> label + " exported starter background is too black (" + blackPct + "% pure black in sky band)");
+        assertTrue(nonBlackColors >= 4,
+                () -> label + " exported starter background looks flat/bare (only " + nonBlackColors + " non-black sky colors)");
+    }
+
     private static void captureMenu(EditorProjectMenuRenderer renderer, EditorProjectWorkspace ws, Path target) throws Exception {
         float[] proj = new float[16];
         OrthoMatrix.ortho2D(proj, 0, 426, 0, 224);
@@ -342,8 +576,8 @@ class TestFirstTenMinutesRealRom {
         ScreenshotCapture.savePNG(img, target);
     }
 
-    private static void captureHud(EditorHud hud, Path target) throws Exception {
-        RgbaImage img = EditorHudWelcomeTestAccess.renderLiveEditorHud(1280, 720, hud, 0, 0);
+    private static void captureHud(EditorHud hud, PixelImage backdropPreview, Path target) throws Exception {
+        RgbaImage img = EditorHudWelcomeTestAccess.renderLiveEditorHud(1280, 720, hud, backdropPreview);
         ScreenshotCapture.savePNG(img, target);
     }
 
@@ -385,13 +619,14 @@ class TestFirstTenMinutesRealRom {
         GraphicsManager.getInstance().initHeadless();
     }
 
-    private static Level loadStockLevel(GameModule module, com.openggf.game.GameDataSource dataSource) throws Exception {
+    private static Level loadStockLevel(GameModule module, com.openggf.game.GameDataSource dataSource,
+                                        int zone, int act) throws Exception {
         GameplayModeContext libSession = SessionManager.openGameplaySession(module, module, dataSource, null);
         GameplaySessionFactory.attachManagers(libSession, EngineServices.current());
         var player = GameplayTeamBootstrap.registerActiveTeam(
                 module, libSession.getSpriteManager(), SonicConfigurationService.getInstance()).mainSprite();
         libSession.getCamera().setFocusedSprite(player);
-        libSession.getLevelManager().loadZoneAndAct(0, 0, LevelLoadMode.PREVIEW_CAPTURE);
+        libSession.getLevelManager().loadZoneAndAct(zone, act, LevelLoadMode.PREVIEW_CAPTURE);
         return libSession.getLevelManager().getCurrentLevel();
     }
 

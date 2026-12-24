@@ -164,11 +164,13 @@ public final class EditorProjectMusicPlayer {
 
     /** Starts decoding any uncached custom tracks of an opened project off the main thread. */
     public void prewarmProject(EditorProjectDocument document, int outputRate) {
-        if (document == null || document.path() == null || document.media().tracks().isEmpty()) {
+        if (document == null || document.media().tracks().isEmpty()) {
             return;
         }
-        Path projectDir = document.path().toAbsolutePath().normalize().getParent();
-        if (projectDir == null || !Files.isDirectory(projectDir)) return;
+        Path projectDir = document.assetDirectory();
+        if (projectDir == null) return;
+        projectDir = projectDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(projectDir)) return;
 
         List<Path> toDecode = new ArrayList<>();
         long myCacheGen;
@@ -238,12 +240,13 @@ public final class EditorProjectMusicPlayer {
             pendingPlaytestFallbackMessage = null;
         }
 
-        if (tracks.isEmpty() || document.path() == null) {
+        Path assetDir = document.assetDirectory();
+        if (tracks.isEmpty() || assetDir == null) {
             queuePlaytestFallback(myGen, new IOException("Custom music requires saved project tracks"));
             return new PlaytestStart(false, false, true);
         }
-        Path projectDir = document.path().toAbsolutePath().normalize().getParent();
-        if (projectDir == null || !Files.isDirectory(projectDir)) {
+        Path projectDir = assetDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(projectDir)) {
             queuePlaytestFallback(myGen, new IOException("Project folder does not exist"));
             return new PlaytestStart(false, false, true);
         }
@@ -512,11 +515,12 @@ public final class EditorProjectMusicPlayer {
             }
             return SessionExternalContentView.EMPTY;
         }
-        if (document.path() == null) {
+        Path assetDir = document.assetDirectory();
+        if (assetDir == null) {
             throw new ShareUserMessages.UserFacingIOException(UiMessages.text("share.music.save_first"));
         }
-        Path projectDir = document.path().toAbsolutePath().normalize().getParent();
-        if (projectDir == null || !Files.isDirectory(projectDir)) {
+        Path projectDir = assetDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(projectDir)) {
             throw new ShareUserMessages.UserFacingIOException(UiMessages.text("share.music.save_first"));
         }
         long myCacheGen;

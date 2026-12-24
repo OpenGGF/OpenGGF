@@ -85,10 +85,11 @@ final class EditorHudPainter implements AutoCloseable {
                 layout.game(), hotbarRect != null ? hotbarRect : layout.dock(),
                 topBarMenuRect != null ? topBarMenuRect : layout.topBar(),
                 layout.promptBar(), topBarUnsavedRect != null ? topBarUnsavedRect : layout.topBar(), rtl);
+        hud.celebrationRect = null;
         if (controller.projects() != null) {
             controller.projects().tour().tickCelebration();
             if (hud.modal == Modal.NONE) {
-                com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
+                hud.celebrationRect = com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
                         welcomePort(c), layout, controller.projects().tour(), hud.tick);
             }
         }
@@ -1032,11 +1033,15 @@ final class EditorHudPainter implements AutoCloseable {
         int footLines = Math.min(3, wrappedFoot.size());
         float footBlock = footLines == 0 ? 6 : (footLines * footPitch + 10);
         int count = labels.size();
-        int maxRowsHeight = Math.max(rowPitch * 3, (int) (layout.height() - 56 - footBlock));
-        int visible = Math.min(count, Math.max(3, maxRowsHeight / rowPitch));
+        float safeTop = EditorHudLayout.TOP_BAR + 4;
+        float safeBottom = layout.promptBar().y() - 4;
+        float maxSheetH = Math.max(42 + rowPitch * 2 + footBlock, safeBottom - safeTop);
+        int maxRowsHeight = Math.max(rowPitch * 2, (int) (maxSheetH - 42 - footBlock));
+        int visible = Math.min(count, Math.max(2, maxRowsHeight / rowPitch));
         int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
         float h = 42 + visible * rowPitch + footBlock;
-        float x = (layout.width() - w) / 2, y = (layout.height() - h) / 2;
+        float x = (layout.width() - w) / 2;
+        float y = Math.max(safeTop, safeTop + (safeBottom - safeTop - h) / 2f);
         c.panel(x, y, w, h, PANEL, .99f);
         c.text(com.openggf.game.MenuStyle.pageText(title, (int) w - 24, Size.BODY.scale, ticks), x + 12, y + 10, Size.BODY, TEXT, 1);
         if (!subtitle.isEmpty()) {

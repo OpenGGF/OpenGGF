@@ -230,7 +230,50 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         }
 
         // Pointer interaction.
-        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (handlePointer(MenuInput.pointer(input, lastWidth, lastHeight), buttons, totalPages)) {
+            return true;
+        }
+
+        // Directional navigation.
+        boolean up = MenuInput.up(input);
+        boolean down = MenuInput.down(input);
+        boolean left = MenuInput.left(input);
+        boolean right = MenuInput.right(input);
+        if (up || down || left || right) {
+            navigate(up, down, left, right, buttons.size());
+        }
+
+        if (MenuInput.accept(input)) {
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            switch (zone) {
+                case TOOLBAR -> buttons.get(toolbarIndex).action().run();
+                case RECOVERY -> {
+                    ProjectSafetyService.RecoveryInfo target = recoveries.get(Math.clamp(recoveryIndex, 0, recoveries.size() - 1));
+                    if (recoveryButton == 0) callbacks.onRestoreRecovery(target);
+                    else callbacks.onDiscardRecovery(target);
+                }
+                case CARDS -> {
+                    if (projects.isEmpty()) {
+                        var tpls = quickTemplates();
+                        if (!tpls.isEmpty()) {
+                            callbacks.onQuickCreateTemplate(quickGame(), tpls.get(Math.clamp(selectedCard, 0, tpls.size() - 1)));
+                        }
+                    } else {
+                        callbacks.onOpenProject(projects.get(Math.clamp(selectedCard, 0, projects.size() - 1)));
+                    }
+                }
+            }
+            return true;
+        }
+        return true;
+    }
+
+    /** Package-visible pointer handler shared by live updates and deterministic headless pointer tests. */
+    boolean handlePointer(MenuInput.Pointer pointer) {
+        return handlePointer(pointer, toolbarButtons(), pageCount(lastWidth, lastHeight));
+    }
+
+    private boolean handlePointer(MenuInput.Pointer pointer, List<ButtonSpec> buttons, int totalPages) {
         if (pointer.inside() && pointer.wheel() != 0) {
             if (!projects.isEmpty() && totalPages > 1 && isWide(lastWidth)) {
                 int nextPage = Math.clamp(page - pointer.wheel(), 0, totalPages - 1);
@@ -242,7 +285,14 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             } else if (!isWide(lastWidth)) {
                 int count = projects.isEmpty() ? quickTemplates().size() : projects.size();
                 int visible = narrowVisibleCards(lastWidth, lastHeight);
-                narrowScroll = Math.clamp(narrowScroll - pointer.wheel(), 0, Math.max(0, count - visible));
+                int nextScroll = Math.clamp(narrowScroll - pointer.wheel(), 0, Math.max(0, count - visible));
+                if (nextScroll != narrowScroll) {
+                    narrowScroll = nextScroll;
+                    if (count > 0) {
+                        selectedCard = Math.clamp(selectedCard, narrowScroll, Math.min(count - 1, narrowScroll + visible - 1));
+                    }
+                    MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+                }
             }
         }
         if (pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
@@ -294,39 +344,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 }
             }
         }
-
-        // Directional navigation.
-        boolean up = MenuInput.up(input);
-        boolean down = MenuInput.down(input);
-        boolean left = MenuInput.left(input);
-        boolean right = MenuInput.right(input);
-        if (up || down || left || right) {
-            navigate(up, down, left, right, buttons.size());
-        }
-
-        if (MenuInput.accept(input)) {
-            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-            switch (zone) {
-                case TOOLBAR -> buttons.get(toolbarIndex).action().run();
-                case RECOVERY -> {
-                    ProjectSafetyService.RecoveryInfo target = recoveries.get(Math.clamp(recoveryIndex, 0, recoveries.size() - 1));
-                    if (recoveryButton == 0) callbacks.onRestoreRecovery(target);
-                    else callbacks.onDiscardRecovery(target);
-                }
-                case CARDS -> {
-                    if (projects.isEmpty()) {
-                        var tpls = quickTemplates();
-                        if (!tpls.isEmpty()) {
-                            callbacks.onQuickCreateTemplate(quickGame(), tpls.get(Math.clamp(selectedCard, 0, tpls.size() - 1)));
-                        }
-                    } else {
-                        callbacks.onOpenProject(projects.get(Math.clamp(selectedCard, 0, projects.size() - 1)));
-                    }
-                }
-            }
-            return true;
-        }
-        return true;
+        return false;
     }
 
     private void navigate(boolean up, boolean down, boolean left, boolean right, int buttonCount) {
@@ -603,7 +621,11 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             WelcomeChrome.cardBox(font, card.x(), card.y(), card.w(), card.h(), focused, isHero);
 
             int texId = renderer != null ? textures.forFile(entry.thumbnailPath(), entry.gameId()) : 0;
-            String when = ProjectHubIndex.formatRelativeTime(entry.lastEditedMillis(), nowMillis);
+            boolean reachable = entry.reachable();
+            String subline = reachable
+                    ? ProjectHubIndex.formatRelativeTime(entry.lastEditedMillis(), nowMillis)
+                    : UiMessages.text("editor.welcome.hub.unreachable_badge");
+            float[] subColor = !reachable ? MenuChrome.AMBER : (focused ? MenuChrome.GOLD : MenuChrome.MUTED);
 
             if (isHero) {
                 int pad = 6;
@@ -614,11 +636,13 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 MenuChrome.gameBadge(font, card.x() + pad + 4, card.y() + pad + 4, entry.gameId().code());
 
                 int ty = card.y() + pad + thumbH + 7 + above;
-                WelcomeChrome.alignedLabel(font, entry.name(), card.x() + pad, thumbW, ty, MenuChrome.WHITE);
-                WelcomeChrome.alignedCompact(font, when, card.x() + pad, thumbW,
-                        ty + MenuChrome.labelLineHeight() + 3, MenuChrome.MUTED);
+                WelcomeChrome.alignedLabel(font, entry.name(), card.x() + pad, thumbW, ty,
+                        reachable ? MenuChrome.WHITE : MenuChrome.MUTED);
+                WelcomeChrome.alignedCompact(font, subline, card.x() + pad, thumbW,
+                        ty + MenuChrome.labelLineHeight() + 3, reachable ? MenuChrome.MUTED : MenuChrome.AMBER);
                 WelcomeChrome.warmButton(font, card.x() + pad, card.y() + card.h() - 26, thumbW, 20,
-                        UiMessages.text("editor.welcome.hub.action_continue"), focused, true, frame);
+                        UiMessages.text(reachable ? "editor.welcome.hub.action_continue" : "editor.welcome.hub.unreachable_badge"),
+                        focused, reachable, frame);
             } else if (wide) {
                 int pad = 4;
                 int thumbW = card.w() - pad * 2;
@@ -629,9 +653,8 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 MenuChrome.gameBadge(font, card.x() + pad + 3, card.y() + pad + 3, entry.gameId().code());
                 int ty = card.y() + pad + thumbH + 4 + above;
                 WelcomeChrome.alignedCompact(font, entry.name(), card.x() + pad, thumbW, ty,
-                        focused ? MenuChrome.WHITE : MenuChrome.TEXT);
-                WelcomeChrome.alignedCompact(font, when, card.x() + pad, thumbW, ty + lineH + 1,
-                        focused ? MenuChrome.GOLD : MenuChrome.MUTED);
+                        !reachable ? MenuChrome.MUTED : (focused ? MenuChrome.WHITE : MenuChrome.TEXT));
+                WelcomeChrome.alignedCompact(font, subline, card.x() + pad, thumbW, ty + lineH + 1, subColor);
             } else {
                 // 320x224: 1 clean readable column of horizontal cards!
                 int pad = 4;
@@ -644,10 +667,9 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 int textX = WelcomeChrome.isRtl() ? card.x() + pad : thumbX + thumbW + 6;
                 int textRoom = Math.max(40, card.w() - thumbW - pad * 2 - 6);
                 WelcomeChrome.alignedCompact(font, entry.name(), textX, textRoom, card.y() + 6 + above,
-                        focused ? MenuChrome.WHITE : MenuChrome.TEXT);
-                WelcomeChrome.alignedCompact(font, when, textX, textRoom,
-                        card.y() + 8 + MenuChrome.compactLineHeight() + 2 + above,
-                        focused ? MenuChrome.GOLD : MenuChrome.MUTED);
+                        !reachable ? MenuChrome.MUTED : (focused ? MenuChrome.WHITE : MenuChrome.TEXT));
+                WelcomeChrome.alignedCompact(font, subline, textX, textRoom,
+                        card.y() + 8 + MenuChrome.compactLineHeight() + 2 + above, subColor);
             }
         }
 

@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "editor.canvas.error.cannot_copy_object": "One of these objects cannot be copied. Leave it out and try again.",
+  "editor.canvas.error.cannot_copy_object": "One of these can't be copied. Leave it out and try again.",
   "@editor.canvas.error.cannot_copy_object": {
     "description": "Level editor status: the selection holds a native object type the editor cannot create."
   },

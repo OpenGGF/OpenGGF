@@ -7,6 +7,8 @@ import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
+import com.openggf.game.modzone.ModLevelSettings;
+import com.openggf.game.modzone.ModLevelSettingsProvider;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
@@ -14,9 +16,13 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.ChunkDesc;
+import com.openggf.level.DelegatingLevel;
 import com.openggf.level.Level;
 import com.openggf.level.LevelObjectArt;
 import com.openggf.level.MutableLevel;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
@@ -24,8 +30,10 @@ import com.openggf.level.rings.RingSpawn;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -149,31 +157,81 @@ public final class EditorStarterTemplates {
         int startX = 96;
         int startY = template == Template.EMPTY ? Math.min(256, maxY) : FLOOR_Y - 32;
 
+        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
         EditorProjectMetadata metadata = new EditorProjectMetadata(
                 game, resolvedName, zone, act, sourceFingerprint,
                 startX, startY, 0, maxX, 0, maxY,
-                exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family);
+                exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family, settings);
 
         EditorProjectDocument document = EditorProjectDocument.create(metadata, blank);
-        if (template == Template.EMPTY) {
-            return document;
-        }
-
         MutableLevel level = document.level();
         int emptyBlock = Byte.toUnsignedInt(level.getMap().getValue(0, 0, 0));
-        int emptyChunk = findEmptyChunk(level, emptyBlock);
-        ChunkPalette chunks = inspectChunks(level, emptyBlock, emptyChunk);
-        BlockAllocator allocator = new BlockAllocator(level, emptyBlock);
+        boolean hasUsableBg = populateBackgroundLayer(rawLibrary, authoringLib, level, emptyBlock,
+                settings.background() != null);
 
-        switch (template) {
-            case FLAT_GROUND -> buildFlatGround(document, level, chunks, allocator, game);
-            case HILLS -> buildHills(document, level, chunks, allocator, game);
-            case SKY_PLATFORMS -> buildSkyPlatforms(document, level, chunks, allocator, game);
-            case LOOP_RUN -> buildLoopRun(document, level, rawLibrary, authoringLib, chunks, allocator, game);
-            default -> { }
+        if (template != Template.EMPTY) {
+            int emptyChunk = findEmptyChunk(level, emptyBlock);
+            ChunkPalette chunks = inspectChunks(level, emptyBlock, emptyChunk);
+            BlockAllocator allocator = new BlockAllocator(level, reservedBlocksFor(level, emptyBlock));
+
+            switch (template) {
+                case FLAT_GROUND -> buildFlatGround(document, level, chunks, allocator, game);
+                case HILLS -> buildHills(document, level, chunks, allocator, game);
+                case SKY_PLATFORMS -> buildSkyPlatforms(document, level, chunks, allocator, game);
+                case LOOP_RUN -> buildLoopRun(document, level, rawLibrary, authoringLib, chunks, allocator, game);
+                default -> { }
+            }
+            document.markStartedFromTemplate();
         }
-        document.markStartedFromTemplate();
+
+        if (game == GameId.S3K) {
+            sanitizeS3kReachablePalettes(level);
+        }
+        ensureFriendlyBackdrop(level, hasUsableBg);
         return document;
+    }
+
+    /**
+     * Populates layer 1 (background), selects the host's supported stock scroll when available,
+     * sanitizes S3K palette ownership on reachable art, and guarantees a friendly non-black sky
+     * fallback when a zone has no usable background. Used for both starter templates and fresh
+     * blank levels from any stock zone.
+     */
+    public static EditorProjectMetadata applyZoneBackground(
+            GameModule module, Level rawLibrary, Level authoringLib,
+            int zone, int act, MutableLevel target, EditorProjectMetadata metadata) {
+        Objects.requireNonNull(module, "module");
+        Objects.requireNonNull(rawLibrary, "rawLibrary");
+        Objects.requireNonNull(authoringLib, "authoringLib");
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(metadata, "metadata");
+        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
+        int emptyBlock = Byte.toUnsignedInt(target.getMap().getValue(0, 0, 0));
+        boolean hasUsableBg = populateBackgroundLayer(rawLibrary, authoringLib, target, emptyBlock,
+                settings.background() != null);
+        if (module.getGameId() == GameId.S3K) {
+            sanitizeS3kReachablePalettes(target);
+        }
+        ensureFriendlyBackdrop(target, hasUsableBg);
+        return metadata.withSettings(settings);
+    }
+
+    /** Selects the chosen zone's own stock scroll handler when the host's custom-level settings support it. */
+    static ModLevelSettings resolveStarterSettings(GameModule module, int zone, int act) {
+        var provider = module.getModLevelSettingsProvider();
+        if (provider == null) return ModLevelSettings.DEFAULT;
+        List<ModLevelSettingsProvider.StockScrollOption> options = provider.stockScrollSources();
+        for (var option : options) {
+            if (option.source().zone() == zone && option.source().act() == act) {
+                return ModLevelSettings.DEFAULT.withBackground(option.source());
+            }
+        }
+        for (var option : options) {
+            if (option.source().zone() == zone) {
+                return ModLevelSettings.DEFAULT.withBackground(option.source());
+            }
+        }
+        return ModLevelSettings.DEFAULT;
     }
 
     private static EditorProjectDocument buildStockCopy(
@@ -191,10 +249,59 @@ public final class EditorStarterTemplates {
                 ? ModObjectZoneSet.valueOf((source instanceof Sonic3kLevel nativeLevel
                         ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(source.getZoneIndex())).name())
                 : null;
+        if (source instanceof com.openggf.game.internal.NativeProjectLevel) {
+            var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
+                    start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
+                    exportMusic(zones.getMusicReference(zone, act)), family);
+            return EditorProjectDocument.cloneLevel(metadata, source);
+        }
+        int blockPx = source.getBlockPixelSize();
+        int maxMapX = Math.max(0, source.getMap().getWidth() * blockPx - 1);
+        int maxMapY = Math.max(0, source.getMap().getHeight() * blockPx - 1);
+        int minX = Math.clamp(source.getMinX(), 0, maxMapX);
+        int maxX = Math.clamp(Math.max(minX, source.getMaxX()), minX, maxMapX);
+        int minY = Math.clamp(source.getMinY(), 0, maxMapY);
+        int maxY = Math.clamp(Math.max(minY, source.getMaxY()), minY, maxMapY);
+        int startX = Math.clamp(start[0], minX, maxX);
+        int startY = Math.clamp(start[1], minY, maxY);
+        Level copySource = new StockCopySourceView(source, minX, maxX, minY, maxY, module.getGameId() == GameId.S1);
+        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
         var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
-                start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
-                exportMusic(zones.getMusicReference(zone, act)), family);
-        return EditorProjectDocument.cloneLevel(metadata, source);
+                startX, startY, minX, maxX, minY, maxY,
+                exportMusic(zones.getMusicReference(zone, act)), family, settings);
+        return EditorProjectDocument.cloneLevel(metadata, copySource);
+    }
+
+    /**
+     * Bounded view used only when copying a stock act into a flat authored project: clamps native
+     * camera bounds inside the map pixel extent (e.g. S3K AIZ1) and flattens S1's unrepresentable
+     * loop-flag collision remaps so copying a Sonic 1 act succeeds cleanly.
+     */
+    private static final class StockCopySourceView extends DelegatingLevel {
+        private final int minX;
+        private final int maxX;
+        private final int minY;
+        private final int maxY;
+        private final boolean flattenCollisionRemaps;
+
+        StockCopySourceView(Level source, int minX, int maxX, int minY, int maxY, boolean flattenCollisionRemaps) {
+            super(source);
+            this.minX = minX;
+            this.maxX = maxX;
+            this.minY = minY;
+            this.maxY = maxY;
+            this.flattenCollisionRemaps = flattenCollisionRemaps;
+        }
+
+        @Override public int getMinX() { return minX; }
+        @Override public int getMaxX() { return maxX; }
+        @Override public int getMinY() { return minY; }
+        @Override public int getMaxY() { return maxY; }
+
+        @Override
+        public int resolveCollisionBlockIndex(int blockIndex, int mapX, int mapY) {
+            return flattenCollisionRemaps ? blockIndex : super.resolveCollisionBlockIndex(blockIndex, mapX, mapY);
+        }
     }
 
     // ------------------------------------------------------------------ Flat ground
@@ -489,16 +596,19 @@ public final class EditorStarterTemplates {
     }
 
     private static int[] matchCompactedBlocks(Level source, MutableLevel target) {
+        Map<IntArrayKey, Integer> targetChunks = new HashMap<>(target.getChunkCount() * 2);
+        for (int tc = 0; tc < target.getChunkCount(); tc++) {
+            targetChunks.putIfAbsent(new IntArrayKey(target.getChunk(tc).saveState()), tc);
+        }
         int[] chunkMap = new int[source.getChunkCount()];
         Arrays.fill(chunkMap, -1);
         for (int sc = 0; sc < source.getChunkCount(); sc++) {
-            int[] state = source.getChunk(sc).saveState();
-            for (int tc = 0; tc < target.getChunkCount(); tc++) {
-                if (Arrays.equals(state, target.getChunk(tc).saveState())) {
-                    chunkMap[sc] = tc;
-                    break;
-                }
-            }
+            Integer tc = targetChunks.get(new IntArrayKey(source.getChunk(sc).saveState()));
+            if (tc != null) chunkMap[sc] = tc;
+        }
+        Map<IntArrayKey, Integer> targetBlocks = new HashMap<>(target.getBlockCount() * 2);
+        for (int tb = 0; tb < target.getBlockCount(); tb++) {
+            targetBlocks.putIfAbsent(new IntArrayKey(target.getBlock(tb).saveState()), tb);
         }
         int[] blockMap = new int[source.getBlockCount()];
         Arrays.fill(blockMap, -1);
@@ -512,14 +622,468 @@ public final class EditorStarterTemplates {
                 remapped[i] = (srcState[i] & ~0x3FF) | chunkMap[ci];
             }
             if (!ok) continue;
-            for (int tb = 0; tb < target.getBlockCount(); tb++) {
-                if (Arrays.equals(remapped, target.getBlock(tb).saveState())) {
-                    blockMap[sb] = tb;
-                    break;
+            Integer tb = targetBlocks.get(new IntArrayKey(remapped));
+            if (tb != null) blockMap[sb] = tb;
+        }
+        return blockMap;
+    }
+
+    private static final class IntArrayKey {
+        private final int[] values;
+        private final int hash;
+
+        IntArrayKey(int[] values) {
+            this.values = values;
+            this.hash = Arrays.hashCode(values);
+        }
+
+        @Override public int hashCode() { return hash; }
+
+        @Override
+        public boolean equals(Object o) {
+            return this == o || (o instanceof IntArrayKey other && Arrays.equals(values, other.values));
+        }
+    }
+
+    // ------------------------------------------------------------------ Zone background, palettes & sky fallback
+
+    /** Exact Genesis 3-bit RGB sky blue (q=1,4,7 -> 36,146,255) when a zone lacks a usable background. */
+    static final int FALLBACK_SKY_R = 36;
+    static final int FALLBACK_SKY_G = 146;
+    static final int FALLBACK_SKY_B = 255;
+    /** Exact Genesis deep twilight blue (q=0,1,3 -> 0,36,109) for dark zones with transparent backdrop holes. */
+    private static final int FALLBACK_NIGHT_R = 0;
+    private static final int FALLBACK_NIGHT_G = 36;
+    private static final int FALLBACK_NIGHT_B = 109;
+    /** S3K HUD-reserved palette line-1 color bitmask (colors 1, 5, 12, 14, 15). Matches S3kHudPaletteUseContract. */
+    private static final int S3K_HUD_LINE1_RESERVED_MASK = 0xD022;
+
+    /**
+     * Copies the chosen stock zone's own background layer (layer 1) into {@code target}, tiled
+     * horizontally across the full map width so there are never empty seams in the editor or in
+     * exported levels. Returns {@code true} if the source zone supplied visible background blocks.
+     */
+    private static boolean populateBackgroundLayer(
+            Level rawLibrary, Level authoringLib, MutableLevel target, int emptyBlock, boolean hasNativeScroll) {
+        if (rawLibrary.getMap() == null || rawLibrary.getMap().getLayerCount() < 2
+                || target.getMap().getLayerCount() < 2) {
+            return false;
+        }
+        var srcMap = rawLibrary.getMap();
+        int srcBgW = Math.min(srcMap.getWidth(), Math.max(1, rawLibrary.getLayerWidthBlocks(1)));
+        int srcBgH = Math.min(srcMap.getHeight(), Math.max(1, rawLibrary.getLayerHeightBlocks(1)));
+        int[] blockMap = matchCompactedBlocks(authoringLib, target);
+
+        boolean[] blockVisible = new boolean[target.getBlockCount()];
+        for (int tb = 0; tb < target.getBlockCount(); tb++) {
+            blockVisible[tb] = tb != emptyBlock && blockHasVisiblePixels(target, tb);
+        }
+
+        // Find the first column with visible BG art and the contiguous non-empty BG column span.
+        int firstCol = -1;
+        for (int c = 0; c < srcBgW && firstCol < 0; c++) {
+            for (int r = 0; r < srcBgH; r++) {
+                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                if (blockVisible[tb]) { firstCol = c; break; }
+            }
+        }
+        if (firstCol < 0) {
+            return false;
+        }
+        // Native scroll handlers index from column 0; keep column 0 as origin when native scroll is active.
+        int colBase = hasNativeScroll ? 0 : firstCol;
+        int colSpan = 0;
+        for (int c = colBase; c < srcBgW; c++) {
+            boolean colHasArt = false;
+            boolean colHasNonZero = false;
+            for (int r = 0; r < srcBgH; r++) {
+                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                if (sb != 0) colHasNonZero = true;
+                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                if (blockVisible[tb]) { colHasArt = true; break; }
+            }
+            if (colHasArt || (hasNativeScroll && colHasNonZero)) {
+                colSpan = (c - colBase) + 1;
+            } else if (c >= firstCol) {
+                break;
+            }
+        }
+        if (colSpan <= 0) {
+            return false;
+        }
+
+        int firstVisibleRow = -1;
+        int lastVisibleRow = -1;
+        for (int r = 0; r < srcBgH; r++) {
+            boolean rowVisible = false;
+            for (int c = colBase; c < colBase + colSpan; c++) {
+                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                if (blockVisible[tb]) { rowVisible = true; break; }
+            }
+            if (rowVisible) {
+                if (firstVisibleRow < 0) firstVisibleRow = r;
+                lastVisibleRow = r;
+            }
+        }
+        if (firstVisibleRow < 0) {
+            return false;
+        }
+
+        // Preserve exact row 0 alignment for native scroll handlers (GHZ/EHZ/FBZ/DEZ). Under flat
+        // scroll (vscrollFactorBG = 0), start at firstVisibleRow so the top of the screen always
+        // shows real background art instead of empty rows above it.
+        int rowBase = hasNativeScroll ? 0 : firstVisibleRow;
+        int rowSpan = Math.max(1, lastVisibleRow - rowBase + 1);
+        int targetW = target.getMap().getWidth();
+        int targetH = target.getMap().getHeight();
+        int placedVisible = 0;
+
+        for (int by = 0; by < targetH; by++) {
+            int sr = (hasNativeScroll && by <= lastVisibleRow)
+                    ? by
+                    : rowBase + (by % rowSpan);
+            if (sr >= srcBgH) sr = rowBase + (sr % rowSpan);
+            for (int bx = 0; bx < targetW; bx++) {
+                int sc = colBase + (bx % colSpan);
+                int sb = Byte.toUnsignedInt(srcMap.getValue(1, sc, sr));
+                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                target.setBlockInMap(1, bx, by, tb);
+                if (blockVisible[tb]) placedVisible++;
+            }
+        }
+        return placedVisible > 0;
+    }
+
+    private static boolean blockHasVisiblePixels(MutableLevel level, int blockIndex) {
+        if (blockIndex < 0 || blockIndex >= level.getBlockCount()) return false;
+        Block blk = level.getBlock(blockIndex);
+        int side = blk.getGridSide();
+        for (int cy = 0; cy < side; cy++) {
+            for (int cx = 0; cx < side; cx++) {
+                int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
+                if (ci >= 0 && ci < level.getChunkCount() && hasVisiblePixels(level, ci)) {
+                    return true;
                 }
             }
         }
-        return blockMap;
+        return false;
+    }
+
+    private static boolean[] reservedBlocksFor(MutableLevel level, int emptyBlock) {
+        boolean[] reserved = new boolean[level.getBlockCount()];
+        if (emptyBlock >= 0 && emptyBlock < reserved.length) reserved[emptyBlock] = true;
+        var map = level.getMap();
+        for (int layer = 0; layer < map.getLayerCount(); layer++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                for (int x = 0; x < map.getWidth(); x++) {
+                    int b = Byte.toUnsignedInt(map.getValue(layer, x, y));
+                    if (b < reserved.length) reserved[b] = true;
+                }
+            }
+        }
+        return reserved;
+    }
+
+    private static boolean isS3kReserved(int line, int color) {
+        if (color <= 0 || color >= 16) return false;
+        if (line == 0) return true;
+        return line == 1 && ((S3K_HUD_LINE1_RESERVED_MASK & (1 << color)) != 0);
+    }
+
+    /**
+     * Ensures every reachable FG and BG tile in an S3K starter level complies with S3K's custom
+     * palette ownership rules (no palette line 0, and no HUD-reserved cells on palette line 1),
+     * cloning patterns and preserving original RGB colors in free palette slots whenever possible.
+     */
+    private static void sanitizeS3kReachablePalettes(MutableLevel level) {
+        int mapLayers = level.getMap().getLayerCount();
+        int mapW = level.getMap().getWidth();
+        int mapH = level.getMap().getHeight();
+        boolean[] usedBlocks = new boolean[level.getBlockCount()];
+        for (int layer = 0; layer < mapLayers; layer++) {
+            for (int y = 0; y < mapH; y++) {
+                for (int x = 0; x < mapW; x++) {
+                    int b = Byte.toUnsignedInt(level.getMap().getValue(layer, x, y));
+                    if (b < usedBlocks.length) usedBlocks[b] = true;
+                }
+            }
+        }
+        boolean[] usedChunks = new boolean[level.getChunkCount()];
+        for (int b = 0; b < usedBlocks.length; b++) {
+            if (!usedBlocks[b]) continue;
+            Block blk = level.getBlock(b);
+            int side = blk.getGridSide();
+            for (int cy = 0; cy < side; cy++) {
+                for (int cx = 0; cx < side; cx++) {
+                    int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
+                    if (ci >= 0 && ci < usedChunks.length) usedChunks[ci] = true;
+                }
+            }
+        }
+
+        int addressablePatterns = Math.min(2048, level.getPatternCount());
+        boolean[] usedPatterns = new boolean[addressablePatterns];
+        int[] patternLineMask = new int[addressablePatterns];
+        boolean[][] legalUsedColors = new boolean[4][16];
+        boolean anyOffending = false;
+
+        for (int c = 0; c < usedChunks.length; c++) {
+            if (!usedChunks[c]) continue;
+            Chunk chunk = level.getChunk(c);
+            for (int py = 0; py < 2; py++) {
+                for (int px = 0; px < 2; px++) {
+                    PatternDesc desc = chunk.getPatternDesc(px, py);
+                    int patIdx = desc.getPatternIndex();
+                    int line = desc.getPaletteIndex();
+                    if (patIdx < 0 || patIdx >= addressablePatterns) continue;
+                    usedPatterns[patIdx] = true;
+                    patternLineMask[patIdx] |= (1 << line);
+                    Pattern pat = level.getPattern(patIdx);
+                    for (int iy = 0; iy < 8; iy++) {
+                        for (int ix = 0; ix < 8; ix++) {
+                            int col = Byte.toUnsignedInt(pat.getPixel(ix, iy));
+                            if (col == 0) continue;
+                            if (isS3kReserved(line, col)) {
+                                anyOffending = true;
+                            } else {
+                                legalUsedColors[line][col] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!anyOffending) return;
+
+        // Remap offending (patternIndex, srcLine) pairs cleanly, caching per pair.
+        Map<Long, int[]> remappedCache = new HashMap<>(); // key=(patIdx<<2)|srcLine -> [dstPatIdx, dstLine]
+        int freePatternCursor = addressablePatterns - 1;
+
+        for (int c = 0; c < usedChunks.length; c++) {
+            if (!usedChunks[c]) continue;
+            Chunk chunk = level.getChunk(c);
+            int[] state = chunk.saveState();
+            boolean chunkDirty = false;
+            for (int q = 0; q < 4; q++) {
+                int word = state[q];
+                int patIdx = word & 0x7FF;
+                int srcLine = (word >>> 13) & 3;
+                if (patIdx >= addressablePatterns) continue;
+                long key = (((long) patIdx) << 2) | srcLine;
+                int[] mapped = remappedCache.get(key);
+                if (mapped == null) {
+                    Pattern srcPat = level.getPattern(patIdx);
+                    if (!patternUsesS3kReserved(srcPat, srcLine)) continue;
+                    int dstLine = chooseS3kTargetLine(level, srcPat, srcLine, legalUsedColors);
+                    int[] colorMap = buildS3kColorMap(level, srcPat, srcLine, dstLine, legalUsedColors);
+                    Pattern dstPat = new Pattern();
+                    for (int iy = 0; iy < 8; iy++) {
+                        for (int ix = 0; ix < 8; ix++) {
+                            int col = Byte.toUnsignedInt(srcPat.getPixel(ix, iy));
+                            dstPat.setPixel(ix, iy, (byte) (col == 0 ? 0 : colorMap[col]));
+                        }
+                    }
+                    int dstPatIdx;
+                    boolean onlyUsedUnderSrcLine = patternLineMask[patIdx] == (1 << srcLine);
+                    if (onlyUsedUnderSrcLine) {
+                        dstPatIdx = patIdx;
+                    } else {
+                        while (freePatternCursor >= 0 && usedPatterns[freePatternCursor]) freePatternCursor--;
+                        dstPatIdx = freePatternCursor >= 0 ? freePatternCursor-- : patIdx;
+                        usedPatterns[dstPatIdx] = true;
+                    }
+                    level.setPattern(dstPatIdx, dstPat);
+                    mapped = new int[]{dstPatIdx, dstLine};
+                    remappedCache.put(key, mapped);
+                }
+                state[q] = (word & ~0x67FF) | ((mapped[1] & 3) << 13) | (mapped[0] & 0x7FF);
+                chunkDirty = true;
+            }
+            if (chunkDirty) {
+                level.restoreChunkState(c, state);
+            }
+        }
+    }
+
+    private static boolean patternUsesS3kReserved(Pattern pat, int line) {
+        if (line != 0 && line != 1) return false;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int col = Byte.toUnsignedInt(pat.getPixel(x, y));
+                if (col != 0 && isS3kReserved(line, col)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int chooseS3kTargetLine(MutableLevel level, Pattern pat, int srcLine, boolean[][] legalUsed) {
+        if (srcLine == 1) return 1; // Keep line 1 for non-reserved pixels; remap only reserved indices on line 1.
+        // For line 0 patterns, prefer line 2 or 3 (zero HUD reservations), whichever has more free slots or closer colors.
+        int bestLine = 2;
+        int bestScore = Integer.MAX_VALUE;
+        for (int candidate : new int[]{2, 3, 1}) {
+            int freeSlots = 0;
+            for (int s = 1; s < 16; s++) {
+                if (!isS3kReserved(candidate, s) && !legalUsed[candidate][s]) freeSlots++;
+            }
+            int distinctNeeded = 0;
+            boolean[] seen = new boolean[16];
+            for (int y = 0; y < 8; y++) {
+                for (int x = 0; x < 8; x++) {
+                    int col = Byte.toUnsignedInt(pat.getPixel(x, y));
+                    if (col != 0 && !seen[col]) { seen[col] = true; distinctNeeded++; }
+                }
+            }
+            int deficit = Math.max(0, distinctNeeded - freeSlots);
+            int score = deficit * 10000 + (candidate == 1 ? 50 : 0) - freeSlots;
+            if (score < bestScore) { bestScore = score; bestLine = candidate; }
+        }
+        return bestLine;
+    }
+
+    private static int[] buildS3kColorMap(
+            MutableLevel level, Pattern pat, int srcLine, int dstLine, boolean[][] legalUsed) {
+        int[] map = new int[16];
+        Palette srcPal = level.getPalette(srcLine);
+        Palette dstPal = level.getPalette(dstLine);
+        boolean[] seen = new boolean[16];
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int col = Byte.toUnsignedInt(pat.getPixel(x, y));
+                if (col == 0 || seen[col]) continue;
+                seen[col] = true;
+                if (srcLine == dstLine && !isS3kReserved(dstLine, col)) {
+                    map[col] = col;
+                    legalUsed[dstLine][col] = true;
+                    continue;
+                }
+                Palette.Color wanted = srcPal.getColor(col);
+                int wr = Byte.toUnsignedInt(wanted.r);
+                int wg = Byte.toUnsignedInt(wanted.g);
+                int wb = Byte.toUnsignedInt(wanted.b);
+                // 1. Reuse an existing legal color with exact RGB match.
+                int exact = -1;
+                for (int s = 1; s < 16; s++) {
+                    if (isS3kReserved(dstLine, s)) continue;
+                    Palette.Color existing = dstPal.getColor(s);
+                    if (Byte.toUnsignedInt(existing.r) == wr
+                            && Byte.toUnsignedInt(existing.g) == wg
+                            && Byte.toUnsignedInt(existing.b) == wb) {
+                        exact = s;
+                        break;
+                    }
+                }
+                if (exact >= 0) {
+                    map[col] = exact;
+                    legalUsed[dstLine][exact] = true;
+                    continue;
+                }
+                // 2. Claim an unused legal slot and copy the exact original Genesis RGB into it!
+                int freeSlot = -1;
+                for (int s = 1; s < 16; s++) {
+                    if (!isS3kReserved(dstLine, s) && !legalUsed[dstLine][s]) {
+                        freeSlot = s;
+                        break;
+                    }
+                }
+                if (freeSlot >= 0) {
+                    dstPal.setColor(freeSlot, new Palette.Color(wanted.r, wanted.g, wanted.b));
+                    legalUsed[dstLine][freeSlot] = true;
+                    map[col] = freeSlot;
+                    continue;
+                }
+                // 3. Fallback: nearest legal color already on dstLine by squared RGB distance.
+                int nearest = 1;
+                int bestDist = Integer.MAX_VALUE;
+                for (int s = 1; s < 16; s++) {
+                    if (isS3kReserved(dstLine, s)) continue;
+                    Palette.Color c = dstPal.getColor(s);
+                    int dr = Byte.toUnsignedInt(c.r) - wr;
+                    int dg = Byte.toUnsignedInt(c.g) - wg;
+                    int db = Byte.toUnsignedInt(c.b) - wb;
+                    int dist = dr * dr + dg * dg + db * db;
+                    if (dist < bestDist) { bestDist = dist; nearest = s; }
+                }
+                legalUsed[dstLine][nearest] = true;
+                map[col] = nearest;
+            }
+        }
+        return map;
+    }
+
+    /**
+     * Guarantees the backdrop color (VDP register $8720 = palette line 2, color 0) is never pitch
+     * black when a zone has no usable background or when its background tiles leave transparent
+     * sky holes over a black backdrop. Always writes exact Genesis-quantized RGB values.
+     */
+    private static void ensureFriendlyBackdrop(MutableLevel level, boolean hasUsableBg) {
+        if (level.getPaletteCount() <= 2) return;
+        Palette.Color backdrop = level.getPalette(2).getColor(0);
+        int br = Byte.toUnsignedInt(backdrop.r);
+        int bg = Byte.toUnsignedInt(backdrop.g);
+        int bb = Byte.toUnsignedInt(backdrop.b);
+        boolean isBlack = br == 0 && bg == 0 && bb == 0;
+        if (!hasUsableBg) {
+            if (isBlack || (br < 20 && bg < 20 && bb < 20)) {
+                level.getPalette(2).setColor(0, new Palette.Color(
+                        (byte) FALLBACK_SKY_R, (byte) FALLBACK_SKY_G, (byte) FALLBACK_SKY_B));
+            }
+            return;
+        }
+        if (!isBlack || level.getMap().getLayerCount() < 2) return;
+
+        // Inspect visible top 224 px of layer 1 to see whether transparent pixels expose the black backdrop.
+        int blockPx = level.getBlockPixelSize();
+        int topRows = Math.min(level.getMap().getHeight(), Math.max(1, (224 + blockPx - 1) / blockPx));
+        int sampleCols = Math.min(level.getMap().getWidth(), 4);
+        long totalPx = 0;
+        long transparentPx = 0;
+        long brightnessSum = 0;
+        long opaquePx = 0;
+        for (int by = 0; by < topRows; by++) {
+            for (int bx = 0; bx < sampleCols; bx++) {
+                int blkIdx = Byte.toUnsignedInt(level.getMap().getValue(1, bx, by));
+                Block blk = level.getBlock(blkIdx);
+                int side = blk.getGridSide();
+                for (int cy = 0; cy < side; cy++) {
+                    for (int cx = 0; cx < side; cx++) {
+                        int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
+                        Chunk chunk = level.getChunk(ci);
+                        for (int py = 0; py < 2; py++) {
+                            for (int px = 0; px < 2; px++) {
+                                PatternDesc pd = chunk.getPatternDesc(px, py);
+                                Pattern pat = level.getPattern(pd.getPatternIndex());
+                                Palette pal = level.getPalette(pd.getPaletteIndex());
+                                for (int iy = 0; iy < 8; iy++) {
+                                    for (int ix = 0; ix < 8; ix++) {
+                                        int c = Byte.toUnsignedInt(pat.getPixel(ix, iy));
+                                        totalPx++;
+                                        if (c == 0) {
+                                            transparentPx++;
+                                        } else {
+                                            Palette.Color col = pal.getColor(c);
+                                            brightnessSum += Byte.toUnsignedInt(col.r)
+                                                    + Byte.toUnsignedInt(col.g) + Byte.toUnsignedInt(col.b);
+                                            opaquePx++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (totalPx > 0 && transparentPx * 5 >= totalPx) {
+            // >= 20% of the visible BG shows the backdrop color; never leave it pitch black.
+            long avgLuma = opaquePx > 0 ? brightnessSum / (opaquePx * 3) : 128;
+            boolean darkZone = avgLuma < 84;
+            level.getPalette(2).setColor(0, darkZone
+                    ? new Palette.Color((byte) FALLBACK_NIGHT_R, (byte) FALLBACK_NIGHT_G, (byte) FALLBACK_NIGHT_B)
+                    : new Palette.Color((byte) FALLBACK_SKY_R, (byte) FALLBACK_SKY_G, (byte) FALLBACK_SKY_B));
+        }
     }
 
     // ------------------------------------------------------------------ Block & chunk composition from host library
@@ -764,19 +1328,20 @@ public final class EditorStarterTemplates {
 
     private static final class BlockAllocator {
         private final MutableLevel level;
-        private final int emptyBlock;
+        private final boolean[] reserved;
         private int cursor;
 
-        BlockAllocator(MutableLevel level, int emptyBlock) {
+        BlockAllocator(MutableLevel level, boolean[] reserved) {
             this.level = level;
-            this.emptyBlock = emptyBlock;
+            this.reserved = reserved;
             this.cursor = level.getBlockCount() - 1;
         }
 
         int allocate(int[] state) {
-            while (cursor >= 0 && cursor == emptyBlock) cursor--;
+            while (cursor >= 0 && (cursor < reserved.length && reserved[cursor])) cursor--;
             if (cursor < 0) throw new IllegalStateException("Asset library has no spare block slot for template");
             int allocated = cursor--;
+            if (allocated < reserved.length) reserved[allocated] = true;
             level.restoreBlockState(allocated, state);
             return allocated;
         }

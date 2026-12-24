@@ -129,38 +129,8 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
         int cols = isWide(lastWidth) ? 3 : 1;
 
         // Pointer interaction.
-        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
-        if (pointer.inside() && pointer.wheel() != 0 && !isWide(lastWidth)) {
-            int visible = narrowVisibleRows(lastHeight);
-            scrollOffset = Math.clamp(scrollOffset - pointer.wheel(), 0, Math.max(0, list.size() - visible));
-        }
-        if (pointer.inside() && pointer.leftPressed()) {
-            for (Rect g : layoutGameTabs(lastWidth)) {
-                if (pointer.over(g.x(), g.y(), g.w(), g.h())) {
-                    focus = FocusArea.GAMES;
-                    switchGame(g.index());
-                    return true;
-                }
-            }
-            Rect nameBar = layoutNameField(lastWidth);
-            if (pointer.over(nameBar.x(), nameBar.y(), nameBar.w(), nameBar.h())) {
-                focus = FocusArea.NAME;
-                openNameEditor();
-                return true;
-            }
-            Rect createBtn = layoutCreateButton(lastWidth);
-            if (pointer.over(createBtn.x(), createBtn.y(), createBtn.w(), createBtn.h())) {
-                submit();
-                return true;
-            }
-            for (Rect card : layoutCards(lastWidth, lastHeight, list.size())) {
-                if (pointer.over(card.x(), card.y(), card.w(), card.h())) {
-                    focus = FocusArea.CARDS;
-                    selectTemplate(card.index());
-                    submit();
-                    return true;
-                }
-            }
+        if (handlePointer(MenuInput.pointer(input, lastWidth, lastHeight))) {
+            return true;
         }
 
         boolean up = MenuInput.up(input);
@@ -201,6 +171,49 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
             return true;
         }
         return true;
+    }
+
+    /** Package-visible pointer handler shared by live updates and deterministic headless pointer tests. */
+    boolean handlePointer(MenuInput.Pointer pointer) {
+        List<EditorStarterTemplates.Template> list = templates();
+        if (pointer.inside() && pointer.wheel() != 0 && !isWide(lastWidth)) {
+            int visible = narrowVisibleRows(lastHeight);
+            int nextScroll = Math.clamp(scrollOffset - pointer.wheel(), 0, Math.max(0, list.size() - visible));
+            if (nextScroll != scrollOffset) {
+                scrollOffset = nextScroll;
+                if (!list.isEmpty()) {
+                    selectTemplate(Math.clamp(selectedTemplate, scrollOffset, Math.min(list.size() - 1, scrollOffset + visible - 1)));
+                }
+            }
+        }
+        if (pointer.inside() && pointer.leftPressed()) {
+            for (Rect g : layoutGameTabs(lastWidth)) {
+                if (pointer.over(g.x(), g.y(), g.w(), g.h())) {
+                    focus = FocusArea.GAMES;
+                    switchGame(g.index());
+                    return true;
+                }
+            }
+            Rect nameBar = layoutNameField(lastWidth);
+            if (pointer.over(nameBar.x(), nameBar.y(), nameBar.w(), nameBar.h())) {
+                focus = FocusArea.NAME;
+                openNameEditor();
+                return true;
+            }
+            Rect createBtn = layoutCreateButton(lastWidth);
+            if (pointer.over(createBtn.x(), createBtn.y(), createBtn.w(), createBtn.h())) {
+                submit();
+                return true;
+            }
+            for (Rect card : layoutCards(lastWidth, lastHeight, list.size())) {
+                if (pointer.over(card.x(), card.y(), card.w(), card.h())) {
+                    focus = FocusArea.CARDS;
+                    selectTemplate(card.index());
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void switchGame(int nextIndex) {
