@@ -17,6 +17,8 @@ under the matching area heading; see the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+- **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
+  longer closes the level.
 
 ## Android
 
