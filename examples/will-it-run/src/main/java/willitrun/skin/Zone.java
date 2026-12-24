@@ -15,7 +15,7 @@ import java.util.List;
  * @param sky     up to 1024x128 with the horizon near row 100: once round the player
  * @param song    the zone's music id in its own game
  */
-public record Zone(String game, int number, String name, String[] walls, String trim, String door, String[] floors,
+record Zone(String game, int number, String name, String[] walls, String trim, String door, String[] floors,
                    String ceiling, String liquid, String sky, int song) {
 
     /** In map order. A player with fewer ROMs gets the zones of the ones they have. */

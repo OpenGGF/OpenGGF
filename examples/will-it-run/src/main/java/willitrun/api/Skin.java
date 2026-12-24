@@ -22,6 +22,9 @@ public interface Skin {
      */
     record Wall(int width, byte[] columns) { }
 
+    /** What the message line says instead of the WAD's text. */
+    default String message(String text) { return text; }
+
     /**
      * Draws in front of the finished view, where the weapon was, with colour numbers looked up from {@code light} on in
      * the COLORMAP lump. The rectangle is the view's place on the screen; {@code tic} counts since the level began.

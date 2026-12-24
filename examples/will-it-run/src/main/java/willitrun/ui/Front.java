@@ -62,6 +62,8 @@ public final class Front implements Ui {
         return map.responder(event);
     }
 
+    @Override public void recolour(byte[] map) { for (int i = 0; i < shown.length; i++) shown[i] = map[shown[i] & 255]; }
+
     @Override public void toggleMenu() { menu.toggle(); }
 
     @Override public void menuTicker() {

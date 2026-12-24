@@ -43,6 +43,7 @@ final class OptionsFile {
             case "show_messages" -> options.messages = value != 0;
             case "always_run" -> options.alwaysRun = value != 0;
             case "smooth" -> options.smooth = value != 0;
+            case "sonic_look" -> options.sonic = value != 0;
             default -> { }
         }
     }
@@ -50,13 +51,15 @@ final class OptionsFile {
     private String text() {
         return "sfx_volume " + options.sfxVolume + "\nmusic_volume " + options.musicVolume + "\nscreenblocks "
                 + options.screenBlocks + "\nusegamma " + options.gamma + "\nshow_messages " + (options.messages ? 1 : 0)
-                + "\nalways_run " + (options.alwaysRun ? 1 : 0) + "\nsmooth " + (options.smooth ? 1 : 0) + "\n";
+                + "\nalways_run " + (options.alwaysRun ? 1 : 0) + "\nsmooth " + (options.smooth ? 1 : 0)
+                + "\nsonic_look " + (options.sonic ? 1 : 0) + "\n";
     }
 
     /** Every tic: options change from the menu and from shortcut keys. */
     void tick() {
         int now = options.sfxVolume | options.musicVolume << 4 | options.screenBlocks << 8 | options.gamma << 12
-                | (options.messages ? 1 << 16 : 0) | (options.alwaysRun ? 1 << 17 : 0) | (options.smooth ? 1 << 18 : 0);
+                | (options.messages ? 1 << 16 : 0) | (options.alwaysRun ? 1 << 17 : 0) | (options.smooth ? 1 << 18 : 0)
+                | (options.sonic ? 1 << 19 : 0);
         if (now != latest) {
             latest = now;
             wait = SETTLE_TICS;

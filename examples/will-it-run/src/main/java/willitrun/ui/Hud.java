@@ -4,6 +4,7 @@ package willitrun.ui;
 
 import willitrun.Doom;
 import willitrun.api.Event;
+import willitrun.api.Skin;
 import willitrun.core.Screen;
 import willitrun.world.Defs;
 import willitrun.world.Player;
@@ -39,7 +40,8 @@ final class Hud {
         if (counter != 0 && --counter == 0) on = false;
         Player p = doom.game.console();
         if (p.message == null || !doom.options.messages && !force) return;
-        message = strings.translate(p.message);
+        Skin skin = doom.wad.skin();
+        message = skin == null ? strings.translate(p.message) : skin.message(p.message);
         if (message.length() > LINE) message = message.substring(0, LINE);
         p.message = null;
         on = true;

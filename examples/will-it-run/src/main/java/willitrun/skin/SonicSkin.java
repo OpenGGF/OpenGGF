@@ -13,7 +13,7 @@ import willitrun.world.Player;
  * terrain for walls and floors, and Sonic himself in front of the camera. Whatever it has no picture for keeps the
  * WAD's, in the nearest colours this look has.
  */
-public final class SonicSkin implements Skin {
+final class SonicSkin implements Skin {
     private static final int FLAT = 64 * 64;
     private static final byte[] NONE = {};
     private static final List<String> SCREENS = List.of("ST", "M_", "WI", "AMMNUM", "BRDR", "HELP", "CREDIT", "TITLEPIC",
@@ -28,13 +28,10 @@ public final class SonicSkin implements Skin {
     private final byte[][] made;
     private final int sprites, spritesEnd, flats, flatsEnd, patches, patchesEnd;
 
-    /** @param level counts maps from 0 through the episodes, or through Doom II's 32 */
-    public SonicSkin(Wad wad, RomPictures rom, int level) {
+    SonicSkin(Wad wad, Props props, Cast cast, Scenery scenery) {
         this.wad = wad;
-        List<Zone> zones = zones(rom);
-        Props props = new Props(rom);
-        cast = new Cast(props);
-        scenery = new Scenery(rom, props, zones.get(level % zones.size()));
+        this.cast = cast;
+        this.scenery = scenery;
         List<Pic> art = new ArrayList<>(scenery.pictures());
         art.addAll(cast.pictures());
         colours = new Colours(wad.original(wad.num("PLAYPAL")), art);
@@ -51,13 +48,7 @@ public final class SonicSkin implements Skin {
 
     private int section(String name, String other) { return wad.check(name) >= 0 ? wad.check(name) : wad.num(other); }
 
-    /** The zones this player's ROMs hold; empty when there is no Sonic ROM and so no Sonic look. */
-    public static List<Zone> zones(RomPictures rom) {
-        List<String> games = rom.games();
-        return Zone.all().stream().filter(z -> games.contains(z.game())).toList();
-    }
-
-    public Zone zone() { return scenery.zone; }
+    Zone zone() { return scenery.zone; }
 
     @Override public byte[] lump(int lump) {
         if (made[lump] == null) made[lump] = make(lump);
@@ -99,6 +90,8 @@ public final class SonicSkin implements Skin {
             for (int y = 0; y < pic.height(); y++) columns[at++] = colours.index(pic.argb()[y * pic.width() + x]);
         return new Wall(pic.width(), columns);
     }
+
+    @Override public String message(String text) { return Words.instead(text); }
 
     @Override public void overView(Screen to, int left, int top, int width, int height, Player player, int light, int tic) {
         chaser.draw(to, left, top, width, height, player, lump(wad.num("COLORMAP")), light, tic);

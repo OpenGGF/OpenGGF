@@ -60,6 +60,17 @@ final class Colours {
         return chosen;
     }
 
+    /** For each number in one palette, the nearest in another. */
+    static byte[] between(int[] from, int[] to) {
+        byte[] map = new byte[SIZE];
+        for (int i = 0; i < SIZE; i++) {
+            int best = 0;
+            for (int j = 1; j < SIZE; j++) if (distance(from[i], to[j]) < distance(from[i], to[best])) best = j;
+            map[i] = (byte) best;
+        }
+        return map;
+    }
+
     private static int dim(int c, int eighths) {
         return (c >> 16 & 255) * eighths / 8 << 16 | (c >> 8 & 255) * eighths / 8 << 8 | (c & 255) * eighths / 8;
     }
