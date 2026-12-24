@@ -26,6 +26,21 @@ alone or with OpenGGF. OpenGGF itself stays under GPL-3.0-only.
   Boss Rush in `bossrush/boss-rush/` and the creator kit's sample campaign
   share the [MIT License and copyright notice](LICENSES/OpenGGF-Mods-MIT.txt).
   Each source project also carries its own `LICENSE` file.
+- The exception is [`examples/will-it-run/`](examples/will-it-run/README.md), described next.
+
+## Will It Run? (Doom)
+
+The example mod `examples/will-it-run/`, also bundled in the all-mods edition, is a Java
+translation of Doom's engine, made by the OpenGGF contributors in 2026 from
+[Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) 3.1.0.
+
+- Copyright (C) 1993-1996 id Software, Inc.
+- Copyright (C) 2005-2014 Simon Howard
+- Licence: GNU General Public License, version 2 or (at your option) any later version
+  (`GPL-2.0-or-later`); the licence text is in `LICENSES/GPL-2.0.txt`.
+
+It contains no Doom game data. Doom is a trademark of id Software, which has no part in
+this project.
 
 ## Nuked OPN2
 

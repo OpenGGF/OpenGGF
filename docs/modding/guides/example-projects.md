@@ -33,6 +33,7 @@ Compare these examples once you can draw something and respond to a button.
 | Turn-based battles and map travel | [Three Islands](../../../examples/three-islands/README.md) uses `SceneRomArt.levelKit` for stock acts and each game's art for its heroes. |
 | Building and saving a world | [Starfall Frontier](../../../examples/starfall-frontier/README.md) combines a seeded tile world, crafting and persistent progress. |
 | Streaming images to a canvas | [Eggman's Sky](../../../examples/eggmans-sky/README.md) renders a cockpit and remixes terrain from the player's games. |
+| Hosting a whole engine of your own | [Will It Run?](../../../examples/will-it-run/README.md) plays the player's Doom WAD, with its own renderer, timing, sound stream and saves. Its code is under the GPL, unlike the other examples. |
 
 ## Control a run or connect players
 

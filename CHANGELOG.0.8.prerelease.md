@@ -3259,6 +3259,15 @@ under the matching area heading; see the
   ships in the all-mods edition with its parts, prompts and safety violations in
   [all 19 languages](examples/tractor-factor/README.md#translating-the-shed).
 
+- **Will It Run?** runs Doom. It is the 1993 engine rewritten in Java as a mod scene, and it
+  plays the Doom, Doom II or Freedoom WAD you supply, with menus, saves, sound and a
+  controller. No Doom data is included. It plays the shareware and Freedoom demos exactly as
+  the original does, step for step. With a Sonic 1, 2 or 3 & Knuckles ROM set up, the levels
+  become zones, the monsters badniks, and the music and effects the ROM's own. The look is
+  built in memory from your ROMs and switches off in Doom's Options menu.
+  The [example](examples/will-it-run/README.md) ships in the all-mods edition. Unlike the
+  other examples it is under the GPL, version 2 or later, as Doom's source is.
+
 - Master-title mods can use supplied Sonic CD art and acts alongside
   cartridges. An isolated CD act stays in the chosen period and hands
   the clear back to the mod after the tally. The campaign save stays untouched.

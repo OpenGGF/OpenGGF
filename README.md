@@ -312,7 +312,9 @@ doesn't copy engine code. `ggfmod init` adds no licence: what it writes is under
 The example mods in `examples/`, the bundled Time Attack mod in `racing/time-attack/`
 and the creator kit's sample campaign are under the [MIT License](examples/hello-scene/LICENSE),
 so you can copy and extend their code freely. Each one carries its own `LICENSE`
-file, and the creator kit exports it with the source.
+file, and the creator kit exports it with the source. The one exception is
+[Will It Run?](examples/will-it-run/README.md), which is derived from Doom and is under
+the [GNU General Public License, version 2 or later](LICENSES/GPL-2.0.txt).
 
 The YM2612 sound code in `src/main/java/com/openggf/audio/synth/nuked/` is a Java port
 of [Nuked OPN2](https://github.com/nukeykt/Nuked-OPN2) by Alexey Khokholov (Nuke.YKT).

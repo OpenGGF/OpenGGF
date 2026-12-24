@@ -3,7 +3,7 @@
 Usage: python3 examples/will-it-run/generate_resources.py <classes directory>
 
 Writes willitrun/tables.bin (trigonometry, gamma, random numbers) and willitrun/info.bin (states, things, sprite
-names, sounds, songs), read by core.Tables and info.Info. The JSON holds engine constants from id's GPL source
+names, sounds, songs), read by core.Tables and info.Info, and META-INF/LICENSE. The JSON holds engine constants from id's GPL source
 release, written by tools/gen_tables.py. Nothing in it comes from a WAD.
 """
 import json
@@ -11,7 +11,8 @@ from pathlib import Path
 import struct
 import sys
 
-SOURCE = Path(__file__).resolve().parent / "tools/engine_tables.json"
+PROJECT = Path(__file__).resolve().parent
+SOURCE = PROJECT / "tools/engine_tables.json"
 
 
 def ints(values):
@@ -41,6 +42,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name, content in pack(json.loads(SOURCE.read_text(encoding="ascii"))).items():
         (out / name).write_bytes(content)
+    # The GPL asks for its text beside every copy, and the jar travels alone.
+    notice = Path(sys.argv[1]) / "META-INF/LICENSE"
+    notice.parent.mkdir(exist_ok=True)
+    notice.write_bytes((PROJECT / "LICENSE").read_bytes())
 
 
 if __name__ == "__main__":
