@@ -26,6 +26,28 @@ class TestModSdkArtifactVerifier {
         assertDoesNotThrow(() -> ModSdkArtifactVerifier.rejectTooling(archive));
     }
 
+    @Test
+    void keepsPrivateToolsOutButTheEditorsOwnIn() throws Exception {
+        Path cli = jarWithCompiled("cli.jar", "com/openggf/tools/modsdk/GgfModCli.class");
+        assertThrows(IllegalStateException.class, () -> ModSdkArtifactVerifier.rejectTooling(cli));
+        Path nested = jarWithCompiled("nested.jar", "com/openggf/tools/modsdk/ModJarValidator$Report.class");
+        assertDoesNotThrow(() -> ModSdkArtifactVerifier.rejectTooling(nested));
+        var failure = assertThrows(IllegalStateException.class, () -> ModSdkArtifactVerifier.requireSharedTooling(nested));
+        assertTrue(failure.getMessage().contains("which the editor uses"));
+    }
+
+    /** The plain jar is built from pom.xml and the released one from the assembly; forgetting either breaks one of them. */
+    @Test
+    void bothEngineJarsAreToldToCarryTheSameSharedClasses() throws Exception {
+        var plain = java.util.regex.Pattern.compile("modsdk\\[\\\\\\\\/]\\(\\?!\\(([\\w|]+)\\)").matcher(Files.readString(Path.of("pom.xml")));
+        assertTrue(plain.find());
+        assertEquals(ModSdkArtifactVerifier.SHARED_WITH_ENGINE, java.util.Set.of(plain.group(1).split("\\|")));
+        var released = java.util.regex.Pattern.compile("<include>com/openggf/tools/modsdk/(\\w+)\\*\\.class</include>")
+                .matcher(Files.readString(Path.of("src/assembly/openggf-jar-with-dependencies.xml")))
+                .results().map(match -> match.group(1)).collect(java.util.stream.Collectors.toSet());
+        assertEquals(ModSdkArtifactVerifier.SHARED_WITH_ENGINE, released);
+    }
+
     private Path jarWithCompiled(String name, String relative) throws Exception {
         Path archive = work.resolve(name);
         try (var output = new JarOutputStream(Files.newOutputStream(archive))) {

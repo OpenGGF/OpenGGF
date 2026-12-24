@@ -34,3 +34,9 @@ under the matching area heading; see the
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
   0.8.20261226 downloads still race each other as before.
+
+## Modding and tools
+
+- **Level editor in the JAR downloads:** **Export playable campaign** and **Import art**
+  work again. The JARs left out classes that both need, so choosing either closed
+  the game.

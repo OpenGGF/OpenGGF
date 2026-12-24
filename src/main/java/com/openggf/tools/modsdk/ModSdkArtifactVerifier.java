@@ -5,11 +5,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.jar.JarFile;
 import javax.tools.ToolProvider;
 
 /** Post-package verification for the two-artifact SDK distribution contract. */
 public final class ModSdkArtifactVerifier {
+    /** SDK classes the level editor runs, so every engine artifact carries them; pom.xml keeps the same list. */
+    public static final Set<String> SHARED_WITH_ENGINE = Set.of("ArtConverter", "BakedSheetWriter", "JarPackager",
+            "ModJarValidator", "NoClobberPublisher");
+    private static final String TOOLS = "com/openggf/tools/modsdk/";
+
     private ModSdkArtifactVerifier() { }
 
     public static void main(String[] args) throws Exception {
@@ -18,6 +24,7 @@ public final class ModSdkArtifactVerifier {
         }
         Path engine=Path.of(args[0]), fat=Path.of(args[1]), sdk=Path.of(args[2]);
         rejectTooling(engine); rejectTooling(fat); verifySdk(sdk);
+        requireSharedTooling(engine); requireSharedTooling(fat);
         verifyJavadoc(Path.of(args[3]));
         verifyCompiledConsumer(fat, sdk);
         Result combined = launch(fat, sdk);
@@ -76,12 +83,29 @@ public final class ModSdkArtifactVerifier {
 
     static void rejectTooling(Path jar) throws IOException {
         try (JarFile archive=new JarFile(jar.toFile())) {
-            if (archive.stream().anyMatch(entry -> entry.getName().startsWith("com/openggf/tools/modsdk/")
+            if (archive.stream().anyMatch(entry -> isPrivateTooling(entry.getName())
                     || entry.getName().startsWith("META-INF/openggf-mod-sdk/")
                     || entry.getName().startsWith("com/openggf/tools/modtestkit/")
                     || entry.getName().startsWith("com/openggf/mods/testing/")))
                 throw new IllegalStateException("Engine artifact leaks creator tooling: " + jar);
         }
+    }
+
+    /** Without these the packaged editor stops with a missing class when a creator shares, exports or imports. */
+    static void requireSharedTooling(Path jar) throws IOException {
+        try (JarFile archive = new JarFile(jar.toFile())) {
+            for (String name : SHARED_WITH_ENGINE) {
+                if (archive.getJarEntry(TOOLS + name + ".class") == null) {
+                    throw new IllegalStateException("Engine artifact is missing " + name + ", which the editor uses: " + jar);
+                }
+            }
+        }
+    }
+
+    private static boolean isPrivateTooling(String entry) {
+        if (!entry.startsWith(TOOLS) || entry.equals(TOOLS)) return false;
+        String type = entry.substring(TOOLS.length()).replaceFirst("(\\$.*)?\\.class$", "");
+        return !SHARED_WITH_ENGINE.contains(type);
     }
 
     private static void verifySdk(Path jar) throws IOException {
