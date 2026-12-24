@@ -320,9 +320,8 @@ public final class WwzScrollHandler extends AbstractZoneScrollHandler implements
     @Override
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         State frozen = (State) captureRewindState();
         CdStagePayload frozenPayload = payload;
@@ -334,7 +333,7 @@ public final class WwzScrollHandler extends AbstractZoneScrollHandler implements
             // UpdateScroll layer rates; keep the native scrollXMove fraction for the linear curve.
             int move = dx << 8;
             scratch.projectBackgroundX(move);
-            if (view.cameraY() != context.cameraY())
+            if (!stopped && view.cameraY() != context.cameraY())
                 scratch.bgY = ((((view.cameraY() & 0xFFFF) >>> 2) << 16) | (frozen.bgY() & 0xFFFF));
             scratch.buildDeformation(view.cameraX());
             int y = scratch.bgY >>> 16;

@@ -44,6 +44,10 @@ under the matching area heading; see the
 - Fill the sides of Sonic CD's opening movie in widescreen. The patterned
   border around the picture now carries on out to both edges of the
   window, in the attract sequence and in Visual Mode.
+- Keep Sonic CD's backdrops still in native widescreen while a level's title card
+  leaves. The background moved sideways for about a third of a second and then
+  moved back, just before control began. It also moved when the player died, or a
+  time warp began, close to either end of a level.
 - Remove thin dark lines across the sea on the Sonic CD title screen at
   window heights such as 720 and 1440 pixels.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
