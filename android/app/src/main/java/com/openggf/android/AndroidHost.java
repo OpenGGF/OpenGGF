@@ -16,6 +16,7 @@ import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.text.FontShaper;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -31,13 +32,23 @@ final class AndroidHost implements PlayerPlatform {
     private final StorageLocations storage;
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
+    private final AtomicReference<RomImport.ModCopy> copying = new AtomicReference<>();
+    private RomImport.ModCopy picked;
     private final SharedPreferences touchSettings;
     private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
-        storage = StorageLocations.rootedAt(application.getFilesDir().toPath());
+        Path files = application.getFilesDir().toPath();
+        try {
+            // Android 10 aliases /data/user/0 to /data/data. Resolve only the OS-owned
+            // parent so links at files/ or inside the package stores still fail validation.
+            files = files.getParent().toRealPath().resolve(files.getFileName());
+        } catch (IOException unavailable) {
+            // Keep the game usable. The catalogue still rejects any unresolved link.
+        }
+        storage = StorageLocations.rootedAt(files);
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
         sessions = IsolatedSessionLauncher.create(application);
@@ -83,7 +94,36 @@ final class AndroidHost implements PlayerPlatform {
         return true;
     }
 
-    @Override public void releasePickedFiles() { RomImport.clearModCache(application); }
+    RomImport.ModCopy beginModCopy() {
+        var copy = new RomImport.ModCopy();
+        return copying.compareAndSet(null, copy) ? copy : null;
+    }
+
+    void modCopyFinished(RomImport.ModCopy copy, List<Path> files, Runnable report) {
+        session.postEvent(events -> {
+            // Back can race completion, including a completion already queued for the engine.
+            if (!copying.compareAndSet(copy, null)) return;
+            var callback = pickerResult.getAndSet(null);
+            releasePickedFiles();
+            picked = copy;
+            if (callback != null) callback.accept(files);
+            report.run();
+        });
+    }
+
+    @Override public boolean cancelModImport() {
+        var copy = copying.getAndSet(null);
+        if (copy == null) return false;
+        pickerResult.set(null);
+        copy.cancel();
+        return true;
+    }
+
+    @Override public void releasePickedFiles() {
+        var old = picked;
+        picked = null;
+        if (old != null) new Thread(old::discard, "OpenGGF picker cleanup").start();
+    }
 
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }

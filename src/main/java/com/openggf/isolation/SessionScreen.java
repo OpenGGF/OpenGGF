@@ -75,7 +75,8 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private SessionClient game;
     private SessionPairing pair;
     private String copiedInvitation;
-    private String activeProfile;
+    private String pendingConsent;
+    private List<Path> pickedFiles;
     private boolean typing;
     private Runnable onConnected;
     private long pairDeadline;
@@ -403,7 +404,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
 
     private void pick() {
         picking = true;
-        if (player.pickModFiles(this::picked)) return;
+        if (player.pickModFiles(paths -> pickedFiles = List.copyOf(paths))) return;
         picking = false;
         if (player.capabilities().touch() && !player.capabilities().externalProcesses()) {
             failed(FILE_FAILED);
@@ -440,19 +441,35 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (games.remove(preferred)) {
             games.add(0, preferred);
         }
-        for (var id : games) {
-            row(id.name(), "", () -> review(selection, List.of(id), once));
+        for (var grants : grantChoices(games)) {
+            String label = grants.isEmpty() ? NONE.text()
+                    : grants.size() == SessionPlan.GAMES.size() ? ALL.text() : gameNames(grants);
+            row(label, "", () -> review(selection, grants, once));
         }
-        if (games.size() == SessionPlan.GAMES.size()) {
-            action(ALL, () -> review(selection, List.copyOf(games), once));
-        }
-        action(NONE, () -> review(selection, List.of(), once));
         action(BACK, this::home);
+    }
+
+    /** Preserve the preferred start game and offer every subset without over-granting. */
+    static List<List<RomIdentity>> grantChoices(List<RomIdentity> games) {
+        var choices = new ArrayList<List<RomIdentity>>();
+        for (var game : games) choices.add(List.of(game));
+        if (games.size() == SessionPlan.GAMES.size()) choices.add(List.copyOf(games));
+        choices.add(List.of());
+        for (int first = 0; first < games.size(); first++) {
+            for (int other = first + 1; other < games.size(); other++) {
+                choices.add(List.of(games.get(first), games.get(other)));
+            }
+        }
+        return choices;
+    }
+
+    private static String gameNames(List<RomIdentity> games) {
+        return String.join(" + ", games.stream().map(Enum::name).toList());
     }
 
     private void review(List<Entry> selection, List<RomIdentity> grants, boolean once) {
         String label = selection.size() == 1 ? selection.get(0).label() : GROUP.text() + " (" + selection.size() + ")";
-        String media = grants.isEmpty() ? NONE.text() : String.join(" + ", grants.stream().map(Enum::name).toList());
+        String media = grants.isEmpty() ? NONE.text() : gameNames(grants);
         page(label, ACCESS.text() + "   " + media, availableGames().isEmpty()
                 ? this::home : () -> chooseMedia(selection, once));
         message = (once ? TRIAL : NORMAL).text();
@@ -468,30 +485,29 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         }
         if (!once) action(COPY_SAVE, () -> read(() -> library.prepare(selection, grants, true, false).profile(),
                 this::copySave, MEDIA_FAILED));
-        if (!once) action(RESET_SAVE, () -> confirm(RESET_CONFIRM, () -> change(() ->
-                profiles.reset(library.prepare(selection, grants, true, false).profile()), STORE_FAILED)));
+        if (!once) action(RESET_SAVE, () -> read(() -> library.prepare(selection, grants, true, false).profile(),
+                id -> confirm(RESET_CONFIRM, () -> change(() -> profiles.reset(id), STORE_FAILED)), MEDIA_FAILED));
         action(BACK, back);
     }
 
     private void prepare(List<Entry> selection, List<RomIdentity> grants, boolean once, boolean hub, SessionText mode) {
         trial = once;
         read(() -> library.prepare(selection, grants, hub, once), plan -> {
-            if (mode == null) launch(plan);
+            if (mode == null) launch(plan, false);
             else pair(plan, mode);
         }, MEDIA_FAILED);
     }
 
-    private void launch(SessionPlan plan) {
-        var launcher = player.sessionLauncher();
+    private void launch(SessionPlan plan, boolean guest) {
+        var launcher = library.launcher(plan);
         if (launcher == null) { failed(MISSING); return; }
         paused = false;
         pulse = null;
         audio.pause();
-        activeProfile = trial ? null : plan.profile().substring(0, 12);
         var config = GameServices.configuration();
         boolean sound = config.getBoolean(com.openggf.configuration.SonicConfiguration.AUDIO_ENABLED);
         game = new SessionClient(launcher, plan, trial ? null : profiles,
-                sound ? () -> player.openPcmDevice(true) : null, SessionSettings.from(config), 60_000, 12_000);
+                sound ? () -> player.openPcmDevice(true) : null, SessionSettings.from(config), guest, 60_000, 12_000);
         neutral = true;
     }
 
@@ -507,7 +523,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                 action(NO, this::cancelPair);
                 message = MULTI_INFO.text();
                 pairDeadline = System.nanoTime() + 90_000_000_000L;
-                onConnected = () -> launch(plan);
+                onConnected = () -> launch(plan, false);
             }, PAIR_FAILED);
         } else {
             String token = PlatformRuntime.window().readClipboard();
@@ -515,7 +531,8 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
                 page(GUEST_INFO.text(), peer, this::cancelPair);
                 message = MULTI_INFO.text();
                 action(NO, this::cancelPair);
-                action(GUEST_JOIN, () -> read(() -> { link.connect(); return plan; }, this::launch, PAIR_FAILED));
+                action(GUEST_JOIN, () -> read(() -> { link.connect(); return plan; },
+                        joined -> launch(joined, true), PAIR_FAILED));
             }, PAIR_FAILED);
         }
     }
@@ -528,10 +545,20 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             callback.run();
         } else if (System.nanoTime() - pairDeadline > 0) {
             failed(PAIR_FAILED);
-        } else if (pair.needsConsent() && rows.size() == 1) {
-            page(PAIR_WAIT.text(), INPUT.text(), this::cancelPair);
-            action(DENY, this::cancelPair);
-            action(ALLOW, () -> { if (!pair.accept()) failed(PAIR_FAILED); });
+        } else {
+            String request = pair.pendingRequestId();
+            if (pendingConsent != null && !pendingConsent.equals(request)) {
+                failed(PAIR_FAILED);
+            } else if (request != null && rows.size() == 1) {
+                pendingConsent = request;
+                page(PAIR_WAIT.text(), INPUT.text(), this::cancelPair);
+                action(DENY, this::cancelPair);
+                action(ALLOW, () -> {
+                    pendingConsent = null;
+                    if (!pair.accept(request)) failed(PAIR_FAILED);
+                    else page(PAIR_WAIT.text(), HOST_INFO.text(), this::cancelPair);
+                });
+            }
         }
     }
 
@@ -540,6 +567,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void releasePair() {
         clearInvitation();
         onConnected = null;
+        pendingConsent = null;
         if (pair != null) SessionClient.start("controller-stop", pair::close);
         pair = null;
     }
@@ -572,7 +600,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void pause() {
         paused = true;
         game.pause(true);
-        page(PAUSED.text(), trial ? TRIAL.text() : PROFILE.text() + "  " + activeProfile, this::resume);
+        page(PAUSED.text(), trial ? TRIAL.text() : PROFILE.text() + "  " + game.saveProfile().substring(0, 12), this::resume);
         action(RESUME, this::resume);
         if (pair == null) {
             if (typing) action(STOP_TYPING, () -> { typing = false; resume(); });
@@ -669,7 +697,20 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             else poll();
             return;
         }
-        if (picking) return;
+        if (picking) {
+            // The same platform poll can deliver both Back and the copy result.
+            if ((MenuInput.back(input) || p.backClick()) && (pickedFiles != null || player.cancelModImport())) {
+                picking = false;
+                pickedFiles = null;
+                player.releasePickedFiles();
+                home();
+            } else if (pickedFiles != null) {
+                var files = pickedFiles;
+                pickedFiles = null;
+                picked(files);
+            }
+            return;
+        }
         if (browser != null) {
             browser.update(input);
             if (browser.cancelled()) browser = null;
@@ -793,7 +834,8 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (work != null) work.cancel(true);
         cleanupGame();
         io.submit(library::close);
-        io.submit(player::releasePickedFiles);
+        if (picking) player.cancelModImport();
+        player.releasePickedFiles();
         io.shutdown();
     }
 }

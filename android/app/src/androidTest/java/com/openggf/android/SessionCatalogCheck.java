@@ -84,7 +84,7 @@ final class SessionCatalogCheck {
             if (expected.errorCode() != PackageIntegrityException.ErrorCode.TRIAL_ALREADY_CONSUMED) throw expected;
         }
         manager.discardTrial(trial.trialId());
-        manager.install(catalog, "sample", version, true, bytes);
+        manager.install(catalog, "sample", version, bytes);
         manager.readVerifiedPackage("sample");
         manager.uninstall("sample", true);
         manager.rollbackToPreviousGeneration();

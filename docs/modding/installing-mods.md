@@ -32,6 +32,7 @@ Open **Online mods → WebZone packs**. The first visit requests the
 
 - Switch filters with Left and Right or a sideways swipe. **Compatible**
   checks for the required game on this device and a supported Mod API.
+  The worker can receive S1, S2 and S3K cartridges. Packs that need a Sonic CD disc are unavailable.
   **Featured** is the curators' selection. **Recently added** uses the
   publication date. Music, reskins and campaigns have their own filters.
 - Select a pack to read its description, credits, size, version, licence
@@ -54,8 +55,10 @@ Open **Online mods → WebZone packs**. The first visit requests the
 
 Offline, Discover shows the last verified listings and cached screenshots.
 An expired index blocks new installs, updates and rollback until refreshed.
-Existing verified packs can still run. A signed withdrawal blocks the exact
-affected version once the device learns about it. Open **Storage → Refresh**
+Existing verified packs can still run. Once the device accepts a signed
+withdrawal, it blocks matching files from every source, including local
+imports. The player checks again before launch, even after a wait for a
+second controller. Open **Storage → Refresh**
 to check again. A missing or unsupported game, an incompatible API or a
 reserved bundled ID can prevent installation.
 
@@ -67,12 +70,12 @@ stores its packages separately in `isolated-packages/`.
 
 1. Choose an **Included** package, **Import a file**, or an installed package. You can browse your own files offline.
 2. **Try once** starts with an empty save area and discards it afterwards. **Install** keeps the package. For an installed, included or local file, choose **Play** to use its separate saves.
-3. Choose which available cartridge to share. **No game** opens the game menu without cartridge access. With no cartridges installed, the player goes straight to the **No game** review. Pick **All three games** only when the mod needs all three and you have all three. Every mod in the selection can read the games and saves you share.
+3. Choose which cartridges to share. For a two-game route, choose the pair that route uses. **No game** opens the game menu without cartridge access. With no cartridges installed, the player goes straight to the **No game** review. Pick **All three games** only when the mod needs all three and you have all three. Every mod in the selection can read the games and saves you share.
 4. Choose **Start game** for a title replacement, patch or gameplay mod. **Open game menu** starts at the shelf inside the session, where mods can add items to Extras. Try one startup replacement at a time.
 
 For a combination, use **Add to group** on each package, then **Play selected group**. A catalogue package brings its pinned dependencies. For loose files, add dependencies yourself. Group members share one worker and can affect each other. Never combine private work with an unfamiliar mod.
 
-On desktop, the library also lists regular `.jar` and `.ggfmod` files already in `mods/`. These are references to your own files. The file picker copies an installation into `isolated-imports/`. On [Android](../../android/README.md#build-a-sideload-distribution), a sideload build on Android 14 or newer can import a package with Android bytecode. A desktop-only Java JAR needs conversion by its author. A package without code needs no conversion. Android sideload builds support data packages from Android 10. After installation, the library selects the installed copy.
+On desktop, the library also lists regular `.jar` and `.ggfmod` files already in `mods/`. These are references to your own files. The file picker copies an installation into `isolated-imports/`. On [Android](../../android/README.md#build-a-sideload-distribution), a sideload build on Android 14 or newer can import a package with Android bytecode. A desktop-only Java JAR needs conversion by its author. A package without code needs no conversion. Android sideload builds support data packages from Android 10. Press **Back** to cancel a copy from a document provider. After installation, the library selects the installed copy.
 
 If the player says the isolated runtime is unavailable, use a build with a [matching worker](../../tools/mod-isolation/README.md). A standalone Java download needs its companion runtime. Never run a downloaded mod with `java -jar`, a developer tool or an authoring command to get around a failure.
 
@@ -94,7 +97,7 @@ On desktop, both players choose the same package versions in the same order and 
 2. The guest copies the invitation, chooses **Paste invite from clipboard**, checks the displayed address and chooses **Connect**.
 3. The host chooses **Allow second controller**. The player clears the copied invitation if it is still on the host clipboard.
 
-Each computer runs its own game. The peers exchange button states. They do not share a screen or a save, and the games can drift apart. A dropped connection releases the remote buttons. See the [controller protocol](../../tools/mod-isolation/multiplayer.md) for limits.
+Each player runs a separate game. The host uses the normal save profile. The guest has a separate profile, even on the same computer. The peers exchange button states. They do not share a screen or a save, and the games can drift apart. A dropped connection releases the remote buttons. See the [controller protocol](../../tools/mod-isolation/multiplayer.md) for limits.
 
 ## Compatibility evidence
 

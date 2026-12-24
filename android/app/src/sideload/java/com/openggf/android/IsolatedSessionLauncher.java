@@ -9,7 +9,6 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
-import android.util.Log;
 
 import com.openggf.isolation.SessionLauncher;
 import com.openggf.isolation.SessionTransport;
@@ -23,7 +22,6 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.security.SecureRandom;
-import java.util.NoSuchElementException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -48,7 +46,6 @@ final class IsolatedSessionLauncher implements SessionLauncher {
     static final String DESCRIPTOR = "com.openggf.android.session.v1";
     static final int START = IBinder.FIRST_CALL_TRANSACTION;
     static final int KILL = IBinder.FIRST_CALL_TRANSACTION + 1;
-    private static final String TAG = "OpenGGFSession";
     private static final long CONNECT_SECONDS = 10;
     private static final SecureRandom INSTANCES = new SecureRandom();
 
@@ -95,7 +92,6 @@ final class IsolatedSessionLauncher implements SessionLauncher {
                     new ParcelFileDescriptor.AutoCloseOutputStream(toWorker[1]));
             fromWorker[0] = null;
             toWorker[1] = null;
-            worker.linkToDeath(transport, 0);
             start(worker, toWorker[0], fromWorker[1]);
             launched = true;
             return transport;
@@ -175,7 +171,7 @@ final class IsolatedSessionLauncher implements SessionLauncher {
      * blocked read or write on either side. Unbinding removes the only client, after which
      * the system destroys the service and reaps the isolated process whatever it does.
      */
-    final class Transport implements SessionTransport, IBinder.DeathRecipient {
+    final class Transport implements SessionTransport {
         private final Connection connection;
         private final IBinder worker;
         private final InputStream input;
@@ -197,11 +193,8 @@ final class IsolatedSessionLauncher implements SessionLauncher {
             return worker.isBinderAlive() && worker.pingBinder();
         }
 
-        @Override public void binderDied() {
-            Log.w(TAG, "Isolated session ended");
-            close();
-        }
-
+        // The OS closes the worker's pipe ends on death. Leave the player's ends open
+        // until it has drained the final save or inspection reply, or explicitly aborts.
         @Override public void close() {
             if (!closed.compareAndSet(false, true)) return;
             Parcel data = Parcel.obtain();
@@ -215,11 +208,6 @@ final class IsolatedSessionLauncher implements SessionLauncher {
             }
             closeQuietly(input);
             closeQuietly(output);
-            try {
-                worker.unlinkToDeath(this, 0);
-            } catch (NoSuchElementException notLinked) {
-                // Linking failed during launch.
-            }
             unbind(connection);
         }
     }

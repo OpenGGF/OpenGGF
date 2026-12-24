@@ -78,10 +78,12 @@ final class DesktopPairing implements SessionPairing {
         }
     }
 
-    @Override public boolean needsConsent() { return host != null && host.pendingJoinRequest().isPresent(); }
+    @Override public String pendingRequestId() {
+        return host == null ? null : host.pendingJoinRequest().map(req -> req.requestId()).orElse(null);
+    }
 
-    @Override public boolean accept() {
-        return host != null && host.pendingJoinRequest().map(req -> host.approveJoin(req.requestId())).orElse(false);
+    @Override public boolean accept(String requestId) {
+        return host != null && host.approveJoin(requestId);
     }
 
     @Override public boolean connected() {

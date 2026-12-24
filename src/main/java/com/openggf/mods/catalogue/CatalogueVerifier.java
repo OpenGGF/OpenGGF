@@ -3,6 +3,7 @@ package com.openggf.mods.catalogue;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ public final class CatalogueVerifier {
     public static final String INDEX = "catalogue.json";
     public static final String SIGNATURE = "catalogue.sig";
     private static final int SIGNATURE_BYTES = 64;
+    private static final String WITHDRAWALS = "withdrawn.sha256";
     @FunctionalInterface
     interface Key {
         boolean verify(byte[] bytes, byte[] signature) throws GeneralSecurityException;
@@ -80,6 +82,10 @@ public final class CatalogueVerifier {
 
     /** Serialize changes to both the withdrawal floor and the installed-version pointers. */
     <T> T locked(Operation<T> operation) throws IOException {
+        return locked(state, operation);
+    }
+
+    static <T> T locked(Path state, Operation<T> operation) throws IOException {
         if (!Files.isDirectory(state, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Invalid catalogue state directory");
         try (var channel = FileChannel.open(state.resolve("catalogue.lock"), StandardOpenOption.CREATE,
@@ -99,6 +105,47 @@ public final class CatalogueVerifier {
         return receipt(state.resolve("last-accepted"));
     }
 
+    /** Local deny-only state. No key or feed is needed and no package can be admitted from it. */
+    static Set<String> withdrawals(Path state) throws IOException {
+        Path file = state.resolve(WITHDRAWALS);
+        if (Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
+            if (!Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Reconnect the signed catalogue to recover withdrawals");
+            return Set.of();
+        }
+        byte[] bytes = read(file, ModCatalogue.MAX_WITHDRAWALS * 65);
+        if (bytes.length % 65 != 0) throw new IOException("Truncated withdrawal list");
+        var hashes = new java.util.HashSet<String>();
+        for (int i = 0; i < bytes.length; i += 65) {
+            String hash = new String(bytes, i, 64, StandardCharsets.US_ASCII);
+            if (bytes[i + 64] != '\n' || !hash.matches("[0-9a-f]{64}") || !hashes.add(hash))
+                throw new IOException("Invalid withdrawal list");
+        }
+        return Set.copyOf(hashes);
+    }
+
+    /** Also upgrade a legacy signed receipt when the trusted key is available. Caller holds the lock. */
+    Set<String> sessionWithdrawals() throws IOException {
+        if (Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS)) return withdrawals(state);
+        var signed = cached().index();
+        if (Files.notExists(state.resolve(WITHDRAWALS), LinkOption.NOFOLLOW_LINKS)) remember(signed);
+        var persisted = withdrawals(state);
+        if (!persisted.containsAll(signed.revokedSha256())) throw new IOException("Incomplete withdrawal list");
+        return persisted;
+    }
+
+    private void remember(ModCatalogue index) throws IOException {
+        if (!Files.notExists(state.resolve(WITHDRAWALS), LinkOption.NOFOLLOW_LINKS)) {
+            var previous = withdrawals(state);
+            if (!Set.copyOf(index.revokedSha256()).containsAll(previous))
+                throw new IOException("Catalogue dropped a persisted revocation");
+            if (previous.size() == index.revokedSha256().size()) return;
+        }
+        var data = new StringBuilder();
+        for (String hash : index.revokedSha256()) data.append(hash).append('\n');
+        CatalogueFiles.atomicWrite(state.resolve(WITHDRAWALS), data.toString().getBytes(StandardCharsets.US_ASCII));
+    }
+
     Receipt receipt(Path path) throws IOException {
         byte[] signed = read(path, SIGNATURE_BYTES + ModCatalogue.MAX_BYTES);
         if (signed.length <= SIGNATURE_BYTES) throw new IOException("Invalid catalogue state");
@@ -116,6 +163,7 @@ public final class CatalogueVerifier {
                 if (next.revision() == prior.revision()) {
                     if (!Arrays.equals(bytes, Arrays.copyOfRange(previous.signed(), SIGNATURE_BYTES, previous.signed().length)))
                         throw new IOException("Catalogue revision reused with different bytes");
+                    remember(next);
                     return next;
                 }
                 if (!Set.copyOf(next.revokedSha256()).containsAll(prior.revokedSha256()))
@@ -129,6 +177,8 @@ public final class CatalogueVerifier {
                     out.write(signature);
                     out.write(bytes);
                 }
+                // If interrupted between moves, retaining extra denials is safe.
+                remember(next);
                 Files.move(pending, saved, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(pending);

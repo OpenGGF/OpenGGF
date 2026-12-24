@@ -1,5 +1,6 @@
 package com.openggf.isolation;
 
+import com.openggf.data.RomIdentity;
 import com.openggf.game.save.SaveManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,6 +23,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestSessionBoundaries {
     @TempDir Path root;
+
+    @Test void twoGameRoutesGrantOnlyTheSelectedCartridgesInStartOrder() {
+        var pair = List.of(RomIdentity.S3K, RomIdentity.S1);
+        assertEquals(List.of(List.of(RomIdentity.S3K), List.of(RomIdentity.S1), List.of(), pair),
+                SessionScreen.grantChoices(pair));
+        var all = List.of(RomIdentity.S3K, RomIdentity.S1, RomIdentity.S2);
+        var choices = SessionScreen.grantChoices(all);
+        assertEquals(8, choices.size());
+        assertTrue(choices.containsAll(List.of(all, pair, List.of(RomIdentity.S3K, RomIdentity.S2),
+                List.of(RomIdentity.S1, RomIdentity.S2), List.of())));
+    }
 
     static SessionPlan plan(Path directory) throws IOException {
         Path file = directory.resolve("plain.jar");
@@ -152,6 +164,21 @@ class TestSessionBoundaries {
         assertThrows(IOException.class, () -> SessionPlan.Artifact.local(root));
         assertThrows(IOException.class, () -> new WorkerArchive(file, archive("../not-an-asset")));
         assertThrows(IOException.class, () -> new WorkerArchive(file, archive("same", "SAME")));
+    }
+
+    @Test void memoryArchivesRequireTheCompleteDirectoryEvenAfterTheLastIntactFile() throws Exception {
+        byte[] jar = archive("music/track.ogg");
+        int end = jar.length - ZipEntry.ENDHDR;
+        int start = java.nio.ByteBuffer.wrap(jar).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .getInt(end + ZipEntry.ENDOFF);
+        try (var valid = new WorkerArchive(root, jar)) {
+            assertTrue(valid.validatedEntryNames().contains("music/track.ogg"));
+        }
+        for (int size : new int[]{0, start, end, jar.length - 1}) {
+            assertThrows(IOException.class, () -> new WorkerArchive(root, Arrays.copyOf(jar, size)));
+        }
+        jar[start + ZipEntry.CENHDR] ^= 1;
+        assertThrows(IOException.class, () -> new WorkerArchive(root, jar));
     }
 
     @Test void saveRoundTripUsesEngineFormatAndHostCannotChooseArbitraryPaths() throws Exception {

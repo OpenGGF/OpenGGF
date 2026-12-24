@@ -7,6 +7,8 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import com.openggf.io.ModInputLimits;
+import com.openggf.isolation.CreatorSceneCheck;
+import com.openggf.isolation.PackInspectionCheck;
 import com.openggf.isolation.SessionClient;
 import com.openggf.isolation.SessionPlan;
 import com.openggf.isolation.SessionProfiles;
@@ -16,6 +18,8 @@ import com.openggf.isolation.SessionTransport;
 import com.openggf.mods.BundledModSource;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 
@@ -57,6 +61,9 @@ public final class SessionIsolationCheck extends Instrumentation {
         Bundle result = new Bundle();
         try {
             app = (Application) getTargetContext().getApplicationContext();
+            // The player and the isolated service must use the APK variant for their handshake.
+            assertThat(BuildConfig.VERSION_NAME.equals(com.openggf.version.AppVersion.identity().baseVersion()),
+                    "Player did not use the APK version");
             root = Files.createTempDirectory(app.getCacheDir().toPath(), "isolated-sessions");
             assertThat(!android.os.Process.isIsolated(), "Check must run in the player");
             // Positive controls for the three negative preconditions on every service bind.
@@ -66,6 +73,7 @@ public final class SessionIsolationCheck extends Instrumentation {
             var data = new java.io.File(app.getApplicationInfo().dataDir);
             assertThat(data.canRead() && data.canWrite() && data.canExecute(), "Missing app storage");
             try {
+                checkWithdrawalPath();
                 SessionCatalogCheck.run(root);
                 checkWorkerTypesRefuseThePlayer();
                 if (android.os.Build.VERSION.SDK_INT >= 34) checkCallbackCaller();
@@ -85,6 +93,27 @@ public final class SessionIsolationCheck extends Instrumentation {
             Log.e(TAG, "Isolation check failed", failure);
             result.putString("stream", "SESSION_ISOLATION_FAILED " + failure);
             finish(1, result);
+        }
+    }
+
+    /** Exercise the player path even on Android 10 where /data/user/0 is a system alias. */
+    private void checkWithdrawalPath() throws IOException {
+        var files = new AndroidHost(null, app).storage().files();
+        assertThat(Files.isSameFile(files, app.getFilesDir().toPath()), "Wrong player storage");
+        var temporary = Files.createTempDirectory(files, "session-path-");
+        var store = temporary.resolve("webzone-packs");
+        try {
+            assertThat(CatalogueClient.sessionWithdrawals(temporary, null).isEmpty(), "Fresh session blocked");
+            Files.createSymbolicLink(store, root);
+            try {
+                CatalogueClient.sessionWithdrawals(temporary, null);
+                throw new AssertionError("Followed a linked withdrawal store");
+            } catch (IOException expected) {
+                Log.i(TAG, "Player storage accepted and linked catalogue refused");
+            }
+        } finally {
+            Files.deleteIfExists(store);
+            Files.delete(temporary);
         }
     }
 
@@ -150,7 +179,7 @@ public final class SessionIsolationCheck extends Instrumentation {
                 if (!entry.getName().matches("classes[0-9]*\\.dex")) continue;
                 try (var input = apk.getInputStream(entry)) {
                     byte[] dex = AndroidCompat.readAllBytes(input);
-                    names.addAll(DexClassNames.read(dex));
+                    names.addAll(DexClassNames.read(dex, true));
                     if (sample == null) sample = dex;
                 }
             }
@@ -198,9 +227,25 @@ public final class SessionIsolationCheck extends Instrumentation {
             zip.write(("formatVersion: 1\nid: test-data\nname: Test Data\nversion: 1.0.0\n"
                     + "authors: [OpenGGF]\ndescription: Data package\nengineApiRange: \""
                     + com.openggf.mods.ModApiVersion.CURRENT
-                    + "\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n")
+                    + "\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {129: theme}\nartOverrides: {}\n")
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.putNextEntry(new java.util.zip.ZipEntry("audio/audio-manifest.yaml"));
+            zip.write(("formatVersion: 1\ntracks:\n  - id: theme\n    assetPath: audio/theme.ogg\n"
+                    + "    loop: true\n    loopStartFrame: 0\n    gain: 0.25\n    tempoEffects: true\nsfx: []\n")
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.putNextEntry(new java.util.zip.ZipEntry("audio/theme.ogg"));
+            try (var ogg = getContext().getAssets().open("generated-silence-8000-mono.ogg")) {
+                zip.write(AndroidCompat.readAllBytes(ogg));
+            }
         }
+        var pin = SessionPlan.Artifact.local(data);
+        try (var worker = (IsolatedSessionLauncher.Transport) host.sessionLauncher().launch()) {
+            var listing = new ModCatalogue.Release("test-data", "1.0.0", "Test Data", List.of("OpenGGF"),
+                    "Data package", "s2", com.openggf.mods.ModApiVersion.CURRENT.toString(),
+                    ModCatalogue.Kind.MUSIC, pin.size(), pin.sha256());
+            PackInspectionCheck.verify(worker, data, listing, () -> awaitDeath(worker, "Inspection worker did not exit"));
+        }
+        Log.i(TAG, "Isolated Discover Vorbis validation and post-exit read passed");
         runGame(SessionPlan.Artifact.local(ModDocumentCheck.importData(app, data)));
         Log.i(TAG, "Data document import and play passed");
         checkHybrid(host, "creator.jar");
@@ -219,7 +264,7 @@ public final class SessionIsolationCheck extends Instrumentation {
         }
         var artifact = SessionPlan.Artifact.local(hybrid);
         if (host.acceptsCreatorCode()) {
-            runGame(artifact);
+            runGame(artifact, requireHybrid && "creator.jar".equals(file));
             Log.i(TAG, "Creator DEX session passed");
         } else {
             // Bypass the normal menu gate in this test only. The service must independently refuse it.
@@ -238,6 +283,10 @@ public final class SessionIsolationCheck extends Instrumentation {
     }
 
     private void runGame(SessionPlan.Artifact packageFile) throws Exception {
+        runGame(packageFile, false);
+    }
+
+    private void runGame(SessionPlan.Artifact packageFile, boolean bossRush) throws Exception {
         var launcher = new AndroidHost(null, app).sessionLauncher();
         var plan = new SessionPlan(List.of(packageFile), List.of(), true);
         long start = SystemClock.elapsedRealtime();
@@ -276,6 +325,10 @@ public final class SessionIsolationCheck extends Instrumentation {
                         + " median_us=" + (intervals[samples / 2] / 1_000)
                         + " p95_us=" + (intervals[samples * 95 / 100] / 1_000));
             }
+            if (bossRush) {
+                CreatorSceneCheck.enterBossRush(game);
+                Log.i(TAG, "Creator Boss Rush scene passed");
+            }
             game.finish();
             long stop = SystemClock.elapsedRealtime() + 15_000;
             while (game.state() == SessionClient.State.SAVING && SystemClock.elapsedRealtime() < stop) {
@@ -312,11 +365,7 @@ public final class SessionIsolationCheck extends Instrumentation {
             // End of input alone stops a worker, without the player's other controls.
             second.output().close();
             awaitDeath(second, "Worker outlived its closed channel");
-            try {
-                assertThat(second.input().read() == -1, "Dead worker left its channel open");
-            } catch (IOException closedByDeathRecipient) {
-                assertThat(!second.workerAlive(), "Transport closed while worker still running");
-            }
+            assertThat(second.input().read() == -1, "Expected EOF after worker exit");
         } finally {
             first.close();
             second.close();
@@ -351,7 +400,7 @@ public final class SessionIsolationCheck extends Instrumentation {
 
     private static void expectInvalid(byte[] dex) {
         try {
-            DexClassNames.read(dex);
+            DexClassNames.read(dex, true);
             throw new AssertionError("Malformed DEX accepted");
         } catch (IOException expected) {
             // Refused before ART sees the bytes.

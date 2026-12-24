@@ -125,7 +125,8 @@ Rendered qualification and runtime-loaded bootstrap controls supplement the audi
 they do not certify all mods, drivers, routes or performance. The [feasibility record](../../docs/architecture/research/2026-10-08-graalvm-native-mod-feasibility.md#default-native-promotion-2026-10-27)
 documents observed failures and coverage.
 
-Use `--check-catalogue <directory> <public-key.der>` with the
+In a separate developer image built with `--author-checks`, use
+`--check-catalogue <directory> <public-key.der>` with the
 [local signed fixture](../../docs/modding/formats/catalogue.md) to exercise
 signature verification, preview decoding, data-only installation, boot
 scanning and removal in a disposable directory. This also checks that the
@@ -141,7 +142,7 @@ alone cannot run these sessions. `--check-bundle owner-id` checks the installed
 package against the build manifest without calling its entry point.
 
 Only the separate developer build made with `tools/native-image/build.py --author-checks`
-offers `--check-mods [owner-id]`, `--check-engine owner-id` and
+offers `--check-catalogue`, `--check-mods [owner-id]`, `--check-engine owner-id` and
 `--check-gameplay slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [scene-command ...]`.
 These commands run code with your full privileges. Use your own test packages
 and disposable working and save directories. Set `-Dggfmod.dev.modDir` to the

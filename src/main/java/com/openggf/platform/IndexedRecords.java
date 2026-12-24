@@ -3,6 +3,10 @@ package com.openggf.platform;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +16,13 @@ import java.util.concurrent.ConcurrentHashMap;
 final class IndexedRecords implements Records.Backend {
     private static final String RESOURCE = "/META-INF/openggf/records-v1.bin";
 
+    /** The creator packager keeps component order on the class in its own loader. */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface Components {
+        String[] value();
+    }
+
     private final Map<String, List<String>> index = readIndex();
     private final Map<Class<?>, Records.Shape> shapes = new ConcurrentHashMap<>();
 
@@ -20,10 +31,11 @@ final class IndexedRecords implements Records.Backend {
         if (type.getClassLoader() == IndexedRecords.class.getClassLoader()) {
             return index.containsKey(type.getName());
         }
-        // Only API 34+ workers load other DEX. D8 preserves native record annotations there.
-        // Keep the API 29 engine free of static references to Class.getRecordComponents().
         Class<?> parent = type.getSuperclass();
         if (parent == null || !Records.BASE_TYPE_NAME.equals(parent.getName())) return false;
+        if (type.isAnnotationPresent(Components.class)) return true;
+        // Older hybrids on newer ART can still carry native records. Keep the API 29
+        // engine free of static references to native record reflection.
         try {
             return Boolean.TRUE.equals(Class.class.getMethod("isRecord").invoke(type));
         } catch (ReflectiveOperationException unavailable) {
@@ -40,7 +52,7 @@ final class IndexedRecords implements Records.Backend {
         try {
             var components = new ArrayList<Records.Component>();
             List<String> names = type.getClassLoader() == IndexedRecords.class.getClassLoader()
-                    ? index.get(type.getName()) : nativeNames(type);
+                    ? index.get(type.getName()) : creatorNames(type);
             for (String name : names) {
                 var accessor = type.getDeclaredMethod(name);
                 // Javac copies the Record attribute's component type to the accessor signature.
@@ -53,7 +65,9 @@ final class IndexedRecords implements Records.Backend {
         }
     }
 
-    private static List<String> nativeNames(Class<?> type) throws ReflectiveOperationException {
+    private static List<String> creatorNames(Class<?> type) throws ReflectiveOperationException {
+        Components ordered = type.getDeclaredAnnotation(Components.class);
+        if (ordered != null) return List.of(ordered.value());
         Object[] components = (Object[]) Class.class.getMethod("getRecordComponents").invoke(type);
         var names = new ArrayList<String>(components.length);
         for (Object component : components) {

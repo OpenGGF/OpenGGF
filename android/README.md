@@ -113,6 +113,10 @@ Open **Mods** and choose an included package. Choose **Play**, select a cartridg
 
 Use the pad and A, B, C and Start. Tap **II** to open the player's pause menu. Some mods require controls that are unavailable on a phone. See [installing mods](../docs/modding/installing-mods.md) for groups, save recovery and catalogue behaviour.
 
+The isolated worker uses [J-Ogg Vorbis](../NOTICE.md#android-isolated-sessions)
+for music pack checks and playback. It can decode a single Vorbis stream in
+memory without access to Android's media extractor service.
+
 ### Import a mod
 
 The debug, localRelease, exampleMods and sideload variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
@@ -123,15 +127,22 @@ For Java packages, authors should run the ordinary SDK packaging and validation 
 python3 tools/android/package_mod_dex.py path/to/mod.jar path/to/mod-android.jar
 ```
 
+Repackage older hybrids that use native DEX record annotations. Android 14
+refuses them because its collector can crash when a scene opens. Conversion
+keeps the original desktop classes and stores the component names on each
+Android record for Jackson and rewind. The converter handles `Class.isRecord()`.
+Direct `Class.getRecordComponents()` reflection on the converted class is
+unavailable. The new JAR needs a fresh catalogue digest and signature.
+
 The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. The standard release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
 
 ### Check session isolation
 
 The sideload variants verify catalogue signatures with Bouncy Castle on all
 devices. The Android [system signature provider](https://developer.android.com/reference/java/security/Signature)
-only supports Ed25519 from API 33. This checkout ships without a live catalogue.
-See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
-to configure one for a distribution.
+only supports Ed25519 from API 33. Session builds include separate public
+keys for WebZone packs and Marketplace. See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
+to change the Marketplace settings for a distribution.
 
 After building and installing the example APK, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
 
@@ -141,12 +152,17 @@ adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exam
 adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
 ```
 
-Look for `SESSION_ISOLATION_OK`. Each service must see a distinct isolated UID,
+Look for `SESSION_ISOLATION_OK`. The player and each isolated worker must
+agree on the APK version before the player sends any packages.
+Each service must see a distinct isolated UID,
 no internet permission and no read, write or directory traversal access to
 the player's data directory. The check confirms that the player itself
 has those permissions and refuses mod code, exercises malformed DEX, starts independent workers, closes a stalled pipe, relaunches and checks real game frames and the save handshake. The test also verifies a signed catalogue, rejects an invalid signature,
 consumes a trial once, installs the test bytes and restores a previous
-profile on the Android filesystem. The ROM-free test opens the game menu. It does not certify every mod or game route.
+profile on the Android filesystem. It checks that Android 10's app directory
+alias permits a fresh launch and that a symbolic link in place of the
+catalogue store blocks it. The ROM-free test opens the game menu. It does
+not certify every mod or game route.
 
 To require a creator DEX test, use a freshly built Boss Rush JAR and the normal Android engine JAR. Boss Rush is absent from the prelinked example set. Generate this fixture before assembling the instrumentation APK. Only the test APK includes it.
 
@@ -165,7 +181,9 @@ rebuild and reinstall the instrumentation APK, and pass both
 in a fresh service and checks both imported fixtures against the device
 policy. No cartridges are transferred. The checks cover registration,
 the first 30 pictures at the game shelf, shutdown and the save exchange.
-Each mod's own scene and gameplay need separate play tests.
+With `requireHybrid` on Android 14 or later, the check also selects Boss
+Rush in Extras and waits for 60 more pictures with scene controls.
+Cartridge gameplay needs separate play tests.
 
 Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR through a document provider and check that file URIs are refused. The player transfers opaque bytes. The worker checks what kind of package it received before loading any code.
 

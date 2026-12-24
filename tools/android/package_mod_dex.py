@@ -4,8 +4,8 @@
 Run after package_engine.py. Writes a copy of the package with exactly one
 META-INF/openggf/android/classes.dex. The package's .class entries stay unchanged; only
 the DEX is converted. Conversion applies the engine's own API rewrites (Rewrite.java --mod)
-against the packaged Android engine, then runs the pinned D8 at API 34 with native record
-metadata, so ART exposes real record components. D8 adds compiler synthetics (lambda,
+against the packaged Android engine, then runs the pinned D8 at API 34. Records keep
+their ordered names in the engine's metadata. D8 adds compiler synthetics (lambda,
 backport and private-access classes); each must be named after one of the package's own
 classes, which is the same attribution rule the isolated worker applies before linking.
 The copy must be re-trusted like any changed package.
@@ -35,8 +35,8 @@ RESERVED = ("java.", "javax.", "jdk.", "sun.", "android.", "androidx.", "dalvik.
             "com.android.", "com.google.android.", "org.apache.harmony.", "com.openggf.")
 # D8 joins a synthetic to its context class with '$' or '-' and a compiler suffix.
 SYNTHETIC_SUFFIX = re.compile(r"[A-Za-z0-9_$-]+")
-# Native records on API 34. Without it D8 desugars records onto the global
-# com.android.tools.r8.RecordTag and Jackson and rewind lose record components.
+# Keep java.lang.Record as the superclass without generating a global RecordTag.
+# Rewrite moves the component names off ART's native record annotation first.
 D8_PROPERTIES = ("-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true",)
 
 
@@ -148,8 +148,11 @@ def package_mod(source, destination, work, engine=None):
     if reserved:
         raise ValueError(f"The package defines reserved class names: {reserved[:5]}")
     dex = compile_dex(source, work, engine)
+    references = set(dex_references(dex))
+    if ("type", "dalvik/annotation/Record") in references:
+        raise ValueError("Unexpected native record annotation in creator bytecode")
     synthetics = check_dex_classes(dex_classes(dex), expected)
-    failures = api_failures(set(dex_references(dex)), work, MIN_API)
+    failures = api_failures(references, work, MIN_API)
     if failures:
         for reference, reason in sorted(failures.items()):
             print(f"{reference}: {reason}", file=sys.stderr)

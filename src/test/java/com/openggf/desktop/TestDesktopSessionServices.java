@@ -48,10 +48,14 @@ class TestDesktopSessionServices {
                 try { guest.connect(); }
                 catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
             });
-            await(host::needsConsent);
+            await(() -> host.pendingRequestId() != null);
+            String request = host.pendingRequestId();
+            assertFalse(host.accept("expired-request"));
+            assertEquals(request, host.pendingRequestId());
             assertFalse(host.connected());
             assertEquals(0, host.sample(SessionInput.NONE).second());
-            assertTrue(host.accept());
+            assertTrue(host.accept(request));
+            assertFalse(host.accept(request));
             connecting.get(3, TimeUnit.SECONDS);
             await(() -> host.connected() && guest.connected());
             var one = new SessionInput(16, 0, false, false, -1, -1, false, 0);

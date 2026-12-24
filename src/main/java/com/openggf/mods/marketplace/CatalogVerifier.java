@@ -222,6 +222,13 @@ public final class CatalogVerifier {
         String payloadSha256 = MarketplaceSyntax.sha256Hex(exactPayloadBytes);
         Optional<CatalogWatermark> priorWatermark = Objects.requireNonNull(
                 watermarkLookup.apply(document.catalogId()), "watermarkLookup result");
+        requireWatermark(document, payloadSha256, priorWatermark);
+        document.validateDependencyIntegrity();
+        return new VerifiedCatalog(document, payloadSha256, verifiedKeyIds, now);
+    }
+
+    static void requireWatermark(ModCatalogDocument document, String payloadSha256,
+                                 Optional<CatalogWatermark> priorWatermark) throws PackageIntegrityException {
         if (priorWatermark.isPresent()) {
             CatalogWatermark watermark = priorWatermark.get();
             if (!watermark.catalogId().equals(document.catalogId())) {
@@ -252,8 +259,5 @@ public final class CatalogVerifier {
                                 + " has publishedAt earlier than watermark " + watermark.publishedAt());
             }
         }
-
-        document.validateDependencyIntegrity();
-        return new VerifiedCatalog(document, payloadSha256, verifiedKeyIds, now);
     }
 }

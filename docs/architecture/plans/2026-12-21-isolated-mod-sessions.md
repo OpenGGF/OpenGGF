@@ -22,7 +22,7 @@ Credentials, user-selected files, display authorities and signing material stay 
 
 * The [three-scene prototype](../validation/performance/2026-12-21-android-isolated-scenes.md) at `a95c8abda4` made startup scenes portable but still ran 19 example entrypoints in the player. Extending the drawing API would leave live callbacks, patches, registration and assets in the player. Move the whole engine into the worker and present a fixed raster instead. Keep the old results separate from the figures below.
 * Do not treat a Java class loader, caller check, API allowlist, hash or signature as a sandbox. A hybrid archive can carry different implementations in JVM and DEX bytecode. Even an included mod gets the same process restrictions. Validation and packaging catch compatibility problems. The player takes its launch policy from the installation.
-* Convert Java packages when publishing. The Android build runs the engine rewrites before D8. A strict one-to-one class count rejected legitimate compiler helpers for lambdas and private access. Check that every original class is present, assign generated names to their owner and check collisions. Preserve native records on API 34 and later. Refuse unsupported code on older devices.
+* Convert Java packages when publishing. The Android build runs the engine rewrites before D8. A strict one-to-one class count rejected legitimate compiler helpers for lambdas and private access. Check that every original class is present, assign generated names to their owner and check collisions. Preserve record component order on the defining class. Refuse unsupported code on older devices.
 * Grant the selected packages one game and one save domain. This preserves Java object identity, direct dependencies and synchronous callbacks. A group can affect its own progress. Run unrelated packages separately when they should not share a save or a cartridge. Changing the selected bytes, order or games starts a new profile. Carrying progress across that boundary requires an explicit copy.
 * A controller service can share input without providing an arbitrary network channel. Time Attack retains solo bests in mod storage. Multiplayer services that take sockets, identities, chat, uploads or server addresses from game code remain unavailable in an isolated game.
 
@@ -234,4 +234,55 @@ in place of Darwin events. It reproduced the old loop. The new code
 passed six cases covering launcher loss, normal shutdown, a different
 process start time, a split message, an exited worker and a launcher that
 died before registering a worker. These checks cover control flow.
-The hosted Mac must verify Seatbelt enforcement and real process cleanup.
+The [hosted runs at `0e2365b3c2`](../../../tools/mod-isolation/platforms.md#hosted-platform-checks)
+subsequently passed the macOS fixture checks and the Windows containment
+and game checks. The Mac helper still needs signed product qualification.
+
+## Review and integration on 23 December
+
+The first Android music check used WAV. With an Ogg fixture at `d5575815b5`,
+both emulators stalled waiting for `media.extractor` inside the isolated
+UID. Installing the Android decoder before inspection still left that
+service unreachable. Keep decoding in the worker and use J-Ogg for both
+inspection and playback. The JVM check of that adapter decoded 305 bundled
+voice files, a 400-frame mono fixture and separate 440 and 880 Hz channels.
+It rejected truncated and chained input.
+
+Two desktop players in one directory paired with the same Boss Rush
+package and S1 and S2 grants. Giving the guest a separate save digest
+kept the pairing identity intact. The pause menus showed distinct profile
+IDs and both players completed Save and exit. The same run showed Pause
+covering the end of Quit on the worker's game shelf. Reserve the last
+25 pixels of the header for the player's controls.
+
+The two-source browser arrived on `next` at `f8d0ce11da`. Keep its separate
+WebZone and Marketplace receipts and signed modes. Check known withdrawals
+across all sources before starting the worker. Checking only when the
+player selects a package leaves a gap while waiting for a second controller.
+The standard Android release stays offline even when feed settings exist.
+
+On Android 10 at `7b9f0e7e0f`, the direct worker tests passed, but starting
+a bundled trial through Mods failed before launch. The withdrawal check
+rejected [Android's own storage alias](https://android.googlesource.com/platform/system/core/+/refs/heads/android10-release/rootdir/init.rc#594)
+from `/data/user/0` to `/data/data`. Resolve the package directory when
+constructing the host. Keep checking for links from `files` down through
+the stores, even on an installation without a configured feed.
+
+The next menu check at `a297836fd2` exposed a build mismatch on Android
+10 and 14. Starting an activity set the APK release name in the player
+alone. The instrumentation skipped the activity, so both processes
+used the same engine JAR version. Set the name in the application
+before either process caches its identity. Check the APK name in the
+instrumentation and retain the version comparison on the wire.
+
+The imported Boss Rush package survived the first 30 pictures in Extras.
+Entering the scene twice on Android 14 stopped the worker in the
+[ART collector](../validation/2026-12-04-android-art-feasibility.md#android-14-crash-investigation).
+The player returned to Mods. Sending Start in the automated check reproduced
+the failure at picture 61. A diagnostic package converted all 13 records to
+ordinary classes and passed. A second kept `java.lang.Record` as the parent
+and removed only the native record metadata. It also passed. Store the
+ordered names on each creator class and check that the scene keeps
+producing pictures after switching controls. Refuse older native record
+DEX on API 34. This evidence is from the x86-64 emulator with ART build
+`b6dc79e02101ea00827a35a55ab6597a`.

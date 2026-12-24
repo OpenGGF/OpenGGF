@@ -8,6 +8,8 @@ import com.openggf.platform.HexBytes;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -39,6 +41,7 @@ final class WorkerArchive implements SnapshotModAssetRoot {
         int total = 0;
         long names = 0;
         var folded = new HashSet<String>();
+        var local = new LinkedHashMap<String, ZipEntry>();
         try (var input = new ZipInputStream(new ByteArrayInputStream(bytes))) {
             byte[] buffer = new byte[8192];
             for (ZipEntry entry; (entry = input.getNextEntry()) != null;) {
@@ -61,8 +64,48 @@ final class WorkerArchive implements SnapshotModAssetRoot {
                     out.write(buffer, 0, n);
                 }
                 if (!entry.isDirectory()) entries.put(name, out.toByteArray());
+                local.put(entry.getName(), entry);
             }
         }
+        checkDirectory(bytes, local);
+    }
+
+    /** ZipInputStream stops at the first non-local header, including EOF after a truncated download.
+     * The session's byte and entry limits fit classic, single-disk ZIP. Require its directory and
+     * check the names, offsets and decoded entry metadata without inflating anything a second time. */
+    private static void checkDirectory(byte[] bytes, Map<String, ZipEntry> local) throws IOException {
+        ByteBuffer zip = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int end = bytes.length - ZipEntry.ENDHDR;
+        int earliest = Math.max(0, end - 0xffff);
+        while (end >= earliest && (zip.getInt(end) != ZipEntry.ENDSIG
+                || zip.getChar(end + ZipEntry.ENDCOM) != bytes.length - end - ZipEntry.ENDHDR)) end--;
+        if (end < earliest || zip.getInt(end + 4) != 0 || zip.getChar(end + ZipEntry.ENDTOT) != local.size()
+                || zip.getChar(end + ZipEntry.ENDSUB) != local.size()) throw new IOException("Incomplete ZIP");
+        int start = zip.getInt(end + ZipEntry.ENDOFF);
+        if (start < 0 || start > end || zip.getInt(end + ZipEntry.ENDSIZ) != end - start)
+            throw new IOException("Invalid ZIP directory bounds");
+        int offset = start;
+        while (offset < end) {
+            if (end - offset < ZipEntry.CENHDR || zip.getInt(offset) != ZipEntry.CENSIG)
+                throw new IOException("Truncated ZIP directory");
+            int name = offset + ZipEntry.CENHDR;
+            int length = zip.getChar(offset + ZipEntry.CENNAM);
+            int next = name + length + zip.getChar(offset + ZipEntry.CENEXT) + zip.getChar(offset + ZipEntry.CENCOM);
+            int header = zip.getInt(offset + ZipEntry.CENOFF);
+            if (next > end || header < 0 || header > start - ZipEntry.LOCHDR - length
+                    || zip.getInt(header) != ZipEntry.LOCSIG || zip.getChar(header + ZipEntry.LOCNAM) != length)
+                throw new IOException("Invalid ZIP entry bounds");
+            String key = new String(bytes, name, length, StandardCharsets.UTF_8);
+            ZipEntry entry = local.remove(key);
+            if (entry == null || !key.equals(new String(bytes, header + ZipEntry.LOCHDR, length, StandardCharsets.UTF_8))
+                    || zip.getChar(offset + ZipEntry.CENHOW) != entry.getMethod()
+                    || zip.getInt(offset + ZipEntry.CENCRC) != (int) entry.getCrc()
+                    || zip.getInt(offset + ZipEntry.CENSIZ) != entry.getCompressedSize()
+                    || zip.getInt(offset + ZipEntry.CENLEN) != entry.getSize())
+                throw new IOException("ZIP directories disagree");
+            offset = next;
+        }
+        if (!local.isEmpty()) throw new IOException("Missing ZIP entry");
     }
 
     @Override public synchronized byte[] readBounded(String name, long maxBytes) throws IOException {

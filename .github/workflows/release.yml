@@ -331,6 +331,16 @@ jobs:
           fi
           "$engine" --audit
           "$engine" --check-bundle time-attack
+          # Author commands can open arbitrary packages in process. Never expose them in a player build.
+          reject_author_command() {
+            if "$engine" "$@" >control.log 2>&1; then
+              echo "Player unexpectedly ran an author command" >&2
+              return 1
+            fi
+            grep -F 'Expected: [--audit | --check-bundle' control.log
+          }
+          reject_author_command "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
+          reject_author_command --check-catalogue . public-key.der
           "$engine" --check-master-discovery multi.openggf.com
 
       - name: Package (Windows)

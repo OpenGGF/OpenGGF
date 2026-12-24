@@ -37,6 +37,7 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
     public static final int GALLERY_FORMAT = 2;
     public static final int MAX_BYTES = 2 * 1024 * 1024;
     public static final int MAX_RELEASES = 512;
+    static final int MAX_WITHDRAWALS = 4096;
     public static final long MAX_PACKAGE_BYTES = 32L * 1024 * 1024;
     private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
     private static final ObjectMapper JSON = mapper();
@@ -58,7 +59,7 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
         listings = List.copyOf(listings);
         if (listings.size() != (formatVersion == FORMAT ? 0 : releases.size()))
             throw new IllegalArgumentException("Expected one listing per gallery release");
-        if (releases.size() > MAX_RELEASES || revokedSha256.size() > 4096)
+        if (releases.size() > MAX_RELEASES || revokedSha256.size() > MAX_WITHDRAWALS)
             throw new IllegalArgumentException("Too many catalogue entries");
 
         var ids = new HashSet<String>();

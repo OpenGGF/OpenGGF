@@ -5,12 +5,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.CancellationSignal;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,8 +40,65 @@ final class RomImport {
 
     private RomImport() {}
 
+    /** One temporary directory and cancellation signal per selection. A stalled provider
+     * cannot hold the picker lock or delete files belonging to a later request. */
+    static final class ModCopy {
+        private final CancellationSignal signal = new CancellationSignal();
+        private volatile boolean cancelled;
+        private volatile InputStream input;
+        private volatile Path directory;
+
+        void cancel() {
+            cancelled = true;
+            new Thread(() -> {
+                try {
+                    signal.cancel();
+                    var stream = input;
+                    if (stream != null) stream.close();
+                } catch (IOException unavailable) {
+                    Log.w("OpenGGF", "Document stream already closed");
+                } finally {
+                    discard();
+                }
+            }, "OpenGGF cancel import").start();
+        }
+
+        void discard() {
+            Path root = directory;
+            if (root != null) clearModCache(root);
+        }
+
+        private void check() throws IOException {
+            if (cancelled) throw new IOException("Document import cancelled");
+        }
+
+        private InputStream open(ContentResolver resolver, Uri uri) throws IOException {
+            check();
+            var file = resolver.openAssetFileDescriptor(uri, "r", signal);
+            if (file == null) throw new IOException("No document");
+            try {
+                check();
+                return input = file.createInputStream();
+            } catch (IOException failure) {
+                file.close();
+                throw failure;
+            }
+        }
+    }
+
+    private static boolean swept;
+
+    private static synchronized Path modDirectory(File cache) throws IOException {
+        Path root = cache.toPath().resolve("mod-picker");
+        if (!swept) {
+            clearModCache(root);
+            swept = true;
+        }
+        return Files.createTempDirectory(Files.createDirectories(root), "request-");
+    }
+
     /** A short-lived, opaque picker copy. The ordinary ROM and mod directories are never staging areas. */
-    static synchronized Result mod(Context context, Intent selection) {
+    static Result mod(Context context, Intent selection, ModCopy request) {
         var uri = selection.getData();
         // Copy opaque documents on every sideload API. Only the worker can admit Java code.
         if (!BuildConfig.SIDELOAD_CODE || uri == null
@@ -48,24 +107,28 @@ final class RomImport {
         }
         var resolver = context.getContentResolver();
         try {
-            var info = metadata(resolver, uri, null);
+            var info = metadata(resolver, uri, null, request.signal);
+            request.check();
             if (!List.of(".jar", ".ggfmod").contains(extension(info.name()))) {
                 return new Result(List.of(), 1, "Choose a .jar or .ggfmod package.");
             }
             File cache = context.getCacheDir();
-            clearModCache(context);
-            Path root = Files.createDirectories(cache.toPath().resolve("mod-picker"));
-            var file = copyFile(resolver, uri, info, cache, root, 128 * MIB);
+            request.directory = modDirectory(cache);
+            request.check();
+            var file = copyFile(resolver, uri, info, cache, request.directory, 128 * MIB, request);
+            request.check();
             return new Result(List.of(file), 0, "");
-        } catch (IOException | SecurityException error) {
+        } catch (IOException | SecurityException | android.os.OperationCanceledException error) {
             return new Result(List.of(), 1, "Cannot read this package.");
+        } finally {
+            request.input = null;
+            if (request.cancelled) request.discard();
         }
     }
 
-    static synchronized void clearModCache(Context context) {
-        Path root = context.getCacheDir().toPath().resolve("mod-picker");
+    private static void clearModCache(Path root) {
         if (!Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
-        try (var paths = Files.walk(root, 2)) {
+        try (var paths = Files.walk(root, 3)) {
             // The directory belongs exclusively to the picker. Never follow a link to a document.
             paths.sorted(java.util.Comparator.reverseOrder()).forEach(RomImport::deleteTemporary);
         } catch (IOException | java.io.UncheckedIOException unavailable) {
@@ -133,10 +196,14 @@ final class RomImport {
     }
 
     private static Metadata metadata(ContentResolver resolver, Uri uri, String listedName) {
+        return metadata(resolver, uri, listedName, null);
+    }
+
+    private static Metadata metadata(ContentResolver resolver, Uri uri, String listedName, CancellationSignal signal) {
         String name = listedName;
         long size = -1;
         try (Cursor cursor = resolver.query(uri, new String[] {
-                OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+                OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null, signal)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
@@ -152,11 +219,11 @@ final class RomImport {
     private static Path copyFile(ContentResolver resolver, Uri uri, Metadata metadata, File storage, Path root)
             throws IOException {
         long limit = extension(metadata.name()).equals(".chd") ? MAX_CHD_BYTES : MAX_CARTRIDGE_BYTES;
-        return copyFile(resolver, uri, metadata, storage, root, limit);
+        return copyFile(resolver, uri, metadata, storage, root, limit, null);
     }
 
     private static Path copyFile(ContentResolver resolver, Uri uri, Metadata metadata, File storage, Path root,
-                                 long limit) throws IOException {
+                                 long limit, ModCopy request) throws IOException {
         checkSize(metadata.size(), limit);
         availableSpace(storage, Math.max(0, metadata.size()));
 
@@ -166,10 +233,13 @@ final class RomImport {
             MessageDigest digest = sha256();
             long total = 0;
             long checkedThrough = 0;
-            try (var input = resolver.openInputStream(uri); var output = Files.newOutputStream(staged)) {
+            try (var input = request == null ? resolver.openInputStream(uri) : request.open(resolver, uri);
+                 var output = Files.newOutputStream(staged)) {
                 if (input == null) throw new IOException("The provider returned no file data.");
+                if (request != null) request.check();
                 byte[] buffer = new byte[64 * 1024];
                 for (int count; (count = input.read(buffer)) != -1;) {
+                    if (request != null) request.check();
                     long next = total + count;
                     checkSize(next, limit);
                     if (next > checkedThrough) {
@@ -180,6 +250,7 @@ final class RomImport {
                     total = next;
                 }
             }
+            if (request != null) request.check();
             return install(root, staged, metadata.name(), digest.digest(), total);
         } finally {
             deleteTemporary(staged);

@@ -122,7 +122,7 @@ class TestSessionClient {
         for (boolean ready : new boolean[]{false, true}) {
             var pipes = new Pipes();
             try (var client = new SessionClient(() -> pipes, TestSessionBoundaries.plan(root), null,
-                    null, SessionSettings.DEFAULT, ready ? 3000 : 250, 250)) {
+                    null, SessionSettings.DEFAULT, false, ready ? 3000 : 250, 250)) {
                 if (ready) {
                     try (var payload = pipes.selection(root)) {
                         assertEquals(0, payload.save().length);
@@ -160,12 +160,18 @@ class TestSessionClient {
         }
     }
 
-    @Test void checkpointSurvivesTruncatedExitAndOnlyCompleteFramesBecomeVisible() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void checkpointSurvivesTruncatedExitAndOnlyCompleteFramesBecomeVisible(boolean guest) throws Exception {
         var pipes = new Pipes();
         var plan = TestSessionBoundaries.plan(root);
         var profiles = new SessionProfiles(root);
-        profiles.commit(plan.profile(), new byte[]{7});
-        try (var client = new SessionClient(() -> pipes, plan, profiles, null)) {
+        assertEquals(plan.profile(), plan.saveProfile(false));
+        profiles.commit(plan.saveProfile(guest), new byte[]{7});
+        profiles.commit(plan.saveProfile(!guest), new byte[]{41});
+        try (var client = new SessionClient(() -> pipes, plan, profiles, null,
+                SessionSettings.DEFAULT, guest, 3_000, 3_000)) {
+            assertEquals(plan.saveProfile(guest), client.saveProfile());
             try (var payload = pipes.selection(root)) {
                 assertArrayEquals(new byte[]{7}, payload.save());
             }
@@ -200,7 +206,8 @@ class TestSessionClient {
             assertTrue(pipes.stopped.await(3, TimeUnit.SECONDS));
             assertEquals(SessionClient.State.FAILED, client.state());
             assertEquals(SessionClient.Stage.SAVE, client.stage());
-            assertArrayEquals(new byte[]{8}, profiles.load(plan.profile()));
+            assertArrayEquals(new byte[]{8}, profiles.load(plan.saveProfile(guest)));
+            assertArrayEquals(new byte[]{41}, profiles.load(plan.saveProfile(!guest)));
         }
     }
 

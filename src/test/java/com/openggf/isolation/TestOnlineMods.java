@@ -50,6 +50,7 @@ class TestOnlineMods {
     private final List<Ink> ink = new ArrayList<>();
     private final AtomicInteger workerStarts = new AtomicInteger();
     private final RomManager roms = mock(RomManager.class);
+    private final PlayerPlatform player = mock(PlayerPlatform.class);
     private SessionScreen screen;
     private SessionLibrary library;
     private KeyPair signingKey;
@@ -134,7 +135,6 @@ class TestOnlineMods {
     }
 
     private void open(TestSessionCatalogLifecycle.Feed market, boolean hasWorker) throws Exception {
-        var player = mock(PlayerPlatform.class);
         when(player.storage()).thenReturn(StorageLocations.rootedAt(root));
         when(player.capabilities()).thenReturn(HostCapabilities.DESKTOP);
         if (hasWorker) when(player.sessionLauncher()).thenReturn(this::launch);
@@ -237,6 +237,35 @@ class TestOnlineMods {
         press(GLFW_KEY_ENTER);
         assertTrue(render().contains("Isolated runtime unavailable on this build."));
         assertFalse(render().contains("Install"));
+    }
+
+    @Test void backInTheSamePollAsTheDocumentResultStillCancelsTheImport() throws Exception {
+        open(null);
+        var callbacks = new ArrayList<java.util.function.Consumer<List<Path>>>();
+        when(player.pickModFiles(any())).thenAnswer(call -> callbacks.add(call.getArgument(0)));
+        click("Import a file");
+        callbacks.getFirst().accept(List.of(root.resolve("never-open.jar")));
+        press(GLFW_KEY_ESCAPE);
+        verify(player).releasePickedFiles();
+        assertTrue(render().contains("Import a file"));
+        assertFalse(render().contains("never-open.jar"));
+    }
+
+    @Test void discPacksAreUnavailableEvenIfThePlayerHasTheDisc() throws Exception {
+        webZone();
+        release = new ModCatalogue.Release(release.id(), release.version(), release.name(), release.authors(),
+                release.description(), "scd", release.engineApiRange(), release.kind(), release.size(), release.sha256());
+        publish(false);
+        open(null);
+        screen.setCartridgeAvailability(Map.of("scd", true));
+        click("Discover");
+        click("Online mods");
+        click("WebZone packs");
+        await("All packs");
+        press(GLFW_KEY_ENTER);
+        assertFalse(render().contains("Install"));
+        assertThrows(IOException.class, () -> library.list().webZone().install(release, null));
+        assertEquals(0, workerStarts.get());
     }
 
     @Test void marketplaceOpensOnlyOnRequestAndOffersTrialsWithoutGrantingAccess() throws Exception {
@@ -347,6 +376,9 @@ class TestOnlineMods {
                 assertFalse(payload.mods().getFirst().containsCode());
             }
         }
+        var picked = SessionLibrary.local(root.resolve("theme.jar"), PICKED);
+        var beforePairing = library.prepare(List.of(picked), List.of(), true, true);
+        var pendingLaunch = library.launcher(beforePairing);
         publish(true);
         click("Discover");
         click("Online mods");
@@ -355,6 +387,13 @@ class TestOnlineMods {
         assertFalse(render().contains(release.name()));
         assertThrows(IOException.class, () -> library.prepare(List.of(pack), List.of(), true, false));
         assertThrows(IOException.class, () -> plan.artifacts().getFirst().source().open());
+        assertThrows(IOException.class, pendingLaunch::launch, "withdrawn during pairing");
+        assertThrows(IOException.class, () -> library.prepare(List.of(picked), List.of(), true, true));
+        assertThrows(IOException.class, () -> library.install(picked));
+        when(player.allowsCatalogueProperties()).thenReturn(false);
+        assertNull(library.list().webZone());
+        assertThrows(IOException.class, () -> library.prepare(List.of(picked), List.of(), true, true));
+        assertThrows(IOException.class, () -> library.install(picked));
         assertNull(library.prepare(List.of(installed), List.of(), true, false).artifacts().getFirst().dataPack());
         assertFalse(Files.exists(root.resolve("mods/modstate.json")));
         assertEquals(1, workerStarts.get());
