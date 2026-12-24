@@ -296,7 +296,7 @@ public final class Mixer implements Sound {
         boolean audible = false;
         for (int i = 0; i < OVERLAP; i++) {
             audible |= ahead[i] != 0;
-            packet[i] = (short) Math.round(ahead[i] * (i + 0.5f) / OVERLAP);
+            packet[i] = (short) Math.round(ahead[i] * fadeIn(i));
         }
         for (int i = 0; i < samples; i++) {
             // Half-wave voices sit off centre; the card's output stage removed that, and so does this.
@@ -309,11 +309,14 @@ public final class Mixer implements Sound {
             if (i >= samples - OVERLAP) {
                 int from = i - (samples - OVERLAP);
                 ahead[from] = value;
-                packet[at] = (short) Math.round(value * (OVERLAP - from - 0.5f) / OVERLAP);
+                packet[at] = (short) Math.round(value * (1 - fadeIn(from)));
             } else packet[at] = (short) value;
         }
         if (audible) out.play(RATE, packet);
     }
+
+    /** A packet's first and last samples are silent, so nothing is cut off where its end falls between output samples. */
+    private static float fadeIn(int sample) { return sample / (OVERLAP - 1f); }
 
     private void mix(Voice v, int samples) {
         if (v.data == null) return;
