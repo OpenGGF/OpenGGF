@@ -200,7 +200,8 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
   screen with a different game that still uses the ROM's art and music.
 - **[Discover](../modding/installing-mods.md#mods-bundled-with-openggf).** Browse
   bundled examples offline. A **SOURCE** badge shows where to find the example
-  in the Creator Kit. Downloads need a configured catalogue and trusted key.
+  in the Creator Kit. Choose [**Online mods**](../modding/installing-mods.md#discover-a-data-pack)
+  to browse signed data packs. Downloads start switched off.
 - **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
   preferences and controller bindings in the hub.
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
