@@ -41,6 +41,7 @@ final class Sonic3kObjectPreviews {
             case Sonic3kObjectIds.AIZ_SPIKED_LOG -> "aiz_spiked_log";
             case Sonic3kObjectIds.BLOOMINATOR -> "aiz_bloominator";
             case Sonic3kObjectIds.RHINOBOT -> "aiz_rhinobot";
+            case Sonic3kObjectIds.BLASTOID -> "hcz_blastoid";
             case Sonic3kObjectIds.MONKEY_DUDE -> "aiz_monkey_dude";
             case Sonic3kObjectIds.CATERKILLER_JR -> "aiz_caterkiller_jr";
             case Sonic3kObjectIds.BUTTON -> "button";

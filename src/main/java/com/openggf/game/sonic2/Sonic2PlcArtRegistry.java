@@ -326,6 +326,11 @@ public final class Sonic2PlcArtRegistry {
     /**
      * Returns the number of registered art addresses.
      */
+    static ObjectSpriteSheet lookSheet(String key, Sonic2ObjectArt art) {
+        for (var entry : REGISTRY.values()) if (entry.key().equals(key)) return entry.builder().build(art);
+        return null;
+    }
+
     public static int size() {
         return REGISTRY.size();
     }

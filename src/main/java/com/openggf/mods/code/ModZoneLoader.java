@@ -43,6 +43,7 @@ public final class ModZoneLoader {
                 .spawns(objects, rings, Objects.requireNonNull(ringSheet, "ringSheet"))
                 .build();
         com.openggf.level.LevelCreations.install(loaded, definition.creations());
+        com.openggf.level.LevelCreations.installLooks(loaded, definition.looks());
         return loaded;
     }
 
@@ -63,7 +64,7 @@ public final class ModZoneLoader {
                 definition.primaryCollisionIndices(), definition.secondaryCollisionIndices(),
                 definition.paletteLines(), definition.hostMetadata(), definition.paletteClaims(),
                 decodeObjects(definition, true), decodeRings(definition), definition.patternCount(),
-                definition.chunkCount(), definition.blockCount(), definition.settings(), definition.creations());
+                definition.chunkCount(), definition.blockCount(), definition.settings(), definition.creations(), definition.looks());
     }
 
     /** Builds a standalone level without consulting a ROM or host game module. */
@@ -119,6 +120,7 @@ public final class ModZoneLoader {
                 .spawns(objects, rings, Objects.requireNonNull(ringSheet, "ringSheet"))
                 .build();
         com.openggf.level.LevelCreations.install(loaded, definition.creations());
+        com.openggf.level.LevelCreations.installLooks(loaded, definition.looks());
         return loaded;
     }
 

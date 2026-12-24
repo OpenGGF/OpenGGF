@@ -47,6 +47,7 @@ public final class Sonic2ModZoneAdapter implements ModZoneAdapter, ModZoneDataSe
                 .build();
         loaded.setPalette(0, gameModule.getAdditiveLevelCharacterPalette());
         com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(level));
+        com.openggf.level.LevelCreations.installLooks(loaded, com.openggf.game.modzone.ModZoneCreations.looks(level));
         return loaded;
     }
 

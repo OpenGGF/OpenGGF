@@ -20,6 +20,19 @@ public final class EditorPlacementScene {
                             float left, float top, float width, float height, float unit, int cameraX, int cameraY) {
         if (controller.currentLevel() == null || controller.depth() != EditorHierarchyDepth.WORLD) return;
         var labels = new java.util.ArrayList<Chip>();
+        var doc = controller.projects() == null ? null : controller.projects().document();
+        if (doc != null && doc.level() == controller.currentLevel() && !doc.looks().entries().isEmpty()) {
+            float x = left + (short)(doc.metadata().startX() - cameraX) * unit;
+            float y = top + (short)(doc.metadata().startY() - cameraY) * unit;
+            for (String key : doc.looks().entries().keySet()) {
+                if (!key.startsWith("playable:")) continue;
+                var sprite = cache.player(doc, key);
+                if (sprite == null) continue;
+                painter.image(sprite, x - sprite.originX()*unit, y - sprite.originY()*unit,
+                        sprite.width()*unit, sprite.height()*unit, 1);
+                x += sprite.width()*unit;
+            }
+        }
         for (var spawn : controller.currentLevel().getObjects())
             object(controller, cache, painter, labels, spawn, left, top, width, height, unit, cameraX, cameraY, false);
         for (var ring : controller.currentLevel().getRings()) {

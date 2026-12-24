@@ -60,6 +60,7 @@ public final class EditorProjectStore {
             com.openggf.game.internal.NativeProjectSource nativeSource,
             EditorProjectMedia media,
             com.openggf.level.objects.creation.CreationLibrary creations,
+            com.openggf.level.objects.creation.LookSet looks,
             Path originalPath
     ) {
         public Snapshot {
@@ -75,7 +76,7 @@ public final class EditorProjectStore {
     public static Snapshot captureSnapshot(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
         return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
-                document.nativeSource(), document.media(), document.creations(), document.path());
+                document.nativeSource(), document.media(), document.creations(), document.looks(), document.path());
     }
 
     /** Encodes a complete bounded project envelope without writing to disk. */
@@ -89,7 +90,8 @@ public final class EditorProjectStore {
                 snapshot.assets(), snapshot.nativeSource(),
                 snapshot.media().isEmpty() ? null : EditorProjectMedia.toJson(snapshot.media()),
                 snapshot.creations().isEmpty() ? null
-                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(snapshot.creations()));
+                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(snapshot.creations()),
+                snapshot.looks().entries().isEmpty() ? null : com.openggf.level.objects.creation.LookJson.write(snapshot.looks()));
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
@@ -162,6 +164,7 @@ public final class EditorProjectStore {
             // Version-one flat projects predate the optional native source and media fields.
             var decodedPayload = rawPayload.deepCopy();
             if (!decodedPayload.has("nativeSource")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("nativeSource");
+            if (!decodedPayload.has("looks")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("looks");
             if (!decodedPayload.has("creations")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("creations");
             if (!decodedPayload.has("media")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("media");
             Payload payload = mapper.treeToValue(decodedPayload, Payload.class);
@@ -174,6 +177,7 @@ public final class EditorProjectStore {
                 throw new IOException("Project metadata and level bounds disagree");
             }
             var document = EditorProjectDocument.restore(metadata, level, payload.nativeSource());
+            if (rawPayload.has("looks")) document.setLooks(com.openggf.level.objects.creation.LookJson.parse(rawPayload.get("looks")));
             if (rawPayload.has("creations")) document.setCreations(com.openggf.level.objects.creation.CreationLibraryJson.parse(rawPayload.get("creations")));
             com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
             document.restoreAssets(payload.assets());
@@ -214,7 +218,8 @@ public final class EditorProjectStore {
     record Envelope(String format, int version, Payload payload, String checksum) {}
     record Payload(MetadataState metadata, EditorProjectState level, EditorProjectAssets assets,
             com.openggf.game.internal.NativeProjectSource nativeSource, JsonNode media,
-            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode creations) {}
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode creations,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode looks) {}
     record MetadataState(String gameCode, String name, int sourceZone, int sourceAct, String sourceFingerprint,
             int startX, int startY, int minX, int maxX, int minY, int maxY, MusicState music, String objectZoneSet, JsonNode settings, java.util.List<String> campaign) {
         static MetadataState capture(EditorProjectMetadata value) {

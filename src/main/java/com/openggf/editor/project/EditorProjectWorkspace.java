@@ -606,7 +606,10 @@ public final class EditorProjectWorkspace {
         var metadata = new EditorProjectMetadata(module.getGameId(), UiMessages.text("editor.project.zone_act", Map.of("zone", zones.getZoneName(zone), "act", act + 1)),
                 zone, act, host.sourceFingerprint(), start[0], start[1], level.getMinX(), level.getMaxX(),
                 level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family);
-        replaceDocument(EditorProjectDocument.cloneLevel(metadata, level));
+        var imported = EditorProjectDocument.cloneLevel(metadata, level);
+        imported.setCreations(com.openggf.level.LevelCreations.library(level));
+        imported.setLooks(com.openggf.level.LevelCreations.looks(level));
+        replaceDocument(imported);
     }
 
     private void chooseGame() {
@@ -749,7 +752,10 @@ public final class EditorProjectWorkspace {
                 parsed.start().x(), parsed.start().y(), parsed.bounds().minX(), parsed.bounds().maxX(),
                 parsed.bounds().minY(), parsed.bounds().maxY(), music,
                 parsed.hostMetadata().map(m -> m.objectZoneSet()).orElse(null), parsed.settings());
-        replaceDocument(EditorProjectDocument.cloneLevel(metadata, level));
+        var imported = EditorProjectDocument.cloneLevel(metadata, level);
+        imported.setCreations(com.openggf.level.LevelCreations.library(level));
+        imported.setLooks(com.openggf.level.LevelCreations.looks(level));
+        replaceDocument(imported);
         host.status(UiMessages.text("editor.editor_project_workspace.imported_save_it_as_a_new_editor_project_15lojpa", Map.of("value0", String.valueOf(parsed.zoneName()))));
     }
 

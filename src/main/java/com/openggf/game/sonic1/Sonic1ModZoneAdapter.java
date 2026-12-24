@@ -69,6 +69,7 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter {
         decoded.setPalette(0,module.getAdditiveLevelCharacterPalette());
         var loaded = Sonic1Level.fromAuthoredLevel(decoded,mapping);
         com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(data));
+        com.openggf.level.LevelCreations.installLooks(loaded, com.openggf.game.modzone.ModZoneCreations.looks(data));
         return loaded;
     }
 
