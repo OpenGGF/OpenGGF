@@ -353,13 +353,12 @@ ordered bounds and the bounds must fit the map.
 Growing keeps the overlap in both layers and adds empty terrain. Shrinking
 requires an explicit crop choice. Cropping removes outside placements; an
 object-backed ring group is removed together if any part is cropped. Resizing
-keeps the start inside the resulting bounds by clamping it when necessary. It
-establishes a new editing checkpoint, so save a copy first if you need the older
-map dimensions and history. Resizing preserves camera margins while they fit.
+keeps the start inside the resulting bounds by clamping it when necessary.
+**Undo** brings back the old size with everything that was cropped, and the steps
+before it can still be undone. The same goes for every change in
+**Level properties**. Resizing preserves camera margins while they fit.
 If a map is reduced below the native viewport, growing it again restores the
-standard 320×224 margins; review any custom camera bounds afterward. Changing
-bounds in **Level properties** also starts
-a new undo checkpoint; name, start, and music changes remain undoable.
+standard 320×224 margins; review any custom camera bounds afterward.
 
 The music field accepts `stock:<decimal id>` (for example, `stock:129`) or an
 owned track such as `owner:localName`. S3K projects must deliberately choose the object family that

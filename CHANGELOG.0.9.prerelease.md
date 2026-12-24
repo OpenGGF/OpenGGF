@@ -164,7 +164,7 @@ matching area heading; see the
     needed to finish, weather, darkness and low gravity.
   - Drag, resize and box-select objects and rings directly on the level. Lay
     rings in shapes, save stamps to reuse, and pick from a library of pictures.
-    Undo now also covers camera limits.
+    Undo now also covers camera limits and resizing.
   - Start from a template, follow a short tour, and recover unsaved work after
     a crash.
   - Share a level as one file with a cover picture. A friend drops it on the

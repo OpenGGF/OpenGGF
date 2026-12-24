@@ -12,6 +12,7 @@ import com.openggf.game.common.CommonObjectPlacementEncoding;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.Level;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -195,11 +196,57 @@ class TestEditorProjectWorkspace {
         assertTrue(resized.isModified());
         var resizedContent = resized.snapshot();
         host.controller.undo();
-        assertTrue(resizedContent.contentEquals(resized.level()), "a structural replacement begins its documented new checkpoint");
+        assertSame(original, workspace.document());
+        assertSame(level, host.controller.currentLevel());
+        assertFalse(host.controller.isModified(), "undo returns to the saved level");
+        host.controller.redo();
+        assertSame(resized, workspace.document());
+        assertTrue(resizedContent.contentEquals(resized.level()));
         workspace.save();
         assertFalse(resized.isModified());
         assertFalse(host.controller.isModified());
         assertEquals(9, new EditorProjectStore().open(path).level().getMap().getWidth());
+        host.controller.undo();
+        assertTrue(original.isModified(), "the file now holds the larger level");
+        assertEquals(path.toAbsolutePath(), original.path());
+    }
+
+    @ParameterizedTest(name = "{0}: undoing a crop brings back everything that stood outside it, and the steps before it")
+    @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void undoingACropRestoresEveryPlacementAndTheOlderSteps(GameId game) throws Exception {
+        var host = start(game);
+        var workspace = host.workspace;
+        var original = workspace.document();
+        var level = original.level();
+        int width = level.getMap().getWidth(), edge = level.getBlockPixelSize();
+        var far = new ObjectSpawn(edge * (width - 1) + 32, 64, 3, 0, 0, false, 64, 700);
+        host.controller.executeCommand(new com.openggf.editor.commands.PlaceObjectSpawnCommand(level, far));
+        var before = original.snapshot();
+        assertFalse(before.getRings().isEmpty());
+
+        workspace.resize();
+        workspace.menu().setValue("width", "1");
+        workspace.menu().setValue("crop", "yes");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error());
+        var cropped = workspace.document();
+        assertEquals(1, cropped.level().getMap().getWidth());
+        assertTrue(cropped.level().getObjects().stream().noneMatch(spawn -> spawn.x() >= edge));
+        // Stamps and sprites have no step in the level's history; undoing the crop must not take them away.
+        var shelf = cropped.shelf().togglingBlock(1);
+        cropped.setShelf(shelf);
+
+        host.controller.undo();
+        assertSame(original, workspace.document());
+        assertSame(level, host.controller.currentLevel());
+        assertTrue(before.contentEquals(original.level()), "terrain, objects, rings and their groups all return");
+        assertEquals(shelf, original.shelf());
+        host.controller.undo();
+        assertFalse(level.getObjects().contains(far), "steps from before the crop can still be undone");
+        host.controller.redo();
+        host.controller.redo();
+        assertSame(cropped, workspace.document());
+        assertEquals(1, host.controller.currentLevel().getMap().getWidth());
     }
 
     @ParameterizedTest(name = "{0}: a missing keyed dependency survives save/reopen while playtest is blocked")
