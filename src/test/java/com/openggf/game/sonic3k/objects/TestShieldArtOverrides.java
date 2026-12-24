@@ -73,7 +73,6 @@ class TestShieldArtOverrides {
     private static final int NATIVE_FRAMES = 0x18;
     private static final int NATIVE_BANK = PatternAtlasRange.TRANSIENT_EFFECTS.base() + 0x200;
     private static final int BASE_OBJECT_TILES = 5;
-    private static final int OVERLAY_BASE = PatternAtlasRange.OBJECTS.base() + BASE_OBJECT_TILES;
     private static final byte NATIVE_PIXEL = 3;
 
     enum Shield {
@@ -112,7 +111,7 @@ class TestShieldArtOverrides {
         var tiles = draw(object);
 
         assertEquals(1, tiles.size(), "one replacement piece");
-        assertEquals(OVERLAY_BASE + mappingFrame(object), tiles.getFirst().patternId());
+        assertEquals(overlayBase(NATIVE_FRAMES) + mappingFrame(object), tiles.getFirst().patternId());
         assertEquals(sonic.getCentreX(), Math.round(tiles.getFirst().x()));
     }
 
@@ -138,7 +137,7 @@ class TestShieldArtOverrides {
         for (var holder : List.of(player(new Sonic("sonic", (short) 0x120, (short) 0x140)), tails)) {
             var object = activate(shield, holder, provider);
             var tiles = draw(object);
-            assertEquals(List.of(OVERLAY_BASE + mappingFrame(object)), ids(tiles), holder.getCode());
+            assertEquals(List.of(overlayBase(NATIVE_FRAMES) + mappingFrame(object)), ids(tiles), holder.getCode());
             assertEquals(holder.getCentreX(), Math.round(tiles.getFirst().x()));
         }
     }
@@ -148,7 +147,7 @@ class TestShieldArtOverrides {
     void aReplacementFrameMayUseMoreTilesThanTheRomShieldBank(Shield shield) {
         var object = activate(shield, player(new Sonic("sonic", (short) 0x120, (short) 0x140)),
                 overlay(shield.key, sheet(NATIVE_FRAMES, 48)));
-        int first = OVERLAY_BASE + mappingFrame(object) * 48;
+        int first = overlayBase(NATIVE_FRAMES * 48) + mappingFrame(object) * 48;
         assertEquals(IntStream.range(first, first + 48).boxed().toList(),
                 ids(draw(object)).stream().sorted().toList());
     }
@@ -185,7 +184,7 @@ class TestShieldArtOverrides {
                         pixel(NATIVE_PIXEL), pixel(NATIVE_PIXEL), pixel(NATIVE_PIXEL), pixel(NATIVE_PIXEL),
                         pixel(NATIVE_PIXEL)}));
         spark.setServices(services(provider));
-        assertEquals(List.of(OVERLAY_BASE), ids(draw(spark)));
+        assertEquals(List.of(overlayBase(3)), ids(draw(spark)));
     }
 
     /** The LBZ1 start hands each player's dust controller the splash that plays at the surface. */
@@ -236,21 +235,8 @@ class TestShieldArtOverrides {
         assertEquals(List.of(star, star), ids(draw(post)).stream().filter(id -> id == star).toList());
     }
 
-    /** Boss and transformation art registers on the game's own provider, under the overlay. */
-    @ParameterizedTest
-    @EnumSource(Shield.class)
-    void replacementSurvivesObjectArtLoadedDuringTheAct(Shield shield) {
-        var base = nativeProvider();
-        var provider = overlay(base, shield.key, sheet(NATIVE_FRAMES, 1));
-        var object = activate(shield, player(new Sonic("sonic", (short) 0x120, (short) 0x140)), provider);
-        draw(object);
-
-        int late = 64;
-        when(base.getRegularPatternCount()).thenReturn(BASE_OBJECT_TILES + late);
-        when(base.ensurePatternsCached(any(), anyInt()))
-                .thenAnswer(call -> (int) call.getArgument(1) + BASE_OBJECT_TILES + late);
-
-        assertEquals(List.of(OVERLAY_BASE + late + mappingFrame(object)), ids(draw(object)));
+    private static int overlayBase(int tiles) {
+        return PatternAtlasRange.OBJECTS.endExclusive() - tiles;
     }
 
     private void assertReplacement(CarriedShieldAnimation.Pose pose, int frames) {

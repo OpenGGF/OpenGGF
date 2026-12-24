@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.game.internal.HudSatLayout;
 import com.openggf.game.internal.HudSatLayoutSource;
 import com.openggf.level.Level;
@@ -24,10 +25,6 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     private final ObjectArtProvider base;
     private final Map<String, ObjectSpriteSheet> sheets;
     private final Map<String, PatternSpriteRenderer> renderers = new LinkedHashMap<>();
-    private GraphicsManager cachedGraphics;
-    /** First tile of the object art, and how many {@link #base} held there when ours followed them. */
-    private int cachedBaseIndex;
-    private int cachedBaseCount;
 
     public ObjectArtOverlayProvider(ObjectArtProvider base,
                                     Map<String, ObjectSpriteSheet> overlays) {
@@ -77,7 +74,6 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     }
 
     @Override public void loadArtForZone(int zoneIndex) throws IOException {
-        cachedGraphics = null; // The level load places every sheet again.
         base.loadArtForZone(zoneIndex);
     }
 
@@ -88,12 +84,6 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     @Override public synchronized PatternSpriteRenderer getRenderer(String key) {
         ObjectSpriteSheet sheet = sheets.get(key);
         if (sheet == null) return base.getRenderer(key);
-        // A provider that loads boss or transformation art during the act places it straight
-        // after its own tiles, over ours. Move past its new end before anything draws.
-        if (cachedGraphics != null && base.getRegularPatternCount() != cachedBaseCount) {
-            cachedBaseCount = base.getRegularPatternCount();
-            cacheSheets(cachedGraphics, Math.addExact(cachedBaseIndex, cachedBaseCount));
-        }
         return renderers.computeIfAbsent(key, ignored -> new PatternSpriteRenderer(sheet));
     }
 
@@ -143,26 +133,37 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
         if (count < 0) {
             throw new IllegalStateException("Invalid base regular object pattern count: " + count);
         }
+        return Math.addExact(count, sheetTiles());
+    }
+
+    private int sheetTiles() {
+        int count = 0;
         for (ObjectSpriteSheet sheet : sheets.values()) {
             count = Math.addExact(count, sheet.getPatterns().length);
         }
         return count;
     }
 
-    @Override public int ensurePatternsCached(GraphicsManager graphicsManager, int baseIndex) {
-        int next = base.ensurePatternsCached(graphicsManager, baseIndex);
-        cachedGraphics = graphicsManager;
-        cachedBaseIndex = baseIndex;
-        cachedBaseCount = base.getRegularPatternCount();
-        return cacheSheets(graphicsManager, next);
+    /** Tiles held by this overlay and any it is stacked on. */
+    private int overlayTiles() {
+        return Math.addExact(sheetTiles(), base instanceof ObjectArtOverlayProvider inner ? inner.overlayTiles() : 0);
     }
 
-    private int cacheSheets(GraphicsManager graphicsManager, int next) {
+    /**
+     * Places the overlay sheets at the top of the object range, stacked overlays downwards. A
+     * provider that loads boss or transformation art during the act places it straight after its
+     * own tiles, so sheets placed there would be overwritten.
+     *
+     * @return the end of the allocation as a tile count from {@code baseIndex}, not a free index
+     */
+    @Override public int ensurePatternsCached(GraphicsManager graphicsManager, int baseIndex) {
+        int end = Math.addExact(base.ensurePatternsCached(graphicsManager, baseIndex), sheetTiles());
+        int next = PatternAtlasRange.OBJECTS.endExclusive() - overlayTiles();
         for (String key : sheets.keySet()) {
             getRenderer(key).ensurePatternsCached(graphicsManager, next);
             next = Math.addExact(next, sheets.get(key).getPatterns().length);
         }
-        return next;
+        return end;
     }
 
     @Override public boolean isReady() { return base.isReady(); }
