@@ -1,19 +1,17 @@
 # Create levels with the editor
 
-The editor creates playable levels for Sonic 1, Sonic 2, and Sonic 3 & Knuckles
-using assets from your supplied ROMs or an imported level. It supports foreground
-and background layouts, block/chunk composition, collision assignments,
-object/ring placement, launch properties, project saves, and playtesting.
+Build your own levels for Sonic 1, Sonic 2 and Sonic 3 & Knuckles, play them
+straight away and give them to a friend as one file. Start from a template, paint
+terrain, place enemies and rings, and [draw your own sprites](sprite-studio.md).
+The games' art, music and sounds come from your own ROMs.
 
 The project and export workflows below describe the **0.9.prerelease development line**, including
 the unpublished candidate Mod API. The editor is experimental; published release
 builds can have fewer features than this guide describes.
 
 Start at **Advanced → Editor projects** on the master title (**More** replaces
-**Advanced** on narrow layouts). The same project
-commands are available from the editor menu. The editor remains
-experimental; pixel-art painting, collision-profile shape drawing, native stock
-cutscenes/boss scripts, and campaign packaging are separate workflows.
+**Advanced** on narrow layouts). The same project commands are available from the
+editor menu. The editor doesn't change the stock games' cutscenes or boss scripts.
 
 For authored sprite films and mod cutscenes, press **F4** to open
 [OpenGGF Stageplay](stageplay.md). It shares the loaded set with a separate
@@ -23,19 +21,46 @@ A first level goes through five steps. Each links to its section below.
 
 ```mermaid
 flowchart LR
-    A[New blank level] --> B[Paint blocks<br/>and place objects]
-    B --> C[Save project as<br/>.ogfproject]
-    C --> D[Playtest with F5,<br/>return with Shift+Tab]
-    D --> E[Export level<br/>Ctrl+Shift+E]
+    A[Pick a template] --> B[Paint ground, place<br/>objects, draw sprites]
+    B --> C[Play with Shift+Tab,<br/>return the same way]
+    C --> B
+    C --> D[Save with Ctrl+S]
+    D --> E[Share level<br/>as one file]
 ```
 
-1. [Start a project](#start-a-project) and set its level properties.
-2. [Edit the level](#edit-the-level): brushes, objects and rings.
-3. [Save](#save-and-reopen-safely) the `.ogfproject` (`Ctrl+S`).
-4. [Playtest and return](#playtest-and-return). Playtests never change or save the project.
-5. [Export a playable level](#export-a-playable-level) to a new directory.
+1. [Pick a template](#the-project-hub) in the project hub.
+2. [Edit the level](#edit-the-level) and [draw your own sprites](sprite-studio.md).
+3. [Playtest and return](#playtest-and-return) as often as you like. Playtests never change or save the project.
+4. [Save](#save-and-reopen-safely) the project (`Ctrl+S`).
+5. [Share it](#share-your-level) as one file, or [export the level files](#export-a-playable-level) for a mod.
 
-## Start a project
+## The project hub
+
+The hub opens first. Choose a game and a starting point, and you are building:
+
+| Starting point | What you get |
+| --- | --- |
+| **Flat ground** | A flat runway with rings and a goal |
+| **Hills** | Rolling slopes made from the game's own blocks |
+| **Sky platforms** | Floating islands with rings and a goal |
+| **Loop run** | A fast runway into a loop and a goal (Sonic 2 and Sonic 3 & Knuckles) |
+| **Empty** | A blank level |
+| **Copy of a stock act** | An act from the game to change as you like |
+
+A short tour shows the main steps the first time. You can pause it, skip it, or start
+it again from the editor menu.
+
+The hub also lists your projects with a picture of each. Open a card's options to
+rename or duplicate a project, bring back one of its last five saved versions, or move
+it to **Deleted**, where you can restore it.
+
+If the editor closes before you save, the hub offers your unsaved work. It keeps a
+recovery copy every two minutes while you work and before each playtest. Restoring one
+never touches your saved file until you save.
+
+## Start from a blank level
+
+For full control over the game's art and the size of the level:
 
 1. Choose **New blank level**, then choose the game and source zone/act for its
    ROM asset library. The game must have a configured, accessible ROM.
@@ -117,7 +142,33 @@ applying it.*
 
 ## Edit the level
 
-The hierarchy is **World → Block → Chunk**. World cells select blocks, block
+### Build by hand
+
+`O` switches between terrain, objects and rings. Then work directly on the level:
+
+| Do this | To |
+| --- | --- |
+| Click or drag | Paint blocks, or place an object or ring |
+| Click a placed thing | Select it. Drag it to move it |
+| `Alt` + drag, or `Ctrl+D` | Copy it |
+| Drag a box, or `B` | Select several at once |
+| `A` / `Ctrl+A` | Add one thing to the selection, or select everything |
+| Drag the square handles | Resize a camera, music or warp area |
+| Drag the marked lines | Move the start position, the water surface and the camera limits |
+| Middle-click, or `I` | Pick whatever is there as your brush |
+| `N` | Switch between single rings, lines, arcs and circles |
+| `[` / `]` with rings | Set how far apart they are |
+| `K` / `U` | Save the selection as a stamp, or choose a stamp to place |
+
+A **stamp** is a piece of level you want to use again, with its terrain, objects and
+rings. The library (`Tab`) shows your stamps with pictures next to blocks and objects.
+There you can also search by name, mark favourites, and see what you used recently.
+
+Every change is one undo step.
+
+### Blocks, chunks and patterns
+
+To make new blocks from the game's art, go inside one. The hierarchy is **World → Block → Chunk**. World cells select blocks, block
 cells select 16×16 chunks, and chunk cells select 8×8 patterns. Select a library
 entry as the brush, focus the destination canvas, and place it. `Enter` descends
 into the selected content and `Escape` returns to its parent. The active layer
@@ -224,7 +275,8 @@ finish the current edit transaction.
 
 Sonic 1 has one collision-profile path. Its primary and secondary assignments
 must agree for a playable export. S2/S3K have separate paths. Assigning a profile
-uses existing collision data; this tool does not draw new height/width profiles.
+uses existing collision data. To draw a new shape, use
+[Paint the ground](sprite-studio.md#paint-the-ground).
 
 ## Select, copy and fill regions
 
@@ -345,6 +397,10 @@ properties form also edits the title, music, start and camera bounds. Settings
 persist in the project, baked export and campaign; playtest applies them without
 rewriting gameplay saves or user configuration. Unsupported required sidekicks
 are rejected; their presets are omitted for hosts that cannot create them.
+
+The same page has rules for the level: a time limit, starting rings, rings or enemies
+needed to finish, weather with wind, darkness, low gravity, and which moves the player
+may use. A rule the game can't support is marked before you share.
 
 The provider catalogue intentionally lists handlers that can run independently:
 Sonic 1 Green Hill acts and Final Zone, Sonic 2 Emerald Hill acts, and Sonic 3&K
@@ -547,8 +603,30 @@ example, a 1024-pixel wide course can use camera maximum X=704, a goal around X=
 a finish threshold at X=1000, and floor through X=1023. Keep that runway when changing bounds; moving only the signpost earlier
 does not move the native camera limit.
 
+## Share your level
+
+Choose **Share level** in the project menu to make one file that works on its own.
+
+1. The **level check** looks for a start in open air, ground under it, a goal, and
+   missing art or music. Pick anything it finds to jump to the spot.
+2. Enter a title, your name and a summary, and choose a cover: the level start or
+   the view you have open.
+3. Choose whether others may open your level in their own editor (**Allow remix**).
+4. Choose **Create shared file**, then **Play it as a friend would** to try the
+   finished file yourself, and **Show file** to find it.
+
+Your friend drops the file on the OpenGGF window and can play it at once. They need
+OpenGGF and their own ROM of the same game. The file holds your level, sprites, looks
+and music. It contains no code.
+
+**Share bundle** puts several levels into one file, in the order you set under
+**Campaign levels**. **Level music** picks a track from the game by name, or adds your
+own WAV or OGG file and lets you set where it loops. Only share music and pictures you
+made or have permission to use.
+
 ## Export a playable level
 
+Export writes the level as separate files, for creators who build a mod around it.
 Choose **Export level** or press `Ctrl+Shift+E`, then choose a new destination directory.
 Export never overwrites an existing directory. Use another destination for a
 later revision; keep `.ogfproject` as the editable source.

@@ -90,7 +90,8 @@ public final class FullLevelExporter {
                 || level.getBlockCount() < 1 || level.getBlockCount() > 256
                 || level.getSolidTileCount() < 1 || level.getSolidTileCount() > 256
                 || level.getPaletteCount() < 1 || level.getPaletteCount() > 4)
-            throw new IllegalArgumentException("level asset count exceeds ModLevelDefinition v1 limits");
+            throw new LevelExportValidationException(LevelExportValidationException.Reason.ASSET_LIMIT_EXCEEDED,
+                    "level asset count exceeds ModLevelDefinition v1 limits");
         if (level.getMap().getWidth() < 1 || level.getMap().getWidth() > 4096
                 || level.getMap().getHeight() < 1 || level.getMap().getHeight() > 4096
                 || (long) level.getMap().getWidth() * level.getMap().getHeight() > 4_194_304L)
@@ -99,7 +100,8 @@ public final class FullLevelExporter {
                 || level.getMinY() < Short.MIN_VALUE || level.getMaxY() > Short.MAX_VALUE
                 || level.getMinX() > level.getMaxX() || level.getMinY() > level.getMaxY()
                 || !startInView(level, request.startX(), request.startY()))
-            throw new IllegalArgumentException("start must lie inside ordered level bounds");
+            throw new LevelExportValidationException(LevelExportValidationException.Reason.START_OUT_OF_BOUNDS,
+                    "start must lie inside ordered level bounds");
         for (int i=0;i<level.getSolidTileCount();i++) {
             SolidTile profile=level.getSolidTile(i);
             if(profile==null || profile.heights==null || profile.widths==null
@@ -140,7 +142,8 @@ public final class FullLevelExporter {
         com.openggf.level.objects.authored.AuthoredGizmos.validateBounds(objects,
                 level.getMap().getWidth() * level.getBlockPixelSize(), level.getMap().getHeight() * level.getBlockPixelSize());
         if (objects.size() > 65_535 || level.getRings().size() > 65_535)
-            throw new IllegalArgumentException("spawn count exceeds ModLevelDefinition v1 limits");
+            throw new LevelExportValidationException(LevelExportValidationException.Reason.SPAWN_LIMIT_EXCEEDED,
+                    "spawn count exceeds ModLevelDefinition v1 limits");
         Set<Integer> objectIds = new HashSet<>();
         for (ObjectSpawn spawn : objects) {
             if (spawn.layoutIndex() < 0 || !objectIds.add(spawn.layoutIndex())
@@ -173,7 +176,8 @@ public final class FullLevelExporter {
             for(int y=0;y<level.getMap().getHeight();y++) for(int x=0;x<level.getMap().getWidth();x++) {
                 int block=Byte.toUnsignedInt(level.getMap().getValue(0,x,y));
                 if(level.resolveCollisionBlockIndex(block,x,y)!=block)
-                    throw new IllegalArgumentException("Sonic 1 native loop flag at map cell ("+x+","+y+") cannot be represented by a flat authored level; clear or replace the native template feature first");
+                    throw new LevelExportValidationException(LevelExportValidationException.Reason.S1_NATIVE_LOOP_FLAG, x, y,
+                            "Sonic 1 native loop flag at map cell ("+x+","+y+") cannot be represented by a flat authored level; clear or replace the native template feature first");
             }
         }
         int count=level.getChunkCount(); int[] primary=new int[count],secondary=new int[count];
@@ -237,7 +241,8 @@ public final class FullLevelExporter {
                         for(int iy=0;iy<8;iy++) for(int ix=0;ix<8;ix++) {
                             int color=Byte.toUnsignedInt(pattern.getPixel(ix,iy));
                             if(color==0) used[2][0]=true;
-                            else if(desc.getPaletteIndex()==0) throw new IllegalArgumentException(
+                            else if(desc.getPaletteIndex()==0) throw new LevelExportValidationException(
+                                    LevelExportValidationException.Reason.S3K_PALETTE_LINE_ZERO,
                                     "S3K reachable art uses host-owned character palette line 0, color "+color+"; choose a creator palette line before playtest/export");
                             else used[desc.getPaletteIndex()][color]=true;
                         }
@@ -263,7 +268,9 @@ public final class FullLevelExporter {
 
     private static void requireGenesisColor(byte component) {
         int value=Byte.toUnsignedInt(component), quantized=(value*7+127)/255;
-        if ((quantized*255+3)/7 != value) throw new IllegalArgumentException("palette color is not exactly Genesis-representable");
+        if ((quantized*255+3)/7 != value) throw new LevelExportValidationException(
+                LevelExportValidationException.Reason.PALETTE_COLOR_INVALID,
+                "palette color is not exactly Genesis-representable");
     }
 
     private void writeDirectory(MutableLevel level, ExportRequest request, Path root) throws IOException {

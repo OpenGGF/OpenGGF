@@ -72,6 +72,10 @@ public final class ShareMenuFlow {
         default void modInstalled(Path installedJar) { }
         /** A playable file was written. */
         default void levelShared() { }
+        default boolean canPlayAsFriend() { return false; }
+        default void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
+            throw new UnsupportedOperationException("Play as friend is unavailable");
+        }
         default int[] currentViewCenter() { return null; }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
@@ -197,7 +201,7 @@ public final class ShareMenuFlow {
 
         AtomicReference<PixelImage> coverRef = new AtomicReference<>(
                 LevelCoverGenerator.render(document.level(),
-                        document.metadata().startX(), document.metadata().startY()));
+                        document.metadata().startX(), document.metadata().startY(), host.currentModule()));
 
         List<EditorProjectMenu.Field> fields = List.of(
                 new EditorProjectMenu.Field("title", UiMessages.text("share.form.field_title"),
@@ -247,14 +251,17 @@ public final class ShareMenuFlow {
             if (!"cover".equals(key)) return;
             int cx = document.metadata().startX();
             int cy = document.metadata().startY();
+            PixelImage retaken;
             if (coverView.equals(value)) {
                 int[] view = host.currentViewCenter();
                 if (view != null && view.length >= 2) {
-                    cx = view[0];
-                    cy = view[1];
+                    retaken = LevelCoverGenerator.renderAtView(document.level(), view[0], view[1], host.currentModule());
+                } else {
+                    retaken = LevelCoverGenerator.render(document.level(), cx, cy, host.currentModule());
                 }
+            } else {
+                retaken = LevelCoverGenerator.render(document.level(), cx, cy, host.currentModule());
             }
-            PixelImage retaken = LevelCoverGenerator.render(document.level(), cx, cy);
             coverRef.set(retaken);
             menu.setPreviewImage(retaken, UiMessages.text("share.form.cover_caption"));
         });
@@ -281,14 +288,20 @@ public final class ShareMenuFlow {
         }
     }
 
-    /** Shows the post-share result page with cover picture, friend hint, Add to my mods, Show file, and Done. */
+    /** Shows the post-share result page with cover picture, Play as a friend, Add to my mods, Show file, and Done. */
     public void showShareResult(LevelShareService.ShareResult result, boolean installed) {
         EditorProjectMenu menu = host.menu();
         List<EditorProjectMenu.Action> actions = new ArrayList<>();
+        if (host.canPlayAsFriend()) {
+            actions.add(new EditorProjectMenu.Action(
+                    UiMessages.text("share.result.play_as_friend"),
+                    UiMessages.text("share.result.play_as_friend_note"),
+                    () -> installSharedResult(result, false, true)));
+        }
         actions.add(new EditorProjectMenu.Action(
                 UiMessages.text("share.result.add_to_mods"),
                 UiMessages.text("share.result.add_to_mods_note"),
-                () -> installSharedResult(result, false)));
+                () -> installSharedResult(result, false, false)));
         if (canShowFile.getAsBoolean()) {
             actions.add(new EditorProjectMenu.Action(
                     UiMessages.text("share.result.show_file"),
@@ -324,22 +337,29 @@ public final class ShareMenuFlow {
         menu.setDetailsContent(buildResultDetails(result, gameName));
     }
 
-    private void installSharedResult(LevelShareService.ShareResult result, boolean allowReplaceDifferent) {
+    private void installSharedResult(LevelShareService.ShareResult result, boolean allowReplaceDifferent,
+                                     boolean playAfterInstall) {
         try {
             LevelShareService.InstallResult installResult = shareService.installToMods(
                     result.outputJar(), host.modsDirectory(), allowReplaceDifferent);
             host.modInstalled(installResult.installedJar());
+            if (playAfterInstall) {
+                host.menu().close();
+                host.playAsFriend(installResult.installedJar(), installResult.modId(), result.localKey());
+                return;
+            }
             host.status(UiMessages.text("share.result.status_installed"));
             showShareResult(result, true);
         } catch (LevelShareService.InstallConflictException conflict) {
-            showInstallConflict(result, conflict);
+            showInstallConflict(result, conflict, playAfterInstall);
         } catch (IOException failure) {
             throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
         }
     }
 
     private void showInstallConflict(LevelShareService.ShareResult result,
-                                     LevelShareService.InstallConflictException conflict) {
+                                     LevelShareService.InstallConflictException conflict,
+                                     boolean playAfterInstall) {
         EditorProjectMenu menu = host.menu();
         menu.showActions(UiMessages.text("share.conflict.title"), List.of(
                 new EditorProjectMenu.Action(
@@ -349,7 +369,7 @@ public final class ShareMenuFlow {
                 new EditorProjectMenu.Action(
                         UiMessages.text("share.conflict.replace"),
                         UiMessages.text("share.conflict.replace_note"),
-                        () -> installSharedResult(result, true))));
+                        () -> installSharedResult(result, true, playAfterInstall))));
         menu.setSubtitle(conflict.getMessage());
         menu.setStatusLine(conflict.getMessage(), EditorProjectMenu.Tone.WARNING);
     }
@@ -411,7 +431,7 @@ public final class ShareMenuFlow {
             String note = describeCustomTrackNote(track, timingRate,
                     trackFile == null ? Optional.empty() : host.probeAudioTiming(trackFile));
             actions.add(new EditorProjectMenu.Action(
-                    track.localName(),
+                    track.label(),
                     note,
                     () -> {
                         if (trackFile != null && Files.isRegularFile(trackFile, LinkOption.NOFOLLOW_LINKS)) {
@@ -421,7 +441,7 @@ public final class ShareMenuFlow {
                             var music = new FullLevelExporter.ExportMusic.Track(
                                     EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
                             host.applyMusicAndMedia(document, music, document.media());
-                            host.status(UiMessages.text("share.music.updated", Map.of("music", track.localName())));
+                            host.status(UiMessages.text("share.music.updated", Map.of("music", track.label())));
                             menu.close();
                         }
                     }));
@@ -464,7 +484,7 @@ public final class ShareMenuFlow {
             menu.setActionBadge(currentRowIndex, UiMessages.text("share.music.current_tag"));
         }
         menu.setSubtitle(UiMessages.text("share.music.subtitle",
-                Map.of("music", describeMusic(activeMusic, gameId))));
+                Map.of("music", describeMusic(activeMusic, gameId, document.media()))));
         menu.setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
         menu.onSelectionChanged(index -> previewMusicRow(document, targets, index));
         menu.onClose(host::stopMusicPreview);
@@ -590,6 +610,9 @@ public final class ShareMenuFlow {
         else throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.unsupported_format"));
 
         String stem = fileName.substring(0, fileName.length() - ext.length());
+        String defaultDisplay = existing != null
+                ? existing.label()
+                : EditorProjectMedia.CustomTrack.suggestDisplayName(stem);
         String defaultId = existing != null ? existing.localName() : LevelShareService.sanitiseLocalKey(stem);
         boolean defaultLoop = existing == null || existing.loop();
         String yes = "yes";
@@ -608,7 +631,7 @@ public final class ShareMenuFlow {
         EditorProjectMenu menu = host.menu();
         menu.showForm(UiMessages.text("share.music.confirm_title"), List.of(
                 new EditorProjectMenu.Field("name", UiMessages.text("share.music.field_name"),
-                        defaultId, MenuTextEditor.Mode.TEXT, 64),
+                        defaultDisplay, MenuTextEditor.Mode.TEXT, 64),
                 new EditorProjectMenu.Field("loop", UiMessages.text("share.music.field_loop"),
                         defaultLoop ? yes : no, List.of(yes, no)),
                 new EditorProjectMenu.Field("loopFrom", UiMessages.text("share.music.field_loop_from"),
@@ -622,7 +645,12 @@ public final class ShareMenuFlow {
                     if (document.path() == null) {
                         throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.save_first"));
                     }
-                    String localName = LevelShareService.sanitiseLocalKey(values.get("name"));
+                    String editedName = values.get("name");
+                    String friendlyName = (editedName == null || editedName.isBlank())
+                            ? defaultDisplay : editedName.strip();
+                    String localName = existing != null
+                            ? existing.localName()
+                            : LevelShareService.sanitiseLocalKey(friendlyName);
                     boolean loop = yes.equals(values.get("loop"));
                     AudioTiming currentTiming = host.probeAudioTiming(normalized).orElse(timingRef.get());
                     int rate = currentTiming == null ? 44_100 : currentTiming.sourceRate();
@@ -658,12 +686,13 @@ public final class ShareMenuFlow {
                     }
                     var track = new EditorProjectMedia.CustomTrack(
                             localName, relativeAudioPath, loop, loopStartFrame, loopEndFrame,
-                            1.0f, false, existing == null ? null : existing.overrideStockMusicId());
+                            1.0f, false, existing == null ? null : existing.overrideStockMusicId(),
+                            friendlyName);
                     EditorProjectMedia nextMedia = document.media().withTrack(track);
                     var nextMusic = new FullLevelExporter.ExportMusic.Track(
                             EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
                     host.applyMusicAndMedia(document, nextMusic, nextMedia);
-                    host.status(UiMessages.text("share.music.updated", Map.of("music", track.localName())));
+                    host.status(UiMessages.text("share.music.updated", Map.of("music", track.label())));
                     menu.close();
                 });
 
@@ -1202,6 +1231,10 @@ public final class ShareMenuFlow {
 
     /** Human-readable localized music name (never raw numeric {@code stock:129}). */
     static String describeMusic(FullLevelExporter.ExportMusic music, GameId gameId) {
+        return describeMusic(music, gameId, EditorProjectMedia.EMPTY);
+    }
+
+    static String describeMusic(FullLevelExporter.ExportMusic music, GameId gameId, EditorProjectMedia media) {
         if (music instanceof FullLevelExporter.ExportMusic.Stock stock) {
             for (RomSoundCatalog.Entry entry : stockMusicEntries(gameId)) {
                 if (entry.engineId() == stock.id()) {
@@ -1211,9 +1244,11 @@ public final class ShareMenuFlow {
             return UiMessages.text("share.music.stock_fallback", Map.of("id", stock.id()));
         }
         var track = (FullLevelExporter.ExportMusic.Track) music;
-        return EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(track.owner())
-                ? track.localName()
-                : track.owner() + ":" + track.localName();
+        if (EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(track.owner())) {
+            EditorProjectMedia.CustomTrack found = media == null ? null : media.findTrack(track.localName());
+            return found != null ? found.label() : EditorProjectMedia.CustomTrack.suggestDisplayName(track.localName());
+        }
+        return track.owner() + ":" + track.localName();
     }
 
     private static List<RomSoundCatalog.Entry> stockMusicEntries(GameId gameId) {

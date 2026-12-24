@@ -71,6 +71,10 @@ public final class EditorProjectWorkspace {
         default void saveNativeLayout() throws IOException { }
         default void cloneNativeLayout() throws IOException { }
         default void modInstalled(Path installedJar) { }
+        default boolean canPlayAsFriend() { return false; }
+        default void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
+            throw new UnsupportedOperationException("Play as friend is unavailable");
+        }
         default void focusWorld(int x, int y) { }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
@@ -148,6 +152,11 @@ public final class EditorProjectWorkspace {
             @Override public void modInstalled(Path installedJar) {
                 recordLevelShared();
                 host.modInstalled(installedJar);
+            }
+            @Override public boolean canPlayAsFriend() { return host.canPlayAsFriend(); }
+            @Override public void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
+                recordLevelShared();
+                host.playAsFriend(installedJar, modId, localKey);
             }
             @Override public int[] currentViewCenter() {
                 EditorCursorState cursor = host.cursor();

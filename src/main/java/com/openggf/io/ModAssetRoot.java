@@ -135,7 +135,7 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
     // reads fit, or reject readers using bytes an unsuccessful read will release.
     final synchronized byte[] readFullyBounded(InputStream input, long declaredSize, long cap) throws IOException {
         if (declaredSize > cap) {
-            throw new IOException("Asset declared size " + declaredSize + " exceeds limit " + cap);
+            throw new ModLimitExceededException("Asset declared size " + declaredSize + " exceeds limit " + cap);
         }
         int initial = declaredSize >= 0 ? Math.toIntExact(Math.min(declaredSize, 8192)) : 8192;
         ByteArrayOutputStream output = new ByteArrayOutputStream(initial);
@@ -147,7 +147,7 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
             while ((read = input.read(buffer)) != -1) {
                 count += read;
                 if (count > cap) {
-                    throw new IOException("Asset stream exceeds limit " + cap);
+                    throw new ModLimitExceededException("Asset stream exceeds limit " + cap);
                 }
                 reserveValidationBytes(read);
                 reserved += read;
@@ -170,7 +170,7 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
         while ((read = input.read(buffer)) != -1) {
             count = Math.addExact(count, read);
             if (count > cap) {
-                throw new IOException("Asset stream exceeds limit " + cap);
+                throw new ModLimitExceededException("Asset stream exceeds limit " + cap);
             }
             reserveValidationBytes(read);
         }
@@ -187,7 +187,7 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
                 throw new IOException("Mod validation read budget overflow", e);
             }
             if (updated > limits.maxModValidationBytes()) {
-                throw new IOException("Cumulative mod reads exceed validation budget "
+                throw new ModLimitExceededException("Cumulative mod reads exceed validation budget "
                         + limits.maxModValidationBytes());
             }
             if (cumulativeReadBytes.compareAndSet(current, updated)) {
@@ -221,11 +221,11 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
         }
         int bytes = budgetedName.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > limits.maxEntryNameBytes()) {
-            throw new IOException("Entry name exceeds byte limit: " + budgetedName);
+            throw new ModLimitExceededException("Entry name exceeds byte limit: " + budgetedName);
         }
         aggregate[0] = Math.addExact(aggregate[0], bytes);
         if (aggregate[0] > limits.maxAggregateEntryNameBytes()) {
-            throw new IOException("Aggregate entry-name bytes exceed limit");
+            throw new ModLimitExceededException("Aggregate entry-name bytes exceed limit");
         }
         if (!exact.add(normalizedName)) {
             throw new IOException("Duplicate entry name: " + budgetedName);
@@ -286,9 +286,12 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
         long sourceBytes = Files.size(source);
         if (Files.isSymbolicLink(jar.toAbsolutePath())
                 || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)
-                || sourceBytes > limits.maxJarBytes()
                 || (expectedSourceBytes != null && sourceBytes != expectedSourceBytes)) {
-            throw new IOException("Invalid, symlinked, resized, or oversized mod jar: " + source);
+            throw new IOException("Invalid, symlinked, or resized mod jar: " + source);
+        }
+        if (sourceBytes > limits.maxJarBytes()) {
+            throw new ModLimitExceededException("Oversized mod jar (" + sourceBytes
+                    + " > " + limits.maxJarBytes() + "): " + source);
         }
         long snapshotCap = expectedSourceBytes == null ? limits.maxJarBytes() : expectedSourceBytes;
         this(source.toString(), limits, expectedSourceBytes, ModAssetSnapshot.file(source, snapshotCap, hook));
@@ -337,7 +340,7 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
             if (++count > limits().maxJarEntries()) {
-                throw new IOException("Jar entry count exceeds limit");
+                throw new ModLimitExceededException("Jar entry count exceeds limit");
             }
             String rawName = entry.getName();
             if (entry.isDirectory()) {
@@ -353,12 +356,12 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
             }
             long size = entry.getSize();
             if (size > limits().maxAssetBytes()) {
-                throw new IOException("Jar entry exceeds asset limit: " + entry.getName());
+                throw new ModLimitExceededException("Jar entry exceeds asset limit: " + entry.getName());
             }
             if (size >= 0) {
                 totalDeclared = Math.addExact(totalDeclared, size);
                 if (totalDeclared > limits().maxModValidationBytes()) {
-                    throw new IOException("Jar declared bytes exceed validation budget");
+                    throw new ModLimitExceededException("Jar declared bytes exceed validation budget");
                 }
             }
         }
