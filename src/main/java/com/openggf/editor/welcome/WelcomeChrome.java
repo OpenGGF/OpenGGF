@@ -86,12 +86,23 @@ public final class WelcomeChrome {
         }
     }
 
-    /** Responsive footer bar anchored at {@code height - FOOTER_H} with fitted key-cap hints. */
-    static void footer(PixelFont font, int width, int height, List<MenuChrome.Hint> hints, boolean controller, int frame) {
+    /** A place on the page the mouse can press. */
+    record Spot(int x, int y, int w, int h) {
+        static final Spot NONE = new Spot(0, 0, 0, 0);
+        boolean pressed(com.openggf.control.MenuInput.Pointer pointer) {
+            return pointer.leftPressed() && pointer.over(x, y, w, h);
+        }
+    }
+
+    /**
+     * Responsive footer bar anchored at {@code height - FOOTER_H} with fitted key-cap hints. Returns the last
+     * cap, which is always the way out, so a page can also be left with the mouse.
+     */
+    static Spot footer(PixelFont font, int width, int height, List<MenuChrome.Hint> hints, boolean controller, int frame) {
         int fy = height - FOOTER_H;
         MenuChrome.fill(font, 0, fy, width, FOOTER_H, MenuChrome.INK, 0.96f);
         MenuChrome.fill(font, 0, fy, width, 1, MenuChrome.EDGE, 0.65f);
-        if (hints == null || hints.isEmpty()) return;
+        if (hints == null || hints.isEmpty()) return Spot.NONE;
 
         // Measure total width and drop optional middle hints only if narrow viewport cannot fit all.
         int maxW = width - 16;
@@ -104,7 +115,9 @@ public final class WelcomeChrome {
         int above = MenuChrome.compactMetrics().above();
         int capY = fy + (FOOTER_H - 12) / 2;
         int textY = fy + (FOOTER_H - MenuChrome.compactLineHeight()) / 2 + above;
+        int last = x;
         for (MenuChrome.Hint h : shown) {
+            last = x;
             int kw = MenuChrome.keyCapWidth(h.key());
             MenuChrome.keyCap(font, x, capY, h.key(), controller);
             x += kw + 4;
@@ -116,6 +129,7 @@ public final class WelcomeChrome {
                 x += 6;
             }
         }
+        return new Spot(last - 4, fy, x - last, FOOTER_H);
     }
 
     private static int measureHints(List<MenuChrome.Hint> hints, boolean controller) {

@@ -66,6 +66,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
     private InputHandler lastInput;
     private int lastWidth = 320;
     private int lastHeight = 224;
+    private WelcomeChrome.Spot wayOut = WelcomeChrome.Spot.NONE;
 
     private record ButtonSpec(String label, boolean primary, Runnable action) { }
     private record Rect(int x, int y, int w, int h, int index) { }
@@ -183,7 +184,8 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         frame++;
         MenuInput.consumeText(input);
 
-        if (MenuInput.back(input)) {
+        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (MenuInput.back(input) || wayOut.pressed(pointer)) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return false;
         }
@@ -230,7 +232,6 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         }
 
         // Pointer interaction.
-        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
         if (pointer.inside() && pointer.wheel() != 0) {
             if (!projects.isEmpty() && totalPages > 1 && isWide(lastWidth)) {
                 int nextPage = Math.clamp(page - pointer.wheel(), 0, totalPages - 1);
@@ -451,7 +452,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             hints.add(MenuChrome.hint("PgUp/PgDn", UiMessages.text("editor.welcome.hub.hint_page")));
         }
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("editor.menu.editor_project_menu.close")));
-        WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
+        wayOut = WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
     }
 
     private void renderRecoveries(PixelFont font, TexturedQuadRenderer renderer, int width) {

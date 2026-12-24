@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.DisplayViewport;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.OrthoMatrix;
@@ -113,6 +114,25 @@ public final class EditorProjectMenuRenderer implements AutoCloseable {
     }
 
     /**
+     * The part of the window a studio page fills, or null when the menu keeps the game's own picture. A page's
+     * grid is the window divided by a whole number, so it has to be drawn over the window itself: squeezed into
+     * the game's picture its pixels would lose their square shape and the mouse would miss.
+     */
+    public static DisplayViewport.Bounds pageArea(EditorProjectMenu menu, int windowWidth, int windowHeight) {
+        if (!menu.isOpen() || menu.customPage() == null || menu.customPage().nativeGrid()
+                || windowWidth < 320 || windowHeight < 224) return null;
+        int scale = pageScale(windowWidth, windowHeight);
+        int width = windowWidth / scale * scale, height = windowHeight / scale * scale;
+        return new DisplayViewport.Bounds((windowWidth - width) / 2, (windowHeight - height) / 2, width, height);
+    }
+
+    /** Whole pixels per grid pixel: the wide layout where it fits, but never the tiny print of 1 when the narrow one fits at 2. */
+    private static int pageScale(int width, int height) {
+        int wide = Math.min(width / 640, height / 360);
+        return wide > 1 ? wide : width >= 2 * 400 && height >= 2 * 300 ? 2 : 1;
+    }
+
+    /**
      * Renders custom studio pages (such as Project Hub, New project, Saved versions, and Level
      * check) at window-appropriate integer UI scale (e.g. 640x360 at 1280x720, 640x448 at 640x448,
      * 320x224 at 320x224), while standard {@link EditorProjectMenu} forms keep the native 224 grid.
@@ -124,8 +144,8 @@ public final class EditorProjectMenuRenderer implements AutoCloseable {
             int framebufferWidth,
             int framebufferHeight) {
         if (!menu.isOpen()) return;
-        if (menu.customPage() != null && framebufferWidth >= 320 && framebufferHeight >= 224) {
-            int uiScale = Math.max(1, Math.min(framebufferWidth / 640, framebufferHeight / 360));
+        if (pageArea(menu, framebufferWidth, framebufferHeight) != null) {
+            int uiScale = pageScale(framebufferWidth, framebufferHeight);
             int uiW = Math.max(320, framebufferWidth / uiScale);
             int uiH = Math.max(224, framebufferHeight / uiScale);
             OrthoMatrix.ortho2D(responsiveProjection, 0, uiW, 224f - uiH, 224f);

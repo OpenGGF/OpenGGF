@@ -413,11 +413,15 @@ public final class EditorProjectMenu {
         default void render(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
             render(font, renderer, width);
         }
+        /** True while the page shows something laid out for the game's own 224-line grid, such as text entry. */
+        default boolean nativeGrid() { return false; }
         /** Releases any owned GL textures when the page closes or is replaced. */
         default void close() { }
     }
 
     private CustomPage customPage;
+    private List<MenuChrome.FooterTarget> footerTargets = List.of();
+    private int footerCaps;
 
     public void showCustom(String title, CustomPage page) {
         reset(title);
@@ -427,6 +431,7 @@ public final class EditorProjectMenu {
     public CustomPage customPage() { return customPage; }
 
     private void reset(String title) {
+        footerTargets = List.of();
         if (customPage != null) { customPage.close(); customPage = null; }
         notifyClosed();
         if (pathBrowser != null) { pathBrowser.cancel(); pathBrowser = null; }
@@ -561,14 +566,16 @@ public final class EditorProjectMenu {
         }
         // Typing outside a field never becomes a later field's input.
         MenuInput.consumeText(input);
-        if (MenuInput.back(input)) {
+        var pointer = MenuInput.pointer(input, width, 224);
+        int cap = pressedCap(pointer);
+        if (MenuInput.back(input) || cap == 0 || pointer.inside() && pointer.rightPressed()) {
             Runnable backAction = onBack;
             close();
             if (backAction != null) backAction.run();
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return true;
         }
-        if (MenuInput.details(input)) { openDetails(); return true; }
+        if (MenuInput.details(input) || cap == 1) { openDetails(); return true; }
         if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F2)) {
             var rows=formRows();
             if (submit != null && selected<rows.size() && rows.get(selected).field()!=null) editField(rows.get(selected).field().key());
@@ -579,7 +586,6 @@ public final class EditorProjectMenu {
         if (MenuInput.down(input)) selected = (selected + 1) % count;
         if (MenuInput.left(input)) changeChoice(-1);
         if (MenuInput.right(input)) changeChoice(1);
-        var pointer = MenuInput.pointer(input, width, 224);
         if (pointer.inside()) selected = Math.clamp(selected - pointer.wheel(), 0, count - 1);
         boolean clicked = false;
         if (pointer.inside() && pointer.leftPressed()) {
@@ -599,6 +605,13 @@ public final class EditorProjectMenu {
         }
         if (MenuInput.accept(input) || clicked) activate();
         return true;
+    }
+
+    /** The footer cap under a click, counted from the last one: 0 leaves, 1 opens help; -1 is no cap. */
+    private int pressedCap(MenuInput.Pointer pointer) {
+        if (pointer.leftPressed()) for (var target : footerTargets)
+            if (pointer.over(target.x(), target.y(), target.width(), target.height())) return footerCaps - 1 - target.index();
+        return -1;
     }
 
     private void activate() {
@@ -903,7 +916,7 @@ public final class EditorProjectMenu {
                     if (badge != null && !badge.isEmpty()) {
                         int bw = MenuChrome.tagWidth(badge);
                         badgeReserve = bw + 6;
-                        int badgeY = y + Math.max(1, (height - MenuChrome.compactLineHeight() - 2) / 2);
+                        int badgeY = y + Math.max(1, (rowHeight - MenuChrome.compactLineHeight() - 2) / 2);
                         MenuChrome.tag(font, rightEdge - 18 - bw, badgeY, badge, i == selected ? MenuChrome.GOLD : MenuChrome.CYAN);
                     }
                     // A chevron marks rows that open another page, like folders in the path browser.
@@ -972,5 +985,7 @@ public final class EditorProjectMenu {
         hints.add(MenuChrome.hint(detailsLabel, UiMessages.text("hub.ui.help_caps")));
         hints.add(MenuChrome.hint(back, UiMessages.text("editor.menu.editor_project_menu.close")));
         MenuChrome.footer(font, this.width, null, hints, MenuChrome.controller(lastInput));
+        footerTargets = MenuChrome.footerLayout(this.width, null, hints, 0).targets();
+        footerCaps = hints.size();
     }
 }
