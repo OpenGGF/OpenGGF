@@ -274,6 +274,9 @@ public final class CdProgramScreenRenderer {
         float sy = (float) gm.getViewportHeight() / 224;
         int x = gm.getViewportX() + Math.round(offset * sx);
         int y = gm.getViewportY() + Math.round((223 - bottom) * sy);
-        gm.enableScissor(x, y, Math.round(width * sx), Math.max(1, Math.round((bottom - top + 1) * sy)));
+        // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
+        int right = gm.getViewportX() + Math.round((offset + width) * sx);
+        int edge = gm.getViewportY() + Math.round((224 - top) * sy);
+        gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
     }
 }
