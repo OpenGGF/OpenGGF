@@ -5,6 +5,7 @@ import com.openggf.level.metadata.ObjectArtPreviewSource;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.level.render.SpriteSheet;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -22,9 +23,10 @@ import java.util.stream.Collectors;
  * This transient view is rebuilt from the source ROM when a saved project opens.
  */
 public final class LevelObjectArt {
+    /** {@code stock} holds the colours the art was made for, line by line, as the game loads them. */
     private record Catalogue(SheetCatalogue art, Set<Integer> sourceIds,
-                             Map<Integer, Palette> palettes, boolean nativeLibrary) { }
-    private static final Catalogue EMPTY = new Catalogue(new SheetCatalogue(Map.of()), Set.of(), Map.of(), false);
+                             Map<Integer, Palette> palettes, boolean nativeLibrary, List<Palette> stock) { }
+    private static final Catalogue EMPTY = new Catalogue(new SheetCatalogue(Map.of()), Set.of(), Map.of(), false, List.of());
     // Values must not reference their Level keys (including through providers/closures).
     private static final Map<Level, Catalogue> CATALOGUES = Collections.synchronizedMap(new WeakHashMap<>());
     private LevelObjectArt() { }
@@ -43,9 +45,41 @@ public final class LevelObjectArt {
     public static Set<Integer> sourceIds(Level level) {
         return catalogue(level).sourceIds();
     }
+    /**
+     * The colours of {@code level} that a creator changed and {@code sheet} is drawn with: one mask of
+     * colour numbers for each palette line. The first line belongs to the player and is not looked at.
+     * {@code paletteLine} is the line the sheet is drawn from, or -1 for its own.
+     */
+    public static int[] changedColors(Level level, SpriteSheet<?> sheet, int paletteLine) {
+        var stock = catalogue(level).stock();
+        int[] changed = new int[4];
+        boolean any = false;
+        for (int line = 1; line < Math.min(4, Math.min(stock.size(), level.getPaletteCount())); line++)
+            for (int color = 1; color < Palette.PALETTE_SIZE; color++) {
+                var was = stock.get(line).getColor(color);
+                var is = level.getPalette(line).getColor(color);
+                if (was.r == is.r && was.g == is.g && was.b == is.b) continue;
+                changed[line] |= 1 << color;
+                any = true;
+            }
+        if (!any) return changed;
+        int[] used = new int[4];
+        var patterns = sheet.getPatterns();
+        for (int f = 0; f < sheet.getFrameCount(); f++) for (var piece : sheet.getFrame(f).pieces()) {
+            int line = Math.max(0, paletteLine < 0 ? sheet.getPaletteIndex() : paletteLine) + piece.paletteIndex() & 3;
+            if (changed[line] == 0) continue;
+            for (int tile = 0; tile < piece.widthTiles() * piece.heightTiles(); tile++) {
+                int index = piece.tileIndex() + tile;
+                if (index < 0 || index >= patterns.length || patterns[index] == null) continue;
+                for (int i = 0; i < 64; i++) used[line] |= 1 << (patterns[index].getPixel(i % 8, i / 8) & 15);
+            }
+        }
+        for (int line = 0; line < 4; line++) changed[line] &= used[line];
+        return changed;
+    }
     public static <T extends Level> T inherit(T target, Level source) {
         var data = catalogue(source);
-        CATALOGUES.put(target, new Catalogue(data.art(), data.sourceIds(), Map.of(), false));
+        CATALOGUES.put(target, new Catalogue(data.art(), data.sourceIds(), Map.of(), false, data.stock()));
         return target;
     }
     /** First native-library copy selects its static art phase; authored copies retain their edited colors. */
@@ -72,7 +106,10 @@ public final class LevelObjectArt {
         sources.forEach((key, sheet) -> snapshots.put(key, SheetSnapshot.capture(sheet)));
         var sourceIds = level.getObjects().stream().filter(spawn -> spawn.objectKey() == null)
                 .map(ObjectSpawn::objectId).collect(Collectors.toUnmodifiableSet());
-        CATALOGUES.put(level, new Catalogue(new SheetCatalogue(Map.copyOf(snapshots)), sourceIds, palettes, true));
+        var stock = new ArrayList<Palette>();
+        for (int line = 0; line < level.getPaletteCount(); line++)
+            stock.add(palettes.getOrDefault(line, level.getPalette(line)).deepCopy());
+        CATALOGUES.put(level, new Catalogue(new SheetCatalogue(Map.copyOf(snapshots)), sourceIds, palettes, true, List.copyOf(stock)));
     }
 
     /** Captures the load-time pixels without allocating a Pattern and a byte array for every tile. */
