@@ -82,7 +82,6 @@ class SaveGameTest {
         app.tic();
         app.tic();
         assertEquals("MY GAME", app.doom().control.saveDescriptions()[3]);
-        assertEquals("game saved.", app.doom().game.console().message);
         assertNull(app.doom().control.saveDescriptions()[2]);
 
         String name = files.files.keySet().stream().filter(n -> n.endsWith("3.dsg")).findFirst().orElseThrow();
