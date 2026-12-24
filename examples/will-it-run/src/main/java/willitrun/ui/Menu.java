@@ -146,6 +146,8 @@ final class Menu {
     private void sound(int sfx) { doom.sound.start((Mobj) null, sfx); }
     private void setActive(boolean active) { doom.game.menuActive = active; }
     boolean active() { return doom.game.menuActive; }
+    /** inhelpscreens: a full-screen page is up. */
+    boolean coversScreen() { return active() && page == read && message == null; }
 
     /** M_StartControlPanel. */
     void open() {
@@ -577,8 +579,9 @@ final class Menu {
         thermo(to, 60, 37 + LINE * 5, 9, Math.clamp(o.screenBlocks - 3, 0, 8));
     }
 
+    /** Eight pixels right of the original's place, which leaves room for the longest label. */
     private void onOff(Screen to, int item, boolean on) {
-        picture(to, 60 + 120, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
+        picture(to, 60 + 128, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
     }
 
     private void drawVolume(Screen to) {

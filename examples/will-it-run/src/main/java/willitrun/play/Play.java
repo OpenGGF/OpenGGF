@@ -94,6 +94,11 @@ public final class Play implements Actors {
     @Override public void linkThing(Mobj mobj) { blocks.link(mobj); }
     @Override public void unlinkThing(Mobj mobj) { blocks.unlink(mobj); }
     @Override public void reborn(Player player) { items.reborn(player); }
+    @Override public int saveState() { return bosses.saveState() << 1 | (players.onGround ? 1 : 0); }
+    @Override public void restoreState(int state) {
+        bosses.restoreState(state >> 1);
+        players.onGround = (state & 1) != 0;
+    }
 
     /** Runs a thing state's action. */
     void act(int action, Mobj mobj) {

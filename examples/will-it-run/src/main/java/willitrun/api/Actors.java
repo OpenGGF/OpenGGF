@@ -36,4 +36,10 @@ public interface Actors {
     void unlinkThing(Mobj mobj);
     /** G_PlayerReborn's starting kit, applied to a cleared player. */
     void reborn(Player player);
+    /**
+     * Whatever a saved game needs beyond the level, the things and the player, such as the boss brain's next target.
+     * {@link #restoreState} puts it back once those are in place.
+     */
+    default int saveState() { return 0; }
+    default void restoreState(int state) { }
 }
