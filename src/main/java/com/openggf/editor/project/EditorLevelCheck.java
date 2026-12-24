@@ -35,6 +35,8 @@ public final class EditorLevelCheck {
         START_IN_SOLID,
         NO_GROUND_UNDER_START,
         NO_GOAL,
+        RING_SHORTAGE,
+        ENEMY_SHORTAGE,
         GOAL_OUT_OF_BOUNDS,
         GOAL_IN_SOLID,
         GOAL_UNREACHABLE,
@@ -170,7 +172,7 @@ public final class EditorLevelCheck {
         }
 
         // 3. Goal presence, placement, and coarse reachability (skip NO_GOAL for native SCD stages).
-        List<ObjectSpawn> goals = findGoals(meta.gameId(), level);
+        List<ObjectSpawn> goals = findGoals(meta.gameId(), level, document.creations());
         if (goals.isEmpty() && document.nativeSource() == null) {
             int suggestedX = Math.clamp(meta.maxX() + 160, 0, Math.max(0, mapWidthPx - 48));
             int suggestedY = Math.clamp(startY, 0, Math.max(0, mapHeightPx - 48));
@@ -232,6 +234,7 @@ public final class EditorLevelCheck {
 
         // 6. Optional contributors (e.g., share packaging & custom media checks).
         Path assetRoot = document.assetDirectory();
+        new GoalSupplyCheck().contribute(document, assetRoot, module, findings);
         for (Contributor contributor : contributors) {
             if (contributor != null) {
                 contributor.contribute(document, assetRoot, module, findings);
@@ -243,13 +246,13 @@ public final class EditorLevelCheck {
 
     public static boolean isGoal(GameId game, ObjectSpawn spawn) {
         if ("openggf:authored-goal".equals(spawn.objectKey())) return true;
-        return spawn.objectKey() == null && spawn.objectId() == 0x0D && (game == GameId.S1 || game == GameId.S2);
+        return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
     }
 
-    private static List<ObjectSpawn> findGoals(GameId game, Level level) {
+    private static List<ObjectSpawn> findGoals(GameId game, Level level, com.openggf.level.objects.creation.CreationLibrary library) {
         List<ObjectSpawn> result = new ArrayList<>();
         for (ObjectSpawn spawn : level.getObjects()) {
-            if (isGoal(game, spawn)) result.add(spawn);
+            if (isGoal(game, spawn) || GoalSupplyCheck.finishes(spawn,library)) result.add(spawn);
         }
         return result;
     }

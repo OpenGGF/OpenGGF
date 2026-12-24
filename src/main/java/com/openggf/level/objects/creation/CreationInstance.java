@@ -55,6 +55,11 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         lastPress = 3;
     }
 
+    private boolean allowsAction(int rings, int enemies) {
+        return behaviour().actions().get(EFFECT)!=8
+                || com.openggf.level.AuthoredRules.tryGoal(services(),rings,enemies);
+    }
+
     private void complete(PlayableEntity player) {
         if (given || progress().spent().contains(spawn)) return;
         given = true;
@@ -307,6 +312,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     @Override public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frame) {
         if (shot || hidden || isDestroyed() || player.getDead()) return;
         if (behaviour() instanceof Pickup p && player instanceof AbstractPlayableSprite nativePlayer) {
+            int rings = p.reward()==Reward.RINGS && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())
+                    ? p.amount() : 0;
+            if (!allowsAction(rings,0)) return;
             reward(player,p);
             complete(player);
             ObjectLifetimeOps.destroyLatched(this);
@@ -345,6 +353,10 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
     @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
         if (getCollisionFlags() != 1 || !(behaviour() instanceof Enemy e)) return;
+        if (wounds+1==e.hits() && !allowsAction(0,1)) {
+            flash = 24;
+            return;
+        }
         if (++wounds < e.hits()) {
             flash = 48;
             var sounds = services().gameModule().getGameService(CreationSounds.class);
@@ -439,8 +451,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                         puff();
                         ObjectLifetimeOps.destroyLatched(this);
                     } else if ((pressed & ~previousButtons) != 0) {
+                        // Speak even when the goal is not met yet: that is how a creator explains it.
                         talk = Math.max(180,t.message().length()*6);
-                        complete((pressed&1)!=0 ? player : services().playerQuery().nativeP2OrNull());
+                        if (allowsAction(0,0)) complete((pressed&1)!=0 ? player : services().playerQuery().nativeP2OrNull());
                     }
                     previousButtons = pressed;
                 }

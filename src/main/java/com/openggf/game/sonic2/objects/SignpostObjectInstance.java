@@ -262,7 +262,7 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
     private boolean checkPlayerPass(AbstractPlayableSprite player) {
         // Obj0D_Main: sub.w / bcs rejects unsigned underflow before the unsigned $20 test.
         int dx = (player.getCentreX() & 0xFFFF) - (spawn.x() & 0xFFFF);
-        if (dx >= 0 && dx < 0x20) {
+        if (dx >= 0 && dx < 0x20 && com.openggf.level.AuthoredRules.tryGoal(tryServices())) {
             activateSignpost();
             return true;
         }
