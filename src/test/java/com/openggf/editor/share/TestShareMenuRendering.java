@@ -377,6 +377,7 @@ class TestShareMenuRendering {
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
             @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
+            @Override public boolean canPlayAsFriend() { return true; }
             @Override public int[] currentViewCenter() { return new int[]{160, 112}; }
             @Override public Optional<ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
                 return Optional.of(new ShareMenuFlow.AudioTiming(22050, 22050 * 5));
@@ -418,6 +419,8 @@ class TestShareMenuRendering {
             m.put("share.result.title", "Bereit zum Teilen");
             m.put("share.result.subtitle", "{file} ({size})");
             m.put("share.result.friend_hint", "In OpenGGF ziehen oder in den Mods-Ordner legen.");
+            m.put("share.result.play_as_friend", "Wie ein Freund spielen");
+            m.put("share.result.play_as_friend_note", "Datei installieren, spielen und zum Editor zurück");
             m.put("share.result.add_to_mods", "Zu meinen Mods hinzufügen");
             m.put("share.result.add_to_mods_note", "Jetzt installieren und im Menü spielen");
             m.put("share.result.show_file", "Datei anzeigen");
@@ -477,6 +480,10 @@ class TestShareMenuRendering {
             m.put("share.check.issue.invalid_spawn.next", "Spielerstart auf eine freie Stelle verschieben.");
             m.put("share.check.issue.missing_level_music.summary", "Ausgewählte Musik {track} fehlt im Projekt.");
             m.put("share.check.issue.missing_level_music.next", "Musik erneut hinzufügen oder Spielmusik wählen.");
+            m.put("share.import.level_caps", "LEVEL");
+            m.put("share.import.levels_caps", "{count, plural, one {# LEVEL} other {# LEVEL}}");
+            m.put("share.import.play_now", "Jetzt spielen");
+            m.put("share.import.missing_game_file", "Benötigt {game}-Spieldatei zum Spielen.");
             m.put("share.import.shared_by", "Von {author}");
             m.put("share.import.action_remix", "Kopie zum Remixen öffnen");
         } else if (lang == Lang.JA) {
@@ -502,6 +509,8 @@ class TestShareMenuRendering {
             m.put("share.result.title", "共有の準備完了");
             m.put("share.result.subtitle", "{file} ({size})");
             m.put("share.result.friend_hint", "OpenGGFにドロップするかmodsフォルダに入れます。");
+            m.put("share.result.play_as_friend", "友達と同じように遊ぶ");
+            m.put("share.result.play_as_friend_note", "追加して遊び、終わったらエディターに戻る");
             m.put("share.result.add_to_mods", "自分のMODに追加");
             m.put("share.result.add_to_mods_note", "今すぐ追加してメニューから遊ぶ");
             m.put("share.result.show_file", "ファイルを表示");
@@ -561,6 +570,10 @@ class TestShareMenuRendering {
             m.put("share.check.issue.invalid_spawn.next", "開始位置を空いた場所へ移動してください。");
             m.put("share.check.issue.missing_level_music.summary", "選択中の曲 {track} が見つかりません。");
             m.put("share.check.issue.missing_level_music.next", "曲を追加し直すかゲームBGMを選んでください。");
+            m.put("share.import.level_caps", "レベル");
+            m.put("share.import.levels_caps", "{count, number, integer}レベル");
+            m.put("share.import.play_now", "今すぐ遊ぶ");
+            m.put("share.import.missing_game_file", "遊ぶには{game}のゲームファイルが必要です。");
             m.put("share.import.shared_by", "作者: {author}");
             m.put("share.import.action_remix", "コピーを開いてリミックス");
         } else if (lang == Lang.AR) {
@@ -586,6 +599,8 @@ class TestShareMenuRendering {
             m.put("share.result.title", "جاهز للمشاركة");
             m.put("share.result.subtitle", "{file} ({size})");
             m.put("share.result.friend_hint", "أسقط الملف على OpenGGF أو ضعه في مجلد mods.");
+            m.put("share.result.play_as_friend", "اللعب كصديق");
+            m.put("share.result.play_as_friend_note", "تثبيت الملف ولعبه ثم العودة للمحرر");
             m.put("share.result.add_to_mods", "إضافة إلى تعديلاتي");
             m.put("share.result.add_to_mods_note", "تثبيت الآن واللعب من القائمة العادية");
             m.put("share.result.show_file", "إظهار الملف");
@@ -645,6 +660,10 @@ class TestShareMenuRendering {
             m.put("share.check.issue.invalid_spawn.next", "انقل نقطة البداية إلى مكان مفتوح.");
             m.put("share.check.issue.missing_level_music.summary", "الموسيقى المحددة {track} غير مرفقة.");
             m.put("share.check.issue.missing_level_music.next", "أضف الملف مجدداً أو اختر موسيقى اللعبة.");
+            m.put("share.import.level_caps", "مرحلة");
+            m.put("share.import.levels_caps", "{count, number, integer} مراحل");
+            m.put("share.import.play_now", "العب الآن");
+            m.put("share.import.missing_game_file", "يتطلب ملف لعبة {game} للعب.");
             m.put("share.import.shared_by", "بواسطة {author}");
             m.put("share.import.action_remix", "فتح نسخة للريمكس");
         }

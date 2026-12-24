@@ -42,13 +42,13 @@
   "@editor.desktop.collision_path_b": {
     "description": "View menu entry: show the second of the two collision paths a level has, A and B. Shows a check mark when chosen"
   },
-  "editor.desktop.color_locked": "This color belongs to the game and can't be changed.",
+  "editor.desktop.color_locked": "This colour belongs to the game and can't be changed.",
   "@editor.desktop.color_locked": {
-    "description": "Shown for a palette color that the level's project does not own"
+    "description": "Shown for a palette colour that the level's project does not own"
   },
-  "editor.desktop.color_place": "Line {line}, color {color}",
+  "editor.desktop.color_place": "Line {line}, colour {color}",
   "@editor.desktop.color_place": {
-    "description": "Names one color of the level palette: its palette line (0 to 3) and its place on the line (0 to 15)",
+    "description": "Names one colour of the level palette: its palette line (0 to 3) and its place on the line (0 to 15)",
     "placeholders": {
       "line": {
         "type": "String",
@@ -62,7 +62,7 @@
   },
   "editor.desktop.color_steps": "Each channel has 8 steps, like on the Mega Drive. You can undo every change.",
   "@editor.desktop.color_steps": {
-    "description": "Help under the red, green and blue values of a level palette color"
+    "description": "Help under the red, green and blue values of a level palette colour"
   },
   "editor.desktop.edit_this_block": "Edit this block",
   "@editor.desktop.edit_this_block": {
@@ -224,7 +224,7 @@
   "@editor.desktop.playtest_uses_settings": {
     "description": "Help under the level settings"
   },
-  "editor.desktop.preview_palette": "Preview colors",
+  "editor.desktop.preview_palette": "Preview colours",
   "@editor.desktop.preview_palette": {
     "description": "Label of the buttons that choose the palette line the library is shown with"
   },

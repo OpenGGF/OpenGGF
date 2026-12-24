@@ -11,8 +11,9 @@ public final class ModLevelSettingsValidation {
 
     public static void validate(GameModule module, ModLevelSettings settings) {
         validateCapabilities(module, settings);
-        if (settings.team() != null)
+        if (settings.team() != null) {
             GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), settings.team());
+        }
     }
 
     public static boolean supports(GameModule module, ModLevelSettings.Rule rule) {
@@ -33,18 +34,22 @@ public final class ModLevelSettingsValidation {
         Objects.requireNonNull(settings, "settings");
         if (!settings.rules().isEmpty()) {
             if (!(module.getModLevelSettingsProvider() instanceof StockModLevelSettingsProvider))
-                throw new IllegalArgumentException("This host does not support authored level rules");
+                throw new ModLevelSettingsException(ModLevelSettingsException.Reason.RULES_UNSUPPORTED,
+                        "This host does not support authored level rules");
             int weather=settings.value(ModLevelSettings.Rule.WEATHER);
             if (settings.value(ModLevelSettings.Rule.WIND)!=0 && weather!=1 && weather!=2)
-                throw new IllegalArgumentException("Wind requires rain or snow");
+                throw new ModLevelSettingsException(ModLevelSettingsException.Reason.WIND_REQUIRES_PRECIPITATION,
+                        "Wind requires rain or snow");
             for (var rule : settings.rules().keySet())
                 if (settings.value(rule)==2 && !supports(module,rule))
-                    throw new IllegalArgumentException("This host cannot enable " + rule);
+                    throw new ModLevelSettingsException(ModLevelSettingsException.Reason.RULE_UNSUPPORTED,
+                            rule, "This host cannot enable " + rule);
         }
         // Unused environment settings retain the host's existing validation path.
         if (settings.background() != null || settings.waterHeight() != null)
             module.getModLevelSettingsProvider().validate(settings);
         if (settings.team() != null && !settings.team().sidekicks().isEmpty() && !module.supportsSidekick())
-            throw new IllegalArgumentException("This host does not support required sidekicks in authored level settings");
+            throw new ModLevelSettingsException(ModLevelSettingsException.Reason.SIDEKICKS_UNSUPPORTED,
+                    "This host does not support required sidekicks in authored level settings");
     }
 }

@@ -255,16 +255,68 @@
   "@share.check.issue.invalid_spawn.next": {
     "description": "Suggested next step when the player start position is invalid"
   },
-  "share.check.issue.invalid_settings.summary": "Level settings are not supported by this game: {reason}",
-  "@share.check.issue.invalid_settings.summary": {
-    "description": "Level check error when background, water, or team settings are invalid for the host game",
+  "share.check.issue.invalid_settings.general": "One or more level settings are not supported by this game.",
+  "@share.check.issue.invalid_settings.general": {
+    "description": "General level check error when a level setting is incompatible with the host game"
+  },
+  "share.check.issue.settings.rules_unsupported": "This game does not support custom level rules.",
+  "@share.check.issue.settings.rules_unsupported": {
+    "description": "Level check error when custom level rules are set on a host that does not support them"
+  },
+  "share.check.issue.settings.wind_requires_precipitation": "Wind can only be turned on when weather is set to rain or snow.",
+  "@share.check.issue.settings.wind_requires_precipitation": {
+    "description": "Level check error when wind is enabled without rain or snow weather"
+  },
+  "share.check.issue.settings.rule_unsupported": "This game cannot enable {rule}.",
+  "@share.check.issue.settings.rule_unsupported": {
+    "description": "Level check error when a level forces on a player ability that the host game does not support",
     "placeholders": {
-      "reason": {
+      "rule": {
         "type": "String"
       }
     }
   },
-  "share.check.issue.invalid_settings.next": "Adjust background, water or team in Level settings.",
+  "share.check.issue.settings.background_unsupported": "The selected background scroll is not available in this game.",
+  "@share.check.issue.settings.background_unsupported": {
+    "description": "Level check error when the level selects a background scroll source unsupported by the host game"
+  },
+  "share.check.issue.settings.water_unsupported": "This game does not support a custom water level.",
+  "@share.check.issue.settings.water_unsupported": {
+    "description": "Level check error when authored water height is configured on a host without water support"
+  },
+  "share.check.issue.settings.sidekicks_unsupported": "This game does not support a required sidekick in level settings.",
+  "@share.check.issue.settings.sidekicks_unsupported": {
+    "description": "Level check error when a required sidekick is configured on a host that does not support sidekicks"
+  },
+  "share.check.issue.settings.team_unsupported": "The required character team is not available in this game.",
+  "@share.check.issue.settings.team_unsupported": {
+    "description": "Level check error when the required character or team cannot be loaded by the host game"
+  },
+  "share.check.rule.spin_dash": "Spin Dash",
+  "@share.check.rule.spin_dash": {
+    "description": "Display name for the Spin Dash player ability rule in level check messages"
+  },
+  "share.check.rule.flight": "Tails flight",
+  "@share.check.rule.flight": {
+    "description": "Display name for Tails flight ability rule in level check messages"
+  },
+  "share.check.rule.glide": "Knuckles glide",
+  "@share.check.rule.glide": {
+    "description": "Display name for Knuckles glide ability rule in level check messages"
+  },
+  "share.check.rule.shield_moves": "elemental shield moves",
+  "@share.check.rule.shield_moves": {
+    "description": "Display name for elemental shield ability rule in level check messages"
+  },
+  "share.check.rule.super": "Super form",
+  "@share.check.rule.super": {
+    "description": "Display name for Super transformation ability rule in level check messages"
+  },
+  "share.check.rule.other": "that ability",
+  "@share.check.rule.other": {
+    "description": "Fallback display name for an unsupported ability rule in level check messages"
+  },
+  "share.check.issue.invalid_settings.next": "Adjust background, water, weather, rules or team in Level settings.",
   "@share.check.issue.invalid_settings.next": {
     "description": "Suggested next step when level settings are invalid"
   },
@@ -397,14 +449,11 @@
   "@share.check.issue.media_too_large.next": {
     "description": "Suggested next step when an attached music or art file exceeds the size limit"
   },
-  "share.check.issue.audio_invalid.summary": "Music file {file} could not be decoded: {reason}",
+  "share.check.issue.audio_invalid.summary": "Music file {file} could not be decoded.",
   "@share.check.issue.audio_invalid.summary": {
     "description": "Level check error when a custom WAV or OGG file fails audio validation",
     "placeholders": {
       "file": {
-        "type": "String"
-      },
-      "reason": {
         "type": "String"
       }
     }
@@ -413,14 +462,11 @@
   "@share.check.issue.audio_invalid.next": {
     "description": "Suggested next step when a custom audio file fails decoding"
   },
-  "share.check.issue.art_invalid.summary": "Art file {file} is not a valid baked sheet: {reason}",
+  "share.check.issue.art_invalid.summary": "Art file {file} is not a valid baked sheet.",
   "@share.check.issue.art_invalid.summary": {
     "description": "Level check error when an attached .ggfs art override fails validation",
     "placeholders": {
       "file": {
-        "type": "String"
-      },
-      "reason": {
         "type": "String"
       }
     }
@@ -433,14 +479,41 @@
   "@share.check.issue.package_too_large.next": {
     "description": "Suggested next step when the total shared package exceeds the size budget"
   },
-  "share.check.issue.preflight.summary": "Level data check failed: {reason}",
-  "@share.check.issue.preflight.summary": {
-    "description": "Level check error when level export validation fails",
+  "share.check.issue.preflight.general": "This level could not be prepared for export.",
+  "@share.check.issue.preflight.general": {
+    "description": "General level check error when level export validation fails for an unexpected reason"
+  },
+  "share.check.issue.preflight.s1_loop_flag": "Block ({x}, {y}) uses a Sonic 1 native loop tile that cannot be shared directly.",
+  "@share.check.issue.preflight.s1_loop_flag": {
+    "description": "Level check error when a Sonic 1 level contains a native loop collision block",
     "placeholders": {
-      "reason": {
-        "type": "String"
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
       }
     }
+  },
+  "share.check.issue.preflight.s3k_palette_zero": "Level art uses Sonic 3 & Knuckles character palette line 0.",
+  "@share.check.issue.preflight.s3k_palette_zero": {
+    "description": "Level check error when reachable S3K tiles reference palette line 0 reserved for playable characters"
+  },
+  "share.check.issue.preflight.asset_limit": "This level exceeds the tile, chunk, or block limit for shared levels.",
+  "@share.check.issue.preflight.asset_limit": {
+    "description": "Level check error when a level has too many patterns, chunks, or blocks to export"
+  },
+  "share.check.issue.preflight.spawn_limit": "This level has too many objects or rings to share.",
+  "@share.check.issue.preflight.spawn_limit": {
+    "description": "Level check error when a level exceeds the maximum object or ring count"
+  },
+  "share.check.issue.preflight.start_bounds": "The player start lies outside the level bounds.",
+  "@share.check.issue.preflight.start_bounds": {
+    "description": "Level check error when the start position is outside the authored bounds"
+  },
+  "share.check.issue.preflight.palette_color": "A level palette colour is not a valid Mega Drive colour.",
+  "@share.check.issue.preflight.palette_color": {
+    "description": "Level check error when a palette entry is not representable on Mega Drive hardware"
   },
   "share.check.issue.preflight.next": "Fix the level issue above and run Share level again.",
   "@share.check.issue.preflight.next": {
@@ -454,14 +527,11 @@
   "@share.check.issue.empty_level.next": {
     "description": "Advisory guidance when a level has no objects or rings yet"
   },
-  "share.check.issue.bundle_project_unreadable.summary": "Could not open bundle level {file}: {reason}",
+  "share.check.issue.bundle_project_unreadable.summary": "Could not open bundle level {file}.",
   "@share.check.issue.bundle_project_unreadable.summary": {
     "description": "Level check error when one of the saved projects in a campaign bundle cannot be read",
     "placeholders": {
       "file": {
-        "type": "String"
-      },
-      "reason": {
         "type": "String"
       }
     }
@@ -785,6 +855,14 @@
   "share.result.status_installed": "Added to your mods. Leave the editor to play it now.",
   "@share.result.status_installed": {
     "description": "Status line after Add to my mods succeeds"
+  },
+  "share.result.play_as_friend": "Play it as a friend would",
+  "@share.result.play_as_friend": {
+    "description": "Action on the Ready to share page that installs the written mod file, plays it through the real mod loader, and returns to the editor"
+  },
+  "share.result.play_as_friend_note": "Install this file and play it, then return to the editor",
+  "@share.result.play_as_friend_note": {
+    "description": "Consequence note under Play it as a friend would"
   },
   "share.result.add_to_mods": "Add to my mods",
   "@share.result.add_to_mods": {
@@ -1334,6 +1412,36 @@
   "share.import.tag_png": ".PNG",
   "@share.import.tag_png": {
     "description": "Short file extension tag on the import drop zone"
+  },
+  "share.import.level_caps": "LEVEL",
+  "@share.import.level_caps": {
+    "description": "All-caps badge tag on the drop/import screen for a single data-only shared editor level"
+  },
+  "share.import.levels_caps": "{count, plural, one {{count} LEVEL} other {{count} LEVELS}}",
+  "@share.import.levels_caps": {
+    "description": "All-caps badge tag on the drop/import screen for a multi-level data-only shared editor bundle",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share.import.play_now": "Play now",
+  "@share.import.play_now": {
+    "description": "Primary button on the drop screen for a no-code shared level that installs, enables, and launches it at once"
+  },
+  "share.import.adding_please_wait": "Adding level, please wait...",
+  "@share.import.adding_please_wait": {
+    "description": "Status line on the drop screen while a no-code shared level is being added to the mods folder"
+  },
+  "share.import.missing_game_file": "Needs {game} game file to play. You can still add it now.",
+  "@share.import.missing_game_file": {
+    "description": "Notice on the drop screen when the required ROM or disc for a shared level is not configured yet",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
   },
   "share.import.shared_by": "By {author}",
   "@share.import.shared_by": {

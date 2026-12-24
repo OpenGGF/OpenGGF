@@ -43,9 +43,23 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
             OptionalLong loopEndFrame,
             float gain,
             boolean tempoEffects,
-            Integer overrideStockMusicId) {
+            Integer overrideStockMusicId,
+            String displayName) {
         public CustomTrack(String localName, String assetPath, boolean loop) {
-            this(localName, assetPath, loop, 0L, OptionalLong.empty(), 1.0f, false, null);
+            this(localName, assetPath, loop, 0L, OptionalLong.empty(), 1.0f, false, null, null);
+        }
+
+        public CustomTrack(
+                String localName,
+                String assetPath,
+                boolean loop,
+                long loopStartFrame,
+                OptionalLong loopEndFrame,
+                float gain,
+                boolean tempoEffects,
+                Integer overrideStockMusicId) {
+            this(localName, assetPath, loop, loopStartFrame, loopEndFrame, gain, tempoEffects,
+                    overrideStockMusicId, null);
         }
 
         public CustomTrack {
@@ -67,6 +81,49 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
             if (overrideStockMusicId != null && (overrideStockMusicId < 0 || overrideStockMusicId > 0xFFFF)) {
                 throw new IllegalArgumentException("overrideStockMusicId must be in 0..65535");
             }
+            if (displayName != null) {
+                String trimmed = displayName.strip();
+                if (trimmed.isEmpty()) {
+                    displayName = null;
+                } else if (trimmed.length() > 128 || trimmed.codePoints().anyMatch(Character::isISOControl)) {
+                    throw new IllegalArgumentException("Track displayName must be bounded printable text");
+                } else {
+                    displayName = trimmed;
+                }
+            }
+        }
+
+        /** Human-friendly label shown in the music list (custom display name or prettified key). */
+        public String label() {
+            return displayName != null && !displayName.isBlank()
+                    ? displayName
+                    : suggestDisplayName(localName);
+        }
+
+        /**
+         * Turns a filename stem or slug such as {@code coast-theme} or {@code emerald_boss_2} into
+         * a friendly track name ({@code Coast Theme}, {@code Emerald Boss 2}).
+         */
+        public static String suggestDisplayName(String raw) {
+            if (raw == null) return "Custom Track";
+            String spaced = raw.replace('-', ' ').replace('_', ' ').strip().replaceAll("\\s+", " ");
+            if (spaced.isEmpty()) return "Custom Track";
+            StringBuilder out = new StringBuilder(spaced.length());
+            boolean wordStart = true;
+            for (int i = 0; i < spaced.length(); ) {
+                int cp = spaced.codePointAt(i);
+                i += Character.charCount(cp);
+                if (Character.isWhitespace(cp)) {
+                    out.append(' ');
+                    wordStart = true;
+                } else if (wordStart) {
+                    out.appendCodePoint(Character.toTitleCase(cp));
+                    wordStart = false;
+                } else {
+                    out.appendCodePoint(cp);
+                }
+            }
+            return out.toString();
         }
     }
 
@@ -159,6 +216,9 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
             } else {
                 node.putNull("overrideStockMusicId");
             }
+            if (track.displayName() != null) {
+                node.put("displayName", track.displayName());
+            }
         }
         ObjectNode artNode = root.putObject("artOverrides");
         for (Map.Entry<String, String> entry : media.artOverrides().entrySet()) {
@@ -181,13 +241,22 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
         List<CustomTrack> tracks = new ArrayList<>(tracksNode.size());
         Set<String> trackFields = Set.of("localName", "assetPath", "loop", "loopStartFrame",
                 "loopEndFrame", "gain", "tempoEffects", "overrideStockMusicId");
+        Set<String> allowedTrackFields = Set.of("localName", "assetPath", "loop", "loopStartFrame",
+                "loopEndFrame", "gain", "tempoEffects", "overrideStockMusicId", "displayName");
         try {
             for (JsonNode item : tracksNode) {
-                if (!item.isObject() || item.size() != trackFields.size()) {
-                    throw new IOException("Custom track fields must be exactly " + trackFields);
+                if (!item.isObject()) {
+                    throw new IOException("Custom track must be an object");
                 }
                 for (String f : trackFields) {
                     if (!item.has(f)) throw new IOException("Missing custom track field: " + f);
+                }
+                var fieldNames = item.fieldNames();
+                while (fieldNames.hasNext()) {
+                    String fn = fieldNames.next();
+                    if (!allowedTrackFields.contains(fn)) {
+                        throw new IOException("Unknown custom track field: " + fn);
+                    }
                 }
                 String localName = text(item.get("localName"), "localName");
                 String assetPath = text(item.get("assetPath"), "assetPath");
@@ -201,8 +270,11 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
                 boolean tempoEffects = bool(item.get("tempoEffects"), "tempoEffects");
                 JsonNode overrideNode = item.get("overrideStockMusicId");
                 Integer overrideId = overrideNode.isNull() ? null : wholeInt(overrideNode, "overrideStockMusicId");
+                JsonNode displayNode = item.get("displayName");
+                String displayName = (displayNode == null || displayNode.isNull())
+                        ? null : text(displayNode, "displayName");
                 tracks.add(new CustomTrack(localName, assetPath, loop, loopStart, loopEnd,
-                        gain, tempoEffects, overrideId));
+                        gain, tempoEffects, overrideId, displayName));
             }
             JsonNode artNode = node.get("artOverrides");
             if (!artNode.isObject() || artNode.size() > MAX_ART_OVERRIDES) {

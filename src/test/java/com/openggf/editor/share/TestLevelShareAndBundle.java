@@ -1278,6 +1278,115 @@ class TestLevelShareAndBundle {
         assertEquals(1, remixedAct2.creations().creations().size());
     }
 
+    @Test
+    void friendlierTrackNamesPlayAsFriendAndLocalizedSettingsAndPreflightReasons() throws Exception {
+        // 1. Item 4: Friendlier suggested track names from filenames, editable & persisted across save/load.
+        assertEquals("Coast Theme", EditorProjectMedia.CustomTrack.suggestDisplayName("coast-theme"));
+        assertEquals("Emerald Boss 2", EditorProjectMedia.CustomTrack.suggestDisplayName("emerald_boss_2"));
+        assertEquals("Green Hill Remix", EditorProjectMedia.CustomTrack.suggestDisplayName("green-hill_remix"));
+
+        Path projDir = Files.createDirectories(tempDir.resolve("friendly-track"));
+        Files.createDirectories(projDir.resolve("audio"));
+        Path srcWav = projDir.resolve("coast-theme.wav");
+        Files.write(srcWav, tinyPcmWav(22050, 4410));
+
+        var doc = createProject("Friendly Music", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        Path projPath = projDir.resolve("friendly.ogfproject");
+        var store = new EditorProjectStore();
+        store.save(projPath, doc);
+
+        var appliedMedia = new java.util.concurrent.atomic.AtomicReference<EditorProjectMedia>();
+        var appliedMusic = new java.util.concurrent.atomic.AtomicReference<FullLevelExporter.ExportMusic>();
+        var playedAsFriend = new java.util.concurrent.atomic.AtomicReference<String>();
+        var menu = new com.openggf.editor.project.EditorProjectMenu();
+        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
+            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return doc; }
+            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
+            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
+            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
+            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p-r4.json")); }
+            @Override public void finishPendingEdits() { }
+            @Override public void saveDocument(EditorProjectDocument d) { }
+            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) {
+                appliedMusic.set(m); appliedMedia.set(media); d.setMedia(media);
+            }
+            @Override public void importSpriteFile(SpriteFile s) { }
+            @Override public void status(String message) { }
+            @Override public boolean canPlayAsFriend() { return true; }
+            @Override public void playAsFriend(Path installedJar, String modId, String localKey) {
+                playedAsFriend.set(modId + ":" + localKey);
+            }
+        });
+
+        flow.openCustomTrackOptions(doc, srcWav, null);
+        assertEquals("Coast Theme", menu.values().get("name"), "Suggested name must be friendly, not coast-theme");
+        menu.setValue("name", "Sunny Coast");
+        menu.submit();
+
+        var savedTrack = appliedMedia.get().tracks().getFirst();
+        assertEquals("Sunny Coast", savedTrack.label());
+        assertEquals("sunny-coast", savedTrack.localName());
+        store.save(projPath, doc);
+        var reopened = store.open(projPath);
+        assertEquals("Sunny Coast", reopened.media().tracks().getFirst().label());
+
+        flow.openLevelMusic();
+        assertTrue(menu.actionEntries().stream().anyMatch(a -> a.label().equals("Sunny Coast")),
+                "Music list must display friendly track name");
+
+        // 2. Item 2: Ready to share offers "Play it as a friend would" and invokes playAsFriend after install.
+        Path sharedJar = tempDir.resolve("Friendly-Music.jar");
+        var shareResult = new LevelShareService().shareLevel(doc,
+                new LevelShareService.ShareRequest("Friendly Music", "Farrell", "Test", true, sharedJar),
+                GameModuleRegistry.createStockModule(GameId.S2));
+        flow.showShareResult(shareResult, false);
+        assertEquals("Play it as a friend would", menu.actionEntries().getFirst().label());
+        menu.runAction(0);
+        assertEquals(shareResult.info().modId() + ":" + shareResult.localKey(), playedAsFriend.get());
+        assertFalse(menu.isOpen());
+
+        // 3. Item 6: Known ModLevelSettings and preflight reasons use localized catalogue text, never raw English.
+        var de = com.openggf.i18n.TestPseudoCatalogs.germanPrefixed("[DE] ");
+        var s1 = GameModuleRegistry.createStockModule(GameId.S1);
+
+        var windWithoutRain = new com.openggf.game.modzone.ModLevelSettings(
+                null, null, null, Map.of(com.openggf.game.modzone.ModLevelSettings.Rule.WIND, 1));
+        var windDoc = createProject("Wind Bad", GameId.S1, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        windDoc.setMetadata(windDoc.metadata().withSettings(windWithoutRain));
+        var windReport = LevelShareCheck.check(windDoc, null, s1, ModInputLimits.production(), de);
+        var windIssue = windReport.errors().stream()
+                .filter(i -> i.code() == LevelShareCheck.IssueCode.INVALID_SETTINGS).findFirst().orElseThrow();
+        assertTrue(windIssue.summary().startsWith("[DE] "), windIssue.summary());
+        assertFalse(windIssue.summary().contains("Wind requires rain or snow"),
+                "Raw English exception text must never leak into level check: " + windIssue.summary());
+
+        var spinDashOnS1 = new com.openggf.game.modzone.ModLevelSettings(
+                null, null, null, Map.of(com.openggf.game.modzone.ModLevelSettings.Rule.SPIN_DASH, 2));
+        var spinDoc = createProject("Spin Bad", GameId.S1, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        spinDoc.setMetadata(spinDoc.metadata().withSettings(spinDashOnS1));
+        var spinReport = LevelShareCheck.check(spinDoc, null, s1, ModInputLimits.production(), de);
+        var spinIssue = spinReport.errors().stream()
+                .filter(i -> i.code() == LevelShareCheck.IssueCode.INVALID_SETTINGS).findFirst().orElseThrow();
+        assertTrue(spinIssue.summary().startsWith("[DE] "), spinIssue.summary());
+        assertFalse(spinIssue.summary().contains("This host cannot enable"), spinIssue.summary());
+
+        // S3K palette line 0 preflight check uses dedicated localized catalogue message.
+        var s3k = GameModuleRegistry.createStockModule(GameId.S3K);
+        var pal0Doc = createProject("Pal0 Bad", GameId.S3K, new FullLevelExporter.ExportMusic.Stock(1),
+                EditorProjectMedia.EMPTY, List.of());
+        // Force reachable chunk 1 to reference palette line 0 (bits 14..13 = 0) -> triggers S3K_PALETTE_LINE_ZERO!
+        pal0Doc.level().getChunk(1).restoreState(new int[]{0x0001, 0x0001, 0x0001, 0x0001, 0, 0});
+        var pal0Report = LevelShareCheck.check(pal0Doc, null, s3k, ModInputLimits.production(), de);
+        var pal0Issue = pal0Report.errors().stream()
+                .filter(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED).findFirst().orElseThrow();
+        assertTrue(pal0Issue.summary().startsWith("[DE] "), pal0Issue.summary());
+        assertFalse(pal0Issue.summary().contains("host-owned character palette"), pal0Issue.summary());
+    }
+
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {
         return com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(
                 com.openggf.level.objects.creation.CreationDefinition.blank(id, id, 16, 16, 0,
