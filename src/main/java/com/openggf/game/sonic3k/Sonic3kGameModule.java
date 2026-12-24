@@ -672,6 +672,9 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.level.objects.creation.CreationSounds.class)
+            return type.cast(new com.openggf.level.objects.creation.CreationSounds(
+                    com.openggf.game.sonic3k.audio.Sonic3kSfx.SHIELD.id, com.openggf.game.sonic3k.audio.Sonic3kSfx.BOSS_HIT.id));
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
             return type.cast(com.openggf.game.sonic3k.objects.badniks.Sonic3kBadnikConfig.destruction());
         if (type == com.openggf.game.PlayableSkinDomain.class) {

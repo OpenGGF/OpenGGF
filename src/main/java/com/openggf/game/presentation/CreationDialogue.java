@@ -21,11 +21,13 @@ public final class CreationDialogue {
             String message = actor.message();
             if (message == null || message.isBlank()) continue;
             int width = Math.min(360, viewportWidth - 20);
-            var lines = ((MenuPixelFont) text.font()).wrap(message, width - 20, 1);
+            var font = (MenuPixelFont) text.font();
+            var lines = font.wrap(message, width - 20, 1);
+            boolean rtl = !lines.isEmpty() && font.shape(lines.getFirst(), 1).rightToLeft();
             int pitch = Math.max(text.lineHeight() + 2, MenuChrome.DESCRIPTION_PITCH);
             int count = Math.min(lines.size(), Math.max(1, 84 / pitch));
             int height = count * pitch + 10;
-            int x = (viewportWidth - width) / 2, y = 198 - height;
+            int x = (viewportWidth - width) / 2, y = 184 - height;
             TransportHud.rect(graphics, x, y, width, height, MenuChrome.EDGE, 255);
             TransportHud.rect(graphics, x+1, y+1, width-2, height-2, MenuChrome.NAVY, 255);
             graphics.flushScreenSpace();
@@ -34,8 +36,11 @@ public final class CreationDialogue {
             try {
                 int duration = Math.max(180, message.length() * 6);
                 int first = (lines.size() - count + 1) * (duration - actor.talkRemaining()) / duration;
-                for (int i = 0; i < count; i++)
-                    text.drawShadowedText(lines.get(first+i), x+8, y+6+i*pitch, TransportHud.color(MenuChrome.TEXT), 1);
+                for (int i = 0; i < count; i++) {
+                    var line = lines.get(first+i);
+                    int left = rtl ? x + width - 8 - text.measureWidth(line) : x + 8;
+                    text.drawShadowedText(line, left, y+6+i*pitch, TransportHud.color(MenuChrome.TEXT), 1);
+                }
             } finally { text.endBatch(); }
             return;
         }

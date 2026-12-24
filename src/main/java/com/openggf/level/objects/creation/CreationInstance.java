@@ -1,6 +1,8 @@
 package com.openggf.level.objects.creation;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.audio.GameMusic;
+import com.openggf.audio.GameSound;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.objects.*;
@@ -18,7 +20,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     // Positions and vertical velocity use 1/256 pixels. Timers count executed updates.
     private int x, y, vy, age, direction, fall, wounds, flash, action, defeat, talk;
     private int animationAge, step, role, previousButtons;
-    private boolean reverse, powered, sidekickKill;
+    private boolean reverse, powered, sidekickKill, hopInPlace;
 
     public CreationInstance(ObjectSpawn spawn) {
         super(spawn, "Creation");
@@ -47,8 +49,14 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         return direction < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
     @Override public boolean isHighPriority() { return behaviour() instanceof Scenery s && s.inFront(); }
-    @Override public int getOnScreenHalfWidth() { return spawn.authoredProperties().width()/2; }
-    @Override public int getOnScreenHalfHeight() { return spawn.authoredProperties().height()/2; }
+    @Override public int getOnScreenHalfWidth() {
+        var sprite = sprite();
+        return (sprite == null ? spawn.authoredProperties().width() : sprite.width()) / 2;
+    }
+    @Override public int getOnScreenHalfHeight() {
+        var sprite = sprite();
+        return (sprite == null ? spawn.authoredProperties().height() : sprite.height()) / 2;
+    }
     public int touchWidth() { return (sprite().hitbox().width()+1)/2; }
     public int touchHeight() { return (sprite().hitbox().height()+1)/2; }
     private int offsetX() {
@@ -99,14 +107,34 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 case RINGS -> {
                     if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
                     nativePlayer.addRings(p.amount());
+                    services().playSfx(GameSound.RING);
                 }
-                case EXTRA_LIFE -> services().gameState().addLife();
-                case SHIELD -> { if (!player.isSuperSonic()) nativePlayer.giveShield(); }
-                case SPEED_SHOES -> nativePlayer.giveSpeedShoes();
+                case EXTRA_LIFE -> {
+                    services().gameState().addLife();
+                    services().playMusic(GameMusic.EXTRA_LIFE);
+                }
+                case SHIELD -> {
+                    if (!player.isSuperSonic()) {
+                        nativePlayer.giveShield();
+                        var sounds = services().gameModule().getGameService(CreationSounds.class);
+                        if (sounds != null) services().playSfx(sounds.shield());
+                    }
+                }
+                case SPEED_SHOES -> {
+                    nativePlayer.giveSpeedShoes();
+                    var profile = services().audioManager().getAudioProfile();
+                    if (profile != null) services().playMusic(profile.getSpeedShoesOnCommandId());
+                }
                 case INVINCIBILITY -> {
                     var primary = services().playerQuery().mainPlayerOrNull();
-                    if (!player.isSuperSonic() && (primary == null || !primary.isSuperSonic()))
+                    if (!player.isSuperSonic() && (primary == null || !primary.isSuperSonic())) {
                         nativePlayer.giveInvincibility();
+                        var state = services().gameState();
+                        var drowning = nativePlayer.getDrowningController();
+                        if ((state == null || state.getCurrentBossId() == 0)
+                                && (drowning == null || drowning.getRemainingAir() > 12))
+                            services().playMusic(GameMusic.INVINCIBILITY);
+                    }
                 }
             }
             ObjectLifetimeOps.destroyLatched(this);
@@ -134,6 +162,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                     if (dy == 0) nativePlayer.setMoveLockTimer(lock);
                 }
             }
+            services().playSfx(GameSound.SPRING);
             action = 18;
         }
     }
@@ -146,6 +175,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (getCollisionFlags() != 1 || !(behaviour() instanceof Enemy e)) return;
         if (++wounds < e.hits()) {
             flash = 48;
+            var sounds = services().gameModule().getGameService(CreationSounds.class);
+            if (sounds != null) services().playSfx(sounds.wound());
             return;
         }
         var animation = sprite().animation(Role.DEFEAT);
@@ -204,9 +235,11 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     private void platform(Platform p) {
         if (p.falls()) {
             if (fall > 0 && ++fall > 24) {
-                vy = Math.min(0x800, vy + 0x38);
+                vy = Math.min(0x800, vy + GRAVITY);
                 y += vy;
                 if (!isOnScreen(getOnScreenHalfHeight())) {
+                    releaseRider(services().playerQuery().mainPlayerOrNull());
+                    releaseRider(services().playerQuery().nativeP2OrNull());
                     y = spawn.y() << 8;
                     fall = vy = 0;
                 }
@@ -216,6 +249,15 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         double fraction = 128 * (1 - Math.cos(2 * Math.PI * (age % p.periodFrames()) / p.periodFrames()));
         x = (spawn.x() << 8) + direction * (int)Math.round(p.travelX() * fraction);
         y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * fraction);
+    }
+
+    private void releaseRider(PlayableEntity player) {
+        var objects = services().objectManager();
+        if (player == null || !objects.isRidingObject(player, this)) return;
+        objects.releaseRidingObject(player, this);
+        player.setOnObject(false);
+        player.setAir(true);
+        player.setYSpeed((short) vy);
     }
 
     private void enemy(Enemy e, PlayableEntity player) {
@@ -231,7 +273,18 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             }
             return;
         }
-        int next = x + direction * e.speed();
+        // Resolve the initial take-off before any sideways movement, even on a one-tile island.
+        if (e.movement() == Movement.HOP && vy == 0) {
+            int foot = getCollisionY() + touchHeight();
+            var floor = services().floorSurface(getCollisionX(), foot, TerrainSurface.Layer.FOREGROUND,
+                    TerrainSurface.Path.PRIMARY);
+            if (floor.foundSurface() && Math.abs(floor.distance()) <= 8) {
+                y = (getY() + floor.distance()) << 8;
+                takeOff(e);
+                return;
+            }
+        }
+        int next = x + (hopInPlace ? 0 : direction * e.speed());
         if (Math.abs(next - (spawn.x() << 8)) > e.range() * 256) {
             direction = -direction;
             next = x;
@@ -245,20 +298,51 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         int ahead = (next >> 8) + offsetX() + direction * touchWidth();
         var path = TerrainSurface.Path.PRIMARY;
         var layer = TerrainSurface.Layer.FOREGROUND;
-        var edge = services().floorSurface(ahead, foot, layer, path);
+        boolean walking = e.movement() == Movement.WALK && vy == 0;
+        // Probe the next support point. A wide hitbox's leading edge can be many pixels
+        // above or below that point on a continuous slope.
+        boolean atEdge = walking && e.turnsAtEdges() && !nearFloor((next >> 8) + offsetX(), foot);
         var wall = direction > 0
                 ? com.openggf.physics.ObjectTerrainUtils.checkRightWallDist(services().levelManager(), ahead, getCollisionY())
                 : com.openggf.physics.ObjectTerrainUtils.checkLeftWallDist(services().levelManager(), ahead, getCollisionY());
-        if (wall.foundSurface() && wall.distance() <= 0 || edge.foundSurface() && edge.distance() < -8 || e.turnsAtEdges() && vy == 0
-                && (!edge.foundSurface() || edge.distance() > 8)) direction = -direction;
+        if (wall.foundSurface() && wall.distance() <= 0 || atEdge) direction = -direction;
         else x = next;
         var floor = services().floorSurface(getCollisionX(), foot, layer, path);
-        vy = Math.min(0x800, vy + 0x38);
+        vy = Math.min(0x800, vy + GRAVITY);
         if (vy >= 0 && floor.foundSurface() && floor.distance() >= -8
-                && floor.distance() <= (vy == 0x38 ? 8 : vy >> 8)) {
+                && floor.distance() <= (vy == GRAVITY ? 8 : vy >> 8)) {
             y = (getY() + floor.distance()) << 8;
-            vy = e.movement() == Movement.HOP ? -0x500 : 0;
+            vy = 0;
+            if (e.movement() == Movement.HOP) takeOff(e);
         } else y += vy;
+    }
+
+    private boolean nearFloor(int atX, int foot) {
+        var floor = services().floorSurface(atX, foot, TerrainSurface.Layer.FOREGROUND, TerrainSurface.Path.PRIMARY);
+        return floor.foundSurface() && Math.abs(floor.distance()) <= 8;
+    }
+
+    private static final int HOP_SPEED = 0x500;
+    private static final int GRAVITY = 0x38;
+    // After n steps the displacement is n * (-speed + gravity * (n+1)/2).
+    private static final int AIR_FRAMES = Math.ceilDiv(2 * HOP_SPEED, GRAVITY) - 1;
+
+    private void takeOff(Enemy enemy) {
+        vy = -HOP_SPEED;
+        hopInPlace = false;
+        if (!enemy.turnsAtEdges()) return;
+        if (canLand(enemy)) return;
+        direction = -direction;
+        if (!canLand(enemy)) {
+            direction = -direction;
+            hopInPlace = true;
+        }
+    }
+
+    private boolean canLand(Enemy enemy) {
+        int landing = x + direction * enemy.speed() * AIR_FRAMES;
+        return Math.abs(landing - (spawn.x() << 8)) <= enemy.range() * 256
+                && nearFloor((landing >> 8) + offsetX(), getCollisionY() + touchHeight());
     }
 
     private static final Role[] ROLES = Role.values();

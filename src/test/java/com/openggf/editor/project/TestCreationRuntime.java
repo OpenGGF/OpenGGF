@@ -5,6 +5,13 @@ import com.openggf.editor.LevelEditorController;
 import com.openggf.game.*;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.AbstractLevel;
+import com.openggf.level.Chunk;
+import com.openggf.level.ChunkDesc;
+import com.openggf.level.SolidTile;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties.Creation;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.TextLanguage;
 import com.openggf.level.LevelCreations;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.creation.*;
@@ -113,11 +120,31 @@ class TestCreationRuntime {
                 var placed = project.level().getObjects().getFirst();
                 previews.refresh(project.level(), controller.objectPalette());
                 assertNotNull(previews.sprite(placed));
+                controller.eyedropSpawnAtCursor();
+                controller.moveSelectedSpawn(304, 136);
+                assertEquals(1, project.placedCreations("light-0"));
+                controller.executeCommand(project.removePlacedCreations("light-0"));
                 project.setCreations(library.without("light-0"));
                 previews.refresh(project.level(), controller.objectPalette());
                 assertNull(previews.sprite(placed));
-                assertThrows(IllegalArgumentException.class, () -> EditorProjectSpawnValidator.validate(project.level(), 64, 64));
-                project.setCreations(library);
+                assertEquals(0, project.placedCreations("light-0"));
+                controller.undo();
+                assertEquals(1, project.placedCreations("light-0"));
+                assertNotNull(project.creations().find("light-0"));
+                controller.redo();
+                assertEquals(0, project.placedCreations("light-0"));
+                assertNull(project.creations().find("light-0"));
+                controller.undo();
+                controller.undo(); // undo the earlier move
+                project.setCreations(library.with(CreationDefinition.blank("light-7", "Wide", 32, 24, 4, new Hazard())));
+                controller.redo();
+                var changed = project.level().getObjects().getLast().authoredProperties();
+                assertEquals(32, changed.width());
+                assertEquals(24, changed.height());
+                controller.undo();
+                assertEquals(32, project.level().getObjects().getLast().authoredProperties().width());
+                store.save(file, project);
+                assertEquals(project.level().getObjects(), store.open(file).level().getObjects());
             }
             var player = session.player();
             place(player, actors.get(7), 0);
@@ -130,6 +157,10 @@ class TestCreationRuntime {
             var picture = session.render();
             if (output != null) PngCodec.write(Path.of(output, game.code()+".png"),
                     new PixelImage(picture.width(), picture.height(), picture.pixels()));
+            if (game == GameId.S2 && output != null) {
+                dialogue(session, output, "ar", "مرحبًا بك في الوادي! اتبع الأضواء عبر التلال حتى تصل إلى الحديقة المخفية خلف الشلال.");
+                LevelCreations.install(live, library);
+            }
             var preview = EditorProjectRuntimeModule.prepare(module, reopened, 64, 64);
             assertEquals(library, LevelCreations.library(preview.loadLevelOverride(EditorProjectRuntimeModule.LEVEL_INDEX)));
             manager.loadZoneAndAct(zone, 0, LevelLoadMode.PREVIEW_CAPTURE);
@@ -173,6 +204,226 @@ class TestCreationRuntime {
             place(player, actors.get(3), 0);
             session.step(IDLE);
             assertTrue(player.isHurt());
+        }
+    }
+
+    private static void dialogue(GameplayCaptureSession session, String output, String tag, String message)
+            throws Exception {
+        var previous = HostTextContext.current();
+        var level = (AbstractLevel) GameServices.level().getCurrentLevel();
+        var library = LevelCreations.library(level);
+        var s = library.find("light-7");
+        try {
+            HostTextContext.activate(TextLanguage.of(tag.split("-")[0]));
+            LevelCreations.install(level, library.with(new CreationDefinition(s.id(), s.name(), s.width(), s.height(),
+                    s.palette(), s.frames(), s.animations(), s.hitbox(), new Talker(message, false))));
+            var image = session.render();
+            PngCodec.write(Path.of(output, tag + ".png"), new PixelImage(image.width(), image.height(), image.pixels()));
+        } finally {
+            HostTextContext.activate(previous);
+            LevelCreations.install(level, library);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void terrainLaunchesAndRewards() throws Exception {
+        var rom = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(rom != null, "Configured host ROM required");
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "none", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom.toPath(), 0, 0, settings);
+            for (int i = 0; i < 96; i++) session.step(IDLE);
+            var manager = GameServices.level();
+            var level = (AbstractLevel) manager.getCurrentLevel();
+            LevelCreations.install(level, library());
+            var player = session.player();
+            int x = GameServices.camera().getX() + 150;
+            int y = GameServices.camera().getY() + 72;
+            var objects = manager.getObjectManager();
+            var output = System.getProperty("creation.pictures");
+            if (output != null) {
+                var talker = actor("light-7", x, y, 0);
+                objects.addDynamicObject(talker);
+                place(player, talker, 0);
+                talker.update(0, player);
+                var hud = GameServices.graphics().getUiRenderPipeline().getHudRenderManager();
+                String japanese = "ようこそ！谷に光る小さな明かりをたどってください。丘を越えたら、滝の向こうに秘密の庭があります。";
+                session.step(IDLE);
+                dialogue(session, output, "ja", japanese);
+                com.openggf.level.objects.HudProfileAccess.setScreenLeftAnchorEnabled(hud, true);
+                session.step(IDLE);
+                dialogue(session, output, "ja-left", japanese);
+                com.openggf.level.objects.HudProfileAccess.setScreenLeftAnchorEnabled(hud, false);
+                measure(session, x, y);
+            }
+            var platform = variant(new Platform(0, 0, 64, true, true), x, y, 0);
+            objects.addDynamicObject(platform);
+            place(player, platform, -26);
+            for (int i = 0; i < 32; i++) session.step(IDLE);
+            assertTrue(player.isOnObject());
+            assertTrue(platform.getY() > y);
+            assertEquals(platform.getY() - 27, player.getCentreY(), 2);
+            for (int i = 0; i < 100 && platform.getY() != y; i++) session.step(IDLE);
+            assertEquals(y, platform.getY());
+            assertFalse(player.isOnObject());
+
+            for (var direction : Direction.values()) for (int flags = 0; flags < 4; flags++) {
+                var spring = variant(new Spring(direction, 0x900), x, y, flags);
+                place(player, spring, 0);
+                player.setYSpeed((short) 0);
+                player.setMoveLockTimer(0);
+                player.setSpringing(0);
+                spring.onTouchResponse(player, null, 0);
+                int dx = switch (direction) { case LEFT, UP_LEFT -> -1; case RIGHT, UP_RIGHT -> 1; default -> 0; };
+                int dy = switch (direction) { case LEFT, RIGHT -> 0; case DOWN -> 1; default -> -1; };
+                assertEquals(dx * ((flags & 1) == 0 ? 0x900 : -0x900), player.getXSpeed());
+                assertEquals(dy * ((flags & 2) == 0 ? 0x900 : -0x900), player.getYSpeed());
+                assertTrue(dy == 0 ? player.getMoveLockTimer() > 0 : player.getSpringing(), direction.name());
+            }
+            for (boolean powered : new boolean[]{true, false}) {
+                player.setSuperSonic(powered);
+                for (var reward : Reward.values()) {
+                    int rings = player.getRingCount(), lives = GameServices.gameState().getLives();
+                    var pickup = variant(new Pickup(reward, 5), x, y, 0);
+                    pickup.onTouchResponse(player, null, 0);
+                    pickup.onTouchResponse(player, null, 1);
+                    assertTrue(pickup.isDestroyed());
+                    switch (reward) {
+                        case RINGS -> assertEquals(rings + 5, player.getRingCount());
+                        case EXTRA_LIFE -> assertEquals(lives + 1, GameServices.gameState().getLives());
+                        case SHIELD -> assertEquals(!powered, player.hasShield());
+                        case SPEED_SHOES -> {
+                            assertTrue(player.hasSpeedShoes());
+                            player.deactivateSpeedShoes();
+                        }
+                        case INVINCIBILITY -> assertEquals(!powered, player.getInvincibleFrames() > 0);
+                    }
+                }
+            }
+            var enemy = variant(new Enemy(Movement.STILL, 0, 0, false, 3), x, y, 0);
+            for (int hit = 1; hit <= 3; hit++) {
+                enemy.onPlayerAttack(player, null);
+                assertEquals(hit == 3, enemy.isDestroyed());
+                if (hit < 3) {
+                    enemy.onPlayerAttack(player, null);
+                    assertEquals(0, enemy.getCollisionFlags());
+                    advance(enemy, player, 48);
+                    assertEquals(1, enemy.getCollisionFlags());
+                }
+            }
+            manager.setLevel(new Course());
+            checkMotion(player);
+        }
+    }
+
+    private static CreationInstance actor(String id, int x, int y, int flags) {
+        var spawn = new ObjectSpawn(x, y, 0, 0, flags, false, y, -1, "openggf", "openggf:creation",
+                new Creation(16, 16, id));
+        var actor = new CreationInstance(spawn);
+        actor.setServices(GameServices.level().getObjectManager().getObjectServices());
+        return actor;
+    }
+
+    private static CreationInstance variant(CreationBehaviour behaviour, int x, int y, int flags) {
+        var level = (AbstractLevel) GameServices.level().getCurrentLevel();
+        LevelCreations.install(level, LevelCreations.library(level).with(
+                CreationDefinition.blank("motion", "Motion", 16, 16, 0, behaviour)));
+        return actor("motion", x, y, flags);
+    }
+
+    private static void advance(CreationInstance actor, AbstractPlayableSprite player, int ticks) {
+        for (int i = 0; i < ticks; i++) actor.update(i, player);
+    }
+
+    /** Real foreground collision. A 16px hill between two flats, a wall at 224 and an isolated island. */
+    private static final class Course extends TestEditorProjects.Fixture {
+        Course() {
+            super(GameId.S2);
+            byte[] solid = new byte[16], slope = new byte[16];
+            java.util.Arrays.fill(solid, (byte) 16);
+            for (int i = 0; i < 16; i++) slope[i] = (byte) (i + 1);
+            solidTiles = new SolidTile[]{solidTiles[0], new SolidTile(1, solid, solid, (byte) 0),
+                    new SolidTile(2, slope, slope, (byte) 0xe0)};
+            solidTileCount = 3;
+            chunks = new Chunk[]{chunks[0], chunks[1], new Chunk()};
+            chunkCount = 3;
+            chunks[1].setSolidTileIndex(1);
+            chunks[2].setSolidTileIndex(2);
+            blocks[1] = new com.openggf.level.Block(8);
+            for (int i = 0; i < 8; i++) blocks[1].setChunkDesc(i, 4, new ChunkDesc(0x3001));
+            blocks[1].setChunkDesc(2, 3, new ChunkDesc(0x1002));
+            blocks[1].setChunkDesc(3, 3, new ChunkDesc(0x1402));
+            blocks[1].setChunkDesc(6, 3, new ChunkDesc(0x3001));
+            blocks = new com.openggf.level.Block[]{blocks[0], blocks[1], new com.openggf.level.Block(8)};
+            blockCount = 3;
+            blocks[2].setChunkDesc(3, 4, new ChunkDesc(0x3001));
+            map.setValue(0, 2, 1, (byte) 2);
+        }
+    }
+
+    private static void checkMotion(AbstractPlayableSprite player) {
+        var walker = variant(new Enemy(Movement.WALK, 256, 200, true, 1), 144, 183, 0);
+        advance(walker, player, 32);
+        assertEquals(176, walker.getX());
+        assertEquals(167, walker.getY(), 1);
+        advance(walker, player, 24);
+        assertEquals(183, walker.getY(), 1);
+        advance(walker, player, 32);
+        assertTrue(walker.getX() < 215 && walker.getX() > 190, "turned at wall: " + walker.getX());
+        advance(walker, player, 80);
+        assertTrue(walker.getX() > 136 && walker.getY() == 183, "turned at edge: " + walker.getX());
+        var drop = variant(new Enemy(Movement.WALK, 256, 200, false, 1), 144, 183, 1);
+        advance(drop, player, 32);
+        assertTrue(drop.getX() < 128 && drop.getY() > 183);
+        var hop = variant(new Enemy(Movement.HOP, 256, 200, true, 1), 152, 183, 1);
+        advance(hop, player, 22);
+        assertTrue(hop.getY() < 140 && hop.getX() > 160);
+        advance(hop, player, 24);
+        assertEquals(183, hop.getY(), 1);
+        var island = variant(new Enemy(Movement.HOP, 256, 200, true, 1), 312, 183, 0);
+        advance(island, player, 22);
+        assertTrue(island.getY() < 140);
+        assertEquals(312, island.getX());
+        var flyer = variant(new Enemy(Movement.FLY, 256, 16, true, 1), 144, 110, 0);
+        for (int i = 0; i < 120; i++) {
+            flyer.update(i, player);
+            assertTrue(Math.abs(flyer.getX() - 144) <= 16 && Math.abs(flyer.getY() - 110) <= 8);
+            if (i == 29) assertEquals(118, flyer.getY());
+        }
+        var chase = variant(new Enemy(Movement.CHASE, 256, 32, false, 1), 144, 110, 0);
+        place(player, chase, 32);
+        advance(chase, player, 16);
+        assertEquals(126, chase.getY());
+        place(player, chase, 33);
+        advance(chase, player, 16);
+        assertEquals(126, chase.getY());
+    }
+
+    private static void measure(GameplayCaptureSession session, int x, int y) {
+        var actors = new CreationInstance[40];
+        for (int i = 0; i < actors.length; i++)
+            actors[i] = actor("light-" + (i % 7), x - 100 + i % 10 * 22, y + i / 10 * 22, i % 4);
+        var graphics = GameServices.graphics();
+        var player = session.player();
+        var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        // Warm a full batch first. Compare fixed batch overhead separately from update and submission.
+        for (int count : new int[]{40, 0, 1, 20, 40, 40}) {
+            long updates = 0, draws = 0;
+            long before = threads.getCurrentThreadAllocatedBytes();
+            for (int frame = 0; frame < 600; frame++) {
+                graphics.beginPatternBatch();
+                long start = threads.getCurrentThreadAllocatedBytes();
+                for (int i = 0; i < count; i++) actors[i].update(frame, player);
+                long split = threads.getCurrentThreadAllocatedBytes();
+                for (int i = 0; i < count; i++) actors[i].appendRenderCommands(List.of());
+                updates += split - start;
+                draws += threads.getCurrentThreadAllocatedBytes() - split;
+                graphics.flushPatternBatch();
+                graphics.flush();
+            }
+            long bytes = threads.getCurrentThreadAllocatedBytes() - before;
+            System.out.printf("%d creations, 600 frames: %d bytes/frame (%d update, %d draw, %d batch)%n",
+                    count, bytes / 600, updates / 600, draws / 600, (bytes - updates - draws) / 600);
         }
     }
 

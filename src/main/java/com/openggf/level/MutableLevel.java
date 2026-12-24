@@ -708,7 +708,10 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         modifiedSinceLastSave = true;
     }
 
+    Runnable reconcileCreations;
+
     private void markObjectsUserModified() {
+        if (reconcileCreations != null) reconcileCreations.run();
         objectsDirty = true;
         modifiedSinceLastSave = true;
     }
