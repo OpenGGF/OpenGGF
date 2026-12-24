@@ -476,6 +476,24 @@ palette line. This sample uses line 0/index 6, white in normal S2 Sonic/Tails ar
 Donated/super character palette changes can affect that line; verify those routes
 if your mod claims to support them.
 
+### Sonic 3 & Knuckles shields
+
+A shield sheet replaces that shield for every player who holds it. The game's own
+animation picks the frame, so number yours like the original. A frame you leave out
+draws nothing. A frame can use more tiles than the original.
+
+| Key | Frames used | Behaviour |
+| --- | --- | --- |
+| `fire_shield` | 0–23 | 9–14 are the dash. Frames from 15 draw behind the player. Mirrors when the player faces left. |
+| `lightning_shield` | 0–11, 14–22 | Frames from 14 draw behind the player. |
+| `bubble_shield` | 0–12 | 11 and 12 are the bounce. |
+| `insta_shield` | 0–7 | 6 and 7 are blank in the original. Mirrors when the player faces left. |
+| `lightning_spark` | 0–2 | The four sparks of a double jump. 2 is blank in the original. |
+| `surface_splash` | 22–29 | The splash as players burst out of the ground at the start of Launch Base Act 1. |
+
+Two shields keep the original art: the gold one the whole team shares in Heroes mode,
+and the insta-shield Sonic borrows from this game in Sonic 1 or Sonic 2.
+
 For the complete CLI invocation and launcher details, see [the `ggfmod` guide](ggfmod.md).
 For streamed stock-music replacement metadata, see [Music packs](music-packs.md).
 

@@ -4,6 +4,7 @@ import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.sprites.animation.SpriteAnimationScript;
 import com.openggf.sprites.animation.SpriteAnimationSet;
+import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.Objects;
@@ -19,7 +20,15 @@ import java.util.function.Supplier;
 final class ShieldAnimationArtLifecycle
         implements RewindStateful<ShieldAnimationArtLifecycle.RewindState> {
 
-    record Art(PlayerSpriteRenderer renderer, SpriteAnimationSet animationSet) {
+    /** ROM art streams through {@code renderer}; a mod's replacement is resident in {@code override}. */
+    record Art(PlayerSpriteRenderer renderer, SpriteAnimationSet animationSet, StreamedArtOverride override) {
+        Art(PlayerSpriteRenderer renderer, SpriteAnimationSet animationSet) {
+            this(renderer, animationSet, null);
+        }
+
+        Art(StreamedArtOverride override) {
+            this(null, override.nativeArt() == null ? null : override.nativeArt().animationSet(), override);
+        }
     }
 
     record RewindState(int animationId, int previousAnimationId, int frameIndex, int delayCounter, int mappingFrame) implements CarriedShieldAnimation.Cursor {
@@ -28,6 +37,9 @@ final class ShieldAnimationArtLifecycle
     private PlayerSpriteRenderer dplcRenderer;
     private SpriteAnimationSet animationSet;
     private PlayerSpriteRenderer boundRenderer;
+    private StreamedArtOverride override;
+    /** {@link #override} for detached pictures, kept because they rebind whenever its identity changes. */
+    private SpriteArtSet overridePoseArt;
     private boolean artRefreshPending;
     private int animationId;
     private int previousAnimationId = -1;
@@ -68,6 +80,10 @@ final class ShieldAnimationArtLifecycle
         if (art == null) {
             return;
         }
+        if (override == null || art.override() == null || override.sheet() != art.override().sheet()) {
+            overridePoseArt = null;
+        }
+        override = art.override();
         if (art.renderer() != null && dplcRenderer != art.renderer()) {
             dplcRenderer = art.renderer();
             if (dplcRenderer != boundRenderer) {
@@ -138,18 +154,27 @@ final class ShieldAnimationArtLifecycle
         mappingFrame = script.frames().get(frameIndex++);
     }
 
-    PlayerSpriteRenderer renderer() {
-        return dplcRenderer;
+    boolean hasArt() {
+        return override != null || dplcRenderer != null;
+    }
+
+    void draw(int x, int y, boolean hFlip, boolean vFlip) {
+        if (override != null) {
+            override.renderer().drawFrameIndex(mappingFrame, x, y, hFlip, vFlip);
+        } else {
+            dplcRenderer.drawFrame(mappingFrame, x, y, hFlip, vFlip);
+        }
     }
 
     CarriedShieldAnimation.Pose pose(boolean behind, boolean hFlip, boolean vFlip) {
-        if (dplcRenderer == null) throw new IllegalStateException("Missing shield presentation");
-        return new CarriedShieldAnimation.Pose(
-                com.openggf.sprites.render.PlayerResidentBanks.presentationArt(dplcRenderer),
+        if (!hasArt()) throw new IllegalStateException("Missing shield presentation");
+        if (override != null && overridePoseArt == null) overridePoseArt = override.streamed();
+        return new CarriedShieldAnimation.Pose(override != null ? overridePoseArt
+                : com.openggf.sprites.render.PlayerResidentBanks.presentationArt(dplcRenderer),
                 mappingFrame, behind, hFlip, vFlip);
     }
 
-    CarriedShieldAnimation.Playback detachedPlayback(com.openggf.sprites.art.SpriteArtSet art,
+    CarriedShieldAnimation.Playback detachedPlayback(SpriteArtSet art,
             int rearFrame, boolean directional) {
         var copy = new ShieldAnimationArtLifecycle(animationId);
         copy.restoreRewindStateValue(captureRewindStateValue());

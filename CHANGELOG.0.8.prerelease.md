@@ -3247,6 +3247,14 @@ under the matching area heading; see the
 - [Redraw one playable pose](docs/modding/quickstarts/playable-skin.md)
   without writing Java. Make a blank template from your cartridge ROM,
   add `--id` to generate the manifest and package just the new art.
+- Reskin the Sonic 3 & Knuckles shields. A pack could already list a sheet for
+  the fire, lightning or bubble shield or the insta-shield, but the game kept
+  drawing its own. The new art now shows for every player who holds the shield,
+  and lightning sparks, the Launch Base opening splash and star post bonus
+  invitations take replacements too. Replaced art of any kind also stays intact
+  when a boss or transformation loads its own during an act. The
+  [guide](docs/modding/content-mods.md#sonic-3--knuckles-shields) lists each
+  shield's frames.
 - In **Mods → Discover**, look for **SOURCE** on bundled examples.
   The [lesson](docs/modding/guides/discover-examples.md) gives you the
   credits, matching kit, a file to change and the command to build it.

@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.game.internal.HudSatLayout;
 import com.openggf.game.internal.HudSatLayoutSource;
 import com.openggf.level.Level;
@@ -36,6 +37,15 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     public static ObjectArtProvider owner(ObjectArtProvider provider) {
         while (provider instanceof ObjectArtOverlayProvider overlay) provider = overlay.base;
         return provider;
+    }
+
+    /** Whether an overlay replaces {@code key}, for a caller that reads its art below the overlays. */
+    public static boolean overrides(ObjectArtProvider provider, String key) {
+        while (provider instanceof ObjectArtOverlayProvider overlay) {
+            if (overlay.sheets.containsKey(key)) return true;
+            provider = overlay.base;
+        }
+        return false;
     }
 
     @Override public void onTitleCardArtRetired() { base.onTitleCardArtRetired(); }
@@ -123,19 +133,37 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
         if (count < 0) {
             throw new IllegalStateException("Invalid base regular object pattern count: " + count);
         }
+        return Math.addExact(count, sheetTiles());
+    }
+
+    private int sheetTiles() {
+        int count = 0;
         for (ObjectSpriteSheet sheet : sheets.values()) {
             count = Math.addExact(count, sheet.getPatterns().length);
         }
         return count;
     }
 
+    /** Tiles held by this overlay and any it is stacked on. */
+    private int overlayTiles() {
+        return Math.addExact(sheetTiles(), base instanceof ObjectArtOverlayProvider inner ? inner.overlayTiles() : 0);
+    }
+
+    /**
+     * Places the overlay sheets at the top of the object range, stacked overlays downwards. A
+     * provider that loads boss or transformation art during the act places it straight after its
+     * own tiles, so sheets placed there would be overwritten.
+     *
+     * @return the end of the allocation as a tile count from {@code baseIndex}, not a free index
+     */
     @Override public int ensurePatternsCached(GraphicsManager graphicsManager, int baseIndex) {
-        int next = base.ensurePatternsCached(graphicsManager, baseIndex);
+        int end = Math.addExact(base.ensurePatternsCached(graphicsManager, baseIndex), sheetTiles());
+        int next = PatternAtlasRange.OBJECTS.endExclusive() - overlayTiles();
         for (String key : sheets.keySet()) {
             getRenderer(key).ensurePatternsCached(graphicsManager, next);
             next = Math.addExact(next, sheets.get(key).getPatterns().length);
         }
-        return next;
+        return end;
     }
 
     @Override public boolean isReady() { return base.isReady(); }
