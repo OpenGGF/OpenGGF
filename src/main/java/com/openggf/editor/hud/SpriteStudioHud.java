@@ -502,7 +502,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     void editMessage() {
         if (!(session().creation().behaviour() instanceof CreationBehaviour.Talker talker)) return;
         ask(UiMessages.text("editor.sprite_studio.setting.says"), talker.message(), CreationBehaviour.MAX_MESSAGE,
-                message -> session().behaviour(new CreationBehaviour.Talker(message, talker.pressUp())));
+                message -> session().behaviour(new CreationBehaviour.Talker(message, talker.pressUp()).withActions(talker.actions())));
     }
 
     private void ask(String title, String initial, int most, Consumer<String> accept) {

@@ -109,8 +109,11 @@ class TestSpriteStudioLooks {
             bench.tick();
             assertEquals("Monitor", bench.workspace.look().title());
             assertEquals(SpriteStudioHud.Page.GALLERY, bench.hud.page);
+            assertTrue(bench.workspace.hasLook(bench.chosen));
+            assertFalse(bench.workspace.hasLook(null));
             bench.key(GLFW_KEY_ESCAPE);
             assertFalse(bench.workspace.active());
+            assertNull(bench.workspace.look(), "the level's sprite list never shows the poses of a look that was left open");
         }
     }
 
