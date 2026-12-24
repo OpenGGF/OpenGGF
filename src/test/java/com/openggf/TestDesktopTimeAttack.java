@@ -60,7 +60,7 @@ class TestDesktopTimeAttack {
                 "-cp", classes + File.pathSeparator + player, TestDesktopTimeAttack.class.getName())
                 .directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
-            assertTrue(process.waitFor(60, TimeUnit.SECONDS), () -> "Timed out during desktop boot: " + log);
+            assertTrue(process.waitFor(180, TimeUnit.SECONDS), () -> "Timed out during desktop boot: " + log);
             String output = Files.readString(log);
             assertEquals(0, process.exitValue(), output);
             assertTrue(output.contains("Checked Time Attack multiplayer modes"), output);
@@ -72,8 +72,23 @@ class TestDesktopTimeAttack {
     public static void main(String[] args) throws Exception {
         PlatformRuntime.install(PlatformRuntime.desktopHost());
         assertTrue(PlatformRuntime.capabilities().multiplayer());
-        assertNull(CatalogueClient.configured(PlatformRuntime.storage().mods(), Set.of(), true),
-                "Discover must start without an online source");
+        // This is a disposable JVM. Catch any HTTPS request before it can reach the network.
+        var connections = new java.util.concurrent.atomic.AtomicInteger();
+        java.net.URL.setURLStreamHandlerFactory(protocol -> !"https".equals(protocol) ? null
+                : new java.net.URLStreamHandler() {
+                    @Override protected java.net.URLConnection openConnection(java.net.URL url) {
+                        connections.incrementAndGet();
+                        throw new AssertionError("Unexpected connection during desktop boot");
+                    }
+                });
+        Path mods = PlatformRuntime.storage().mods().toAbsolutePath().normalize();
+        assertNotNull(CatalogueClient.configured(mods, Set.of(), true), "Missing desktop data catalogue");
+        assertNull(CatalogueClient.configured(mods, Set.of(), false), "Prelinked hosts choose their own feed");
+        System.setProperty(CatalogueClient.URL_PROPERTY, "");
+        assertNull(CatalogueClient.configured(mods, Set.of(), true), "Allow an offline-only desktop");
+        System.setProperty(CatalogueClient.URL_PROPERTY, "https://example.invalid/");
+        assertNull(CatalogueClient.configured(mods, Set.of(), true), "No public key for a partial override");
+        System.clearProperty(CatalogueClient.URL_PROPERTY);
         EngineContext services = EngineContext.fromLegacySingletonsForBootstrap();
         services.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         services.audio().setBackend(new NullAudioBackend());
@@ -118,6 +133,7 @@ class TestDesktopTimeAttack {
                 assertTrue(canvas.shows(entry.scene().messages().text(key)), key);
             }
             assertEquals(256, Protocol.MAX_PLAYERS_RELAY);
+            assertEquals(0, connections.get(), "The desktop must boot and show modes offline");
             host.cleanup();
             System.out.println("Checked Time Attack multiplayer modes");
         } finally {

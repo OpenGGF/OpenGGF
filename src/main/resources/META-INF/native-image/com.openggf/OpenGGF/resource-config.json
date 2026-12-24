@@ -16,6 +16,7 @@
       { "pattern": "animation-families/.*\\.json" },
       { "pattern": "net/.*\\.json" },
       { "pattern": "net/track-rules\\.properties" },
+      { "pattern": "META-INF/openggf/webzone-catalogue\\.properties" },
       { "pattern": "net/chat/.*\\.txt" },
       { "pattern": "presentation/heads/.*\\.txt" },
       { "pattern": "presentation/heads/profiles\\.list" },

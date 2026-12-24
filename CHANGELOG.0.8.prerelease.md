@@ -3268,10 +3268,11 @@ under the matching area heading; see the
 - [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
   lets you browse bundled mods offline by category, read their descriptions
   and locate a missing base ROM. **Show in Mods** selects the installed mod
-  without changing your settings. With a configured catalogue, desktop and
-  Android players can [browse and install data packs](docs/modding/installing-mods.md#discover-a-data-pack),
-  view screenshots on demand, update, roll back one version or remove a pack.
-  Downloads start switched off. The default build has no catalogue endpoint.
+  without changing your settings. On desktop, choose **Online mods** to
+  [browse signed data packs](docs/modding/installing-mods.md#discover-a-data-pack)
+  from WebZone. Android builds with a catalogue use the same menu.
+  You can request screenshots, update a pack, roll back one version or
+  remove it. Installs start switched off and can't contain code.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.

@@ -7389,6 +7389,22 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.online": "Mod online",
+  "@menu.mods.discover.online": {
+    "x-openggf": {
+      "sourceHash": "331e90ef8fc363b069f95a71d5df50d73b7c0ebb816f5254a6236ebca4b027e3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.signed_packs": "Sfoglia i pacchetti di dati firmati.",
+  "@menu.mods.discover.signed_packs": {
+    "x-openggf": {
+      "sourceHash": "141018caf6fb63f02e2d74d9646621d57c515041adc8cae49f67d95e60a73295",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.arrows_enter_esc_bb5pn9": "Frecce / Invio / Esc",
   "@mutator.mutator_configuration_screen.arrows_enter_esc_bb5pn9": {
     "x-openggf": {
