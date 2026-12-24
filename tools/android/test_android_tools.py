@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+import android_mods
 import check_portability
 from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
                                dex_references, shader_failures)
@@ -43,13 +44,19 @@ class PackagingTest(unittest.TestCase):
             destination = work / "merged.jar"
             merge(classes, [], destination, with_example_mods=True)
             with ZipFile(destination) as result:
-                self.assertEqual(result.read(BUNDLED_MANIFEST), manifest.read_bytes())
+                self.assertEqual(json.loads(result.read(BUNDLED_MANIFEST)), json.loads(manifest.read_bytes()))
                 self.assertEqual(result.read("openggf-bundled/example.jar"), data)
                 self.assertEqual(result.read("example/Game.class"), b"code")
                 self.assertNotIn("art.png", result.namelist())
             merge(classes, [], destination)
             with ZipFile(destination) as result:
                 self.assertEqual(result.namelist(), [])
+            # First-party extras that start switched on in desktop editions start off on Android.
+            manifest.write_text(json.dumps({"mods": [{"id": "boss-rush", "file": jar.name, "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": True}]}))
+            merge(classes, [], destination, with_example_mods=True)
+            with ZipFile(destination) as result:
+                self.assertFalse(json.loads(result.read(BUNDLED_MANIFEST))["mods"][0]["enabledByDefault"])
             jar.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "manifest"):
                 merge(classes, [], destination, with_example_mods=True)
@@ -345,11 +352,26 @@ class PackagingTest(unittest.TestCase):
                     static class Other {
                         static Class<?> caller() { return Boundary.caller(); }
                     }
+                    interface Api { Class<?> call(); }
+                    static class Handler implements java.lang.reflect.InvocationHandler {
+                        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+                            return Boundary.caller();
+                        }
+                    }
                     public static void main(String[] args) {
                         if (EngineCallerInspectionBootstrap.allowsExternalCode()) throw new AssertionError();
                         java.util.function.Supplier<Class<?>> reference = Boundary::caller;
-                        if (reference.get() != reference.getClass()) {
-                            throw new AssertionError("Stack walker lost the hidden method-reference caller");
+                        // The JVM hides lambda frames from stack traces, so the creator answers;
+                        // D8 lambdas on Android are ordinary classes and answer themselves.
+                        Class<?> viaReference = reference.get();
+                        if (viaReference != reference.getClass() && viaReference != CallerFixture.class) {
+                            throw new AssertionError("Method-reference caller left its creator: " + viaReference);
+                        }
+                        // A proxy frame is never the first caller: its handler's frame comes first.
+                        Api proxy = (Api) java.lang.reflect.Proxy.newProxyInstance(
+                                CallerFixture.class.getClassLoader(), new Class<?>[] {Api.class}, new Handler());
+                        for (int i = 0; i < 3; i++) {
+                            if (proxy.call() != Handler.class) throw new AssertionError("Proxy chain caller changed");
                         }
                         for (int i = 0; i < 100; i++) {
                             if (Allowed.caller() != Allowed.class || Other.caller() != Other.class) {
@@ -413,6 +435,58 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("jdk method java/lang/Thread isVirtual ()Z", failures)
 
 
+class AndroidModListTest(unittest.TestCase):
+    """The mod builds carry the desktop all-mods list less the reviewed Android exclusions."""
+
+    def test_android_list_is_all_mods_less_reviewed_exclusions(self):
+        projects = android_mods.all_mods_projects()
+        excluded = android_mods.excluded_projects()
+        self.assertEqual(android_mods.android_projects(), [p for p in projects if p not in excluded])
+        self.assertIn("bossrush/boss-rush", android_mods.android_projects())
+        self.assertIn("racing/time-attack", android_mods.android_projects())
+        self.assertNotIn("examples/will-it-run", android_mods.android_projects())
+        for project in projects:
+            android_mods.mod_id(project)
+
+    def test_release_mods_build_type_links_the_examples_jar_under_the_release_identity(self):
+        gradle = (ROOT / "android/app/build.gradle").read_text()
+        block = gradle[gradle.index("        releaseMods {"):]
+        block = block[:block.index("\n        }\n") + 10]
+        self.assertIn("initWith release", block)
+        self.assertIn("buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'", block)
+        self.assertNotIn("applicationIdSuffix", block)
+        self.assertNotIn("debuggable true", block)
+        self.assertIn("releaseModsImplementation files(examplesJar)", gradle)
+        self.assertIn("releaseImplementation files(engineJar)", gradle)
+        self.assertIn("variant.buildType in ['exampleMods', 'releaseMods']", gradle)
+
+    def write_apk(self, path, mods, extra=()):
+        entries = []
+        with ZipFile(path, "w") as archive:
+            for mod_id, enabled in mods:
+                data = mod_id.encode()
+                archive.writestr(f"openggf-bundled/{mod_id}.jar", data)
+                entries.append({"id": mod_id, "file": f"{mod_id}.jar", "size": len(data),
+                                "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": enabled})
+            archive.writestr(BUNDLED_MANIFEST, json.dumps({"formatVersion": 1, "mods": entries}))
+            for name in extra:
+                archive.writestr(name, b"x")
+
+    def test_apk_check_rejects_lost_extra_enabled_and_wad_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / "app.apk"
+            self.write_apk(apk, [("a", False), ("b", False)])
+            self.assertEqual(android_mods.apk_failures(apk, ["a", "b"]), [])
+            self.assertTrue(android_mods.apk_failures(apk, ["a", "b", "c"]))
+            self.write_apk(apk, [("a", False), ("b", True)])
+            self.assertTrue(any("switched on" in f for f in android_mods.apk_failures(apk, ["a", "b"])))
+            self.write_apk(apk, [("a", False)], extra=["assets/doom1.WAD"])
+            self.assertTrue(any("WAD" in f for f in android_mods.apk_failures(apk, ["a"])))
+            with ZipFile(apk, "w") as archive:
+                archive.writestr("classes.dex", b"")
+            self.assertTrue(android_mods.apk_failures(apk, ["a"]))
+
+
 class PortabilityTest(unittest.TestCase):
     def test_signature_diagnostics_cross_class_boundaries(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -456,6 +530,13 @@ class PortabilityTest(unittest.TestCase):
                                             {"old": "fixed", "agreed": "pending"}), (["new"], ["old"]))
         with self.assertRaises(ValueError):
             compare_exceptions({"new": "error"}, {"new": " "})
+
+    def test_release_may_strip_but_cannot_gain_exceptions_or_debug_libraries(self):
+        engine = {"kept": "reviewed", "stripped": "reviewed", "missingFromApp": "old"}
+        app = {"kept": "ref", "stripped": "ref", "debugOnly": "ref"}
+        release = {"kept": "ref", "debugOnly": "ref", "missingFromApp": "ref", "unknown": "ref"}
+        self.assertEqual(check_portability.compare_release(release, app, engine),
+                         ["debugOnly", "missingFromApp", "unknown"])
 
     def test_dex_overload_descriptors(self):
         data = bytearray(256)

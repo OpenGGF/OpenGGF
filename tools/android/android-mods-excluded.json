@@ -1,0 +1,5 @@
+{
+  "excluded": {
+    "examples/will-it-run": "Will It Run? needs a Doom WAD file, and the Android app has no way to add one yet."
+  }
+}

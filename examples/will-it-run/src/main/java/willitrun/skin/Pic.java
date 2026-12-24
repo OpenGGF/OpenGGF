@@ -29,6 +29,14 @@ public record Pic(int width, int height, int originX, int originY, int[] argb) {
         return new Pic(width, height, width - originX, originY, out);
     }
 
+    /** Fallen on its back: a quarter turn to the right. */
+    Pic toppled() {
+        int[] out = new int[argb.length];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) out[x * height + height - 1 - y] = argb[y * width + x];
+        return new Pic(height, width, height - 1 - originY, originX, out);
+    }
+
     /** Nearest pixel: these are pixel drawings and must stay so. */
     Pic scaled(double scale) {
         if (scale == 1) return this;

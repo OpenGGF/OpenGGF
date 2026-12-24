@@ -77,11 +77,18 @@ def runtime_jars(classpath):
 def add_example_mods(output, classes, seen):
     # Retain each validated archive as the bounded asset root and ownership inventory.
     # Only the classes join the engine's API rewrite, record index and DEX compilation.
-    manifest = (classes / BUNDLED_MANIFEST).read_bytes()
-    mods = json.loads(manifest)["mods"]
-    if not mods or any(mod.get("enabledByDefault", True) for mod in mods):
-        raise ValueError("Expected a nonempty, disabled-by-default example mod catalog")
-    output.writestr(BUNDLED_MANIFEST, manifest)
+    catalog = json.loads((classes / BUNDLED_MANIFEST).read_bytes())
+    mods = catalog["mods"]
+    if not mods:
+        raise ValueError("Expected a nonempty example mod catalog")
+    # Android starts every built-in mod switched off, including the first-party extras whose
+    # bundled.properties switch them on in the desktop editions. The player turns each one on.
+    switched_on = [mod["id"] for mod in mods if mod.get("enabledByDefault", True)]
+    for mod in mods:
+        mod["enabledByDefault"] = False
+    if switched_on:
+        print(f"Android starts these built-in mods switched off: {', '.join(switched_on)}")
+    output.writestr(BUNDLED_MANIFEST, json.dumps(catalog, indent=2) + "\n")
     for mod in mods:
         jar = classes.parent / "bundled" / mod["file"]
         data = jar.read_bytes()

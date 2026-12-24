@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
@@ -40,6 +41,7 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
+    private static final String WEBZONE = "/META-INF/openggf/webzone-catalogue.properties";
     private static final Logger LOG = Logger.getLogger(CatalogueClient.class.getName());
     private final Path state;
     private final CatalogueSource source;
@@ -77,16 +79,29 @@ public final class CatalogueClient {
                         new CatalogueVerifier(feed.verifies()::test, state), Clock.systemUTC(), reserved, manual);
             }
             if (!manual) return null;
-            String url = System.getProperty(URL_PROPERTY, "");
-            String directory = System.getProperty(DIRECTORY_PROPERTY, "");
-            String pin = System.getProperty(KEY_PROPERTY, "");
+            String url = System.getProperty(URL_PROPERTY);
+            String directory = System.getProperty(DIRECTORY_PROPERTY);
+            String pin = System.getProperty(KEY_PROPERTY);
+            // A partial override never inherits the distribution's URL or public key.
+            if (url == null && directory == null && pin == null) {
+                try (var stream = CatalogueClient.class.getResourceAsStream(WEBZONE)) {
+                    if (stream == null) return null;
+                    var defaults = new Properties();
+                    defaults.load(stream);
+                    url = defaults.getProperty("PUBLIC_MOD_CATALOGUE_URL", "");
+                    pin = defaults.getProperty("PUBLIC_MOD_CATALOGUE_KEY", "");
+                }
+            }
+            if (url == null) url = "";
+            if (directory == null) directory = "";
+            if (pin == null) pin = "";
             if (url.isEmpty() && directory.isEmpty() && pin.isEmpty()) return null;
             if (url.isEmpty() == directory.isEmpty() || pin.isEmpty() || pin.length() > 1024)
                 throw new IllegalArgumentException("Expected one catalogue source and an independent public key");
             var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pin)));
             var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory)) : CatalogueSource.https(url);
             return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, true);
-        } catch (IllegalArgumentException | GeneralSecurityException invalid) {
+        } catch (IllegalArgumentException | GeneralSecurityException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid mod catalogue configuration. Discover will show bundled mods only.", invalid);
             return null;
         }

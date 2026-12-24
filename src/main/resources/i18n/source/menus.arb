@@ -5926,6 +5926,14 @@
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."
   },
+  "menu.mods.discover.online": "Online mods",
+  "@menu.mods.discover.online": {
+    "description": "Button in Discover that connects to the signed data pack catalogue."
+  },
+  "menu.mods.discover.signed_packs": "Browse signed data packs.",
+  "@menu.mods.discover.signed_packs": {
+    "description": "Below Online mods in Discover. A digital signature authenticates the data pack listing."
+  },
   "menu.mods.discover.bundled": "Bundled with OpenGGF",
   "@menu.mods.discover.bundled": {
     "description": "Identifies the source of all the mods in this offline list."

@@ -61,11 +61,57 @@ python3 tools/android/build_apk.py --non-debuggable
 The equivalent Gradle properties are `openggfCatalogueUrl` and
 `openggfCatalogueKey`. A configured APK adds internet permission and a
 signature verifier for API 29+. It stores data packs in private app storage,
-excluded from backup. Opening Discover checks for listings. Tap a pack for
+excluded from backup. The app connects only when the player chooses
+**Online mods** in Discover, which fetches the signed listings. Tap a pack for
 details and confirm the install, then enable it in Mods and choose **Apply**.
 Updates keep one eligible previous version. Android ignores loose JARs.
 Downloaded packages cannot add Java classes or native libraries. The
 example build continues to run only the code already compiled into the APK.
+
+## Signed release with the built-in mods
+
+The `releaseMods` build type is the signed release with the built-in mods. It
+uses the release ID `com.openggf.android`, the release signing settings and the
+same R8 rules as `release`. It is not debuggable and links the engine package
+that carries the mods. With the keystore variables set, run from the
+repository root:
+
+```sh
+python3 tools/android/build_apk.py --release-mods
+python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releaseMods/app-releaseMods.apk
+```
+
+The second command checks the APK. Its built-in mods must be exactly the
+desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
+less the projects in
+[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
+Each archive must match its pinned hash, no mod may start switched on and
+the package may hold no WAD file. Every mod starts off until the player turns
+it on in **Mods**. The app runs only the code compiled into the APK. It never
+downloads or imports code.
+
+The first start with a voiced mod decodes its Vorbis clips, which can take
+several seconds; a spinner shows over the game while it runs. Decoded clips go
+to `vorbis-pcm` in the app's cache folder, keyed by each clip's SHA-256, the
+cache format, sample rate and channel count, and capped at 128 MB with the
+oldest removed first. Each entry carries a digest of its samples. A missing,
+short or damaged entry, a full disk or a cleared cache means a normal decode.
+
+The exclusion file gives each left-out mod's reason. **Will It Run?** is left
+out because Android has no way to supply its Doom WAD. **Time Attack** offers
+solo runs only on Android: the app has no multiplayer, so the Mode row with its
+LAN, hosting and online room choices is hidden and online racing stays on
+desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
+Android: Host and Join need a typed address and show no message when nobody
+answers. The plain `release` type still builds without mods.
+
+Two more built-in mods have Android limits:
+
+- **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
+  picture. Choose both in the Sonic 3&K **Game Setup** before you press
+  **Start**; otherwise the start fails and the mod is switched off.
+- **Typing of the Hedgehog** needs a physical or Bluetooth keyboard. The
+  on-screen keyboard covers most of the game.
 
 ## Build with example mods
 
@@ -93,12 +139,17 @@ and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
-The build discovers complete projects at
-`examples/*/src/main/resources/META-INF/openggf-mod.yaml`. It validates and
+The build takes the same list as the signed mod release: the desktop all-mods
+list less the Android exclusions. It validates and
 compiles their Java code into the APK and keeps each mod's assets in its
 own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and
 installation. The ordinary Android builds omit the example catalog.
+
+For background on running mods in a separate process, see the
+[draw list benchmark](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
+and [startup scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+Both reports describe experiments.
 
 ## Run in an emulator window
 

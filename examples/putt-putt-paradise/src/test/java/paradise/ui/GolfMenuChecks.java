@@ -84,6 +84,32 @@ public final class GolfMenuChecks {
         f.tap(GLFW_KEY_ENTER); same(1, f.launches.size(), "exiting title cannot double launch");
     }
 
+    public static void viewportSurvivesTitleExitUntilTheNextVisit() {
+        var f = new Fixture();
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_RIGHT);
+        f.tap(GLFW_KEY_RIGHT);
+        same(GolfMenu.Viewport.WIDE_16_9, f.launch().viewport(), "choose a wide course");
+        f.menu.reset();
+        require(f.menu.getSelection() != null, "the engine reads the viewport after title reset");
+        same(GolfMenu.Viewport.WIDE_16_9, f.menu.getSelection().viewport(), "level launch uses that choice");
+
+        f.menu.initialize();
+        require(f.menu.getSelection() == null, "a fresh title has no course requirement");
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_LEFT);
+        f.tap(GLFW_KEY_ESCAPE);
+        require(f.menu.getSelection() == null, "backing out cannot publish a partial choice");
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_LEFT);
+        same(GolfMenu.Viewport.NATIVE_4_3, f.launch().viewport(), "return to a 4:3 course");
+        f.menu.reset();
+        same(GolfMenu.Viewport.NATIVE_4_3, f.menu.getSelection().viewport(), "the wide choice is gone");
+    }
+
     public static void characters() {
         for (boolean tailsOne : List.of(false, true)) for (boolean tailsTwo : List.of(false, true)) {
             var f = new Fixture(); f.mode(1);

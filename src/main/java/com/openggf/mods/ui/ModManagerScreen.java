@@ -112,6 +112,7 @@ public final class ModManagerScreen {
     private ModDiscoverScreen discover;
     private final CatalogueClient catalogue;
     private ModCatalogueScreen browser;
+    private int sourceChoice = -1;
     private String reloadSelection;
     private String lastDiscoveredId;
     private Map<String, Boolean> cartridgeAvailability = Map.of();
@@ -241,7 +242,7 @@ public final class ModManagerScreen {
         return List.of(selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
                 noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
-                discover == null ? false : discover.feedbackState(),
+                sourceChoice, discover == null ? false : discover.feedbackState(),
                 browser == null ? false : browser.feedbackState());
     }
 
@@ -253,9 +254,13 @@ public final class ModManagerScreen {
     }
 
     private void openDiscover() {
-        if (catalogue == null) {
-            openBundled();
-        } else if (editor.dirty()) {
+        if (catalogue == null) openBundled();
+        else sourceChoice = 0;
+    }
+
+    // Constructing the online browser starts a refresh. Browsing the bundle must stay offline.
+    private void openOnline() {
+        if (editor.dirty()) {
             // A successful install or a newly learned withdrawal can replace this editor.
             statusMessage = UiMessages.text("menu.mods.catalogue.dirty");
             feedbackError = true;
@@ -283,6 +288,7 @@ public final class ModManagerScreen {
     public Image screenshot() { return browser == null || discover != null ? null : browser.screenshot(); }
 
     public void close() {
+        sourceChoice = -1;
         if (browser != null) browser.close();
         browser = null;
     }
@@ -321,6 +327,25 @@ public final class ModManagerScreen {
         if (closeAfterApply && !activationRequested) {
             closeAfterApply = false;
             if (reloadFailure == null && saveFailure == null) { closeRequested = true; return; }
+        }
+        if (sourceChoice >= 0) {
+            if (escapeEdge || back) {
+                sourceChoice = -1;
+                return;
+            }
+            if (up || down || left || right) sourceChoice = 1 - sourceChoice;
+            for (int i = 0; hover && i < 2; i++) {
+                if (!over(px, py, 16, sourceY(i), 288, sourceHeight())) continue;
+                sourceChoice = i;
+                accept |= click;
+            }
+            if (accept) {
+                int chosen = sourceChoice;
+                sourceChoice = -1;
+                if (chosen == onlineRow()) openOnline();
+                else if (!bundledRows.isEmpty()) openBundled();
+            }
+            return;
         }
         if (discardPrompt) {
             ButtonRow buttons = promptButtons();
@@ -516,10 +541,38 @@ public final class ModManagerScreen {
         }
     }
 
+    private int onlineRow() { return bundledRows.isEmpty() ? 0 : 1; }
+    private static int sourceHeight() { return Math.max(24, lineHeight() + 8); }
+    private static int sourceY(int row) { return 54 + 66 * row; }
+
+    private void renderSources() {
+        text.page(UiMessages.text("menu.mods.discover.title"), "");
+        for (int i = 0; i < 2; i++) {
+            int y = sourceY(i);
+            boolean online = i == onlineRow();
+            String label = online ? UiMessages.text("menu.mods.discover.online")
+                    : bundledRows.isEmpty() ? UiMessages.text("menu.mods.ui.back")
+                    : UiMessages.text("menu.mods.discover.bundled");
+            button(16, y, 288, sourceHeight(), label, sourceChoice == i, false);
+            if (!online && bundledRows.isEmpty()) continue;
+            String note = online ? UiMessages.text("menu.mods.discover.signed_packs")
+                    : UiMessages.text("menu.mods.catalogue.local");
+            String page = com.openggf.game.MenuStyle.pageText(note, 280, SCALE, ticks);
+            draw(page, 20, y + sourceHeight() + 6, .72f, .77f, .9f);
+        }
+        text.footer(List.of(new Hint(verticalKey(), UiMessages.text("menu.mods.merge.choose")),
+                new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")),
+                new Hint(backLabel, UiMessages.text("menu.mods.merge.back"))), controller, ticks);
+    }
+
     public void render() {
         if (text == null) return;
         text.begin();
         try {
+            if (sourceChoice >= 0) {
+                renderSources();
+                return;
+            }
             if (discover != null) {
                 discover.render(text, cartridgeAvailability, previousInput, ticks);
                 return;
@@ -1380,6 +1433,7 @@ public final class ModManagerScreen {
             rebuilt.add(new Row(null, invalid, filename(invalid.jarPath())));
         }
         rows = List.copyOf(rebuilt);
+        sourceChoice = -1;
         discover = null;
         bundledRows = List.copyOf(bundled);
         boolean hasDiscover = catalogue != null || !bundled.isEmpty();

@@ -14,6 +14,7 @@ import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.text.FontShaper;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -29,12 +30,21 @@ final class AndroidHost implements PlatformHost {
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
+    private volatile VorbisPcmCache vorbisPcmCache;
     private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
-        storage = StorageLocations.rootedAt(application.getFilesDir().toPath());
+        Path files = application.getFilesDir().toPath();
+        try {
+            // Android 10 aliases /data/user/0 to /data/data. Resolve only the OS-owned
+            // parent so links at files/ or inside the package stores still fail validation.
+            files = files.getParent().toRealPath().resolve(files.getFileName());
+        } catch (IOException unavailable) {
+            // Keep the game usable. The catalogue still rejects any unresolved link.
+        }
+        storage = StorageLocations.rootedAt(files);
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
     }
@@ -79,7 +89,17 @@ final class AndroidHost implements PlatformHost {
     @Override public boolean gameFolderPickerRestricted() { return true; }
     @Override public boolean importsGameCopies() { return true; }
     @Override public HostGamepads gamepads() { return session.gamepads; }
-    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
+    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(vorbisPcmCache()); }
+
+    // Decoded voice clips for later starts; Android may clear the cache folder at any time.
+    private VorbisPcmCache vorbisPcmCache() {
+        VorbisPcmCache cache = vorbisPcmCache;
+        if (cache == null) {
+            cache = new VorbisPcmCache(application.getCacheDir().toPath().resolve("vorbis-pcm"));
+            vorbisPcmCache = cache;
+        }
+        return cache;
+    }
     @Override public FontShaper fontShaper() { return AndroidFont::new; }
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
         return new AndroidWindow(session, application, events);

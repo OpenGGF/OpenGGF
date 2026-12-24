@@ -70,6 +70,10 @@ the mod's own: a burst of noise squeezed through the 4-bit DPCM that Mega Drive
 drums used, crunch included. The more of the three games you have, the more
 zones there are to visit.
 
+Sonic shows his health as Doom's face did. He gets dirtier with every fifth of
+it he loses, both in the status bar and in front of you. Below 40 health every
+hit shows his own hurt sprite in the bar, and below 20 it stays there.
+
 To see Doom as it was, turn off **Sonic look** in Doom's own **Options** menu.
 It changes in the middle of a level, and the choice is remembered.
 

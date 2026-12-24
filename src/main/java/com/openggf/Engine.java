@@ -42,6 +42,7 @@ import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
+import com.openggf.configuration.WidescreenDrawMode;
 import com.openggf.debug.DebugOption;
 import com.openggf.debug.DebugColor;
 import com.openggf.debug.DebugOverlayManager;
@@ -923,7 +924,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
-		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
+		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
+				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
+						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -1476,7 +1479,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/**
 	 * Pins the aspect a resolved module requires as a session override. Returning to
-	 * the master title clears session overrides, restoring the player's aspect;
+	 * the master title clears session overrides, restoring the player's aspect and draw mode.
 	 * {@code resolveDisplayAspect} still forces native 4:3 in trace test mode.
 	 */
 	void applyRequiredDisplayAspect(GameModule module) {
@@ -1489,11 +1492,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (required == null) {
 			return;
 		}
-		String aspect = WidescreenAspect.parse(required).name();
-		if (aspect.equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
+		WidescreenAspect aspect = WidescreenAspect.parse(required);
+		// Native drawing adds scenery at the sides but keeps a 320-pixel camera.
+		// A module that requests a wider playfield also needs that space for its UI.
+		boolean widenCamera = aspect != WidescreenAspect.NATIVE_4_3
+				&& WidescreenDrawMode.parse(configService.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE))
+						== WidescreenDrawMode.NATIVE;
+		if (!widenCamera && aspect.name().equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
 			return;
 		}
-		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect);
+		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+		if (widenCamera) {
+			configService.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, WidescreenDrawMode.EDGE.name());
+		}
 		configService.resolveDisplayAspect();
 		applyResolvedDisplayDimensions();
 	}
@@ -2701,8 +2712,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<com.openggf.game.nativemenu.NativeExtra> extras =
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
-				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.capabilities().multiplayer()
-						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
+				modsAtBoot ? List.copyOf(modRuntime.titleEntries()) : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
 		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
@@ -2714,7 +2724,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			});
 		}
 		int multiplayerEntry = -1;
-		for (int i = 0; i < titleEntries.size(); i++)
+		// Time Attack opens solo-only where the host has no multiplayer; only its online setup is gated.
+		for (int i = 0; i < titleEntries.size() && PlatformRuntime.capabilities().multiplayer(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
 		return screen;

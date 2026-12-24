@@ -108,7 +108,9 @@ public final class S2DataSelectImageGenerator {
                     romSha256Supplier.get(),
                     Instant.now().toString(),
                     zoneFiles);
-            MAPPER.writerWithDefaultPrettyPrinter().writeValue(tempManifest.toFile(), manifest);
+            try (var output = Files.newOutputStream(tempManifest)) {
+                MAPPER.writerWithDefaultPrettyPrinter().writeValue(output, manifest);
+            }
             PreviewImageFiles.moveAtomically(tempManifest, finalManifest);
         } finally {
             Files.deleteIfExists(tempManifest);

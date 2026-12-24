@@ -1810,6 +1810,8 @@ under the matching area heading; see the
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
+  In prompts such as **Leave setup?**, a resting mouse pointer no longer
+  overrides the choice you make with the keyboard or controller.
   Its text is a machine draft in every shipped language, awaiting native review.
   The hub now routes stock game titles and short labels through the UI catalogs
   alongside localized MODS tabs, character chips, setup-guide scan titles and
@@ -3228,6 +3230,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Give mods that ask for a wide view the full camera width, even with
+  Native drawing selected. This keeps Sonic Survivors' menus centred and
+  gives Infinite Sonic and Putt-Putt Paradise the playfield they request.
+  Returning to the main menu restores your drawing preference.
 - Start a [music pack](docs/modding/quickstarts/music-pack.md) for Angel Island
   with `ggfmod init island-song --id island-song --kind music --game s3k`.
   Use `ggfmod music-tracks` to pick another song by name. A bad track number
@@ -3246,9 +3252,19 @@ under the matching area heading; see the
 - **Locate ROM** opens Android's file picker on mobile. Only the game
   you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
-  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
-  Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips.
+  25 built-in mods. The signed
+  [`releaseMods`](android/README.md#signed-release-with-the-built-in-mods)
+  build carries the same mods under the release ID and key. Every mod starts
+  switched off. Switch them on in **Mods** and choose **Apply**.
+  **Will It Run?** needs a Doom WAD and stays on desktop. **Time Attack**
+  offers solo races on Android. LAN and online rooms stay on desktop.
+  **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
+  Host and Join stay on desktop.
+  Mod scenes have touch controls for A, B, C and Start. On narrower screens
+  the pad and buttons stay above the key hints at the bottom of the scene,
+  even when you swap sides. Android plays the bundled Vorbis voice clips.
+  A spinner appears when a clip takes a while to load. Android caches up to
+  128 MiB of decoded audio so clips load faster next time.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
@@ -3267,10 +3283,11 @@ under the matching area heading; see the
 - [Mods → Discover](docs/modding/installing-mods.md#mods-bundled-with-openggf)
   lets you browse bundled mods offline by category, read their descriptions
   and locate a missing base ROM. **Show in Mods** selects the installed mod
-  without changing your settings. With a configured catalogue, desktop and
-  Android players can [browse and install data packs](docs/modding/installing-mods.md#discover-a-data-pack),
-  view screenshots on demand, update, roll back one version or remove a pack.
-  Downloads start switched off. The default build has no catalogue endpoint.
+  without changing your settings. On desktop, choose **Online mods** to
+  [browse signed data packs](docs/modding/installing-mods.md#discover-a-data-pack)
+  from WebZone. Android builds with a catalogue use the same menu.
+  You can request screenshots, update a pack, roll back one version or
+  remove it. Installs start switched off and can't contain code.
 - Three Openings uses the desktop host for controller input and its window
   icon. Each game receives only the shared pad, including when touch controls
   are enabled. The selected game's audio uses the shared speaker queue.
@@ -3443,11 +3460,14 @@ under the matching area heading; see the
 - **Will It Run?** answers the usual question: yes, OpenGGF runs Doom. The
   [example](examples/will-it-run/README.md) is a new Java version of the 1993 engine,
   drawn into one scene image, with its menus, automap, saves, sound and music. It
-  plays the WAD you supply; none is included. The built-in demos of the shareware game
-  and Freedoom match the original on every tic.
+  plays the WAD you supply. No WAD is included. The Creator Kit and the standalone
+  mod JAR carry the licence texts, notices and credits.
+  The built-in demos of the shareware game and Freedoom match the original on
+  every tic.
   With a Sonic ROM the monsters become badniks that free animals, each map takes a
-  zone's scenery and music, and Sonic runs in front of the camera. That look is built
-  in memory from your ROMs, and the options menu switches it off.
+  zone's scenery and music, and Sonic runs in front of the camera, dirtier the less
+  health he has. That look is built in memory from your ROMs, and the options menu
+  switches it off.
   Doom's songs are arranged for the Mega Drive's FM and PSG chips as they start and
   play on the engine's own sound driver. Its effects are stereo voices of the same
   audio engine, and the Sonic look's shotgun is noise squeezed through 4-bit DPCM.

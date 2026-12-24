@@ -94,6 +94,12 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        // The signed release with the built-in mods: same ID, signing and R8 rules as release,
+        // linked against the examples engine JAR. Every mod starts switched off.
+        releaseMods {
+            initWith release
+            buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
+        }
     }
 
     if (hasCatalogue) {
@@ -104,12 +110,13 @@ android {
 }
 
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-    def examples = variant.buildType == 'exampleMods'
+    def examples = variant.buildType in ['exampleMods', 'releaseMods']
     def artifact = examples ? examplesJar : engineJar
     tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {
         doFirst {
             if (!artifact.isFile()) {
-                def flag = examples ? ' --with-example-mods' : ''
+                def flag = variant.buildType == 'releaseMods' ? ' --release-mods'
+                        : examples ? ' --with-example-mods' : ''
                 throw new GradleException("Build the engine and APK with python3 tools/android/build_apk.py${flag}.")
             }
         }
@@ -123,4 +130,5 @@ dependencies {
     localReleaseImplementation files(engineJar)
     releaseImplementation files(engineJar)
     exampleModsImplementation files(examplesJar)
+    releaseModsImplementation files(examplesJar)
 }
