@@ -162,6 +162,9 @@ matching area heading; see the
   older Android JARs with [the converter](android/README.md#import-a-mod)
   if they use native record annotations that can crash Android 14.
   See [installation and recovery](docs/modding/installing-mods.md).
+- Play Ogg music that was cut from a longer recording and kept its old timestamps.
+  Mods refused these complete files as "OGG stream truncated during decode". Loop points
+  count from the first frame in the file. Files with missing pages are still refused.
 - Desktop players can pair two controllers without giving a mod network access.
   Each player keeps a separate save even when both run from the same folder.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
