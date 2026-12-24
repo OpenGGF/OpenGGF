@@ -36,10 +36,15 @@ final class Pages {
 
     private static int textWidth(SceneCanvas c) { return Math.min(c.width() - 2 * LEFT, 420); }
 
+    /** Arabic, Hindi, Thai and others need shaping, which only the canvas does, and more height. */
+    private static boolean tall(SceneCanvas c, String text) { return c.textHeight(text) > 16; }
+
     void noWad(SceneCanvas c, WadFinder finder) {
         SceneMenuChrome.page(c, messages.text("nowad.title"));
         int width = textWidth(c), y = MenuTheme.BODY_TOP;
-        y = SceneMenuChrome.paragraph(c, messages.text("nowad.what"), LEFT, y, width, MenuTheme.TEXT) + 4;
+        String what = messages.text("nowad.what");
+        // The narrowest screen has no room for it in the tallest scripts.
+        if (c.width() >= 400 || !tall(c, what)) y = SceneMenuChrome.paragraph(c, what, LEFT, y, width, MenuTheme.TEXT) + 4;
         y = SceneMenuChrome.paragraph(c, messages.text("nowad.where"), LEFT, y, width, MenuTheme.TEXT);
         y = SceneMenuChrome.paragraph(c, breakable(finder.working().toString()), LEFT, y, width, MenuTheme.CYAN) + 2;
         y = SceneMenuChrome.paragraph(c, String.join("   ", WadFinder.names()), LEFT, y, width, MenuTheme.GOLD) + 4;
@@ -84,12 +89,16 @@ final class Pages {
         String[] rows = {"controls.move", "controls.turn", "controls.fire", "controls.use", "controls.run", "controls.weapon",
                 "controls.map", "controls.menu"};
         int labels = 0;
-        for (String row : rows) labels = Math.max(labels, NameFont.width(messages.text(row)));
+        boolean tall = false;
+        for (String row : rows) tall |= tall(c, messages.text(row));
+        for (String row : rows) labels = Math.max(labels, tall ? c.textWidth(messages.text(row)) : NameFont.width(messages.text(row)));
         int x = LEFT + Math.min(labels, c.width() / 3) + 10, y = MenuTheme.BODY_TOP + 3;
         for (String row : rows) {
-            NameFont.draw(c, NameFont.fit(messages.text(row), x - LEFT - 6), LEFT, y - 2, MenuTheme.MUTED);
+            String label = messages.text(row);
+            if (tall) c.text(label, LEFT, y + (11 - c.textHeight(label)) / 2, MenuTheme.MUTED);
+            else NameFont.draw(c, NameFont.fit(label, x - LEFT - 6), LEFT, y - 2, MenuTheme.MUTED);
             caps(c, keys.pad ? padCaps(ctx, row) : keyCaps(row), x, y);
-            y += 17;
+            y += tall ? 15 : 17;
         }
         String tip = keys.pad ? messages.text("controls.sidestep", Map.of("button", MenuKeys.name(ctx, Button.C)))
                 : messages.text("controls.hold");
