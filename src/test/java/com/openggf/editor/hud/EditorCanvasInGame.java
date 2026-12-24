@@ -98,6 +98,13 @@ class EditorCanvasInGame {
         prompt(prompt);
         assertEquals(page, hud().modal);
         picture(name);
+        if (page == Modal.LIBRARY) {
+            var card = find(EditorHud.HIT_LIBRARY, hud().libraryCursor).rect();
+            live.point((card.x() + card.w() / 2) * scale(), (card.y() + card.h() / 2) * scale());
+            live.frames(3);
+            assertNotNull(find(EditorHud.HIT_FAVOURITE, 0), "The picture under the pointer has its star");
+            picture(name + "-card");
+        }
         outside();
         assertEquals(Modal.NONE, hud().modal, name);
     }
