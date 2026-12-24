@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import willitrun.api.Skin;
 
 /** An IWAD the player supplied, read whole. Lump numbers are directory positions; a later duplicate name wins. */
 public final class Wad {
@@ -15,6 +16,7 @@ public final class Wad {
     private final int[] sizes;
     private final byte[][] cache;
     private final Map<String, Integer> last = new HashMap<>();
+    private Skin skin;
 
     /** @throws IllegalArgumentException when the bytes are not a complete WAD */
     public Wad(byte[] data) {
@@ -41,7 +43,7 @@ public final class Wad {
 
     public int count() { return names.length; }
     public String name(int lump) { return names[lump]; }
-    public int size(int lump) { return sizes[lump]; }
+    public int size(int lump) { return skin == null ? sizes[lump] : lump(lump).length; }
 
     /** W_CheckNumForName: -1 when absent. Case is ignored. */
     public int check(String name) { return last.getOrDefault(name.toUpperCase(Locale.ROOT), -1); }
@@ -53,8 +55,20 @@ public final class Wad {
         return lump;
     }
 
-    /** The lump's bytes. Shared: never write to them. */
+    /** The pictures in force, or null for the WAD's own. */
+    public Skin skin() { return skin; }
+
+    /** Changes the pictures. Call {@code reload} on the materials and video afterwards: they cache what they read. */
+    public void skin(Skin skin) { this.skin = skin; }
+
+    /** The lump's bytes, replaced by the skin where it has its own. Shared: never write to them. */
     public byte[] lump(int lump) {
+        byte[] replaced = skin == null ? null : skin.lump(lump);
+        return replaced != null ? replaced : original(lump);
+    }
+
+    /** The lump's bytes as the WAD has them. Shared: never write to them. */
+    public byte[] original(int lump) {
         if (cache[lump] == null) cache[lump] = java.util.Arrays.copyOfRange(data, offsets[lump], offsets[lump] + sizes[lump]);
         return cache[lump];
     }

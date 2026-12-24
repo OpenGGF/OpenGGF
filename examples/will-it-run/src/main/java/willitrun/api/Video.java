@@ -19,4 +19,6 @@ public interface Video {
     void tile(Screen to, int x, int y, int width, int height, String flat);
     /** The 256 opaque ARGB colours of a PLAYPAL page at a gamma level (0-4). Cached; do not modify. */
     int[] argb(int playpalPage, int gamma);
+    /** Forgets cached colours and pictures after {@link willitrun.core.Wad#skin}. */
+    default void reload() { }
 }
