@@ -21,16 +21,28 @@ final class Faces {
     /** For a lump such as STFST21: pain 2, looking to the side. Null when the name is no face. */
     Cast.Placed face(String lump) {
         if (!lump.startsWith("STF") || lump.startsWith("STFB")) return null;
+        int pain = lump.startsWith("STFDEAD") ? Scuffs.WORST : lump.replaceAll("\\D", "").charAt(0) - '0';
         Pic head;
         if (lump.startsWith("STFDEAD")) head = head("s3k:sonic:169", "s2:sonic:87", "s1:sonic:62");
         else if (lump.startsWith("STFGOD")) head = gold(head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1"));
-        else if (lump.startsWith("STFTR")) head = head("!s3k:sonic:87", "!s2:sonic:1", "!s1:sonic:1");
-        else if (lump.startsWith("STFTL")) head = head("s3k:sonic:87", "s2:sonic:1", "s1:sonic:1");
         else if (lump.startsWith("STFOUCH")) head = head("s3k:sonic:213", "s2:sonic:78", "s1:sonic:85");
         else if (lump.startsWith("STFEVL") || lump.startsWith("STFKILL")) head = head("s3k:sonic:182", "s2:sonic:5", "s1:sonic:5");
-        else if (lump.endsWith("1") || lump.charAt(5) >= '3') head = head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1");
-        else head = head((lump.endsWith("0") ? "" : "!") + "s3k:sonic:87", "s2:sonic:1", "s1:sonic:1");
+        else head = looking(lump, pain);
+        head = Scuffs.on(head, pain);
         return new Cast.Placed(head, -(WIDTH - head.width()) / 2, -(HEIGHT - head.height()));
+    }
+
+    /** Ahead, about, or round at whoever hit him; tired when it goes badly, and the games' own hurt pose at the end. */
+    private Pic looking(String lump, int pain) {
+        boolean right = lump.startsWith("STFTR"), turned = right || lump.startsWith("STFTL");
+        if (pain >= Scuffs.WORST) {
+            String s3k = !turned && lump.endsWith("1") ? "s3k:sonic:140" : "s3k:sonic:141";
+            return right ? head("!" + s3k, "!s2:sonic:78", "!s1:sonic:85") : head(s3k, "s2:sonic:78", "s1:sonic:85");
+        }
+        if (right) return head("!s3k:sonic:87", "!s2:sonic:1", "!s1:sonic:1");
+        if (turned) return head("s3k:sonic:87", "s2:sonic:1", "s1:sonic:1");
+        if (lump.endsWith("1")) return head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1");
+        return head((lump.endsWith("0") ? "" : "!") + "s3k:sonic:" + (pain == 3 ? 192 : 87), "s2:sonic:1", "s1:sonic:1");
     }
 
     /** The top of the figure, filling the hole. */

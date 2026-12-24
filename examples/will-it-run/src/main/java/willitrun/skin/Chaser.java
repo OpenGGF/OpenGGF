@@ -9,7 +9,8 @@ import willitrun.world.Player;
 
 /**
  * Sonic seen from behind, where the gun was. He only shows what the player is already doing: he runs as far as the
- * player moved, curls up for as long as a shot lasts, and wears the shield that stands for the weapon in hand.
+ * player moved, curls up for as long as a shot lasts, wears the shield that stands for the weapon in hand, and gets
+ * dirtier as health runs out.
  */
 final class Chaser {
     /** The special stage's running order (byte_91E8, sonic3k.asm) and spin. */
@@ -20,13 +21,15 @@ final class Chaser {
 
     private final Props props;
     private final Colours colours;
-    /** Colour numbers by picture and size, 0 for a hole and one more than the number otherwise. */
-    private final Map<String, Drawing> drawings = new HashMap<>();
+    /** Colour numbers, 0 for a hole and one more than the number otherwise. */
+    private final Map<Key, Drawing> drawings = new HashMap<>();
     private double travelled, lean;
     private int x, y, tic, diedAt = -1;
     /** Rings that a hit has scattered, thrown as the games throw them, and the hurt that scattered them. */
     private int thrownAt = -LOST, thrown, hurt;
     private static final int LOST = 50, MOST_THROWN = 16;
+
+    private record Key(String choices, double size, int dirt) { }
 
     private record Drawing(int width, int height, int originX, int originY, short[] pixels) { }
 
@@ -68,7 +71,8 @@ final class Chaser {
             if (diedAt < 0) diedAt = now;
             // Up at 7 pixels a frame, pulled back by 7/32: the games' own leap off the screen.
             double t = (now - diedAt) * 60 / 35.0;
-            paint(to, view, "s3k:sonic:169|s2:sonic:87|s1:sonic:62", 1.6 * size, middle, (int) (floor - 24 * size + (-7 * t + 0.109375 * t * t) * size), colormap, light);
+            Drawing gone = drawing("s3k:sonic:169|s2:sonic:87|s1:sonic:62", 1.6 * size, Scuffs.WORST);
+            paint(to, view, gone, middle, (int) (floor - 24 * size + (-7 * t + 0.109375 * t * t) * size), colormap, light);
             return;
         }
         diedAt = -1;
@@ -98,7 +102,8 @@ final class Chaser {
         // The older games' shield is a full disc, so it has to stay behind him.
         boolean covers = attacks && props.get("s3k:back:1") != null;
         if (shield != null && !covers) paint(to, view, shield, size, middle, belly, colormap, 0);
-        paintOnFeet(to, view, figure, size, middle, floor, colormap, light);
+        Drawing sonic = drawing(figure, size, Scuffs.level(player.health));
+        paint(to, view, sonic, middle - sonic.width / 2 + sonic.originX, floor - sonic.height + sonic.originY, colormap, light);
         if (shield != null && covers) paint(to, view, shield, 1.25 * size, middle, belly, colormap, 0);
         rings(to, view, size, middle, belly, colormap, now);
     }
@@ -128,28 +133,24 @@ final class Chaser {
 
     private record Rect(int left, int top, int right, int bottom) { }
 
-    private Drawing drawing(String choices, double size) {
-        return drawings.computeIfAbsent(choices + "@" + size, k -> {
+    private Drawing drawing(String choices, double size, int dirt) {
+        return drawings.computeIfAbsent(new Key(choices, size, dirt), k -> {
             boolean gold = choices.startsWith("*");
-            Pic pic = props.first((gold ? choices.substring(1) : choices).split("\\|")).scaled(size);
-            if (gold) pic = Faces.gold(pic);
+            Pic pic = props.first((gold ? choices.substring(1) : choices).split("\\|"));
+            pic = Scuffs.on(gold ? Faces.gold(pic) : pic, dirt).scaled(size);
             short[] pixels = new short[pic.argb().length];
             for (int i = 0; i < pixels.length; i++) if (Pic.opaque(pic.argb()[i])) pixels[i] = (short) ((colours.index(pic.argb()[i]) & 255) + 1);
             return new Drawing(pic.width(), pic.height(), pic.originX(), pic.originY(), pixels);
         });
     }
 
-    private void paintOnFeet(Screen to, Rect view, String choices, double size, int x, int floor, byte[] colormap, int light) {
-        Drawing d = drawing(choices, size);
-        paint(to, view, d, x - d.width / 2, floor - d.height, colormap, light);
-    }
-
     private void paint(Screen to, Rect view, String choices, double size, int x, int y, byte[] colormap, int light) {
-        Drawing d = drawing(choices, size);
-        paint(to, view, d, x - d.originX, y - d.originY, colormap, light);
+        paint(to, view, drawing(choices, size, 0), x, y, colormap, light);
     }
 
-    private static void paint(Screen to, Rect view, Drawing d, int left, int top, byte[] colormap, int light) {
+    /** Its origin goes to (x, y). */
+    private static void paint(Screen to, Rect view, Drawing d, int x, int y, byte[] colormap, int light) {
+        int left = x - d.originX, top = y - d.originY;
         int from = Math.max(left, view.left), until = Math.min(left + d.width, view.right);
         for (int row = Math.max(top, view.top); row < Math.min(top + d.height, view.bottom); row++)
             for (int column = from, i = (row - top) * d.width + from - left; column < until; column++, i++)

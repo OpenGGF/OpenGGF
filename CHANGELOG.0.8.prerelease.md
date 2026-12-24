@@ -3446,8 +3446,9 @@ under the matching area heading; see the
   plays the WAD you supply; none is included. The built-in demos of the shareware game
   and Freedoom match the original on every tic.
   With a Sonic ROM the monsters become badniks that free animals, each map takes a
-  zone's scenery and music, and Sonic runs in front of the camera. That look is built
-  in memory from your ROMs, and the options menu switches it off.
+  zone's scenery and music, and Sonic runs in front of the camera, dirtier the less
+  health he has. That look is built in memory from your ROMs, and the options menu
+  switches it off.
   Doom's songs are arranged for the Mega Drive's FM and PSG chips as they start and
   play on the engine's own sound driver. Its effects are stereo voices of the same
   audio engine, and the Sonic look's shotgun is noise squeezed through 4-bit DPCM.
