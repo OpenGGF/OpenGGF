@@ -196,10 +196,12 @@ final class Doors {
             else if (player) door.direction = CLOSING;
         } else if (s.specialdata instanceof Plats.Plat plat) {
             // The original writes to a door field without checking what moves the sector. On a lift that field is its
-            // wait time. The other movers' fields hit the same way (a floor's new special, a ceiling's speed) are not
-            // emulated.
+            // wait time, on a ceiling its speed. A floor's new special is hit the same way, which is not emulated.
             if (plat.wait == -1) plat.wait = 1;
             else if (player) plat.wait = -1;
+        } else if (s.specialdata instanceof Ceilings.Ceiling ceiling) {
+            if (ceiling.speed == -1) ceiling.speed = 1;
+            else if (player) ceiling.speed = -1;
         }
     }
 
