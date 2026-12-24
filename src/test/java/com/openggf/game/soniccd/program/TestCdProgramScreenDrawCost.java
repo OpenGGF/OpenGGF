@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -173,6 +174,22 @@ class TestCdProgramScreenDrawCost {
                 .stream().filter("flush"::equals).count());
     }
 
+    @Test
+    void theNativePictureMeetsItsSidesAtFractionalWindowScales() {
+        graphics.projection = 528;
+        graphics.viewportX = 9;
+        for (int width : new int[]{1697, 2560, 3200}) {
+            graphics.viewportWidth = width;
+            graphics.spans.clear();
+            renderer.draw(frame(new BitSet(), plane(28), line -> 0), (column, row) -> 7);
+
+            // A side cell covers the pixels whose centres lie outside native x 104 and 424.
+            int left = 9 + (int) Math.ceil(104.0 * width / 528 - 0.5), right = 9 + (int) Math.ceil(424.0 * width / 528 - 0.5);
+            assertFalse(graphics.spans.isEmpty());
+            for (Span span : graphics.spans) assertEquals(new Span(left, right), span, "window " + width);
+        }
+    }
+
     private long count(String prefix) {
         return graphics.events.stream().filter(event -> event.startsWith(prefix)).count();
     }
@@ -191,17 +208,21 @@ class TestCdProgramScreenDrawCost {
 
     private record Band(int y, int height) { }
 
+    private record Span(int left, int right) { }
+
     private static final class RecordingGraphics extends GraphicsManager {
         final List<Band> bands = new ArrayList<>();
+        final List<Span> spans = new ArrayList<>();
+        int viewportX, viewportWidth;
         int viewportY, viewportHeight = 224;
         final List<String> events = new ArrayList<>();
         int projection = 320;
 
         @Override public boolean isHeadlessMode() { return false; }
         @Override public int getProjectionWidth() { return projection; }
-        @Override public int getViewportX() { return 0; }
+        @Override public int getViewportX() { return viewportX; }
         @Override public int getViewportY() { return viewportY; }
-        @Override public int getViewportWidth() { return projection; }
+        @Override public int getViewportWidth() { return viewportWidth > 0 ? viewportWidth : projection; }
         @Override public int getViewportHeight() { return viewportHeight; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
         @Override public void endPatternAtlasBatch() { events.add("atlas end"); }
@@ -210,6 +231,7 @@ class TestCdProgramScreenDrawCost {
         @Override public void cachePaletteTexture(Palette palette, int line) { }
         @Override public void enableScissor(int x, int y, int width, int height) {
             bands.add(new Band(y, height));
+            spans.add(new Span(x, x + width));
             events.add("clip " + y + " " + height);
         }
         @Override public void disableScissor() { }
