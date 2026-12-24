@@ -3447,8 +3447,10 @@ under the matching area heading; see the
 - **Will It Run?** answers the usual question: yes, OpenGGF runs Doom. The
   [example](examples/will-it-run/README.md) is a new Java version of the 1993 engine,
   drawn into one scene image, with its menus, automap, saves, sound and music. It
-  plays the WAD you supply; none is included. The built-in demos of the shareware game
-  and Freedoom match the original on every tic.
+  plays the WAD you supply. No WAD is included. The Creator Kit and the standalone
+  mod JAR carry the licence texts, notices and credits.
+  The built-in demos of the shareware game and Freedoom match the original on
+  every tic.
   With a Sonic ROM the monsters become badniks that free animals, each map takes a
   zone's scenery and music, and Sonic runs in front of the camera. That look is built
   in memory from your ROMs, and the options menu switches it off.

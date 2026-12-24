@@ -89,6 +89,13 @@ class CreatorKitTest(unittest.TestCase):
                 if file.is_file():
                     self.assertEqual(file.read_bytes(), entries["examples/" + name + "/" + file.relative_to(project).as_posix()])
         self.assertIn("examples/three-islands/tools/generate_maps.py", entries)
+        mod = "examples/will-it-run/"
+        notices = mod + "src/main/resources/META-INF/"
+        self.assertIn(b"GPL-2.0-or-later", entries[notices + "NOTICE.md"])
+        self.assertIn(b"id Software", entries[notices + "CREDITS.md"])
+        self.assertIn(b"Chocolate Doom", entries[notices + "CREDITS.md"])
+        self.assertEqual((root / "LICENSES/GPL-2.0.txt").read_bytes(), entries[mod + "LICENSE"])
+        self.assertFalse(any(path.lower().endswith(".wad") for path in entries))
         for name, project in kit.exported_projects(root).items():
             licence = "GNU GENERAL PUBLIC LICENSE" if name == "will-it-run" else "MIT License"
             self.assertIn(licence, (project / "LICENSE").read_text(), name)
@@ -229,6 +236,9 @@ class CreatorKitTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "target").mkdir()
+        (self.root / "LICENSES").mkdir()
+        for notice in ("LICENSE", "NOTICE.md", "CREDITS.md", "LICENSES/GPL-2.0.txt", "LICENSES/Schubfach-LICENSE"):
+            (self.root / notice).write_bytes(notice.encode())
         (self.root / "docs/modding").mkdir(parents=True)
         (self.root / "examples").mkdir()
         (self.root / "tools/modding").mkdir(parents=True)
@@ -369,6 +379,9 @@ class CreatorKitTest(unittest.TestCase):
         self.assertIn(b"${JAVA_HOME:+$JAVA_HOME/bin/}java", entries["ggfmod"])
         self.assertIn(b"$env:JAVA_HOME", entries["ggfmod.ps1"])
         manifest = json.loads(entries["creator-kit.json"])
+        for notice in ("LICENSE", "NOTICE.md", "CREDITS.md", "LICENSES/GPL-2.0.txt", "LICENSES/Schubfach-LICENSE"):
+            self.assertEqual(notice.encode(), entries[notice])
+            self.assertIn(notice, manifest["sha256"])
         self.assertEqual(b"# publisher", entries["tools/prepare_catalogue.py"])
         self.assertEqual(b"# copier", entries["tools/copy_example.py"])
         self.assertEqual(b"name: Validate", entries["tools/catalogue-repository/.github/workflows/catalogue.yml"])
