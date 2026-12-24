@@ -75,7 +75,7 @@ public final class EditorProjectStore {
     public static Snapshot captureSnapshot(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
         return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
-                document.nativeSource(), document.media(), document.creations(), document.path());
+                document.nativeSource(), document.media(), document.creations(), document.originPath());
     }
 
     /** Encodes a complete bounded project envelope without writing to disk. */
@@ -130,8 +130,19 @@ public final class EditorProjectStore {
 
     /** Opens a project file as an unsaved working document (used when restoring recovery or an old version). */
     public EditorProjectDocument openAsUnsaved(Path file) throws IOException {
+        return openAsUnsaved(file, null);
+    }
+
+    /**
+     * Opens a recovery or backup project file as an unsaved working document while remembering
+     * {@code originalProjectFile} so project-relative custom music/art stay reachable and Save can
+     * offer overwriting the original or saving a new copy.
+     */
+    public EditorProjectDocument openAsUnsaved(Path file, Path originalProjectFile) throws IOException {
         Path source = projectPath(file);
-        return decode(readBounded(source));
+        EditorProjectDocument doc = decode(readBounded(source));
+        if (originalProjectFile != null) doc.setOriginPath(originalProjectFile);
+        return doc;
     }
 
     public EditorProjectDocument open(Path file) throws IOException {

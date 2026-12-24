@@ -2,8 +2,15 @@ package com.openggf.editor.welcome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectMedia;
+import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.GameId;
+import com.openggf.level.Level;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.rings.RingSpawn;
 import com.openggf.platform.HexBytes;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
@@ -17,24 +24,31 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 
 /**
- * Crash-safe autosave, recovery and saved-version backup owner.
+ * Crash-safe per-project autosave, recovery, and saved-version backup owner.
  *
  * <ul>
- *   <li>Autosaves every {@link #DEFAULT_INTERVAL_MS} and before every playtest into a dedicated
- *       recovery directory, strictly off the main thread so editing never hitches.</li>
- *   <li>Never overwrites the creator's own {@code .ogfproject} file until they explicitly save.</li>
- *   <li>Keeps up to {@link #MAX_SAVED_VERSIONS} prior saved versions per project for easy rollback.</li>
+ *   <li>Detects changes across everything the snapshot holds (terrain, objects, rings, custom
+ *       sprites, custom music/media, metadata, imported tiles), not only terrain edit count.</li>
+ *   <li>Stores each project's recovery in its own isolated slot so saving or closing another
+ *       project never overwrites or deletes an unrestored crash recovery.</li>
+ *   <li>Preserves the original project path and asset folder across recovery and older versions.</li>
+ *   <li>Keeps up to {@link #MAX_SAVED_VERSIONS} prior saved versions with thumbnails and change
+ *       summaries for easy visual rollback.</li>
  * </ul>
  */
 public final class ProjectSafetyService implements AutoCloseable {
@@ -49,6 +63,7 @@ public final class ProjectSafetyService implements AutoCloseable {
     public enum Reason { PERIODIC, PRE_PLAYTEST }
 
     public record RecoveryInfo(
+            String slotId,
             String projectName,
             GameId gameId,
             Path originalPath,
@@ -58,9 +73,21 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path thumbnailFile
     ) { }
 
-    public record SavedVersion(Path file, long savedAtMillis, long sizeBytes) { }
+    public record SavedVersion(
+            Path file,
+            Path originalProjectFile,
+            Path thumbnailFile,
+            long savedAtMillis,
+            long sizeBytes,
+            int blocksChanged,
+            int objectsChanged,
+            int ringsChanged,
+            int spritesChanged,
+            boolean hasBaseline
+    ) { }
 
     private record RecoveryManifest(
+            String slotId,
             String projectName,
             String gameCode,
             String originalPath,
@@ -68,7 +95,29 @@ public final class ProjectSafetyService implements AutoCloseable {
             String reason
     ) { }
 
-    private record PendingWrite(EditorProjectStore.Snapshot snapshot, long timestampMillis, Reason reason) { }
+    private record VersionManifest(
+            String originalPath,
+            long savedAtMillis,
+            int blocksChanged,
+            int objectsChanged,
+            int ringsChanged,
+            int spritesChanged,
+            boolean hasBaseline
+    ) { }
+
+    private record SnapshotStamp(
+            int editGeneration,
+            EditorProjectMetadata metadata,
+            EditorProjectMedia media,
+            CreationLibrary creations,
+            int importedTileCount,
+            int objectCount,
+            int ringCount,
+            int mapDigest,
+            Path originPath
+    ) { }
+
+    private record PendingWrite(String slotId, EditorProjectStore.Snapshot snapshot, long timestampMillis, Reason reason) { }
 
     private final Path recoveryDir;
     private final Path versionsDir;
@@ -76,12 +125,12 @@ public final class ProjectSafetyService implements AutoCloseable {
     private final EditorProjectStore store = new EditorProjectStore();
     private final ObjectMapper mapper = EngineMappers.json();
     private final ExecutorService worker;
-    private final AtomicReference<PendingWrite> pending = new AtomicReference<>();
+    private final ConcurrentHashMap<String, PendingWrite> pendingBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, SnapshotStamp> lastStampBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> lastAutosaveMillisBySlot = new ConcurrentHashMap<>();
     private final AtomicBoolean drainScheduled = new AtomicBoolean();
     private volatile Future<?> lastFuture;
-    private volatile long lastAutosaveMillis;
     private volatile long lastCompletedAutosaveMillis;
-    private volatile int lastEditGeneration = -1;
 
     public ProjectSafetyService(Path hubRoot) {
         this(hubRoot, DEFAULT_INTERVAL_MS);
@@ -102,30 +151,75 @@ public final class ProjectSafetyService implements AutoCloseable {
 
     public long lastCompletedAutosaveMillis() { return lastCompletedAutosaveMillis; }
 
+    /** Stable recovery slot identifier for {@code document}. */
+    public String slotIdFor(EditorProjectDocument document) {
+        Objects.requireNonNull(document, "document");
+        String existing = document.recoverySlotId();
+        if (existing != null && !existing.isBlank()) return existing;
+        Path origin = document.originPath();
+        String computed = origin != null
+                ? hashPath(origin)
+                : "unsaved-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        document.setRecoverySlotId(computed);
+        return computed;
+    }
+
     /**
      * Periodic main-thread tick: when the document has unsaved edits and {@link #intervalMillis}
-     * has elapsed since the previous autosave, snapshots immutably and queues a background write.
+     * has elapsed since the previous autosave for this project, detects changes across ALL
+     * snapshot state (terrain, objects, rings, sprites, music/media, metadata, assets) and queues
+     * an off-thread recovery snapshot.
      */
     public boolean maybeAutosave(EditorProjectDocument document, int editGeneration, long nowMillis) {
         if (document == null || !document.isModified()) return false;
-        if (editGeneration == lastEditGeneration && lastAutosaveMillis > 0) return false;
-        if (lastAutosaveMillis > 0 && nowMillis - lastAutosaveMillis < intervalMillis) return false;
-        return submitAutosave(document, editGeneration, nowMillis, Reason.PERIODIC);
+        String slotId = slotIdFor(document);
+        long prevTime = lastAutosaveMillisBySlot.getOrDefault(slotId, 0L);
+        if (prevTime > 0 && nowMillis - prevTime < intervalMillis) return false;
+        SnapshotStamp stamp = stampOf(document, editGeneration);
+        if (stamp.equals(lastStampBySlot.get(slotId)) && prevTime > 0) return false;
+        return submitAutosave(document, slotId, stamp, nowMillis, Reason.PERIODIC);
     }
 
     /** Captures an immediate off-thread recovery autosave right before launching a playtest. */
     public boolean autosaveBeforePlaytest(EditorProjectDocument document, int editGeneration, long nowMillis) {
         if (document == null || !document.isModified()) return false;
-        return submitAutosave(document, editGeneration, nowMillis, Reason.PRE_PLAYTEST);
+        String slotId = slotIdFor(document);
+        return submitAutosave(document, slotId, stampOf(document, editGeneration), nowMillis, Reason.PRE_PLAYTEST);
     }
 
-    private boolean submitAutosave(EditorProjectDocument document, int editGeneration, long nowMillis, Reason reason) {
+    private boolean submitAutosave(
+            EditorProjectDocument document, String slotId, SnapshotStamp stamp, long nowMillis, Reason reason) {
         EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
-        lastAutosaveMillis = nowMillis;
-        lastEditGeneration = editGeneration;
-        pending.set(new PendingWrite(snapshot, nowMillis, reason));
+        lastAutosaveMillisBySlot.put(slotId, nowMillis);
+        lastStampBySlot.put(slotId, stamp);
+        pendingBySlot.put(slotId, new PendingWrite(slotId, snapshot, nowMillis, reason));
         scheduleDrain();
         return true;
+    }
+
+    private static SnapshotStamp stampOf(EditorProjectDocument doc, int editGeneration) {
+        var level = doc.level();
+        var map = level.getMap();
+        int digest = 1;
+        int layers = Math.min(2, map.getLayerCount());
+        int w = map.getWidth(), h = map.getHeight();
+        for (int l = 0; l < layers; l++) {
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    digest = 31 * digest + (map.getValue(l, x, y) & 0xFF);
+                }
+            }
+        }
+        return new SnapshotStamp(
+                editGeneration,
+                doc.metadata(),
+                doc.media(),
+                doc.creations(),
+                doc.importedPatternSlots().cardinality(),
+                level.getObjects().size(),
+                level.getRings().size(),
+                digest,
+                doc.originPath());
     }
 
     private void scheduleDrain() {
@@ -136,35 +230,40 @@ public final class ProjectSafetyService implements AutoCloseable {
 
     private void drainLoop() {
         try {
-            while (true) {
-                PendingWrite next = pending.getAndSet(null);
-                if (next == null) break;
-                writeRecovery(next);
+            while (!pendingBySlot.isEmpty()) {
+                List<String> keys = new ArrayList<>(pendingBySlot.keySet());
+                for (String key : keys) {
+                    PendingWrite next = pendingBySlot.remove(key);
+                    if (next != null) writeRecovery(next);
+                }
             }
         } finally {
             drainScheduled.set(false);
-            if (pending.get() != null) scheduleDrain();
+            if (!pendingBySlot.isEmpty()) scheduleDrain();
         }
     }
 
     private void writeRecovery(PendingWrite write) {
         try {
-            Files.createDirectories(recoveryDir);
-            Path projTarget = recoveryDir.resolve(RECOVERY_PROJECT);
-            Path thumbTarget = recoveryDir.resolve(RECOVERY_THUMB);
-            Path metaTarget = recoveryDir.resolve(RECOVERY_META);
+            Path slotDir = recoverySlotDir(write.slotId());
+            Files.createDirectories(slotDir);
+            Path projTarget = slotDir.resolve(RECOVERY_PROJECT);
+            Path thumbTarget = slotDir.resolve(RECOVERY_THUMB);
+            Path metaTarget = slotDir.resolve(RECOVERY_META);
 
             store.saveSnapshot(projTarget, write.snapshot());
-            PixelImage thumb = ProjectThumbnailRenderer.render(write.snapshot().metadata(), write.snapshot().level());
+            PixelImage thumb = ProjectThumbnailRenderer.render(
+                    write.snapshot().metadata(), write.snapshot().level(), write.snapshot().creations());
             ProjectThumbnailRenderer.writePngAtomic(thumbTarget, thumb);
 
             RecoveryManifest manifest = new RecoveryManifest(
+                    write.slotId(),
                     write.snapshot().metadata().name(),
                     write.snapshot().metadata().gameId().code(),
                     write.snapshot().originalPath() == null ? null : write.snapshot().originalPath().toString(),
                     write.timestampMillis(),
                     write.reason().name());
-            Path tmpMeta = Files.createTempFile(recoveryDir, ".recovery-", ".json.tmp");
+            Path tmpMeta = Files.createTempFile(slotDir, ".recovery-", ".json.tmp");
             try {
                 Files.write(tmpMeta, mapper.writeValueAsBytes(manifest));
                 Files.move(tmpMeta, metaTarget, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -180,7 +279,7 @@ public final class ProjectSafetyService implements AutoCloseable {
     /** Blocks until any in-flight autosave finishes (used by tests and clean shutdown). */
     public void flush() {
         awaitFuture(lastFuture);
-        if (pending.get() != null) {
+        if (!pendingBySlot.isEmpty()) {
             scheduleDrain();
             awaitFuture(lastFuture);
         }
@@ -197,10 +296,36 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
     }
 
-    /** Returns the available recovery bundle if a valid autosaved snapshot exists on disk. */
+    /** Returns every unrestored recovery bundle on disk, newest first. */
+    public List<RecoveryInfo> listRecoveries() {
+        if (!Files.isDirectory(recoveryDir)) return List.of();
+        List<RecoveryInfo> list = new ArrayList<>();
+        try (var stream = Files.list(recoveryDir)) {
+            for (Path child : stream.toList()) {
+                if (Files.isDirectory(child)) {
+                    readRecoverySlot(child).ifPresent(list::add);
+                }
+            }
+        } catch (IOException ignored) {
+            return List.of();
+        }
+        // Also recognise a legacy flat recovery if one survived from an earlier pre-release build.
+        if (Files.isRegularFile(recoveryDir.resolve(RECOVERY_META))) {
+            readRecoverySlot(recoveryDir).ifPresent(list::add);
+        }
+        list.sort(Comparator.comparingLong(RecoveryInfo::savedAtMillis).reversed());
+        return List.copyOf(list);
+    }
+
+    /** Returns the most recent unrestored recovery bundle, if any. */
     public Optional<RecoveryInfo> findRecovery() {
-        Path metaFile = recoveryDir.resolve(RECOVERY_META);
-        Path projFile = recoveryDir.resolve(RECOVERY_PROJECT);
+        List<RecoveryInfo> all = listRecoveries();
+        return all.isEmpty() ? Optional.empty() : Optional.of(all.getFirst());
+    }
+
+    private Optional<RecoveryInfo> readRecoverySlot(Path slotDir) {
+        Path metaFile = slotDir.resolve(RECOVERY_META);
+        Path projFile = slotDir.resolve(RECOVERY_PROJECT);
         if (!Files.isRegularFile(metaFile) || !Files.isRegularFile(projFile)) return Optional.empty();
         try {
             RecoveryManifest manifest = mapper.readValue(Files.readAllBytes(metaFile), RecoveryManifest.class);
@@ -209,9 +334,11 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path orig = (manifest.originalPath() == null || manifest.originalPath().isBlank())
                     ? null : Path.of(manifest.originalPath());
             Reason reason = Reason.PRE_PLAYTEST.name().equals(manifest.reason()) ? Reason.PRE_PLAYTEST : Reason.PERIODIC;
-            Path thumbFile = recoveryDir.resolve(RECOVERY_THUMB);
+            Path thumbFile = slotDir.resolve(RECOVERY_THUMB);
+            String slotId = (manifest.slotId() == null || manifest.slotId().isBlank())
+                    ? slotDir.getFileName().toString() : manifest.slotId();
             return Optional.of(new RecoveryInfo(
-                    manifest.projectName(), game, orig, manifest.savedAtMillis(), reason,
+                    slotId, manifest.projectName(), game, orig, manifest.savedAtMillis(), reason,
                     projFile, Files.isRegularFile(thumbFile) ? thumbFile : null));
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Ignoring unreadable recovery manifest: " + failure.getMessage());
@@ -219,33 +346,80 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
     }
 
-    /**
-     * Restores the recovery snapshot as an unsaved working document (never overwriting the user's
-     * own project file until they explicitly save).
-     */
+    /** Restores the newest recovery snapshot as an unsaved working document preserving its origin folder. */
     public EditorProjectDocument restoreRecovery() throws IOException {
         RecoveryInfo info = findRecovery().orElseThrow(() -> new IOException("No recovery snapshot is available"));
-        return store.openAsUnsaved(info.projectFile());
+        return restoreRecovery(info);
     }
 
-    /** Clears the recovery snapshot after an explicit save, clean close, or user discard. */
-    public void clearRecovery() {
-        pending.set(null);
+    /** Restores a specific recovery slot as an unsaved document while keeping its original asset folder. */
+    public EditorProjectDocument restoreRecovery(RecoveryInfo info) throws IOException {
+        Objects.requireNonNull(info, "info");
+        EditorProjectDocument restored = store.openAsUnsaved(info.projectFile(), info.originalPath());
+        restored.setRecoverySlotId(info.slotId());
+        return restored;
+    }
+
+    /** Clears ONLY {@code document}'s own recovery slot; other unrestored projects stay intact. */
+    public void clearRecoveryFor(EditorProjectDocument document) {
+        if (document == null) return;
+        String slotId = document.recoverySlotId();
+        if (slotId != null && !slotId.isBlank()) {
+            clearRecoverySlot(slotId);
+        }
+        Path origin = document.originPath();
+        if (origin != null) {
+            clearRecoverySlot(hashPath(origin));
+        }
+    }
+
+    /** Clears one specific recovery slot by its ID without touching other slots. */
+    public void clearRecoverySlot(String slotId) {
+        if (slotId == null || slotId.isBlank()) return;
+        pendingBySlot.remove(slotId);
         flush();
-        lastEditGeneration = -1;
+        lastStampBySlot.remove(slotId);
+        lastAutosaveMillisBySlot.remove(slotId);
+        Path slotDir = recoverySlotDir(slotId);
+        deleteQuietly(slotDir.resolve(RECOVERY_META));
+        deleteQuietly(slotDir.resolve(RECOVERY_PROJECT));
+        deleteQuietly(slotDir.resolve(RECOVERY_THUMB));
+        deleteQuietly(slotDir);
+    }
+
+    /** Clears all recovery slots (primarily for explicit full cleanup). */
+    public void clearRecovery() {
+        pendingBySlot.clear();
+        flush();
+        lastStampBySlot.clear();
+        lastAutosaveMillisBySlot.clear();
+        for (RecoveryInfo info : listRecoveries()) {
+            clearRecoverySlot(info.slotId());
+        }
         deleteQuietly(recoveryDir.resolve(RECOVERY_META));
         deleteQuietly(recoveryDir.resolve(RECOVERY_PROJECT));
         deleteQuietly(recoveryDir.resolve(RECOVERY_THUMB));
     }
 
+    private Path recoverySlotDir(String slotId) {
+        String safe = slotId.replaceAll("[^A-Za-z0-9_-]", "_");
+        return recoveryDir.resolve(safe);
+    }
+
     // ------------------------------------------------------------------ Saved version history
 
-    /** Copies an existing saved project into the rolling version history (keeping the last 5 saves). */
+    /**
+     * Copies an existing saved project into the rolling version history (keeping the last 5 saves),
+     * together with a real thumbnail and a compact change summary relative to the previous version.
+     */
     public void backupBeforeOverwrite(Path projectFile) {
         if (projectFile == null || !Files.isRegularFile(projectFile)) return;
         try {
-            Path dir = versionDirectoryFor(projectFile);
+            Path absProject = projectFile.toAbsolutePath().normalize();
+            Path dir = versionDirectoryFor(absProject);
             Files.createDirectories(dir);
+            List<SavedVersion> existing = listVersions(absProject);
+
             long stamp = System.currentTimeMillis();
             Path dest = dir.resolve(stamp + ".ogfproject");
             while (Files.exists(dest)) {
@@ -254,11 +428,46 @@ public final class ProjectSafetyService implements AutoCloseable {
             }
             Path tmp = Files.createTempFile(dir, ".ver-", ".tmp");
             try {
-                Files.copy(projectFile, tmp, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(absProject, tmp, StandardCopyOption.REPLACE_EXISTING);
                 Files.move(tmp, dest, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(tmp);
             }
+
+            // Decode to render a crisp thumbnail and compute a human-friendly change count vs the prior save.
+            try {
+                EditorProjectDocument archived = store.openAsUnsaved(dest, absProject);
+                PixelImage thumb = ProjectThumbnailRenderer.render(
+                        archived.metadata(), archived.level(), archived.creations());
+                ProjectThumbnailRenderer.writePngAtomic(dir.resolve(stamp + ".thumb.png"), thumb);
+
+                int blocksChanged = 0, objectsChanged = 0, ringsChanged = 0, spritesChanged = 0;
+                boolean hasBaseline = false;
+                if (!existing.isEmpty()) {
+                    try {
+                        EditorProjectDocument earlier = store.openAsUnsaved(existing.getFirst().file(), absProject);
+                        hasBaseline = true;
+                        blocksChanged = countBlockDiff(earlier.level(), archived.level());
+                        objectsChanged = countObjectDiff(earlier.level().getObjects(), archived.level().getObjects());
+                        ringsChanged = countRingDiff(earlier.level().getRings(), archived.level().getRings());
+                        spritesChanged = countCreationDiff(earlier.creations(), archived.creations());
+                    } catch (IOException | IllegalArgumentException ignored) {
+                        hasBaseline = false;
+                    }
+                }
+                VersionManifest meta = new VersionManifest(
+                        absProject.toString(), stamp, blocksChanged, objectsChanged, ringsChanged, spritesChanged, hasBaseline);
+                Path tmpMeta = Files.createTempFile(dir, ".vermeta-", ".json.tmp");
+                try {
+                    Files.write(tmpMeta, mapper.writeValueAsBytes(meta));
+                    Files.move(tmpMeta, dir.resolve(stamp + ".json"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } finally {
+                    Files.deleteIfExists(tmpMeta);
+                }
+            } catch (IOException | IllegalArgumentException ignored) {
+                LOGGER.warning("Saved version archived without thumbnail/diff metadata for " + absProject.getFileName());
+            }
+
             pruneVersions(dir);
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Unable to record previous saved version: " + failure.getMessage());
@@ -268,15 +477,40 @@ public final class ProjectSafetyService implements AutoCloseable {
     /** Lists saved backup versions for {@code projectFile}, newest first. */
     public List<SavedVersion> listVersions(Path projectFile) {
         if (projectFile == null) return List.of();
-        Path dir = versionDirectoryFor(projectFile);
+        Path absProject = projectFile.toAbsolutePath().normalize();
+        Path dir = versionDirectoryFor(absProject);
         if (!Files.isDirectory(dir)) return List.of();
         List<SavedVersion> versions = new ArrayList<>();
         try (var stream = Files.list(dir)) {
             for (Path path : stream.toList()) {
                 String name = path.getFileName().toString();
                 if (!name.endsWith(".ogfproject") || !Files.isRegularFile(path)) continue;
+                String stem = name.substring(0, name.length() - ".ogfproject".length());
                 long ts = parseTimestamp(name, Files.getLastModifiedTime(path).toMillis());
-                versions.add(new SavedVersion(path, ts, Files.size(path)));
+                Path thumbFile = dir.resolve(stem + ".thumb.png");
+                Path metaFile = dir.resolve(stem + ".json");
+                int blocks = 0, objects = 0, rings = 0, sprites = 0;
+                boolean hasBaseline = false;
+                Path origPath = absProject;
+                if (Files.isRegularFile(metaFile)) {
+                    try {
+                        VersionManifest meta = mapper.readValue(Files.readAllBytes(metaFile), VersionManifest.class);
+                        if (meta != null) {
+                            ts = meta.savedAtMillis() > 0 ? meta.savedAtMillis() : ts;
+                            blocks = Math.max(0, meta.blocksChanged());
+                            objects = Math.max(0, meta.objectsChanged());
+                            rings = Math.max(0, meta.ringsChanged());
+                            sprites = Math.max(0, meta.spritesChanged());
+                            hasBaseline = meta.hasBaseline();
+                            if (meta.originalPath() != null && !meta.originalPath().isBlank()) {
+                                origPath = Path.of(meta.originalPath());
+                            }
+                        }
+                    } catch (IOException | IllegalArgumentException ignored) { }
+                }
+                versions.add(new SavedVersion(
+                        path, origPath, Files.isRegularFile(thumbFile) ? thumbFile : null,
+                        ts, Files.size(path), blocks, objects, rings, sprites, hasBaseline));
             }
         } catch (IOException ignored) {
             return List.of();
@@ -285,9 +519,63 @@ public final class ProjectSafetyService implements AutoCloseable {
         return List.copyOf(versions);
     }
 
-    /** Opens a saved backup version as an unsaved working document (non-destructive). */
+    /** Opens a saved backup version as an unsaved working document preserving its original asset folder. */
+    public EditorProjectDocument openVersionAsUnsaved(SavedVersion version) throws IOException {
+        Objects.requireNonNull(version, "version");
+        return store.openAsUnsaved(version.file(), version.originalProjectFile());
+    }
+
+    /** Opens a saved backup version file as an unsaved working document. */
     public EditorProjectDocument openVersionAsUnsaved(Path versionFile) throws IOException {
         return store.openAsUnsaved(versionFile);
+    }
+
+    private static int countBlockDiff(Level a, Level b) {
+        var ma = a.getMap();
+        var mb = b.getMap();
+        int maxW = Math.max(ma.getWidth(), mb.getWidth());
+        int maxH = Math.max(ma.getHeight(), mb.getHeight());
+        int diff = 0;
+        for (int y = 0; y < maxH; y++) {
+            for (int x = 0; x < maxW; x++) {
+                int va = (x < ma.getWidth() && y < ma.getHeight()) ? (ma.getValue(0, x, y) & 0xFF) : -1;
+                int vb = (x < mb.getWidth() && y < mb.getHeight()) ? (mb.getValue(0, x, y) & 0xFF) : -1;
+                if (va != vb) diff++;
+            }
+        }
+        return diff;
+    }
+
+    private static int countObjectDiff(List<ObjectSpawn> a, List<ObjectSpawn> b) {
+        Set<ObjectSpawn> setA = new HashSet<>(a);
+        Set<ObjectSpawn> setB = new HashSet<>(b);
+        int diff = 0;
+        for (ObjectSpawn s : setA) if (!setB.contains(s)) diff++;
+        for (ObjectSpawn s : setB) if (!setA.contains(s)) diff++;
+        return diff;
+    }
+
+    private static int countRingDiff(List<RingSpawn> a, List<RingSpawn> b) {
+        Set<RingSpawn> setA = new HashSet<>(a);
+        Set<RingSpawn> setB = new HashSet<>(b);
+        int diff = 0;
+        for (RingSpawn r : setA) if (!setB.contains(r)) diff++;
+        for (RingSpawn r : setB) if (!setA.contains(r)) diff++;
+        return diff;
+    }
+
+    private static int countCreationDiff(CreationLibrary a, CreationLibrary b) {
+        Map<String, CreationDefinition> mapA = new java.util.HashMap<>();
+        for (CreationDefinition c : a.creations()) mapA.put(c.id(), c);
+        Map<String, CreationDefinition> mapB = new java.util.HashMap<>();
+        for (CreationDefinition c : b.creations()) mapB.put(c.id(), c);
+        Set<String> allIds = new HashSet<>(mapA.keySet());
+        allIds.addAll(mapB.keySet());
+        int diff = 0;
+        for (String id : allIds) {
+            if (!Objects.equals(mapA.get(id), mapB.get(id))) diff++;
+        }
+        return diff;
     }
 
     private void pruneVersions(Path dir) throws IOException {
@@ -299,7 +587,12 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
         int excess = files.size() - MAX_SAVED_VERSIONS;
         for (int i = 0; i < excess; i++) {
-            deleteQuietly(files.get(i));
+            Path file = files.get(i);
+            String name = file.getFileName().toString();
+            String stem = name.substring(0, name.length() - ".ogfproject".length());
+            deleteQuietly(file);
+            deleteQuietly(dir.resolve(stem + ".thumb.png"));
+            deleteQuietly(dir.resolve(stem + ".json"));
         }
     }
 
