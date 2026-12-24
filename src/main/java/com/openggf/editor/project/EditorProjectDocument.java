@@ -370,8 +370,12 @@ public final class EditorProjectDocument {
         EditorProjectLevel resized = EditorProjectLevel.resized(level, width, height, allowCrop);
         int maxX = Math.max(0, width * size - 1 - rightMargin);
         int maxY = Math.max(0, height * size - 1 - bottomMargin);
-        replace(bounded(metadata, resized, Math.min(metadata.minX(), maxX), maxX,
-                Math.min(metadata.minY(), maxY), maxY), resized);
+        int minX = Math.min(metadata.minX(), maxX), minY = Math.min(metadata.minY(), maxY);
+        // A side that is cropped takes the start along; the other one leaves it where it is.
+        var cropped = metadata.withBounds(minX, maxX, minY, maxY);
+        var start = metadata.withStart(width < level.getMap().getWidth() ? cropped.startX() : metadata.startX(),
+                height < level.getMap().getHeight() ? cropped.startY() : metadata.startY());
+        replace(bounded(start, resized, minX, maxX, minY, maxY), resized);
     }
 
     private static int retainedCameraInset(int canvasPixels, int maximum, int nativeViewportPixels) {
