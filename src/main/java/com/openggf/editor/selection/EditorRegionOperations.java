@@ -43,8 +43,14 @@ public final class EditorRegionOperations {
         private Clipboard(MutableLevel owner, CellRectangle rectangle, List<Integer> blocks,
                           List<ObjectSpawn> objects, List<RingSpawn> rings,
                           java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
+            this(owner, MutableLevel.snapshot(owner), rectangle, blocks, objects, rings, groups);
+        }
+
+        private Clipboard(MutableLevel owner, Level library, CellRectangle rectangle, List<Integer> blocks,
+                          List<ObjectSpawn> objects, List<RingSpawn> rings,
+                          java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
             this.owner = owner;
-            this.library = MutableLevel.snapshot(owner);
+            this.library = library;
             for (int index : blocks) {
                 if (blockStates.containsKey(index)) continue;
                 int[] state = library.getBlock(index).saveState();
@@ -64,6 +70,9 @@ public final class EditorRegionOperations {
         /** Frozen library for ghost thumbnails; the live level may have since been undone. */
         public Level library() { return library; }
         public CellRectangle rectangle() { return rectangle; }
+        /** What each block and chunk number meant when this was copied; callers must not change the arrays. */
+        public java.util.Map<Integer, int[]> blockStates() { return Collections.unmodifiableMap(blockStates); }
+        public java.util.Map<Integer, int[]> chunkStates() { return Collections.unmodifiableMap(chunkStates); }
         public List<Integer> blocks() { return blocks; }
         public List<ObjectSpawn> objects() { return objects; }
         public List<RingSpawn> rings() { return rings; }
@@ -109,6 +118,21 @@ public final class EditorRegionOperations {
         List<RingSpawn> rings = level.getRings().stream()
                 .filter(r -> ringIds.contains(r.placementId()) || contains(rectangle, r.x(), r.y())).toList();
         return new Clipboard(level, rectangle, blocks, objects, rings, groups);
+    }
+
+    /** A clipboard for something copied earlier, whose definitions this level may have changed since. */
+    public Clipboard clipboard(CellRectangle rectangle, List<Integer> blocks, java.util.Map<Integer, int[]> blockStates,
+                               java.util.Map<Integer, int[]> chunkStates, List<ObjectSpawn> objects, List<RingSpawn> rings,
+                               java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
+        MutableLevel library = MutableLevel.snapshot(level);
+        chunkStates.forEach((index, state) -> restore(library.getChunk(index).saveState(), state, () -> library.restoreChunkState(index, state)));
+        blockStates.forEach((index, state) -> restore(library.getBlock(index).saveState(), state, () -> library.restoreBlockState(index, state)));
+        return new Clipboard(level, library, rectangle, blocks, objects, rings, groups);
+    }
+
+    private static void restore(int[] current, int[] wanted, Runnable write) {
+        if (current.length != wanted.length) throw new IllegalArgumentException("Definition shape differs in this library");
+        write.run();
     }
 
     public Cut cut(int layer, CellRectangle rectangle) {
@@ -556,7 +580,7 @@ public final class EditorRegionOperations {
                     throw new IllegalStateException("Region terrain changed since command creation");
                 }
             }
-            if (expected != null && !level.snapshotObjectBackedRingState().equals(expected)) {
+            if (expected != null && !EditorPlacements.sameLayout(level.snapshotObjectBackedRingState(), expected)) {
                 throw new IllegalStateException("Placements changed since command creation");
             }
             validateDefinitions(undo);

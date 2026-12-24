@@ -61,6 +61,8 @@ class TestProjectSafetyAndHub {
         var media = doc.media().withTrack(new com.openggf.editor.project.EditorProjectMedia.CustomTrack(
                 "theme", "audio/theme.ogg", true));
         doc.setMedia(media);
+        var shelf = doc.shelf().usedBlock(1);
+        doc.setShelf(shelf);
         assertTrue(doc.isModified());
 
         try (var safety = new ProjectSafetyService(hubRoot, 10_000L)) {
@@ -90,6 +92,7 @@ class TestProjectSafetyAndHub {
             assertEquals(beforeBlock == 0 ? 1 : 0, Byte.toUnsignedInt(restored.level().getMap().getValue(0, 1, 1)));
             assertEquals(sprites, restored.creations(), "drawn sprites must survive a crash");
             assertEquals(media, restored.media(), "attached music must survive a crash");
+            assertEquals(shelf, restored.shelf(), "stamps and favourites must survive a crash");
             assertTrue(restored.isModified(), "restored work stays unsaved until the creator explicitly saves");
             assertArrayEquals(originalSavedBytes, Files.readAllBytes(userFile));
 

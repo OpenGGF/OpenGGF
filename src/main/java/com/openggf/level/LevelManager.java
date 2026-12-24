@@ -304,7 +304,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void writeCurrentLevel(Level level) {
-        if (this.level != level && this.level instanceof AbstractLevel previous) previous.releaseCreationArt();
+        if (this.level != level && this.level instanceof AbstractLevel previous) {
+            previous.releaseCreationArt();
+            previous.releaseLooks();
+        }
         this.level = level;
         worldSession.setCurrentLevel(level);
         // BEGIN HCZ1_DIRECT_FF_TARGET_INSTALL: report the original write, never infer load success.
@@ -1881,6 +1884,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Register level-tile-based object art (must be after level load)
             provider.registerLevelTileArt(level, artZoneIndex);
             LevelObjectArt.publish(level, provider);
+            var styled = LevelLooks.objects(level, provider, graphicsManager);
+            if (styled != provider) objectRenderManager = new ObjectRenderManager(styled);
             if (patternAtlas != null) {
                 patternAtlas.registerRange(PatternAtlasRange.OBJECTS);
             }

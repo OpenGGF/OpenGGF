@@ -135,7 +135,7 @@ public final class PlayableSkinValidation {
         private final SpriteMappingFrame mapping;
 
         // Only validateAndNormalize can supply these newly packed, private tiles.
-        private NormalizedPose(Pattern[] tiles, SpriteMappingFrame mapping) {
+        NormalizedPose(Pattern[] tiles, SpriteMappingFrame mapping) {
             this.tiles = tiles;
             this.mapping = mapping;
         }

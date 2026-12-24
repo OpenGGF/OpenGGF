@@ -183,7 +183,7 @@ public final class FullLevelExporter {
                 raw(profiles(level,true),12),raw(profiles(level,false),12),raw(angles(level),12),primary,secondary,
                 lines,s3k?Optional.of(new ModZoneHostMetadata(request.objectZoneSet())):Optional.empty(),
                 s3k?paletteClaims(level):List.of(),canonicalObjects(level),level.getRings(),
-                level.getPatternCount(),count,level.getBlockCount(),request.settings(),com.openggf.level.LevelCreations.library(level));
+                level.getPatternCount(),count,level.getBlockCount(),request.settings(),com.openggf.level.LevelCreations.library(level), com.openggf.level.LevelCreations.looks(level));
         if(request.gameId()!=null) {
             ModZoneAdapter adapter = com.openggf.game.GameModuleRegistry
                     .createStockModule(request.gameId()).getModZoneAdapter();
@@ -274,6 +274,8 @@ public final class FullLevelExporter {
 
     private ObjectNode metadata(MutableLevel level, ExportRequest r) {
         ObjectNode root = JSON.createObjectNode();
+        var looks = com.openggf.level.LevelCreations.looks(level);
+        if (!looks.entries().isEmpty()) root.set("looks", com.openggf.level.objects.creation.LookJson.write(looks));
         if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(com.openggf.level.LevelCreations.library(level)));
         if (!r.settings().equals(ModLevelSettings.DEFAULT))
             root.set("settings", ModLevelSettingsJson.toJson(r.settings()));

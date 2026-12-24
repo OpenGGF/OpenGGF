@@ -18,6 +18,8 @@ public final class EditorHudLayout {
     static final int PROMPT_BAR = 18;
     static final int DOCK = 60;
     static final int GAP = 6;
+    /** One line of help between the game and the dock in the level view. */
+    static final int HELP_LINE = 12;
     /** Narrowest workbench that still shows an 8x8 block at 32 units per cell beside its details. */
     static final int MIN_WORKBENCH = 300;
 
@@ -93,6 +95,9 @@ public final class EditorHudLayout {
         int gameH = logicalHeight * gameScale;
         int gameX = Math.round(gameAreaX * scale + (gameAreaW * scale - gameW) / 2f);
         int gameY = Math.round(stage.y() * scale + (stage.h() * scale - gameH) / 2f);
+        // On a tight fit the game moves up a little, so the help line still has its own space.
+        if (!workbench && dockHeight == DOCK) gameY = Math.max((TOP_BAR + 2) * scale,
+                Math.min(gameY, (height - PROMPT_BAR - dockHeight - HELP_LINE) * scale - gameH));
         return new EditorHudLayout(scale, dockHeight, width, height, stage, bench,
                 new int[] {gameX, gameY, gameW, gameH, gameScale});
     }
@@ -113,6 +118,11 @@ public final class EditorHudLayout {
     public int height() { return height; }
     public Rect topBar() { return new Rect(0, 0, width, TOP_BAR); }
     public Rect dock() { return new Rect(0, height - PROMPT_BAR - dockHeight, width, dockHeight); }
+    /** The help line, centred in the space the game leaves above the dock. */
+    public Rect helpLine() {
+        float bottom = height - PROMPT_BAR - dockHeight, room = Math.max(HELP_LINE, bottom - game.bottom());
+        return new Rect(0, bottom - room / 2 - HELP_LINE / 2f, width, HELP_LINE);
+    }
     public Rect promptBar() { return new Rect(0, height - PROMPT_BAR, width, PROMPT_BAR); }
     public Rect stage() { return stage; }
     /** Composition workbench beside the game, or null at world depth. */

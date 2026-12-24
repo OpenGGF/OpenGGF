@@ -194,8 +194,10 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
             if (index != expected) throw new IOException("A native project playtest owns only its source stage");
             var loaded = base().getGameService(com.openggf.game.internal.NativeProjectHost.class)
                     .load(nativeSource, nativeSnapshot, nativeStartX, nativeStartY);
-            if (loaded instanceof com.openggf.level.AbstractLevel level)
+            if (loaded instanceof com.openggf.level.AbstractLevel level) {
+                com.openggf.level.LevelCreations.installLooks(level, com.openggf.level.LevelCreations.looks(nativeSnapshot));
                 com.openggf.level.LevelCreations.install(level, com.openggf.level.LevelCreations.library(nativeSnapshot));
+            }
             return loaded;
         }
         if (index != LEVEL_INDEX) throw new IOException("An editor playtest cannot load a stock campaign level");

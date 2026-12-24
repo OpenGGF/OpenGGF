@@ -80,6 +80,9 @@ public interface EditorWindowChrome extends AutoCloseable {
     /** One editor tick before world editing input; true when the chrome owned the whole tick. */
     default boolean update(InputHandler input) { return false; }
 
+    /** Shows the stamps to choose from; false when this chrome has no page for them. */
+    default boolean showStamps() { return false; }
+
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
 

@@ -3,5 +3,137 @@
   "editor.creation.choose": "Choose a sprite in Sprite Studio first.",
   "@editor.creation.choose": {
     "description": "Shown when the sprite brush has no drawing selected."
+  },
+  "editor.look.walk": "Walking",
+  "@editor.look.walk": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.run": "Running",
+  "@editor.look.run": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.roll": "Rolling",
+  "@editor.look.roll": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.push": "Pushing",
+  "@editor.look.push": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.wait": "Waiting",
+  "@editor.look.wait": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.duck": "Ducking",
+  "@editor.look.duck": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.look_up": "Looking up",
+  "@editor.look.look_up": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.spring": "Bouncing",
+  "@editor.look.spring": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.balance": "Balancing",
+  "@editor.look.balance": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.hurt": "Hurt",
+  "@editor.look.hurt": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.death": "Falling",
+  "@editor.look.death": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.drown": "Drowning",
+  "@editor.look.drown": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.stop": "Stopping",
+  "@editor.look.stop": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.skid": "Skidding",
+  "@editor.look.skid": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.surf": "Surfing",
+  "@editor.look.surf": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.get_air": "Catching air",
+  "@editor.look.get_air": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.burnt": "Burnt",
+  "@editor.look.burnt": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.shrink": "Shrinking",
+  "@editor.look.shrink": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.water_slide": "Water slide",
+  "@editor.look.water_slide": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.float": "Floating",
+  "@editor.look.float": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.hang": "Hanging",
+  "@editor.look.hang": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.spindash": "Spin dash",
+  "@editor.look.spindash": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.glide": "Gliding",
+  "@editor.look.glide": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.victory": "Victory",
+  "@editor.look.victory": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.tails_fly": "Flying",
+  "@editor.look.tails_fly": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.tails_swim": "Swimming",
+  "@editor.look.tails_swim": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.blink": "Blinking",
+  "@editor.look.blink": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.get_up": "Getting up",
+  "@editor.look.get_up": {
+    "description": "Group of character poses in Sprite Studio."
+  },
+  "editor.look.other": "Other poses",
+  "@editor.look.other": {
+    "description": "Poses outside the named animation groups."
+  },
+  "editor.look.size": "Keep the original frame count and canvas size.",
+  "@editor.look.size": {
+    "description": "Explains why a look cannot change animation structure."
+  },
+  "editor.look.tiles": "This pose uses too many tiles. Draw closer to the original picture.",
+  "@editor.look.tiles": {
+    "description": "The game cannot draw a character with this many tiles."
+  },
+  "editor.look.unavailable": "This picture is unavailable in this level.",
+  "@editor.look.unavailable": {
+    "description": "Why Sprite Studio cannot open or save this look."
+  },
+  "editor.look.full": "This project has too many changed pixels or poses. Restore a pose to make room.",
+  "@editor.look.full": {
+    "description": "Why Sprite Studio cannot open or save this look."
   }
 }
