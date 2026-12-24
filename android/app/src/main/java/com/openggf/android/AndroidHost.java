@@ -29,6 +29,7 @@ final class AndroidHost implements PlatformHost {
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
+    private volatile VorbisPcmCache vorbisPcmCache;
     private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
@@ -79,7 +80,17 @@ final class AndroidHost implements PlatformHost {
     @Override public boolean gameFolderPickerRestricted() { return true; }
     @Override public boolean importsGameCopies() { return true; }
     @Override public HostGamepads gamepads() { return session.gamepads; }
-    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
+    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(vorbisPcmCache()); }
+
+    // Decoded voice clips for later starts; Android may clear the cache folder at any time.
+    private VorbisPcmCache vorbisPcmCache() {
+        VorbisPcmCache cache = vorbisPcmCache;
+        if (cache == null) {
+            cache = new VorbisPcmCache(application.getCacheDir().toPath().resolve("vorbis-pcm"));
+            vorbisPcmCache = cache;
+        }
+        return cache;
+    }
     @Override public FontShaper fontShaper() { return AndroidFont::new; }
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
         return new AndroidWindow(session, application, events);

@@ -3254,7 +3254,9 @@ under the matching area heading; see the
   its Doom WAD. **Time Attack** races solo on Android, without the Mode row;
   LAN and online rooms stay on desktop.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
-  the bundled Vorbis voice clips.
+  the bundled Vorbis voice clips. Decoded clips are kept in the app's cache
+  folder (up to 128 MB), so later starts skip the decode; a spinner shows while
+  a long first decode runs.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
