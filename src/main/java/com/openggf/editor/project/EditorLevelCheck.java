@@ -42,6 +42,8 @@ public final class EditorLevelCheck {
         GOAL_UNREACHABLE,
         MISSING_OBJECT_ART,
         UNAVAILABLE_OBJECT_KEY,
+        STOCK_COLORS_CHANGED,
+        SPRITE_COLORS_SHARED,
         INCOMPLETE_WARP_PAIR,
         SHARE_BLOCKER,
         SHARE_WARNING
@@ -232,6 +234,7 @@ public final class EditorLevelCheck {
 
         // 5. Missing or unavailable object art / keys.
         checkObjects(document, module, findings);
+        checkColors(document, module, findings);
 
         // 6. Optional contributors (e.g., share packaging & custom media checks).
         Path assetRoot = document.assetDirectory();
@@ -343,6 +346,59 @@ public final class EditorLevelCheck {
                 }
             }
         }
+    }
+
+    /** The most names a finding lists; more would not be read. */
+    private static final int MOST_NAMES = 3;
+
+    /** Ground, sprites and the game's own things share colours, so a colour changed for one also changes the others. */
+    private static void checkColors(EditorProjectDocument document, GameModule module, List<Finding> findings) {
+        Level level = document.level();
+        if (module == null || document.nativeSource() != null) return;
+        for (var sprite : com.openggf.editor.persistence.FullLevelExporter.inScoreColors(document.level(), document.metadata().gameId()))
+            if (document.placedCreations(sprite.id()) > 0) findings.add(new Finding(
+                    Code.SPRITE_COLORS_SHARED,
+                    Severity.WARNING,
+                    UiMessages.text("editor.welcome.check.score_colors_title", Map.of("name", sprite.name())),
+                    UiMessages.text("editor.welcome.check.score_colors_guide"),
+                    document.creationPlacements(sprite.id()).getFirst().x(), document.creationPlacements(sprite.id()).getFirst().y()));
+        var registry = module.createObjectRegistry();
+        var palette = new com.openggf.editor.EditorStockObjectPalette(registry);
+        var sheets = LevelObjectArt.sheets(level);
+        var names = new java.util.LinkedHashSet<String>();
+        int x = 0, y = 0;
+        var rings = level.getRingSpriteSheet();
+        if (rings != null && !level.getRings().isEmpty() && changesColors(level, rings, -1)) {
+            names.add(UiMessages.text("editor.welcome.check.rings"));
+            x = level.getRings().getFirst().x();
+            y = level.getRings().getFirst().y();
+        }
+        var changes = new HashMap<List<Object>, Boolean>();
+        for (ObjectSpawn spawn : level.getObjects()) {
+            if (spawn.objectKey() != null || palette.preview(spawn).parts().stream().noneMatch(part -> sheets.containsKey(part.artKey())
+                    && changes.computeIfAbsent(List.of(part.artKey(), part.paletteLine()),
+                            art -> changesColors(level, sheets.get(part.artKey()), part.paletteLine())))) continue;
+            if (names.isEmpty()) {
+                x = spawn.x();
+                y = spawn.y();
+            }
+            var name = registry.getPrimaryName(spawn.objectId());
+            names.add(com.openggf.editor.EditorStockObjectPalette.displayName(name == null ? "" : name));
+        }
+        if (names.isEmpty()) return;
+        String list = String.join(", ", names.stream().limit(MOST_NAMES).toList());
+        findings.add(new Finding(
+                Code.STOCK_COLORS_CHANGED,
+                Severity.WARNING,
+                names.size() <= MOST_NAMES ? UiMessages.text("editor.welcome.check.stock_colors_title", Map.of("things", list))
+                        : UiMessages.text("editor.welcome.check.stock_colors_more_title", Map.of("things", list, "count", names.size() - MOST_NAMES)),
+                UiMessages.text("editor.welcome.check.stock_colors_guide"),
+                x, y));
+    }
+
+    private static boolean changesColors(Level level, com.openggf.level.render.SpriteSheet<?> sheet, int line) {
+        for (int colors : LevelObjectArt.changedColors(level, sheet, line)) if (colors != 0) return true;
+        return false;
     }
 
     private record ReachResult(boolean reached, int furthestX, int furthestY) { }

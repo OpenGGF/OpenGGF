@@ -4,6 +4,8 @@ import com.openggf.game.*;
 import com.openggf.graphics.AppearancePalettes;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RenderContext;
+import com.openggf.level.metadata.ObjectPreviewProvider;
+import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.creation.LookSet;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
@@ -43,12 +45,34 @@ final class LevelLooks {
             renderer.setRenderContext(base.lookResources().acquire(actor, graphics, renderer.getRenderContext(), base, line, look));
     }
 
-    static ObjectArtProvider objects(Level level, ObjectArtProvider provider, GraphicsManager graphics) throws java.io.IOException {
-        if (!(level instanceof AbstractLevel base) || base.looks.entries().isEmpty()) return provider;
+    /** The line that shows shared {@code line} in the colours this level gives its main character. */
+    static int mainCharacterLine(int line) {
+        var levels = GameServices.levelOrNull();
+        var sprites = GameServices.spritesOrNull();
+        if (levels == null || sprites == null || !(levels.getCurrentLevel() instanceof AbstractLevel level) || level.looks.entries().isEmpty())
+            return line;
+        var block = level.lookResources().blocks.get(sprites.getMainPlayable());
+        var context = block == null ? null : block.context();
+        return context == null ? line : context.getEffectivePaletteLine(line);
+    }
+
+    /**
+     * The game's object art as this level shows it: redrawn where the project has a look for it. A level that is not
+     * one of the game's own zones brings no art list of a zone, so {@code registry} says what its objects need;
+     * it is null for the game's zones.
+     */
+    static ObjectArtProvider objects(Level level, ObjectArtProvider provider, GraphicsManager graphics,
+                                     ObjectRegistry registry) throws java.io.IOException {
+        if (!(level instanceof AbstractLevel base)) return provider;
+        var wanted = new LinkedHashMap<String, LookSet.Look>(base.looks.entries());
+        if (registry instanceof ObjectPreviewProvider previews) for (var spawn : level.getObjects())
+            if (spawn.objectKey() == null) for (var part : previews.objectPreview(spawn).parts()) wanted.putIfAbsent(part.artKey(), null);
+        if (wanted.isEmpty()) return provider;
         Map<String, ObjectSpriteSheet> sheets = new LinkedHashMap<>();
         int remaining = com.openggf.graphics.PatternAtlasRange.OBJECTS.size() - provider.getRegularPatternCount();
-        for (var entry : base.looks.entries().entrySet()) {
+        for (var entry : wanted.entrySet()) {
             var key = entry.getKey();
+            var look = entry.getValue();
             if (key.startsWith("playable:") || key.contains("shield")) continue;
             var owner = ObjectArtOverlayProvider.owner(provider);
             var stock = provider.getSheet(key);
@@ -57,15 +81,19 @@ final class LevelLooks {
             boolean missing = stock == null;
             if (missing && owner instanceof LookSheetSource source) stock = source.loadLookSheet(key);
             if (stock == null || stock.getPatterns().length > remaining) continue;
-            int line = Math.max(0, stock.getPaletteIndex()) & 3;
-            if (stock.getFrameCount() > 0 && !stock.getFrame(0).pieces().isEmpty())
-                line = (line + stock.getFrame(0).pieces().getFirst().paletteIndex()) & 3;
-            var context = base.lookResources().acquire(stock, graphics, null, base, line, entry.getValue());
-            var sheet = LookArt.sheet(stock, entry.getValue(), context == null ? 0 : context.getPaletteLineBase());
+            var sheet = look == null ? stock : redrawn(base, stock, look, graphics);
             if ((!missing && sheet == stock) || sheet.getPatterns().length > remaining) continue;
             remaining -= sheet.getPatterns().length;
             sheets.put(key, sheet);
         }
         return sheets.isEmpty() ? provider : new ObjectArtOverlayProvider(provider, sheets);
+    }
+
+    private static ObjectSpriteSheet redrawn(AbstractLevel level, ObjectSpriteSheet stock, LookSet.Look look, GraphicsManager graphics) {
+        int line = Math.max(0, stock.getPaletteIndex()) & 3;
+        if (stock.getFrameCount() > 0 && !stock.getFrame(0).pieces().isEmpty())
+            line = (line + stock.getFrame(0).pieces().getFirst().paletteIndex()) & 3;
+        var context = level.lookResources().acquire(stock, graphics, null, level, line, look);
+        return LookArt.sheet(stock, look, context == null ? 0 : context.getPaletteLineBase());
     }
 }

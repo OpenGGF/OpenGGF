@@ -1,8 +1,13 @@
 package com.openggf.level.objects.creation;
 
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /** Every custom sprite and private palette one level owns. Immutable; edits return a new library. */
 public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefinition> creations) {
@@ -24,7 +29,7 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
             if (!ids.add(creation.id())) throw new IllegalArgumentException("Duplicate creation id: " + creation.id());
             if (creation.usesCustomPalette() && creation.palette() - CreationDefinition.CUSTOM_PALETTE >= palettes.size())
                 throw new IllegalArgumentException("Creation uses a missing palette: " + creation.id());
-            tiles += creation.frames().size() * (creation.width() / 8) * (creation.height() / 8);
+            tiles += creation.tiles();
         }
         var checked = new HashSet<String>();
         for (var sprite : creations) checkLinks(sprite, creations, new HashSet<>(), checked);
@@ -35,7 +40,21 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
         return creations.stream().filter(s -> links(s).contains(id)).toList();
     }
 
-    private static List<String> links(CreationDefinition sprite) {
+    /** These sprites, each followed by whatever it throws, makes or leaves that is not in the list yet. */
+    public List<CreationDefinition> withLinked(List<String> ids) {
+        var found = new LinkedHashMap<String, CreationDefinition>();
+        for (String id : ids) gather(id, found);
+        return List.copyOf(found.values());
+    }
+
+    private void gather(String id, Map<String, CreationDefinition> found) {
+        var sprite = find(id);
+        if (sprite == null || found.putIfAbsent(id, sprite) != null) return;
+        for (String link : links(sprite)) gather(link, found);
+    }
+
+    /** What a sprite throws or makes, and what it leaves behind; empty text for neither. */
+    public static List<String> links(CreationDefinition sprite) {
         var a = sprite.behaviour().actions();
         return List.of(a.target(), a.result());
     }
@@ -64,15 +83,17 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
     }
 
     /** Adds a creation, or replaces the one with its id in place. */
-    public CreationLibrary with(CreationDefinition creation) {
-        var next = new ArrayList<>(creations);
-        for (int i = 0; i < next.size(); i++) if (next.get(i).id().equals(creation.id())) {
-            next.set(i, creation);
-            return new CreationLibrary(palettes, next);
-        }
-        next.add(creation);
-        return new CreationLibrary(palettes, next);
+    public CreationLibrary with(CreationDefinition creation) { return with(List.of(creation)); }
+
+    /** The same for several at once, which may throw, make or leave one another in any order. */
+    public CreationLibrary with(List<CreationDefinition> added) {
+        var next = new LinkedHashMap<String, CreationDefinition>();
+        for (var creation : creations) next.put(creation.id(), creation);
+        for (var creation : added) next.put(creation.id(), creation);
+        return new CreationLibrary(palettes, List.copyOf(next.values()));
     }
+
+    public int tiles() { return creations.stream().mapToInt(CreationDefinition::tiles).sum(); }
 
     /** Takes a creation out. One that others still throw, make or leave has to be {@link #released} first. */
     public CreationLibrary without(String id) {
@@ -81,23 +102,57 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
 
     /** The same creations with none of them throwing, making or leaving this one any more. */
     public CreationLibrary released(String id) {
-        return new CreationLibrary(palettes, creations.stream().map(creation -> links(creation).contains(id) ? unlinked(creation, id) : creation).toList());
+        return new CreationLibrary(palettes, creations.stream().map(creation -> relinked(creation, link -> link.equals(id) ? "" : link)).toList());
     }
 
-    private static CreationDefinition unlinked(CreationDefinition creation, String id) {
+    /** The same creation with other ids for what it throws, makes and leaves; empty text ends a link. */
+    public static CreationDefinition relinked(CreationDefinition creation, UnaryOperator<String> ids) {
         var actions = creation.behaviour().actions();
+        String target = actions.target().isEmpty() ? "" : ids.apply(actions.target());
+        String result = actions.result().isEmpty() ? "" : ids.apply(actions.result());
+        if (target.equals(actions.target()) && result.equals(actions.result())) return creation;
         return new CreationDefinition(creation.id(), creation.name(), creation.width(), creation.height(), creation.palette(), creation.frames(),
-                creation.animations(), creation.hitbox(), creation.behaviour().withActions(new CreationBehaviour.Actions(actions.values(),
-                        actions.target().equals(id) ? "" : actions.target(), actions.result().equals(id) ? "" : actions.result())));
+                creation.animations(), creation.hitbox(), creation.behaviour().withActions(new CreationBehaviour.Actions(actions.values(), target, result)));
     }
 
     public CreationLibrary withPalettes(List<CreationPalette> next) { return new CreationLibrary(next, creations); }
 
+    /** The palette numbers that sprites are drawn in. */
+    public BitSet usedPalettes() {
+        var used = new BitSet();
+        for (var creation : creations) used.set(creation.palette());
+        return used;
+    }
+
+    /**
+     * The palette number for these colours in {@code palettes}: where they already are, else in a new row, else in one
+     * that is not {@code used}, which this updates. -1 when all are.
+     */
+    public static int takePalette(List<CreationPalette> palettes, BitSet used, CreationPalette colors) {
+        int row = palettes.indexOf(colors);
+        if (row < 0 && palettes.size() < MAX_PALETTES) {
+            row = palettes.size();
+            palettes.add(colors);
+        } else if (row < 0) {
+            row = used.nextClearBit(CreationDefinition.CUSTOM_PALETTE) - CreationDefinition.CUSTOM_PALETTE;
+            if (row >= MAX_PALETTES) return -1;
+            palettes.set(row, colors);
+        }
+        used.set(CreationDefinition.CUSTOM_PALETTE + row);
+        return CreationDefinition.CUSTOM_PALETTE + row;
+    }
+
     /** An unused id based on {@code stem}, which must itself be a valid id. */
-    public String freshId(String stem) {
+    public String freshId(String stem) { return freshId(stem, List.of()); }
+
+    /** The same beside ids that are about to be used. */
+    public String freshId(String stem, Collection<String> taken) {
         CreationDefinition.requireId(stem);
-        if (find(stem) == null) return stem;
+        if (find(stem) == null && !taken.contains(stem)) return stem;
         String base = stem.length() > 58 ? stem.substring(0, 58) : stem;
-        for (int n = 2; ; n++) if (find(base + "-" + n) == null) return base + "-" + n;
+        for (int n = 2; ; n++) {
+            String id = base + "-" + n;
+            if (find(id) == null && !taken.contains(id)) return id;
+        }
     }
 }

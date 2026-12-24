@@ -43,7 +43,7 @@ public final class SpriteStudioLook implements SpriteStudioSubject {
         for (var pose : poses) {
             int number = used.merge(pose.name(), 1, Integer::sum);
             boolean alone = poses.stream().filter(other -> other.name().equals(pose.name())).count() == 1;
-            names.put(pose.id(), alone ? pose.name() : pose.name() + " " + number);
+            names.put(pose.id(), alone ? pose.name() : EditorLooks.numbered(pose.name(), number));
         }
     }
 

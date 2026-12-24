@@ -127,7 +127,7 @@ public final class SpriteStudioBehaviours {
                             Math.abs(b.travelY()) / 512f, d -> new Platform(b.travelX(),
                                     bound(b.travelY(), d, DISTANCE_STEP, -1024, 1024), b.periodFrames(), b.topOnly(), false)));
                     settings.add(number(UiMessages.text("editor.sprite_studio.setting.round_trip"),
-                            UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", seconds(b.periodFrames()))),
+                            UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", Math.round(b.periodFrames() / 6f) / 10.0)),
                             b.periodFrames() / 600f, d -> new Platform(b.travelX(), b.travelY(),
                                     bound(b.periodFrames(), d, PERIOD_STEP, PERIOD_STEP, 3600), b.topOnly(), false)));
                 }
@@ -358,11 +358,6 @@ public final class SpriteStudioBehaviours {
         // Imported values between notches move to the next whole notch.
         int notch = direction > 0 ? Math.floorDiv(value, step) + 1 : Math.ceilDiv(value, step) - 1;
         return Math.clamp((long) notch * step, min, max);
-    }
-
-    private static String seconds(int frames) {
-        int tenths = Math.round(frames / 6f);
-        return tenths % 10 == 0 ? String.valueOf(tenths / 10) : tenths / 10 + "." + tenths % 10;
     }
 
     private static String direction(Direction direction) {

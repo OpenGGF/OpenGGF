@@ -158,9 +158,23 @@ class SpriteStudioSurvey {
             b.point(b.layout.width() / 2.0, b.layout.height() * .62);
             b.ticks(2);
         });
-        shot(canvas, prefix + "shape", bench, b -> {
+        shot(canvas, prefix + "marked", bench, b -> {
             b.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
             b.click("panel.here");
+            b.click("tool.select");
+            b.point(b.layout.width() / 2.0, b.layout.height() * .5);
+            int cx = b.hud.cellX, cy = b.hud.cellY;
+            b.stroke(GLFW_MOUSE_BUTTON_LEFT, cx - 20, cy - 12, cx + 20, cy + 16);
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "pasted", bench, b -> {
+            b.click("edit.copy");
+            b.point(b.layout.width() * .55, b.layout.height() * .35);
+            b.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+            b.ticks(2);
+        });
+        shot(canvas, prefix + "shape", bench, b -> {
+            b.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
             b.click("ground.shape");
             b.point(b.layout.width() / 2.0, b.layout.height() * .4);
             b.ticks(70);
@@ -206,11 +220,14 @@ class SpriteStudioSurvey {
     /** The level view's prompts, whose accented letters need capitals as good as the plain ones. */
     private void bars(EditorHudCanvas canvas, UiLocaleState before) throws Exception {
         canvas.begin(1280, 720, 2);
+        canvas.rect(0, 0, 640, 360, 0x0A1020, 1);
         int y = 10;
-        for (String language : List.of("en", "de", "pl", "fr", "es", "it", "ru", "ja", "ar", "tr")) {
+        for (String language : List.of("en", "de", "pl", "fr", "es", "it", "ru", "ja", "ar", "tr", "capitals")) {
             before.restore();
             var prompts = new java.util.ArrayList<EditorHud.Prompt>();
-            if (language.equals("tr")) {
+            if (language.equals("capitals")) {
+                for (String word : List.of("ÜBER UBER", "ÉTÉ ETE", "ŻÓŁĆ ZOLC", "AÇÃO ACAO", "СЪЁЙ СЪЕИ")) prompts.add(new EditorHud.Prompt(null, word.substring(0, word.indexOf(' ')), word));
+            } else if (language.equals("tr")) {
                 for (String word : List.of("İleri", "Işık", "Çiz", "Şekil", "Büyült", "ığüşöç İĞÜŞÖÇ")) prompts.add(new EditorHud.Prompt(null, "Esc", word));
             } else {
                 com.openggf.i18n.UiMessages.selectLanguage(language);
@@ -295,7 +312,38 @@ class SpriteStudioSurvey {
             fresh.made = made;
             shot(canvas, prefix + "made-" + made.name().toLowerCase(java.util.Locale.ROOT), fresh, b -> { b.click("offer.project"); b.ticks(4); });
         }
+        var two = new SpriteStudioBench(SpriteStudioProjects.open(), width, height);
+        SpriteStudioStarters.create(two.session(), SpriteStudioStarters.library().find("crate"));
+        for (int copies = 0; copies < 2; copies++) two.session().duplicate("Crate");
+        shot(canvas, prefix + "shared-colours", two, b -> { b.hud.open(SpriteStudioHud.Page.STUDIO); b.click("tab.colors"); recolour(b); });
+        for (int set = 1; two.session().canSeparate(); set++) {
+            int word = set;
+            two.session().changeSeparately("Set", () -> two.session().editColor(1, word << 5, "Set"));
+            two.session().duplicate("Crate");
+        }
+        shot(canvas, prefix + "shared-colours-full", two, b -> { b.key(GLFW_KEY_ESCAPE); recolour(b); });
+        shot(canvas, prefix + "closest-colours", two, b -> {
+            b.key(GLFW_KEY_ESCAPE);
+            int[] pink = new int[16];
+            pink[1] = 0xEAE;
+            byte[] art = new byte[64];
+            java.util.Arrays.fill(art, (byte) 1);
+            b.session().paste(new com.openggf.editor.sprite.SpriteStudioSession.Clip(4, 4, 8, 8, art, pink));
+            b.tick();
+        });
+        two.hud.close();
         bench.hud.close();
+    }
+
+    /** Clicks a slider away from where it is. */
+    private static void recolour(SpriteStudioBench bench) {
+        bench.session().color(3);
+        bench.tick();
+        var bar = bench.hud.ui().find("panel.channel.1").rect;
+        int level = com.openggf.editor.sprite.SpriteStudioPalettes.level(bench.session().colors()[3], 1);
+        bench.point(bar.x() + bar.w() * ((level + 4) % 8 + .5) / 8, bar.y() + bar.h() / 2);
+        bench.mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        bench.mouse(GLFW_MOUSE_BUTTON_LEFT, false);
     }
 
     /** A little balloon on white paper, enlarged four times, or three of them in a row. */

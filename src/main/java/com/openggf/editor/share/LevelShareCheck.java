@@ -16,6 +16,7 @@ import com.openggf.game.PlayableSkinValidation;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModLevelSettingsException;
 import com.openggf.game.modzone.ModLevelSettingsValidation;
+import com.openggf.game.modzone.ModZoneRegistrationException;
 import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModAssetRoot;
@@ -312,6 +313,12 @@ public final class LevelShareCheck {
                 issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
                         messages.text("share.check.issue.preflight.general"),
                         messages.text("share.check.issue.preflight.next")));
+            } catch (ModZoneRegistrationException refused) {
+                LOG.log(Level.WARNING, "The game refuses this level", refused);
+                boolean scoreColors = refused.findingCode().equals("MOD_PALETTE_RESERVED");
+                issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
+                        messages.text(scoreColors ? "share.check.issue.preflight.score_colors" : "share.check.issue.preflight.general"),
+                        messages.text(scoreColors ? "share.check.issue.preflight.score_colors.next" : "share.check.issue.preflight.next")));
             }
         }
 

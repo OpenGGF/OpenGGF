@@ -3,6 +3,7 @@ package com.openggf.editor.sprite;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.share.SpriteFile;
 import com.openggf.editor.sprite.SpriteStudioFiles.Kind;
+import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.platform.image.PixelImage;
@@ -108,6 +109,32 @@ class TestSpriteStudioFiles {
         studio.undo();
         while (!studio.library().equals(before) && studio.canUndo()) studio.undo();
         assertEquals(before, studio.library());
+    }
+
+    @Test
+    void anEnemyIsSharedWithWhatItThrowsInItsColours() throws IOException {
+        starter("gem");
+        var gem = studio.creation();
+        studio.usePalette(2, false);
+        int[] gemColors = studio.colors();
+        starter("snail");
+        var snail = studio.creation();
+        studio.behaviour(snail.behaviour().withActions(new CreationBehaviour.Actions(java.util.Map.of(CreationBehaviour.Option.ATTACK, 1), gem.id(), "")));
+        Path file = SpriteStudioFiles.save(studio, Kind.SPRITE, folder.resolve("thrower.ogfsprite"));
+
+        // The other project has a gem of its own and other colours in its lines.
+        var project = SpriteStudioProjects.open();
+        var elsewhere = new SpriteStudioSession(project.creations(), project::setCreations, line -> SpriteStudioPalettes.Preset.values()[3 - line].words());
+        SpriteStudioStarters.create(elsewhere, SpriteStudioStarters.library().find("gem"));
+        String own = elsewhere.creation().id();
+        assertTrue(SpriteStudioFiles.add(elsewhere, SpriteFile.read(file)));
+        assertEquals(snail.name(), elsewhere.creation().name(), "the shared sprite opens, not what it throws");
+        String thrown = elsewhere.creation().behaviour().actions().target();
+        assertNotEquals(own, thrown);
+        elsewhere.open(thrown);
+        assertEquals(gem.frames(), elsewhere.creation().frames());
+        assertArrayEquals(gemColors, elsewhere.colors());
+        assertEquals(3, project.creations().creations().size());
     }
 
     @Test

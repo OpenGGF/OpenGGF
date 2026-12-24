@@ -1885,7 +1885,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Register level-tile-based object art (must be after level load)
             provider.registerLevelTileArt(level, artZoneIndex);
             LevelObjectArt.publish(level, provider);
-            var styled = LevelLooks.objects(level, provider, graphicsManager);
+            var styled = LevelLooks.objects(level, provider, graphicsManager, artZoneIndex < 0 ? gameModule.createObjectRegistry() : null);
             if (styled != provider) objectRenderManager = new ObjectRenderManager(styled);
             if (patternAtlas != null) {
                 patternAtlas.registerRange(PatternAtlasRange.OBJECTS);

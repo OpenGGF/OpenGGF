@@ -25,12 +25,10 @@ public final class SpriteStudioText {
     }
 
     /** Sixtieths of a second as a creator's number of seconds. */
-    public static String seconds(int duration) { return UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", hundredths(duration))); }
+    public static String seconds(int duration) { return UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", duration / 60.0)); }
 
-    public static String hundredths(int duration) {
-        int hundredths = Math.round(duration * 100 / 60f);
-        return hundredths / 100 + "." + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100;
-    }
+    /** The same with two decimals and nothing else, for where there is little room. */
+    public static String hundredths(int duration) { return UiMessages.text("editor.sprite_studio.value.hundredths", Map.of("seconds", duration / 60.0)); }
 
     public static String tool(SpriteStudioSession.Tool tool) {
         return switch (tool) {
@@ -115,6 +113,11 @@ public final class SpriteStudioText {
             case NO_SHAPES -> UiMessages.text("editor.sprite_studio.ground.refusal.shapes");
             case COLORS -> UiMessages.text("editor.sprite_studio.ground.refusal.colors");
             case NOTHING_THERE -> UiMessages.text("editor.sprite_studio.ground.refusal.nothing_there");
+            case NOTHING_MARKED -> UiMessages.text("editor.sprite_studio.ground.refusal.nothing_marked");
+            case NOTHING_COPIED -> refusal(SpriteStudioSession.Refusal.NOTHING_COPIED);
+            case GAME_ART -> refusal(SpriteStudioSession.Refusal.GAME_ART);
+            case ONLY_DRAWN -> refusal(SpriteStudioSession.Refusal.ONLY_DRAWN);
+            case COLORS_MATCHED -> UiMessages.text("editor.sprite_studio.toast.closest_colors");
         };
     }
 
@@ -130,8 +133,13 @@ public final class SpriteStudioText {
             case PIXELS_FULL -> UiMessages.text("editor.sprite_studio.refusal.pixels_full");
             case PALETTES_FULL -> UiMessages.text("editor.sprite_studio.refusal.palettes_full");
             case NOTHING_COPIED -> UiMessages.text("editor.sprite_studio.refusal.nothing_copied");
+            case GAME_ART -> UiMessages.text("editor.sprite_studio.refusal.game_art");
+            case ONLY_DRAWN -> UiMessages.text("editor.sprite_studio.toast.only_drawn");
             case STEPS_FULL -> UiMessages.text("editor.sprite_studio.refusal.steps_full");
+            case LAST_STEP -> UiMessages.text("editor.sprite_studio.refusal.last_step");
             case NOT_POSSIBLE -> UiMessages.text("editor.sprite_studio.refusal.not_possible");
+            case COLORS_SHARED -> UiMessages.text("editor.sprite_studio.toast.shares_colors");
+            case COLORS_MATCHED -> UiMessages.text("editor.sprite_studio.toast.closest_colors");
         };
     }
 }

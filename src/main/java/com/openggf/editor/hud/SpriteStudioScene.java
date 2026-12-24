@@ -263,9 +263,9 @@ public final class SpriteStudioScene {
         int worked = trigger == 0 ? 50 : trigger == 1 ? 34 : 42, leave = trigger == 0 ? 90 : 74;
         boolean on = t >= worked && t < 235;
         sprite(on && t < Math.max(leave, worked + 15) ? Role.ACTION : Role.IDLE, t, x, hung, false, 1);
-        symbol(color, x, hung + top() + 5);
+        symbol(color, x, hung + top() + 5, on);
         ui.sprite(cast(GATE), on ? 0 : 1, area.x() + w + gate - GATE.width() / 2f, area.bottom() - floor - step - GATE.height(), 1, false, 1);
-        symbol(color, gate, step + GATE.height() + 5);
+        symbol(color, gate, step + GATE.height() + 5, on);
         if (t >= worked && t < worked + 20) sparkle((t - worked) / 20f, gate, step + GATE.height() / 2f);
         float land = step + GATE.height(), from = trigger == 0 ? top() : 0;
         if (t < 30) pip(run(t), x - (30 - t) * 1.6f - (trigger == 0 ? 14 : 0), 0, false);
@@ -343,11 +343,12 @@ public final class SpriteStudioScene {
             {"..#..", ".#.#.", "#...#", ".#.#.", "..#.."}, {"#####", "#...#", "#...#", "#...#", "#####"}};
     private static final int[] MARK_COLORS = {0xFF5A4C, 0x5AB0FF, 0x5CE07A, 0xFFD23C};
 
-    private void symbol(int color, float x, float above) {
+    /** While its switch is on, the mark is dark on a bright badge, as in the game. */
+    private void symbol(int color, float x, float above, boolean on) {
         float left = ui.snap(area.x() + area.w() / 2 + x) - 2.5f, y = ui.snap(area.bottom() - floor - above) - 2.5f;
-        ui.pill(new Rect(left - 1, y - 1, 7, 7), 0x1C2440, 1);
+        ui.pill(new Rect(left - 1, y - 1, 7, 7), on ? MARK_COLORS[color] : 0x1C2440, 1);
         for (int row = 0; row < 5; row++) for (int column = 0; column < 5; column++)
-            if (MARKS[color][row].charAt(column) == '#') ui.rect(left + column, y + row, 1, 1, MARK_COLORS[color], 1);
+            if (MARKS[color][row].charAt(column) == '#') ui.rect(left + column, y + row, 1, 1, on ? 0x1C2440 : MARK_COLORS[color], 1);
     }
 
     private void patrol(long tick, float hop) {

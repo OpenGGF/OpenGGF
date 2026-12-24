@@ -440,6 +440,14 @@ class TestLevelShareAndBundle {
         assertEquals(List.of("coin"), picMerge.addedIds());
         assertNotNull(workspace.document().creations().find("coin"));
 
+        // A sprite drawn since the import leaves the imported one behind; undoing the import only ends that.
+        var crate = sprite("crate").find("crate");
+        workspace.document().setCreations(workspace.document().creations().with(com.openggf.level.objects.creation.CreationDefinition.blank(
+                "crate", "crate", 16, 16, 0, crate.behaviour().withActions(
+                        new com.openggf.level.objects.creation.CreationBehaviour.Actions(Map.of(), "", "coin")))));
+        executed.getLast().undo();
+        assertEquals(sprite("crate").creations(), workspace.document().creations().creations());
+
         // .wav drop routes to Kind.AUDIO.
         Path wavDrop = tempDir.resolve("custom-drop.wav");
         Files.write(wavDrop, tinyPcmWav(22050, 2205));
@@ -1385,6 +1393,12 @@ class TestLevelShareAndBundle {
                 .filter(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED).findFirst().orElseThrow();
         assertTrue(pal0Issue.summary().startsWith("[DE] "), pal0Issue.summary());
         assertFalse(pal0Issue.summary().contains("host-owned character palette"), pal0Issue.summary());
+
+        // Colours the game keeps for its score are an issue of the ground, never the end of the editor.
+        pal0Doc.level().getChunk(1).restoreState(new int[]{0x2001, 0x2001, 0x2001, 0x2001, 0, 0});
+        var scoreReport = LevelShareCheck.check(pal0Doc, null, s3k, ModInputLimits.production(), de);
+        assertEquals("[DE] " + com.openggf.i18n.UiMessages.text("share.check.issue.preflight.score_colors"), scoreReport.errors().stream()
+                .filter(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED).findFirst().orElseThrow().summary());
     }
 
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {

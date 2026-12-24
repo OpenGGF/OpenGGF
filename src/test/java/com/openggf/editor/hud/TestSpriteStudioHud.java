@@ -5,6 +5,8 @@ import com.openggf.editor.hud.SpriteStudioHud.Page;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
+import com.openggf.editor.sprite.SpriteStudioText;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationBehaviour;
@@ -18,8 +20,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 import static com.openggf.control.PhysicalGamepad.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -337,7 +343,7 @@ class TestSpriteStudioHud {
     void aDroppedPictureIsShownFirstAndBecomesASprite(@TempDir Path folder) throws Exception {
         withSprites("crate");
         int[] pixels = new int[24 * 16];
-        java.util.Arrays.fill(pixels, 0xFFFFFFFF);
+        Arrays.fill(pixels, 0xFFFFFFFF);
         for (int y = 4; y < 14; y++) for (int x = 5; x < 20; x++) pixels[y * 24 + x] = 0xFFCC2200;
         Path file = folder.resolve("Red_Hat.png");
         Files.write(file, PngCodec.encode(new PixelImage(24, 16, pixels)));
@@ -448,5 +454,280 @@ class TestSpriteStudioHud {
             assertTrue(command.on().getAsBoolean(), command.key() + " chooses " + command.id());
             assertEquals(command.key(), bench.hud.ui().find(command.id()).key, "the tooltip shows the same key");
         }
+    }
+
+    @Test
+    void sayingTheSameThingAgainKeepsEveryOtherSetting() {
+        withSprites("robot");
+        var talker = assertInstanceOf(CreationBehaviour.Talker.class, bench.session().creation().behaviour());
+        var set = new CreationBehaviour.Talker(talker.message(), true).withActions(CreationBehaviour.Actions.NONE.set(CreationBehaviour.Option.GATE, 2));
+        bench.session().behaviour(set);
+        bench.click("tab.behaviour");
+        bench.hud.editMessage();
+        bench.tick();
+        bench.key(GLFW_KEY_ENTER);
+        assertEquals(set, bench.session().creation().behaviour());
+        bench.hud.editMessage();
+        bench.tick();
+        bench.type("!");
+        bench.key(GLFW_KEY_ENTER);
+        assertEquals(new CreationBehaviour.Talker(talker.message() + "!", true).withActions(set.actions()), bench.session().creation().behaviour());
+    }
+
+    @Test
+    void escapeOrEastGivesUpWhatAHeldButtonIsDoing() {
+        withSprites("crate");
+        var before = saved();
+        for (Tool tool : List.of(Tool.PENCIL, Tool.FILL, Tool.RECTANGLE, Tool.MOVE, Tool.HITBOX)) {
+            bench.hud.tool(tool);
+            bench.session().color(2);
+            bench.pointAt(2, 2);
+            bench.mouse(LEFT, true);
+            bench.pointAt(9, 5);
+            bench.key(GLFW_KEY_ESCAPE);
+            bench.pointAt(12, 12);
+            bench.mouse(LEFT, false);
+            assertEquals(before, saved(), "the mouse with " + tool);
+            assertFalse(bench.session().floating());
+
+            bench.input.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
+            bench.tick();
+            bench.key(GLFW_KEY_RIGHT);
+            bench.key(GLFW_KEY_ESCAPE);
+            bench.key(GLFW_KEY_RIGHT);
+            bench.input.handleKeyEvent(GLFW_KEY_ENTER, GLFW_RELEASE);
+            bench.tick();
+            assertEquals(before, saved(), "Enter with " + tool);
+
+            bench.buttons[BUTTON_A] = true;
+            bench.tick();
+            bench.pad(BUTTON_DPAD_RIGHT);
+            bench.pad(BUTTON_B);
+            bench.pad(BUTTON_DPAD_RIGHT);
+            bench.buttons[BUTTON_A] = false;
+            bench.tick();
+            assertEquals(before, saved(), "the pad with " + tool);
+            assertEquals(Page.STUDIO, bench.hud.page, "it only gave up the stroke");
+            bench.session().deselect();
+        }
+        bench.click("tab.colors");
+        bench.click("panel.color.4");
+        var bar = bench.hud.ui().find("panel.channel.2").rect;
+        bench.point(bar.x() + 2, bar.y() + bar.h() - 4);
+        bench.mouse(LEFT, true);
+        bench.point(bar.x() + bar.w() / 2, bar.y() + bar.h() - 4);
+        assertNotEquals(before, bench.session().shown());
+        bench.key(GLFW_KEY_ESCAPE);
+        bench.point(bar.x() + bar.w() - 2, bar.y() + bar.h() - 4);
+        bench.mouse(LEFT, false);
+        assertEquals(before, saved());
+        assertEquals(before, bench.session().shown());
+        assertEquals(Tab.COLORS, bench.hud.tab);
+    }
+
+    @Test
+    void shortcutsLeaveAPictureAloneThatIsOutOfSight() {
+        withSprites("snail");
+        bench.key(GLFW_KEY_C, GLFW_KEY_LEFT_CONTROL);
+        bench.click("tab.behaviour");
+        var before = saved();
+        var tool = bench.session().tool();
+        int color = bench.session().color(), frame = bench.session().frame(), tried = 0;
+        for (var command : bench.hud.commands()) {
+            if (command.group() == SpriteStudioCommands.Group.SPRITE || command.group() == SpriteStudioCommands.Group.VIEW
+                    || command.id().equals("edit.undo") || command.id().equals("edit.redo")) continue;
+            bench.hud.say("");
+            var held = new ArrayList<Integer>();
+            if ((command.mods() & SpriteStudioCommands.CTRL) != 0) held.add(GLFW_KEY_LEFT_CONTROL);
+            if ((command.mods() & SpriteStudioCommands.SHIFT) != 0) held.add(GLFW_KEY_LEFT_SHIFT);
+            bench.key(command.code(), held.stream().mapToInt(Integer::intValue).toArray());
+            assertEquals(UiMessages.text("editor.sprite_studio.toast.no_picture"), bench.hud.toast(), command.id());
+            tried++;
+        }
+        assertTrue(tried > 25);
+        bench.key(GLFW_KEY_7);
+        bench.axes[AXIS_RIGHT_TRIGGER] = 1;
+        bench.tick();
+        bench.axes[AXIS_RIGHT_TRIGGER] = -1;
+        bench.tick();
+        assertEquals(before, saved());
+        assertEquals(before, bench.session().shown());
+        assertEquals(tool, bench.session().tool());
+        assertEquals(color, bench.session().color());
+        assertEquals(frame, bench.session().frame());
+        assertEquals(Tab.BEHAVIOUR, bench.hud.tab);
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertNotEquals(before, saved(), "undo still works everywhere");
+    }
+
+    @Test
+    void sharedColoursAskOnceWhichSpritesAreMeant() {
+        withSprites("crate");
+        String first = bench.session().creation().id();
+        bench.session().duplicate("Second");
+        bench.click("tab.colors");
+        bench.click("panel.color.4");
+        var before = saved();
+        int[] old = bench.session().colors();
+
+        // Even when the drag begins on the level the colour has already.
+        var bar = bench.hud.ui().find("panel.channel.1").rect;
+        int level = com.openggf.editor.sprite.SpriteStudioPalettes.level(old[4], 1);
+        bench.point(bar.x() + bar.w() * (level + .5) / 8, bar.y() + bar.h() / 2);
+        bench.mouse(LEFT, true);
+        assertEquals(Page.STUDIO, bench.hud.page);
+        bench.point(bar.x() + bar.w() * ((level + 3) % 8 + .5) / 8, bar.y() + bar.h() / 2);
+        bench.point(bar.x() + bar.w() * ((level + 4) % 8 + .5) / 8, bar.y() + bar.h() / 2);
+        bench.mouse(LEFT, false);
+        assertEquals(Page.CONFIRM, bench.hud.page);
+        assertEquals("confirm.no", bench.hud.ui().focus, "only this sprite is the answer that is ready");
+        bench.key(GLFW_KEY_ESCAPE);
+        assertEquals(before, saved(), "leaving the question changes nothing");
+        bench.click("panel.channel.1");
+        bench.key(GLFW_KEY_ENTER);
+        assertEquals(Page.STUDIO, bench.hud.page);
+        assertFalse(Arrays.equals(old, bench.session().colors()));
+        assertEquals(2, saved().palettes().size());
+        assertNotEquals(saved().find(first).palette(), bench.session().creation().palette());
+        assertEquals(List.of(), bench.session().sharers());
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(before, saved(), "the answer and the colour are one step");
+
+        bench.click("panel.channel.1");
+        bench.click("confirm.yes");
+        assertEquals(1, saved().palettes().size());
+        int[] both = bench.session().colors();
+        assertFalse(Arrays.equals(old, both));
+        var red = bench.hud.ui().find("panel.channel.0").rect;
+        level = com.openggf.editor.sprite.SpriteStudioPalettes.level(both[4], 0);
+        bench.point(red.x() + red.w() * ((level + 3) % 8 + .5) / 8, red.y() + red.h() / 2);
+        bench.mouse(LEFT, true);
+        bench.mouse(LEFT, false);
+        assertEquals(Page.STUDIO, bench.hud.page, "it asks once");
+        assertFalse(Arrays.equals(both, bench.session().colors()));
+    }
+
+    @Test
+    void theOnlyStepOfAnAnimationStaysAndSaysSo() {
+        withSprites("crate");
+        bench.click("tab.animate");
+        while (bench.session().animation().steps().size() > 1) bench.click("step.remove");
+        var before = saved();
+        bench.click("step.remove");
+        assertEquals(before, saved());
+        assertEquals(UiMessages.text("editor.sprite_studio.refusal.last_step"), bench.hud.toast());
+    }
+
+    /** Whatever else has to go in a small window, the way back is always there to read. */
+    @Test
+    void everyPageOfASmallWindowShowsTheWayBack() {
+        var small = new SpriteStudioBench(null, 320, 224);
+        check(small, "offer");
+        small = new SpriteStudioBench(SpriteStudioProjects.open(), 320, 224);
+        for (String id : List.of("snail", "robot")) SpriteStudioStarters.create(small.session(), SpriteStudioStarters.library().find(id));
+        for (Tab tab : Tab.values()) {
+            small.hud.open(Page.STUDIO);
+            small.hud.tab(tab);
+            check(small, "tab " + tab);
+        }
+        for (Page page : List.of(Page.GALLERY, Page.NEW, Page.SIZE, Page.PALETTES, Page.HELP, Page.MENU, Page.WHEEL)) {
+            small.hud.open(Page.STUDIO);
+            small.hud.tab(Tab.DRAW);
+            small.hud.open(page);
+            check(small, "page " + page);
+        }
+        small.hud.open(Page.STUDIO);
+        small.hud.delete();
+        check(small, "after deleting");
+    }
+
+    private static void check(SpriteStudioBench small, String where) {
+        for (int device : new int[] {0, 1}) {
+            Page page = small.hud.page;
+            if (device == 0) small.key(GLFW_KEY_LEFT_ALT);
+            else {
+                small.axes[AXIS_LEFT_X] = 1;
+                small.tick();
+                small.axes[AXIS_LEFT_X] = 0;
+                small.tick();
+            }
+            assertEquals(page, small.hud.page);
+            assertEquals(device == 1, small.hud.controller(), where);
+            var prompts = small.hud.prompts(320);
+            assertTrue(prompts.stream().anyMatch(prompt -> prompt.glyph() == EditorHud.Glyph.EAST && (prompt.key().equals("Esc") || prompt.key().equals("Enter"))),
+                    where + " shows " + prompts);
+            assertTrue(EditorHudPainter.promptFit(prompts, small.hud.controller(), 320).total() <= 320 - 12, where + " has room for " + prompts);
+        }
+    }
+
+    @Test
+    void shortcutsAreWhereTheirLettersArePrinted() {
+        String us = "ABCDEFGHIJKLMNOPQRSTUVWXYZ,.-=[]/;'\\`";
+        var french = keyboard(us, "qbcdefghijkl,noparstuvzxyw;:)=^$!mù*²");
+        var german = keyboard(us, "abcdefghijklmnopqrstuvwxzy,.ß´ü+-öä#^");
+        for (var keyboard : List.of(french, german)) {
+            var there = new SpriteStudioBench(SpriteStudioProjects.open(), 1280, 720, keyboard::get);
+            SpriteStudioStarters.create(there.session(), SpriteStudioStarters.library().find("snail"));
+            there.hud.open(Page.STUDIO);
+            there.tick();
+            var taken = new HashSet<List<Integer>>();
+            for (var command : there.hud.commands()) {
+                assertTrue(taken.add(List.of(command.code(), command.mods())), command.id() + " shares its key " + command.key());
+                String shown = command.key().substring(command.key().lastIndexOf('+') + 1);
+                String types = keyboard.get(command.code());
+                if (shown.length() == 1 && types != null) assertTrue(types.equalsIgnoreCase(shown) || shown.equals("?"),
+                        command.id() + " shows " + command.key() + " but is where " + types + " is printed");
+            }
+        }
+        // Q and A, W and Z, and M beside L.
+        var paris = new SpriteStudioBench(SpriteStudioProjects.open(), 1280, 720, french::get);
+        SpriteStudioStarters.create(paris.session(), SpriteStudioStarters.library().find("snail"));
+        paris.hud.open(Page.STUDIO);
+        paris.key(GLFW_KEY_SEMICOLON);
+        assertEquals(Tool.SELECT, paris.session().tool());
+        int color = paris.session().color();
+        paris.key(GLFW_KEY_Z);
+        assertEquals(color + 1, paris.session().color(), "the key with W on it");
+        paris.key(GLFW_KEY_A);
+        assertEquals(color, paris.session().color(), "the key with Q on it");
+        paris.key(GLFW_KEY_Q, GLFW_KEY_LEFT_CONTROL);
+        assertNotNull(paris.session().carriedArea(), "Ctrl and the key with A on it");
+        assertEquals("^", paris.hud.command("option.brush_less").key(), "a bracket needs AltGr there, so its key says what is on it");
+
+        // Undo and redo change places on a German keyboard.
+        var berlin = new SpriteStudioBench(SpriteStudioProjects.open(), 1280, 720, german::get);
+        SpriteStudioStarters.create(berlin.session(), SpriteStudioStarters.library().find("snail"));
+        berlin.hud.open(Page.STUDIO);
+        berlin.tick();
+        berlin.session().rename("Schnecke");
+        berlin.key(GLFW_KEY_Y, GLFW_KEY_LEFT_CONTROL);
+        assertNotEquals("Schnecke", berlin.session().creation().name());
+        berlin.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals("Schnecke", berlin.session().creation().name());
+    }
+
+    private static Map<Integer, String> keyboard(String us, String types) {
+        var keys = new HashMap<Integer, String>();
+        // Letters and signs have the number of the character a US keyboard has there.
+        for (int i = 0; i < us.length(); i++) keys.put((int) us.charAt(i), types.substring(i, i + 1));
+        return keys;
+    }
+
+    @Test
+    void listsFollowTheLanguage() {
+        try {
+            UiMessages.selectLanguage("de");
+            withSprites("gem");
+            String gem = bench.session().creation().id();
+            for (int i = 0; i < 5; i++) {
+                withSprites("snail");
+                bench.session().behaviour(bench.session().creation().behaviour().withActions(new CreationBehaviour.Actions(
+                        Map.of(CreationBehaviour.Option.ATTACK, 1), gem, "")));
+                bench.session().rename("S" + i);
+            }
+            bench.workspace.open(gem);
+            bench.hud.delete();
+            assertTrue(bench.hud.question.text().contains("S0, S1, S2 und "), bench.hud.question.text());
+        } finally { UiMessages.selectLanguage("en"); }
     }
 }
