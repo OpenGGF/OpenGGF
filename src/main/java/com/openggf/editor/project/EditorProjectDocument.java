@@ -30,6 +30,14 @@ public final class EditorProjectDocument {
     private EditorProjectLevel savedLevel;
     private EditorProjectAssets assets = EditorProjectAssets.EMPTY;
     private EditorProjectAssets savedAssets;
+    private com.openggf.level.objects.creation.LookSet looks = com.openggf.level.objects.creation.LookSet.EMPTY;
+    private com.openggf.level.objects.creation.LookSet savedLooks;
+    public com.openggf.level.objects.creation.LookSet looks() { return looks; }
+    public void setLooks(com.openggf.level.objects.creation.LookSet value) {
+        looks = Objects.requireNonNull(value);
+        LevelCreations.installLooks(level, value);
+    }
+
     private CreationLibrary creations = CreationLibrary.EMPTY;
     private CreationLibrary savedCreations;
     private EditorProjectMedia media = EditorProjectMedia.EMPTY;
@@ -190,6 +198,7 @@ public final class EditorProjectDocument {
         var candidate = restore(value, level, nativeSource);
         candidate.assets = assets;
         candidate.setCreations(creations);
+        candidate.setLooks(looks);
         candidate.media = media;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
@@ -256,7 +265,9 @@ public final class EditorProjectDocument {
         candidate.assets = assets;
         candidate.savedAssets = savedAssets;
         candidate.setCreations(creations);
+        candidate.setLooks(looks);
         candidate.savedCreations = savedCreations;
+        candidate.savedLooks = savedLooks;
         candidate.media = media;
         candidate.savedMedia = savedMedia;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
@@ -280,6 +291,7 @@ public final class EditorProjectDocument {
         MutableLevel mutable = MutableLevel.snapshot(replacement);
         if (level != null) LevelCreations.onPlacementEdit(level, null);
         metadata = value; level = mutable;
+        LevelCreations.installLooks(level, looks);
         LevelCreations.onPlacementEdit(level, () -> reconcilePlacements(creations));
         reconcilePlacements(creations);
     }
@@ -308,17 +320,19 @@ public final class EditorProjectDocument {
         validateMetadata(metadata, level);
         var copy = EditorProjectLevel.copyOf(level);
         com.openggf.level.LevelCreations.install(copy, creations);
+        LevelCreations.installLooks(copy, looks);
         return copy;
     }
 
     public boolean isModified() {
         return savedLevel == null || !metadata.equals(savedMetadata) || !assets.equals(savedAssets)
-                || !creations.equals(savedCreations) || !media.equals(savedMedia) || !savedLevel.contentEquals(level);
+                || !looks.equals(savedLooks) || !creations.equals(savedCreations) || !media.equals(savedMedia) || !savedLevel.contentEquals(level);
     }
 
     void markSaved(Path file, EditorProjectMetadata persistedMetadata, EditorProjectLevel persistedLevel) {
         savedAssets = assets;
         savedCreations = creations;
+        savedLooks = looks;
         savedMedia = media;
         savedMetadata = persistedMetadata;
         savedLevel = EditorProjectLevel.copyOf(persistedLevel);

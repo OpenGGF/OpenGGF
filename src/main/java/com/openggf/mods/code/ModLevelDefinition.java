@@ -122,9 +122,11 @@ public final class ModLevelDefinition {
                        byte[][] paletteLines, int patternCount, int chunkCount, int blockCount,
                        int solidProfileCount, ModZoneHostMetadata hostMetadata,
                        List<ModPaletteClaim> paletteClaims, com.openggf.game.modzone.ModLevelSettings settings) {
-        this(formatVersion, zoneName, zoneIndex, levelIndex, blockGridSide, width, height, bounds, start, music, objects, rings, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, patternCount, chunkCount, blockCount, solidProfileCount, hostMetadata, paletteClaims, settings, com.openggf.level.objects.creation.CreationLibrary.EMPTY);
+        this(formatVersion, zoneName, zoneIndex, levelIndex, blockGridSide, width, height, bounds, start, music, objects, rings, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, patternCount, chunkCount, blockCount, solidProfileCount, hostMetadata, paletteClaims, settings, com.openggf.level.objects.creation.CreationLibrary.EMPTY, com.openggf.level.objects.creation.LookSet.EMPTY);
     }
 
+    private final com.openggf.level.objects.creation.LookSet looks;
+    com.openggf.level.objects.creation.LookSet looks() { return looks; }
     private final com.openggf.level.objects.creation.CreationLibrary creations;
     com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
 
@@ -137,8 +139,9 @@ public final class ModLevelDefinition {
                        byte[][] paletteLines, int patternCount, int chunkCount, int blockCount,
                        int solidProfileCount, ModZoneHostMetadata hostMetadata,
                        List<ModPaletteClaim> paletteClaims, com.openggf.game.modzone.ModLevelSettings settings,
-                       com.openggf.level.objects.creation.CreationLibrary creations) {
+                       com.openggf.level.objects.creation.CreationLibrary creations, com.openggf.level.objects.creation.LookSet looks) {
         this.creations = java.util.Objects.requireNonNull(creations);
+        this.looks = java.util.Objects.requireNonNull(looks);
         this.settings = Objects.requireNonNull(settings, "settings");
         this.formatVersion = formatVersion;
         this.zoneName = Objects.requireNonNull(zoneName, "zoneName");

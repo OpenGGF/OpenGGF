@@ -64,7 +64,10 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
                          java.util.Map<Integer, Set<Integer>> blockToMapCells) {
         super(zoneIndex);
         this.sourceLevel = sourceLevel;
-        if (sourceLevel instanceof AbstractLevel base) setCreations(base.creations());
+        if (sourceLevel instanceof AbstractLevel base) {
+            setCreations(base.creations());
+            looks = base.looks;
+        }
         this.blockPixelSize = sourceLevel.getBlockPixelSize();
         this.chunksPerBlockSide = sourceLevel.getChunksPerBlockSide();
         this.ringSpriteSheet = sourceLevel.getRingSpriteSheet();

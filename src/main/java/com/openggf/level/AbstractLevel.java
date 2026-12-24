@@ -23,8 +23,18 @@ public abstract class AbstractLevel implements Level {
         if (spriteArt == null) spriteArt = new com.openggf.level.objects.creation.CreationArt(creations);
         return spriteArt;
     }
+    com.openggf.level.objects.creation.LookSet looks = com.openggf.level.objects.creation.LookSet.EMPTY;
     private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
     final com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
+    private LevelLooks lookResources;
+    final LevelLooks lookResources() {
+        if (lookResources == null) lookResources = new LevelLooks();
+        return lookResources;
+    }
+    final void releaseLooks() {
+        if (lookResources != null) lookResources.release();
+        lookResources = null;
+    }
     final void releaseCreationArt() {
         if (spriteArt != null) spriteArt.release();
         spriteArt = null;

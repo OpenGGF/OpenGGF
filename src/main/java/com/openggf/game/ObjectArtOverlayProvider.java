@@ -32,6 +32,15 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
                 Objects.requireNonNull(overlays, "overlays")));
     }
 
+    /** Explicit whole-sheet replacements have priority over project pixel edits. */
+    public static boolean overrides(ObjectArtProvider provider, String key) {
+        while (provider instanceof ObjectArtOverlayProvider overlay) {
+            if (overlay.sheets.containsKey(key)) return true;
+            provider = overlay.base;
+        }
+        return false;
+    }
+
     /** The innermost provider under any stacked overlays. */
     public static ObjectArtProvider owner(ObjectArtProvider provider) {
         while (provider instanceof ObjectArtOverlayProvider overlay) provider = overlay.base;

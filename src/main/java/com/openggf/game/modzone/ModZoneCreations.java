@@ -8,6 +8,7 @@ import java.util.Optional;
 
 /** Internal construction path, keeping the studio model outside the public mod API. */
 public final class ModZoneCreations {
+    public static com.openggf.level.objects.creation.LookSet looks(ModZoneLevelData data) { return data.looks(); }
     private ModZoneCreations() { }
     public static com.openggf.level.objects.creation.CreationLibrary library(ModZoneLevelData data) {
         return data.creations();
@@ -22,7 +23,7 @@ public final class ModZoneCreations {
                             List<ModPaletteClaim> paletteClaims, List<ObjectSpawn> objects,
                             List<RingSpawn> rings, int patternCount, int chunkCount,
                             int blockCount, ModLevelSettings settings,
-                       com.openggf.level.objects.creation.CreationLibrary creations) {
-        return new ModZoneLevelData(formatVersion, zoneIndex, blockGridSide, width, height, minX, maxX, minY, maxY, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, hostMetadata, paletteClaims, objects, rings, patternCount, chunkCount, blockCount, settings, creations);
+                       com.openggf.level.objects.creation.CreationLibrary creations, com.openggf.level.objects.creation.LookSet looks) {
+        return new ModZoneLevelData(formatVersion, zoneIndex, blockGridSide, width, height, minX, maxX, minY, maxY, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, hostMetadata, paletteClaims, objects, rings, patternCount, chunkCount, blockCount, settings, creations, looks);
     }
 }

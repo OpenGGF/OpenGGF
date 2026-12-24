@@ -152,6 +152,10 @@ public final class EditorCampaignExportService {
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(options, "options");
         List<StagedProject> inputs = List.copyOf(orderedProjects);
+        // One wardrobe for the campaign. The first act defining each subject wins.
+        var subjects = new java.util.TreeMap<String, com.openggf.level.objects.creation.LookSet.Look>();
+        for (var staged : inputs) staged.document().looks().entries().forEach(subjects::putIfAbsent);
+        var looks = new com.openggf.level.objects.creation.LookSet(subjects);
         if (inputs.isEmpty() || inputs.size() > ModCampaignDefinition.MAX_LEVELS) {
             throw new IllegalArgumentException("Campaign needs 1..256 projects");
         }
@@ -233,6 +237,7 @@ public final class EditorCampaignExportService {
                         EditorProjectRuntimeModule.DATA_ZONE_INDEX, EditorProjectRuntimeModule.LEVEL_INDEX,
                         metadata.startX(), metadata.startY(), exportedMusic,
                         metadata.gameId(), metadata.objectZoneSet(), metadata.settings());
+                com.openggf.level.LevelCreations.installLooks(exportLevel, looks);
                 exporter.export(exportLevel, levelRequest);
 
                 var scenes = document.level().getObjects().stream()
