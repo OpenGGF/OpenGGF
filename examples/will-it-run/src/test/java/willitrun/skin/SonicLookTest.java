@@ -167,6 +167,17 @@ class SonicLookTest {
         assertSame(wad.skin().lump(wad.num("STFST40")), wad.skin().lump(wad.num("STFST40")));
     }
 
+    /** The dead marines the first maps are strewn with: a fallen Egg Robo, and with no picture of one, nothing. */
+    @Test void noSonicLiesOnTheFloor() {
+        for (String game : List.of("s1", "s2", "s3k")) {
+            Cast cast = new Cast(new Props(new FakePictures(game)));
+            Pic whole = cast.sprite("PLAYN0").pic(), mess = cast.sprite("PLAYW0").pic();
+            assertEquals(game.equals("s3k"), whole.width() > 1, game);
+            assertEquals(1, mess.width() * mess.height(), game);
+            assertFalse(Pic.opaque(mess.argb()[0]), game);
+        }
+    }
+
     private static int differences(byte[] a, byte[] b, int among) {
         int count = 0;
         for (int i = 0; i < among; i++) if (a[i] != b[i]) count++;
