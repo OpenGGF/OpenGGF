@@ -187,6 +187,8 @@ class TestCreationRuntime {
             restored.restoreRewindState(before);
             assertEquals(platform.getSpawn().x(), restored.getX());
             assertTrue(actors.get(0).isHighPriority());
+            assertEquals(1, actors.get(0).getPriorityBucket(), "front scenery covers the player");
+            assertEquals(4, platform.getPriorityBucket(), "the player draws over platforms");
             for (int i : new int[]{1,2}) {
                 var floor = actors.get(i);
                 place(player, floor, -26);

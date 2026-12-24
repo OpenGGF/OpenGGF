@@ -74,6 +74,21 @@ public final class EditorProjectWorkspace {
         default void focusWorld(int x, int y) { }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
+        default boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+                                           java.util.OptionalLong loopEndFrame, boolean joinPreview,
+                                           java.util.function.Consumer<String> onError, Runnable onReady) {
+            try {
+                previewCustomMusic(audioFile, loop);
+                if (onReady != null) onReady.run();
+                return true;
+            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                if (onError != null) onError.accept(com.openggf.editor.share.ShareUserMessages.toUserMessage(failure));
+                return true;
+            }
+        }
+        default java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+            return java.util.Optional.empty();
+        }
         default void stopMusicPreview() { }
     }
 
@@ -129,6 +144,7 @@ public final class EditorProjectWorkspace {
                 EditorProjectWorkspace.this.importPicture(preview, suggestedName);
             }
             @Override public void status(String message) { host.status(message); }
+            @Override public void levelShared() { recordLevelShared(); }
             @Override public void modInstalled(Path installedJar) {
                 recordLevelShared();
                 host.modInstalled(installedJar);
@@ -140,6 +156,14 @@ public final class EditorProjectWorkspace {
             @Override public void previewStockMusic(int engineId) { host.previewStockMusic(engineId); }
             @Override public void previewCustomMusic(Path audioFile, boolean loop) throws IOException {
                 host.previewCustomMusic(audioFile, loop);
+            }
+            @Override public boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+                                                        java.util.OptionalLong loopEndFrame, boolean joinPreview,
+                                                        java.util.function.Consumer<String> onError, Runnable onReady) {
+                return host.previewCustomMusic(audioFile, loop, loopStartFrame, loopEndFrame, joinPreview, onError, onReady);
+            }
+            @Override public java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+                return host.probeAudioTiming(audioFile);
             }
             @Override public void stopMusicPreview() { host.stopMusicPreview(); }
             @Override public void saveProjectFirst(Runnable afterSaved) {

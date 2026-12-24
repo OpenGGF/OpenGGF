@@ -172,7 +172,7 @@ public final class EditorLevelCheck {
         }
 
         // 3. Goal presence, placement, and coarse reachability (skip NO_GOAL for native SCD stages).
-        List<ObjectSpawn> goals = findGoals(meta.gameId(), level, document.creations());
+        List<ObjectSpawn> goals = findGoals(document);
         if (goals.isEmpty() && document.nativeSource() == null) {
             int suggestedX = Math.clamp(meta.maxX() + 160, 0, Math.max(0, mapWidthPx - 48));
             int suggestedY = Math.clamp(startY, 0, Math.max(0, mapHeightPx - 48));
@@ -249,10 +249,10 @@ public final class EditorLevelCheck {
         return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
     }
 
-    private static List<ObjectSpawn> findGoals(GameId game, Level level, com.openggf.level.objects.creation.CreationLibrary library) {
+    private static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
         List<ObjectSpawn> result = new ArrayList<>();
-        for (ObjectSpawn spawn : level.getObjects()) {
-            if (isGoal(game, spawn) || GoalSupplyCheck.finishes(spawn,library)) result.add(spawn);
+        for (ObjectSpawn spawn : document.level().getObjects()) {
+            if (isGoal(document.metadata().gameId(), spawn) || GoalSupplyCheck.finishes(spawn, document.creations())) result.add(spawn);
         }
         return result;
     }

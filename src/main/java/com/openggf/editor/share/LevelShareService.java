@@ -17,6 +17,7 @@ import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
@@ -78,7 +79,7 @@ public final class LevelShareService {
     private static final ObjectMapper JSON = strictMapper();
 
     /** Typed exception thrown when installing a shared JAR would overwrite a different creator's mod. */
-    public static final class InstallConflictException extends IOException {
+    public static final class InstallConflictException extends IOException implements ShareUserMessages.LocalizableFailure {
         private final Path existingJar;
         private final String existingTitle;
         private final String existingAuthor;
@@ -95,18 +96,39 @@ public final class LevelShareService {
         public Path existingJar() { return existingJar; }
         public String existingTitle() { return existingTitle; }
         public String existingAuthor() { return existingAuthor; }
+
+        @Override
+        public String userMessage(LocaleView messages) {
+            return messages.text("share.error.install_conflict", Map.of(
+                    "existingTitle", existingTitle,
+                    "existingAuthor", existingAuthor));
+        }
     }
 
     /** Typed exception thrown when remixing is disallowed or unavailable on a shared file. */
-    public static final class RemixRefusedException extends IOException {
+    public static final class RemixRefusedException extends IOException implements ShareUserMessages.LocalizableFailure {
         private final boolean disallowedByAuthor;
+        private final String title;
 
         public RemixRefusedException(boolean disallowedByAuthor, String message) {
+            this(disallowedByAuthor, "", message);
+        }
+
+        public RemixRefusedException(boolean disallowedByAuthor, String title, String message) {
             super(message);
             this.disallowedByAuthor = disallowedByAuthor;
+            this.title = title == null ? "" : title;
         }
 
         public boolean disallowedByAuthor() { return disallowedByAuthor; }
+        public String title() { return title; }
+
+        @Override
+        public String userMessage(LocaleView messages) {
+            return disallowedByAuthor
+                    ? messages.text("share.error.remix_disallowed", Map.of("title", title))
+                    : messages.text("share.error.remix_missing");
+        }
     }
 
     public record ShareRequest(
@@ -190,7 +212,7 @@ public final class LevelShareService {
         LevelShareCheck.Report report = LevelShareCheck.check(document, assetRoot, host, request.limits());
         if (!report.canShare()) {
             LevelShareCheck.Issue first = report.errors().getFirst();
-            throw new IOException(first.summary() + " " + first.nextStep());
+            throw new ShareUserMessages.UserFacingIOException(first.summary() + " " + first.nextStep());
         }
         return packageProjects(List.of(new EditorCampaignExportService.StagedProject(document, assetRoot)),
                 request, host, report);
@@ -206,6 +228,7 @@ public final class LevelShareService {
             throw new IOException("Add at least one saved level to share a campaign bundle.");
         }
         List<EditorCampaignExportService.StagedProject> staged = new ArrayList<>(orderedProjects.size());
+        List<EditorProjectDocument> documents = new ArrayList<>(orderedProjects.size());
         List<LevelShareCheck.Issue> allIssues = new ArrayList<>();
         for (Path projectPath : orderedProjects) {
             if (Files.isSymbolicLink(projectPath) || !Files.isRegularFile(projectPath, LinkOption.NOFOLLOW_LINKS)) {
@@ -220,12 +243,13 @@ public final class LevelShareService {
             for (LevelShareCheck.Issue issue : report.issues()) {
                 allIssues.add(LevelShareCheck.forBundleLevel(doc.metadata().name(), issue));
             }
+            documents.add(doc);
             staged.add(new EditorCampaignExportService.StagedProject(doc, root));
         }
-        LevelShareCheck.Report combined = new LevelShareCheck.Report(allIssues);
+        LevelShareCheck.Report combined = LevelShareCheck.bundleReport(documents, allIssues);
         if (!combined.canShare()) {
             LevelShareCheck.Issue first = combined.errors().getFirst();
-            throw new IOException(first.summary() + " " + first.nextStep());
+            throw new ShareUserMessages.UserFacingIOException(first.summary() + " " + first.nextStep());
         }
         return packageProjects(staged, request, host, combined);
     }
@@ -543,7 +567,7 @@ public final class LevelShareService {
         }
         ShareInfo info = maybeInfo.get();
         if (!info.remixAllowed() || info.remixProjectEntry() == null) {
-            throw new RemixRefusedException(true,
+            throw new RemixRefusedException(true, info.title(),
                     UiMessages.text("share.error.remix_disallowed", Map.of("title", info.title())));
         }
         String projectEntry = ModAssetRoot.requireNormalizedEntry(info.remixProjectEntry());
@@ -789,15 +813,19 @@ public final class LevelShareService {
 
     private static String buildCreditsText(ShareInfo info) {
         StringBuilder out = new StringBuilder();
-        out.append("Title: ").append(info.title()).append('\n');
-        out.append("Author: ").append(info.author()).append('\n');
-        out.append("Description: ").append(info.description()).append('\n');
-        out.append("Required Game: ").append(gameDisplayName(info.game()))
-                .append(" (").append(info.game().code()).append(")\n");
-        out.append("Made With: OpenGGF ").append(info.engineVersion())
-                .append(" (Mod API ").append(info.engineApiVersion()).append(")\n");
-        out.append("Remix: ").append(info.remixAllowed() ? "Allowed" : "Not allowed").append('\n');
-        out.append("Levels:\n");
+        out.append(info.title()).append('\n');
+        out.append(UiMessages.text("share.credits.author", Map.of("author", info.author()))).append('\n');
+        if (!info.description().equals(info.title())) {
+            out.append(info.description()).append('\n');
+        }
+        out.append(UiMessages.text("share.credits.game",
+                Map.of("game", LevelShareCheck.localizedGameName(info.game())))).append('\n');
+        out.append(UiMessages.text("share.credits.engine", Map.of("version", info.engineVersion()))).append('\n');
+        out.append(UiMessages.text("share.credits.remix", Map.of("status",
+                info.remixAllowed()
+                        ? UiMessages.text("share.result.remix_allowed")
+                        : UiMessages.text("share.result.remix_locked")))).append('\n');
+        out.append(UiMessages.text("share.credits.levels")).append('\n');
         for (int i = 0; i < info.levels().size(); i++) {
             out.append("  ").append(i + 1).append(". ").append(info.levels().get(i)).append('\n');
         }
@@ -824,16 +852,6 @@ public final class LevelShareService {
             LOG.log(Level.FINE, "Could not read /version.properties", unreadable);
         }
         return ModApiVersion.CURRENT.toString();
-    }
-
-    private static String gameDisplayName(GameId game) {
-        return switch (game.code()) {
-            case "s1" -> "Sonic the Hedgehog";
-            case "s2" -> "Sonic the Hedgehog 2";
-            case "s3k" -> "Sonic 3 & Knuckles";
-            case "scd" -> "Sonic CD";
-            default -> "Standalone";
-        };
     }
 
     private static byte[] encodeShareInfo(ShareInfo info) throws IOException {

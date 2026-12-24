@@ -1738,6 +1738,86 @@ class TestModManagerScreen {
         };
     }
 
+    @Test
+    void detailsPageShowsCoverTitleAuthorAndSummaryOffMainThreadWhilePlainModsStayUnchanged() throws Exception {
+        // 1. Create a shared-level-style mod JAR containing cover.png (320x224).
+        Path coverJar = temp.resolve("shared-level.jar");
+        int[] pixels = new int[320 * 224];
+        java.util.Arrays.fill(pixels, 0xFF246CDB);
+        byte[] coverPng = com.openggf.platform.image.PngCodec.encode(
+                new com.openggf.platform.image.PixelImage(320, 224, pixels));
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(coverJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("cover.png"));
+            out.write(coverPng);
+            out.closeEntry();
+        }
+        // 2. Create a plain mod JAR with no cover.png.
+        Path plainJar = temp.resolve("plain-mod.jar");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(plainJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("README.txt"));
+            out.write("plain".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        // 3. Create a JAR with an oversized 700x500 cover.png (> 640x480 bound).
+        Path oversizedJar = temp.resolve("oversized-cover.jar");
+        byte[] bigPng = com.openggf.platform.image.PngCodec.encode(
+                new com.openggf.platform.image.PixelImage(700, 500, new int[700 * 500]));
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(oversizedJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("cover.png"));
+            out.write(bigPng);
+            out.closeEntry();
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ModLocalCoverLoader.readCoverFromJar(oversizedJar));
+
+        ModManifest coverManifest = new ModManifest(1, "level-emerald-12345678", "Emerald Coast",
+                SemanticVersion.parse("1.0.0"), List.of("Tails"), "Seaside speed stage",
+                VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        ModDescriptor coverDesc = new ModDescriptor(coverJar, coverManifest, "1".repeat(64), false, List.of());
+
+        ModManifest plainManifest = new ModManifest(1, "plain-mod", "Plain Mod",
+                SemanticVersion.parse("1.0.0"), List.of("Knuckles"), "No cover here",
+                VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        ModDescriptor plainDesc = new ModDescriptor(plainJar, plainManifest, "2".repeat(64), false, List.of());
+
+        ModState startup = state(false, false, "level-emerald-12345678", "plain-mod");
+        var font = new RecordingFont();
+        ModManagerScreen screen = screen(catalog(List.of(coverDesc, plainDesc)), startup,
+                new ModRuntimeFindingStore(), font, temp.resolve("cover-details"));
+
+        // Open Details on the shared-level mod -> cover loads off the main thread.
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT);
+        long deadline = System.currentTimeMillis() + 5_000L;
+        while (screen.detailCover() == null && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10);
+        }
+        var cover = screen.detailCover();
+        org.junit.jupiter.api.Assertions.assertNotNull(cover, "Shared-level JAR cover.png must load off-thread");
+        assertEquals(320, cover.width());
+        assertEquals(224, cover.height());
+
+        // Top detail lines put Title, Authors, and Description first beside the cover card.
+        List<String> lines = screen.detailLines();
+        assertEquals("Emerald Coast", lines.get(0));
+        assertTrue(lines.get(1).contains("Tails"), lines.toString());
+        assertTrue(lines.get(2).contains("Seaside speed stage"), lines.toString());
+        screen.render();
+
+        // Plain mod without cover.png keeps exact existing layout and returns null detailCover.
+        press(screen, Action.BACK);
+        screen.select(1);
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT);
+        screen.detailCover();
+        Thread.sleep(50);
+        org.junit.jupiter.api.Assertions.assertNull(screen.detailCover());
+        assertTrue(screen.detailLines().get(1).startsWith("Version:"), screen.detailLines().toString());
+        screen.close();
+    }
+
     private enum Action { UP, DOWN, LEFT, RIGHT, ACCEPT, BACK }
 
     private record ReadingPresentation(String value, ModManagerScreen.ReadingStyle style, ModManagerScreen.Tone tone) { }

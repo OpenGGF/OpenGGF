@@ -50,6 +50,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     @Override public void render() { screen.render(); }
     @Override public void close() { screen.close(); }
     @Override public Image screenshot() { return screen.screenshot(); }
+    @Override public Image detailCover() { return screen.detailCover(); }
     @Override public String reloadSelection() { return screen.reloadSelection(); }
     @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
