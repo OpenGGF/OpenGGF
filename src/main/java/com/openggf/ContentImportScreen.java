@@ -8,6 +8,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMenu;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.game.GameId;
 import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuFeedback;
@@ -48,16 +49,16 @@ public final class ContentImportScreen implements AutoCloseable {
         void importLevel(ModLevelDefinition level, GameId game);
         void modInstalled(Path installedPath);
         default void importSprites(com.openggf.editor.share.SpriteFile spriteFile) {
-            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.import.needs_project"));
         }
         default void importSprites(com.openggf.editor.share.SpriteFile spriteFile, Path source) {
             importSprites(spriteFile);
         }
         default void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview, Path source) {
-            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.import.needs_project"));
         }
         default void importAudio(Path source) {
-            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.import.needs_project"));
         }
         default boolean allowedToInstallMods() { return true; }
         default void closed() { }
@@ -135,12 +136,12 @@ public final class ContentImportScreen implements AutoCloseable {
     /** Update-thread entry point, including replacement drops while a candidate is open. */
     public void drop(List<Path> paths) {
         if (installing != null) {
-            report(new IllegalStateException(UiMessages.text("import.ui.an_installation_is_in_progress_wait_before_dropping_another_file")));
+            report(new ShareUserMessages.UserFacingException(UiMessages.text("import.ui.an_installation_is_in_progress_wait_before_dropping_another_file")));
             return;
         }
         open();
         if (paths == null || paths.size() != 1 || paths.getFirst() == null) {
-            report(new IllegalArgumentException(UiMessages.text("import.ui.drop_one_file_or_level_folder_at_a_time")));
+            report(new ShareUserMessages.UserFacingException(UiMessages.text("import.ui.drop_one_file_or_level_folder_at_a_time")));
             return;
         }
         Path source = paths.getFirst();
@@ -260,7 +261,7 @@ public final class ContentImportScreen implements AutoCloseable {
 
     private void confirm() {
         if (candidate.kind() == ContentImportService.Kind.MOD && !host.allowedToInstallMods()) {
-            report(new IllegalStateException(UiMessages.text("import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open")));
+            report(new ShareUserMessages.UserFacingException(UiMessages.text("import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open")));
             return;
         }
         if (candidate.kind() == ContentImportService.Kind.LEVEL && selectedGame == null) {
@@ -365,7 +366,16 @@ public final class ContentImportScreen implements AutoCloseable {
 
     public void report(Throwable failure) {
         Objects.requireNonNull(failure, "failure");
-        error = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+        if (failure instanceof ShareUserMessages.LocalizableFailure
+                || failure instanceof IOException
+                || failure instanceof SecurityException
+                || failure.getCause() instanceof IOException
+                || failure.getMessage() == null
+                || failure.getMessage().isBlank()) {
+            error = ShareUserMessages.toUserMessage(failure);
+        } else {
+            error = failure.getMessage();
+        }
         MenuFeedback.emit(MenuFeedback.Cue.ERROR);
     }
 
@@ -461,6 +471,9 @@ public final class ContentImportScreen implements AutoCloseable {
         int bottom = topBase - 6;
         MenuChrome.descriptionBox(font, 12, 49, width - 24, Math.max(1, bottom - 49), List.of(), List.of());
         PreviewBox preview = previewBox(width);
+        if (preview != null) {
+            MenuChrome.panel(font, preview.x() - 2, preview.y() - 2, preview.width() + 4, preview.height() + 4);
+        }
         int textMaxWidth = preview == null ? width - 40 : Math.max(80, preview.x() - 28);
         int y = 55;
         if (y + MenuChrome.labelLineHeight() <= bottom) {

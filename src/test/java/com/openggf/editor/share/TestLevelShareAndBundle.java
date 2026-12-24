@@ -136,7 +136,8 @@ class TestLevelShareAndBundle {
             assertEquals(LevelCoverGenerator.COVER_HEIGHT, cover.getHeight());
 
             String credits = new String(zip.getInputStream(zip.getEntry(LevelShareService.CREDITS_ENTRY)).readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(credits.contains("Emerald Coast") && credits.contains("Farrell") && credits.contains("Sonic the Hedgehog 2"));
+            assertTrue(credits.contains("Emerald Coast") && credits.contains("Farrell") && credits.contains("Sonic 2"),
+                    credits);
         }
 
         // "Add to my mods" into a brand-new EMPTY mods folder and load through PRODUCTION mod pipeline!
@@ -761,6 +762,392 @@ class TestLevelShareAndBundle {
         assertFalse(previewed.isEmpty(), "Moving focus on a music track must trigger preview");
         menu.close();
         assertTrue(stopped.get() > 0, "Leaving the music picker must stop music preview");
+    }
+
+    @Test
+    void asyncMusicCachePlaytestWarmStartSupersedingFocusAndFallback() throws Exception {
+        Path projDir = Files.createDirectories(tempDir.resolve("async-music"));
+        Files.createDirectories(projDir.resolve("audio"));
+        Path trackA = projDir.resolve("audio/a.wav");
+        Path trackB = projDir.resolve("audio/b.wav");
+        Path trackC = projDir.resolve("audio/c.wav");
+        Path badTrack = projDir.resolve("audio/broken.wav");
+        Files.write(trackA, tinyPcmWav(22050, 4410));
+        Files.write(trackB, tinyPcmWav(22050, 6615));
+        Files.write(trackC, tinyPcmWav(22050, 8820));
+        Files.write(badTrack, "not a wav at all".getBytes(StandardCharsets.UTF_8));
+
+        var media = new EditorProjectMedia(List.of(
+                new EditorProjectMedia.CustomTrack("track-a", "audio/a.wav", true)), Map.of());
+        var doc = createProject("Async Stage", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "track-a"),
+                media, List.of());
+        new EditorProjectStore().save(projDir.resolve("async.ogfproject"), doc);
+
+        var queue = new java.util.ArrayDeque<Runnable>();
+        var player = new com.openggf.EditorProjectMusicPlayer(
+                com.openggf.EditorProjectMusicPlayer.DEFAULT_MAX_CACHE_BYTES, queue::add);
+        var audio = com.openggf.audio.AudioManager.getInstance();
+        audio.setBackend(new com.openggf.audio.NullAudioBackend());
+        var statuses = new java.util.ArrayList<String>();
+
+        // 1. Cold playtest: returns immediately without decoding on main thread; fallback stock music is ready.
+        var start1 = player.beginPlaytest(audio, doc, "s2");
+        assertTrue(start1.hasCustomMusic());
+        assertFalse(start1.customReadyNow());
+        assertTrue(start1.pendingAsync());
+        assertEquals(1, queue.size(), "Cold playtest must schedule one background decode");
+        assertEquals(0, player.cachedEntries());
+
+        GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
+        var fallbackMod = com.openggf.editor.project.EditorProjectRuntimeModule.prepare(host, doc, 48, 48, true);
+        assertInstanceOf(MusicReference.Stock.class, fallbackMod.getLevelMusicReference(0, 0),
+                "Cold async playtest must start with stock level music until background decode finishes");
+
+        // Run background decode and poll on main thread -> caches PCM and installs streamed port.
+        queue.removeFirst().run();
+        assertEquals(1, player.cachedEntries());
+        assertTrue(player.cachedBytes() > 0);
+        player.poll(audio, statuses::add);
+        assertTrue(statuses.isEmpty());
+        player.stopPlaytest(audio);
+        assertEquals(1, player.cachedEntries(), "Ending playtest must retain cache while project stays open");
+
+        // 2. Second playtest with unchanged music: hits cache synchronously with zero queued background work!
+        var start2 = player.beginPlaytest(audio, doc, "s2");
+        assertTrue(start2.customReadyNow(), "Second playtest with unchanged music must be ready immediately");
+        assertFalse(start2.pendingAsync());
+        assertTrue(queue.isEmpty());
+        player.stopPlaytest(audio);
+
+        // 3. Rapid focus pass over 3 tracks: only the LAST track starts playing when workers finish.
+        var readyTags = new java.util.ArrayList<String>();
+        assertFalse(player.requestPreview(audio, trackB, true, 0L, OptionalLong.empty(), false, "s2",
+                statuses::add, () -> readyTags.add("B")));
+        assertFalse(player.requestPreview(audio, trackC, true, 0L, OptionalLong.empty(), false, "s2",
+                statuses::add, () -> readyTags.add("C")));
+        while (!queue.isEmpty()) queue.removeFirst().run();
+        player.poll(audio, statuses::add);
+        assertEquals(List.of("C"), readyTags, "Passing quickly over tracks must start only the last focused track");
+        player.stopPreview(audio);
+
+        // 4. Corrupt custom track: playtest STILL starts with stock music and emits one clear fallback message.
+        var badDoc = createProject("Broken Music", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "broken"),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("broken", "audio/broken.wav", true)), Map.of()),
+                List.of());
+        new EditorProjectStore().save(projDir.resolve("broken.ogfproject"), badDoc);
+        var badStart = player.beginPlaytest(audio, badDoc, "s2");
+        assertFalse(badStart.customReadyNow());
+        while (!queue.isEmpty()) queue.removeFirst().run();
+        player.poll(audio, statuses::add);
+        assertEquals(1, statuses.size(), "Corrupt track must emit one clear fallback message");
+        assertEquals(com.openggf.i18n.UiMessages.text("share.music.playtest_fallback"), statuses.getFirst());
+        player.stopPlaytest(audio);
+
+        // 5. Bounded cache eviction & full release on project close.
+        var tinyBudget = new com.openggf.EditorProjectMusicPlayer(player.cachedBytes() / 2 + 1024, Runnable::run);
+        tinyBudget.prepareForProjectCached(doc, "s2", 44100);
+        long firstBytes = tinyBudget.cachedBytes();
+        assertTrue(firstBytes > 0);
+        tinyBudget.clearCache();
+        assertEquals(0L, tinyBudget.cachedBytes(), "Closing project must release cached PCM bytes");
+        assertEquals(0, tinyBudget.cachedEntries());
+    }
+
+    @Test
+    void loopPointsHearTheJoinAndGroupedMusicList() throws Exception {
+        // 1. Time formatting, parsing, and stepping.
+        assertEquals("0:00.00", ShareMenuFlow.formatLoopTime(0, 44100));
+        assertEquals("0:12.50", ShareMenuFlow.formatLoopTime(551250, 44100));
+        assertEquals("1:05.25", ShareMenuFlow.formatLoopTime(Math.round(65.25 * 44100), 44100));
+        assertEquals(551250L, ShareMenuFlow.parseLoopTimeToFrames("0:12.50", 44100));
+        assertEquals("0:12.75", ShareMenuFlow.stepLoopTime("0:12.50", 1, 44100, 44100 * 120, false));
+        assertEquals("0:12.25", ShareMenuFlow.stepLoopTime("0:12.50", -1, 44100, 44100 * 120, false));
+        assertThrows(ShareUserMessages.UserFacingException.class,
+                () -> ShareMenuFlow.parseLoopTimeToFrames("not-a-time", 44100));
+
+        // 2. "Hear the join" PCM splice: last 3s leading straight into loopStart.
+        Path wavPath = tempDir.resolve("loop-test.wav");
+        Files.write(wavPath, tinyPcmWav(22050, 22050 * 5)); // 5 seconds
+        try (var joinView = com.openggf.EditorProjectMusicPlayer.prepareSinglePreview(
+                wavPath, true, 22050L, OptionalLong.of(22050L * 4), true, "s2", 44100)) {
+            var port = joinView.streamedMusicPort();
+            assertTrue(port.hasTrack(com.openggf.EditorProjectMusicPlayer.PREVIEW_TRACK));
+            port.playTrack(com.openggf.EditorProjectMusicPlayer.PREVIEW_TRACK);
+            short[] buf = new short[512 * 2];
+            assertTrue(port.mixInto(buf, 512) > 0);
+        }
+
+        // 3. Grouped music list order: Your music (Add + Same as original) -> Zones -> Bosses -> Jingles.
+        Path projDir = Files.createDirectories(tempDir.resolve("grouped-music"));
+        Files.createDirectories(projDir.resolve("audio"));
+        Path stageWav = projDir.resolve("audio/my-stage.wav");
+        Files.write(stageWav, tinyPcmWav(22050, 22050 * 5));
+        var doc = createProject("Group Stage", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x8D),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("my-stage", "audio/my-stage.wav", true)), Map.of()),
+                List.of());
+        new EditorProjectStore().save(projDir.resolve("group.ogfproject"), doc);
+
+        var appliedMusic = new java.util.concurrent.atomic.AtomicReference<FullLevelExporter.ExportMusic>();
+        var appliedMedia = new java.util.concurrent.atomic.AtomicReference<EditorProjectMedia>();
+        var menu = new com.openggf.editor.project.EditorProjectMenu();
+        var joinCalls = new java.util.concurrent.atomic.AtomicInteger();
+        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
+            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return doc; }
+            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
+            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
+            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
+            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p2.json")); }
+            @Override public void finishPendingEdits() { }
+            @Override public void saveDocument(EditorProjectDocument d) { }
+            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) {
+                appliedMusic.set(m); appliedMedia.set(media);
+            }
+            @Override public void importSpriteFile(SpriteFile s) { }
+            @Override public void status(String message) { }
+            @Override public boolean previewCustomMusic(Path file, boolean loop, long start, OptionalLong end,
+                                                        boolean join, java.util.function.Consumer<String> err, Runnable onReady) {
+                if (join) joinCalls.incrementAndGet();
+                if (onReady != null) onReady.run();
+                return true;
+            }
+            @Override public java.util.Optional<ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+                return java.util.Optional.of(new ShareMenuFlow.AudioTiming(22050, 22050 * 5));
+            }
+        });
+
+        flow.openLevelMusic();
+        List<String> labels = menu.actionEntries().stream().map(com.openggf.editor.project.EditorProjectMenu.Action::label).toList();
+        int idxAdd = labels.indexOf(com.openggf.i18n.UiMessages.text("share.music.add_own"));
+        int idxOrig = labels.indexOf(com.openggf.i18n.UiMessages.text("share.music.same_as_original"));
+        int idxEhz = labels.indexOf("Emerald Hill Zone");
+        int idxBoss = labels.indexOf("Boss");
+        int idxTitle = labels.indexOf("Title Screen");
+        assertTrue(idxAdd >= 0 && idxOrig > idxAdd && idxEhz > idxOrig && idxBoss > idxEhz && idxTitle > idxBoss,
+                "Expected Your music -> Zones -> Bosses -> Jingles order: " + labels);
+        assertEquals(idxBoss, menu.selectedIndex(), "Currently selected track (Boss) should be focused");
+
+        // Choosing "Same as the original level" restores source zone/act stock track (EHZ 0x81).
+        menu.runAction(idxOrig);
+        assertEquals(new FullLevelExporter.ExportMusic.Stock(0x81), appliedMusic.get());
+
+        // Custom track options form: set Loop from, Loop to, trigger Hear the join, submit -> saves frames!
+        flow.openCustomTrackOptions(doc, stageWav, doc.media().findTrack("my-stage"));
+        menu.setValue("loopFrom", "0:01.00");
+        menu.setValue("loopTo", "0:04.00");
+        // Navigate to "hearJoin" (row 4) and press Enter -> invokes join preview without closing form.
+        var input = new com.openggf.control.InputHandler();
+        for (int i = 0; i < 4; i++) {
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            menu.update(input);
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            input.update();
+        }
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        menu.update(input);
+        assertEquals(1, joinCalls.get(), "Pressing Enter on Hear the join must play the 3s join preview");
+        assertTrue(menu.isOpen(), "Hear the join must keep track options open");
+
+        menu.submit();
+        var savedTrack = appliedMedia.get().findTrack("my-stage");
+        assertEquals(22050L, savedTrack.loopStartFrame());
+        assertEquals(OptionalLong.of(22050L * 4), savedTrack.loopEndFrame());
+    }
+
+    @Test
+    void pngImportPreviewUsesOneClearSizeDescription() throws Exception {
+        // 26x24 sprite repeated twice with a 3px gutter -> detected cell 26x24, rounded to 32x24 sprite tiles.
+        int w = 55, h = 24;
+        int[] px = new int[w * h];
+        for (int f = 0; f < 2; f++) {
+            int ox = f * 29;
+            for (int y = 0; y < 24; y++) {
+                for (int x = 0; x < 26; x++) {
+                    px[y * w + (ox + x)] = f == 0 ? 0xFF00AAFF : 0xFFFFAA00;
+                }
+            }
+        }
+        Path paddedPng = tempDir.resolve("padded.png");
+        PngCodec.write(paddedPng, new PixelImage(w, h, px));
+
+        var doc = createProject("Png Copy", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var menu = new com.openggf.editor.project.EditorProjectMenu();
+        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
+            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return doc; }
+            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
+            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
+            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
+            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p3.json")); }
+            @Override public void finishPendingEdits() { }
+            @Override public void saveDocument(EditorProjectDocument d) { }
+            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
+            @Override public void importSpriteFile(SpriteFile s) { }
+            @Override public void status(String message) { }
+        });
+        flow.openPngImportPreview(paddedPng);
+        String details = menu.detailsText();
+        assertTrue(details.contains("26x24 (sprite 32x24)"), "Padded sprite must explain found vs sprite size clearly: " + details);
+        assertFalse(details.contains("Auto (26x24)"), "Cell size must not repeat a conflicting size next to Auto: " + details);
+
+        // Exact 16x16 sprite -> shows only 16x16, no redundant "(sprite 16x16)".
+        int[] exactPx = new int[16 * 16];
+        Arrays.fill(exactPx, 0xFF00FF00);
+        Path exactPng = tempDir.resolve("exact.png");
+        PngCodec.write(exactPng, new PixelImage(16, 16, exactPx));
+        flow.openPngImportPreview(exactPng);
+        String exactDetails = menu.detailsText();
+        assertTrue(exactDetails.contains("1 frame, 16x16"), exactDetails);
+        assertFalse(exactDetails.contains("(sprite"), exactDetails);
+    }
+
+    @Test
+    void allCommonUserErrorsAndCreditsUseLocalizedCatalogue() throws Exception {
+        var de = com.openggf.i18n.TestPseudoCatalogs.germanPrefixed("[DE] ");
+        List<Throwable> errors = new java.util.ArrayList<>();
+        for (var kind : SpritePictures.PictureException.Kind.values()) {
+            errors.add(new SpritePictures.PictureException(kind, "raw-pic-" + kind));
+        }
+        for (var kind : SpriteFile.SpriteFileException.Kind.values()) {
+            errors.add(new SpriteFile.SpriteFileException(kind, "raw-sprite-" + kind));
+        }
+        for (var kind : ContentImportService.ImportException.Kind.values()) {
+            errors.add(new ContentImportService.ImportException(kind, "raw-import-" + kind));
+        }
+        errors.add(new LevelShareService.InstallConflictException(tempDir.resolve("a.jar"), "Title", "Author"));
+        errors.add(new LevelShareService.RemixRefusedException(true, "Title", "raw-remix"));
+        errors.add(new LevelShareService.RemixRefusedException(false, "", "raw-remix-missing"));
+        errors.add(new java.nio.file.NoSuchFileException("/secret/path/file.png"));
+        errors.add(new java.nio.file.AccessDeniedException("/root/nope"));
+        errors.add(new IOException("No space left on device"));
+        errors.add(new IOException("internal-tech-secret-0xdeadbeef"));
+
+        for (Throwable error : errors) {
+            String shown = ShareUserMessages.classify(error, de);
+            assertTrue(shown.startsWith("[DE] "), "Error bypassed catalogue for " + error + ": " + shown);
+            assertFalse(shown.contains("raw-"), "Raw technical text leaked to screen: " + shown);
+            assertFalse(shown.contains("0xdeadbeef"), "Unexpected technical error text leaked to screen: " + shown);
+        }
+    }
+
+    @Test
+    void friendDropScreenShowsSharedLevelCoverTitleAuthorAndSummary() throws Exception {
+        var doc = createProject("Sunset Loop", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        Path sharedJar = tempDir.resolve("sunset-loop.jar");
+        new LevelShareService().shareLevel(doc,
+                new LevelShareService.ShareRequest("Sunset Loop", "Tails", "Fast loops over the sea", true, sharedJar),
+                GameModuleRegistry.createStockModule(GameId.S2));
+
+        var importer = new ContentImportService(tempDir.resolve("friend-mods"));
+        try (var prepared = importer.inspect(sharedJar)) {
+            assertEquals("Sunset Loop", prepared.displayName());
+            assertTrue(prepared.facts().contains("Tails"), prepared.facts());
+            assertEquals("Fast loops over the sea", prepared.detail());
+            assertNotNull(prepared.previewImage(), "Friend drop screen must show shared level cover");
+            assertEquals(LevelCoverGenerator.COVER_WIDTH, prepared.previewImage().getWidth());
+        }
+    }
+
+    @Test
+    void benchmarkThreeMinuteStereoOggMainThreadTime() throws Exception {
+        String benchPathProp = System.getProperty("openggf.bench.ogg", "");
+        Path audioFile;
+        boolean isThreeMin = !benchPathProp.isBlank() && Files.isRegularFile(Path.of(benchPathProp));
+        if (isThreeMin) {
+            audioFile = Path.of(benchPathProp);
+        } else {
+            audioFile = OGG_FIXTURE;
+        }
+        Path projDir = Files.createDirectories(tempDir.resolve("bench-proj"));
+        Files.createDirectories(projDir.resolve("audio"));
+        Path trackFile = projDir.resolve("audio/long-theme.ogg");
+        Files.copy(audioFile, trackFile);
+
+        var doc = createProject("Bench Stage", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "long-theme"),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("long-theme", "audio/long-theme.ogg", true)), Map.of()),
+                List.of());
+        new EditorProjectStore().save(projDir.resolve("bench.ogfproject"), doc);
+
+        var audio = com.openggf.audio.AudioManager.getInstance();
+        audio.setBackend(new com.openggf.audio.NullAudioBackend());
+        int rate = audio.outputSampleRate();
+
+        // BEFORE: synchronous uncached decode + resample on main thread
+        long t0 = System.nanoTime();
+        try (var v = com.openggf.EditorProjectMusicPlayer.prepareForProject(doc, "s2", rate)) {
+            assertTrue(v.streamedMusicPort().hasTrack(
+                    new com.openggf.audio.StreamedMusicPort.TrackRef(EditorProjectMedia.PROJECT_MUSIC_OWNER, "long-theme")));
+        }
+        double beforePlaytestMs = (System.nanoTime() - t0) / 1_000_000.0;
+
+        long t1 = System.nanoTime();
+        try (var v = com.openggf.EditorProjectMusicPlayer.prepareSinglePreview(trackFile, true, "s2", rate)) {
+            assertTrue(v.streamedMusicPort().hasTrack(com.openggf.EditorProjectMusicPlayer.PREVIEW_TRACK));
+        }
+        double beforeFocusMs = (System.nanoTime() - t1) / 1_000_000.0;
+
+        // AFTER: off-thread decode + bounded per-project PCM cache
+        var latch = new java.util.concurrent.CountDownLatch(1);
+        var player = new com.openggf.EditorProjectMusicPlayer(
+                com.openggf.EditorProjectMusicPlayer.DEFAULT_MAX_CACHE_BYTES,
+                cmd -> com.openggf.platform.EngineThreads.start("bench-decode", () -> {
+                    try { cmd.run(); } finally { latch.countDown(); }
+                }));
+
+        long t2 = System.nanoTime();
+        var coldPlay = player.beginPlaytest(audio, doc, "s2");
+        double afterColdPlaytestMs = (System.nanoTime() - t2) / 1_000_000.0;
+        assertFalse(coldPlay.customReadyNow());
+        assertTrue(latch.await(30, java.util.concurrent.TimeUnit.SECONDS));
+        player.poll(audio, msg -> { });
+        player.stopPlaytest(audio);
+
+        long t3 = System.nanoTime();
+        var warmPlay = player.beginPlaytest(audio, doc, "s2");
+        double afterWarmPlaytestMs = (System.nanoTime() - t3) / 1_000_000.0;
+        assertTrue(warmPlay.customReadyNow());
+        player.stopPlaytest(audio);
+
+        // Cold focus change (on a second uncached copy) & warm focus change (cached)
+        Path focusCopy = projDir.resolve("audio/focus-copy.ogg");
+        Files.copy(audioFile, focusCopy);
+        var focusLatch = new java.util.concurrent.CountDownLatch(1);
+        var focusPlayer = new com.openggf.EditorProjectMusicPlayer(
+                com.openggf.EditorProjectMusicPlayer.DEFAULT_MAX_CACHE_BYTES,
+                cmd -> com.openggf.platform.EngineThreads.start("bench-focus", () -> {
+                    try { cmd.run(); } finally { focusLatch.countDown(); }
+                }));
+        long t4 = System.nanoTime();
+        boolean readyColdFocus = focusPlayer.requestPreview(audio, focusCopy, true, 0L, OptionalLong.empty(),
+                false, "s2", null, null);
+        double afterColdFocusMs = (System.nanoTime() - t4) / 1_000_000.0;
+        assertFalse(readyColdFocus);
+        assertTrue(focusLatch.await(30, java.util.concurrent.TimeUnit.SECONDS));
+        focusPlayer.poll(audio, null);
+
+        long t5 = System.nanoTime();
+        boolean readyWarmFocus = focusPlayer.requestPreview(audio, focusCopy, true, 0L, OptionalLong.empty(),
+                false, "s2", null, null);
+        double afterWarmFocusMs = (System.nanoTime() - t5) / 1_000_000.0;
+        assertTrue(readyWarmFocus);
+        focusPlayer.stopPreview(audio);
+        player.clearCache();
+        focusPlayer.clearCache();
+
+        if (isThreeMin) {
+            System.out.printf(java.util.Locale.ROOT,
+                    "BENCH_3MIN_OGG rate=%d before_playtest_ms=%.2f after_cold_playtest_ms=%.2f after_warm_playtest_ms=%.2f before_focus_ms=%.2f after_cold_focus_ms=%.2f after_warm_focus_ms=%.2f%n",
+                    rate, beforePlaytestMs, afterColdPlaytestMs, afterWarmPlaytestMs,
+                    beforeFocusMs, afterColdFocusMs, afterWarmFocusMs);
+        }
+        assertTrue(afterWarmPlaytestMs < 25.0, "Warm cached playtest start must be instantaneous: " + afterWarmPlaytestMs);
+        assertTrue(afterColdFocusMs < 25.0, "Cold focus change must not block main thread: " + afterColdFocusMs);
+        assertTrue(afterWarmFocusMs < 25.0, "Warm cached focus change must be instantaneous: " + afterWarmFocusMs);
     }
 
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {

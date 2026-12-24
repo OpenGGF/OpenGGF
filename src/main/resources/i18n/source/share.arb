@@ -542,6 +542,147 @@
   "@share.error.author_required": {
     "description": "Validation error when the Author field on the Share form is left blank"
   },
+  "share.error.file_missing": "That file could not be found. Check that it was not moved or deleted.",
+  "@share.error.file_missing": {
+    "description": "User error when a chosen or referenced file does not exist on disk"
+  },
+  "share.error.no_permission": "OpenGGF cannot read or write that file. Choose a folder you have permission to use.",
+  "@share.error.no_permission": {
+    "description": "User error when the OS denies read or write permission on a file or folder"
+  },
+  "share.error.disk_full": "There is not enough free disk space. Free some space and try again.",
+  "@share.error.disk_full": {
+    "description": "User error when writing a shared file or copying media runs out of disk space"
+  },
+  "share.error.unexpected": "Something went wrong with that file. Try again or check the log for details.",
+  "@share.error.unexpected": {
+    "description": "General fallback message when an unexpected technical error occurs; technical details go only to the log"
+  },
+  "share.error.png_wrong_file": "Choose a PNG image (.png) to import as a sprite.",
+  "@share.error.png_wrong_file": {
+    "description": "User error when a file chosen for PNG sprite import is not a PNG image"
+  },
+  "share.error.png_too_big": "That PNG is too large to import. Keep images under 4096x4096 pixels and 16 MiB.",
+  "@share.error.png_too_big": {
+    "description": "User error when a PNG exceeds dimension, pixel count, or file size limits"
+  },
+  "share.error.png_interlaced": "Interlaced PNGs are not supported. Save it as a normal non-interlaced PNG.",
+  "@share.error.png_interlaced": {
+    "description": "User error when a user tries to import an Adam7 interlaced PNG"
+  },
+  "share.error.png_damaged": "That PNG file looks damaged or incomplete. Save it again and retry.",
+  "@share.error.png_damaged": {
+    "description": "User error when a PNG file has corrupt chunks or truncated data"
+  },
+  "share.error.png_too_many_frames": "Too many frames found in that picture (limit {max}). Pick a larger cell size or split the sheet.",
+  "@share.error.png_too_many_frames": {
+    "description": "User error when auto-slicing or grid slicing finds more frames than one sprite allows",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "share.error.png_frame_too_large": "Each sprite frame must fit within 128x128 pixels. Try 2x to 4x downscale or a smaller cell size.",
+  "@share.error.png_frame_too_large": {
+    "description": "User error when a PNG sprite frame exceeds the 128x128 maximum sprite size"
+  },
+  "share.error.sprite_damaged": "That .ogfsprite file looks damaged or invalid. Export it again from OpenGGF.",
+  "@share.error.sprite_damaged": {
+    "description": "User error when an .ogfsprite file cannot be parsed or fails validation"
+  },
+  "share.error.sprite_too_big": "That .ogfsprite file is too large to open.",
+  "@share.error.sprite_too_big": {
+    "description": "User error when an .ogfsprite file exceeds the maximum file size"
+  },
+  "share.error.sprite_empty": "That .ogfsprite file does not contain any sprites.",
+  "@share.error.sprite_empty": {
+    "description": "User error when an .ogfsprite file has an empty sprite list"
+  },
+  "share.error.sprite_unsupported_version": "That .ogfsprite file needs a newer version of OpenGGF.",
+  "@share.error.sprite_unsupported_version": {
+    "description": "User error when an .ogfsprite file carries an unsupported future format version"
+  },
+  "share.error.import_wrong_file": "Drop a project, sprite file, PNG, WAV or OGG track, level folder, or mod JAR.",
+  "@share.error.import_wrong_file": {
+    "description": "User error when a user drops an unsupported file type onto OpenGGF"
+  },
+  "share.error.import_symlink": "Drop a real file or folder, not a shortcut or symbolic link.",
+  "@share.error.import_symlink": {
+    "description": "User error when a user drops a symbolic link onto OpenGGF"
+  },
+  "share.error.import_damaged_archive": "That archive looks damaged or unsafe to open. Ask the creator for a fresh copy.",
+  "@share.error.import_damaged_archive": {
+    "description": "User error when a dropped ZIP or JAR archive is truncated, corrupt, or fails safety checks"
+  },
+  "share.error.import_missing_manifest": "That JAR is missing its OpenGGF mod manifest and cannot be installed.",
+  "@share.error.import_missing_manifest": {
+    "description": "User error when a dropped JAR has no META-INF/openggf-mod.yaml manifest"
+  },
+  "share.error.import_invalid_manifest": "That mod package has an invalid manifest and cannot be installed.",
+  "@share.error.import_invalid_manifest": {
+    "description": "User error when a dropped mod JAR fails manifest or catalog validation"
+  },
+  "share.error.import_already_installed": "That mod is already installed in your mods folder.",
+  "@share.error.import_already_installed": {
+    "description": "User error when dropping a mod JAR whose id already exists in the mods folder"
+  },
+  "share.error.import_mod_limit": "Your mods folder has reached its package limit. Remove an unused mod first.",
+  "@share.error.import_mod_limit": {
+    "description": "User error when the mods folder already holds the maximum number of JARs"
+  },
+  "share.error.import_too_big": "That package is too large to install.",
+  "@share.error.import_too_big": {
+    "description": "User error when a dropped mod or archive exceeds size limits"
+  },
+  "share.error.audio_damaged": "That audio file could not be decoded. Use a 16-bit PCM WAV or OGG Vorbis file.",
+  "@share.error.audio_damaged": {
+    "description": "User error when a custom WAV or OGG music file fails audio decoding"
+  },
+  "share.error.audio_too_big": "That audio file is too large. Compress to OGG Vorbis or shorten it.",
+  "@share.error.audio_too_big": {
+    "description": "User error when a custom WAV or OGG file exceeds size limits"
+  },
+  "share.credits.author": "Author: {author}",
+  "@share.credits.author": {
+    "description": "Author line inside the CREDITS.txt file bundled in a shared level JAR",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "share.credits.game": "Game: {game}",
+  "@share.credits.game": {
+    "description": "Required game line inside the CREDITS.txt file bundled in a shared level JAR",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "share.credits.engine": "Made with: OpenGGF {version}",
+  "@share.credits.engine": {
+    "description": "Engine version line inside the CREDITS.txt file bundled in a shared level JAR",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "share.credits.remix": "Remix: {status}",
+  "@share.credits.remix": {
+    "description": "Remix permission line inside the CREDITS.txt file bundled in a shared level JAR",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "share.credits.levels": "Levels:",
+  "@share.credits.levels": {
+    "description": "Heading before the list of level names inside CREDITS.txt"
+  },
   "share.conflict.title": "Replace existing mod?",
   "@share.conflict.title": {
     "description": "Confirmation dialog title when Add to my mods finds an existing mod with a different author or title"
@@ -684,6 +825,96 @@
   "share.music.add_own_note": "Choose a WAV or OGG file, or drop one on the window",
   "@share.music.add_own_note": {
     "description": "Consequence line under Add your own music"
+  },
+  "share.music.group.custom": "Your music",
+  "@share.music.group.custom": {
+    "description": "Section heading at the top of the Level music list for custom tracks and original-level default"
+  },
+  "share.music.group.zones": "Zones and acts",
+  "@share.music.group.zones": {
+    "description": "Section heading in the Level music list for zone and act music"
+  },
+  "share.music.group.bosses": "Bosses",
+  "@share.music.group.bosses": {
+    "description": "Section heading in the Level music list for boss battle music"
+  },
+  "share.music.group.jingles": "Jingles and menus",
+  "@share.music.group.jingles": {
+    "description": "Section heading in the Level music list for short jingles and menu music"
+  },
+  "share.music.same_as_original": "Same as the original level",
+  "@share.music.same_as_original": {
+    "description": "Action in the Level music list restoring the source stage's original track"
+  },
+  "share.music.same_as_original_note": "Use {track}",
+  "@share.music.same_as_original_note": {
+    "description": "Consequence note under Same as the original level naming the default track",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "share.music.current_tag": "CURRENT",
+  "@share.music.current_tag": {
+    "description": "Short uppercase badge marking the currently selected track in the Level music list"
+  },
+  "share.music.custom_loop_range": "Loops {start} to {end}",
+  "@share.music.custom_loop_range": {
+    "description": "Note under a custom track showing its configured loop start and end times",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "share.music.field_loop_from": "Loop from",
+  "@share.music.field_loop_from": {
+    "description": "Label for the custom track loop start time field (minutes:seconds.hundredths)"
+  },
+  "share.music.field_loop_to": "Loop to",
+  "@share.music.field_loop_to": {
+    "description": "Label for the custom track loop end time field (minutes:seconds.hundredths)"
+  },
+  "share.music.loop_end_full": "End ({time})",
+  "@share.music.loop_end_full": {
+    "description": "Display label when Loop to uses the full end of the audio track",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "share.music.hear_join": "Hear the join",
+  "@share.music.hear_join": {
+    "description": "Button or row on custom track options that plays the last 3 seconds into the loop start"
+  },
+  "share.music.hear_join_hint": "Last 3s into loop start",
+  "@share.music.hear_join_hint": {
+    "description": "Short value/hint shown beside Hear the join"
+  },
+  "share.music.loading_preview": "Loading preview...",
+  "@share.music.loading_preview": {
+    "description": "Status shown briefly while a custom music track decodes off the main thread"
+  },
+  "share.music.playtest_fallback": "Custom music could not play; using the level's normal music.",
+  "@share.music.playtest_fallback": {
+    "description": "Editor status shown if a custom track fails to decode during playtest and playtest falls back to stock music"
+  },
+  "share.music.invalid_time": "Use minutes:seconds.hundredths, such as 0:12.50.",
+  "@share.music.invalid_time": {
+    "description": "Validation error when a creator types a loop time in an invalid format"
+  },
+  "share.music.invalid_loop_order": "Loop from must be earlier than Loop to.",
+  "@share.music.invalid_loop_order": {
+    "description": "Validation error when Loop from is at or after Loop to"
+  },
+  "share.music.no_loop_join": "Turn Loop track on first to hear the join.",
+  "@share.music.no_loop_join": {
+    "description": "Notice when the creator triggers Hear the join while looping is turned off"
   },
   "share.music.browse_title": "CHOOSE MUSIC FILE",
   "@share.music.browse_title": {
@@ -868,17 +1099,44 @@
   "@share.png.title": {
     "description": "Title of the PNG import preview screen shown before adding a sprite to the project"
   },
-  "share.png.subtitle": "{frames, plural, one {{frames} frame ({width}x{height}), {before} to {after} colours} other {{frames} frames ({width}x{height}), {before} to {after} colours}}",
+  "share.png.subtitle": "{frames, plural, one {{frames} frame, {foundWidth}x{foundHeight}, {before} to {after} colours} other {{frames} frames, {foundWidth}x{foundHeight}, {before} to {after} colours}}",
   "@share.png.subtitle": {
-    "description": "Subtitle on the PNG import preview showing frames found, frame size, and colours before and after quantisation",
+    "description": "Subtitle on the PNG import preview when the detected picture size matches the final sprite size",
     "placeholders": {
       "frames": {
         "type": "int"
       },
-      "width": {
+      "foundWidth": {
         "type": "int"
       },
-      "height": {
+      "foundHeight": {
+        "type": "int"
+      },
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      }
+    }
+  },
+  "share.png.subtitle_padded": "{frames, plural, one {{frames} frame, {foundWidth}x{foundHeight} (sprite {spriteWidth}x{spriteHeight}), {before} to {after} colours} other {{frames} frames, {foundWidth}x{foundHeight} (sprite {spriteWidth}x{spriteHeight}), {before} to {after} colours}}",
+  "@share.png.subtitle_padded": {
+    "description": "Subtitle on the PNG import preview when the final sprite size is padded up to an 8-pixel tile multiple",
+    "placeholders": {
+      "frames": {
+        "type": "int"
+      },
+      "foundWidth": {
+        "type": "int"
+      },
+      "foundHeight": {
+        "type": "int"
+      },
+      "spriteWidth": {
+        "type": "int"
+      },
+      "spriteHeight": {
         "type": "int"
       },
       "before": {
@@ -909,17 +1167,9 @@
   "@share.png.field_transparency": {
     "description": "Label for the transparency mode selector on the PNG import preview"
   },
-  "share.png.cell_auto": "Auto ({width}x{height})",
+  "share.png.cell_auto": "Auto",
   "@share.png.cell_auto": {
-    "description": "Auto-detected cell size label on the PNG import preview",
-    "placeholders": {
-      "width": {
-        "type": "int"
-      },
-      "height": {
-        "type": "int"
-      }
-    }
+    "description": "Auto-detected cell size choice label on the PNG import preview"
   },
   "share.png.cell_single": "Whole image",
   "@share.png.cell_single": {
@@ -1030,5 +1280,23 @@
   "share.import.tag_png": ".PNG",
   "@share.import.tag_png": {
     "description": "Short file extension tag on the import drop zone"
+  },
+  "share.import.shared_by": "By {author}",
+  "@share.import.shared_by": {
+    "description": "Author attribution line shown on the drop screen for a shared level JAR",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "share.import.shared_for_game": "Playable level for {game}. Drop installs it to your mods.",
+  "@share.import.shared_for_game": {
+    "description": "Summary line shown on the drop screen when a shared level has no separate summary",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
   }
 }

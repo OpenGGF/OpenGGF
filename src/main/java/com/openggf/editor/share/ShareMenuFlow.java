@@ -25,8 +25,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -38,6 +42,16 @@ import java.util.function.Predicate;
  * and 320x224-to-1280x720 scaling all stay consistent with the rest of the editor.
  */
 public final class ShareMenuFlow {
+    /** Source sample rate and frame count of a decoded custom audio track. */
+    public record AudioTiming(int sourceRate, int sourceFrames) {
+        public double durationSeconds() {
+            return sourceRate <= 0 ? 0.0 : (double) sourceFrames / sourceRate;
+        }
+    }
+
+    /** Stock music grouping for the Level music list. */
+    public enum MusicGroup { ZONES, BOSSES, JINGLES }
+
     public interface Host {
         EditorProjectMenu menu();
         EditorProjectDocument requireDocument();
@@ -59,6 +73,19 @@ public final class ShareMenuFlow {
         default int[] currentViewCenter() { return null; }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
+        default boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+                                           OptionalLong loopEndFrame, boolean joinPreview,
+                                           Consumer<String> onError, Runnable onReady) {
+            try {
+                previewCustomMusic(audioFile, loop);
+                if (onReady != null) onReady.run();
+                return true;
+            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                if (onError != null) onError.accept(ShareUserMessages.toUserMessage(failure));
+                return true;
+            }
+        }
+        default Optional<AudioTiming> probeAudioTiming(Path audioFile) { return Optional.empty(); }
         default void stopMusicPreview() { }
         default void saveProjectFirst(Runnable afterSaved) { afterSaved.run(); }
     }
@@ -103,7 +130,7 @@ public final class ShareMenuFlow {
         try {
             host.saveDocument(document);
         } catch (IOException saveFailed) {
-            throw new IllegalStateException(saveFailed.getMessage(), saveFailed);
+            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(saveFailed), saveFailed);
         }
         List<Path> ordered = document.metadata().campaign().resolve(document.path());
         GameModule module = host.currentModule();
@@ -119,7 +146,7 @@ public final class ShareMenuFlow {
             } catch (IOException unreadable) {
                 String name = projectPath.getFileName() == null
                         ? projectPath.toString() : projectPath.getFileName().toString();
-                combined.add(LevelShareCheck.unreadableBundleProject(name, unreadable.getMessage()));
+                combined.add(LevelShareCheck.unreadableBundleProject(name, ShareUserMessages.toUserMessage(unreadable)));
             }
         }
         LevelShareCheck.Report report = new LevelShareCheck.Report(combined);
@@ -201,7 +228,7 @@ public final class ShareMenuFlow {
                         new SharePreferences.Entry(title.strip(), author.strip(), savedSummary, allowRemix)));
                 showShareResult(result, false);
             } catch (IOException failure) {
-                throw new IllegalStateException(failure.getMessage(), failure);
+                throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
             }
         });
         menu.setValueLabels("remix", Map.of(
@@ -291,7 +318,7 @@ public final class ShareMenuFlow {
         } catch (LevelShareService.InstallConflictException conflict) {
             showInstallConflict(result, conflict);
         } catch (IOException failure) {
-            throw new IllegalStateException(failure.getMessage(), failure);
+            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
         }
     }
 
@@ -312,8 +339,9 @@ public final class ShareMenuFlow {
     }
 
     /**
-     * Opens the per-level music picker listing named stock tracks and attached custom tracks,
-     * with instant preview on focus, stop on close, and a file browser to add custom WAV/OGG music.
+     * Opens the per-level music picker grouped into Your music, Zones and acts, Bosses, and
+     * Jingles and menus, marking the current choice, offering "Same as the original level", and
+     * decoding custom track previews off the main thread.
      */
     public void openLevelMusic() {
         host.finishPendingEdits();
@@ -322,43 +350,126 @@ public final class ShareMenuFlow {
 
         List<EditorProjectMenu.Action> actions = new ArrayList<>();
         List<MusicRowTarget> targets = new ArrayList<>();
+        Map<Integer, String> headings = new java.util.LinkedHashMap<>();
+        int currentRowIndex = -1;
         int initialSelected = 0;
 
+        FullLevelExporter.ExportMusic activeMusic = document.metadata().music();
+        GameId gameId = document.metadata().gameId();
+        int originalStockId = resolveOriginalLevelMusicId(document, host.currentModule());
+
+        headings.put(0, UiMessages.text("share.music.group.custom"));
         actions.add(new EditorProjectMenu.Action(
                 UiMessages.text("share.music.add_own"),
                 UiMessages.text("share.music.add_own_note"),
                 () -> openAddOwnMusicBrowser(document)));
         targets.add(new MusicRowTarget.None());
 
-        FullLevelExporter.ExportMusic activeMusic = document.metadata().music();
+        if (originalStockId >= 0) {
+            String origName = describeMusic(new FullLevelExporter.ExportMusic.Stock(originalStockId), gameId);
+            actions.add(new EditorProjectMenu.Action(
+                    UiMessages.text("share.music.same_as_original"),
+                    UiMessages.text("share.music.same_as_original_note", Map.of("track", origName)),
+                    () -> {
+                        host.stopMusicPreview();
+                        var nextMusic = new FullLevelExporter.ExportMusic.Stock(originalStockId);
+                        host.applyMusicAndMedia(document, nextMusic, document.media());
+                        host.status(UiMessages.text("share.music.updated", Map.of("music", origName)));
+                        menu.close();
+                    }));
+            targets.add(new MusicRowTarget.Stock(originalStockId));
+        }
 
         for (EditorProjectMedia.CustomTrack track : document.media().tracks()) {
             int rowIndex = actions.size();
-            if (activeMusic instanceof FullLevelExporter.ExportMusic.Track selected
+            boolean isCurrent = activeMusic instanceof FullLevelExporter.ExportMusic.Track selected
                     && EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(selected.owner())
-                    && selected.localName().equals(track.localName())) {
+                    && selected.localName().equals(track.localName());
+            if (isCurrent) {
+                currentRowIndex = rowIndex;
                 initialSelected = rowIndex;
             }
+            Path trackFile = resolveProjectTrackPath(document, track);
+            int timingRate = trackFile == null ? 44_100
+                    : host.probeAudioTiming(trackFile).map(AudioTiming::sourceRate).orElse(44_100);
+            String note = describeCustomTrackNote(track, timingRate,
+                    trackFile == null ? Optional.empty() : host.probeAudioTiming(trackFile));
             actions.add(new EditorProjectMenu.Action(
                     track.localName(),
-                    UiMessages.text("share.music.custom_note", Map.of("loop", Boolean.toString(track.loop()))),
+                    note,
                     () -> {
-                        host.stopMusicPreview();
-                        var music = new FullLevelExporter.ExportMusic.Track(
-                                EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
-                        host.applyMusicAndMedia(document, music, document.media());
-                        host.status(UiMessages.text("share.music.updated", Map.of("music", track.localName())));
-                        menu.close();
+                        if (trackFile != null && Files.isRegularFile(trackFile, LinkOption.NOFOLLOW_LINKS)) {
+                            openCustomTrackOptions(document, trackFile, track);
+                        } else {
+                            host.stopMusicPreview();
+                            var music = new FullLevelExporter.ExportMusic.Track(
+                                    EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
+                            host.applyMusicAndMedia(document, music, document.media());
+                            host.status(UiMessages.text("share.music.updated", Map.of("music", track.localName())));
+                            menu.close();
+                        }
                     }));
             targets.add(new MusicRowTarget.Custom(track));
         }
 
-        List<RomSoundCatalog.Entry> stockTracks = stockMusicEntries(document.metadata().gameId());
-        for (RomSoundCatalog.Entry entry : stockTracks) {
+        List<RomSoundCatalog.Entry> zones = new ArrayList<>();
+        List<RomSoundCatalog.Entry> bosses = new ArrayList<>();
+        List<RomSoundCatalog.Entry> jingles = new ArrayList<>();
+        for (RomSoundCatalog.Entry entry : stockMusicEntries(gameId)) {
+            switch (classifyStockTrack(entry)) {
+                case ZONES -> zones.add(entry);
+                case BOSSES -> bosses.add(entry);
+                case JINGLES -> jingles.add(entry);
+            }
+        }
+
+        int foundZone = appendStockGroup(actions, targets, headings, document, menu,
+                UiMessages.text("share.music.group.zones"), zones, activeMusic);
+        if (foundZone >= 0 && currentRowIndex < 0) {
+            currentRowIndex = foundZone;
+            initialSelected = foundZone;
+        }
+        int foundBoss = appendStockGroup(actions, targets, headings, document, menu,
+                UiMessages.text("share.music.group.bosses"), bosses, activeMusic);
+        if (foundBoss >= 0 && currentRowIndex < 0) {
+            currentRowIndex = foundBoss;
+            initialSelected = foundBoss;
+        }
+        int foundJingle = appendStockGroup(actions, targets, headings, document, menu,
+                UiMessages.text("share.music.group.jingles"), jingles, activeMusic);
+        if (foundJingle >= 0 && currentRowIndex < 0) {
+            currentRowIndex = foundJingle;
+            initialSelected = foundJingle;
+        }
+
+        menu.showActions(UiMessages.text("share.music.title"), actions, initialSelected);
+        headings.forEach(menu::setActionHeading);
+        if (currentRowIndex >= 0) {
+            menu.setActionBadge(currentRowIndex, UiMessages.text("share.music.current_tag"));
+        }
+        menu.setSubtitle(UiMessages.text("share.music.subtitle",
+                Map.of("music", describeMusic(activeMusic, gameId))));
+        menu.setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
+        menu.onSelectionChanged(index -> previewMusicRow(document, targets, index));
+        menu.onClose(host::stopMusicPreview);
+    }
+
+    private int appendStockGroup(List<EditorProjectMenu.Action> actions,
+                                 List<MusicRowTarget> targets,
+                                 Map<Integer, String> headings,
+                                 EditorProjectDocument document,
+                                 EditorProjectMenu menu,
+                                 String heading,
+                                 List<RomSoundCatalog.Entry> entries,
+                                 FullLevelExporter.ExportMusic activeMusic) {
+        if (entries.isEmpty()) return -1;
+        headings.put(actions.size(), heading);
+        int matched = -1;
+        for (RomSoundCatalog.Entry entry : entries) {
             int rowIndex = actions.size();
             if (activeMusic instanceof FullLevelExporter.ExportMusic.Stock selected
                     && selected.id() == entry.engineId()) {
-                initialSelected = rowIndex;
+                matched = rowIndex;
             }
             actions.add(new EditorProjectMenu.Action(
                     entry.title(),
@@ -372,13 +483,7 @@ public final class ShareMenuFlow {
                     }));
             targets.add(new MusicRowTarget.Stock(entry.engineId()));
         }
-
-        menu.showActions(UiMessages.text("share.music.title"), actions, initialSelected);
-        menu.setSubtitle(UiMessages.text("share.music.subtitle",
-                Map.of("music", describeMusic(activeMusic, document.metadata().gameId()))));
-        menu.setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
-        menu.onSelectionChanged(index -> previewMusicRow(document, targets, index));
-        menu.onClose(host::stopMusicPreview);
+        return matched;
     }
 
     private void previewMusicRow(EditorProjectDocument document, List<MusicRowTarget> targets, int index) {
@@ -389,19 +494,36 @@ public final class ShareMenuFlow {
         MusicRowTarget target = targets.get(index);
         if (target instanceof MusicRowTarget.None) {
             host.stopMusicPreview();
+            host.menu().setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
         } else if (target instanceof MusicRowTarget.Stock stock) {
             host.previewStockMusic(stock.engineId());
+            host.menu().setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
         } else if (target instanceof MusicRowTarget.Custom custom) {
-            if (document.path() == null) {
+            Path file = resolveProjectTrackPath(document, custom.track());
+            if (file == null) {
                 host.stopMusicPreview();
                 return;
             }
-            Path file = document.path().toAbsolutePath().normalize().getParent()
-                    .resolve(custom.track().assetPath()).normalize();
-            try {
-                host.previewCustomMusic(file, custom.track().loop());
-            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                host.menu().report(failure);
+            EditorProjectMenu menu = host.menu();
+            long gen = menu.generation();
+            boolean readyNow = host.previewCustomMusic(
+                    file,
+                    custom.track().loop(),
+                    custom.track().loopStartFrame(),
+                    custom.track().loopEndFrame(),
+                    false,
+                    err -> {
+                        if (menu.isOpen() && menu.generation() == gen) {
+                            menu.setStatusLine(err, EditorProjectMenu.Tone.WARNING);
+                        }
+                    },
+                    () -> {
+                        if (menu.isOpen() && menu.generation() == gen) {
+                            menu.setStatusLine(UiMessages.text("share.music.preview_status"), EditorProjectMenu.Tone.INFO);
+                        }
+                    });
+            if (!readyNow) {
+                menu.setStatusLine(UiMessages.text("share.music.loading_preview"), EditorProjectMenu.Tone.INFO);
             }
         }
     }
@@ -411,7 +533,7 @@ public final class ShareMenuFlow {
         host.saveProjectFirst(() -> {
             EditorProjectDocument current = host.requireDocument();
             if (current.path() == null) {
-                host.menu().report(new IllegalStateException(UiMessages.text("share.music.save_first")));
+                host.menu().report(new ShareUserMessages.UserFacingException(UiMessages.text("share.music.save_first")));
                 return;
             }
             Path startDir = current.path().toAbsolutePath().normalize().getParent();
@@ -420,7 +542,7 @@ public final class ShareMenuFlow {
                     true,
                     UiMessages.text("share.music.browse_title"),
                     UiMessages.text("share.music.browse_hint"),
-                    picked -> openConfirmCustomMusic(current, picked));
+                    picked -> openCustomTrackOptions(current, picked, null));
         });
     }
 
@@ -430,52 +552,97 @@ public final class ShareMenuFlow {
         host.finishPendingEdits();
         EditorProjectDocument document = host.requireDocument();
         if (document.path() == null) {
-            host.saveProjectFirst(() -> openConfirmCustomMusic(host.requireDocument(), audioFile));
+            host.saveProjectFirst(() -> openCustomTrackOptions(host.requireDocument(), audioFile, null));
             return;
         }
-        openConfirmCustomMusic(document, audioFile);
+        openCustomTrackOptions(document, audioFile, null);
     }
 
-    private void openConfirmCustomMusic(EditorProjectDocument document, Path sourceFile) {
+    /** Opens the custom track options form with Track name, Loop, Loop from, Loop to, and Hear the join. */
+    public void openCustomTrackOptions(EditorProjectDocument document, Path sourceFile,
+                                       EditorProjectMedia.CustomTrack existing) {
         Path normalized = Objects.requireNonNull(sourceFile, "sourceFile").toAbsolutePath().normalize();
         if (Files.isSymbolicLink(normalized) || !Files.isRegularFile(normalized, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IllegalArgumentException(UiMessages.text("share.music.missing_file",
-                    Map.of("path", normalized.toString())));
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.missing_file",
+                    Map.of("path", normalized.getFileName() == null ? normalized.toString() : normalized.getFileName().toString())));
         }
         String fileName = normalized.getFileName() == null ? "" : normalized.getFileName().toString();
         String lower = fileName.toLowerCase(Locale.ROOT);
         String ext;
         if (lower.endsWith(".wav")) ext = ".wav";
         else if (lower.endsWith(".ogg")) ext = ".ogg";
-        else throw new IllegalArgumentException(UiMessages.text("share.music.unsupported_format"));
+        else throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.unsupported_format"));
 
         String stem = fileName.substring(0, fileName.length() - ext.length());
-        String defaultId = LevelShareService.sanitiseLocalKey(stem);
+        String defaultId = existing != null ? existing.localName() : LevelShareService.sanitiseLocalKey(stem);
+        boolean defaultLoop = existing == null || existing.loop();
         String yes = "yes";
         String no = "no";
+
+        AtomicReference<AudioTiming> timingRef = new AtomicReference<>(
+                host.probeAudioTiming(normalized).orElse(null));
+        int initialRate = timingRef.get() == null ? 44_100 : timingRef.get().sourceRate();
+        String initialFrom = existing != null && existing.loopStartFrame() > 0
+                ? formatLoopTime(existing.loopStartFrame(), initialRate)
+                : "0:00.00";
+        String initialTo = existing != null && existing.loopEndFrame().isPresent()
+                ? formatLoopTime(existing.loopEndFrame().getAsLong(), initialRate)
+                : "";
 
         EditorProjectMenu menu = host.menu();
         menu.showForm(UiMessages.text("share.music.confirm_title"), List.of(
                 new EditorProjectMenu.Field("name", UiMessages.text("share.music.field_name"),
                         defaultId, MenuTextEditor.Mode.TEXT, 64),
                 new EditorProjectMenu.Field("loop", UiMessages.text("share.music.field_loop"),
-                        yes, List.of(yes, no))),
+                        defaultLoop ? yes : no, List.of(yes, no)),
+                new EditorProjectMenu.Field("loopFrom", UiMessages.text("share.music.field_loop_from"),
+                        initialFrom, MenuTextEditor.Mode.TEXT, 16),
+                new EditorProjectMenu.Field("loopTo", UiMessages.text("share.music.field_loop_to"),
+                        initialTo, MenuTextEditor.Mode.TEXT, 16),
+                new EditorProjectMenu.Field("hearJoin", UiMessages.text("share.music.hear_join"),
+                        UiMessages.text("share.music.hear_join_hint"), MenuTextEditor.Mode.TEXT, 32)),
                 UiMessages.text("share.music.confirm_submit"), values -> {
                     host.stopMusicPreview();
                     if (document.path() == null) {
-                        throw new IllegalStateException(UiMessages.text("share.music.save_first"));
+                        throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.save_first"));
                     }
                     String localName = LevelShareService.sanitiseLocalKey(values.get("name"));
                     boolean loop = yes.equals(values.get("loop"));
+                    AudioTiming currentTiming = host.probeAudioTiming(normalized).orElse(timingRef.get());
+                    int rate = currentTiming == null ? 44_100 : currentTiming.sourceRate();
+                    int totalFrames = currentTiming == null ? Integer.MAX_VALUE : currentTiming.sourceFrames();
+                    long loopStartFrame = 0L;
+                    OptionalLong loopEndFrame = OptionalLong.empty();
+                    if (loop) {
+                        loopStartFrame = parseLoopTimeToFrames(values.get("loopFrom"), rate);
+                        String rawTo = values.get("loopTo");
+                        if (rawTo != null && !rawTo.isBlank()) {
+                            long parsedEnd = parseLoopTimeToFrames(rawTo, rate);
+                            if (currentTiming != null) {
+                                parsedEnd = Math.min(parsedEnd, totalFrames);
+                            }
+                            if (parsedEnd <= loopStartFrame) {
+                                throw new ShareUserMessages.UserFacingException(
+                                        UiMessages.text("share.music.invalid_loop_order"));
+                            }
+                            loopEndFrame = OptionalLong.of(parsedEnd);
+                        } else if (currentTiming != null && loopStartFrame >= totalFrames) {
+                            throw new ShareUserMessages.UserFacingException(
+                                    UiMessages.text("share.music.invalid_loop_order"));
+                        }
+                    }
                     String relativeAudioPath = "audio/" + localName + ext;
                     Path projectDir = document.path().toAbsolutePath().normalize().getParent();
                     Path destination = projectDir.resolve(relativeAudioPath).normalize();
                     try {
                         copyAudioIntoProject(normalized, destination);
                     } catch (IOException failure) {
-                        throw new IllegalStateException(failure.getMessage(), failure);
+                        throw new ShareUserMessages.UserFacingException(
+                                ShareUserMessages.toUserMessage(failure), failure);
                     }
-                    var track = new EditorProjectMedia.CustomTrack(localName, relativeAudioPath, loop);
+                    var track = new EditorProjectMedia.CustomTrack(
+                            localName, relativeAudioPath, loop, loopStartFrame, loopEndFrame,
+                            1.0f, false, existing == null ? null : existing.overrideStockMusicId());
                     EditorProjectMedia nextMedia = document.media().withTrack(track);
                     var nextMusic = new FullLevelExporter.ExportMusic.Track(
                             EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
@@ -483,18 +650,220 @@ public final class ShareMenuFlow {
                     host.status(UiMessages.text("share.music.updated", Map.of("music", track.localName())));
                     menu.close();
                 });
+
         menu.setValueLabels("loop", Map.of(
                 yes, UiMessages.text("share.form.yes"),
                 no, UiMessages.text("share.form.no")));
+        updateLoopEndLabel(menu, timingRef.get());
+
+        menu.setFieldStepper("loopFrom", (cur, dir) -> {
+            AudioTiming t = host.probeAudioTiming(normalized).orElse(timingRef.get());
+            int rate = t == null ? 44_100 : t.sourceRate();
+            int total = t == null ? 600 * rate : t.sourceFrames();
+            return stepLoopTime(cur, dir, rate, total, false);
+        });
+        menu.setFieldStepper("loopTo", (cur, dir) -> {
+            AudioTiming t = host.probeAudioTiming(normalized).orElse(timingRef.get());
+            int rate = t == null ? 44_100 : t.sourceRate();
+            int total = t == null ? 600 * rate : t.sourceFrames();
+            return stepLoopTime(cur, dir, rate, total, true);
+        });
+
+        long formGen = menu.generation();
+        menu.setFieldAction("hearJoin", () -> {
+            Map<String, String> current = menu.values();
+            if (!yes.equals(current.get("loop"))) {
+                menu.setStatusLine(UiMessages.text("share.music.no_loop_join"), EditorProjectMenu.Tone.WARNING);
+                return;
+            }
+            AudioTiming t = host.probeAudioTiming(normalized).orElse(timingRef.get());
+            int rate = t == null ? 44_100 : t.sourceRate();
+            long startFrame = parseLoopTimeToFrames(current.get("loopFrom"), rate);
+            String rawTo = current.get("loopTo");
+            OptionalLong endFrame = OptionalLong.empty();
+            if (rawTo != null && !rawTo.isBlank()) {
+                long parsedEnd = parseLoopTimeToFrames(rawTo, rate);
+                if (parsedEnd <= startFrame) {
+                    throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_loop_order"));
+                }
+                endFrame = OptionalLong.of(parsedEnd);
+            } else if (t != null && startFrame >= t.sourceFrames()) {
+                throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_loop_order"));
+            }
+            boolean ready = host.previewCustomMusic(normalized, true, startFrame, endFrame, true,
+                    err -> {
+                        if (menu.isOpen() && menu.generation() == formGen) {
+                            menu.setStatusLine(err, EditorProjectMenu.Tone.WARNING);
+                        }
+                    },
+                    () -> {
+                        if (menu.isOpen() && menu.generation() == formGen) {
+                            AudioTiming loaded = host.probeAudioTiming(normalized).orElse(null);
+                            if (loaded != null) {
+                                timingRef.set(loaded);
+                                updateLoopEndLabel(menu, loaded);
+                            }
+                            menu.setStatusLine(UiMessages.text("share.music.hear_join_hint"), EditorProjectMenu.Tone.INFO);
+                        }
+                    });
+            if (!ready) {
+                menu.setStatusLine(UiMessages.text("share.music.loading_preview"), EditorProjectMenu.Tone.INFO);
+            }
+        });
+
         menu.setSubtitle(UiMessages.text("share.music.confirm_subtitle",
                 Map.of("file", "audio/" + defaultId + ext)));
         menu.onClose(host::stopMusicPreview);
-        try {
-            host.previewCustomMusic(normalized, true);
-        } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-            menu.setStatusLine(failure.getMessage() == null ? "" : failure.getMessage(),
-                    EditorProjectMenu.Tone.WARNING);
+
+        long initialStart = existing != null ? existing.loopStartFrame() : 0L;
+        OptionalLong initialEnd = existing != null ? existing.loopEndFrame() : OptionalLong.empty();
+        boolean readyNow = host.previewCustomMusic(normalized, defaultLoop, initialStart, initialEnd, false,
+                err -> {
+                    if (menu.isOpen() && menu.generation() == formGen) {
+                        menu.setStatusLine(err, EditorProjectMenu.Tone.WARNING);
+                    }
+                },
+                () -> {
+                    if (menu.isOpen() && menu.generation() == formGen) {
+                        AudioTiming loaded = host.probeAudioTiming(normalized).orElse(null);
+                        if (loaded != null) {
+                            timingRef.set(loaded);
+                            updateLoopEndLabel(menu, loaded);
+                        }
+                    }
+                });
+        if (!readyNow) {
+            menu.setStatusLine(UiMessages.text("share.music.loading_preview"), EditorProjectMenu.Tone.INFO);
         }
+    }
+
+    private static void updateLoopEndLabel(EditorProjectMenu menu, AudioTiming timing) {
+        if (timing != null && timing.sourceRate() > 0 && timing.sourceFrames() > 0) {
+            menu.setValueLabels("loopTo", Map.of("",
+                    UiMessages.text("share.music.loop_end_full",
+                            Map.of("time", formatLoopTime(timing.sourceFrames(), timing.sourceRate())))));
+        }
+    }
+
+    private static Path resolveProjectTrackPath(EditorProjectDocument document, EditorProjectMedia.CustomTrack track) {
+        if (document.path() == null) return null;
+        return document.path().toAbsolutePath().normalize().getParent()
+                .resolve(track.assetPath()).normalize();
+    }
+
+    private static String describeCustomTrackNote(EditorProjectMedia.CustomTrack track, int rate,
+                                                  Optional<AudioTiming> timing) {
+        if (track.loop() && (track.loopStartFrame() > 0 || track.loopEndFrame().isPresent())) {
+            String start = formatLoopTime(track.loopStartFrame(), rate);
+            String end = track.loopEndFrame().isPresent()
+                    ? formatLoopTime(track.loopEndFrame().getAsLong(), rate)
+                    : timing.map(t -> formatLoopTime(t.sourceFrames(), t.sourceRate())).orElse("--:--.--");
+            return UiMessages.text("share.music.custom_loop_range", Map.of("start", start, "end", end));
+        }
+        return UiMessages.text("share.music.custom_note", Map.of("loop", Boolean.toString(track.loop())));
+    }
+
+    private static int resolveOriginalLevelMusicId(EditorProjectDocument document, GameModule module) {
+        if (module != null && module.getZoneRegistry() != null && module.getZoneRegistry().getZoneCount() > 0) {
+            int zone = Math.clamp(document.metadata().sourceZone(), 0, module.getZoneRegistry().getZoneCount() - 1);
+            int actCount = module.getZoneRegistry().getActCount(zone);
+            if (actCount > 0) {
+                int act = Math.clamp(document.metadata().sourceAct(), 0, actCount - 1);
+                var ref = module.getZoneRegistry().getMusicReference(zone, act);
+                if (ref instanceof com.openggf.game.MusicReference.Stock stock && stock.musicId() >= 0) {
+                    return stock.musicId();
+                }
+            }
+        }
+        List<RomSoundCatalog.Entry> entries = stockMusicEntries(document.metadata().gameId());
+        for (RomSoundCatalog.Entry entry : entries) {
+            if (classifyStockTrack(entry) == MusicGroup.ZONES) {
+                return entry.engineId();
+            }
+        }
+        return entries.isEmpty() ? -1 : entries.getFirst().engineId();
+    }
+
+    /** Formats a source frame offset as {@code m:ss.hh} (minutes:seconds.hundredths). */
+    public static String formatLoopTime(long frames, int sampleRate) {
+        if (sampleRate <= 0 || frames <= 0) return "0:00.00";
+        long hundredths = Math.round((frames * 100.0) / sampleRate);
+        long minutes = hundredths / 6000;
+        long seconds = (hundredths % 6000) / 100;
+        long centis = hundredths % 100;
+        return String.format(Locale.ROOT, "%d:%02d.%02d", minutes, seconds, centis);
+    }
+
+    /** Parses {@code m:ss.hh} (or {@code m:ss} / {@code ss.hh}) into source sample frames. */
+    public static long parseLoopTimeToFrames(String text, int sampleRate) {
+        if (text == null || text.isBlank()) return 0L;
+        String trimmed = text.strip();
+        double seconds;
+        try {
+            int colon = trimmed.indexOf(':');
+            if (colon >= 0) {
+                String minPart = trimmed.substring(0, colon);
+                String secPart = trimmed.substring(colon + 1);
+                if (secPart.indexOf(':') >= 0) {
+                    throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_time"));
+                }
+                int mins = Integer.parseInt(minPart);
+                double secs = Double.parseDouble(secPart);
+                if (mins < 0 || !Double.isFinite(secs) || secs < 0.0 || secs >= 60.0) {
+                    throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_time"));
+                }
+                seconds = mins * 60.0 + secs;
+            } else {
+                seconds = Double.parseDouble(trimmed);
+                if (!Double.isFinite(seconds) || seconds < 0.0) {
+                    throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_time"));
+                }
+            }
+        } catch (NumberFormatException bad) {
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.music.invalid_time"), bad);
+        }
+        return Math.max(0L, Math.round(seconds * sampleRate));
+    }
+
+    /** Steps a {@code m:ss.hh} loop time by ±0.25 seconds, clamped within {@code [0, totalFrames]}. */
+    public static String stepLoopTime(String current, int direction, int sampleRate,
+                                      int totalFrames, boolean allowBlank) {
+        int rate = Math.max(8_000, sampleRate);
+        long stepFrames = Math.max(1L, rate / 4L);
+        long currentFrames;
+        if (current == null || current.isBlank()) {
+            currentFrames = allowBlank ? totalFrames : 0L;
+        } else {
+            currentFrames = parseLoopTimeToFrames(current, rate);
+        }
+        long next = currentFrames + direction * stepFrames;
+        if (allowBlank && next >= totalFrames) {
+            return "";
+        }
+        long clamped = Math.clamp(next, 0L, Math.max(0L, totalFrames));
+        return formatLoopTime(clamped, rate);
+    }
+
+    /** Classifies a stock ROM music entry into Zones &amp; acts, Bosses, or Jingles &amp; menus. */
+    public static MusicGroup classifyStockTrack(RomSoundCatalog.Entry entry) {
+        String name = entry.name().toUpperCase(Locale.ROOT);
+        if (name.contains("BOSS") || name.contains("KNUCKLES") || name.contains("SUPER_SONIC")
+                || name.equals("FZ") || name.equals("DDZ")) {
+            return MusicGroup.BOSSES;
+        }
+        if (name.contains("TITLE") || name.contains("OPTIONS") || name.contains("ENDING")
+                || name.contains("CREDITS") || name.contains("GOT_THROUGH") || name.contains("ACT_CLEAR")
+                || name.contains("EXTRA_LIFE") || name.contains("GAME_OVER") || name.contains("CONTINUE")
+                || name.contains("DROWNING") || name.contains("UNDERWATER")
+                || name.equals("EMERALD") || name.equals("CHAOS_EMERALD") || name.equals("GOT_EMERALD")
+                || name.contains("INVINC") || name.contains("RESULTS") || name.contains("MENU")
+                || name.contains("DATA_SELECT") || name.contains("CLEAR") || name.contains("SPEED")
+                || name.contains("TIMEOVER") || name.contains("FANFARE") || name.contains("LOGO")
+                || name.contains("INTRO") || name.contains("OUTRO") || name.contains("WARP")
+                || name.contains("JINGLE") || name.contains("VOICE")) {
+            return MusicGroup.JINGLES;
+        }
+        return MusicGroup.ZONES;
     }
 
     /** Opens the sprite files menu with file browsers and previews for PNG and {@code .ogfsprite}. */
@@ -542,7 +911,7 @@ public final class ShareMenuFlow {
             pngBytes = Files.readAllBytes(normalized);
             initial = SpritePictures.importPng(pngBytes, SpritePictures.ImportOptions.defaults());
         } catch (IOException failure) {
-            throw new IllegalStateException(failure.getMessage(), failure);
+            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
         }
 
         String rawName = normalized.getFileName() == null ? "Sprite" : normalized.getFileName().toString();
@@ -574,13 +943,12 @@ public final class ShareMenuFlow {
                         host.importPicture(previewRef.get(), values.get("name"));
                         menu.close();
                     } catch (IOException failure) {
-                        throw new IllegalStateException(failure.getMessage(), failure);
+                        throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
                     }
                 });
 
         menu.setValueLabels("cell", Map.of(
-                "auto", UiMessages.text("share.png.cell_auto",
-                        Map.of("width", initial.detectedCellWidth(), "height", initial.detectedCellHeight())),
+                "auto", UiMessages.text("share.png.cell_auto"),
                 "single", UiMessages.text("share.png.cell_single"),
                 "16", "16x16",
                 "24", "24x24",
@@ -605,18 +973,31 @@ public final class ShareMenuFlow {
                 previewRef.set(updated);
                 applyPngPreviewToMenu(menu, updated);
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                menu.report(failure);
+                menu.report(new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure));
             }
         });
     }
 
     private static void applyPngPreviewToMenu(EditorProjectMenu menu, SpritePictures.ImportPreview preview) {
-        menu.setSubtitle(UiMessages.text("share.png.subtitle", Map.of(
-                "frames", preview.frames().size(),
-                "width", preview.frameWidth(),
-                "height", preview.frameHeight(),
-                "before", preview.distinctSourceColors(),
-                "after", preview.paletteColorsUsed())));
+        int scale = Math.max(1, preview.scale());
+        int foundW = Math.max(1, (preview.detectedCellWidth() + scale - 1) / scale);
+        int foundH = Math.max(1, (preview.detectedCellHeight() + scale - 1) / scale);
+        String subtitle = (foundW == preview.frameWidth() && foundH == preview.frameHeight())
+                ? UiMessages.text("share.png.subtitle", Map.of(
+                        "frames", preview.frames().size(),
+                        "foundWidth", foundW,
+                        "foundHeight", foundH,
+                        "before", preview.distinctSourceColors(),
+                        "after", preview.paletteColorsUsed()))
+                : UiMessages.text("share.png.subtitle_padded", Map.of(
+                        "frames", preview.frames().size(),
+                        "foundWidth", foundW,
+                        "foundHeight", foundH,
+                        "spriteWidth", preview.frameWidth(),
+                        "spriteHeight", preview.frameHeight(),
+                        "before", preview.distinctSourceColors(),
+                        "after", preview.paletteColorsUsed()));
+        menu.setSubtitle(subtitle);
         menu.setStatusLine(UiMessages.text("share.png.status_ready"), EditorProjectMenu.Tone.SUCCESS);
         String caption = preview.frameWidth() + "x" + preview.frameHeight()
                 + " · " + preview.paletteColorsUsed() + "/15";
@@ -652,7 +1033,7 @@ public final class ShareMenuFlow {
                     ? spritePath.toString() : spritePath.getFileName().toString();
             openSpriteFilePreview(loaded, fileName);
         } catch (IOException failure) {
-            throw new IllegalStateException(failure.getMessage(), failure);
+            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
         }
     }
 
@@ -674,7 +1055,7 @@ public final class ShareMenuFlow {
                                 host.importSpriteFile(spriteFile);
                                 menu.close();
                             } catch (IOException failure) {
-                                throw new IllegalStateException(failure.getMessage(), failure);
+                                throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
                             }
                         }),
                 new EditorProjectMenu.Action(
@@ -714,7 +1095,7 @@ public final class ShareMenuFlow {
                                 Map.of("file", written.getFileName().toString())));
                         menu.close();
                     } catch (IOException failure) {
-                        throw new IllegalStateException(failure.getMessage(), failure);
+                        throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
                     }
                 });
         PixelImage thumbnails = SpriteFile.renderThumbnailSheet(document.creations());
