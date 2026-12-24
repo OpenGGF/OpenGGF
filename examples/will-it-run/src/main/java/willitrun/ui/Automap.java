@@ -237,7 +237,9 @@ final class Automap {
                 player.message = strings.get(grid ? "AMSTR_GRIDON" : "AMSTR_GRIDOFF");
             }
             case 'm' -> {
-                player.message = strings.get("AMSTR_MARKEDSPOT") + " " + nextMark;
+                // The original's buffer holds 19 characters, so a longer replacement text loses the number.
+                String marked = strings.get("AMSTR_MARKEDSPOT") + " " + nextMark;
+                player.message = marked.substring(0, Math.min(marked.length(), 19));
                 markX[nextMark] = mapX + mapWidth / 2;
                 markY[nextMark] = mapY + mapHeight / 2;
                 nextMark = (nextMark + 1) % MARKS;
