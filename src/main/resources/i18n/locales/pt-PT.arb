@@ -8933,14 +8933,6 @@
       "reviewed": false
     }
   },
-  "editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": "Redimensionar / novo ponto de anulação",
-  "@editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": {
-    "x-openggf": {
-      "sourceHash": "ccff78160c293f3f3d1c755232537d6eb406b22569b3d6ef2724bc2141b12f4f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.editor_project_workspace.validate_and_export_1cta3wn": "Validar e exportar",
   "@editor.editor_project_workspace.validate_and_export_1cta3wn": {
     "x-openggf": {
@@ -9389,26 +9381,10 @@
       "reviewed": false
     }
   },
-  "editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4": "Propriedades aplicadas. Os limites iniciam um novo ponto de anulação.",
-  "@editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4": {
-    "x-openggf": {
-      "sourceHash": "f29c2700f45276d995e84714bf275bbe4ce5913d54a0360972b9b2f2c5da8e52",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.editor_project_workspace.properties_applied_1h5chq": "Propriedades aplicadas.",
   "@editor.editor_project_workspace.properties_applied_1h5chq": {
     "x-openggf": {
       "sourceHash": "a628224048c4a9c4e3f30c9aa5afc44de67a18fa9398597fcc116a05cfd5440f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": "Nível redimensionado. Foi iniciado um novo ponto de anulação; guarde para manter esta tela.",
-  "@editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": {
-    "x-openggf": {
-      "sourceHash": "65d95cb2e53377f51806fe21905bccf1addd27e2467eccfae73b7cce446e12e8",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
