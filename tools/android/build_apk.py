@@ -9,15 +9,13 @@ import sys
 import tempfile
 
 from common import OUTPUT, ROOT
+from android_mods import android_projects
 from package_engine import package_engine
 
 
 def example_mod_goals():
-    # Only the complete projects. Tutorial checkpoints can redeclare the same mod and classes.
-    projects = [path.parents[4].relative_to(ROOT).as_posix() for path in sorted(
-        (ROOT / "examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"))]
-    if not projects:
-        raise SystemExit("No example mod projects found.")
+    # The desktop all-mods list less the mods Android cannot run (android-mods-excluded.json).
+    projects = android_projects()
     return [f"-Dopenggf.bundled.mods={','.join(projects)}", "-Dopenggf.bundled.default.enabled=false",
             f"-Dbundled.python={sys.executable}", "exec:exec@generate-bundled-mod-resources",
             "exec:exec@prepare-mica-bundled-resources", "exec:exec@prepare-bundled-mods"]
@@ -29,8 +27,14 @@ def main():
                         help="assemble the non-debuggable local variant signed with the debug key")
     parser.add_argument("--with-example-mods", action="store_true",
                         help="assemble the non-debuggable exampleMods APK with switchable built-in examples")
+    parser.add_argument("--release-mods", action="store_true",
+                        help="assemble the signed releaseMods APK (com.openggf.android) with the built-in mods;"
+                             " needs the release keystore settings")
     args = parser.parse_args()
-    variant = "exampleMods" if args.with_example_mods else ("localRelease" if args.non_debuggable else "debug")
+    if args.release_mods:
+        args.with_example_mods = True
+    variant = ("releaseMods" if args.release_mods else "exampleMods" if args.with_example_mods
+               else "localRelease" if args.non_debuggable else "debug")
     task = "assemble" + variant[0].upper() + variant[1:]
 
     OUTPUT.mkdir(parents=True, exist_ok=True)

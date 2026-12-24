@@ -1,0 +1,6 @@
+{
+  "excluded": {
+    "examples/will-it-run": "Will It Run? needs a Doom WAD file, and the Android app has no way to add one yet.",
+    "racing/time-attack": "Time Attack's racing is built for desktop multiplayer; the Android app has no solo-only version of it yet."
+  }
+}

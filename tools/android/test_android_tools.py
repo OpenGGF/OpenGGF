@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+import android_mods
 import check_portability
 from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
                                dex_references, shader_failures)
@@ -411,6 +412,57 @@ class PackagingTest(unittest.TestCase):
             failures = api_failures(references, work, 29)
             self.assertNotIn("jdk method java/lang/Thread ofVirtual ()Ljava/lang/Thread$Builder$OfVirtual;", failures)
             self.assertIn("jdk method java/lang/Thread isVirtual ()Z", failures)
+
+
+class AndroidModListTest(unittest.TestCase):
+    """The mod builds carry the desktop all-mods list less the reviewed Android exclusions."""
+
+    def test_android_list_is_all_mods_less_reviewed_exclusions(self):
+        projects = android_mods.all_mods_projects()
+        excluded = android_mods.excluded_projects()
+        self.assertEqual(android_mods.android_projects(), [p for p in projects if p not in excluded])
+        self.assertIn("bossrush/boss-rush", android_mods.android_projects())
+        self.assertNotIn("examples/will-it-run", android_mods.android_projects())
+        for project in projects:
+            android_mods.mod_id(project)
+
+    def test_release_mods_build_type_links_the_examples_jar_under_the_release_identity(self):
+        gradle = (ROOT / "android/app/build.gradle").read_text()
+        block = gradle[gradle.index("        releaseMods {"):]
+        block = block[:block.index("\n        }\n") + 10]
+        self.assertIn("initWith release", block)
+        self.assertIn("buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'", block)
+        self.assertNotIn("applicationIdSuffix", block)
+        self.assertNotIn("debuggable true", block)
+        self.assertIn("releaseModsImplementation files(examplesJar)", gradle)
+        self.assertIn("releaseImplementation files(engineJar)", gradle)
+        self.assertIn("variant.buildType in ['exampleMods', 'releaseMods']", gradle)
+
+    def write_apk(self, path, mods, extra=()):
+        entries = []
+        with ZipFile(path, "w") as archive:
+            for mod_id, enabled in mods:
+                data = mod_id.encode()
+                archive.writestr(f"openggf-bundled/{mod_id}.jar", data)
+                entries.append({"id": mod_id, "file": f"{mod_id}.jar", "size": len(data),
+                                "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": enabled})
+            archive.writestr(BUNDLED_MANIFEST, json.dumps({"formatVersion": 1, "mods": entries}))
+            for name in extra:
+                archive.writestr(name, b"x")
+
+    def test_apk_check_rejects_lost_extra_enabled_and_wad_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / "app.apk"
+            self.write_apk(apk, [("a", False), ("b", False)])
+            self.assertEqual(android_mods.apk_failures(apk, ["a", "b"]), [])
+            self.assertTrue(android_mods.apk_failures(apk, ["a", "b", "c"]))
+            self.write_apk(apk, [("a", False), ("b", True)])
+            self.assertTrue(any("switched on" in f for f in android_mods.apk_failures(apk, ["a", "b"])))
+            self.write_apk(apk, [("a", False)], extra=["assets/doom1.WAD"])
+            self.assertTrue(any("WAD" in f for f in android_mods.apk_failures(apk, ["a"])))
+            with ZipFile(apk, "w") as archive:
+                archive.writestr("classes.dex", b"")
+            self.assertTrue(android_mods.apk_failures(apk, ["a"]))
 
 
 class PortabilityTest(unittest.TestCase):

@@ -67,6 +67,32 @@ Updates keep one eligible previous version. Android ignores loose JARs.
 Downloaded packages cannot add Java classes or native libraries. The
 example build continues to run only the code already compiled into the APK.
 
+## Signed release with the built-in mods
+
+The `releaseMods` build type is the signed release with the built-in mods. It
+uses the release ID `com.openggf.android`, the release signing settings and the
+same R8 rules as `release`. It is not debuggable and links the engine package
+that carries the mods. With the keystore variables set, run from the
+repository root:
+
+```sh
+python3 tools/android/build_apk.py --release-mods
+python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releaseMods/app-releaseMods.apk
+```
+
+The second command checks the APK. Its built-in mods must be exactly the
+desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
+less the projects in
+[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
+Each archive must match its pinned hash, no mod may start switched on and
+the package may hold no WAD file. Every mod starts off until the player turns
+it on in **Mods**. The app runs only the code compiled into the APK. It never
+downloads or imports code.
+
+The exclusion file gives each left-out mod's reason. **Will It Run?** is left
+out because Android has no way to supply its Doom WAD. The plain `release`
+type still builds without mods.
+
 ## Build with example mods
 
 To try the example mods on a phone, run these commands from the repository root.
@@ -93,8 +119,8 @@ and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
-The build discovers complete projects at
-`examples/*/src/main/resources/META-INF/openggf-mod.yaml`. It validates and
+The build takes the same list as the signed mod release: the desktop all-mods
+list less the Android exclusions. It validates and
 compiles their Java code into the APK and keeps each mod's assets in its
 own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and

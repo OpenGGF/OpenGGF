@@ -3246,7 +3246,12 @@ under the matching area heading; see the
 - **Locate ROM** opens Android's file picker on mobile. Only the game
   you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
-  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
+  the desktop all-mods edition's mods, less those that cannot run on Android.
+  Switch them on in **Mods** and choose **Apply**. The signed
+  [`releaseMods`](android/README.md#signed-release-with-the-built-in-mods)
+  build carries the same mods under the release ID and key; every mod starts
+  switched off. **Will It Run?** stays desktop only: Android cannot supply
+  its Doom WAD.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
