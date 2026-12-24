@@ -110,7 +110,10 @@ final class GlfwHostWindow implements HostWindow {
     @Override public boolean focused() { return glfwGetWindowAttrib(handle, GLFW_FOCUSED) == GLFW_TRUE; }
     @Override public boolean iconified() { return glfwGetWindowAttrib(handle, GLFW_ICONIFIED) == GLFW_TRUE; }
     @Override public boolean namesKeys() { return true; }
-    @Override public String keyName(int key) { return glfwGetKeyName(key, 0); }
+    @Override public String keyName(int key) {
+        // Unmapped positions such as WORLD_2 on X11 would report GLFW_INVALID_VALUE on every layout refresh.
+        return glfwGetKeyScancode(key) < 0 ? null : glfwGetKeyName(key, 0);
+    }
     @Override public String readClipboard() { return glfwGetClipboardString(handle); }
     @Override public boolean writeClipboard(String text) { return writeClipboard(handle, text); }
 
