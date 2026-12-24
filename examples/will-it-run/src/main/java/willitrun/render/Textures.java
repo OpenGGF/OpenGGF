@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import willitrun.Doom;
 import willitrun.api.Materials;
+import willitrun.api.Skin;
 import willitrun.core.Wad;
 import willitrun.world.Level;
 import willitrun.world.Sector;
@@ -15,7 +16,8 @@ import willitrun.world.Side;
 
 /**
  * r_data.c: wall textures, floor and ceiling flats, sprite pictures and light tables. A texture is a list of patches;
- * it is put together the first time something draws it.
+ * it is put together the first time something draws it. A {@link Skin} may replace any picture, so everything read from
+ * one can be dropped with {@link #reload}; names, numbers and heights are the WAD's and never change.
  */
 public final class Textures implements Materials {
     /** Bytes kept per wall column. The column drawer wraps at 128 rows whatever the texture's height. */
@@ -33,8 +35,7 @@ public final class Textures implements Materials {
     private final byte[][] flats;
     /** Picture lumps by lump number, with room after the end for the column drawer to overshoot. */
     private final byte[][] patches;
-    /** COLORMAP: 32 light levels, the invulnerability map and a black one, 256 bytes each. */
-    final byte[] colormaps;
+    private byte[] colormaps;
 
     /** One TEXTURE1/TEXTURE2 entry and, once drawn, its columns. */
     private static final class Texture {
@@ -43,7 +44,7 @@ public final class Textures implements Materials {
         int[] originX, originY, patch;
         /** 128 bytes per column. */
         byte[] walls;
-        /** Per column: the array and position of its posts, for walls you can see through. */
+        /** Per column: the array and position of its posts, for walls you can see through. Null until composed. */
         byte[][] posts;
         int[] postsAt;
     }
@@ -85,7 +86,6 @@ public final class Textures implements Materials {
         t.name = Wad.name(lump, at);
         t.width = Wad.i16(lump, at + 12);
         t.height = Wad.i16(lump, at + 14);
-        t.widthMask = Integer.highestOneBit(t.width) - 1;
         int count = Wad.i16(lump, at + 20);
         t.originX = new int[count];
         t.originY = new int[count];
@@ -118,8 +118,21 @@ public final class Textures implements Materials {
     @Override public int[] flatTranslation() { return flatTranslation; }
     @Override public int skyFlat() { return skyFlat; }
 
+    @Override public void reload() {
+        for (Texture t : textures) {
+            t.walls = null;
+            t.posts = null;
+        }
+        Arrays.fill(flats, null);
+        Arrays.fill(patches, null);
+        colormaps = wad.lump("COLORMAP");
+    }
+
+    /** COLORMAP: 32 light levels, the invulnerability map and a black one, 256 bytes each. */
+    byte[] colormaps() { return colormaps; }
+
     /** Column number bits that count; the original repeats a texture at the largest power of two that fits. */
-    int widthMask(int texture) { return textures[texture].widthMask; }
+    int widthMask(int texture) { return composed(texture).widthMask; }
 
     /** A flat's 64x64 pixels. */
     byte[] flatPixels(int flat) {
@@ -138,25 +151,44 @@ public final class Textures implements Materials {
      */
     byte[] patch(int lump) {
         byte[] data = patches[lump];
-        if (data == null) data = patches[lump] = Arrays.copyOf(wad.lump(lump), wad.size(lump) + COLUMN + 4);
+        if (data == null) {
+            data = wad.lump(lump);
+            data = patches[lump] = Arrays.copyOf(data, data.length + COLUMN + 4);
+        }
         return data;
     }
 
     /** All columns of a wall texture, 128 bytes each. */
-    byte[] walls(int texture) {
-        Texture t = textures[texture];
-        if (t.walls == null) compose(t);
-        return t.walls;
-    }
+    byte[] walls(int texture) { return composed(texture).walls; }
 
     /** The array holding a see-through column's posts, which start at {@link #postsAt}. */
-    byte[] posts(int texture, int column) {
+    byte[] posts(int texture, int column) { return composed(texture).posts[column]; }
+
+    int postsAt(int texture, int column) { return composed(texture).postsAt[column]; }
+
+    private Texture composed(int texture) {
         Texture t = textures[texture];
-        if (t.posts == null) compose(t);
-        return t.posts[column];
+        if (t.walls != null) return t;
+        Skin.Wall wall = wad.skin() == null ? null : wad.skin().wall(t.name, t.width, t.height);
+        if (wall != null) replace(t, wall);
+        else compose(t);
+        return t;
     }
 
-    int postsAt(int texture, int column) { return textures[texture].postsAt[column]; }
+    /** A skin's columns, each also stored as one post from top to bottom. A sky may be wider than the WAD's. */
+    private static void replace(Texture t, Skin.Wall wall) {
+        t.widthMask = Integer.highestOneBit(wall.width()) - 1;
+        t.posts = new byte[wall.width()][];
+        t.postsAt = new int[wall.width()];
+        boolean[] opaque = new boolean[COLUMN];
+        Arrays.fill(opaque, true);
+        byte[] column = new byte[COLUMN];
+        for (int x = 0; x < wall.width(); x++) {
+            System.arraycopy(wall.columns(), x << COLUMN_SHIFT, column, 0, COLUMN);
+            t.posts[x] = blockPosts(column, opaque, 0, Math.min(t.height, COLUMN));
+        }
+        t.walls = wall.columns();
+    }
 
     /**
      * R_GenerateLookup and R_GenerateComposite. A column that only one patch covers is read straight from that patch,
@@ -164,6 +196,7 @@ public final class Textures implements Materials {
      * patches is drawn into a block, where the next such column follows.
      */
     private void compose(Texture t) {
+        t.widthMask = Integer.highestOneBit(t.width) - 1;
         int[] covered = new int[t.width], lump = new int[t.width], at = new int[t.width];
         for (int p = 0; p < t.patch.length; p++) {
             byte[] data = patch(t.patch[p]);
