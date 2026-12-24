@@ -559,5 +559,17 @@
   "editor.desktop.sprites.time_hint": "Drag sideways to change the time",
   "@editor.desktop.sprites.time_hint": {
     "description": "Tooltip of the time under one step of a sprite's animation, such as 0.13 s"
+  },
+  "editor.desktop.sprites.open": "Open in Sprite Studio",
+  "@editor.desktop.sprites.open": {
+    "description": "Button and menu entry in the level editor: opens the chosen custom sprite in the Sprite Studio, where it is drawn"
+  },
+  "editor.desktop.sprites.library_tip": "Click it, then click in the level to place it. Double-click to draw on it.",
+  "@editor.desktop.sprites.library_tip": {
+    "description": "Tooltip of a custom sprite in the level editor's list of objects, under its name and what it does"
+  },
+  "editor.desktop.sprites.game_objects": "From the game",
+  "@editor.desktop.sprites.game_objects": {
+    "description": "Heading over the game's own objects in the level editor's list, below the heading \"Your sprites\""
   }
 }
