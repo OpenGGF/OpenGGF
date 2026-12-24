@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredGizmos;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,12 +35,22 @@ public final class EditorLevelCheck {
         START_IN_SOLID,
         NO_GROUND_UNDER_START,
         NO_GOAL,
+        RING_SHORTAGE,
+        ENEMY_SHORTAGE,
         GOAL_OUT_OF_BOUNDS,
         GOAL_IN_SOLID,
         GOAL_UNREACHABLE,
         MISSING_OBJECT_ART,
         UNAVAILABLE_OBJECT_KEY,
-        INCOMPLETE_WARP_PAIR
+        INCOMPLETE_WARP_PAIR,
+        SHARE_BLOCKER,
+        SHARE_WARNING
+    }
+
+    /** Small extension point so the share lane can contribute its packaging/media checks to one unified list. */
+    @FunctionalInterface
+    public interface Contributor {
+        void contribute(EditorProjectDocument document, Path assetRoot, GameModule module, List<Finding> findings);
     }
 
     public record Finding(
@@ -48,8 +59,14 @@ public final class EditorLevelCheck {
             String title,
             String guidance,
             Integer jumpX,
-            Integer jumpY
+            Integer jumpY,
+            boolean affectsSharing
     ) {
+        public Finding(Code code, Severity severity, String title, String guidance, Integer jumpX, Integer jumpY) {
+            this(code, severity, title, guidance, jumpX, jumpY,
+                    severity == Severity.BLOCKER || code == Code.SHARE_BLOCKER || code == Code.SHARE_WARNING);
+        }
+
         public Finding {
             Objects.requireNonNull(code, "code");
             Objects.requireNonNull(severity, "severity");
@@ -76,6 +93,11 @@ public final class EditorLevelCheck {
         public long warningCount() {
             return findings.stream().filter(f -> f.severity() == Severity.WARNING).count();
         }
+
+        /** Filters to findings that block or warn when sharing/packaging a level. */
+        public Report forSharing() {
+            return new Report(findings.stream().filter(Finding::affectsSharing).toList());
+        }
     }
 
     private static final Set<String> BUILTIN_KEYS = Set.of(
@@ -96,7 +118,16 @@ public final class EditorLevelCheck {
 
     /** Checks the document, optionally using the active {@link GameModule} to inspect object keys and art. */
     public static Report check(EditorProjectDocument document, GameModule module) {
+        return check(document, module, List.of());
+    }
+
+    /**
+     * Runs the unified level check (playability + any additional {@link Contributor}s such as the
+     * share lane's packaging and media checks) and returns one ordered list of findings.
+     */
+    public static Report check(EditorProjectDocument document, GameModule module, List<Contributor> contributors) {
         Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(contributors, "contributors");
         EditorProjectMetadata meta = document.metadata();
         Level level = document.level();
         List<Finding> findings = new ArrayList<>();
@@ -141,7 +172,7 @@ public final class EditorLevelCheck {
         }
 
         // 3. Goal presence, placement, and coarse reachability (skip NO_GOAL for native SCD stages).
-        List<ObjectSpawn> goals = findGoals(meta.gameId(), level);
+        List<ObjectSpawn> goals = findGoals(document);
         if (goals.isEmpty() && document.nativeSource() == null) {
             int suggestedX = Math.clamp(meta.maxX() + 160, 0, Math.max(0, mapWidthPx - 48));
             int suggestedY = Math.clamp(startY, 0, Math.max(0, mapHeightPx - 48));
@@ -201,18 +232,27 @@ public final class EditorLevelCheck {
         // 5. Missing or unavailable object art / keys.
         checkObjects(document, module, findings);
 
+        // 6. Optional contributors (e.g., share packaging & custom media checks).
+        Path assetRoot = document.assetDirectory();
+        new GoalSupplyCheck().contribute(document, assetRoot, module, findings);
+        for (Contributor contributor : contributors) {
+            if (contributor != null) {
+                contributor.contribute(document, assetRoot, module, findings);
+            }
+        }
+
         return new Report(findings);
     }
 
     public static boolean isGoal(GameId game, ObjectSpawn spawn) {
         if ("openggf:authored-goal".equals(spawn.objectKey())) return true;
-        return spawn.objectKey() == null && spawn.objectId() == 0x0D && (game == GameId.S1 || game == GameId.S2);
+        return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
     }
 
-    private static List<ObjectSpawn> findGoals(GameId game, Level level) {
+    private static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
         List<ObjectSpawn> result = new ArrayList<>();
-        for (ObjectSpawn spawn : level.getObjects()) {
-            if (isGoal(game, spawn)) result.add(spawn);
+        for (ObjectSpawn spawn : document.level().getObjects()) {
+            if (isGoal(document.metadata().gameId(), spawn) || GoalSupplyCheck.finishes(spawn, document.creations())) result.add(spawn);
         }
         return result;
     }

@@ -33,7 +33,7 @@ import java.util.logging.Logger;
  */
 public final class ProjectHubIndex {
     private static final Logger LOGGER = Logger.getLogger(ProjectHubIndex.class.getName());
-    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.ROOT);
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT);
 
     public record ProjectEntry(
             Path path,
@@ -150,7 +150,7 @@ public final class ProjectHubIndex {
         Path abs = Objects.requireNonNull(file, "file").toAbsolutePath().normalize();
         Path thumbPath = thumbnailPathFor(abs);
         try {
-            PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level());
+            PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level(), document.creations());
             ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Unable to render project thumbnail: " + failure.getMessage());
@@ -170,7 +170,7 @@ public final class ProjectHubIndex {
         Path thumbPath = thumbnailPathFor(abs);
         if (!Files.isRegularFile(thumbPath)) {
             try {
-                PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level());
+                PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level(), document.creations());
                 ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
             } catch (IOException | IllegalArgumentException ignored) {
                 thumbPath = null;
@@ -186,7 +186,9 @@ public final class ProjectHubIndex {
     /** Renames a saved project's authored name inside its .ogfproject file and refreshes the index. */
     public ProjectEntry rename(ProjectEntry entry, String newName) throws IOException {
         Objects.requireNonNull(entry, "entry");
-        if (newName == null || newName.isBlank()) throw new IllegalArgumentException("Project name cannot be blank");
+        if (newName == null || newName.isBlank()) {
+            throw new IllegalArgumentException(UiMessages.text("editor.welcome.error.name_blank"));
+        }
         String trimmed = newName.strip();
         EditorProjectDocument doc = store.open(entry.path());
         doc.setMetadata(doc.metadata().withName(trimmed));
@@ -198,7 +200,7 @@ public final class ProjectHubIndex {
     public ProjectEntry duplicate(ProjectEntry entry) throws IOException {
         Objects.requireNonNull(entry, "entry");
         EditorProjectDocument doc = store.open(entry.path());
-        String copyName = entry.name() + " Copy";
+        String copyName = UiMessages.text("editor.welcome.hub.copy_name", Map.of("name", entry.name()));
         EditorProjectDocument copy = doc.duplicate(doc.metadata().withName(copyName));
         Path parent = entry.path().getParent() != null ? entry.path().getParent() : projectsRoot;
         Path dest = uniqueProjectPath(parent, slug(copyName));
@@ -287,12 +289,36 @@ public final class ProjectHubIndex {
         long deltaSec = Math.max(0L, (nowMillis - lastEditedMillis) / 1000L);
         if (deltaSec < 60L) return UiMessages.text("editor.welcome.time.just_now");
         long minutes = deltaSec / 60L;
-        if (minutes < 60L) return UiMessages.text("editor.welcome.time.minutes_ago", Map.of("count", Long.toString(minutes)));
+        if (minutes < 60L) return UiMessages.text("editor.welcome.time.minutes_ago", Map.of("count", (int) minutes));
         long hours = minutes / 60L;
-        if (hours < 24L) return UiMessages.text("editor.welcome.time.hours_ago", Map.of("count", Long.toString(hours)));
+        if (hours < 24L) return UiMessages.text("editor.welcome.time.hours_ago", Map.of("count", (int) hours));
         long days = hours / 24L;
-        if (days < 14L) return UiMessages.text("editor.welcome.time.days_ago", Map.of("count", Long.toString(days)));
+        if (days < 14L) return UiMessages.text("editor.welcome.time.days_ago", Map.of("count", (int) days));
+        long weeks = days / 7L;
+        if (weeks < 8L) return UiMessages.text("editor.welcome.time.weeks_ago", Map.of("count", (int) weeks));
         return SHORT_DATE.format(Instant.ofEpochMilli(lastEditedMillis).atZone(ZoneId.systemDefault()));
+    }
+
+    /** Formats a human-friendly change summary for a saved version row (never a raw file name). */
+    public static String formatVersionChanges(ProjectSafetyService.SavedVersion version) {
+        Objects.requireNonNull(version, "version");
+        if (!version.hasBaseline()) return UiMessages.text("editor.welcome.versions.initial");
+        List<String> parts = new ArrayList<>();
+        if (version.blocksChanged() > 0) {
+            parts.add(UiMessages.text("editor.welcome.versions.blocks", Map.of("count", version.blocksChanged())));
+        }
+        if (version.objectsChanged() > 0) {
+            parts.add(UiMessages.text("editor.welcome.versions.objects", Map.of("count", version.objectsChanged())));
+        }
+        if (version.ringsChanged() > 0) {
+            parts.add(UiMessages.text("editor.welcome.versions.rings", Map.of("count", version.ringsChanged())));
+        }
+        if (version.spritesChanged() > 0) {
+            parts.add(UiMessages.text("editor.welcome.versions.sprites", Map.of("count", version.spritesChanged())));
+        }
+        if (parts.isEmpty()) return UiMessages.text("editor.welcome.versions.minor_edits");
+        String sep = UiMessages.text("editor.welcome.versions.separator");
+        return String.join(sep, parts);
     }
 
     private Path thumbnailPathFor(Path projectFile) {

@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 import static com.openggf.editor.hud.EditorHudPad.Button.*;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
 
 /**
  * What the library sheet shows: blocks, objects or stamps, which of them, and in what order. The

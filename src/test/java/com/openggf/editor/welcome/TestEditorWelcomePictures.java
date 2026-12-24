@@ -3,22 +3,18 @@ package com.openggf.editor.welcome;
 import com.openggf.control.ControllerPromptStyle;
 import com.openggf.editor.hud.EditorHudWelcomeTestAccess;
 import com.openggf.editor.project.EditorLevelCheck;
-import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMenu;
 import com.openggf.editor.project.EditorProjectMenuRenderer;
-import com.openggf.editor.project.EditorProjectWorkspace;
 import com.openggf.game.GameId;
-import com.openggf.game.GameModule;
-import com.openggf.game.session.EditorCursorState;
-import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.i18n.UiLocalePreviewOverlay;
 import com.openggf.i18n.UiLocaleState;
 import com.openggf.i18n.UiMessages;
-import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,8 +30,13 @@ import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Offscreen visual proof for every welcome-lane surface at 1280x720 and 320x224-class,
- * in English and German (with realistic ~40% longer German translations for the new ARB keys).
+ * Round 2 offscreen visual proof for every welcome-lane screen across:
+ * - 4 languages: English (en), German (de), Japanese (ja), Arabic (ar, RTL)
+ * - 3 resolutions: 1280x720, 640x448, 320x224
+ * Covers: Empty Hub (with starter cards), Full Hub (Continue hero + multi-row cards + multi-recovery),
+ * New Project (picture cards + S1 note), Saved Versions (thumbnails + relative time + change diffs),
+ * Level Check (Ready & Findings with "Take me there"), and Guided Tour (Back/Skip/Pause + dynamic
+ * RTL/size arrows + Playtest Trail + flash beacon + first-clear celebration).
  */
 @Isolated
 class TestEditorWelcomePictures {
@@ -44,27 +45,39 @@ class TestEditorWelcomePictures {
     private Path outputDir() {
         String configured = System.getProperty("openggf.welcome.pictures");
         if (configured != null && !configured.isBlank()) return Path.of(configured);
-        return temp.resolve("welcome-pictures");
+        return temp.resolve("welcome-pictures-round2");
     }
 
     @Test
-    void captureAllWelcomeScreensInEnglishAndGerman() throws Exception {
+    void captureRound2WelcomeScreensAcrossLanguagesAndResolutions() throws Exception {
         Path outDir = outputDir();
         Files.createDirectories(outDir);
         UiLocaleState savedLocale = UiLocaleState.capture();
         try {
-            // Prepare real rendered thumbnails for the full-hub showcase.
             Path thumbDir = temp.resolve("thumbs");
             Files.createDirectories(thumbDir);
             Path thumb1 = thumbDir.resolve("t1.png");
             Path thumb2 = thumbDir.resolve("t2.png");
             Path thumb3 = thumbDir.resolve("t3.png");
             var doc1 = TestProjectSafetyAndHub.samplePlayableDocument("Emerald Sprint", GameId.S2);
+            doc1.setCreations(CreationLibrary.EMPTY.with(TestProjectSafetyAndHub.customRedSprite("gem", "Ruby Orb")));
+            doc1.level().addObjectSpawn(new ObjectSpawn(112, 224, 0, 0, 0, false, 224, 5,
+                    "openggf", "openggf:creation", new AuthoredObjectProperties.Creation(16, 16, "gem")));
             var doc2 = TestProjectSafetyAndHub.samplePlayableDocument("Green Hill Dash", GameId.S1);
+            doc2.level().addRingSpawn(new com.openggf.level.rings.RingSpawn(208, 212, 21));
+            doc2.level().addRingSpawn(new com.openggf.level.rings.RingSpawn(232, 198, 22));
             var doc3 = TestProjectSafetyAndHub.samplePlayableDocument("Angel Skyway", GameId.S3K);
-            ProjectThumbnailRenderer.writePngAtomic(thumb1, ProjectThumbnailRenderer.render(doc1.metadata(), doc1.level()));
-            ProjectThumbnailRenderer.writePngAtomic(thumb2, ProjectThumbnailRenderer.render(doc2.metadata(), doc2.level()));
-            ProjectThumbnailRenderer.writePngAtomic(thumb3, ProjectThumbnailRenderer.render(doc3.metadata(), doc3.level()));
+            doc3.level().getPalette(0).setColor(0, new com.openggf.level.Palette.Color((byte) 36, (byte) 73, (byte) 146));
+            doc3.level().getPalette(0).setColor(2, new com.openggf.level.Palette.Color((byte) 109, (byte) 219, (byte) 109));
+            doc3.level().addRingSpawn(new com.openggf.level.rings.RingSpawn(208, 200, 21));
+            doc3.level().addRingSpawn(new com.openggf.level.rings.RingSpawn(232, 184, 22));
+            doc3.level().addObjectSpawn(new ObjectSpawn(260, 224, 0, 0, 0, false, 224, 2, "openggf", "openggf:authored-goal"));
+            ProjectThumbnailRenderer.writePngAtomic(thumb1,
+                    ProjectThumbnailRenderer.render(doc1.metadata(), doc1.level(), doc1.creations()));
+            ProjectThumbnailRenderer.writePngAtomic(thumb2,
+                    ProjectThumbnailRenderer.render(doc2.metadata(), doc2.level(), doc2.creations()));
+            ProjectThumbnailRenderer.writePngAtomic(thumb3,
+                    ProjectThumbnailRenderer.render(doc3.metadata(), doc3.level(), doc3.creations()));
 
             long now = 1_700_000_000_000L;
             List<ProjectHubIndex.ProjectEntry> sampleProjects = List.of(
@@ -74,47 +87,59 @@ class TestEditorWelcomePictures {
                     new ProjectHubIndex.ProjectEntry(temp.resolve("sky-islands.ogfproject"), "Sky Islands", GameId.S2, now - 86_400_000L * 4, thumb1),
                     new ProjectHubIndex.ProjectEntry(temp.resolve("rolling-hills.ogfproject"), "Rolling Hills", GameId.S1, now - 86_400_000L * 6, thumb2),
                     new ProjectHubIndex.ProjectEntry(temp.resolve("loop-dash.ogfproject"), "Loop Dash", GameId.S3K, now - 86_400_000L * 8, thumb3),
-                    new ProjectHubIndex.ProjectEntry(temp.resolve("extra-stage.ogfproject"), "Starlight Run", GameId.S1, now - 86_400_000L * 10, thumb1));
-            var recovery = new ProjectSafetyService.RecoveryInfo(
-                    "Emerald Sprint Draft", GameId.S2, temp.resolve("emerald-sprint.ogfproject"),
-                    now - 180_000L, ProjectSafetyService.Reason.PRE_PLAYTEST,
-                    temp.resolve("recovery.ogfproject"), thumb1);
+                    new ProjectHubIndex.ProjectEntry(temp.resolve("starlight-run.ogfproject"), "Starlight Run", GameId.S1, now - 86_400_000L * 10, thumb1));
+
+            List<ProjectSafetyService.RecoveryInfo> recoveries = List.of(
+                    new ProjectSafetyService.RecoveryInfo("slot-a", "Emerald Sprint Draft", GameId.S2,
+                            temp.resolve("emerald-sprint.ogfproject"), now - 180_000L,
+                            ProjectSafetyService.Reason.PRE_PLAYTEST, temp.resolve("rec-a.ogfproject"), thumb1),
+                    new ProjectSafetyService.RecoveryInfo("slot-b", "Hilltop Idea", GameId.S1,
+                            temp.resolve("hilltop.ogfproject"), now - 900_000L,
+                            ProjectSafetyService.Reason.PERIODIC, temp.resolve("rec-b.ogfproject"), thumb2));
+
+            List<ProjectSafetyService.SavedVersion> sampleVersions = List.of(
+                    new ProjectSafetyService.SavedVersion(temp.resolve("v3.ogfproject"), temp.resolve("emerald-sprint.ogfproject"),
+                            thumb1, now - 600_000L, 42_000L, 12, 3, 8, 1, true),
+                    new ProjectSafetyService.SavedVersion(temp.resolve("v2.ogfproject"), temp.resolve("emerald-sprint.ogfproject"),
+                            thumb2, now - 3_600_000L * 2, 40_000L, 5, 1, 0, 0, true),
+                    new ProjectSafetyService.SavedVersion(temp.resolve("v1.ogfproject"), temp.resolve("emerald-sprint.ogfproject"),
+                            thumb3, now - 86_400_000L, 38_000L, 0, 0, 0, 0, false));
 
             PlaytestTrail sampleTrail = buildSampleTrail();
 
-            for (String lang : List.of("en", "de")) {
+            for (String lang : List.of("en", "de", "ja", "ar")) {
                 activateLanguage(lang);
-                for (int[] size : new int[][]{{1280, 720}, {320, 224}}) {
+                for (int[] size : new int[][]{{1280, 720}, {640, 448}, {320, 224}}) {
                     int w = size[0], h = size[1];
-                    int menuW = w >= 1280 ? 426 : 320;
                     String suffix = lang + "-" + w + "x" + h + ".png";
 
                     try (var ctx = PresentationOffscreenTestContext.openConfigured(w, h,
                             PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
                         var menuRenderer = new EditorProjectMenuRenderer();
                         try {
-                            // 1. Hub (empty)
-                            captureMenu(menuRenderer, w, h, menuW, menu -> menu.showCustom("Hub",
-                                    new ProjectHubScreen(List.of(), null, 0, noopCallbacks(), now)),
+                            // 1. Empty Hub (direct starting-point picture cards!)
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("Hub",
+                                    new ProjectHubScreen(List.of(), List.of(), 0, noopCallbacks(), now)),
                                     "hub-empty-" + suffix);
 
-                            // 2. Hub (full, with cards + recovery banner + deleted count)
-                            captureMenu(menuRenderer, w, h, menuW, menu -> menu.showCustom("Hub",
-                                    new ProjectHubScreen(sampleProjects, recovery, 2, noopCallbacks(), now)),
+                            // 2. Full Hub (Continue hero + multi-row cards + 2 unrestored recoveries!)
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("Hub",
+                                    new ProjectHubScreen(sampleProjects, recoveries, 2, noopCallbacks(), now)),
                                     "hub-full-" + suffix);
 
-                            // 3. New project (3 choices)
-                            EditorProjectWorkspace ws = dummyWorkspace(temp.resolve("ws-" + lang + "-" + w));
-                            try {
-                                ws.openNewProjectWizard();
-                                copyAndRender(menuRenderer, ws.menu(), w, h, menuW, "new-project-" + suffix);
-                            } finally {
-                                ws.close();
-                            }
+                            // 3. New Project (visual picture cards, Sonic 1 showing separate S1 note)
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("New",
+                                    new NewProjectScreen(GameId.S1, (g, t, n) -> { }, null)),
+                                    "new-project-" + suffix);
 
-                            // 4. Level check (Ready to share & With findings)
+                            // 4. Saved Versions (thumbnails + relative time + change diffs)
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("Versions",
+                                    new SavedVersionsScreen("Emerald Sprint", GameId.S2, sampleVersions, v -> { }, null, now)),
+                                    "saved-versions-" + suffix);
+
+                            // 5. Level Check (Ready to share & With findings + "Take me there")
                             var readyReport = EditorLevelCheck.check(doc1);
-                            captureMenu(menuRenderer, w, h, menuW, menu -> menu.showCustom("Check",
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("Check",
                                     new EditorLevelCheckScreen(readyReport, f -> { })),
                                     "level-check-ready-" + suffix);
 
@@ -128,24 +153,25 @@ class TestEditorWelcomePictures {
                                 brokenDoc.level().removeObjectSpawn(obj);
                             }
                             var findingsReport = EditorLevelCheck.check(brokenDoc);
-                            captureMenu(menuRenderer, w, h, menuW, menu -> menu.showCustom("Check",
+                            captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("Check",
                                     new EditorLevelCheckScreen(findingsReport, f -> { })),
                                     "level-check-issues-" + suffix);
 
-                            // 5. Guided tour: every step (1..8) + Playtest Trail!
-                            // Render steps 1..4 with keyboard prompts, steps 5..8 alternating pad prompts to prove device adaptation.
+                            // 6. Guided Tour (Step 2 showing Back+Skip+Pause & live HOTBAR arrow) + Playtest Trail + Flash Spot
                             EditorGuidedTour tour = new EditorGuidedTour(temp.resolve("tour-" + lang + "-" + w + ".json"));
                             tour.replay();
-                            for (int s = 1; s <= tour.totalSteps(); s++) {
-                                boolean pad = (s % 2 == 0);
-                                ControllerPromptStyle style = s == 4 ? ControllerPromptStyle.forName("DualSense PlayStation")
-                                        : ControllerPromptStyle.forName("Xbox");
-                                RgbaImage img = EditorHudWelcomeTestAccess.renderTourAndTrail(
-                                        w, h, tour, sampleTrail, pad, style);
-                                assertNonBlank(img, "tour-step-" + s + "-" + suffix);
-                                ScreenshotCapture.savePNG(img, outDir.resolve("tour-step-" + s + "-" + suffix));
-                                tour.skipStep();
-                            }
+                            tour.skipStep(); // Step 2 (canGoBack == true, points at live HOTBAR)
+                            RgbaImage tourImg = EditorHudWelcomeTestAccess.renderTourAndTrail(
+                                    w, h, tour, sampleTrail, true, ControllerPromptStyle.forName("Xbox"), false);
+                            assertNonBlank(tourImg, "tour-trail-" + suffix);
+                            ScreenshotCapture.savePNG(tourImg, outDir.resolve("tour-trail-" + suffix));
+
+                            // 7. First Clear Celebration Banner + Playtest Trail + Flash Spot (never overlaps tour!)
+                            tour.showCelebrationPreview();
+                            RgbaImage celImg = EditorHudWelcomeTestAccess.renderTourAndTrail(
+                                    w, h, tour, sampleTrail, true, ControllerPromptStyle.forName("Xbox"), true);
+                            assertNonBlank(celImg, "celebration-" + suffix);
+                            ScreenshotCapture.savePNG(celImg, outDir.resolve("celebration-" + suffix));
                         } finally {
                             menuRenderer.close();
                         }
@@ -157,28 +183,27 @@ class TestEditorWelcomePictures {
         }
     }
 
-    private void captureMenu(EditorProjectMenuRenderer renderer, int fbW, int fbH, int menuW,
-                             java.util.function.Consumer<EditorProjectMenu> setup, String fileName) throws Exception {
+    private void captureResponsive(
+            EditorProjectMenuRenderer renderer, int fbW, int fbH,
+            java.util.function.Consumer<EditorProjectMenu> setup, String fileName) throws Exception {
         EditorProjectMenu menu = new EditorProjectMenu();
         setup.accept(menu);
-        if (fileName == null) return;
-        copyAndRender(renderer, menu, fbW, fbH, menuW, fileName);
-        menu.close();
-    }
-
-    private void copyAndRender(EditorProjectMenuRenderer renderer, EditorProjectMenu menu,
-                               int fbW, int fbH, int menuW, String fileName) throws Exception {
-        float[] proj = new float[16];
-        OrthoMatrix.ortho2D(proj, 0, menuW, 0, 224);
-        glViewport(0, 0, fbW, fbH);
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glClearColor(0.02f, 0.04f, 0.12f, 1f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        renderer.render(menu, proj, menuW);
-        RgbaImage img = ScreenshotCapture.captureFramebuffer(fbW, fbH);
-        assertNonBlank(img, fileName);
-        ScreenshotCapture.savePNG(img, outputDir().resolve(fileName));
+        try {
+            float[] nativeProj = new float[16];
+            int nativeW = fbW >= 640 ? 426 : 320;
+            OrthoMatrix.ortho2D(nativeProj, 0, nativeW, 0, 224);
+            glViewport(0, 0, fbW, fbH);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glClearColor(0.02f, 0.04f, 0.12f, 1f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            renderer.renderResponsive(menu, nativeProj, nativeW, fbW, fbH);
+            RgbaImage img = ScreenshotCapture.captureFramebuffer(fbW, fbH);
+            assertNonBlank(img, fileName);
+            ScreenshotCapture.savePNG(img, outputDir().resolve(fileName));
+        } finally {
+            menu.close();
+        }
     }
 
     private static void assertNonBlank(RgbaImage img, String label) {
@@ -196,13 +221,11 @@ class TestEditorWelcomePictures {
         PlaytestTrail trail = new PlaytestTrail();
         trail.beginRun();
         for (int x = 24; x <= 96; x += 6) trail.record(x, 146, false, 0, false, false, false);
-        // Jump arc over gap.
         trail.record(102, 138, true, -0x680, false, false, false);
         trail.record(114, 120, true, -0x400, false, false, false);
         trail.record(130, 112, true, -0x100, false, false, false);
         trail.record(146, 122, true, 0x200, false, false, false);
         trail.record(160, 146, false, 0, false, false, false);
-        // Hurt + recover + goal.
         trail.record(184, 146, false, 0, true, false, false);
         trail.record(208, 136, true, -0x200, false, false, false);
         trail.record(232, 146, false, 0, false, false, false);
@@ -218,104 +241,239 @@ class TestEditorWelcomePictures {
             public void onCardOptions(ProjectHubIndex.ProjectEntry entry) { }
             public void onOpenTrash() { }
             public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onDiscardRecovery() { }
+            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
         };
     }
 
-    private static EditorProjectWorkspace dummyWorkspace(Path root) {
-        GameModule mod = new Sonic2GameModule();
-        return new EditorProjectWorkspace(new EditorProjectWorkspace.Host() {
-            public GameModule selectGame(GameId game) { return mod; }
-            public GameModule currentModule() { return mod; }
-            public Level loadLibrary(int zone, int act) { return new TestProjectSafetyAndHub.SyntheticLevel(); }
-            public String sourceFingerprint() { return "test"; }
-            public EditorCursorState cursor() { return new EditorCursorState(64, 64); }
-            public void finishPendingEdits() { }
-            public void showDocument(EditorProjectDocument document) { }
-            public void playtest(EditorProjectDocument document, boolean fromCursor) { }
-            public void closeDocument() { }
-            public void menuClosed(EditorProjectDocument document) { }
-            public void execute(com.openggf.editor.EditorCommand command) { }
-            public void status(String message) { }
-        }, root);
-    }
-
-    /**
-     * Switches to English or realistic German (for visual verification without editing
-     * {@code src/main/resources/i18n/locales/}, which belongs to the L9 languages lane).
-     */
     private static void activateLanguage(String lang) throws Exception {
-        if ("de".equals(lang)) {
-            UiLocalePreviewOverlay.install("de", GERMAN_PREVIEW);
-        } else {
-            UiMessages.selectLanguage(lang);
+        switch (lang) {
+            case "de" -> UiLocalePreviewOverlay.install("de", GERMAN_PREVIEW);
+            case "ja" -> UiLocalePreviewOverlay.install("ja", JAPANESE_PREVIEW);
+            case "ar" -> UiLocalePreviewOverlay.install("ar", ARABIC_PREVIEW);
+            default -> UiMessages.selectLanguage(lang);
         }
     }
 
     private static final Map<String, String> GERMAN_PREVIEW = buildGermanPreview();
+    private static final Map<String, String> JAPANESE_PREVIEW = buildJapanesePreview();
+    private static final Map<String, String> ARABIC_PREVIEW = buildArabicPreview();
 
     private static Map<String, String> buildGermanPreview() {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("editor.welcome.hub.title", "Projektzentrale");
-        m.put("editor.welcome.hub.empty_title", "Noch keine Projekte");
-        m.put("editor.welcome.hub.empty_body", "Wähle eine Vorlage und erstelle in wenigen Minuten dein erstes Level.");
+        m.put("editor.welcome.hub.empty_title", "Starte dein erstes Level");
+        m.put("editor.welcome.hub.empty_body", "Wähle unten eine Vorlage und lege direkt los.");
+        m.put("editor.welcome.hub.continue_heading", "Dort weitermachen, wo du aufgehört hast");
+        m.put("editor.welcome.hub.recent_heading", "Deine Projekte");
         m.put("editor.welcome.hub.action_continue", "Fortsetzen");
         m.put("editor.welcome.hub.action_new", "Neues Projekt");
         m.put("editor.welcome.hub.action_open", "Datei öffnen");
         m.put("editor.welcome.hub.action_trash", "Papierkorb");
+        m.put("editor.welcome.hub.action_trash_count", "Papierkorb ({count, number})");
         m.put("editor.welcome.hub.badge_recovery", "RETTUNG");
-        m.put("editor.welcome.hub.recovery_title", "Ungesicherte Arbeit retten");
-        m.put("editor.welcome.hub.recovery_meta", "{name} - {when}");
+        m.put("editor.welcome.hub.recovery_heading", "{count, plural, one {Ungesicherte Arbeit gefunden} other {# ungesicherte Projekte gefunden}}");
         m.put("editor.welcome.hub.recovery_restore", "Herstellen");
         m.put("editor.welcome.hub.recovery_discard", "Verwerfen");
+        m.put("editor.welcome.hub.versions_title", "Gespeicherte Versionen");
+        m.put("editor.welcome.hub.versions_subtitle", "Wähle eine frühere Kopie, ohne deine aktuelle Datei zu überschreiben.");
         m.put("editor.welcome.hub.hint_actions", "OPTIONEN");
         m.put("editor.welcome.hub.hint_page", "SEITE");
+        m.put("editor.welcome.versions.initial", "Erste gespeicherte Kopie");
+        m.put("editor.welcome.versions.minor_edits", "Einstellungen oder kleine Änderungen");
+        m.put("editor.welcome.versions.blocks", "{count, plural, one {# Block} other {# Blöcke}}");
+        m.put("editor.welcome.versions.objects", "{count, plural, one {# Objekt} other {# Objekte}}");
+        m.put("editor.welcome.versions.rings", "{count, plural, one {# Ring} other {# Ringe}}");
+        m.put("editor.welcome.versions.sprites", "{count, plural, one {# eigenes Sprite} other {# eigene Sprites}}");
         m.put("editor.welcome.time.just_now", "Gerade eben");
-        m.put("editor.welcome.time.minutes_ago", "vor {count} Min.");
-        m.put("editor.welcome.time.hours_ago", "vor {count} Std.");
-        m.put("editor.welcome.time.days_ago", "vor {count} Tagen");
+        m.put("editor.welcome.time.minutes_ago", "{count, plural, one {vor # Minute} other {vor # Minuten}}");
+        m.put("editor.welcome.time.hours_ago", "{count, plural, one {vor # Stunde} other {vor # Stunden}}");
+        m.put("editor.welcome.time.days_ago", "{count, plural, one {vor # Tag} other {vor # Tagen}}");
+        m.put("editor.welcome.time.weeks_ago", "{count, plural, one {vor # Woche} other {vor # Wochen}}");
         m.put("editor.welcome.new.title", "Neues Projekt");
-        m.put("editor.welcome.new.field_game", "Spiel");
-        m.put("editor.welcome.new.field_template", "Startvorlage");
-        m.put("editor.welcome.new.field_name", "Projektname");
-        m.put("editor.welcome.new.submit", "Projekt erstellen");
+        m.put("editor.welcome.new.field_name", "Name");
+        m.put("editor.welcome.new.submit", "Erstellen");
+        m.put("editor.welcome.new.hint_rename", "UMBENENNEN");
+        m.put("editor.welcome.new.hint_game", "SPIEL");
         m.put("editor.welcome.template.flat_ground", "Flacher Boden");
-        m.put("editor.welcome.template.flat_ground_note", "Gerade Strecke mit Ringen und einem Ziel am Ende.");
+        m.put("editor.welcome.template.flat_ground_note", "Gerade Strecke mit Ringen und Ziel.");
         m.put("editor.welcome.template.hills", "Sanfte Hügel");
+        m.put("editor.welcome.template.hills_note", "Hügel aus den Blöcken des Spiels.");
         m.put("editor.welcome.template.sky_platforms", "Himmelsinseln");
+        m.put("editor.welcome.template.sky_platforms_note", "Schwebende Inseln mit Ringen und Ziel.");
         m.put("editor.welcome.template.loop_run", "Looping-Strecke");
+        m.put("editor.welcome.template.loop_run_note", "Schnelle Bahn in einen Looping.");
         m.put("editor.welcome.template.empty", "Leere Fläche");
-        m.put("editor.welcome.template.stock_copy", "Kopie eines Original-Akts");
+        m.put("editor.welcome.template.empty_note", "Freie Fläche zum Bauen ab Null.");
+        m.put("editor.welcome.template.stock_copy", "Original-Akt kopieren");
+        m.put("editor.welcome.template.stock_copy_note", "Bearbeitbare Kopie eines Original-Akts.");
+        m.put("editor.welcome.template.s1_loop_note", "Hinweis: Looping-Strecke ist für Sonic 1 nicht verfügbar.");
         m.put("editor.welcome.default_name.flat_ground", "Sonnige Strecke");
         m.put("editor.welcome.check.title", "Level-Prüfung");
         m.put("editor.welcome.check.ready_title", "Bereit zum Teilen");
-        m.put("editor.welcome.check.ready_body", "Startpunkt, Boden, Ziel und Objektgrafiken sind alle in Ordnung.");
+        m.put("editor.welcome.check.ready_body", "Startpunkt, Boden, Ziel, Medien und Grafiken sind in Ordnung.");
         m.put("editor.welcome.check.fix_needed", "{count, plural, one {# Punkt vor dem Teilen beheben} other {# Punkte vor dem Teilen beheben}}");
         m.put("editor.welcome.check.jump_hint", "Wähle einen Eintrag, um direkt dorthin zu springen.");
-        m.put("editor.welcome.check.jump_action", "SPRINGEN");
+        m.put("editor.welcome.check.take_me_there", "Dorthin springen");
+        m.put("editor.welcome.check.jump_action", "DORTHIN");
         m.put("editor.welcome.check.no_ground_title", "Kein Boden unter dem Start");
         m.put("editor.welcome.check.no_ground_guide", "Male festen Boden unter den Start, damit die Figur landen kann.");
         m.put("editor.welcome.check.no_goal_title", "Noch kein Ziel vorhanden");
         m.put("editor.welcome.check.no_goal_guide", "Setze ein Schild oder Ziel in die Nähe des Level-Endes.");
         m.put("editor.welcome.tour.badge", "TOUR {step}/{total}");
+        m.put("editor.welcome.tour.back", "Zurück");
         m.put("editor.welcome.tour.skip", "Weiter");
-        m.put("editor.welcome.tour.hide", "Pausieren");
-        m.put("editor.welcome.tour.step_move_title", "Ansicht bewegen");
-        m.put("editor.welcome.tour.step_move_kb", "Nutze die Pfeiltasten oder mittlere Maustaste zum Bewegen.");
+        m.put("editor.welcome.tour.hide", "Pause");
         m.put("editor.welcome.tour.step_paint_title", "Boden malen");
         m.put("editor.welcome.tour.step_paint_pad", "Drücke {confirm}, um einen Block ins Level zu malen.");
-        m.put("editor.welcome.tour.step_enemy_title", "Gegner platzieren");
-        m.put("editor.welcome.tour.step_enemy_kb", "Drücke O für Objekte und dann Leertaste oder Klick.");
-        m.put("editor.welcome.tour.step_sprite_title", "Im Sprite Studio zeichnen");
-        m.put("editor.welcome.tour.step_sprite_pad", "Drücke {menu}, öffne Sprite Studio und zeichne ein Sprite.");
-        m.put("editor.welcome.tour.step_play_title", "Level ausprobieren");
-        m.put("editor.welcome.tour.step_play_kb", "Drücke Umschalt+Tab ab Cursor oder F5 ab Startpunkt.");
-        m.put("editor.welcome.tour.step_return_title", "Zurück zum Bearbeiten");
-        m.put("editor.welcome.tour.step_return_pad", "Erreiche das Ziel oder pausiere für die Rückkehr.");
-        m.put("editor.welcome.tour.step_save_title", "Projekt speichern");
-        m.put("editor.welcome.tour.step_save_kb", "Drücke Strg+S, um deine Projektdatei sicher zu speichern.");
-        m.put("editor.welcome.tour.step_share_title", "Prüfen und teilen");
-        m.put("editor.welcome.tour.step_share_pad", "Drücke {menu} und starte die Level-Prüfung zum Teilen.");
+        m.put("editor.welcome.celebration.badge", "ERSTER SIEG!");
+        m.put("editor.welcome.celebration.title", "Du hast dein erstes Level geschafft!");
+        m.put("editor.welcome.celebration.body", "Füge jetzt Hügel, Gegner oder dein eigenes Sprite hinzu.");
+        return Map.copyOf(m);
+    }
+
+    private static Map<String, String> buildJapanesePreview() {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("editor.welcome.hub.title", "プロジェクトハブ");
+        m.put("editor.welcome.hub.empty_title", "最初のステージを作ろう");
+        m.put("editor.welcome.hub.empty_body", "下のテンプレートを選ぶとすぐに作成を始められます。");
+        m.put("editor.welcome.hub.continue_heading", "前回の続きから");
+        m.put("editor.welcome.hub.recent_heading", "マイプロジェクト");
+        m.put("editor.welcome.hub.action_continue", "続ける");
+        m.put("editor.welcome.hub.action_new", "新規作成");
+        m.put("editor.welcome.hub.action_open", "開く");
+        m.put("editor.welcome.hub.action_trash", "ゴミ箱");
+        m.put("editor.welcome.hub.action_trash_count", "ゴミ箱 ({count, number})");
+        m.put("editor.welcome.hub.badge_recovery", "復元");
+        m.put("editor.welcome.hub.recovery_heading", "{count, plural, other {未保存のデータが # 件あります}}");
+        m.put("editor.welcome.hub.recovery_restore", "復元する");
+        m.put("editor.welcome.hub.recovery_discard", "破棄");
+        m.put("editor.welcome.hub.versions_title", "保存されたバージョン");
+        m.put("editor.welcome.hub.versions_subtitle", "元のファイルを上書きせずに以前のコピーを開けます。");
+        m.put("editor.welcome.hub.hint_actions", "操作");
+        m.put("editor.welcome.hub.hint_page", "ページ");
+        m.put("editor.welcome.versions.initial", "最初の保存コピー");
+        m.put("editor.welcome.versions.blocks", "{count, plural, other {ブロック # 個}}");
+        m.put("editor.welcome.versions.objects", "{count, plural, other {オブジェクト # 個}}");
+        m.put("editor.welcome.versions.rings", "{count, plural, other {リング # 個}}");
+        m.put("editor.welcome.versions.sprites", "{count, plural, other {自作スプライト # 個}}");
+        m.put("editor.welcome.versions.separator", "・");
+        m.put("editor.welcome.time.just_now", "たった今");
+        m.put("editor.welcome.time.minutes_ago", "{count, plural, other {# 分前}}");
+        m.put("editor.welcome.time.hours_ago", "{count, plural, other {# 時間前}}");
+        m.put("editor.welcome.time.days_ago", "{count, plural, other {# 日前}}");
+        m.put("editor.welcome.time.weeks_ago", "{count, plural, other {# 週間前}}");
+        m.put("editor.welcome.new.title", "新規プロジェクト");
+        m.put("editor.welcome.new.field_name", "名前");
+        m.put("editor.welcome.new.submit", "作成");
+        m.put("editor.welcome.new.hint_rename", "名前変更");
+        m.put("editor.welcome.new.hint_game", "ゲーム");
+        m.put("editor.welcome.template.flat_ground", "平らな地面");
+        m.put("editor.welcome.template.flat_ground_note", "リングとゴール付きの直線コース。");
+        m.put("editor.welcome.template.hills", "なだらかな丘");
+        m.put("editor.welcome.template.hills_note", "ゲームのブロックで作る坂道コース。");
+        m.put("editor.welcome.template.sky_platforms", "天空の足場");
+        m.put("editor.welcome.template.sky_platforms_note", "ジャンプで渡る浮島コース。");
+        m.put("editor.welcome.template.loop_run", "ループコース");
+        m.put("editor.welcome.template.loop_run_note", "高速助走とループのあるコース。");
+        m.put("editor.welcome.template.empty", "からっぽ");
+        m.put("editor.welcome.template.empty_note", "白紙から自由に作れるキャンバス。");
+        m.put("editor.welcome.template.stock_copy", "原作アクトの複製");
+        m.put("editor.welcome.template.stock_copy_note", "既存ステージを編集用コピーから開始。");
+        m.put("editor.welcome.template.s1_loop_note", "注: ソニック1はループコース非対応です。");
+        m.put("editor.welcome.default_name.flat_ground", "サニーラン");
+        m.put("editor.welcome.check.title", "レベルチェック");
+        m.put("editor.welcome.check.ready_title", "共有の準備完了");
+        m.put("editor.welcome.check.ready_body", "スタート・地面・ゴール・素材はすべて問題ありません。");
+        m.put("editor.welcome.check.fix_needed", "{count, plural, other {共有前に # 件の修正が必要です}}");
+        m.put("editor.welcome.check.jump_hint", "項目を選ぶと該当箇所へジャンプして点滅表示します。");
+        m.put("editor.welcome.check.take_me_there", "その場所へ");
+        m.put("editor.welcome.check.jump_action", "移動");
+        m.put("editor.welcome.check.no_ground_title", "スタート地点の下に地面がありません");
+        m.put("editor.welcome.check.no_ground_guide", "着地できるようにスタートの下へ地面を塗ってください。");
+        m.put("editor.welcome.check.no_goal_title", "ゴールがまだありません");
+        m.put("editor.welcome.check.no_goal_guide", "コース終盤にゴールプレートを置いてください。");
+        m.put("editor.welcome.tour.badge", "ガイド {step}/{total}");
+        m.put("editor.welcome.tour.back", "戻る");
+        m.put("editor.welcome.tour.skip", "次へ");
+        m.put("editor.welcome.tour.hide", "一時停止");
+        m.put("editor.welcome.tour.step_paint_title", "地面を塗る");
+        m.put("editor.welcome.tour.step_paint_pad", "{confirm} を押してブロックを配置しよう。");
+        m.put("editor.welcome.celebration.badge", "初クリア！");
+        m.put("editor.welcome.celebration.title", "初めてのステージをクリア！");
+        m.put("editor.welcome.celebration.body", "次は丘や敵、自作スプライトを追加してみよう。");
+        return Map.copyOf(m);
+    }
+
+    private static Map<String, String> buildArabicPreview() {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("editor.welcome.hub.title", "مركز المشاريع");
+        m.put("editor.welcome.hub.empty_title", "ابدأ مرحلتك الأولى");
+        m.put("editor.welcome.hub.empty_body", "اختر نقطة بداية أدناه لتبدأ البناء فوراً.");
+        m.put("editor.welcome.hub.continue_heading", "تابع من حيث توقفت");
+        m.put("editor.welcome.hub.recent_heading", "مشاريعك");
+        m.put("editor.welcome.hub.action_continue", "متابعة");
+        m.put("editor.welcome.hub.action_new", "مشروع جديد");
+        m.put("editor.welcome.hub.action_open", "فتح ملف");
+        m.put("editor.welcome.hub.action_trash", "المحذوفات");
+        m.put("editor.welcome.hub.action_trash_count", "المحذوفات ({count, number})");
+        m.put("editor.welcome.hub.badge_recovery", "استرداد");
+        m.put("editor.welcome.hub.recovery_heading", "{count, plural, one {يوجد عمل غير محفوظ} other {يوجد # مشاريع غير محفوظة}}");
+        m.put("editor.welcome.hub.recovery_restore", "استعادة");
+        m.put("editor.welcome.hub.recovery_discard", "تجاهل");
+        m.put("editor.welcome.hub.versions_title", "الإصدارات المحفوظة");
+        m.put("editor.welcome.hub.versions_subtitle", "اختر نسخة سابقة لفتحها دون الكتابة فوق ملفك الحالي.");
+        m.put("editor.welcome.hub.hint_actions", "خيارات");
+        m.put("editor.welcome.hub.hint_page", "صفحة");
+        m.put("editor.welcome.versions.initial", "أول نسخة محفوظة");
+        m.put("editor.welcome.versions.blocks", "{count, plural, one {كتلة واحدة} other {# كتل}}");
+        m.put("editor.welcome.versions.objects", "{count, plural, one {عنصر واحد} other {# عناصر}}");
+        m.put("editor.welcome.versions.rings", "{count, plural, one {حلقة واحدة} other {# حلقات}}");
+        m.put("editor.welcome.versions.sprites", "{count, plural, one {رسم مخصص} other {# رسوم مخصصة}}");
+        m.put("editor.welcome.versions.separator", "، ");
+        m.put("editor.welcome.time.just_now", "الآن");
+        m.put("editor.welcome.time.minutes_ago", "{count, plural, one {منذ دقيقة} other {منذ # دقائق}}");
+        m.put("editor.welcome.time.hours_ago", "{count, plural, one {منذ ساعة} other {منذ # ساعات}}");
+        m.put("editor.welcome.time.days_ago", "{count, plural, one {منذ يوم} other {منذ # أيام}}");
+        m.put("editor.welcome.time.weeks_ago", "{count, plural, one {منذ أسبوع} other {منذ # أسابيع}}");
+        m.put("editor.welcome.new.title", "مشروع جديد");
+        m.put("editor.welcome.new.field_name", "الاسم");
+        m.put("editor.welcome.new.submit", "إنشاء");
+        m.put("editor.welcome.new.hint_rename", "تسمية");
+        m.put("editor.welcome.new.hint_game", "اللعبة");
+        m.put("editor.welcome.template.flat_ground", "أرض مستوية");
+        m.put("editor.welcome.template.flat_ground_note", "مسار مستقيم مع حلقات ونقطة نهاية.");
+        m.put("editor.welcome.template.hills", "تلال متدرجة");
+        m.put("editor.welcome.template.hills_note", "منحدرات مبنية من كتل اللعبة نفسها.");
+        m.put("editor.welcome.template.sky_platforms", "منصات السماء");
+        m.put("editor.welcome.template.sky_platforms_note", "جزر عائمة للقفز مع حلقات ونهاية.");
+        m.put("editor.welcome.template.loop_run", "مسار حلقي");
+        m.put("editor.welcome.template.loop_run_note", "مسار سريع نحو حلقة دائرية ونهاية.");
+        m.put("editor.welcome.template.empty", "فارغ");
+        m.put("editor.welcome.template.empty_note", "لوحة فارغة للبناء من الصفر.");
+        m.put("editor.welcome.template.stock_copy", "نسخة من مرحلة أصلية");
+        m.put("editor.welcome.template.stock_copy_note", "ابدأ من نسخة كاملة قابلة للتعديل.");
+        m.put("editor.welcome.template.s1_loop_note", "ملاحظة: المسار الحلقي غير متاح لسونيك 1.");
+        m.put("editor.welcome.default_name.flat_ground", "المسار المشمس");
+        m.put("editor.welcome.check.title", "فحص المرحلة");
+        m.put("editor.welcome.check.ready_title", "جاهز للمشاركة");
+        m.put("editor.welcome.check.ready_body", "البداية والأرضية والنهاية والوسائط كلها سليمة.");
+        m.put("editor.welcome.check.fix_needed", "{count, plural, one {مشكلة واحدة يجب إصلاحها} other {# مشاكل يجب إصلاحها}}");
+        m.put("editor.welcome.check.jump_hint", "اختر عنصراً للانتقال مباشرةً وإبراز الموضع.");
+        m.put("editor.welcome.check.take_me_there", "انتقل للموضع");
+        m.put("editor.welcome.check.jump_action", "انتقال");
+        m.put("editor.welcome.check.no_ground_title", "لا توجد أرضية تحت البداية");
+        m.put("editor.welcome.check.no_ground_guide", "ارسم أرضية صلبة أسفل نقطة البداية.");
+        m.put("editor.welcome.check.no_goal_title", "لا توجد نقطة نهاية بعد");
+        m.put("editor.welcome.check.no_goal_guide", "ضع علامة نهاية بالقرب من آخر المسار.");
+        m.put("editor.welcome.tour.badge", "جولة {step}/{total}");
+        m.put("editor.welcome.tour.back", "السابق");
+        m.put("editor.welcome.tour.skip", "تخطي");
+        m.put("editor.welcome.tour.hide", "إيقاف");
+        m.put("editor.welcome.tour.step_paint_title", "رسم الأرضية");
+        m.put("editor.welcome.tour.step_paint_pad", "اضغط {confirm} لرسم كتلة في المرحلة.");
+        m.put("editor.welcome.celebration.badge", "أول فوز!");
+        m.put("editor.welcome.celebration.title", "أنهيت مرحلتك الأولى!");
+        m.put("editor.welcome.celebration.body", "جرّب إضافة تلال أو أعداء أو رسمك الخاص.");
         return Map.copyOf(m);
     }
 }

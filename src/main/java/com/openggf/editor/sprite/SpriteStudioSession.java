@@ -220,6 +220,8 @@ public final class SpriteStudioSession {
 
     public void behaviour(CreationBehaviour behaviour) {
         var open = creation();
+        if (behaviour instanceof CreationBehaviour.Talker next && open.behaviour() instanceof CreationBehaviour.Talker old
+                && !next.message().equals(old.message())) behaviour = next.withActions(old.actions());
         replace(new CreationDefinition(open.id(), open.name(), open.width(), open.height(), open.palette(), open.frames(),
                 open.animations(), open.hitbox(), behaviour));
     }

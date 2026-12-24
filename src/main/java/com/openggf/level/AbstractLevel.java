@@ -23,6 +23,7 @@ public abstract class AbstractLevel implements Level {
         if (spriteArt == null) spriteArt = new com.openggf.level.objects.creation.CreationArt(creations);
         return spriteArt;
     }
+    com.openggf.game.modzone.ModLevelSettings authoredSettings = com.openggf.game.modzone.ModLevelSettings.DEFAULT;
     com.openggf.level.objects.creation.LookSet looks = com.openggf.level.objects.creation.LookSet.EMPTY;
     private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
     final com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }

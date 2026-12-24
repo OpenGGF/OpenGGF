@@ -22,6 +22,8 @@ import com.openggf.level.objects.BakedSheetReader;
 import com.openggf.level.objects.HostObjectKeyRegistry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.LookSet;
 import com.openggf.mods.ModAudioAssetValidation;
 import com.openggf.mods.ModAudioTrack;
 import com.openggf.mods.TrackKey;
@@ -32,10 +34,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * Reusable pre-share level check separating blocking errors from advisory warnings.
@@ -99,8 +103,16 @@ public final class LevelShareCheck {
         }
     }
 
-    public record Report(List<Issue> issues) {
-        public Report { issues = List.copyOf(Objects.requireNonNull(issues, "issues")); }
+    public record Report(List<Issue> issues, int spriteCount, int lookCount) {
+        public Report(List<Issue> issues) {
+            this(issues, 0, 0);
+        }
+
+        public Report {
+            issues = List.copyOf(Objects.requireNonNull(issues, "issues"));
+            spriteCount = Math.max(0, spriteCount);
+            lookCount = Math.max(0, lookCount);
+        }
 
         public boolean canShare() {
             return issues.stream().noneMatch(i -> i.severity() == Severity.ERROR);
@@ -113,11 +125,31 @@ public final class LevelShareCheck {
         public List<Issue> warnings() {
             return issues.stream().filter(i -> i.severity() == Severity.WARNING).toList();
         }
+
+        /** Localized count of custom sprites and redrawn looks that travel with the shared file, or empty if none. */
+        public String travelsSummary() {
+            return travelsSummary(UiMessages.current());
+        }
+
+        public String travelsSummary(LocaleView messages) {
+            Objects.requireNonNull(messages, "messages");
+            if (spriteCount > 0 && lookCount > 0) {
+                return messages.text("share.check.travels_both",
+                        Map.of("sprites", spriteCount, "looks", lookCount));
+            }
+            if (spriteCount > 0) {
+                return messages.text("share.check.travels_sprites", Map.of("sprites", spriteCount));
+            }
+            if (lookCount > 0) {
+                return messages.text("share.check.travels_looks", Map.of("looks", lookCount));
+            }
+            return "";
+        }
     }
 
     /** Checks a single project document before sharing. */
     public static Report check(EditorProjectDocument document, GameModule host) {
-        return check(document, document.path() == null ? null : document.path().getParent(),
+        return check(document, document.assetDirectory(),
                 host, ModInputLimits.production(), UiMessages.current());
     }
 
@@ -136,12 +168,14 @@ public final class LevelShareCheck {
         Objects.requireNonNull(messages, "messages");
         List<Issue> issues = new ArrayList<>();
         EditorProjectMetadata metadata = document.metadata();
+        int spriteCount = document.creations().creations().size();
+        int lookCount = document.looks().entries().size();
 
         if (document.nativeSource() != null) {
             issues.add(new Issue(IssueCode.NATIVE_PROJECT, Severity.ERROR,
                     messages.text("share.check.issue.native_project.summary"),
                     messages.text("share.check.issue.native_project.next")));
-            return new Report(issues);
+            return new Report(issues, spriteCount, lookCount);
         }
 
         if (metadata.gameId() != host.getGameId()) {
@@ -268,7 +302,33 @@ public final class LevelShareCheck {
                     messages.text("share.check.issue.empty_level.summary"),
                     messages.text("share.check.issue.empty_level.next")));
         }
-        return new Report(issues);
+        return new Report(issues, spriteCount, lookCount);
+    }
+
+    /** Combines per-act issues, distinct custom sprites, and merged campaign looks for a bundle report. */
+    public static Report bundleReport(List<EditorProjectDocument> documents, List<Issue> issues) {
+        return bundleReport(documents, issues, UiMessages.current());
+    }
+
+    public static Report bundleReport(List<EditorProjectDocument> documents, List<Issue> issues, LocaleView messages) {
+        Objects.requireNonNull(documents, "documents");
+        Objects.requireNonNull(issues, "issues");
+        Objects.requireNonNull(messages, "messages");
+        List<Issue> combined = new ArrayList<>(issues);
+        LinkedHashSet<CreationDefinition> distinctSprites = new LinkedHashSet<>();
+        TreeMap<String, LookSet.Look> mergedLooks = new TreeMap<>();
+        for (EditorProjectDocument doc : documents) {
+            distinctSprites.addAll(doc.creations().creations());
+            doc.looks().entries().forEach(mergedLooks::putIfAbsent);
+        }
+        try {
+            new LookSet(mergedLooks);
+        } catch (IllegalArgumentException tooManyLooks) {
+            combined.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
+                    messages.text("share.check.issue.looks_too_large.summary"),
+                    messages.text("share.check.issue.looks_too_large.next")));
+        }
+        return new Report(combined, distinctSprites.size(), mergedLooks.size());
     }
 
     /** Builds a localized issue when a campaign bundle level file cannot be opened. */

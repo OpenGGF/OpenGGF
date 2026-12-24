@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.RenderPriority;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.objects.*;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
@@ -11,6 +12,8 @@ import com.openggf.level.objects.creation.CreationBehaviour.*;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
+import com.openggf.physics.ObjectTerrainUtils;
+import static com.openggf.level.objects.creation.CreationBehaviour.Option.*;
 
 /** Authored sprite. All mutable simulation state is scalar for automatic subclass rewind capture. */
 public final class CreationInstance extends AbstractObjectInstance implements SpawnRewindRecreatable,
@@ -30,79 +33,169 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         direction = (spawn.renderFlags() & 1) == 0 ? 1 : -1;
     }
 
-    private CreationDefinition sprite() {
-        var services = tryServices();
-        return services != null && services.currentLevel() instanceof AbstractLevel level
-                ? com.openggf.level.LevelCreations.library(level).find(id) : null;
+    private int vx, timer, windup, origin, life, oldMin, oldMax, lastPress, burst;
+    private boolean shot, ball, bounce, hidden, started, fighting, given, generated;
+    private CreationProgress progress() { return CreationProgress.get(services().objectManager()); }
+    private int tick() { return services().objectManager().getFrameCounter(); }
+
+    private boolean overlaps(PlayableEntity p) {
+        return p != null && !p.getDead()
+                && Math.abs(getCollisionX()-p.getCentreX()) <= touchWidth()+p.getXRadius()
+                && Math.abs(getCollisionY()-p.getCentreY()) <= touchHeight()+p.getYRadius();
     }
 
-    private CreationBehaviour behaviour() {
-        var sprite = sprite();
-        return sprite == null ? null : sprite.behaviour();
+    private boolean button() { return !shot && behaviour() instanceof Scenery s && s.actions().get(DEVICE)==1; }
+    private void press(Actions a) {
+        if (lastPress==0 && !(a.get(MODE)==1 && progress().spent().contains(spawn))) {
+            var next = progress().activate(a.get(COLOR),tick(),a.get(MODE),60*a.get(SECONDS));
+            (a.get(MODE)==1 ? next.complete(spawn,false,false) : next).install(services().objectManager());
+            action = 15;
+            var sounds = services().gameModule().getGameService(CreationSounds.class);
+            if (sounds!=null) services().playSfx(sounds.press());
+        }
+        lastPress = 3;
     }
 
-    @Override public boolean requiresRenderFlagForTouch() { return false; }
-    @Override public int getX() { return x >> 8; }
-    @Override public int getY() { return y >> 8; }
-    private boolean verticalFlip() { return (spawn.renderFlags() & 2) != 0; }
-    @Override public ObjectVisualFacing.Basis nativeFacing() {
-        return direction < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
-    }
-    @Override public boolean isHighPriority() { return behaviour() instanceof Scenery s && s.inFront(); }
-    @Override public int getOnScreenHalfWidth() {
-        var sprite = sprite();
-        return (sprite == null ? spawn.authoredProperties().width() : sprite.width()) / 2;
-    }
-    @Override public int getOnScreenHalfHeight() {
-        var sprite = sprite();
-        return (sprite == null ? spawn.authoredProperties().height() : sprite.height()) / 2;
-    }
-    public int touchWidth() { return (sprite().hitbox().width()+1)/2; }
-    public int touchHeight() { return (sprite().hitbox().height()+1)/2; }
-    private int offsetX() {
-        var s = sprite();
-        return direction * (s.hitbox().x() + s.hitbox().width()/2 - s.width()/2);
-    }
-    private int offsetY() {
-        var s = sprite();
-        return (verticalFlip() ? -1 : 1) * (s.hitbox().y() + s.hitbox().height()/2 - s.height()/2);
-    }
-    @Override public int getCollisionX() { return getX() + offsetX(); }
-    @Override public int getCollisionY() { return getY() + offsetY(); }
-    @Override public int getPreUpdateCollisionX() { return getPreUpdateX() + offsetX(); }
-    @Override public int getPreUpdateCollisionY() { return getPreUpdateY() + offsetY(); }
-    @Override public boolean isSolidFor(PlayableEntity player) {
-        return behaviour() instanceof Solid || behaviour() instanceof Platform;
-    }
-    @Override public boolean isTopSolidOnly() {
-        return behaviour() instanceof Solid s && s.topOnly() || behaviour() instanceof Platform p && p.topOnly();
-    }
-    @Override public SolidObjectParams getSolidParams() {
-        if (sprite() == null) return SolidObjectParams.of(0, 0, 0);
-        // Full-solid side entry includes the player's eleven-pixel allowance.
-        return SolidObjectParams.of(touchWidth() + (isTopSolidOnly() ? 0 : 11),
-                touchHeight(), touchHeight(), offsetX(), offsetY());
-    }
-    @Override public void onSolidContact(PlayableEntity player, SolidContact contact, int frame) {
-        if (contact.standing() && fall == 0 && behaviour() instanceof Platform p && p.falls()) fall = 1;
+    private boolean allowsAction(int rings, int enemies) {
+        return behaviour().actions().get(EFFECT)!=8
+                || com.openggf.level.AuthoredRules.tryGoal(services(),rings,enemies);
     }
 
-    @Override public int getCollisionFlags() {
-        if (flash > 0 || defeat > 0 || isDestroyed()) return 0;
-        return switch (behaviour()) {
-            case Hazard ignored -> 0x81;
-            case Enemy ignored -> 1;
-            case Pickup ignored -> 0x41;
-            case Spring ignored -> 0x41;
-            case null, default -> 0;
-        };
+    private void complete(PlayableEntity player) {
+        if (given || progress().spent().contains(spawn)) return;
+        given = true;
+        var a = behaviour().actions();
+        var next = progress().complete(spawn, behaviour() instanceof Pickup && a.has(KEY), behaviour() instanceof Enemy);
+        if (a.get(EFFECT)==7) next = next.activate(a.get(COLOR),tick(),0,0);
+        next.install(services().objectManager());
+        switch (a.get(EFFECT)) {
+            case 1,2,3,4,5 -> reward(player,new Pickup(Reward.values()[a.get(EFFECT)-1],10));
+            case 6 -> emit(a.result(),false,0,0);
+            case 8 -> next.requestFinish(true).install(services().objectManager());
+            default -> { }
+        }
     }
-    @Override public int getCollisionProperty() {
-        return behaviour() instanceof Enemy e ? Math.max(0, e.hits() - wounds - 1) : 0;
+
+    private void emit(String target, boolean projectile, int dx, int dy) {
+        var manager = services().objectManager();
+        if (!manager.hasFreeDynamicSlot()) return;
+        int source = getSlotIndex()+1, count = 0, total = 0;
+        var a = behaviour().actions();
+        for (var object : manager.getActiveObjects()) {
+            if (object instanceof CreationInstance child && child.generated && !child.isDestroyed()) {
+                if (++total >= 32) return;
+                if (child.origin==source && ++count >= a.get(LIMIT)) return;
+            }
+        }
+        var picture = projectile && target.isEmpty() ? sprite()
+                : com.openggf.level.LevelCreations.library(services().currentLevel()).find(target);
+        if (picture == null) return;
+        var placement = new ObjectSpawn(getX(),getY(),0,0,dx<0 ? 1 : 0,false,getY(),-1,
+                "openggf","openggf:creation",new AuthoredObjectProperties.Creation(
+                        picture.width(),picture.height(),picture.id()));
+        spawnFreeChild(() -> {
+            var child = new CreationInstance(placement);
+            child.generated = true;
+            child.origin = source;
+            child.shot = projectile;
+            child.ball = projectile && target.isEmpty();
+            child.bounce = a.has(BOUNCE);
+            child.started = projectile && a.get(ATTACK)==3;
+            child.vx = dx;
+            child.vy = dy;
+            return child;
+        });
     }
-    @Override public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frame) {
-        if (isDestroyed() || player.getDead()) return;
-        if (behaviour() instanceof Pickup p && player instanceof AbstractPlayableSprite nativePlayer) {
+
+    private void travel() {
+        x += vx;
+        y += vy;
+        if (shot) {
+            var level = services().levelManager();
+            if (vx!=0) {
+                var wall = vx>0 ? ObjectTerrainUtils.checkRightWallDist(level,getX()+touchWidth(),getY())
+                        : ObjectTerrainUtils.checkLeftWallDist(level,getX()-touchWidth(),getY());
+                if (wall.foundSurface() && wall.distance()<=0) {
+                    if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                    x -= vx;
+                    vx = -vx;
+                }
+            }
+            if (vy<0) {
+                var ceiling = ObjectTerrainUtils.checkObjectCeiling(level,getX(),getY(),touchHeight(),null);
+                if (ceiling.foundSurface() && ceiling.distance()<=0) {
+                    if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                    y -= vy;
+                    vy = -vy;
+                }
+            }
+            if (started) vy = Math.min(0x600,vy+32);
+            var floor = services().floorSurface(getX(),getY()+touchHeight(),TerrainSurface.Layer.FOREGROUND,TerrainSurface.Path.PRIMARY);
+            if (floor.foundSurface() && floor.distance()<=0 && vy>=0) {
+                if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                else {
+                    y += floor.distance()<<8;
+                    vy = -0x380;
+                    started = true;
+                }
+            }
+        }
+        if (++life>=360 || !isOnScreen(64)) ObjectLifetimeOps.expireDynamic(this);
+    }
+
+    private void attack(Enemy e, PlayableEntity player, boolean fast) {
+        var a = e.actions();
+        if (player==null || player.getDead()) return;
+        int dx = player.getCentreX()-getX(), dy = player.getCentreY()-getY();
+        if (!fighting && a.has(BOSS) && Math.abs(dx)<144 && Math.abs(dy)<112) {
+            var camera = services().camera();
+            oldMin = camera.getMinX();
+            oldMax = camera.getMaxX();
+            camera.setMinX(camera.getX());
+            camera.setMaxX(camera.getX());
+            services().playMusic(GameMusic.BOSS);
+            fighting = true;
+        }
+        if (!a.has(ATTACK) || Math.abs(dx)>224 || Math.abs(dy)>144 || !isOnScreen(16)) return;
+        if (windup==0) {
+            timer += fast ? 2 : 1;
+            if (timer>=a.get(SECONDS)*60) {
+                windup = 9;
+                action = 18;
+                timer = 0;
+            }
+        } else if (--windup==0) {
+            var sounds = services().gameModule().getGameService(CreationSounds.class);
+            if (sounds!=null) services().playSfx(sounds.throwShot());
+            double angle = switch (a.get(ATTACK)) {
+                case 2 -> Math.atan2(dy,dx);
+                case 3 -> direction>0 ? -Math.PI/3 : -2*Math.PI/3;
+                default -> direction>0 ? 0 : Math.PI;
+            };
+            int n = a.get(ATTACK)==4 ? a.get(LIMIT) : 1;
+            int speed = a.get(ATTACK)==3 ? 0x500 : 0x280;
+            for (int i=0; i<n; i++,angle+=2*Math.PI/n)
+                emit(a.target(),true,(int)(Math.cos(angle)*speed),(int)(Math.sin(angle)*speed));
+        }
+    }
+
+    private void puff() {
+        if (!services().objectManager().hasFreeDynamicSlot()) return;
+        var sounds = services().gameModule().getGameService(CreationSounds.class);
+        int atX = getX() + (fighting ? (burst*13%41)-20 : 0);
+        int atY = getY() + (fighting ? (burst*17%33)-16 : 0);
+        if (fighting && sounds!=null && services().renderManager().getBossExplosionRenderer()!=null)
+            spawnFreeChild(() -> new com.openggf.level.objects.boss.BossExplosionObjectInstance(atX,atY,sounds.explosion()));
+        else spawnFreeChild(() -> new ExplosionObjectInstance(0,atX,atY,services().renderManager(),
+                fighting && sounds!=null ? sounds.explosion() : -1));
+    }
+
+    public boolean givesLight() { return !shot && !hidden && behaviour() instanceof Scenery s && s.actions().has(LIGHT); }
+    public int hitsLeft() { return fighting && behaviour() instanceof Enemy e ? e.hits()-wounds : 0; }
+    public int keysNeeded() { return shot || behaviour()==null ? 0 : behaviour().actions().get(KEYS); }
+
+    private void reward(PlayableEntity player, Pickup p) {
+        if (player instanceof AbstractPlayableSprite nativePlayer) {
             switch (p.reward()) {
                 case RINGS -> {
                     if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
@@ -132,11 +225,104 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                         var state = services().gameState();
                         var drowning = nativePlayer.getDrowningController();
                         if ((state == null || state.getCurrentBossId() == 0)
+                                && services().objectManager().activeObjectsOfType(CreationInstance.class)
+                                        .stream().noneMatch(actor -> actor.fighting)
                                 && (drowning == null || drowning.getRemainingAir() > 12))
                             services().playMusic(GameMusic.INVINCIBILITY);
                     }
                 }
             }
+        }
+    }
+
+    private CreationDefinition sprite() {
+        var services = tryServices();
+        return services != null && services.currentLevel() instanceof AbstractLevel level
+                ? com.openggf.level.LevelCreations.library(level).find(id) : null;
+    }
+
+    private CreationBehaviour behaviour() {
+        var sprite = sprite();
+        return sprite == null ? null : sprite.behaviour();
+    }
+
+    @Override public boolean requiresRenderFlagForTouch() { return false; }
+    @Override public int getX() { return x >> 8; }
+    @Override public int getY() { return y >> 8; }
+    private boolean verticalFlip() { return (spawn.renderFlags() & 2) != 0; }
+    @Override public ObjectVisualFacing.Basis nativeFacing() {
+        return direction < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
+    }
+    @Override public boolean isHighPriority() { return behaviour() instanceof Scenery s && s.inFront(); }
+    /** The player draws in bucket 2: front scenery goes over them, everything else behind. */
+    @Override public int getPriorityBucket() {
+        if (shot) return RenderPriority.bucket(3);
+        return RenderPriority.bucket(behaviour() instanceof Scenery s ? s.inFront() ? 1 : 5 : 4);
+    }
+    @Override public int getOnScreenHalfWidth() {
+        var sprite = sprite();
+        return (sprite == null ? spawn.authoredProperties().width() : sprite.width()) / 2;
+    }
+    @Override public int getOnScreenHalfHeight() {
+        var sprite = sprite();
+        return (sprite == null ? spawn.authoredProperties().height() : sprite.height()) / 2;
+    }
+    public int touchWidth() { return ball ? 4 : (sprite().hitbox().width()+1)/2; }
+    public int touchHeight() { return ball ? 4 : (sprite().hitbox().height()+1)/2; }
+    private int offsetX() {
+        var s = sprite();
+        return ball ? 0 : direction * (s.hitbox().x() + s.hitbox().width()/2 - s.width()/2);
+    }
+    private int offsetY() {
+        var s = sprite();
+        return ball ? 0 : (verticalFlip() ? -1 : 1) * (s.hitbox().y() + s.hitbox().height()/2 - s.height()/2);
+    }
+    @Override public int getCollisionX() { return getX() + offsetX(); }
+    @Override public int getCollisionY() { return getY() + offsetY(); }
+    @Override public int getPreUpdateCollisionX() { return getPreUpdateX() + offsetX(); }
+    @Override public int getPreUpdateCollisionY() { return getPreUpdateY() + offsetY(); }
+    @Override public boolean isSolidFor(PlayableEntity player) {
+        return !shot && !hidden && (behaviour() instanceof Solid || behaviour() instanceof Platform
+                || button() && behaviour().actions().get(TRIGGER)!=1);
+    }
+    @Override public boolean isTopSolidOnly() {
+        return behaviour() instanceof Solid s && s.topOnly() || behaviour() instanceof Platform p && p.topOnly();
+    }
+    @Override public SolidObjectParams getSolidParams() {
+        if (sprite() == null) return SolidObjectParams.of(0, 0, 0);
+        // Full-solid side entry includes the player's eleven-pixel allowance.
+        return SolidObjectParams.of(touchWidth() + (isTopSolidOnly() ? 0 : 11),
+                touchHeight(), touchHeight(), offsetX(), offsetY());
+    }
+    @Override public void onSolidContact(PlayableEntity player, SolidContact contact, int frame) {
+        if (contact.standing()) started = true;
+        if (button() && (behaviour().actions().get(TRIGGER)==0 ? contact.standing() : contact.touchBottom()))
+            press(behaviour().actions());
+        if (contact.standing() && fall == 0 && behaviour() instanceof Platform p && p.falls()) fall = 1;
+    }
+
+    @Override public int getCollisionFlags() {
+        if (hidden || flash > 0 || defeat > 0 || isDestroyed()) return 0;
+        if (shot) return 0x81;
+        return switch (behaviour()) {
+            case Hazard ignored -> 0x81;
+            case Enemy ignored -> 1;
+            case Pickup ignored -> 0x41;
+            case Spring ignored -> 0x41;
+            case null, default -> 0;
+        };
+    }
+    @Override public int getCollisionProperty() {
+        return behaviour() instanceof Enemy e ? Math.max(0, e.hits() - wounds - 1) : 0;
+    }
+    @Override public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frame) {
+        if (shot || hidden || isDestroyed() || player.getDead()) return;
+        if (behaviour() instanceof Pickup p && player instanceof AbstractPlayableSprite nativePlayer) {
+            int rings = p.reward()==Reward.RINGS && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())
+                    ? p.amount() : 0;
+            if (!allowsAction(rings,0)) return;
+            reward(player,p);
+            complete(player);
             ObjectLifetimeOps.destroyLatched(this);
         } else if (behaviour() instanceof Spring spring) {
             int dx = direction * switch (spring.direction()) {
@@ -173,10 +359,18 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
     @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
         if (getCollisionFlags() != 1 || !(behaviour() instanceof Enemy e)) return;
+        if (wounds+1==e.hits() && !allowsAction(0,1)) {
+            flash = 24;
+            return;
+        }
         if (++wounds < e.hits()) {
             flash = 48;
             var sounds = services().gameModule().getGameService(CreationSounds.class);
             if (sounds != null) services().playSfx(sounds.wound());
+            return;
+        }
+        if (fighting) {
+            burst = defeat = 81;
             return;
         }
         var animation = sprite().animation(Role.DEFEAT);
@@ -187,6 +381,14 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         } else finishEnemy(player);
     }
     private void finishEnemy(PlayableEntity player) {
+        if (fighting) {
+            services().camera().setMinX((short)oldMin);
+            services().camera().setMaxX((short)oldMax);
+            int music = services().getCurrentLevelMusicId();
+            if (music >= 0) services().playMusic(music);
+            fighting = false;
+        }
+        complete(player);
         var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
         ObjectLifetimeOps.destroyLatched(this);
@@ -196,8 +398,27 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed() || sprite() == null) return;
+        if (generated && (shot || vx!=0 || life>0 || vy!=0 && age==0) && defeat==0) {
+            if (flash>0) flash--;
+            travel();
+            animate(Role.IDLE);
+            return;
+        }
+        var a = behaviour().actions();
+        if (lastPress>0) lastPress--;
+        int gate = a.get(GATE);
+        if (!fighting && (gate!=0 || a.has(KEYS))) {
+            boolean absent = gate!=0 && progress().on((gate-1)%4,tick()) != (gate<=4)
+                    || a.has(KEYS) && progress().keys()>=a.get(KEYS);
+            if (absent || (hidden || age==0) && (overlaps(player) || overlaps(services().playerQuery().nativeP2OrNull()))) {
+                hidden = true;
+                return;
+            }
+            hidden = false;
+        }
         int oldX = x, oldY = y;
         if (defeat > 0) {
+            if (burst>0 && --burst%8==0) puff();
             if (--defeat == 0) {
                 var partner = services().playerQuery().nativeP2OrNull();
                 finishEnemy(sidekickKill && partner != null ? partner : player);
@@ -210,11 +431,36 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             if (talk > 0) talk--;
             switch (behaviour()) {
                 case Platform p -> platform(p);
-                case Enemy e -> enemy(e, player);
+                case Enemy e -> {
+                    boolean fast = a.has(FASTER) && wounds*2>=e.hits();
+                    attack(e,player,fast);
+                    enemy(e,player);
+                    if (fast) {
+                        age++;
+                        enemy(e,player);
+                    }
+                }
+                case Scenery s -> {
+                    if (button() && a.get(TRIGGER)==1 && (overlaps(player) || overlaps(services().playerQuery().nativeP2OrNull()))) press(a);
+                    if (a.get(DEVICE)==2 && isOnScreen(16) && ++timer>=60*a.get(SECONDS)) {
+                        timer = 0;
+                        action = 18;
+                        int aim = a.get(AIM);
+                        emit(a.target(), false, direction * (aim==1 || aim==3 ? -512 : aim==2 || aim==4 ? 512 : 0),
+                                (verticalFlip() ? -1 : 1) * (aim<=2 ? -512 : aim==5 ? 512 : 0));
+                    }
+                }
                 case Talker t -> {
                     int pressed = nearby(t, player, 1);
                     pressed |= nearby(t, services().playerQuery().nativeP2OrNull(), 2);
-                    if ((pressed & ~previousButtons) != 0) talk = Math.max(180, t.message().length() * 6);
+                    if (given && a.has(VANISH) && talk==0) {
+                        puff();
+                        ObjectLifetimeOps.destroyLatched(this);
+                    } else if ((pressed & ~previousButtons) != 0) {
+                        // Speak even when the goal is not met yet: that is how a creator explains it.
+                        talk = Math.max(180,t.message().length()*6);
+                        if (allowsAction(0,0)) complete((pressed&1)!=0 ? player : services().playerQuery().nativeP2OrNull());
+                    }
                     previousButtons = pressed;
                 }
                 default -> { }
@@ -246,9 +492,11 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             }
             return;
         }
-        double fraction = 128 * (1 - Math.cos(2 * Math.PI * (age % p.periodFrames()) / p.periodFrames()));
+        if (p.actions().has(WAIT) && !started) { age = 0; return; }
+        double angle = 2*Math.PI*(age%p.periodFrames())/p.periodFrames();
+        double fraction = 128*(1-Math.cos(angle));
         x = (spawn.x() << 8) + direction * (int)Math.round(p.travelX() * fraction);
-        y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * fraction);
+        y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * (p.actions().has(PATH) ? 128*Math.sin(angle*p.actions().get(PATH)) : fraction));
     }
 
     private void releaseRider(PlayableEntity player) {
@@ -261,6 +509,12 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
 
     private void enemy(Enemy e, PlayableEntity player) {
+        if (e.movement()==Movement.FLY && e.actions().has(PATH)) {
+            double angle = age*e.speed()/(256.0*Math.max(1,e.range()));
+            x = (spawn.x()<<8) + (int)(direction*256*e.range()*Math.sin(angle));
+            y = (spawn.y()<<8) + (int)(256*e.range()*(e.actions().get(PATH)==1 ? Math.cos(angle) : Math.sin(2*angle)/3));
+            return;
+        }
         if (e.movement() == Movement.STILL) return;
         if (e.movement() == Movement.CHASE) {
             if (player == null || player.getDead()) return;
@@ -368,11 +622,19 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || (flash & 2) != 0 || !isOnScreen(128)) return;
+        if (hidden || isDestroyed() || (flash & 2) != 0 || !isOnScreen(128)) return;
         var s = sprite();
         if (s == null) return;
+        var art = com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel());
+        if (ball) {
+            art.symbol(services().graphicsManager(),s,0,getX(),getY());
+            return;
+        }
         int frame = s.animation(ROLES[role]).steps().get(step).frame();
         com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel()).draw(services().graphicsManager(), s, frame,
                 getX(), getY(), direction < 0, verticalFlip());
+        var a = s.behaviour().actions();
+        if (!shot && (button() || a.has(GATE)))
+            art.symbol(services().graphicsManager(),s,1+(button() ? a.get(COLOR) : (a.get(GATE)-1)%4),getX(),getY()-s.height()/2-5);
     }
 }

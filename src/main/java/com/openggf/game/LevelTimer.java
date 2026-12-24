@@ -6,7 +6,10 @@ package com.openggf.game;
  */
 public class LevelTimer {
     private static final int MAX_MINUTES = 10;
-    private static final int FLASH_THRESHOLD_MINUTES = 9;
+    private int limitSeconds = MAX_MINUTES*60;
+
+    public void setLimitSeconds(int seconds) { limitSeconds = seconds==0 ? MAX_MINUTES*60 : seconds; }
+    private static final int FLASH_SECONDS = 60;
 
     // 60 frames per second
     private long totalFrames;
@@ -84,7 +87,7 @@ public class LevelTimer {
     }
 
     public boolean isTimeOver() {
-        return getMinutes() >= MAX_MINUTES;
+        return limitSeconds>0 && totalFrames>=60L*limitSeconds;
     }
 
     /**
@@ -134,7 +137,7 @@ public class LevelTimer {
      * @return true if the red text should be shown (or alternate color)
      */
     public boolean shouldFlash() {
-        if (getMinutes() < FLASH_THRESHOLD_MINUTES) {
+        if (limitSeconds<0 || getElapsedSeconds()<limitSeconds-Math.min(FLASH_SECONDS,limitSeconds/10)) {
             return false;
         }
         return getFlashCycle();

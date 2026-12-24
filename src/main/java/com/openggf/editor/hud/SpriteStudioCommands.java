@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
 
 /**
  * Everything the studio can do with one press, written once: the shortcut that runs a command is the

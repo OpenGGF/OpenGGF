@@ -362,6 +362,7 @@ CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$TouchRole visible @com.op
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameController visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameDisposition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings$Rule visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings$StockScrollSource visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettingsProvider visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption visible @com.openggf.game.ModApi
@@ -2057,6 +2058,7 @@ CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$TouchBox public  <init>(int,com.openggf.game.mode.CourseControl$TouchRole,int,int,int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam)
+CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam,java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer>)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  <init>(int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.String)
 CONSTRUCTOR com.openggf.game.modzone.ModPaletteClaim public  <init>(int,int,int)
@@ -3606,6 +3608,20 @@ FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.ope
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition ADVANCE_NATIVE_INPUT
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition HOLD
 FIELD com.openggf.game.modzone.ModLevelSettings public,static,final com.openggf.game.modzone.ModLevelSettings DEFAULT
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule DARKNESS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FINISH_ENEMIES
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FINISH_RINGS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FLIGHT
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule GLIDE
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule INTENSITY
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule LOW_GRAVITY
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SHIELD_MOVES
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SPIN_DASH
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule START_RINGS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SUPER
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule TIME
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule WEATHER
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule WIND
 FIELD com.openggf.game.modzone.ModLevelSettingsProvider public,static,final com.openggf.game.modzone.ModLevelSettingsProvider UNSUPPORTED
 FIELD com.openggf.game.modzone.ModObjectZoneSet public,static,final com.openggf.game.modzone.ModObjectZoneSet S3KL
 FIELD com.openggf.game.modzone.ModObjectZoneSet public,static,final com.openggf.game.modzone.ModObjectZoneSet SKL
@@ -8215,13 +8231,18 @@ METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf
 METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf.game.mode.GameplayFrameDisposition[] values()
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.GameplayLaunchTeam team()
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withBackground(com.openggf.game.modzone.ModLevelSettings$StockScrollSource)
+METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withRule(com.openggf.game.modzone.ModLevelSettings$Rule,int)
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withTeam(com.openggf.game.GameplayLaunchTeam)
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withWaterHeight(java.lang.Integer)
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings$StockScrollSource background()
+METHOD com.openggf.game.modzone.ModLevelSettings public  int value(com.openggf.game.modzone.ModLevelSettings$Rule)
 METHOD com.openggf.game.modzone.ModLevelSettings public  java.lang.Integer waterHeight()
+METHOD com.openggf.game.modzone.ModLevelSettings public  java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer> rules()
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  int hashCode()
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  java.lang.String toString()
+METHOD com.openggf.game.modzone.ModLevelSettings$Rule public,static  com.openggf.game.modzone.ModLevelSettings$Rule valueOf(java.lang.String)
+METHOD com.openggf.game.modzone.ModLevelSettings$Rule public,static  com.openggf.game.modzone.ModLevelSettings$Rule[] values()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  int act()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  int zone()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public,final  boolean equals(java.lang.Object)
@@ -16540,6 +16561,7 @@ NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$F
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$PlayerState
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchBox
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchRole
+NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$Rule
 NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 NESTED com.openggf.game.modzone.ModLevelSettingsProvider com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption
 NESTED com.openggf.game.modzone.ModZoneRuntimeProfile com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy
@@ -17707,6 +17729,7 @@ RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox widthRadius int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox x int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox y int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings background com.openggf.game.modzone.ModLevelSettings$StockScrollSource
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings rules java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer>
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings team com.openggf.game.GameplayLaunchTeam
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings waterHeight java.lang.Integer
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$StockScrollSource act int
@@ -20550,6 +20573,7 @@ TYPE enum public,static,final com.openggf.game.arena.RaceClock$Failure SUPER jav
 TYPE enum public,static,final com.openggf.game.arena.RaceEventResult$Outcome SUPER java.lang.Enum<com.openggf.game.arena.RaceEventResult$Outcome>
 TYPE enum public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType SUPER java.lang.Enum<com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType>
 TYPE enum public,static,final com.openggf.game.mode.CourseControl$TouchRole SUPER java.lang.Enum<com.openggf.game.mode.CourseControl$TouchRole>
+TYPE enum public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SUPER java.lang.Enum<com.openggf.game.modzone.ModLevelSettings$Rule>
 TYPE enum public,static,final com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy SUPER java.lang.Enum<com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy>
 TYPE enum public,static,final com.openggf.game.mutators.NativeObjectFieldTarget$Kind SUPER java.lang.Enum<com.openggf.game.mutators.NativeObjectFieldTarget$Kind>
 TYPE enum public,static,final com.openggf.game.patch.ModuleResolutionService$LaunchPolicy SUPER java.lang.Enum<com.openggf.game.patch.ModuleResolutionService$LaunchPolicy>
@@ -21787,6 +21811,7 @@ TYPE-ANNOTATION com.openggf.game.mode.CourseControl$TouchRole @com.openggf.game.
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameController @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameDisposition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings$Rule @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings$StockScrollSource @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettingsProvider @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption @com.openggf.game.ModApi

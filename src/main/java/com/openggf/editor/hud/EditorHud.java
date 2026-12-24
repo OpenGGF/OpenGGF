@@ -261,14 +261,33 @@ public final class EditorHud {
             }
             return true;
         }
-        if (click && controller.projects() != null && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
-            if (tourButtons.skip() != null && tourButtons.skip().contains(pointerX, pointerY)) {
-                controller.projects().tour().skipStep();
+        if (controller.projects() != null) {
+            boolean alt = input.isKeyDown(GLFW_KEY_LEFT_ALT) || input.isKeyDown(GLFW_KEY_RIGHT_ALT);
+            var tour = controller.projects().tour();
+            if (alt && input.isKeyPressed(GLFW_KEY_RIGHT) && tour.isActive()) {
+                tour.skipStep();
                 return true;
             }
-            if (tourButtons.hide() != null && tourButtons.hide().contains(pointerX, pointerY)) {
-                controller.projects().tour().pause();
+            if (alt && input.isKeyPressed(GLFW_KEY_LEFT) && tour.canGoBack()) {
+                tour.previousStep();
                 return true;
+            }
+            if (click && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
+                if (tour.isCelebrationVisible()) {
+                    tour.dismissCelebration();
+                }
+                if (tourButtons.back() != null && tourButtons.back().contains(pointerX, pointerY)) {
+                    tour.previousStep();
+                    return true;
+                }
+                if (tourButtons.skip() != null && tourButtons.skip().contains(pointerX, pointerY)) {
+                    tour.skipStep();
+                    return true;
+                }
+                if (tourButtons.hide() != null && tourButtons.hide().contains(pointerX, pointerY)) {
+                    tour.pause();
+                    return true;
+                }
             }
         }
         if (click || rightClick) {
@@ -741,13 +760,20 @@ public final class EditorHud {
                     UiMessages.text(projects.playtestTrail().isVisible()
                             ? "editor.welcome.trail.toggle_on" : "editor.welcome.trail.toggle_off"),
                     "", projects.playtestTrail()::toggleVisible));
-            items.add(new MenuItem(
-                    UiMessages.text(projects.tour().isPaused()
-                            ? "editor.welcome.tour.menu_resume" : "editor.welcome.tour.menu_replay"),
-                    "", () -> {
-                        if (projects.tour().isPaused()) projects.tour().resume();
-                        else projects.tour().replay();
-                    }));
+            var tour = projects.tour();
+            if (tour.isActive()) {
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_skip"), "Alt+Right", tour::skipStep));
+                if (tour.canGoBack()) {
+                    items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_back"), "Alt+Left", tour::previousStep));
+                }
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_pause"), "", tour::pause));
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_replay"), "", tour::replay));
+            } else if (tour.isPaused()) {
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_resume"), "", tour::resume));
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_replay"), "", tour::replay));
+            } else {
+                items.add(new MenuItem(UiMessages.text("editor.welcome.tour.menu_replay"), "", tour::replay));
+            }
             items.add(new MenuItem(UiMessages.text("editor.welcome.hub.title"), "", projects::openHub));
             items.add(new MenuItem(UiMessages.text("editor.menu.main.projects"), "", projects::openMenu));
         }

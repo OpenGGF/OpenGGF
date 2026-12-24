@@ -1310,6 +1310,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         checkpointCoordinator.prepareForLevelStart();
         var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
         levelGamestate = roster == null ? gameModule.createLevelState() : roster.levelState(0);
+        AuthoredRules.start(level,levelGamestate);
     }
 
     /**
@@ -3199,7 +3200,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // stock games retain their zero-ring start.
         boolean restoreCheckpointRings = ctx.hasCheckpoint()
                 && activeGameModule().getPolicies().rules().ring().checkpointRestoresSavedRings();
-        playable.setRingCount(restoreCheckpointRings ? ctx.getCheckpointRings() : 0);
+        playable.setRingCount(restoreCheckpointRings ? ctx.getCheckpointRings()
+                : AuthoredRules.settings(level).value(com.openggf.game.modzone.ModLevelSettings.Rule.START_RINGS));
         if (levelGamestate != null) {
             levelGamestate.setRingExtraLifeFlags(
                     restoreCheckpointRings ? ctx.getCheckpointRingExtraLifeFlags() : 0);

@@ -1,5 +1,7 @@
 package com.openggf.editor.project;
 
+import com.openggf.game.modzone.ModLevelSettings.Rule;
+
 import com.openggf.i18n.UiMessages;
 import java.util.Map;
 
@@ -12,10 +14,13 @@ import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.welcome.EditorGuidedTour;
 import com.openggf.editor.welcome.EditorLevelCheckScreen;
 import com.openggf.editor.welcome.EditorStarterTemplates;
+import com.openggf.editor.welcome.NewProjectScreen;
 import com.openggf.editor.welcome.PlaytestTrail;
 import com.openggf.editor.welcome.ProjectHubIndex;
 import com.openggf.editor.welcome.ProjectHubScreen;
 import com.openggf.editor.welcome.ProjectSafetyService;
+import com.openggf.editor.welcome.SavedVersionsScreen;
+import com.openggf.editor.welcome.ShareLevelCheckBridge;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
@@ -69,6 +74,21 @@ public final class EditorProjectWorkspace {
         default void focusWorld(int x, int y) { }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
+        default boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+                                           java.util.OptionalLong loopEndFrame, boolean joinPreview,
+                                           java.util.function.Consumer<String> onError, Runnable onReady) {
+            try {
+                previewCustomMusic(audioFile, loop);
+                if (onReady != null) onReady.run();
+                return true;
+            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+                if (onError != null) onError.accept(com.openggf.editor.share.ShareUserMessages.toUserMessage(failure));
+                return true;
+            }
+        }
+        default java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+            return java.util.Optional.empty();
+        }
         default void stopMusicPreview() { }
     }
 
@@ -124,7 +144,11 @@ public final class EditorProjectWorkspace {
                 EditorProjectWorkspace.this.importPicture(preview, suggestedName);
             }
             @Override public void status(String message) { host.status(message); }
-            @Override public void modInstalled(Path installedJar) { host.modInstalled(installedJar); }
+            @Override public void levelShared() { recordLevelShared(); }
+            @Override public void modInstalled(Path installedJar) {
+                recordLevelShared();
+                host.modInstalled(installedJar);
+            }
             @Override public int[] currentViewCenter() {
                 EditorCursorState cursor = host.cursor();
                 return cursor == null ? null : new int[]{cursor.x(), cursor.y()};
@@ -133,12 +157,34 @@ public final class EditorProjectWorkspace {
             @Override public void previewCustomMusic(Path audioFile, boolean loop) throws IOException {
                 host.previewCustomMusic(audioFile, loop);
             }
+            @Override public boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+                                                        java.util.OptionalLong loopEndFrame, boolean joinPreview,
+                                                        java.util.function.Consumer<String> onError, Runnable onReady) {
+                return host.previewCustomMusic(audioFile, loop, loopStartFrame, loopEndFrame, joinPreview, onError, onReady);
+            }
+            @Override public java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+                return host.probeAudioTiming(audioFile);
+            }
             @Override public void stopMusicPreview() { host.stopMusicPreview(); }
             @Override public void saveProjectFirst(Runnable afterSaved) {
                 if (document != null && document.path() == null) saveAsThen(afterSaved);
                 else afterSaved.run();
             }
         });
+    }
+
+    /** Called by the share lane or export paths once a playable level/bundle was actually shared. */
+    public void recordLevelShared() {
+        tour.recordLevelSharedOrExported();
+        String tourDone = tour.consumeCompletionToast();
+        if (tourDone != null) host.status(tourDone);
+    }
+
+    /** Triggers the one-time warm celebration when a creator finishes a starter template in playtest. */
+    public void handlePlaytestCompleted(EditorProjectDocument completedDocument) {
+        if (completedDocument != null && completedDocument.isStartedFromTemplate()) {
+            tour.triggerFirstTemplateClear();
+        }
     }
 
     public com.openggf.editor.share.ShareMenuFlow shareFlow() { return shareFlow; }
@@ -216,14 +262,64 @@ public final class EditorProjectWorkspace {
         });
     }
 
+    private static String ruleLabel(Rule rule) {
+        return switch (rule) {
+            case TIME -> UiMessages.text("editor.creation.rule_time");
+            case START_RINGS -> UiMessages.text("editor.creation.rule_start_rings");
+            case FINISH_RINGS -> UiMessages.text("editor.creation.rule_finish_rings");
+            case FINISH_ENEMIES -> UiMessages.text("editor.creation.rule_finish_enemies");
+            case WEATHER -> UiMessages.text("editor.creation.rule_weather");
+            case INTENSITY -> UiMessages.text("editor.creation.rule_intensity");
+            case WIND -> UiMessages.text("editor.creation.rule_wind");
+            case DARKNESS -> UiMessages.text("editor.creation.rule_darkness");
+            case LOW_GRAVITY -> UiMessages.text("editor.creation.rule_low_gravity");
+            case SPIN_DASH -> UiMessages.text("editor.creation.rule_spin_dash");
+            case SHIELD_MOVES -> UiMessages.text("editor.creation.rule_shield_moves");
+            case FLIGHT -> UiMessages.text("editor.creation.rule_flight");
+            case GLIDE -> UiMessages.text("editor.creation.rule_glide");
+            case SUPER -> UiMessages.text("editor.creation.rule_super");
+        };
+    }
+
+    private static String ruleValue(Rule rule,int n) {
+        String off = UiMessages.text("editor.creation.off");
+        String on = UiMessages.text("editor.creation.on");
+        String nativeValue = UiMessages.text("editor.creation.native");
+        return switch (rule) {
+            case TIME -> n<0 ? off : n==0 ? nativeValue : String.format(java.util.Locale.ROOT,"%d:%02d",n/60,n%60);
+            case WEATHER -> switch (n) { case 0 -> UiMessages.text("editor.creation.weather0"); case 1 -> UiMessages.text("editor.creation.weather1"); case 2 -> UiMessages.text("editor.creation.weather2"); case 3 -> UiMessages.text("editor.creation.weather3"); case 4 -> UiMessages.text("editor.creation.weather4"); case 5 -> UiMessages.text("editor.creation.weather5"); default -> throw new IllegalArgumentException(); };
+            case INTENSITY -> switch (n) { case 0 -> UiMessages.text("editor.creation.strength0"); case 1 -> UiMessages.text("editor.creation.strength1"); case 2 -> UiMessages.text("editor.creation.strength2"); default -> throw new IllegalArgumentException(); };
+            case WIND -> n==0 ? off : n<0 ? UiMessages.text("editor.creation.left") : UiMessages.text("editor.creation.right");
+            case DARKNESS, LOW_GRAVITY -> n==0 ? off : on;
+            case START_RINGS, FINISH_RINGS, FINISH_ENEMIES -> String.valueOf(n);
+            default -> n==0 ? nativeValue : n==1 ? off : on;
+        };
+    }
+
+    private int stepRule(Rule rule,int n,int direction) {
+        int step=Integer.signum(direction);
+        return switch (rule) {
+            case TIME -> step>0 ? n<0 ? 0 : n>=600 ? -1 : Math.min(600,n+30)
+                    : n<0 ? 600 : n==0 ? -1 : Math.max(0,n-30);
+            case WEATHER -> Math.floorMod(n+step,6);
+            case INTENSITY -> Math.floorMod(n+step,3);
+            case WIND -> Math.floorMod(n+1+step,3)-1;
+            case DARKNESS, LOW_GRAVITY -> 1-n;
+            case START_RINGS, FINISH_RINGS, FINISH_ENEMIES -> Math.clamp(n+step,0,999);
+            default -> Math.floorMod(n+step,com.openggf.game.modzone.ModLevelSettingsValidation.supports(host.currentModule(),rule) ? 3 : 2);
+        };
+    }
+
     public record SettingRow(String label, String value) { }
     public List<SettingRow> settingsRows() {
         var settings = requireDocument().metadata().settings();
         String background = (settings.background() == null ? UiMessages.text("editor.editor_project_workspace.flat_1azkp") : backgroundOptions().stream().filter(option -> option.source().equals(settings.background())).map(option -> option.label()).findFirst().orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source")));
-        return List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
+        var rows = new java.util.ArrayList<>(List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.liquid_11n8b4s"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.off_1p3j") : UiMessages.text("editor.editor_project_workspace.water_1dmhvb"))),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
-                new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team())));
+                new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team()))));
+        for (Rule rule:Rule.values()) rows.add(new SettingRow(ruleLabel(rule),ruleValue(rule,settings.value(rule))));
+        return rows;
     }
 
     public void stepSetting(int row, int direction) {
@@ -248,7 +344,15 @@ public final class EditorProjectWorkspace {
                 for (int i = 0; i < choices.size(); i++) if (Objects.equals(choices.get(i).team(), value.team())) index = i;
                 value = value.withTeam(choices.get(Math.floorMod(index + Integer.signum(direction), choices.size())).team());
             }
-            default -> throw new IllegalArgumentException(UiMessages.text("editor.editor_project_workspace.unknown_level_setting_xsx8am"));
+            default -> {
+                Rule rule=Rule.values()[row-4];
+                if (rule==Rule.WIND && value.value(Rule.WEATHER)!=1 && value.value(Rule.WEATHER)!=2) {
+                    host.status(UiMessages.text("editor.creation.wind_needs_weather"));
+                    return;
+                }
+                value=value.withRule(rule,stepRule(rule,value.value(rule),direction));
+                if (rule==Rule.WEATHER && value.value(rule)!=1 && value.value(rule)!=2) value=value.withRule(Rule.WIND,0);
+            }
         }
         applySettings(current, value);
     }
@@ -330,14 +434,14 @@ public final class EditorProjectWorkspace {
     public void openHub() {
         host.finishPendingEdits();
         var recent = hubIndex.listProjects();
-        var recovery = safety.findRecovery().orElse(null);
+        var recoveries = safety.listRecoveries();
         int trashCount = hubIndex.listTrash().size();
         menu.showCustom(UiMessages.text("editor.welcome.hub.title"),
-                new ProjectHubScreen(recent, recovery, trashCount, new ProjectHubScreen.Callbacks() {
+                new ProjectHubScreen(recent, recoveries, trashCount, new ProjectHubScreen.Callbacks() {
                     @Override public void onNewProject() { beforeReplace(EditorProjectWorkspace.this::openNewProjectWizard); }
                     @Override public void onOpenFile() { beforeReplace(EditorProjectWorkspace.this::openProjectForm); }
                     @Override public void onOpenProject(ProjectHubIndex.ProjectEntry entry) {
-                        beforeReplace(() -> io(() -> {
+                        beforeReplace(() -> welcomeIo("editor.welcome.error.open_failed", () -> {
                             var opened = store.open(entry.path());
                             hubIndex.recordOpened(opened, entry.path());
                             publishProject(opened);
@@ -347,16 +451,21 @@ public final class EditorProjectWorkspace {
                     @Override public void onCardOptions(ProjectHubIndex.ProjectEntry entry) { openHubCardOptions(entry); }
                     @Override public void onOpenTrash() { openHubTrash(); }
                     @Override public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo info) {
-                        beforeReplace(() -> io(() -> restoreRecoverySnapshot(info)));
+                        beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> restoreRecoverySnapshot(info)));
                     }
-                    @Override public void onDiscardRecovery() { confirmDiscardRecovery(); }
+                    @Override public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo info) {
+                        confirmDiscardRecovery(info);
+                    }
+                    @Override public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) {
+                        beforeReplace(() -> createFromStarter(game, template, template.defaultName()));
+                    }
                 }));
     }
 
     private void openHubCardOptions(ProjectHubIndex.ProjectEntry entry) {
         var actions = new ArrayList<EditorProjectMenu.Action>();
         actions.add(action(UiMessages.text("editor.welcome.hub.card_open"),
-                UiMessages.text("editor.welcome.hub.card_open_note"), () -> beforeReplace(() -> io(() -> {
+                UiMessages.text("editor.welcome.hub.card_open_note"), () -> beforeReplace(() -> welcomeIo("editor.welcome.error.open_failed", () -> {
                     var opened = store.open(entry.path());
                     hubIndex.recordOpened(opened, entry.path());
                     publishProject(opened);
@@ -365,7 +474,7 @@ public final class EditorProjectWorkspace {
         actions.add(action(UiMessages.text("editor.welcome.hub.card_rename"),
                 UiMessages.text("editor.welcome.hub.card_rename_note"), () -> renameHubProject(entry)));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_duplicate"),
-                UiMessages.text("editor.welcome.hub.card_duplicate_note"), () -> io(() -> {
+                UiMessages.text("editor.welcome.hub.card_duplicate_note"), () -> welcomeIo("editor.welcome.error.rename_failed", () -> {
                     hubIndex.duplicate(entry);
                     openHub();
                 })));
@@ -388,7 +497,7 @@ public final class EditorProjectWorkspace {
     private void renameHubProject(ProjectHubIndex.ProjectEntry entry) {
         menu.showForm(UiMessages.text("editor.welcome.hub.rename_title"),
                 List.of(text("name", UiMessages.text("editor.welcome.new.field_name"), entry.name())),
-                UiMessages.text("editor.welcome.hub.rename_apply"), values -> io(() -> {
+                UiMessages.text("editor.welcome.hub.rename_apply"), values -> welcomeIo("editor.welcome.error.rename_failed", () -> {
                     hubIndex.rename(entry, values.get("name"));
                     openHub();
                 }));
@@ -399,7 +508,7 @@ public final class EditorProjectWorkspace {
         menu.showActions(UiMessages.text("editor.welcome.hub.delete_confirm_title"), List.of(
                 action(UiMessages.text("editor.welcome.hub.delete_keep"), this::openHub),
                 action(UiMessages.text("editor.welcome.hub.delete_confirm"),
-                        UiMessages.text("editor.welcome.hub.card_delete_note"), () -> io(() -> {
+                        UiMessages.text("editor.welcome.hub.card_delete_note"), () -> welcomeIo("editor.welcome.error.trash_failed", () -> {
                             hubIndex.moveToTrash(entry);
                             openHub();
                         }))));
@@ -417,8 +526,8 @@ public final class EditorProjectWorkspace {
         var actions = new ArrayList<EditorProjectMenu.Action>();
         for (var item : trashed) {
             String when = ProjectHubIndex.formatRelativeTime(item.deletedAtMillis(), System.currentTimeMillis());
-            actions.add(action(item.name(), UiMessages.text("editor.welcome.hub.trash_restore") + " (" + when + ")",
-                    () -> io(() -> {
+            actions.add(action(item.name(), UiMessages.text("editor.welcome.hub.trash_restore_note", Map.of("when", when)),
+                    () -> welcomeIo("editor.welcome.error.trash_failed", () -> {
                         hubIndex.restoreFromTrash(item);
                         openHub();
                     })));
@@ -435,106 +544,69 @@ public final class EditorProjectWorkspace {
             menu.setStatusLine(UiMessages.text("editor.welcome.hub.versions_empty"), EditorProjectMenu.Tone.INFO);
             return;
         }
-        var actions = new ArrayList<EditorProjectMenu.Action>();
-        long now = System.currentTimeMillis();
-        for (var version : versions) {
-            String when = ProjectHubIndex.formatRelativeTime(version.savedAtMillis(), now);
-            actions.add(action(when, version.file().getFileName().toString(), () -> beforeReplace(() -> io(() -> {
-                var restored = safety.openVersionAsUnsaved(version.file());
-                publishProject(restored);
-                host.status(UiMessages.text("editor.welcome.autosave.restored"));
-            }))));
-        }
-        menu.showActions(UiMessages.text("editor.welcome.hub.versions_title"), actions);
-        menu.setSubtitle(UiMessages.text("editor.welcome.hub.versions_subtitle"));
-        menu.onBack(() -> openHubCardOptions(entry));
+        menu.showCustom(UiMessages.text("editor.welcome.hub.versions_title"),
+                new SavedVersionsScreen(entry.name(), entry.gameId(), versions,
+                        version -> beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> {
+                            var restored = safety.openVersionAsUnsaved(version);
+                            publishProject(restored);
+                            host.status(UiMessages.text("editor.welcome.autosave.restored"));
+                        })),
+                        () -> openHubCardOptions(entry)));
     }
 
     private void restoreRecoverySnapshot(ProjectSafetyService.RecoveryInfo info) throws IOException {
-        EditorProjectDocument restored = safety.restoreRecovery();
+        EditorProjectDocument restored = safety.restoreRecovery(info);
         publishProject(restored);
         host.status(UiMessages.text("editor.welcome.autosave.restored"));
     }
 
-    private void confirmDiscardRecovery() {
-        menu.showActions(UiMessages.text("editor.welcome.hub.recovery_discard"), List.of(
+    private void confirmDiscardRecovery(ProjectSafetyService.RecoveryInfo info) {
+        menu.showActions(UiMessages.text("editor.welcome.hub.recovery_discard_title"), List.of(
                 action(UiMessages.text("editor.welcome.hub.delete_keep"), this::openHub),
                 action(UiMessages.text("editor.welcome.hub.recovery_discard"),
                         UiMessages.text("editor.welcome.hub.recovery_discard_note"), () -> {
-                            safety.clearRecovery();
+                            safety.clearRecoverySlot(info.slotId());
                             openHub();
                         })));
+        menu.setSubtitle(info.projectName());
         menu.onBack(this::openHub);
     }
 
-    /** New project in at most three choices: game, starting point, and a prefilled friendly name. */
+    /** New project with illustrated starting-point picture cards, host game tabs, and prefilled name. */
     public void openNewProjectWizard() {
-        GameId initialGame = GameId.S2;
-        var initialTemplates = EditorStarterTemplates.availableFor(initialGame);
-        var initialTemplate = initialTemplates.getFirst();
-        List<String> gameCodes = List.of(GameId.S1.code(), GameId.S2.code(), GameId.S3K.code(), GameId.SCD.code());
-        Map<String, String> gameLabels = Map.of(
-                GameId.S1.code(), UiMessages.text("editor.editor_project_workspace.sonic_1_1t0f5st"),
-                GameId.S2.code(), UiMessages.text("editor.editor_project_workspace.sonic_2_1t0f5su"),
-                GameId.S3K.code(), UiMessages.text("editor.editor_project_workspace.sonic_3_knuckles_138eayj"),
-                GameId.SCD.code(), UiMessages.text("editor.project.sonic_cd"));
-        List<String> templateNames = initialTemplates.stream().map(Enum::name).toList();
-        Map<String, String> templateLabels = templateLabelMap();
-        String[] lastAutoName = { initialTemplate.defaultName() };
+        GameId initialGame = document != null ? document.metadata().gameId() : GameId.S2;
+        NewProjectScreen[] screenRef = new NewProjectScreen[1];
+        screenRef[0] = new NewProjectScreen(initialGame, (game, template, chosenName) ->
+                createFromStarter(game, template, chosenName,
+                        err -> { if (screenRef[0] != null) screenRef[0].setError(err); }),
+                this::openHub);
+        menu.showCustom(UiMessages.text("editor.welcome.new.title"), screenRef[0]);
+    }
 
-        menu.showForm(UiMessages.text("editor.welcome.new.title"), List.of(
-                new EditorProjectMenu.Field("game", UiMessages.text("editor.welcome.new.field_game"),
-                        initialGame.code(), gameCodes),
-                new EditorProjectMenu.Field("template", UiMessages.text("editor.welcome.new.field_template"),
-                        initialTemplate.name(), templateNames),
-                text("name", UiMessages.text("editor.welcome.new.field_name"), initialTemplate.defaultName())),
-                UiMessages.text("editor.welcome.new.submit"), values -> {
-                    GameId game = GameId.fromCode(values.get("game"));
-                    EditorStarterTemplates.Template template = EditorStarterTemplates.Template.valueOf(values.get("template"));
-                    String chosenName = values.get("name");
-                    if (template == EditorStarterTemplates.Template.STOCK_COPY) {
-                        chooseStockCopySource(game, chosenName);
-                        return;
-                    }
-                    io(() -> {
-                        var module = host.selectGame(game);
-                        Level rawLibrary = host.loadLibrary(0, 0);
-                        EditorProjectDocument created = EditorStarterTemplates.build(
-                                module, rawLibrary, 0, 0, host.sourceFingerprint(), template, chosenName);
-                        replaceDocument(created);
-                        tour.ensureStartedForNewSession();
-                    });
-                });
-        menu.setValueLabels("game", gameLabels);
-        menu.setValueLabels("template", templateLabels);
-        menu.setSubtitle(initialTemplate.note());
-        menu.onBack(this::openHub);
-        menu.onValueChanged((key, value) -> {
-            if ("game".equals(key)) {
-                GameId game = GameId.fromCode(value);
-                var supported = EditorStarterTemplates.availableFor(game);
-                List<String> choices = supported.stream().map(Enum::name).toList();
-                String currentTemplate = menu.values().get("template");
-                String nextTemplate = choices.contains(currentTemplate) ? currentTemplate : choices.getFirst();
-                menu.configureField("template", UiMessages.text("editor.welcome.new.field_template"), choices, templateLabels);
-                if (!nextTemplate.equals(currentTemplate)) menu.setValue("template", nextTemplate);
-                var tpl = EditorStarterTemplates.Template.valueOf(nextTemplate);
-                menu.setSubtitle(game == GameId.S1
-                        ? UiMessages.text("editor.welcome.template.s1_loop_note")
-                        : tpl.note());
-            } else if ("template".equals(key)) {
-                var tpl = EditorStarterTemplates.Template.valueOf(value);
-                String currentName = menu.values().get("name");
-                if (currentName == null || currentName.isBlank() || currentName.equals(lastAutoName[0])) {
-                    lastAutoName[0] = tpl.defaultName();
-                    menu.setValue("name", tpl.defaultName());
-                }
-                GameId game = GameId.fromCode(menu.values().get("game"));
-                menu.setSubtitle(game == GameId.S1
-                        ? UiMessages.text("editor.welcome.template.s1_loop_note")
-                        : tpl.note());
-            }
-        });
+    private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName) {
+        createFromStarter(game, template, chosenName, null);
+    }
+
+    private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName,
+            java.util.function.Consumer<String> onError) {
+        if (template == EditorStarterTemplates.Template.STOCK_COPY) {
+            chooseStockCopySource(game, chosenName);
+            return;
+        }
+        IoAction work = () -> {
+            var module = host.selectGame(game);
+            Level rawLibrary = host.loadLibrary(0, 0);
+            EditorProjectDocument created = EditorStarterTemplates.build(
+                    module, rawLibrary, 0, 0, host.sourceFingerprint(), template, chosenName);
+            replaceDocument(created);
+            menu.close();
+            tour.ensureStartedForNewSession();
+        };
+        if (onError != null) {
+            welcomeIo("editor.welcome.error.create_failed", onError, work);
+        } else {
+            welcomeIo("editor.welcome.error.create_failed", work);
+        }
     }
 
     private void chooseStockCopySource(GameId game, String name) {
@@ -572,20 +644,17 @@ public final class EditorProjectWorkspace {
         menu.onBack(() -> chooseStockCopySource(module.getGameId(), name));
     }
 
-    private static Map<String, String> templateLabelMap() {
-        var labels = new java.util.LinkedHashMap<String, String>();
-        for (var tpl : EditorStarterTemplates.Template.values()) labels.put(tpl.name(), tpl.label());
-        return Map.copyOf(labels);
-    }
-
-    /** Runs the friendly Level Check and lets the creator jump straight to any issue. */
+    /** Runs the unified Level Check (playability + share checks) and lets the creator jump to and flash any spot. */
     public void openLevelCheck() {
         host.finishPendingEdits();
         var current = requireDocument();
-        var report = EditorLevelCheck.check(current, host.currentModule());
-        tour.recordLevelCheckedOrShared();
-        String tourDone = tour.consumeCompletionToast();
-        if (tourDone != null) host.status(tourDone);
+        var report = ShareLevelCheckBridge.unifiedCheck(current, host.currentModule());
+        showLevelCheckReport(report);
+    }
+
+    /** Displays any {@link EditorLevelCheck.Report} on the unified Level Check screen with "Take me there" jumping. */
+    public void showLevelCheckReport(EditorLevelCheck.Report report) {
+        Objects.requireNonNull(report, "report");
         menu.showCustom(UiMessages.text("editor.welcome.check.title"),
                 new EditorLevelCheckScreen(report, finding -> {
                     if (finding.hasLocation()) {
@@ -832,17 +901,28 @@ public final class EditorProjectWorkspace {
     public void save() {
         host.finishPendingEdits();
         var current = requireDocument();
-        if (current.path() == null) { saveAs(); return; }
-        io(() -> {
-            safety.backupBeforeOverwrite(current.path());
-            store.save(current.path(), current);
-            hubIndex.recordSaved(current, current.path());
-            safety.clearRecovery();
-            tour.recordProjectSaved();
-            String tourDone = tour.consumeCompletionToast();
-            host.status(tourDone != null ? tourDone
-                    : UiMessages.text("editor.editor_project_workspace.saved_1lyob3w", Map.of("value0", String.valueOf(current.path()))));
-        });
+        if (current.path() == null) {
+            if (current.originPath() != null) {
+                promptRecoveredSave(current, () -> {});
+                return;
+            }
+            saveAs();
+            return;
+        }
+        persist(current.path(), current, () -> {});
+    }
+
+    private void promptRecoveredSave(EditorProjectDocument current, Runnable next) {
+        Path origin = current.originPath();
+        String fileName = origin.getFileName().toString();
+        menu.showActions(UiMessages.text("editor.welcome.save.recovered_title"), List.of(
+                action(UiMessages.text("editor.welcome.save.overwrite_original"),
+                        UiMessages.text("editor.welcome.save.overwrite_original_note", Map.of("file", fileName)),
+                        () -> persist(origin, current, next)),
+                action(UiMessages.text("editor.welcome.save.save_new"),
+                        UiMessages.text("editor.welcome.save.save_new_note"),
+                        () -> saveAsThen(next))));
+        menu.setSubtitle(UiMessages.text("editor.welcome.save.recovered_subtitle", Map.of("file", fileName)));
     }
 
     public void saveAs() { saveAsThen(() -> {}); }
@@ -850,7 +930,14 @@ public final class EditorProjectWorkspace {
     private void saveAsThen(Runnable next) {
         host.finishPendingEdits();
         var current = requireDocument();
-        String initial = current.path() == null ? "projects/" + slug(current.metadata().name()) + ".ogfproject" : current.path().toString();
+        String initial;
+        if (current.path() != null) {
+            initial = current.path().toString();
+        } else if (current.originPath() != null && current.originPath().getParent() != null) {
+            initial = current.originPath().getParent().resolve(slug(current.metadata().name()) + ".ogfproject").toString();
+        } else {
+            initial = "projects/" + slug(current.metadata().name()) + ".ogfproject";
+        }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
             if (Files.exists(target) && !target.equals(current.path())) {
@@ -862,11 +949,11 @@ public final class EditorProjectWorkspace {
     }
 
     private void persist(Path path, EditorProjectDocument current, Runnable next) {
-        io(() -> {
+        welcomeIo("editor.welcome.error.save_failed", () -> {
             safety.backupBeforeOverwrite(path);
             store.save(path, current);
             hubIndex.recordSaved(current, path);
-            safety.clearRecovery();
+            safety.clearRecoveryFor(current);
             tour.recordProjectSaved();
             String tourDone = tour.consumeCompletionToast();
             host.status(tourDone != null ? tourDone
@@ -931,7 +1018,6 @@ public final class EditorProjectWorkspace {
     public void export() {
         host.finishPendingEdits();
         var current = requireDocument();
-        tour.recordLevelCheckedOrShared();
         if (current.nativeSource() != null) {
             exportNativeProject(current);
             return;
@@ -943,6 +1029,7 @@ public final class EditorProjectWorkspace {
             var exporter = new FullLevelExporter(new ModLevelExportStagingValidator(module));
             var result = exporter.export(current.level(), EditorProjectRuntimeModule.request(current,
                     Path.of(values.get("path")), m.startX(), m.startY()));
+            recordLevelShared();
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk", Map.of("value0", String.valueOf(result.directory()))));
         }));
     }
@@ -954,6 +1041,7 @@ public final class EditorProjectWorkspace {
                 UiMessages.text("editor.editor_project_workspace.validate_and_export_1cta3wn"), values -> io(() -> {
             var source = requireNativeProjectHost(host.currentModule()).preview(current.nativeSource());
             Path destination = NativeEditorProjectPackage.export(Path.of(values.get("path")), current, source);
+            recordLevelShared();
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk",
                     Map.of("value0", destination.toString())));
         }));
@@ -1005,7 +1093,16 @@ public final class EditorProjectWorkspace {
         }));
         menu.showActions(paths.get(index), actions);
     }
-    public void shareLevel() { shareFlow.openShareLevel(); }
+    public void shareLevel() {
+        host.finishPendingEdits();
+        var current = requireDocument();
+        var shareReport = ShareLevelCheckBridge.unifiedCheck(current, host.currentModule()).forSharing();
+        if (!shareReport.readyToShare()) {
+            showLevelCheckReport(shareReport);
+            return;
+        }
+        shareFlow.openShareLevel();
+    }
     public void shareBundle() {
         var current = requireDocument();
         if (current.path() == null) { saveAsThen(shareFlow::openShareBundle); return; }
@@ -1092,16 +1189,17 @@ public final class EditorProjectWorkspace {
                     var request = new EditorCampaignExportService.Request(Path.of(values.get("path")), values.get("id"),
                             values.get("name"), values.get("version"), values.get("author"), "campaign");
                     var result = new EditorCampaignExportService().export(current.metadata().campaign().resolve(current.path()), request, host.currentModule());
+                    recordLevelShared();
                     host.status(UiMessages.text("editor.editor_project_workspace.exported_campaign_levels_to_jy6a7q", Map.of("value0", String.valueOf(result.levels()), "value1", String.valueOf(result.outputJar()))));
                 }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.other_projects_use_their_saved_state_every_level_must_u_i7hggm"));
     }
 
-    public void requestClose() { beforeReplace(() -> { host.closeDocument(); safety.clearRecovery(); playtestTrail.clear(); document = null; }); }
+    public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; }); }
 
     /** Leaves the editor for the title after the unsaved-work prompt; Keep editing changes nothing. */
     public void requestExit() {
-        beforeReplace(() -> { host.closeDocument(); safety.clearRecovery(); playtestTrail.clear(); document = null; },
+        beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; },
                 UiMessages.text("editor.menu.exit.keep_editing"), UiMessages.text("editor.menu.exit.save_and_exit"),
                 UiMessages.text("editor.menu.exit.exit_without_saving"));
     }
@@ -1127,8 +1225,10 @@ public final class EditorProjectWorkspace {
         if (document == null || !document.isModified()) { next.run(); return; }
         menu.showActions(UiMessages.text("editor.editor_project_workspace.unsaved_project_1jta9nr"), List.of(action(cancel, () -> {}),
                 action(save, () -> {
-                    if (document.path() == null) saveAsThen(next);
-                    else { save(); next.run(); }
+                    if (document.path() == null) {
+                        if (document.originPath() != null) promptRecoveredSave(document, next);
+                        else saveAsThen(next);
+                    } else { save(); next.run(); }
                 }), action(discard, UiMessages.text("editor.menu.editor_project_workspace.your_unsaved_changes_are_lost"), next)));
         menu.setSubtitle(document.metadata().name());
     }
@@ -1184,6 +1284,37 @@ public final class EditorProjectWorkspace {
     private static void io(IoAction action) {
         try { action.run(); }
         catch (IOException failure) { throw new IllegalStateException(failure.getMessage(), failure); }
+    }
+
+    private static final java.util.logging.Logger LOGGER =
+            java.util.logging.Logger.getLogger(EditorProjectWorkspace.class.getName());
+
+    /** Runs a welcome-lane I/O action, logging technical details and surfacing only catalogued copy. */
+    private static void welcomeIo(String errorKey, IoAction action) {
+        try { action.run(); }
+        catch (IOException failure) {
+            LOGGER.warning("Project workspace I/O failure (" + errorKey + "): " + failure.getMessage());
+            throw new IllegalStateException(friendlyWelcomeError(errorKey), failure);
+        }
+    }
+
+    private static void welcomeIo(String errorKey, java.util.function.Consumer<String> onError, IoAction action) {
+        try { action.run(); }
+        catch (IOException failure) {
+            LOGGER.warning("Project workspace I/O failure (" + errorKey + "): " + failure.getMessage());
+            onError.accept(friendlyWelcomeError(errorKey));
+        }
+    }
+
+    private static String friendlyWelcomeError(String errorKey) {
+        return switch (errorKey) {
+            case "editor.welcome.error.open_failed" -> UiMessages.text("editor.welcome.error.open_failed");
+            case "editor.welcome.error.save_failed" -> UiMessages.text("editor.welcome.error.save_failed");
+            case "editor.welcome.error.create_failed" -> UiMessages.text("editor.welcome.error.create_failed");
+            case "editor.welcome.error.restore_failed" -> UiMessages.text("editor.welcome.error.restore_failed");
+            case "editor.welcome.error.trash_failed" -> UiMessages.text("editor.welcome.error.trash_failed");
+            default -> UiMessages.text("editor.welcome.error.rename_failed");
+        };
     }
     @FunctionalInterface private interface IoAction { void run() throws IOException; }
 }

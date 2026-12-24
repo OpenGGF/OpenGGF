@@ -2,77 +2,91 @@
   "@@locale": "en",
   "editor.welcome.hub.title": "Project hub",
   "@editor.welcome.hub.title": {
-    "description": "Page title of the level editor project hub opened from the master title or editor menu"
+    "description": "Page title of the editor's Project Hub front page showing recent projects and quick actions"
   },
-  "editor.welcome.hub.subtitle_empty": "Start a new level or open a saved project",
-  "@editor.welcome.hub.subtitle_empty": {
-    "description": "Subtitle on the project hub when no recent projects exist yet"
-  },
-  "editor.welcome.hub.subtitle_count": "{count} recent projects",
-  "@editor.welcome.hub.subtitle_count": {
-    "description": "Subtitle on the project hub showing how many projects are listed",
-    "placeholders": {
-      "count": {
-        "type": "String",
-        "example": "4"
-      }
-    }
-  },
-  "editor.welcome.hub.empty_title": "No projects yet",
+  "editor.welcome.hub.empty_title": "Start your first level",
   "@editor.welcome.hub.empty_title": {
-    "description": "Empty-state headline in the project hub when the creator has not saved any projects"
+    "description": "Welcoming headline shown on the Project Hub when the creator has no saved projects yet"
   },
-  "editor.welcome.hub.empty_body": "Pick a starting template and build your first level in minutes.",
+  "editor.welcome.hub.empty_body": "Pick a starting point below to jump straight into building.",
   "@editor.welcome.hub.empty_body": {
-    "description": "Friendly guidance under the empty-state headline in the project hub"
+    "description": "Friendly subheading inviting a first-time creator to click any starter template card directly on the empty hub"
+  },
+  "editor.welcome.hub.continue_heading": "Continue where you left off",
+  "@editor.welcome.hub.continue_heading": {
+    "description": "Heading above the featured most-recent project card on the Project Hub"
+  },
+  "editor.welcome.hub.recent_heading": "Your projects",
+  "@editor.welcome.hub.recent_heading": {
+    "description": "Heading above the grid of recent saved project cards on the Project Hub"
   },
   "editor.welcome.hub.action_continue": "Continue",
   "@editor.welcome.hub.action_continue": {
-    "description": "Primary hub button that reopens the most recently edited project"
+    "description": "Primary action button on the Project Hub that reopens the most recently edited project"
   },
   "editor.welcome.hub.action_new": "New project",
   "@editor.welcome.hub.action_new": {
-    "description": "Hub button that starts the three-choice new project wizard"
+    "description": "Action button on the Project Hub that opens the new project starter screen"
   },
   "editor.welcome.hub.action_open": "Open file",
   "@editor.welcome.hub.action_open": {
-    "description": "Hub button that opens a .ogfproject file from disk"
+    "description": "Action button on the Project Hub that opens an existing .ogfproject file by path"
   },
   "editor.welcome.hub.action_trash": "Deleted",
   "@editor.welcome.hub.action_trash": {
-    "description": "Hub button that opens the recoverable trash list of deleted projects"
+    "description": "Action button on the Project Hub that opens recoverable deleted projects"
+  },
+  "editor.welcome.hub.action_trash_count": "Deleted ({count, number})",
+  "@editor.welcome.hub.action_trash_count": {
+    "description": "Action button showing how many deleted projects can be recovered from trash",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "editor.welcome.hub.card_open": "Open project",
   "@editor.welcome.hub.card_open": {
-    "description": "Project card action that opens the selected project in the editor"
+    "description": "Project card action that opens the selected project in the level editor"
   },
-  "editor.welcome.hub.card_open_note": "Edit and playtest this level",
+  "editor.welcome.hub.card_open_note": "Open this level in the editor",
   "@editor.welcome.hub.card_open_note": {
-    "description": "Short consequence note under Open project"
+    "description": "Consequence note under the Open project card action"
   },
   "editor.welcome.hub.card_rename": "Rename",
   "@editor.welcome.hub.card_rename": {
     "description": "Project card action that changes the project's name"
   },
-  "editor.welcome.hub.card_rename_note": "Change the name shown in the hub and level",
+  "editor.welcome.hub.card_rename_note": "Change the display name saved inside this project",
   "@editor.welcome.hub.card_rename_note": {
-    "description": "Short consequence note under Rename"
+    "description": "Consequence note under the Rename card action"
   },
   "editor.welcome.hub.card_duplicate": "Duplicate",
   "@editor.welcome.hub.card_duplicate": {
-    "description": "Project card action that creates an editable copy of the project"
+    "description": "Project card action that makes an editable copy of the project"
   },
-  "editor.welcome.hub.card_duplicate_note": "Make an independent copy beside this project",
+  "editor.welcome.hub.card_duplicate_note": "Create an independent copy next to this file",
   "@editor.welcome.hub.card_duplicate_note": {
-    "description": "Short consequence note under Duplicate"
+    "description": "Consequence note under the Duplicate card action"
+  },
+  "editor.welcome.hub.copy_name": "{name} Copy",
+  "@editor.welcome.hub.copy_name": {
+    "description": "Default display name when duplicating an existing project",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Emerald Sprint"
+      }
+    }
   },
   "editor.welcome.hub.card_versions": "Saved versions",
   "@editor.welcome.hub.card_versions": {
-    "description": "Project card action that lists recent automatic backup snapshots from earlier saves"
+    "description": "Project card action that lists recent backup versions of the project"
   },
-  "editor.welcome.hub.card_versions_note": "Restore an earlier saved version",
+  "editor.welcome.hub.card_versions_note": "Browse and reopen earlier saved copies of this level",
   "@editor.welcome.hub.card_versions_note": {
-    "description": "Short consequence note under Saved versions"
+    "description": "Consequence note under Saved versions"
   },
   "editor.welcome.hub.card_show_folder": "Show in folder",
   "@editor.welcome.hub.card_show_folder": {
@@ -80,93 +94,113 @@
   },
   "editor.welcome.hub.card_show_folder_note": "Open this project's folder on your computer",
   "@editor.welcome.hub.card_show_folder_note": {
-    "description": "Short consequence note under Show in folder"
+    "description": "Consequence note under Show in folder"
   },
   "editor.welcome.hub.card_delete": "Move to trash",
   "@editor.welcome.hub.card_delete": {
-    "description": "Project card action that moves the project to the recoverable trash folder"
+    "description": "Project card action that moves the project to a recoverable trash folder"
   },
-  "editor.welcome.hub.card_delete_note": "Keeps a recoverable copy in trash",
+  "editor.welcome.hub.card_delete_note": "Moves the file to Deleted so you can restore it later",
   "@editor.welcome.hub.card_delete_note": {
-    "description": "Short consequence note under Move to trash"
+    "description": "Consequence note under Move to trash"
   },
   "editor.welcome.hub.delete_confirm_title": "Move project to trash?",
   "@editor.welcome.hub.delete_confirm_title": {
-    "description": "Confirmation dialog title before moving a project to the recoverable trash"
+    "description": "Confirmation heading before moving a project file to the recoverable trash folder"
   },
-  "editor.welcome.hub.delete_confirm_subtitle": "{name} can be restored later from Deleted projects.",
+  "editor.welcome.hub.delete_confirm_subtitle": "{name} can still be restored from Deleted.",
   "@editor.welcome.hub.delete_confirm_subtitle": {
-    "description": "Confirmation dialog subtitle explaining that moving a project to trash is recoverable",
+    "description": "Confirmation message naming the project being moved to recoverable trash",
     "placeholders": {
       "name": {
         "type": "String",
-        "example": "Emerald Run"
+        "example": "Sunny Runway"
       }
     }
   },
-  "editor.welcome.hub.delete_keep": "Keep project",
-  "@editor.welcome.hub.delete_keep": {
-    "description": "Safe option in the delete confirmation dialog"
-  },
   "editor.welcome.hub.delete_confirm": "Move to trash",
   "@editor.welcome.hub.delete_confirm": {
-    "description": "Confirm button in the delete confirmation dialog"
+    "description": "Confirm button on the move-to-trash dialog"
   },
-  "editor.welcome.hub.trash_title": "Deleted projects",
-  "@editor.welcome.hub.trash_title": {
-    "description": "Title of the recoverable trash screen showing deleted projects"
-  },
-  "editor.welcome.hub.trash_subtitle": "Choose a project to put it back in your hub.",
-  "@editor.welcome.hub.trash_subtitle": {
-    "description": "Subtitle on the recoverable trash screen"
-  },
-  "editor.welcome.hub.trash_empty": "Trash is empty",
-  "@editor.welcome.hub.trash_empty": {
-    "description": "Status shown when no deleted projects exist in trash"
-  },
-  "editor.welcome.hub.trash_restore": "Restore to hub",
-  "@editor.welcome.hub.trash_restore": {
-    "description": "Action that restores a deleted project from trash back into the projects folder"
+  "editor.welcome.hub.delete_keep": "Keep project",
+  "@editor.welcome.hub.delete_keep": {
+    "description": "Cancel button on the move-to-trash or discard-recovery dialog"
   },
   "editor.welcome.hub.rename_title": "Rename project",
   "@editor.welcome.hub.rename_title": {
-    "description": "Form title for renaming an existing project"
+    "description": "Form title when renaming a saved project from the hub"
   },
   "editor.welcome.hub.rename_apply": "Rename",
   "@editor.welcome.hub.rename_apply": {
-    "description": "Submit button on the rename project form"
+    "description": "Submit button on the Rename project form"
+  },
+  "editor.welcome.hub.trash_title": "Deleted projects",
+  "@editor.welcome.hub.trash_title": {
+    "description": "Title of the recoverable trash screen listing deleted projects"
+  },
+  "editor.welcome.hub.trash_subtitle": "Pick a project to restore it to your hub.",
+  "@editor.welcome.hub.trash_subtitle": {
+    "description": "Subtitle explaining how to restore a deleted project"
+  },
+  "editor.welcome.hub.trash_restore": "Restore",
+  "@editor.welcome.hub.trash_restore": {
+    "description": "Action label to restore a project from trash"
+  },
+  "editor.welcome.hub.trash_restore_note": "Restore (deleted {when})",
+  "@editor.welcome.hub.trash_restore_note": {
+    "description": "Row subtitle in Deleted projects showing when the project was deleted",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "5 minutes ago"
+      }
+    }
+  },
+  "editor.welcome.hub.trash_empty": "No deleted projects.",
+  "@editor.welcome.hub.trash_empty": {
+    "description": "Status message when the trash folder is empty"
   },
   "editor.welcome.hub.versions_title": "Saved versions",
   "@editor.welcome.hub.versions_title": {
-    "description": "Title of the list of previous saved versions for a project"
+    "description": "Title of the screen listing previous saved versions of a project"
   },
-  "editor.welcome.hub.versions_empty": "No earlier saved versions yet",
-  "@editor.welcome.hub.versions_empty": {
-    "description": "Message when a project has no prior saved version snapshots"
-  },
-  "editor.welcome.hub.versions_subtitle": "Restoring opens a copy without overwriting your current file.",
+  "editor.welcome.hub.versions_subtitle": "Pick an earlier copy to open it without overwriting your current file.",
   "@editor.welcome.hub.versions_subtitle": {
-    "description": "Subtitle on the saved versions screen explaining that restoring is non-destructive"
+    "description": "Subtitle on the Saved versions screen"
+  },
+  "editor.welcome.hub.versions_empty": "No earlier saved versions yet.",
+  "@editor.welcome.hub.versions_empty": {
+    "description": "Message when a project has no prior backup copies yet"
   },
   "editor.welcome.hub.hint_actions": "OPTIONS",
   "@editor.welcome.hub.hint_actions": {
-    "description": "Footer key-cap label in the project hub that opens actions for the selected project card"
+    "description": "Footer key-cap hint label on the Project Hub that opens card options"
   },
   "editor.welcome.hub.hint_page": "PAGE",
   "@editor.welcome.hub.hint_page": {
-    "description": "Footer key-cap label in the project hub for paging through many projects"
+    "description": "Footer key-cap hint label on the Project Hub for paging through many projects"
   },
   "editor.welcome.hub.badge_recovery": "RECOVERY",
   "@editor.welcome.hub.badge_recovery": {
-    "description": "Short uppercase badge on the crash-recovery banner in the project hub"
+    "description": "Short uppercase pill badge shown on a crash-recovery banner in the Project Hub"
+  },
+  "editor.welcome.hub.recovery_heading": "{count, plural, one {Unsaved work found} other {# unsaved projects found}}",
+  "@editor.welcome.hub.recovery_heading": {
+    "description": "Section heading above unrestored crash-recovery cards on the Project Hub",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "editor.welcome.hub.recovery_title": "Restore unsaved work",
   "@editor.welcome.hub.recovery_title": {
-    "description": "Headline on the crash-recovery card in the project hub"
+    "description": "Headline on the crash-recovery banner offering to reopen autosaved edits"
   },
   "editor.welcome.hub.recovery_meta": "{name} - {when}",
   "@editor.welcome.hub.recovery_meta": {
-    "description": "Project name and timestamp shown on the crash-recovery card",
+    "description": "Project name and relative autosave timestamp shown in the recovery banner",
     "placeholders": {
       "name": {
         "type": "String",
@@ -174,7 +208,7 @@
       },
       "when": {
         "type": "String",
-        "example": "2m ago"
+        "example": "2 minutes ago"
       }
     }
   },
@@ -186,67 +220,177 @@
   "@editor.welcome.hub.recovery_discard": {
     "description": "Action button to discard an unneeded crash-recovery snapshot"
   },
-  "editor.welcome.hub.recovery_discard_note": "Removes the autosaved copy; your saved file stays untouched",
+  "editor.welcome.hub.recovery_discard_title": "Discard unsaved recovery?",
+  "@editor.welcome.hub.recovery_discard_title": {
+    "description": "Confirmation title before discarding a crash-recovery snapshot"
+  },
+  "editor.welcome.hub.recovery_discard_note": "Removes only this autosaved copy; your saved file stays untouched.",
   "@editor.welcome.hub.recovery_discard_note": {
     "description": "Consequence note under Discard recovery"
+  },
+  "editor.welcome.save.recovered_title": "Save restored level",
+  "@editor.welcome.save.recovered_title": {
+    "description": "Dialog title when saving a project reopened from crash recovery or an earlier saved version"
+  },
+  "editor.welcome.save.recovered_subtitle": "Choose whether to replace {file} or save a separate copy.",
+  "@editor.welcome.save.recovered_subtitle": {
+    "description": "Subtitle naming the original file when saving a recovered or older version",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
+  "editor.welcome.save.overwrite_original": "Save over the original",
+  "@editor.welcome.save.overwrite_original": {
+    "description": "Choice to save a recovered project back over its original file (keeping a version backup first)"
+  },
+  "editor.welcome.save.overwrite_original_note": "Replaces {file} and keeps the previous file in Saved versions.",
+  "@editor.welcome.save.overwrite_original_note": {
+    "description": "Consequence note under Save over the original",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
+  "editor.welcome.save.save_new": "Save as a new level",
+  "@editor.welcome.save.save_new": {
+    "description": "Choice to save a recovered project to a brand-new file so the original stays unchanged"
+  },
+  "editor.welcome.save.save_new_note": "Pick a new file name; your original file stays untouched.",
+  "@editor.welcome.save.save_new_note": {
+    "description": "Consequence note under Save as a new level"
+  },
+  "editor.welcome.versions.initial": "First saved copy",
+  "@editor.welcome.versions.initial": {
+    "description": "Change summary on the earliest saved version in Saved versions"
+  },
+  "editor.welcome.versions.minor_edits": "Settings or small edits",
+  "@editor.welcome.versions.minor_edits": {
+    "description": "Change summary on a saved version when only metadata or palette tweaks changed"
+  },
+  "editor.welcome.versions.blocks": "{count, plural, one {# block} other {# blocks}}",
+  "@editor.welcome.versions.blocks": {
+    "description": "Pluralized block change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "editor.welcome.versions.objects": "{count, plural, one {# object} other {# objects}}",
+  "@editor.welcome.versions.objects": {
+    "description": "Pluralized object change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "editor.welcome.versions.rings": "{count, plural, one {# ring} other {# rings}}",
+  "@editor.welcome.versions.rings": {
+    "description": "Pluralized ring change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "editor.welcome.versions.sprites": "{count, plural, one {# custom sprite} other {# custom sprites}}",
+  "@editor.welcome.versions.sprites": {
+    "description": "Pluralized custom sprite change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "editor.welcome.versions.separator": ", ",
+  "@editor.welcome.versions.separator": {
+    "description": "List separator joining block/object/ring/sprite counts on a Saved versions card"
   },
   "editor.welcome.time.just_now": "Just now",
   "@editor.welcome.time.just_now": {
     "description": "Relative timestamp for a project edited less than one minute ago"
   },
-  "editor.welcome.time.minutes_ago": "{count}m ago",
+  "editor.welcome.time.minutes_ago": "{count, plural, one {# minute ago} other {# minutes ago}}",
   "@editor.welcome.time.minutes_ago": {
-    "description": "Relative timestamp in minutes for a recently edited project",
+    "description": "Pluralized relative timestamp in minutes for a recently edited project or saved version",
     "placeholders": {
       "count": {
-        "type": "String",
-        "example": "5"
+        "type": "int",
+        "example": "10"
       }
     }
   },
-  "editor.welcome.time.hours_ago": "{count}h ago",
+  "editor.welcome.time.hours_ago": "{count, plural, one {# hour ago} other {# hours ago}}",
   "@editor.welcome.time.hours_ago": {
-    "description": "Relative timestamp in hours for a recently edited project",
+    "description": "Pluralized relative timestamp in hours for a recently edited project or saved version",
     "placeholders": {
       "count": {
-        "type": "String",
+        "type": "int",
         "example": "3"
       }
     }
   },
-  "editor.welcome.time.days_ago": "{count}d ago",
+  "editor.welcome.time.days_ago": "{count, plural, one {# day ago} other {# days ago}}",
   "@editor.welcome.time.days_ago": {
-    "description": "Relative timestamp in days for a recently edited project",
+    "description": "Pluralized relative timestamp in days for a saved project or version",
     "placeholders": {
       "count": {
-        "type": "String",
+        "type": "int",
         "example": "4"
+      }
+    }
+  },
+  "editor.welcome.time.weeks_ago": "{count, plural, one {# week ago} other {# weeks ago}}",
+  "@editor.welcome.time.weeks_ago": {
+    "description": "Pluralized relative timestamp in weeks for an older saved project or version",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
       }
     }
   },
   "editor.welcome.new.title": "New project",
   "@editor.welcome.new.title": {
-    "description": "Page title of the three-choice new project screen"
+    "description": "Page title of the visual starting-point picker for a new project"
   },
-  "editor.welcome.new.subtitle": "Choose a game, a starting point, and a name.",
+  "editor.welcome.new.subtitle": "Choose a game, pick a starting point, and name your level.",
   "@editor.welcome.new.subtitle": {
     "description": "Subtitle on the new project screen"
   },
   "editor.welcome.new.field_game": "Game",
   "@editor.welcome.new.field_game": {
-    "description": "First choice label on the new project form selecting the host game"
+    "description": "Label for the host game selector on the new project screen"
   },
   "editor.welcome.new.field_template": "Starting point",
   "@editor.welcome.new.field_template": {
-    "description": "Second choice label on the new project form selecting the starting template"
+    "description": "Label for the starting point cards on the new project screen"
   },
   "editor.welcome.new.field_name": "Name",
   "@editor.welcome.new.field_name": {
-    "description": "Third choice label on the new project form for the project name"
+    "description": "Label for the editable project name bar on the new project screen"
   },
   "editor.welcome.new.submit": "Create project",
   "@editor.welcome.new.submit": {
-    "description": "Submit button on the new project form"
+    "description": "Primary launch button on the new project screen"
+  },
+  "editor.welcome.new.hint_rename": "RENAME",
+  "@editor.welcome.new.hint_rename": {
+    "description": "Footer key-cap hint label on New project for editing the prefilled name"
+  },
+  "editor.welcome.new.hint_game": "GAME",
+  "@editor.welcome.new.hint_game": {
+    "description": "Footer key-cap hint label on New project or empty hub for switching the host game"
   },
   "editor.welcome.template.flat_ground": "Flat ground",
   "@editor.welcome.template.flat_ground": {
@@ -296,49 +440,49 @@
   "@editor.welcome.template.stock_copy_note": {
     "description": "Short description of the Copy of a stock act starting template"
   },
-  "editor.welcome.template.s1_loop_note": "Loop run is omitted for Sonic 1 because its loops need native remaps.",
+  "editor.welcome.template.s1_loop_note": "Note: Loop run is not available for Sonic 1.",
   "@editor.welcome.template.s1_loop_note": {
-    "description": "Brief status note explaining why Loop run is omitted when Sonic 1 is selected"
+    "description": "Separate info note shown below Sonic 1's template cards explaining why Loop run is omitted without replacing any template's description"
   },
   "editor.welcome.default_name.flat_ground": "Sunny Runway",
   "@editor.welcome.default_name.flat_ground": {
-    "description": "Default prefilled project name for the Flat ground template"
+    "description": "Prefilled friendly project name for the Flat ground template"
   },
   "editor.welcome.default_name.hills": "Rolling Hills",
   "@editor.welcome.default_name.hills": {
-    "description": "Default prefilled project name for the Hills template"
+    "description": "Prefilled friendly project name for the Hills template"
   },
   "editor.welcome.default_name.sky_platforms": "Sky Islands",
   "@editor.welcome.default_name.sky_platforms": {
-    "description": "Default prefilled project name for the Sky platforms template"
+    "description": "Prefilled friendly project name for the Sky platforms template"
   },
   "editor.welcome.default_name.loop_run": "Loop Dash",
   "@editor.welcome.default_name.loop_run": {
-    "description": "Default prefilled project name for the Loop run template"
+    "description": "Prefilled friendly project name for the Loop run template"
   },
-  "editor.welcome.default_name.empty": "Blank Stage",
+  "editor.welcome.default_name.empty": "New Level",
   "@editor.welcome.default_name.empty": {
-    "description": "Default prefilled project name for the Empty template"
+    "description": "Prefilled friendly project name for the Empty template"
   },
-  "editor.welcome.default_name.stock_copy": "Stock Remix",
+  "editor.welcome.default_name.stock_copy": "Remix Stage",
   "@editor.welcome.default_name.stock_copy": {
-    "description": "Default prefilled project name for the Copy of a stock act template"
+    "description": "Prefilled friendly project name for the Copy of a stock act template"
   },
   "editor.welcome.autosave.done": "Autosaved recovery copy",
   "@editor.welcome.autosave.done": {
-    "description": "Brief status message after an asynchronous recovery autosave finishes"
+    "description": "Brief status message after an off-thread recovery autosave finishes"
   },
-  "editor.welcome.autosave.restored": "Restored unsaved work. Save to update your file.",
+  "editor.welcome.autosave.restored": "Restored unsaved work - save when ready",
   "@editor.welcome.autosave.restored": {
-    "description": "Status message shown after restoring a project from crash recovery"
+    "description": "Status message shown after reopening a crash-recovery or older version snapshot"
   },
   "editor.welcome.tour.badge": "TOUR {step}/{total}",
   "@editor.welcome.tour.badge": {
-    "description": "Short uppercase progress badge on the guided tour banner",
+    "description": "Short uppercase pill on the Guided Tour card showing current step and total steps",
     "placeholders": {
       "step": {
         "type": "String",
-        "example": "2"
+        "example": "1"
       },
       "total": {
         "type": "String",
@@ -346,25 +490,41 @@
       }
     }
   },
+  "editor.welcome.tour.back": "Back",
+  "@editor.welcome.tour.back": {
+    "description": "Button on the Guided Tour card that returns to the previous step"
+  },
   "editor.welcome.tour.skip": "Skip",
   "@editor.welcome.tour.skip": {
-    "description": "Button on the guided tour banner that skips the current step"
+    "description": "Button on the Guided Tour card that skips the current step"
   },
   "editor.welcome.tour.hide": "Pause tour",
   "@editor.welcome.tour.hide": {
-    "description": "Button on the guided tour banner that hides the tour so it can be resumed later"
+    "description": "Button on the Guided Tour card that pauses and hides the tour without losing progress"
   },
-  "editor.welcome.tour.menu_replay": "Replay guided tour",
+  "editor.welcome.tour.menu_replay": "Restart guided tour",
   "@editor.welcome.tour.menu_replay": {
-    "description": "Editor menu command that restarts the guided tour from step 1"
+    "description": "Editor menu command that restarts the Guided Tour from step 1"
   },
   "editor.welcome.tour.menu_resume": "Resume guided tour",
   "@editor.welcome.tour.menu_resume": {
-    "description": "Editor menu command that resumes a paused guided tour"
+    "description": "Editor menu command that resumes a paused Guided Tour"
   },
-  "editor.welcome.tour.completed": "Tour complete! Have fun building.",
+  "editor.welcome.tour.menu_pause": "Pause guided tour",
+  "@editor.welcome.tour.menu_pause": {
+    "description": "Editor menu command that pauses the currently active Guided Tour"
+  },
+  "editor.welcome.tour.menu_skip": "Guided tour: Next step",
+  "@editor.welcome.tour.menu_skip": {
+    "description": "Editor menu command allowing keyboard and controller users to skip the current tour step"
+  },
+  "editor.welcome.tour.menu_back": "Guided tour: Previous step",
+  "@editor.welcome.tour.menu_back": {
+    "description": "Editor menu command allowing keyboard and controller users to go back one tour step"
+  },
+  "editor.welcome.tour.completed": "Tour complete! You know the whole studio.",
   "@editor.welcome.tour.completed": {
-    "description": "Friendly status toast shown when the creator finishes all guided tour steps"
+    "description": "Celebratory toast shown when the creator finishes the final Guided Tour step"
   },
   "editor.welcome.tour.step_move_title": "Move the view",
   "@editor.welcome.tour.step_move_title": {
@@ -374,7 +534,7 @@
   "@editor.welcome.tour.step_move_kb": {
     "description": "Guided tour step 1 instruction for keyboard and mouse"
   },
-  "editor.welcome.tour.step_move_pad": "Move the Left Stick or D-Pad to look around the level.",
+  "editor.welcome.tour.step_move_pad": "Move the left stick or D-Pad to move around the level.",
   "@editor.welcome.tour.step_move_pad": {
     "description": "Guided tour step 1 instruction for a gamepad"
   },
@@ -382,11 +542,11 @@
   "@editor.welcome.tour.step_paint_title": {
     "description": "Guided tour step 2 title"
   },
-  "editor.welcome.tour.step_paint_kb": "Press Space or click the canvas to paint a block.",
+  "editor.welcome.tour.step_paint_kb": "Press Space or click on the level to paint a terrain block.",
   "@editor.welcome.tour.step_paint_kb": {
     "description": "Guided tour step 2 instruction for keyboard and mouse"
   },
-  "editor.welcome.tour.step_paint_pad": "Press {confirm} to paint a block on the level.",
+  "editor.welcome.tour.step_paint_pad": "Press {confirm} to paint a terrain block onto the level.",
   "@editor.welcome.tour.step_paint_pad": {
     "description": "Guided tour step 2 instruction for a gamepad",
     "placeholders": {
@@ -480,15 +640,15 @@
       }
     }
   },
-  "editor.welcome.tour.step_share_title": "Check and share",
+  "editor.welcome.tour.step_share_title": "Share your level",
   "@editor.welcome.tour.step_share_title": {
     "description": "Guided tour step 8 title"
   },
-  "editor.welcome.tour.step_share_kb": "Open Level check in F1 or press Ctrl+Shift+E to export.",
+  "editor.welcome.tour.step_share_kb": "Open F1 and export or share your playable level.",
   "@editor.welcome.tour.step_share_kb": {
     "description": "Guided tour step 8 instruction for keyboard and mouse"
   },
-  "editor.welcome.tour.step_share_pad": "Press {menu} and run Level check to get ready to share.",
+  "editor.welcome.tour.step_share_pad": "Press {menu} and export or share your playable level.",
   "@editor.welcome.tour.step_share_pad": {
     "description": "Guided tour step 8 instruction for a gamepad",
     "placeholders": {
@@ -497,6 +657,18 @@
         "example": "Start"
       }
     }
+  },
+  "editor.welcome.celebration.badge": "FIRST CLEAR!",
+  "@editor.welcome.celebration.badge": {
+    "description": "Short uppercase celebration badge shown the first time a creator beats a template level during playtest"
+  },
+  "editor.welcome.celebration.title": "You beat your first level!",
+  "@editor.welcome.celebration.title": {
+    "description": "Warm celebration headline shown when returning to the editor after beating a starter template for the first time"
+  },
+  "editor.welcome.celebration.body": "Try adding hills, enemies, or your own custom sprite next.",
+  "@editor.welcome.celebration.body": {
+    "description": "Encouraging next-step note on the first-clear celebration banner"
   },
   "editor.welcome.trail.toggle_on": "Playtest trail: On",
   "@editor.welcome.trail.toggle_on": {
@@ -522,16 +694,16 @@
   "@editor.welcome.check.ready_title": {
     "description": "Success headline when the level check finds no issues"
   },
-  "editor.welcome.check.ready_body": "Start, ground, goal and object art all check out.",
+  "editor.welcome.check.ready_body": "Start, ground, goal, media and object art all check out.",
   "@editor.welcome.check.ready_body": {
     "description": "Friendly summary shown when the level check passes with no findings"
   },
-  "editor.welcome.check.ready_with_warnings": "Ready to share ({count} heads-up)",
+  "editor.welcome.check.ready_with_warnings": "{count, plural, one {Ready to share (# heads-up)} other {Ready to share (# heads-up)}}",
   "@editor.welcome.check.ready_with_warnings": {
     "description": "Subtitle when there are no blockers but there are optional warnings to review",
     "placeholders": {
       "count": {
-        "type": "String",
+        "type": "int",
         "example": "1"
       }
     }
@@ -546,13 +718,17 @@
       }
     }
   },
-  "editor.welcome.check.jump_hint": "Select an item to jump straight to that spot.",
+  "editor.welcome.check.jump_hint": "Pick an item to jump straight there and highlight the spot.",
   "@editor.welcome.check.jump_hint": {
-    "description": "Instruction line on the level check screen explaining that picking an item jumps to its location"
+    "description": "Instruction line on the level check screen explaining that picking an item jumps to and flashes its location"
   },
-  "editor.welcome.check.jump_action": "JUMP",
+  "editor.welcome.check.take_me_there": "Take me there",
+  "@editor.welcome.check.take_me_there": {
+    "description": "Button and prompt label on a located Level Check finding that jumps the editor to that spot"
+  },
+  "editor.welcome.check.jump_action": "TAKE ME THERE",
   "@editor.welcome.check.jump_action": {
-    "description": "Footer key-cap label in Level check that jumps the editor camera to the selected issue"
+    "description": "Uppercase footer key-cap label in Level check that jumps the editor camera to the selected issue"
   },
   "editor.welcome.check.start_out_of_bounds_title": "Start position is outside bounds",
   "@editor.welcome.check.start_out_of_bounds_title": {
@@ -661,5 +837,33 @@
         "example": "No goal yet"
       }
     }
+  },
+  "editor.welcome.error.name_blank": "Enter a project name first.",
+  "@editor.welcome.error.name_blank": {
+    "description": "Friendly validation message when a creator leaves the project name empty"
+  },
+  "editor.welcome.error.open_failed": "Could not open this project file. Check that it still exists and is readable.",
+  "@editor.welcome.error.open_failed": {
+    "description": "Friendly error shown when opening a project file fails"
+  },
+  "editor.welcome.error.save_failed": "Could not save the project. Check disk space and folder permissions.",
+  "@editor.welcome.error.save_failed": {
+    "description": "Friendly error shown when saving a project file fails"
+  },
+  "editor.welcome.error.create_failed": "Could not create the project from that game's ROM. Check that the ROM is configured.",
+  "@editor.welcome.error.create_failed": {
+    "description": "Friendly error shown when creating a starter template project fails"
+  },
+  "editor.welcome.error.restore_failed": "Could not restore that saved copy. The file may be incomplete or missing.",
+  "@editor.welcome.error.restore_failed": {
+    "description": "Friendly error shown when restoring crash recovery or an earlier saved version fails"
+  },
+  "editor.welcome.error.trash_failed": "Could not update Deleted projects. Check folder permissions.",
+  "@editor.welcome.error.trash_failed": {
+    "description": "Friendly error shown when moving a project to or from Deleted projects fails"
+  },
+  "editor.welcome.error.rename_failed": "Could not rename or copy this project. Check that the file is not in use.",
+  "@editor.welcome.error.rename_failed": {
+    "description": "Friendly error shown when renaming or duplicating a project fails"
   }
 }
