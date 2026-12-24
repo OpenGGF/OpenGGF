@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -136,6 +137,40 @@ class SonicLookTest {
             if (changed != null && !DoomPicture.valid(changed))
                 assertTrue(List.of("PLAYPAL", "COLORMAP").contains(wad.name(i)) || changed.length >= 4096, wad.name(i));
         }
+    }
+
+    @Test void sonicGetsDirtierAsHealthRunsOut() {
+        DoomApp app = app(new FakePictures("s2"), new FakeSounds());
+        app.doom().control.newGame(2, 1, 1);
+        for (int i = 0; i < 80; i++) {
+            app.tic();
+            picture(app);
+        }
+        var player = app.doom().game.console();
+        var wad = app.doom().wad;
+        byte[] cleanFace = wad.skin().lump(wad.num("STFST01")), cleanView = picture(app);
+        int face = 0, view = 0;
+        for (int pain = 1; pain <= 3; pain++) {
+            int dirtyFace = differences(cleanFace, wad.skin().lump(wad.num("STFST" + pain + "1")), cleanFace.length);
+            player.health = 100 - 21 * pain;
+            int dirtyView = differences(cleanView, picture(app), 400 * 192);
+            assertTrue(dirtyFace > face && dirtyView > view, pain + ": " + dirtyFace + " after " + face + ", " + dirtyView + " after " + view);
+            face = dirtyFace;
+            view = dirtyView;
+        }
+        player.health = 100;
+        assertArrayEquals(cleanView, picture(app));
+        // At the end every face is the hurt pose, also the fierce one that a fight shows all the time.
+        assertFalse(java.util.Arrays.equals(wad.skin().lump(wad.num("STFST30")), wad.skin().lump(wad.num("STFST40"))));
+        assertArrayEquals(wad.skin().lump(wad.num("STFST40")), wad.skin().lump(wad.num("STFKILL4")));
+        // Like every picture, a face is made only once.
+        assertSame(wad.skin().lump(wad.num("STFST40")), wad.skin().lump(wad.num("STFST40")));
+    }
+
+    private static int differences(byte[] a, byte[] b, int among) {
+        int count = 0;
+        for (int i = 0; i < among; i++) if (a[i] != b[i]) count++;
+        return count;
     }
 
     @Test void withoutARomThereIsNoLookAndNoSwitch() {
