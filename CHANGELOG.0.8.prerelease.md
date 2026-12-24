@@ -3245,6 +3245,9 @@ under the matching area heading; see the
 - [Redraw one playable pose](docs/modding/quickstarts/playable-skin.md)
   without writing Java. Make a blank template from your cartridge ROM,
   add `--id` to generate the manifest and package just the new art.
+- Play Ogg music that was cut from a longer recording and kept its old timestamps.
+  Mods refused these complete files as "OGG stream truncated during decode". Loop points
+  count from the first frame in the file. Files with missing pages are still refused.
 - In **Mods → Discover**, look for **SOURCE** on bundled examples.
   The [lesson](docs/modding/guides/discover-examples.md) gives you the
   credits, matching kit, a file to change and the command to build it.
