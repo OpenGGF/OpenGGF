@@ -23,6 +23,15 @@ import com.openggf.game.soniccd.level.CdLevel;
 public final class CdLevelScrollGate {
     private CdLevelScrollGate() { }
 
+    /**
+     * True while a gate is shut, for a handler's {@code captureProjection}. The layers stand still in time, not
+     * against the view: a view {@code dx} pixels from the native camera still shows each layer moved by its own rate,
+     * as it did on the frame before. A NATIVE widescreen picture held at a level edge is such a view for as long as it
+     * is held, so sampling the native words there would jump the background when the gate shuts and again when it opens.
+     * The background's Y stays at the last scroll's for every view.
+     */
+    public static boolean stopped() { return !runs(); }
+
     /** True when the zone's scroll routine runs this frame. */
     public static boolean runs() {
         var levels = GameServices.levelOrNull();

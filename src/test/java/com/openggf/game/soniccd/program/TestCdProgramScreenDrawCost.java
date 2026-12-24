@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -150,6 +151,48 @@ class TestCdProgramScreenDrawCost {
         assertEquals(1 + side, count("draw " + (BASE + 6)));
     }
 
+    @Test
+    void sideCellsReachBothEdgesOfAWideWindowInOneBatch() {
+        renderer.draw(frame(new BitSet(), plane(0), line -> 0), (column, row) -> 7);
+        assertEquals(0, count("draw"), "a native-width window has no sides");
+
+        graphics.projection = 528;
+        graphics.events.clear();
+        List<Integer> columns = new ArrayList<>();
+        renderer.draw(frame(new BitSet(), plane(0), line -> 0), (column, row) -> {
+            if (row == 27) columns.add(column);
+            return 7;
+        });
+
+        Collections.sort(columns);
+        List<Integer> expected = new ArrayList<>();
+        for (int column = -13; column < 0; column++) expected.add(column);
+        for (int column = 40; column < 53; column++) expected.add(column);
+        assertEquals(expected, columns);
+        assertEquals(26 * 28, count("draw " + (BASE + 7)));
+        assertEquals(1, graphics.events.subList(graphics.events.indexOf("draw " + (BASE + 7)), graphics.events.size())
+                .stream().filter("flush"::equals).count());
+    }
+
+    @Test
+    void theNativePictureMeetsItsSidesAtFractionalWindowScales() {
+        graphics.projection = 528;
+        graphics.viewportX = 9;
+        // At 1023, 2145 and 3201 the left edge falls exactly on a pixel's centre.
+        for (int width : new int[]{1023, 1697, 2145, 2560, 3200, 3201}) {
+            graphics.viewportWidth = width;
+            graphics.spans.clear();
+            renderer.draw(frame(new BitSet(), plane(28), line -> 0), (column, row) -> 7);
+
+            // The picture owns every pixel whose centre is in columns 104 to 424, counting the left edge only.
+            int left = 9, right = 9;
+            while ((left - 9 + 0.5) * 528 < 104.0 * width) left++;
+            while ((right - 9 + 0.5) * 528 < 424.0 * width) right++;
+            assertFalse(graphics.spans.isEmpty());
+            for (Span span : graphics.spans) assertEquals(new Span(left, right), span, "window " + width);
+        }
+    }
+
     private long count(String prefix) {
         return graphics.events.stream().filter(event -> event.startsWith(prefix)).count();
     }
@@ -168,17 +211,21 @@ class TestCdProgramScreenDrawCost {
 
     private record Band(int y, int height) { }
 
+    private record Span(int left, int right) { }
+
     private static final class RecordingGraphics extends GraphicsManager {
         final List<Band> bands = new ArrayList<>();
+        final List<Span> spans = new ArrayList<>();
+        int viewportX, viewportWidth;
         int viewportY, viewportHeight = 224;
         final List<String> events = new ArrayList<>();
         int projection = 320;
 
         @Override public boolean isHeadlessMode() { return false; }
         @Override public int getProjectionWidth() { return projection; }
-        @Override public int getViewportX() { return 0; }
+        @Override public int getViewportX() { return viewportX; }
         @Override public int getViewportY() { return viewportY; }
-        @Override public int getViewportWidth() { return projection; }
+        @Override public int getViewportWidth() { return viewportWidth > 0 ? viewportWidth : projection; }
         @Override public int getViewportHeight() { return viewportHeight; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
         @Override public void endPatternAtlasBatch() { events.add("atlas end"); }
@@ -187,6 +234,7 @@ class TestCdProgramScreenDrawCost {
         @Override public void cachePaletteTexture(Palette palette, int line) { }
         @Override public void enableScissor(int x, int y, int width, int height) {
             bands.add(new Band(y, height));
+            spans.add(new Span(x, x + width));
             events.add("clip " + y + " " + height);
         }
         @Override public void disableScissor() { }
