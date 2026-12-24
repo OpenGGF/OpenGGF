@@ -572,6 +572,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public EditorProjectDocument document() { return editorProjects.document(); }
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
+			public void makeProject() { editorProjects.openMenu(); }
+			public com.openggf.level.Palette levelPalette(int line) {
+				var level = levelEditorController.currentLevel();
+				return level == null || line >= level.getPaletteCount() ? null : level.getPalette(line);
+			}
 			public void status(String message) { levelEditorController.setStatus(message); }
 		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
