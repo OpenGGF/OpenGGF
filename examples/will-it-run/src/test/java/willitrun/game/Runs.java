@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Assumptions;
 import willitrun.api.SaveStore;
 
 /**
@@ -20,7 +21,25 @@ import willitrun.api.SaveStore;
  *     willitrun.game.Runs [iwad] [demo lump] [out.state] [detail tics, comma separated]</pre>
  */
 public final class Runs {
+    static final long FNV_START = 0xcbf29ce484222325L;
+
     private Runs() { }
+
+    /** The player's WAD from DOOM_WAD; skips the calling test when there is none. */
+    public static byte[] wad() {
+        String path = System.getenv("DOOM_WAD");
+        Assumptions.assumeTrue(path != null && !path.isBlank(), "DOOM_WAD is not set");
+        try {
+            return Files.readAllBytes(Path.of(path));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static long fnv(long hash, String text) {
+        for (int i = 0; i < text.length(); i++) hash = (hash ^ text.charAt(i)) * 0x100000001b3L;
+        return hash;
+    }
 
     /** Files in memory. */
     public static final class MemoryStore implements SaveStore {

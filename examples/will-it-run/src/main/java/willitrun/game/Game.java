@@ -447,8 +447,10 @@ public final class Game implements GameControl {
 
     // Saved games
 
+    byte[] saveFile() { return saves.file(""); }
+
     boolean saveNow(int slot, String description) {
-        if (g.state != Defs.GS_LEVEL || g.console().mo == null) return false;
+        if (g.state != Defs.GS_LEVEL || g.netgame || g.console().mo == null) return false;
         return saves.write(slot, description);
     }
 
@@ -456,9 +458,11 @@ public final class Game implements GameControl {
     boolean loadNow(int slot) {
         SaveGame.Contents save = saves.read(slot);
         if (save == null || !hasMap(save.episode, save.map)) return false;
+        attract.cancel();
         clearParameters();
         initNew(save.skill, save.episode, save.map);
         saves.restore(save);
+        rememberPositions();
         return true;
     }
 }
