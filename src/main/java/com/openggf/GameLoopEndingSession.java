@@ -40,6 +40,9 @@ final class GameLoopEndingSession {
         void requestSessionSave(SaveReason reason);
         TitleScreenProvider titleScreen();
         void returnToTitleScreen();
+        /** Whether levels that stand beside the stock game have just been played to their end. */
+        boolean ownLevelsFinished();
+        void returnToMasterTitle();
     }
 
     private static final Logger LOGGER = Logger.getLogger(GameLoopEndingSession.class.getName());
@@ -105,6 +108,15 @@ final class GameLoopEndingSession {
             provider.saveReasonOnEndingStart().ifPresent(host::requestSessionSave);
         }
         endingTransitionPending = true;
+        if (host.ownLevelsFinished()) {
+            // The credits belong to the stock game, which was not played.
+            audioManager.fadeOutMusic();
+            GameLoopPlcLifecycle.startToBlack(host.resolvedGameplayContext(), host.fade(), () -> {
+                endingTransitionPending = false;
+                host.returnToMasterTitle();
+            });
+            return;
+        }
         if (provider instanceof EndingEntryPresentation presentation && presentation.ownsEntryPresentation()) {
             doEnterEnding();
             return;

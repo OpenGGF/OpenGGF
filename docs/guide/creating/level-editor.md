@@ -459,7 +459,8 @@ Open **Campaign levels** from the settings panel or project menu. Append relativ
 current project explicitly when the list is nonempty. An empty list exports this
 level alone. **Export playable campaign** saves this document and packages the
 saved sequence into a mod JAR, with no Java entrypoint. All levels must use the same
-game and required team; the last level ends the campaign. Native title/results
+game and required team. The campaign starts from **Play** in **Mods**, and the last
+level leads back to the OpenGGF title. Native title/results
 art supports the original act glyphs (1–3); longer logical sequences retain their
 progression but do not gain new number artwork. Campaign acts also share the
 native zone title; individual saved project names remain in their exports.
@@ -618,7 +619,10 @@ Your friend drops the file on the OpenGGF window and can play it at once. They n
 OpenGGF and their own ROM of the same game. The file holds your level, sprites, looks
 and music. It contains no code.
 Music and pictures that replace ones from the game do so only in your levels. The rest
-of your friend's game stays as it was.
+of your friend's game stays as it was: **New Game** still starts the original game, even
+while your level is switched on. To play your level again, they open **Mods**, choose it
+and press **Play**. It keeps no save. At the end,
+or after GAME OVER, they are back at the OpenGGF title.
 
 **Share bundle** puts several levels into one file, in the order you set under
 **Campaign levels**. **Level music** picks a track from the game by name, or adds your

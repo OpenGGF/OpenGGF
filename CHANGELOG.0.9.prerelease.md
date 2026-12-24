@@ -173,7 +173,8 @@ matching area heading; see the
   - Start from a template, follow a short tour, and recover unsaved work after
     a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
-    window and plays. Bundle several levels into a campaign, add your own music,
+    window and plays; later it starts from **Play** in **Mods**, and New Game
+    stays the original game. Bundle several levels into a campaign, add your own music,
     and share single sprites too.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.

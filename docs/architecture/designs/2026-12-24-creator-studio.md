@@ -131,6 +131,12 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
 5. A shared level's own music and art replace the game's only while one of its zones is played
    (`PlayedZone`), from the zone's load to the next title, menu or ending. Mods without a campaign
    replace them everywhere, as before.
+6. Shared levels stand beside the stock game. New Game and No Save never lead into them. They start
+   as No Save does (configured or required team, no slot), from **Play** on their row in the mod
+   manager, right after import, or as soon as an isolated session with them starts a game. The last
+   level and GAME OVER lead to the master title, because the stock title and credits belong to a
+   game that was not played.
+   Mods with code keep their own start and ending.
 
 ## Lanes
 

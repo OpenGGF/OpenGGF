@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 import static com.openggf.platform.gl.GL.*;
@@ -305,6 +306,8 @@ public class MasterTitleScreen {
             () -> LOGGER.info("Mod manager open callback not configured.");
     private ModManagerScreenFactory modManagerScreenFactory;
     private Runnable modManagerApplyHandler = () -> { };
+    private Consumer<String> modLevelsPlayHandler = id -> { };
+    private String pendingModLevels;
     private boolean modApplyPending;
     private ModManagerView modManagerScreen;
     private Image modScreenshot;
@@ -629,6 +632,8 @@ public class MasterTitleScreen {
                 }
                 return;
             }
+            pendingModLevels = menu.consumePlayRequest();
+            if (pendingModLevels != null) return;
             if (menu.consumeActivationRequested()) {
                 modApplyPending = true;
                 return;
@@ -3295,6 +3300,11 @@ public class MasterTitleScreen {
         modManagerApplyHandler = Objects.requireNonNull(handler, "handler");
     }
 
+    /** Starts the levels of the mod with the given id, which the player chose in the mod manager. */
+    public void setModLevelsPlayHandler(Consumer<String> handler) {
+        modLevelsPlayHandler = Objects.requireNonNull(handler, "handler");
+    }
+
     /** Supplies host-owned settings for enabled mods inside {@link EngineSettingsScreen}. */
     public void setModSettingsHostSupplier(java.util.function.Supplier<ModSettingsHost> supplier) {
         modSettingsHostSupplier = Objects.requireNonNull(supplier, "supplier");
@@ -3310,6 +3320,12 @@ public class MasterTitleScreen {
 
     /** Called after GameLoop finishes using this title instance for the frame. */
     public void finishPendingModApply() {
+        if (pendingModLevels != null) {
+            String levels = pendingModLevels;
+            pendingModLevels = null;
+            modLevelsPlayHandler.accept(levels);
+            return;
+        }
         if (!modApplyPending) return;
         modApplyPending = false;
         try {
@@ -3525,6 +3541,8 @@ public class MasterTitleScreen {
         default void setGameFilter(String gameId) { }
         default void setCartridgeAvailability(Map<String, Boolean> availability) { }
         default String consumeLocateRomRequest() { return null; }
+        /** The mod whose levels are to be played now, or null. */
+        default String consumePlayRequest() { return null; }
         void update(InputHandler input);
         void render();
         default void renderOn(com.openggf.graphics.TexturedQuadRenderer renderer) { render(); }

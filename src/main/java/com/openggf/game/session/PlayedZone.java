@@ -24,8 +24,19 @@ public final class PlayedZone {
     public static String owner() {
         var world = SessionManager.getCurrentWorldSession();
         if (world == null || !world.zonePlayed) return null;
+        return owner(world, world.getCurrentZone());
+    }
+
+    /** The mod whose last zone was just played to its end, or null elsewhere and after a stock zone. */
+    public static String finishedOwner() {
+        var world = SessionManager.getCurrentWorldSession();
+        if (world == null) return null;
         var zones = world.getGameModule().getZoneRegistry();
-        int zone = world.getCurrentZone(); // One past the last zone stands for the credits.
+        return zones != null && world.getCurrentZone() >= zones.getZoneCount() ? owner(world, world.zoneBefore) : null;
+    }
+
+    private static String owner(WorldSession world, int zone) {
+        var zones = world.getGameModule().getZoneRegistry(); // One past the last zone stands for the credits.
         return zones != null && zone >= 0 && zone < zones.getZoneCount()
                 && zones.zoneKey(zone) instanceof ZoneKey.Mod key ? key.ownerModId() : null;
     }
