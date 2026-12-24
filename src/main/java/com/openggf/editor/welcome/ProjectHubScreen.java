@@ -8,34 +8,25 @@ import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
-import com.openggf.graphics.text.HostText;
-import com.openggf.graphics.text.HostTextContext;
-import com.openggf.graphics.text.TextFace;
 import com.openggf.i18n.UiMessages;
-import com.openggf.platform.image.PixelImage;
-import com.openggf.platform.image.PngCodec;
-import com.openggf.platform.memory.MemoryUtil;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Consumer;
 
-import static com.openggf.platform.gl.GL.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 /**
- * The Project Hub front page: recent projects as thumbnail cards, Continue/New/Open/Deleted bar,
- * crash-recovery restore banner when autosaved work exists, and full keyboard/mouse/gamepad
- * navigation. Lazily caches only the currently visible page's thumbnail textures so 200+ projects
- * stay fast and bounded in GPU memory.
+ * The warm, responsive Project Hub front page:
+ * <ul>
+ *   <li>When empty (0 saved projects): shows playable starting-point picture cards directly on the
+ *       hub so a first-time creator is one click away from building.</li>
+ *   <li>When projects exist: features a clear "Continue where you left off" hero card alongside
+ *       multi-row thumbnail cards at 1280x720 / 640x448 and one clean scrollable column at 320x224.</li>
+ *   <li>Lists every unrestored per-project crash recovery with thumbnail, name, relative timestamp,
+ *       Restore, and Discard without losing any other project's recovery.</li>
+ * </ul>
  */
 public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
     public interface Callbacks {
@@ -45,112 +36,152 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         void onCardOptions(ProjectHubIndex.ProjectEntry entry);
         void onOpenTrash();
         void onRestoreRecovery(ProjectSafetyService.RecoveryInfo recovery);
-        void onDiscardRecovery();
+        void onDiscardRecovery(ProjectSafetyService.RecoveryInfo recovery);
+        default void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) {
+            onNewProject();
+        }
     }
 
     private enum FocusZone { TOOLBAR, RECOVERY, CARDS }
 
-    private static final int MAX_CACHED_TEXTURES = 18;
-    private static final int TOOLBAR_Y = 30;
-    private static final int TOOLBAR_H = 18;
-    private static final int RECOVERY_Y = 52;
-    private static final int RECOVERY_H = 34;
-    private static final int FOOTER_TOP = MenuChrome.FOOTER_Y;
+    private static final List<GameId> QUICK_GAMES = List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD);
 
     private final List<ProjectHubIndex.ProjectEntry> projects;
-    private final ProjectSafetyService.RecoveryInfo recovery;
+    private final List<ProjectSafetyService.RecoveryInfo> recoveries;
     private final int trashCount;
     private final Callbacks callbacks;
     private final long nowMillis;
+    private final WelcomeChrome.TextureCache textures = new WelcomeChrome.TextureCache(24);
 
     private FocusZone zone;
     private int toolbarIndex;
+    private int recoveryIndex;
     private int recoveryButton; // 0 = Restore, 1 = Discard
     private int selectedCard;
+    private int quickGameIndex = 1; // Default Sonic 2 for empty-hub quick templates
     private int page;
+    private int narrowScroll;
     private int frame;
     private InputHandler lastInput;
     private int lastWidth = 320;
-
-    // Bounded LRU GL texture cache (keyed by thumbnail file path or "placeholder:<game>").
-    private final Map<String, Integer> textures = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
-            if (size() > MAX_CACHED_TEXTURES) {
-                deleteTexture(eldest.getValue());
-                return true;
-            }
-            return false;
-        }
-    };
+    private int lastHeight = 224;
 
     private record ButtonSpec(String label, boolean primary, Runnable action) { }
-    private record ButtonRect(int x, int y, int w, int h, int index) { }
-    private record CardRect(int x, int y, int w, int h, int projectIndex) { }
+    private record Rect(int x, int y, int w, int h, int index) { }
+    private record RecoveryHit(int recoveryIdx, Rect restore, Rect discard) { }
 
     public ProjectHubScreen(
             List<ProjectHubIndex.ProjectEntry> projects,
-            ProjectSafetyService.RecoveryInfo recovery,
+            List<ProjectSafetyService.RecoveryInfo> recoveries,
             int trashCount,
             Callbacks callbacks) {
-        this(projects, recovery, trashCount, callbacks, System.currentTimeMillis());
+        this(projects, recoveries, trashCount, callbacks, System.currentTimeMillis());
     }
 
     public ProjectHubScreen(
             List<ProjectHubIndex.ProjectEntry> projects,
-            ProjectSafetyService.RecoveryInfo recovery,
+            ProjectSafetyService.RecoveryInfo singleRecovery,
+            int trashCount,
+            Callbacks callbacks,
+            long nowMillis) {
+        this(projects, singleRecovery == null ? List.of() : List.of(singleRecovery), trashCount, callbacks, nowMillis);
+    }
+
+    public ProjectHubScreen(
+            List<ProjectHubIndex.ProjectEntry> projects,
+            List<ProjectSafetyService.RecoveryInfo> recoveries,
             int trashCount,
             Callbacks callbacks,
             long nowMillis) {
         this.projects = List.copyOf(Objects.requireNonNull(projects, "projects"));
-        this.recovery = recovery;
+        this.recoveries = List.copyOf(Objects.requireNonNull(recoveries, "recoveries"));
         this.trashCount = Math.max(0, trashCount);
         this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
         this.nowMillis = nowMillis;
-        if (recovery != null) {
+        if (!this.recoveries.isEmpty()) {
             this.zone = FocusZone.RECOVERY;
-        } else if (!this.projects.isEmpty()) {
-            this.zone = FocusZone.CARDS;
         } else {
-            this.zone = FocusZone.TOOLBAR;
+            this.zone = FocusZone.CARDS;
         }
     }
 
     public int selectedCard() { return selectedCard; }
     public int page() { return page; }
+
     public int pageCount(int width) {
-        int perPage = cardsPerPage(width);
-        return projects.isEmpty() ? 1 : (projects.size() + perPage - 1) / perPage;
+        return pageCount(width, lastHeight);
+    }
+
+    public int pageCount(int width, int height) {
+        if (projects.isEmpty()) return 1;
+        if (!isWide(width)) {
+            int per = narrowVisibleCards(width, height);
+            return Math.max(1, (projects.size() + per - 1) / per);
+        }
+        int page0Cap = widePage0Capacity(height);
+        if (projects.size() <= page0Cap) return 1;
+        int rest = projects.size() - page0Cap;
+        int laterCap = wideLaterCapacity(height);
+        return 1 + (rest + laterCap - 1) / laterCap;
+    }
+
+    private boolean isWide(int width) { return width >= 540; }
+
+    private GameId quickGame() { return QUICK_GAMES.get(quickGameIndex); }
+
+    private List<EditorStarterTemplates.Template> quickTemplates() {
+        return EditorStarterTemplates.availableFor(quickGame());
     }
 
     private List<ButtonSpec> toolbarButtons() {
         List<ButtonSpec> list = new ArrayList<>();
-        if (!projects.isEmpty()) {
-            list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_continue"), true,
-                    () -> callbacks.onOpenProject(projects.getFirst())));
+        if (projects.isEmpty()) {
+            // Empty hub puts quick game switch + Open file in toolbar; templates sit right below!
+            for (int i = 0; i < QUICK_GAMES.size(); i++) {
+                int idx = i;
+                GameId g = QUICK_GAMES.get(i);
+                list.add(new ButtonSpec(
+                        isWide(lastWidth) ? WelcomeChrome.gameDisplayName(g) : WelcomeChrome.gameShortTab(g),
+                        idx == quickGameIndex,
+                        () -> {
+                            quickGameIndex = idx;
+                            selectedCard = 0;
+                            narrowScroll = 0;
+                        }));
+            }
+            list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_open"), false, callbacks::onOpenFile));
+        } else {
+            if (!isWide(lastWidth)) {
+                list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_continue"), true,
+                        () -> callbacks.onOpenProject(projects.getFirst())));
+            }
+            list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_new"), isWide(lastWidth),
+                    callbacks::onNewProject));
+            list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_open"), false,
+                    callbacks::onOpenFile));
         }
-        list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_new"), projects.isEmpty(),
-                callbacks::onNewProject));
-        list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_open"), false,
-                callbacks::onOpenFile));
         if (trashCount > 0) {
-            list.add(new ButtonSpec(UiMessages.text("editor.welcome.hub.action_trash"), false,
-                    callbacks::onOpenTrash));
+            String trashLabel = isWide(lastWidth)
+                    ? UiMessages.text("editor.welcome.hub.action_trash_count", Map.of("count", trashCount))
+                    : UiMessages.text("editor.welcome.hub.action_trash");
+            list.add(new ButtonSpec(trashLabel, false, callbacks::onOpenTrash));
         }
         return list;
     }
 
-    private int columns(int width) { return width >= 384 ? 3 : 2; }
-
-    private int rowsPerPage() { return recovery != null ? 1 : 2; }
-
-    private int cardsPerPage(int width) { return columns(width) * rowsPerPage(); }
-
     @Override
     public boolean update(InputHandler input, int width) {
+        return update(input, width, 224);
+    }
+
+    @Override
+    public boolean update(InputHandler input, int width, int height) {
         lastInput = input;
         lastWidth = Math.max(320, width);
+        lastHeight = Math.max(224, height);
         frame++;
+        MenuInput.consumeText(input);
+
         if (MenuInput.back(input)) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return false;
@@ -158,28 +189,38 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
 
         List<ButtonSpec> buttons = toolbarButtons();
         if (toolbarIndex >= buttons.size()) toolbarIndex = Math.max(0, buttons.size() - 1);
-        int cols = columns(lastWidth);
-        int perPage = cardsPerPage(lastWidth);
-        int totalPages = pageCount(lastWidth);
+        int totalPages = pageCount(lastWidth, lastHeight);
 
-        // Page shortcuts (PgUp/PgDn or gamepad details/options).
-        boolean pagePrev = input.isKeyPressed(GLFW_KEY_PAGE_UP);
-        boolean pageNext = input.isKeyPressed(GLFW_KEY_PAGE_DOWN);
+        // Quick game cycle on empty hub.
+        if (projects.isEmpty() && input.isKeyPressed(GLFW_KEY_TAB)) {
+            quickGameIndex = (quickGameIndex + 1) % QUICK_GAMES.size();
+            selectedCard = 0;
+            narrowScroll = 0;
+            MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+            return true;
+        }
+
+        // Page shortcuts for many projects (PgUp/PgDn).
         if (!projects.isEmpty() && totalPages > 1) {
-            if (pagePrev && page > 0) {
+            if (input.isKeyPressed(GLFW_KEY_PAGE_UP) && page > 0) {
                 page--;
-                selectedCard = Math.min(projects.size() - 1, page * perPage);
+                selectedCard = firstIndexOnPage(page, lastWidth, lastHeight);
+                narrowScroll = selectedCard;
                 zone = FocusZone.CARDS;
                 MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
-            } else if (pageNext && page + 1 < totalPages) {
+                return true;
+            }
+            if (input.isKeyPressed(GLFW_KEY_PAGE_DOWN) && page + 1 < totalPages) {
                 page++;
-                selectedCard = Math.min(projects.size() - 1, page * perPage);
+                selectedCard = firstIndexOnPage(page, lastWidth, lastHeight);
+                narrowScroll = selectedCard;
                 zone = FocusZone.CARDS;
                 MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+                return true;
             }
         }
 
-        // Card options shortcut: F2 or Details (F1 / Y / Triangle).
+        // Card options shortcut (F2 or controller Details) on saved projects.
         if (zone == FocusZone.CARDS && !projects.isEmpty()
                 && (input.isKeyPressed(GLFW_KEY_F2) || MenuInput.details(input))) {
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
@@ -188,17 +229,23 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         }
 
         // Pointer interaction.
-        var pointer = MenuInput.pointer(input, lastWidth, MenuChrome.SCREEN_H);
-        if (pointer.inside() && pointer.wheel() != 0 && !projects.isEmpty() && totalPages > 1) {
-            int nextPage = Math.clamp(page - pointer.wheel(), 0, totalPages - 1);
-            if (nextPage != page) {
-                page = nextPage;
-                selectedCard = Math.min(projects.size() - 1, page * perPage);
-                MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (pointer.inside() && pointer.wheel() != 0) {
+            if (!projects.isEmpty() && totalPages > 1 && isWide(lastWidth)) {
+                int nextPage = Math.clamp(page - pointer.wheel(), 0, totalPages - 1);
+                if (nextPage != page) {
+                    page = nextPage;
+                    selectedCard = firstIndexOnPage(page, lastWidth, lastHeight);
+                    MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+                }
+            } else if (!isWide(lastWidth)) {
+                int count = projects.isEmpty() ? quickTemplates().size() : projects.size();
+                int visible = narrowVisibleCards(lastWidth, lastHeight);
+                narrowScroll = Math.clamp(narrowScroll - pointer.wheel(), 0, Math.max(0, count - visible));
             }
         }
         if (pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
-            for (ButtonRect b : layoutToolbar(lastWidth, buttons)) {
+            for (Rect b : layoutToolbar(lastWidth, buttons)) {
                 if (pointer.over(b.x(), b.y(), b.w(), b.h())) {
                     zone = FocusZone.TOOLBAR;
                     toolbarIndex = b.index();
@@ -209,24 +256,39 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                     return true;
                 }
             }
-            if (recovery != null && pointer.leftPressed()) {
-                for (ButtonRect rb : layoutRecoveryButtons(lastWidth)) {
-                    if (pointer.over(rb.x(), rb.y(), rb.w(), rb.h())) {
+            if (!recoveries.isEmpty() && pointer.leftPressed()) {
+                for (RecoveryHit rh : layoutRecoveryHits(lastWidth)) {
+                    if (pointer.over(rh.restore().x(), rh.restore().y(), rh.restore().w(), rh.restore().h())) {
                         zone = FocusZone.RECOVERY;
-                        recoveryButton = rb.index();
+                        recoveryIndex = rh.recoveryIdx();
+                        recoveryButton = 0;
                         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-                        activateRecovery(recoveryButton);
+                        callbacks.onRestoreRecovery(recoveries.get(recoveryIndex));
+                        return true;
+                    }
+                    if (pointer.over(rh.discard().x(), rh.discard().y(), rh.discard().w(), rh.discard().h())) {
+                        zone = FocusZone.RECOVERY;
+                        recoveryIndex = rh.recoveryIdx();
+                        recoveryButton = 1;
+                        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+                        callbacks.onDiscardRecovery(recoveries.get(recoveryIndex));
                         return true;
                     }
                 }
             }
-            for (CardRect c : layoutCards(lastWidth)) {
+            for (Rect c : layoutVisibleCards(lastWidth, lastHeight)) {
                 if (pointer.over(c.x(), c.y(), c.w(), c.h())) {
                     zone = FocusZone.CARDS;
-                    selectedCard = c.projectIndex();
+                    selectedCard = c.index();
                     MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-                    if (pointer.rightPressed()) callbacks.onCardOptions(projects.get(selectedCard));
-                    else callbacks.onOpenProject(projects.get(selectedCard));
+                    if (projects.isEmpty()) {
+                        var tpls = quickTemplates();
+                        if (selectedCard < tpls.size()) callbacks.onQuickCreateTemplate(quickGame(), tpls.get(selectedCard));
+                    } else if (pointer.rightPressed()) {
+                        callbacks.onCardOptions(projects.get(selectedCard));
+                    } else {
+                        callbacks.onOpenProject(projects.get(selectedCard));
+                    }
                     return true;
                 }
             }
@@ -237,18 +299,28 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         boolean down = MenuInput.down(input);
         boolean left = MenuInput.left(input);
         boolean right = MenuInput.right(input);
-
         if (up || down || left || right) {
-            navigate(up, down, left, right, buttons.size(), cols, perPage);
+            navigate(up, down, left, right, buttons.size());
         }
 
         if (MenuInput.accept(input)) {
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
             switch (zone) {
                 case TOOLBAR -> buttons.get(toolbarIndex).action().run();
-                case RECOVERY -> activateRecovery(recoveryButton);
+                case RECOVERY -> {
+                    ProjectSafetyService.RecoveryInfo target = recoveries.get(Math.clamp(recoveryIndex, 0, recoveries.size() - 1));
+                    if (recoveryButton == 0) callbacks.onRestoreRecovery(target);
+                    else callbacks.onDiscardRecovery(target);
+                }
                 case CARDS -> {
-                    if (!projects.isEmpty()) callbacks.onOpenProject(projects.get(selectedCard));
+                    if (projects.isEmpty()) {
+                        var tpls = quickTemplates();
+                        if (!tpls.isEmpty()) {
+                            callbacks.onQuickCreateTemplate(quickGame(), tpls.get(Math.clamp(selectedCard, 0, tpls.size() - 1)));
+                        }
+                    } else {
+                        callbacks.onOpenProject(projects.get(Math.clamp(selectedCard, 0, projects.size() - 1)));
+                    }
                 }
             }
             return true;
@@ -256,337 +328,551 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         return true;
     }
 
-    private void activateRecovery(int button) {
-        if (recovery == null) return;
-        if (button == 0) callbacks.onRestoreRecovery(recovery);
-        else callbacks.onDiscardRecovery();
-    }
-
-    private void navigate(boolean up, boolean down, boolean left, boolean right,
-                          int buttonCount, int cols, int perPage) {
+    private void navigate(boolean up, boolean down, boolean left, boolean right, int buttonCount) {
+        int cardCount = projects.isEmpty() ? quickTemplates().size() : projects.size();
+        int cols = isWide(lastWidth) ? 3 : 1;
         switch (zone) {
             case TOOLBAR -> {
                 if (left) toolbarIndex = Math.floorMod(toolbarIndex - 1, buttonCount);
                 else if (right) toolbarIndex = (toolbarIndex + 1) % buttonCount;
                 else if (down) {
-                    if (recovery != null) zone = FocusZone.RECOVERY;
-                    else if (!projects.isEmpty()) zone = FocusZone.CARDS;
+                    if (!recoveries.isEmpty()) zone = FocusZone.RECOVERY;
+                    else if (cardCount > 0) zone = FocusZone.CARDS;
                 }
             }
             case RECOVERY -> {
-                if (left || right) recoveryButton = 1 - recoveryButton;
-                else if (up) zone = FocusZone.TOOLBAR;
-                else if (down && !projects.isEmpty()) zone = FocusZone.CARDS;
+                if (left) {
+                    if (recoveryButton == 1) recoveryButton = 0;
+                    else if (recoveryIndex > 0) { recoveryIndex--; recoveryButton = 1; }
+                } else if (right) {
+                    if (recoveryButton == 0) recoveryButton = 1;
+                    else if (recoveryIndex + 1 < recoveries.size()) { recoveryIndex++; recoveryButton = 0; }
+                } else if (up) {
+                    zone = FocusZone.TOOLBAR;
+                } else if (down && cardCount > 0) {
+                    zone = FocusZone.CARDS;
+                }
             }
             case CARDS -> {
-                if (projects.isEmpty()) { zone = FocusZone.TOOLBAR; break; }
-                int local = selectedCard - page * perPage;
+                if (cardCount == 0) { zone = FocusZone.TOOLBAR; break; }
                 if (left) {
                     if (selectedCard > 0) selectedCard--;
                 } else if (right) {
-                    if (selectedCard + 1 < projects.size()) selectedCard++;
+                    if (selectedCard + 1 < cardCount) selectedCard++;
                 } else if (up) {
-                    if (local < cols) {
-                        if (page > 0) selectedCard = Math.max(0, selectedCard - cols);
-                        else zone = recovery != null ? FocusZone.RECOVERY : FocusZone.TOOLBAR;
+                    if (selectedCard < cols) {
+                        zone = !recoveries.isEmpty() ? FocusZone.RECOVERY : FocusZone.TOOLBAR;
                     } else {
                         selectedCard -= cols;
                     }
                 } else if (down) {
-                    if (selectedCard + cols < projects.size()) selectedCard += cols;
-                    else if (selectedCard < projects.size() - 1) selectedCard = projects.size() - 1;
+                    if (selectedCard + cols < cardCount) selectedCard += cols;
+                    else if (selectedCard < cardCount - 1) selectedCard = cardCount - 1;
                 }
-                page = selectedCard / perPage;
+                syncPageForSelection();
             }
         }
         MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
     }
 
+    private void syncPageForSelection() {
+        if (projects.isEmpty()) {
+            if (!isWide(lastWidth)) {
+                int vis = narrowVisibleCards(lastWidth, lastHeight);
+                if (selectedCard < narrowScroll) narrowScroll = selectedCard;
+                if (selectedCard >= narrowScroll + vis) narrowScroll = selectedCard - vis + 1;
+            }
+            return;
+        }
+        if (!isWide(lastWidth)) {
+            int vis = narrowVisibleCards(lastWidth, lastHeight);
+            if (selectedCard < narrowScroll) narrowScroll = selectedCard;
+            if (selectedCard >= narrowScroll + vis) narrowScroll = selectedCard - vis + 1;
+            page = selectedCard / Math.max(1, vis);
+        } else {
+            int p0 = widePage0Capacity(lastHeight);
+            if (selectedCard < p0) {
+                page = 0;
+            } else {
+                page = 1 + (selectedCard - p0) / Math.max(1, wideLaterCapacity(lastHeight));
+            }
+        }
+    }
+
     @Override
     public void render(PixelFont font, TexturedQuadRenderer renderer, int width) {
-        lastWidth = Math.max(320, width);
-        MenuChrome.background(font, lastWidth);
+        render(font, renderer, width, 224);
+    }
 
-        int totalPages = pageCount(lastWidth);
+    @Override
+    public void render(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
+        lastWidth = Math.max(320, width);
+        lastHeight = Math.max(224, height);
+        WelcomeChrome.pageBackground(font, lastWidth, lastHeight);
+
+        int totalPages = pageCount(lastWidth, lastHeight);
         String scope = (!projects.isEmpty() && totalPages > 1)
                 ? (page + 1) + " / " + totalPages
                 : (!projects.isEmpty() ? Integer.toString(projects.size()) : null);
-        int titleRoom = lastWidth - 18 - (scope == null ? 0 : MenuChrome.tagWidth(scope) + 10);
-        MenuChrome.header(font, lastWidth,
-                MenuChrome.fitLabel(UiMessages.text("editor.welcome.hub.title").toUpperCase(Locale.ROOT), titleRoom),
-                scope);
+        WelcomeChrome.header(font, lastWidth, UiMessages.text("editor.welcome.hub.title"), scope);
 
-        // Toolbar row.
+        // Toolbar.
         List<ButtonSpec> buttons = toolbarButtons();
-        List<ButtonRect> buttonRects = layoutToolbar(lastWidth, buttons);
-        for (ButtonRect rect : buttonRects) {
-            ButtonSpec spec = buttons.get(rect.index());
-            boolean focused = zone == FocusZone.TOOLBAR && toolbarIndex == rect.index();
-            MenuChrome.button(font, rect.x(), rect.y(), rect.w(), rect.h(), spec.label(), focused, spec.primary(), frame);
+        for (Rect r : layoutToolbar(lastWidth, buttons)) {
+            ButtonSpec spec = buttons.get(r.index());
+            boolean focused = zone == FocusZone.TOOLBAR && toolbarIndex == r.index();
+            WelcomeChrome.warmButton(font, r.x(), r.y(), r.w(), r.h(), spec.label(), focused, spec.primary(), frame);
         }
 
-        // Recovery banner if present.
-        if (recovery != null) {
-            renderRecoveryBanner(font, renderer, lastWidth);
+        // Unrestored crash recoveries (every crashed project listed with thumbnail & timestamp!).
+        if (!recoveries.isEmpty()) {
+            renderRecoveries(font, renderer, lastWidth);
         }
 
-        // Empty state or project cards grid.
+        // Empty hub: warm welcome + playable starting-point picture cards directly!
         if (projects.isEmpty()) {
-            renderEmptyState(font, lastWidth);
+            renderEmptyWithStarterCards(font, renderer, lastWidth, lastHeight);
         } else {
-            renderCards(font, renderer, lastWidth);
+            renderSavedProjects(font, renderer, lastWidth, lastHeight);
         }
 
         // Footer hints.
         List<MenuChrome.Hint> hints = new ArrayList<>();
         hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput),
-                UiMessages.text("menu.path.open_caps")));
-        if (zone == FocusZone.CARDS && !projects.isEmpty()) {
+                projects.isEmpty() ? UiMessages.text("editor.welcome.new.submit") : UiMessages.text("menu.path.open_caps")));
+        if (projects.isEmpty()) {
+            hints.add(MenuChrome.hint("Tab", UiMessages.text("editor.welcome.new.hint_game")));
+        } else if (zone == FocusZone.CARDS) {
             hints.add(MenuChrome.hint(MenuChrome.controller(lastInput) ? MenuChrome.detailsKey(lastInput) : "F2",
                     UiMessages.text("editor.welcome.hub.hint_actions")));
         }
-        if (totalPages > 1) {
+        if (!projects.isEmpty() && totalPages > 1) {
             hints.add(MenuChrome.hint("PgUp/PgDn", UiMessages.text("editor.welcome.hub.hint_page")));
         }
-        hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput),
-                UiMessages.text("editor.menu.editor_project_menu.close")));
-        MenuChrome.footer(font, lastWidth, null, hints, MenuChrome.controller(lastInput), frame);
+        hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("editor.menu.editor_project_menu.close")));
+        WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
     }
 
-    private void renderRecoveryBanner(PixelFont font, TexturedQuadRenderer renderer, int width) {
-        int x = 10, y = RECOVERY_Y, w = width - 20, h = RECOVERY_H;
-        MenuChrome.fill(font, x, y, w, h, MenuChrome.NAVY, 0.96f);
-        MenuChrome.outline(font, x, y, w, h, MenuChrome.AMBER, 1f, 1);
-
-        int textX = x + 6;
-        boolean narrow = width < 380;
-        if (renderer != null) {
-            int thumbW = narrow ? 38 : 48;
-            int thumbH = narrow ? 24 : 26;
-            int thumbX = x + 4, thumbY = y + (h - thumbH) / 2;
-            drawThumbnail(font, renderer, recovery.thumbnailFile(), recovery.gameId(), thumbX, thumbY, thumbW, thumbH);
-            textX = thumbX + thumbW + 6;
-        }
-
-        List<ButtonRect> rButtons = layoutRecoveryButtons(width);
-        int buttonsLeft = rButtons.getFirst().x() - 6;
-        int textRoom = Math.max(30, buttonsLeft - textX);
+    private void renderRecoveries(PixelFont font, TexturedQuadRenderer renderer, int width) {
         int above = MenuChrome.compactMetrics().above();
-        int badgeW = MenuChrome.tag(font, textX, y + 4, UiMessages.text("editor.welcome.hub.badge_recovery"), MenuChrome.AMBER);
-        int titleX = textX + badgeW + 5;
-        int titleRoom = Math.max(10, buttonsLeft - titleX);
-        String when = ProjectHubIndex.formatRelativeTime(recovery.savedAtMillis(), nowMillis);
-        if (narrow) {
-            // Narrow 320px screens: pair the RECOVERY tag with the timestamp on line 1 and the project name on line 2.
-            MenuChrome.compact(font, MenuChrome.fitCompact(when, titleRoom), titleX, y + 5 + above, MenuChrome.MUTED);
-            MenuChrome.compact(font, MenuChrome.fitCompact(recovery.projectName(), textRoom), textX, y + 19 + above, MenuChrome.WHITE);
-        } else {
-            MenuChrome.compact(font, MenuChrome.fitCompact(UiMessages.text("editor.welcome.hub.recovery_title"), titleRoom),
-                    titleX, y + 5 + above, MenuChrome.WHITE);
-            String meta = UiMessages.text("editor.welcome.hub.recovery_meta",
-                    Map.of("name", recovery.projectName(), "when", when));
-            MenuChrome.compact(font, MenuChrome.fitCompact(meta, textRoom), textX, y + 19 + above, MenuChrome.MUTED);
+        int top = recoveryTop(width);
+        int h = recoveryBandHeight(width);
+        boolean wide = isWide(width);
+        int visibleSlots = wide ? Math.min(2, recoveries.size()) : 1;
+        int first = Math.clamp(recoveryIndex - (visibleSlots - 1), 0, Math.max(0, recoveries.size() - visibleSlots));
+        if (recoveryIndex < first) first = recoveryIndex;
+
+        // Subtle section header when multiple recoveries exist.
+        if (wide && recoveries.size() > 1) {
+            String heading = UiMessages.text("editor.welcome.hub.recovery_heading", Map.of("count", recoveries.size()));
+            WelcomeChrome.alignedCompact(font, heading, 10, width - 20, top - headingHeight() + above, MenuChrome.AMBER);
         }
 
-        String[] labels = {
-                UiMessages.text("editor.welcome.hub.recovery_restore"),
-                UiMessages.text("editor.welcome.hub.recovery_discard")
-        };
-        for (ButtonRect rb : rButtons) {
-            boolean focused = zone == FocusZone.RECOVERY && recoveryButton == rb.index();
-            MenuChrome.button(font, rb.x(), rb.y(), rb.w(), rb.h(), labels[rb.index()], focused, rb.index() == 0, frame);
-        }
-    }
+        int gap = 8;
+        int cardW = (width - 20 - gap * (visibleSlots - 1)) / visibleSlots;
+        List<RecoveryHit> hits = layoutRecoveryHits(width);
+        for (int i = 0; i < visibleSlots && first + i < recoveries.size(); i++) {
+            int idx = first + i;
+            ProjectSafetyService.RecoveryInfo info = recoveries.get(idx);
+            int cx = 10 + i * (cardW + gap);
+            boolean activeCard = zone == FocusZone.RECOVERY && recoveryIndex == idx;
 
-    private void renderEmptyState(PixelFont font, int width) {
-        int top = recovery != null ? RECOVERY_Y + RECOVERY_H + 14 : 68;
-        int boxW = Math.min(width - 28, 300);
-        int boxX = (width - boxW) / 2;
-        int boxH = Math.min(FOOTER_TOP - top - 14, 92);
-        MenuChrome.panel(font, boxX, top, boxW, boxH);
+            MenuChrome.fill(font, cx, top, cardW, h, WelcomeChrome.RECOVERY_BG, 0.98f);
+            MenuChrome.outline(font, cx, top, cardW, h, activeCard ? MenuChrome.GOLD : MenuChrome.AMBER, 1f, activeCard ? 2 : 1);
 
-        int cx = boxX + boxW / 2;
-        MenuChrome.icon(font, MenuChrome.Icon.INFO, cx - 7, top + 12, MenuChrome.CYAN, 1f, 2);
-        String headline = UiMessages.text("editor.welcome.hub.empty_title");
-        int above = MenuChrome.compactMetrics().above();
-        String fittedHead = MenuChrome.fitLabel(headline, boxW - 20);
-        MenuChrome.label(font, fittedHead, cx - MenuChrome.labelWidth(fittedHead) / 2, top + 34 + above, MenuChrome.WHITE);
+            int thumbW = wide ? 44 : 36;
+            int thumbH = Math.min(h - 8, thumbW * 9 / 16 + 4);
+            int thumbY = top + (h - thumbH) / 2;
+            int thumbX = WelcomeChrome.isRtl() ? cx + cardW - 4 - thumbW : cx + 4;
+            int texId = renderer != null ? textures.forFile(info.thumbnailFile(), info.gameId()) : 0;
+            WelcomeChrome.drawThumbnail(font, renderer, texId, thumbX, thumbY, thumbW, thumbH);
 
-        String body = UiMessages.text("editor.welcome.hub.empty_body");
-        List<String> lines = HostText.shared().wrap(body, Math.max(40, boxW - 24), TextFace.COMPACT, HostTextContext.current());
-        int linePitch = Math.max(10, MenuChrome.compactLineHeight() + 2);
-        int lineY = top + 52 + above;
-        for (int i = 0; i < Math.min(3, lines.size()); i++) {
-            String line = lines.get(i);
-            MenuChrome.compact(font, line, cx - MenuChrome.compactWidth(line) / 2, lineY + i * linePitch, MenuChrome.MUTED);
+            RecoveryHit rh = hits.get(i);
+            int btnLeft = Math.min(rh.restore().x(), rh.discard().x());
+            int btnRight = Math.max(rh.restore().x() + rh.restore().w(), rh.discard().x() + rh.discard().w());
+            int textX = WelcomeChrome.isRtl() ? btnRight + 5 : thumbX + thumbW + 5;
+            int textRoom = Math.max(30, (WelcomeChrome.isRtl() ? thumbX - 5 : btnLeft - 5) - textX);
+
+            String badge = UiMessages.text("editor.welcome.hub.badge_recovery");
+            if (recoveries.size() > visibleSlots) badge = badge + " " + (idx + 1) + "/" + recoveries.size();
+            int badgeW = MenuChrome.tagWidth(badge);
+            int badgeX = WelcomeChrome.isRtl() ? textX + textRoom - badgeW : textX;
+            MenuChrome.tag(font, badgeX, top + 4, badge, MenuChrome.AMBER);
+
+            String when = ProjectHubIndex.formatRelativeTime(info.savedAtMillis(), nowMillis);
+            if (textRoom > badgeW + 24) {
+                int timeX = WelcomeChrome.isRtl() ? textX : badgeX + badgeW + 4;
+                int timeRoom = Math.max(16, textRoom - badgeW - 4);
+                WelcomeChrome.alignedCompact(font, when, timeX, timeRoom, top + 5 + above, MenuChrome.MUTED);
+            }
+            int nameY = top + Math.max(18, MenuChrome.compactLineHeight() + 8) + above;
+            WelcomeChrome.alignedCompact(font, info.projectName(), textX, textRoom, nameY, MenuChrome.WHITE);
+
+            WelcomeChrome.warmButton(font, rh.restore().x(), rh.restore().y(), rh.restore().w(), rh.restore().h(),
+                    UiMessages.text("editor.welcome.hub.recovery_restore"),
+                    activeCard && recoveryButton == 0, true, frame);
+            WelcomeChrome.warmButton(font, rh.discard().x(), rh.discard().y(), rh.discard().w(), rh.discard().h(),
+                    UiMessages.text("editor.welcome.hub.recovery_discard"),
+                    activeCard && recoveryButton == 1, false, frame);
         }
     }
 
-    private void renderCards(PixelFont font, TexturedQuadRenderer renderer, int width) {
+    private void renderEmptyWithStarterCards(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
         int above = MenuChrome.compactMetrics().above();
-        int lineH = Math.max(9, MenuChrome.compactLineHeight());
-        for (CardRect card : layoutCards(width)) {
-            ProjectHubIndex.ProjectEntry entry = projects.get(card.projectIndex());
-            boolean focused = zone == FocusZone.CARDS && selectedCard == card.projectIndex();
-            if (focused) {
-                MenuChrome.focus(font, card.x(), card.y(), card.w(), card.h(), frame);
+        boolean wide = isWide(width);
+        int headerY = contentTop(width);
+        WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.hub.empty_title"),
+                10, width - 20, headerY + above, MenuChrome.GOLD);
+        if (wide) {
+            WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.hub.empty_body"),
+                    10, width - 20, headerY + MenuChrome.compactLineHeight() + 2 + above, MenuChrome.TEXT);
+        }
+
+        List<EditorStarterTemplates.Template> tpls = quickTemplates();
+        List<Rect> cards = layoutVisibleCards(width, height);
+        for (Rect card : cards) {
+            EditorStarterTemplates.Template tpl = tpls.get(card.index());
+            boolean focused = zone == FocusZone.CARDS && selectedCard == card.index();
+            WelcomeChrome.cardBox(font, card.x(), card.y(), card.w(), card.h(), focused, false);
+            int texId = renderer != null ? textures.forTemplate(tpl) : 0;
+            if (wide) {
+                int pad = 5;
+                int thumbW = card.w() - pad * 2;
+                int lineH = Math.max(9, MenuChrome.compactLineHeight());
+                int textReserve = lineH * 3 + 11;
+                int thumbH = Math.max(36, Math.min(card.h() - pad - textReserve, thumbW * 9 / 16));
+                WelcomeChrome.drawThumbnail(font, renderer, texId, card.x() + pad, card.y() + pad, thumbW, thumbH);
+                int ty = card.y() + pad + thumbH + 4 + above;
+                WelcomeChrome.alignedCompact(font, tpl.label(), card.x() + pad, thumbW, ty,
+                        focused ? MenuChrome.GOLD : MenuChrome.WHITE);
+                WelcomeChrome.wrappedCompact(font, tpl.note(), card.x() + pad, thumbW,
+                        ty + lineH + 1, 2, focused ? MenuChrome.TEXT : MenuChrome.MUTED);
             } else {
-                MenuChrome.panel(font, card.x(), card.y(), card.w(), card.h());
+                int pad = 4;
+                int thumbH = card.h() - pad * 2;
+                int thumbW = Math.min(76, thumbH * 16 / 9);
+                int thumbX = WelcomeChrome.isRtl() ? card.x() + card.w() - pad - thumbW : card.x() + pad;
+                WelcomeChrome.drawThumbnail(font, renderer, texId, thumbX, card.y() + pad, thumbW, thumbH);
+                int textX = WelcomeChrome.isRtl() ? card.x() + pad : thumbX + thumbW + 6;
+                int textRoom = Math.max(40, card.w() - thumbW - pad * 2 - 6);
+                WelcomeChrome.alignedCompact(font, tpl.label(), textX, textRoom, card.y() + 5 + above,
+                        focused ? MenuChrome.GOLD : MenuChrome.WHITE);
+                WelcomeChrome.wrappedCompact(font, tpl.note(), textX, textRoom,
+                        card.y() + 6 + MenuChrome.compactLineHeight() + 2 + above, 2,
+                        focused ? MenuChrome.TEXT : MenuChrome.MUTED);
             }
+        }
+        if (!wide && tpls.size() > narrowVisibleCards(width, height)) {
+            int top = emptyCardsTop(width);
+            int availH = cardsBottom(width, height) - top;
+            MenuChrome.scrollbar(font, width - 7, top, availH, narrowScroll, narrowVisibleCards(width, height), tpls.size());
+        }
+        if (quickGame() == GameId.S1) {
+            int noteY = height - WelcomeChrome.FOOTER_H - MenuChrome.compactLineHeight() - 4;
+            boolean rtl = WelcomeChrome.isRtl();
+            MenuChrome.icon(font, MenuChrome.Icon.INFO, rtl ? width - 10 - MenuChrome.ICON_SIZE : 10, noteY, MenuChrome.CYAN);
+            WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.template.s1_loop_note"),
+                    rtl ? 10 : 22, width - 32, noteY + above, MenuChrome.MUTED);
+        }
+    }
 
-            int footerRows = lineH * 2 + 5;
-            int thumbX = card.x() + 3;
-            int thumbY = card.y() + 3;
-            int thumbW = Math.max(16, card.w() - 6);
-            int thumbH = Math.max(20, card.h() - footerRows - 5);
-            drawThumbnail(font, renderer, entry.thumbnailPath(), entry.gameId(), thumbX, thumbY, thumbW, thumbH);
-            MenuChrome.gameBadge(font, thumbX + 3, thumbY + 3, entry.gameId().code());
+    private void renderSavedProjects(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
+        int above = MenuChrome.compactMetrics().above();
+        boolean wide = isWide(width);
+        List<Rect> cards = layoutVisibleCards(width, height);
 
-            int textY = thumbY + thumbH + 3 + above;
-            String name = MenuChrome.fitCompact(entry.name(), card.w() - 10);
-            MenuChrome.compact(font, name, card.x() + 5, textY, focused ? MenuChrome.WHITE : MenuChrome.TEXT);
+        if (wide && page == 0 && !cards.isEmpty()) {
+            // Section captions above Continue Hero (left) and Your projects grid (right).
+            int labelY = contentTop(width) + above;
+            Rect hero = cards.getFirst();
+            WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.hub.continue_heading"),
+                    hero.x(), hero.w(), labelY, MenuChrome.GOLD);
+            if (cards.size() > 1) {
+                int gridX = WelcomeChrome.isRtl() ? 10 : hero.x() + hero.w() + 10;
+                int gridW = width - 20 - hero.w() - 10;
+                WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.hub.recent_heading"),
+                        gridX, gridW, labelY, MenuChrome.MUTED);
+            }
+        }
 
+        for (Rect card : cards) {
+            ProjectHubIndex.ProjectEntry entry = projects.get(card.index());
+            boolean focused = zone == FocusZone.CARDS && selectedCard == card.index();
+            boolean isHero = wide && page == 0 && card.index() == 0;
+            WelcomeChrome.cardBox(font, card.x(), card.y(), card.w(), card.h(), focused, isHero);
+
+            int texId = renderer != null ? textures.forFile(entry.thumbnailPath(), entry.gameId()) : 0;
             String when = ProjectHubIndex.formatRelativeTime(entry.lastEditedMillis(), nowMillis);
-            MenuChrome.compact(font, MenuChrome.fitCompact(when, card.w() - 10),
-                    card.x() + 5, textY + lineH + 1, focused ? MenuChrome.GOLD : MenuChrome.MUTED);
-        }
-    }
 
-    private void drawThumbnail(PixelFont font, TexturedQuadRenderer renderer, Path thumbFile, GameId gameId,
-                               int x, int y, int w, int h) {
-        // Fallback fill when no GL renderer is attached (unit tests with RecordingFont).
-        if (renderer == null) {
-            MenuChrome.fill(font, x, y, w, h, MenuChrome.INK, 1f);
-            MenuChrome.outline(font, x, y, w, h, MenuChrome.EDGE, 0.7f, 1);
-            return;
-        }
-        int tex = textureFor(thumbFile, gameId);
-        if (tex != 0) {
-            font.endMegaBatch();
-            // Ortho2D projection uses glY = 0 at bottom, MenuChrome uses y = 0 at top of 224.
-            float glY = MenuChrome.SCREEN_H - y - h;
-            renderer.drawTextureRegion(tex, x, glY, w, h, 0f, 1f, 1f, 0f, 1f, 1f, 1f, 1f);
-            font.beginMegaBatch();
-        } else {
-            MenuChrome.fill(font, x, y, w, h, MenuChrome.INK, 1f);
-        }
-        MenuChrome.outline(font, x, y, w, h, MenuChrome.EDGE, 0.85f, 1);
-    }
+            if (isHero) {
+                int pad = 6;
+                int thumbW = card.w() - pad * 2;
+                int heroFooterReserve = MenuChrome.labelLineHeight() + MenuChrome.compactLineHeight() + 48;
+                int thumbH = Math.max(60, Math.min(card.h() - heroFooterReserve, (int) (thumbW * 0.72f)));
+                WelcomeChrome.drawThumbnail(font, renderer, texId, card.x() + pad, card.y() + pad, thumbW, thumbH);
+                MenuChrome.gameBadge(font, card.x() + pad + 4, card.y() + pad + 4, entry.gameId().code());
 
-    private int textureFor(Path thumbFile, GameId gameId) {
-        String key = (thumbFile != null && Files.isRegularFile(thumbFile))
-                ? "file:" + thumbFile.toAbsolutePath().normalize()
-                : "placeholder:" + (gameId == null ? "s2" : gameId.code());
-        Integer existing = textures.get(key);
-        if (existing != null) return existing;
-        PixelImage image = null;
-        if (thumbFile != null && Files.isRegularFile(thumbFile)) {
-            try { image = PngCodec.decode(thumbFile); }
-            catch (IOException ignored) { image = null; }
-        }
-        if (image == null) image = ProjectThumbnailRenderer.renderPlaceholder(gameId);
-        int tex = uploadTexture(image);
-        if (tex != 0) textures.put(key, tex);
-        return tex;
-    }
+                int ty = card.y() + pad + thumbH + 7 + above;
+                WelcomeChrome.alignedLabel(font, entry.name(), card.x() + pad, thumbW, ty, MenuChrome.WHITE);
+                WelcomeChrome.alignedCompact(font, when, card.x() + pad, thumbW,
+                        ty + MenuChrome.labelLineHeight() + 3, MenuChrome.MUTED);
+                WelcomeChrome.warmButton(font, card.x() + pad, card.y() + card.h() - 26, thumbW, 20,
+                        UiMessages.text("editor.welcome.hub.action_continue"), focused, true, frame);
+            } else if (wide) {
+                int pad = 4;
+                int thumbW = card.w() - pad * 2;
+                int lineH = Math.max(9, MenuChrome.compactLineHeight());
+                int footerSpace = lineH * 2 + 8;
+                int thumbH = Math.max(36, card.h() - pad * 2 - footerSpace);
+                WelcomeChrome.drawThumbnail(font, renderer, texId, card.x() + pad, card.y() + pad, thumbW, thumbH);
+                MenuChrome.gameBadge(font, card.x() + pad + 3, card.y() + pad + 3, entry.gameId().code());
+                int ty = card.y() + pad + thumbH + 4 + above;
+                WelcomeChrome.alignedCompact(font, entry.name(), card.x() + pad, thumbW, ty,
+                        focused ? MenuChrome.WHITE : MenuChrome.TEXT);
+                WelcomeChrome.alignedCompact(font, when, card.x() + pad, thumbW, ty + lineH + 1,
+                        focused ? MenuChrome.GOLD : MenuChrome.MUTED);
+            } else {
+                // 320x224: 1 clean readable column of horizontal cards!
+                int pad = 4;
+                int thumbH = card.h() - pad * 2;
+                int thumbW = Math.min(78, thumbH * 16 / 9);
+                int thumbX = WelcomeChrome.isRtl() ? card.x() + card.w() - pad - thumbW : card.x() + pad;
+                WelcomeChrome.drawThumbnail(font, renderer, texId, thumbX, card.y() + pad, thumbW, thumbH);
+                MenuChrome.gameBadge(font, thumbX + 2, card.y() + pad + 2, entry.gameId().code());
 
-    private static int uploadTexture(PixelImage image) {
-        int w = image.getWidth(), h = image.getHeight();
-        ByteBuffer buf = MemoryUtil.memAlloc(w * h * 4);
-        try {
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int argb = image.getRGB(x, y);
-                    buf.put((byte) ((argb >> 16) & 0xFF));
-                    buf.put((byte) ((argb >> 8) & 0xFF));
-                    buf.put((byte) (argb & 0xFF));
-                    buf.put((byte) ((argb >>> 24) & 0xFF));
-                }
+                int textX = WelcomeChrome.isRtl() ? card.x() + pad : thumbX + thumbW + 6;
+                int textRoom = Math.max(40, card.w() - thumbW - pad * 2 - 6);
+                WelcomeChrome.alignedCompact(font, entry.name(), textX, textRoom, card.y() + 6 + above,
+                        focused ? MenuChrome.WHITE : MenuChrome.TEXT);
+                WelcomeChrome.alignedCompact(font, when, textX, textRoom,
+                        card.y() + 8 + MenuChrome.compactLineHeight() + 2 + above,
+                        focused ? MenuChrome.GOLD : MenuChrome.MUTED);
             }
-            buf.flip();
-            int id = glGenTextures();
-            glBindTexture(GL_TEXTURE_2D, id);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, buf);
-            glBindTexture(GL_TEXTURE_2D, 0);
-            return id;
-        } finally {
-            MemoryUtil.memFree(buf);
+        }
+
+        if (!wide && projects.size() > narrowVisibleCards(width, height)) {
+            int top = contentTop(width);
+            int availH = cardsBottom(width, height) - top;
+            MenuChrome.scrollbar(font, width - 7, top, availH, narrowScroll, narrowVisibleCards(width, height), projects.size());
         }
     }
 
-    private static void deleteTexture(int id) {
-        if (id != 0) glDeleteTextures(id);
+    // ------------------------------------------------------------------ Responsive layout math
+
+    private int toolbarY() { return WelcomeChrome.HEADER_H + 5; }
+    private int toolbarH(int width) { return isWide(width) ? 20 : 17; }
+
+    private int headingHeight() { return Math.max(13, MenuChrome.compactLineHeight() + 3); }
+
+    private int recoveryTop(int width) {
+        int base = toolbarY() + toolbarH(width) + 5;
+        return (isWide(width) && recoveries.size() > 1) ? base + headingHeight() : base;
     }
 
-    private List<ButtonRect> layoutToolbar(int width, List<ButtonSpec> buttons) {
-        int gap = 6;
+    private int recoveryBandHeight(int width) {
+        return Math.max(isWide(width) ? 38 : 36, MenuChrome.compactLineHeight() * 2 + 12);
+    }
+
+    private int contentTop(int width) {
+        if (!recoveries.isEmpty()) return recoveryTop(width) + recoveryBandHeight(width) + 7;
+        return toolbarY() + toolbarH(width) + 8;
+    }
+
+    private int emptyCardsTop(int width) {
+        return contentTop(width) + (isWide(width) ? MenuChrome.compactLineHeight() * 2 + 8 : MenuChrome.compactLineHeight() + 5);
+    }
+
+    private int cardsBottom(int width, int height) {
+        boolean s1Note = projects.isEmpty() && quickGame() == GameId.S1;
+        return height - WelcomeChrome.FOOTER_H - (s1Note ? MenuChrome.compactLineHeight() + 8 : 6);
+    }
+
+    private int wideRows(int height) {
+        int top = contentTop(640) + (page == 0 ? headingHeight() : 0);
+        int avail = cardsBottom(640, height) - top;
+        return avail >= 280 ? 3 : 2;
+    }
+
+    private int widePage0Capacity(int height) {
+        // Hero card on left + 2 columns x rows on right.
+        return 1 + 2 * wideRows(height);
+    }
+
+    private int wideLaterCapacity(int height) {
+        return 3 * wideRows(height);
+    }
+
+    private int firstIndexOnPage(int targetPage, int width, int height) {
+        if (!isWide(width)) return targetPage * narrowVisibleCards(width, height);
+        if (targetPage <= 0) return 0;
+        return widePage0Capacity(height) + (targetPage - 1) * wideLaterCapacity(height);
+    }
+
+    private int narrowVisibleCards(int width, int height) {
+        int top = projects.isEmpty() ? emptyCardsTop(width) : contentTop(width);
+        int avail = Math.max(40, cardsBottom(width, height) - top);
+        int minH = !recoveries.isEmpty() ? 42 : 44;
+        return Math.max(2, avail / minH);
+    }
+
+    private List<Rect> layoutToolbar(int width, List<ButtonSpec> buttons) {
+        int gap = 5;
         int margin = 10;
-        int available = width - margin * 2 - gap * Math.max(0, buttons.size() - 1);
+        int avail = width - margin * 2 - gap * Math.max(0, buttons.size() - 1);
         int[] widths = new int[buttons.size()];
         int total = 0;
         for (int i = 0; i < buttons.size(); i++) {
-            widths[i] = Math.max(48, MenuChrome.compactWidth(buttons.get(i).label()) + 14);
+            widths[i] = Math.max(isWide(width) ? 58 : 34, MenuChrome.compactWidth(buttons.get(i).label()) + 14);
             total += widths[i];
         }
-        if (total > available && total > 0) {
+        if (total > avail && total > 0) {
             for (int i = 0; i < widths.length; i++) {
-                widths[i] = Math.max(36, widths[i] * available / total);
+                widths[i] = Math.max(28, widths[i] * avail / total);
             }
         }
-        List<ButtonRect> rects = new ArrayList<>(buttons.size());
-        int x = margin;
-        for (int i = 0; i < buttons.size(); i++) {
-            rects.add(new ButtonRect(x, TOOLBAR_Y, widths[i], TOOLBAR_H, i));
-            x += widths[i] + gap;
+        List<Rect> rects = new ArrayList<>(buttons.size());
+        int y = toolbarY();
+        int h = toolbarH(width);
+        if (WelcomeChrome.isRtl()) {
+            int x = width - margin;
+            for (int i = 0; i < buttons.size(); i++) {
+                x -= widths[i];
+                rects.add(new Rect(x, y, widths[i], h, i));
+                x -= gap;
+            }
+        } else {
+            int x = margin;
+            for (int i = 0; i < buttons.size(); i++) {
+                rects.add(new Rect(x, y, widths[i], h, i));
+                x += widths[i] + gap;
+            }
         }
         return rects;
     }
 
-    private List<ButtonRect> layoutRecoveryButtons(int width) {
+    private List<RecoveryHit> layoutRecoveryHits(int width) {
+        if (recoveries.isEmpty()) return List.of();
+        int top = recoveryTop(width);
+        int h = recoveryBandHeight(width);
+        boolean wide = isWide(width);
+        int visibleSlots = wide ? Math.min(2, recoveries.size()) : 1;
+        int first = Math.clamp(recoveryIndex - (visibleSlots - 1), 0, Math.max(0, recoveries.size() - visibleSlots));
+        if (recoveryIndex < first) first = recoveryIndex;
+        int gap = 8;
+        int cardW = (width - 20 - gap * (visibleSlots - 1)) / visibleSlots;
+
         String restoreLabel = UiMessages.text("editor.welcome.hub.recovery_restore");
         String discardLabel = UiMessages.text("editor.welcome.hub.recovery_discard");
-        int w0 = Math.max(46, MenuChrome.compactWidth(restoreLabel) + 12);
-        int w1 = Math.max(46, MenuChrome.compactWidth(discardLabel) + 12);
-        int right = width - 14;
-        int y = RECOVERY_Y + 8;
-        int x1 = right - w1;
-        int x0 = x1 - 5 - w0;
-        return List.of(new ButtonRect(x0, y, w0, 18, 0), new ButtonRect(x1, y, w1, 18, 1));
+        int w0 = Math.max(40, MenuChrome.compactWidth(restoreLabel) + 12);
+        int w1 = Math.max(38, MenuChrome.compactWidth(discardLabel) + 12);
+        int btnY = top + (h - 18) / 2;
+
+        List<RecoveryHit> hits = new ArrayList<>(visibleSlots);
+        for (int i = 0; i < visibleSlots && first + i < recoveries.size(); i++) {
+            int cx = 10 + i * (cardW + gap);
+            Rect r0, r1;
+            if (WelcomeChrome.isRtl()) {
+                r0 = new Rect(cx + 5, btnY, w0, 18, 0);
+                r1 = new Rect(cx + 5 + w0 + 4, btnY, w1, 18, 1);
+            } else {
+                int x1 = cx + cardW - 5 - w1;
+                int x0 = x1 - 4 - w0;
+                r0 = new Rect(x0, btnY, w0, 18, 0);
+                r1 = new Rect(x1, btnY, w1, 18, 1);
+            }
+            hits.add(new RecoveryHit(first + i, r0, r1));
+        }
+        return hits;
     }
 
-    private List<CardRect> layoutCards(int width) {
-        if (projects.isEmpty()) return List.of();
-        int cols = columns(width);
-        int rows = rowsPerPage();
-        int perPage = cols * rows;
-        int marginX = 10;
-        int gapX = 8;
-        int gapY = 7;
-        int top = recovery != null ? RECOVERY_Y + RECOVERY_H + 8 : TOOLBAR_Y + TOOLBAR_H + 8;
-        int bottom = FOOTER_TOP - 6;
-        int cardW = (width - marginX * 2 - gapX * (cols - 1)) / cols;
-        int cardH = Math.min(74, (bottom - top - gapY * (rows - 1)) / rows);
-        int first = page * perPage;
-        List<CardRect> rects = new ArrayList<>(perPage);
-        for (int i = 0; i < perPage; i++) {
-            int idx = first + i;
-            if (idx >= projects.size()) break;
-            int col = i % cols;
-            int row = i / cols;
-            int cx = marginX + col * (cardW + gapX);
-            int cy = top + row * (cardH + gapY);
-            rects.add(new CardRect(cx, cy, cardW, cardH, idx));
+    private List<Rect> layoutVisibleCards(int width, int height) {
+        List<Rect> rects = new ArrayList<>();
+        boolean wide = isWide(width);
+        int bottom = cardsBottom(width, height);
+
+        if (projects.isEmpty()) {
+            List<EditorStarterTemplates.Template> tpls = quickTemplates();
+            int top = emptyCardsTop(width);
+            int availH = Math.max(40, bottom - top);
+            if (wide) {
+                int cols = 3;
+                int rows = Math.max(1, (tpls.size() + cols - 1) / cols);
+                int gapX = 8, gapY = 8;
+                int cardW = (width - 20 - gapX * (cols - 1)) / cols;
+                int cardH = Math.min(150, Math.max(88, (availH - gapY * (rows - 1)) / rows));
+                for (int i = 0; i < tpls.size(); i++) {
+                    int r = i / cols;
+                    int c = WelcomeChrome.isRtl() ? (cols - 1 - (i % cols)) : (i % cols);
+                    rects.add(new Rect(10 + c * (cardW + gapX), top + r * (cardH + gapY), cardW, cardH, i));
+                }
+            } else {
+                int visible = narrowVisibleCards(width, height);
+                int gapY = 4;
+                int cardH = Math.max(36, (availH - gapY * (visible - 1)) / visible);
+                int rightPad = tpls.size() > visible ? 14 : 10;
+                int cardW = width - 10 - rightPad;
+                for (int i = 0; i < visible && narrowScroll + i < tpls.size(); i++) {
+                    rects.add(new Rect(10, top + i * (cardH + gapY), cardW, cardH, narrowScroll + i));
+                }
+            }
+            return rects;
+        }
+
+        if (!wide) {
+            int top = contentTop(width);
+            int availH = Math.max(40, bottom - top);
+            int visible = narrowVisibleCards(width, height);
+            int gapY = 4;
+            int cardH = Math.max(38, (availH - gapY * (visible - 1)) / visible);
+            int rightPad = projects.size() > visible ? 14 : 10;
+            int cardW = width - 10 - rightPad;
+            for (int i = 0; i < visible && narrowScroll + i < projects.size(); i++) {
+                rects.add(new Rect(10, top + i * (cardH + gapY), cardW, cardH, narrowScroll + i));
+            }
+            return rects;
+        }
+
+        // Wide saved-projects layout: page 0 has featured Continue Hero on left + 2xN grid on right!
+        int rows = wideRows(height);
+        if (page == 0) {
+            int top = contentTop(width) + headingHeight();
+            int availH = Math.max(120, bottom - top);
+            int heroW = 204;
+            int heroX = WelcomeChrome.isRtl() ? width - 10 - heroW : 10;
+            rects.add(new Rect(heroX, top, heroW, availH, 0));
+
+            int gridX = WelcomeChrome.isRtl() ? 10 : heroX + heroW + 10;
+            int gridW = width - 20 - heroW - 10;
+            int cols = 2;
+            int gapX = 8, gapY = 8;
+            int cardW = (gridW - gapX * (cols - 1)) / cols;
+            int cardH = Math.max(80, (availH - gapY * (rows - 1)) / rows);
+            int maxGrid = cols * rows;
+            for (int i = 0; i < maxGrid && 1 + i < projects.size(); i++) {
+                int r = i / cols;
+                int c = WelcomeChrome.isRtl() ? (cols - 1 - (i % cols)) : (i % cols);
+                rects.add(new Rect(gridX + c * (cardW + gapX), top + r * (cardH + gapY), cardW, cardH, 1 + i));
+            }
+        } else {
+            int top = contentTop(width);
+            int availH = Math.max(120, bottom - top);
+            int cols = 3;
+            int gapX = 8, gapY = 8;
+            int cardW = (width - 20 - gapX * (cols - 1)) / cols;
+            int cardH = Math.max(80, (availH - gapY * (rows - 1)) / rows);
+            int first = firstIndexOnPage(page, width, height);
+            int per = cols * rows;
+            for (int i = 0; i < per && first + i < projects.size(); i++) {
+                int r = i / cols;
+                int c = WelcomeChrome.isRtl() ? (cols - 1 - (i % cols)) : (i % cols);
+                rects.add(new Rect(10 + c * (cardW + gapX), top + r * (cardH + gapY), cardW, cardH, first + i));
+            }
         }
         return rects;
     }
 
     @Override
     public void close() {
-        for (int tex : textures.values()) deleteTexture(tex);
-        textures.clear();
+        textures.close();
     }
 }

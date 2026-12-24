@@ -488,7 +488,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						world.getCurrentZone(), world.getCurrentAct());
 			}
 			public void metadataChanged(EditorProjectDocument document) { configureEditorProjectSpawnEditing(document); }
-			public void focusWorld(int x, int y) { levelEditorController.setWorldCursor(new EditorCursorState(x, y)); }
+			public void focusWorld(int x, int y) {
+				levelEditorController.setWorldCursor(new EditorCursorState(x, y));
+				levelEditorController.flashWorldSpot(x, y);
+				if (camera != null) setEditorCanvasCamera(Math.max(0, x - camera.getWidth() / 2), Math.max(0, y - camera.getHeight() / 2));
+			}
             public boolean isPaletteCellEditable(int line, int color) { return levelEditorController.isPaletteCellEditable(line, color); }
             public void refreshPalette(int line) {
                 var level = levelEditorController.currentLevel();
@@ -2525,6 +2529,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		levelManager.setEditorSaveManager(null);
 		loadEditorHostedPlaytest(gameplay, module.launchZone(), module.launchAct(), true, reason -> {
 				editorProjects.tour().recordPlaytestReturned();
+				if (reason == com.openggf.mods.run.RunEndReason.ACT_COMPLETED) editorProjects.handlePlaytestCompleted(document);
 				try { showEditorProject(document); levelEditorController.setStatus(playtestFinished(reason)); }
 				catch (IOException | RuntimeException failure) { reportEditorProjectFailure(failure); }
 			});
@@ -4928,7 +4933,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return;
 		}
 		if (editorProjects.menu().isOpen()) {
-			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			renderEditorProjectMenu();
 			return;
 		}
 		if (masterTitleScreen != null) {
@@ -4948,7 +4953,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.resetForFixedFunction();
 			prepareOverlayState();
 			if (contentImportScreen.isOpen()) contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), (int) realWidth);
-			else if (editorProjects.menu().isOpen()) editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			else if (editorProjects.menu().isOpen()) renderEditorProjectMenu();
 			else if (stageplay.menu().isOpen() && !chromeOwnsStageplayMenu()) editorProjectMenuRenderer.render(stageplay.menu(), getProjectionMatrixBuffer(), (int) realWidth);
 			graphicsManager.flushScreenSpace();
 			return;
@@ -4967,12 +4972,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (contentImportScreen.isOpen())
 			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), (int) realWidth);
 		else if (editorProjects.menu().isOpen())
-			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			renderEditorProjectMenu();
 		else if (stageplay.menu().isOpen() && !chromeOwnsStageplayMenu())
 			editorProjectMenuRenderer.render(stageplay.menu(), getProjectionMatrixBuffer(), (int) realWidth);
 		else if (routeTapes.menu().isOpen() && !chromeOwnsRouteTapeMenu())
 			editorProjectMenuRenderer.render(routeTapes.menu(), getProjectionMatrixBuffer(), (int) realWidth);
 		graphicsManager.flushScreenSpace();
+	}
+
+	private void renderEditorProjectMenu() {
+		int fbW = window != null ? window.framebufferSize().width() : (int) realWidth;
+		int fbH = window != null ? window.framebufferSize().height() : (int) realHeight;
+		editorProjectMenuRenderer.renderResponsive(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth, fbW, fbH);
 	}
 
 	private void initializeEditorChrome() {

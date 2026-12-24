@@ -272,6 +272,7 @@ public final class EditorProjectMenu {
     private String error;
     private int selected;
     private int width = 320;
+    private int height = 224;
     private boolean open;
     private String accept = "Enter", back = "Esc", detailsLabel = "F1";
     private InputHandler lastInput;
@@ -322,10 +323,16 @@ public final class EditorProjectMenu {
 
     /** Custom full-screen modal page (such as the Project Hub or Level Check) sharing menu ownership. */
     public interface CustomPage {
-        /** Processes one frame of input; return false to close the page. */
+        /** Processes one frame of input on the native grid; return false to close the page. */
         boolean update(InputHandler input, int width);
+        /** Processes one frame of input on a responsive grid; defaults to {@link #update(InputHandler, int)}. */
+        default boolean update(InputHandler input, int width, int height) { return update(input, width); }
         /** Renders the page on the native menu grid; {@code renderer} may be null in font-only tests. */
         void render(PixelFont font, TexturedQuadRenderer renderer, int width);
+        /** Renders the page on a responsive grid; defaults to {@link #render(PixelFont, TexturedQuadRenderer, int)}. */
+        default void render(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
+            render(font, renderer, width);
+        }
         /** Releases any owned GL textures when the page closes or is replaced. */
         default void close() { }
     }
@@ -404,9 +411,8 @@ public final class EditorProjectMenu {
         lastInput = input; chromeFrame++;
         accept = MenuInput.confirmLabel(input); back = MenuInput.backLabel(input); detailsLabel = MenuInput.detailsLabel(input);
         if (customPage != null) {
-            MenuInput.consumeText(input);
             CustomPage active = customPage;
-            if (!active.update(input, width) && customPage == active) close();
+            if (!active.update(input, width, height) && customPage == active) close();
             return true;
         }
         if (details != null) {
@@ -682,13 +688,18 @@ public final class EditorProjectMenu {
     }
 
     public void render(PixelFont font, int width) {
-        render(font, null, width);
+        render(font, null, width, 224);
     }
 
     public void render(PixelFont font, TexturedQuadRenderer renderer, int width) {
+        render(font, renderer, width, 224);
+    }
+
+    public void render(PixelFont font, TexturedQuadRenderer renderer, int width, int height) {
         if (!isOpen()) return;
         this.width = Math.max(320, width);
-        if (customPage != null) { customPage.render(font, renderer, this.width); return; }
+        this.height = Math.max(224, height);
+        if (customPage != null) { customPage.render(font, renderer, this.width, this.height); return; }
         if (details != null) { details.render(font, this.width); return; }
         if (textEditor != null) { textEditor.render(font, this.width); return; }
         MenuChrome.background(font, this.width);
@@ -701,7 +712,7 @@ public final class EditorProjectMenu {
         var rows = layout.rows;
         int above = MenuChrome.compactMetrics().above();
         for (var slot : layout.visible) {
-            int i = slot.index(), y = slot.top(), height = slot.height();
+            int i = slot.index(), y = slot.top(), rowHeight = slot.height();
             var row = i < rows.size() ? rows.get(i) : null;
             if (submit != null && row != null && row.heading() != null) {
                 int headingY = y - gapBefore(i, rows) + HEADING_GAP + above;
@@ -712,33 +723,33 @@ public final class EditorProjectMenu {
             int textY = y + layout.spacing / 2 + 2 + above;
             if (i == selected && !buttonRow) {
                 int inset = Math.max(1, layout.spacing / 2);
-                MenuChrome.focus(font, 12, y + inset, this.width - 24, height - 2 * inset, chromeFrame);
+                MenuChrome.focus(font, 12, y + inset, this.width - 24, rowHeight - 2 * inset, chromeFrame);
             }
             if (submit == null) {
                 String label=actionLabels.getOrDefault(i,actions.get(i).label());
                 // Actions read as a list; the primary one keeps the shared gold-edged button.
                 if (i==primaryAction) {
                     int w=Math.min(this.width-30,MenuChrome.compactWidth(label)+20);
-                    MenuChrome.button(font,15,y,w,height,label,i==selected,true,chromeFrame);
+                    MenuChrome.button(font,15,y,w,rowHeight,label,i==selected,true,chromeFrame);
                 } else {
                     // A chevron marks rows that open another page, like folders in the path browser.
                     MenuChrome.compact(font,MenuChrome.fitCompact(label,this.width-44),18,textY,i==selected?MenuChrome.WHITE:MenuChrome.TEXT);
                     String note=actions.get(i).note();
                     if (!note.isEmpty()) MenuChrome.compact(font,MenuChrome.fitCompact(note,this.width-44),18,textY+actionNotePitch(),
                             i==selected?MenuChrome.MUTED:MenuChrome.DIM);
-                    MenuChrome.triangle(font,this.width-24,y+(height-6)/2,3,'R',i==selected?MenuChrome.GOLD:MenuChrome.DIM,1f);
+                    MenuChrome.triangle(font,this.width-24,y+(rowHeight-6)/2,3,'R',i==selected?MenuChrome.GOLD:MenuChrome.DIM,1f);
                 }
             }
             else if (i == rows.size()) {
                 int buttonWidth = Math.min(this.width - 30, MenuChrome.compactWidth(submitLabel) + 20);
-                MenuChrome.button(font, 15, y, buttonWidth, height, submitLabel, i == selected, true, chromeFrame);
+                MenuChrome.button(font, 15, y, buttonWidth, rowHeight, submitLabel, i == selected, true, chromeFrame);
             } else if (row.section() != null) {
                 String section = row.section();
                 MenuChrome.compact(font, MenuChrome.fitCompact((expanded.contains(section) ? "- " : "+ ") + section, valueColumn() - 26),
                         18, textY, MenuChrome.CYAN);
                 if (!expanded.contains(section)) MenuChrome.compact(font, MenuChrome.fitCompact(sectionSummary(section), valueWidth()), valueColumn(), textY, MenuChrome.DIM);
             } else {
-                if (row.group() != null) MenuChrome.fill(font, 15, y, 1, height, MenuChrome.EDGE);
+                if (row.group() != null) MenuChrome.fill(font, 15, y, 1, rowHeight, MenuChrome.EDGE);
                 int labelX = row.group() == null ? 18 : 22;
                 MenuChrome.compact(font, MenuChrome.fitCompact(row.field().label(), valueColumn() - labelX - 8), labelX, textY,
                         i == selected ? MenuChrome.WHITE : MenuChrome.MUTED);

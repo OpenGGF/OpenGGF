@@ -17,11 +17,11 @@ import java.util.Objects;
  * <ul>
  *   <li>The last playtest trail (ground path, jump arcs, jump/hurt/death/goal markers) inside the
  *       level canvas viewport.</li>
- *   <li>The non-blocking Guided Tour card with a pointer pointing toward the real control and
- *       clickable Skip / Pause buttons.</li>
+ *   <li>A pulsing flash beacon when Level Check's "Take me there" jumps to a world spot.</li>
+ *   <li>The non-blocking Guided Tour card anchored to the real laid-out control rectangles across
+ *       all window sizes and right-to-left layouts, with clickable Back / Skip / Pause buttons.</li>
+ *   <li>A warm, non-blocking celebration banner on the creator's first template clear.</li>
  * </ul>
- * Lives in {@code com.openggf.editor.welcome} so HUD glue stays tiny and overlays can be visually
- * rendered and verified cleanly at 1280x720 and 320x224 in any catalogue language.
  */
 public final class EditorWelcomeOverlayPainter {
     public interface CanvasPort {
@@ -36,8 +36,28 @@ public final class EditorWelcomeOverlayPainter {
         void unclip();
     }
 
-    public record TourButtons(EditorHudLayout.Rect skip, EditorHudLayout.Rect hide) {
-        public static final TourButtons NONE = new TourButtons(null, null);
+    /** Real laid-out control bounds so tour arrows always point at the live control in any layout or RTL. */
+    public record TargetAnchors(
+            EditorHudLayout.Rect canvas,
+            EditorHudLayout.Rect hotbar,
+            EditorHudLayout.Rect menuControl,
+            EditorHudLayout.Rect promptBar,
+            EditorHudLayout.Rect unsavedChip,
+            boolean rightToLeft
+    ) {
+        public static TargetAnchors fromLayout(EditorHudLayout layout) {
+            boolean rtl = WelcomeChrome.isRtl();
+            var top = layout.topBar();
+            EditorHudLayout.Rect unsaved = new EditorHudLayout.Rect(
+                    rtl ? 6 : top.w() - 68, 4, 62, 14);
+            EditorHudLayout.Rect menuCtrl = new EditorHudLayout.Rect(
+                    rtl ? top.w() - 64 : 6, 4, 58, 14);
+            return new TargetAnchors(layout.game(), layout.dock(), menuCtrl, layout.promptBar(), unsaved, rtl);
+        }
+    }
+
+    public record TourButtons(EditorHudLayout.Rect back, EditorHudLayout.Rect skip, EditorHudLayout.Rect hide) {
+        public static final TourButtons NONE = new TourButtons(null, null, null);
     }
 
     private static final int PANEL_BG = 0x111A33;
@@ -45,7 +65,6 @@ public final class EditorWelcomeOverlayPainter {
     private static final int LINE = 0x2E3F70;
     private static final int TEXT = 0xEEF2FF;
     private static final int TEXT_DIM = 0x93A1CC;
-    private static final int ACCENT = 0x4C9AFF;
     private static final int GOLD = 0xFFC845;
     private static final int GOOD = 0x5BD68A;
     private static final int HURT = 0xFF9F43;
@@ -73,7 +92,6 @@ public final class EditorWelcomeOverlayPainter {
                 float sx = gameRect.x() + (s.worldX() - cameraX) * unit;
                 float sy = gameRect.y() + (s.worldY() - cameraY) * unit;
                 if (hasPrev) {
-                    // Skip huge teleports (e.g. death restart or warp) instead of streaking across the map.
                     if (Math.hypot(sx - prevX, sy - prevY) <= 128f * unit) {
                         int color = s.airborne() ? GOLD : CYAN;
                         c.line(prevX, prevY, sx, sy, color, strokeW);
@@ -83,7 +101,6 @@ public final class EditorWelcomeOverlayPainter {
                 prevY = sy;
                 hasPrev = true;
             }
-            // Draw crisp event markers on top of the path so jumps, hurts, deaths and goals stand out.
             float r = Math.max(3f, Math.min(6f, 3.5f * unit));
             for (PlaytestTrail.Sample s : samples) {
                 if (s.event() == PlaytestTrail.Event.NONE) continue;
@@ -116,10 +133,37 @@ public final class EditorWelcomeOverlayPainter {
         }
     }
 
-    /**
-     * Draws the non-blocking Guided Tour card and a pointer toward the target control. Returns the
-     * clickable button rectangles for Skip and Pause tour.
-     */
+    /** Draws a pulsing beacon over the spot jumped to by Level Check's "Take me there". */
+    public static void drawFlashSpot(
+            CanvasPort c,
+            EditorHudLayout.Rect gameRect,
+            int worldX,
+            int worldY,
+            int framesLeft,
+            float unit,
+            int cameraX,
+            int cameraY) {
+        if (framesLeft <= 0 || gameRect == null || unit <= 0f) return;
+        float sx = gameRect.x() + (worldX - cameraX) * unit;
+        float sy = gameRect.y() + (worldY - cameraY) * unit;
+        c.clip(gameRect);
+        try {
+            float fade = Math.min(1f, framesLeft / 24f);
+            float pulse = (framesLeft % 16) / 16f;
+            float rOuter = (10f + (1f - pulse) * 18f) * Math.max(0.75f, Math.min(1.5f, unit));
+            float rInner = 8f * Math.max(0.75f, Math.min(1.4f, unit));
+            c.frame(sx - rOuter, sy - rOuter, rOuter * 2, rOuter * 2, 2f, GOLD, fade * 0.85f);
+            c.frame(sx - rInner, sy - rInner, rInner * 2, rInner * 2, 2f, 0xFFFFFF, fade);
+            c.line(sx - rInner - 5, sy, sx - rInner + 2, sy, GOLD, 2f);
+            c.line(sx + rInner - 2, sy, sx + rInner + 5, sy, GOLD, 2f);
+            c.line(sx, sy - rInner - 5, sx, sy - rInner + 2, GOLD, 2f);
+            c.line(sx, sy + rInner - 2, sx, sy + rInner + 5, GOLD, 2f);
+        } finally {
+            c.unclip();
+        }
+    }
+
+    /** Convenience overload computing default anchors from {@code layout}. */
     public static TourButtons drawGuidedTour(
             CanvasPort c,
             EditorHudLayout layout,
@@ -127,54 +171,76 @@ public final class EditorWelcomeOverlayPainter {
             boolean controller,
             ControllerPromptStyle style,
             long tick) {
+        return drawGuidedTour(c, layout, TargetAnchors.fromLayout(layout), tour, controller, style, tick);
+    }
+
+    /**
+     * Draws the non-blocking Guided Tour card anchored to the real target control rectangle across
+     * all window sizes and RTL layouts. Returns clickable rects for Back, Skip, and Pause.
+     */
+    public static TourButtons drawGuidedTour(
+            CanvasPort c,
+            EditorHudLayout layout,
+            TargetAnchors anchors,
+            EditorGuidedTour tour,
+            boolean controller,
+            ControllerPromptStyle style,
+            long tick) {
         Objects.requireNonNull(c, "c");
         Objects.requireNonNull(layout, "layout");
-        if (tour == null || !tour.isActive()) return TourButtons.NONE;
+        Objects.requireNonNull(anchors, "anchors");
+        if (tour == null || !tour.isActive() || tour.isCelebrationVisible()) return TourButtons.NONE;
         EditorGuidedTour.Step step = tour.currentStep();
         if (step == null) return TourButtons.NONE;
 
+        boolean rtl = anchors.rightToLeft();
         String badge = UiMessages.text("editor.welcome.tour.badge",
                 Map.of("step", Integer.toString(step.number()), "total", Integer.toString(tour.totalSteps())));
         String title = step.title();
         String instruction = tour.instruction(step, controller, style);
+        String backLabel = UiMessages.text("editor.welcome.tour.back");
         String skipLabel = UiMessages.text("editor.welcome.tour.skip");
         String hideLabel = UiMessages.text("editor.welcome.tour.hide");
+        boolean showBack = tour.canGoBack();
 
-        float maxCardW = Math.min(258f, Math.max(188f, layout.width() - 16f));
         float pad = 8f;
-        float textW = maxCardW - pad * 2;
-        int smallLineH = Math.max(9, HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current()).lineHeight());
+        var compactMetrics = HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current());
+        int smallLineH = Math.max(9, compactMetrics.lineHeight());
+        float pillH = Math.max(13f, smallLineH + 3f);
+        int badgeW = MenuPixelFont.textWidth(badge, 0.5f) + 10;
+        int backW = showBack ? MenuPixelFont.textWidth(backLabel, 0.5f) + 10 : 0;
+        int skipW = MenuPixelFont.textWidth(skipLabel, 0.5f) + 10;
+        int hideW = MenuPixelFont.textWidth(hideLabel, 0.5f) + 10;
+        float headerNeed = badgeW + backW + skipW + hideW + (showBack ? 24f : 18f);
+        float preferredW = Math.min(286f, Math.max(204f, layout.width() - 16f));
+        float cardW = Math.min(layout.width() - 12f, Math.max(preferredW, headerNeed));
+        float textW = Math.max(60f, cardW - pad * 2);
+
         List<String> wrappedTitle = HostText.shared().wrap(title, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
         List<String> wrappedBody = HostText.shared().wrap(instruction, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
-
-        int badgeW = MenuPixelFont.textWidth(badge, 0.5f) + 10;
-        int skipW = MenuPixelFont.textWidth(skipLabel, 0.5f) + 12;
-        int hideW = MenuPixelFont.textWidth(hideLabel, 0.5f) + 12;
-        float headerNeed = badgeW + skipW + hideW + 18;
-        float cardW = Math.min(layout.width() - 12f, Math.max(maxCardW, headerNeed));
-        textW = cardW - pad * 2;
-        wrappedTitle = HostText.shared().wrap(title, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
-        wrappedBody = HostText.shared().wrap(instruction, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
-
         float rowPitch = smallLineH + 2;
         int titleLines = Math.min(2, Math.max(1, wrappedTitle.size()));
         int bodyLines = Math.min(3, Math.max(1, wrappedBody.size()));
-        float cardH = 22f + titleLines * rowPitch + bodyLines * rowPitch + 10f;
+        float cardH = 10f + pillH + titleLines * rowPitch + bodyLines * rowPitch + 10f;
 
-        // Place the card cleanly in a corner lane based on the control it points to, never covering centre play.
+        EditorHudLayout.Rect targetRect = targetRectFor(step.target(), anchors, layout);
+        float targetCx = targetRect.x() + targetRect.w() * 0.5f;
+        float minY = layout.topBar().bottom() + 12f;
+        float maxY = Math.max(minY, layout.dock().y() - cardH - 12f);
+
         float cardX;
         float cardY;
         switch (step.target()) {
             case UNSAVED_CHIP, MENU_BUTTON -> {
-                cardX = Math.max(6f, layout.width() - cardW - 10f);
-                cardY = layout.topBar().bottom() + 12f;
+                cardX = Math.clamp(targetCx - cardW * 0.5f, 6f, Math.max(6f, layout.width() - cardW - 6f));
+                cardY = minY;
             }
             case HOTBAR, PROMPT_BAR -> {
-                cardX = 10f;
-                cardY = Math.max(layout.topBar().bottom() + 6f, layout.dock().y() - cardH - 12f);
+                cardX = Math.clamp(targetCx - cardW * 0.5f, 6f, Math.max(6f, layout.width() - cardW - 6f));
+                cardY = maxY;
             }
             case CANVAS -> {
-                cardX = 10f;
+                cardX = rtl ? Math.max(6f, layout.width() - cardW - 10f) : 10f;
                 cardY = layout.topBar().bottom() + 8f;
             }
             default -> {
@@ -183,78 +249,178 @@ public final class EditorWelcomeOverlayPainter {
             }
         }
 
-        // Draw subtle gold pointer line from the card edge toward the real control!
-        drawTargetPointer(c, layout, step.target(), cardX, cardY, cardW, cardH, tick);
+        // Draw dynamic gold pointer anchored directly between the card edge and the live target control!
+        drawTargetPointer(c, layout, step.target(), targetRect, cardX, cardY, cardW, cardH, rtl, tick);
 
-        // Card body & breathing gold accent border.
+        // Card body & breathing gold border.
         float pulse = 0.72f + 0.28f * (float) Math.sin(tick * 0.1);
         c.panel(cardX, cardY, cardW, cardH, PANEL_BG, 0.96f);
         c.frame(cardX, cardY, cardW, cardH, 1, GOLD, pulse);
-        c.rect(cardX, cardY, 3, cardH, GOLD, 1f);
+        c.rect(rtl ? cardX + cardW - 3 : cardX, cardY, 3, cardH, GOLD, 1f);
 
-        // Top row: TOUR X/8 badge on left, Skip & Pause buttons on right.
+        // Header row: TOUR X/8 badge + clickable Back / Skip / Pause buttons (mirrored neatly in RTL).
         float topY = cardY + 5f;
-        c.pill(cardX + pad, topY, badgeW, 12, GOLD, 1f);
-        c.textSmall(badge, cardX + pad + 5, topY + 2, 0x1A1300, 1f);
+        float pillTextY = topY + (pillH - smallLineH) * 0.5f;
+        EditorHudLayout.Rect backRect = null;
+        EditorHudLayout.Rect skipRect;
+        EditorHudLayout.Rect hideRect;
+        if (rtl) {
+            c.pill(cardX + cardW - pad - badgeW, topY, badgeW, pillH, GOLD, 1f);
+            c.textSmall(badge, cardX + cardW - pad - badgeW + 5, pillTextY, 0x1A1300, 1f);
+            float bx = cardX + pad;
+            hideRect = new EditorHudLayout.Rect(bx, topY, hideW, pillH);
+            bx += hideW + 3;
+            skipRect = new EditorHudLayout.Rect(bx, topY, skipW, pillH);
+            if (showBack) {
+                bx += skipW + 3;
+                backRect = new EditorHudLayout.Rect(bx, topY, backW, pillH);
+            }
+        } else {
+            c.pill(cardX + pad, topY, badgeW, pillH, GOLD, 1f);
+            c.textSmall(badge, cardX + pad + 5, pillTextY, 0x1A1300, 1f);
+            float rx = cardX + cardW - pad;
+            rx -= hideW;
+            hideRect = new EditorHudLayout.Rect(rx, topY, hideW, pillH);
+            rx -= (3 + skipW);
+            skipRect = new EditorHudLayout.Rect(rx, topY, skipW, pillH);
+            if (showBack) {
+                rx -= (3 + backW);
+                backRect = new EditorHudLayout.Rect(rx, topY, backW, pillH);
+            }
+        }
 
-        float hideX = cardX + cardW - pad - hideW;
-        float skipX = hideX - 4 - skipW;
-        EditorHudLayout.Rect skipRect = new EditorHudLayout.Rect(skipX, topY, skipW, 12);
-        EditorHudLayout.Rect hideRect = new EditorHudLayout.Rect(hideX, topY, hideW, 12);
-        c.pill(skipRect.x(), skipRect.y(), skipRect.w(), skipRect.h(), PANEL_RAISED, 1f);
-        c.frame(skipRect.x(), skipRect.y(), skipRect.w(), skipRect.h(), 1, LINE, 1f);
-        c.textSmall(skipLabel, skipRect.x() + 6, skipRect.y() + 2, TEXT, 1f);
+        if (backRect != null) drawTourButton(c, backRect, backLabel, TEXT_DIM, pillTextY);
+        drawTourButton(c, skipRect, skipLabel, TEXT, pillTextY);
+        drawTourButton(c, hideRect, hideLabel, TEXT_DIM, pillTextY);
 
-        c.pill(hideRect.x(), hideRect.y(), hideRect.w(), hideRect.h(), PANEL_RAISED, 1f);
-        c.frame(hideRect.x(), hideRect.y(), hideRect.w(), hideRect.h(), 1, LINE, 1f);
-        c.textSmall(hideLabel, hideRect.x() + 6, hideRect.y() + 2, TEXT_DIM, 1f);
-
-        // Step title (white) + wrapped device-aware instruction (soft light blue).
-        float ty = cardY + 22f;
+        float ty = topY + pillH + 5f;
         for (int i = 0; i < titleLines; i++) {
-            c.textSmall(wrappedTitle.get(i), cardX + pad, ty, 0xFFFFFF, 1f);
+            String line = wrappedTitle.get(i);
+            float lx = rtl ? cardX + cardW - pad - MenuPixelFont.textWidth(line, 0.5f) : cardX + pad;
+            c.textSmall(line, lx, ty, 0xFFFFFF, 1f);
             ty += rowPitch;
         }
         ty += 1f;
         for (int i = 0; i < bodyLines; i++) {
-            c.textSmall(wrappedBody.get(i), cardX + pad, ty, TEXT_DIM, 1f);
+            String line = wrappedBody.get(i);
+            float lx = rtl ? cardX + cardW - pad - MenuPixelFont.textWidth(line, 0.5f) : cardX + pad;
+            c.textSmall(line, lx, ty, TEXT_DIM, 1f);
             ty += rowPitch;
         }
-        return new TourButtons(skipRect, hideRect);
+        return new TourButtons(backRect, skipRect, hideRect);
+    }
+
+    /** Draws the warm non-blocking first-clear celebration banner when beating a template for the first time. */
+    public static void drawFirstClearCelebration(
+            CanvasPort c,
+            EditorHudLayout layout,
+            EditorGuidedTour tour,
+            long tick) {
+        if (tour == null || !tour.isCelebrationVisible()) return;
+        boolean rtl = WelcomeChrome.isRtl();
+        String badge = UiMessages.text("editor.welcome.celebration.badge");
+        String title = UiMessages.text("editor.welcome.celebration.title");
+        String body = UiMessages.text("editor.welcome.celebration.body");
+
+        float cardW = Math.min(layout.width() - 24f, 290f);
+        float pad = 9f;
+        float textW = Math.max(60f, cardW - pad * 2);
+        var metrics = HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current());
+        int lineH = Math.max(9, metrics.lineHeight());
+        float pillH = Math.max(13f, lineH + 3f);
+        List<String> wrappedBody = HostText.shared().wrap(body, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
+        int bodyLines = Math.min(2, Math.max(1, wrappedBody.size()));
+        float cardH = 14f + pillH + (lineH + 3f) + bodyLines * (lineH + 2f) + 6f;
+        float cardX = (layout.width() - cardW) * 0.5f;
+        float cardY = layout.topBar().bottom() + 10f;
+
+        float fade = Math.min(1f, tour.celebrationFramesRemaining() / 30f);
+        c.panel(cardX, cardY, cardW, cardH, 0x102820, 0.96f * fade);
+        c.frame(cardX, cardY, cardW, cardH, 2f, GOLD, fade);
+
+        // Sparkle accents on top corners.
+        float sparkle = (tick % 20) < 10 ? 1f : 0.45f;
+        drawStar(c, cardX + 8, cardY + 8, GOLD, sparkle * fade);
+        drawStar(c, cardX + cardW - 8, cardY + 8, GOOD, (1.45f - sparkle) * fade);
+
+        int badgeW = MenuPixelFont.textWidth(badge, 0.5f) + 12;
+        float badgeY = cardY + 5f;
+        c.pill(cardX + (cardW - badgeW) * 0.5f, badgeY, badgeW, pillH, GOLD, fade);
+        c.textSmall(badge, cardX + (cardW - badgeW) * 0.5f + 6,
+                badgeY + (pillH - lineH) * 0.5f, 0x1A1300, fade);
+
+        float titleY = badgeY + pillH + 4f;
+        int titleW = MenuPixelFont.textWidth(title, 0.5f);
+        c.textSmall(title, cardX + (cardW - titleW) * 0.5f, titleY, 0xFFFFFF, fade);
+        float bodyY = titleY + lineH + 3f;
+        for (int i = 0; i < bodyLines; i++) {
+            String line = wrappedBody.get(i);
+            int lw = MenuPixelFont.textWidth(line, 0.5f);
+            float lx = rtl ? cardX + cardW - pad - lw : cardX + (cardW - lw) * 0.5f;
+            c.textSmall(line, lx, bodyY + i * (lineH + 2f), GOOD, fade);
+        }
+    }
+
+    private static void drawTourButton(CanvasPort c, EditorHudLayout.Rect rect, String label, int textColor, float textY) {
+        c.pill(rect.x(), rect.y(), rect.w(), rect.h(), PANEL_RAISED, 1f);
+        c.frame(rect.x(), rect.y(), rect.w(), rect.h(), 1, LINE, 1f);
+        c.textSmall(label, rect.x() + 5, textY, textColor, 1f);
+    }
+
+    private static void drawStar(CanvasPort c, float cx, float cy, int color, float alpha) {
+        c.rect(cx - 2, cy, 5, 1, color, alpha);
+        c.rect(cx, cy - 2, 1, 5, color, alpha);
+    }
+
+    private static EditorHudLayout.Rect targetRectFor(
+            EditorGuidedTour.Target target, TargetAnchors anchors, EditorHudLayout layout) {
+        return switch (target) {
+            case UNSAVED_CHIP -> anchors.unsavedChip() != null ? anchors.unsavedChip() : layout.topBar();
+            case MENU_BUTTON -> anchors.menuControl() != null ? anchors.menuControl() : layout.topBar();
+            case HOTBAR -> anchors.hotbar() != null ? anchors.hotbar() : layout.dock();
+            case PROMPT_BAR -> anchors.promptBar() != null ? anchors.promptBar() : layout.promptBar();
+            case CANVAS -> anchors.canvas() != null ? anchors.canvas() : layout.game();
+        };
     }
 
     private static void drawTargetPointer(
-            CanvasPort c, EditorHudLayout layout, EditorGuidedTour.Target target,
-            float cardX, float cardY, float cardW, float cardH, long tick) {
-        float bob = (float) Math.sin(tick * 0.14) * 2.5f;
+            CanvasPort c,
+            EditorHudLayout layout,
+            EditorGuidedTour.Target target,
+            EditorHudLayout.Rect targetRect,
+            float cardX,
+            float cardY,
+            float cardW,
+            float cardH,
+            boolean rtl,
+            long tick) {
+        float bob = (float) Math.sin(tick * 0.14) * 2f;
+        float anchorX = Math.clamp(targetRect.x() + targetRect.w() * 0.5f, cardX + 12f, cardX + cardW - 12f);
         switch (target) {
-            case UNSAVED_CHIP -> {
-                float tx = Math.clamp(layout.width() - 36f, cardX + 12f, cardX + cardW - 12f);
-                float ty = cardY - 9f - Math.max(0f, bob) * 0.5f;
-                drawArrowUp(c, tx, ty);
+            case UNSAVED_CHIP, MENU_BUTTON -> {
+                float tipY = Math.max(layout.topBar().bottom() + 1f, cardY - 9f - Math.max(0f, bob) * 0.5f);
+                drawArrowUp(c, anchorX, tipY);
             }
-            case HOTBAR -> {
-                float tx = Math.min(cardX + cardW - 24f, layout.width() / 2f);
-                float ty = cardY + cardH + 9f + Math.max(0f, bob) * 0.5f;
-                drawArrowDown(c, tx, ty);
-            }
-            case PROMPT_BAR -> {
-                float tx = Math.min(cardX + 42f, layout.width() / 2f);
-                float ty = cardY + cardH + 9f + Math.max(0f, bob) * 0.5f;
-                drawArrowDown(c, tx, ty);
-            }
-            case MENU_BUTTON -> {
-                float tx = Math.clamp(layout.width() - 48f, cardX + 12f, cardX + cardW - 12f);
-                float ty = cardY - 9f - Math.max(0f, bob) * 0.5f;
-                drawArrowUp(c, tx, ty);
+            case HOTBAR, PROMPT_BAR -> {
+                float tipY = Math.min(layout.height() - 2f, cardY + cardH + 9f + Math.max(0f, bob) * 0.5f);
+                drawArrowDown(c, anchorX, tipY);
             }
             case CANVAS -> {
-                float sx = cardX + cardW + 3f + Math.max(0f, bob);
-                float sy = cardY + cardH / 2f;
-                if (sx + 10f < layout.width()) {
-                    c.line(sx, sy, sx + 8f, sy, GOLD, 2f);
-                    c.line(sx + 4f, sy - 4f, sx + 9f, sy, GOLD, 2f);
-                    c.line(sx + 4f, sy + 4f, sx + 9f, sy, GOLD, 2f);
+                float sy = cardY + cardH * 0.5f;
+                if (rtl) {
+                    float sx = cardX - 3f - Math.max(0f, bob);
+                    if (sx - 10f > 0f) {
+                        c.line(sx, sy, sx - 8f, sy, GOLD, 2f);
+                        c.line(sx - 4f, sy - 4f, sx - 9f, sy, GOLD, 2f);
+                        c.line(sx - 4f, sy + 4f, sx - 9f, sy, GOLD, 2f);
+                    }
+                } else {
+                    float sx = cardX + cardW + 3f + Math.max(0f, bob);
+                    if (sx + 10f < layout.width()) {
+                        c.line(sx, sy, sx + 8f, sy, GOLD, 2f);
+                        c.line(sx + 4f, sy - 4f, sx + 9f, sy, GOLD, 2f);
+                        c.line(sx + 4f, sy + 4f, sx + 9f, sy, GOLD, 2f);
+                    }
                 }
             }
         }

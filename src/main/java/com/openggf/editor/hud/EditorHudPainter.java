@@ -45,6 +45,9 @@ final class EditorHudPainter implements AutoCloseable {
     // Free span of the top bar between the breadcrumb and the chips, for status messages.
     private float topBarFreeLeft;
     private float topBarFreeRight;
+    private Rect topBarMenuRect;
+    private Rect topBarUnsavedRect;
+    private Rect hotbarRect;
     private long usageKey = Long.MIN_VALUE;
     private int usage;
 
@@ -70,7 +73,7 @@ final class EditorHudPainter implements AutoCloseable {
         canvasFrame(c, layout.game(), hud.tick);
         if (layout.workbench() == null) {
             placements(c, layout, controller);
-            playtestTrail(c, layout, controller);
+            playtestTrailAndFlash(c, layout, controller);
         }
         if (layout.workbench() == null && level != null && hud.modal != Modal.MENU) worldCursor(c, layout, controller, level, hud.tick);
         if (level != null && layout.workbench() == null) region(c, layout, controller, level);
@@ -82,9 +85,21 @@ final class EditorHudPainter implements AutoCloseable {
         dock(c, layout, hud, controller, level);
         toast(c, layout, hud);
         promptBar(c, layout, hud);
+        boolean rtl = com.openggf.editor.welcome.WelcomeChrome.isRtl();
+        var tourAnchors = new com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TargetAnchors(
+                layout.game(), hotbarRect != null ? hotbarRect : layout.dock(),
+                topBarMenuRect != null ? topBarMenuRect : layout.topBar(),
+                layout.promptBar(), topBarUnsavedRect != null ? topBarUnsavedRect : layout.topBar(), rtl);
+        if (controller.projects() != null) {
+            controller.projects().tour().tickCelebration();
+            if (hud.modal == Modal.NONE) {
+                com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
+                        welcomePort(c), layout, controller.projects().tour(), hud.tick);
+            }
+        }
         hud.tourButtons = hud.modal == Modal.NONE && controller.projects() != null
                 ? com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawGuidedTour(
-                        welcomePort(c), layout, controller.projects().tour(),
+                        welcomePort(c), layout, tourAnchors, controller.projects().tour(),
                         hud.controllerPrompts, ControllerPromptStyle.forName(hud.pad.deviceName()), hud.tick)
                 : com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
         switch (hud.modal) {
@@ -147,6 +162,7 @@ final class EditorHudPainter implements AutoCloseable {
             float w = EditorHudCanvas.textWidth(text, Size.BODY) + 12;
             c.pill(x, 4, w, 14, current ? ACCENT : PANEL_RAISED, 1);
             c.text(text, x + 6, 6, Size.BODY, current ? 0xFFFFFF : TEXT_DIM, 1);
+            if (i == 0) topBarMenuRect = new Rect(x, 4, w, 14);
             x += w + 3;
             if (!current) {
                 chevron(c, x + 2, 8, TEXT_FAINT);
@@ -156,7 +172,9 @@ final class EditorHudPainter implements AutoCloseable {
         topBarFreeLeft = x + 6;
         float right = bar.w() - 6;
         boolean modified = controller.isModified();
+        float unsavedRight = right;
         right = chip(c, right, (modified ? UiMessages.text("editor.editor_hud_painter.unsaved_mxocq6") : UiMessages.text("editor.editor_hud_painter.saved_1bfcyv")), modified ? GOLD : GOOD, true);
+        topBarUnsavedRect = new Rect(right + 4, 4, Math.max(16, unsavedRight - (right + 4)), 14);
         right = chip(c, right, (controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud_painter.fg_1q9") : UiMessages.text("editor.editor_hud_painter.bg_1mt")), TEXT, false);
         right = chip(c, right, UiMessages.text("editor.editor_hud_painter.zoom_x_1wqbs", Map.of("value0", controller.canvasView().zoomLabel())), TEXT, false);
         if (controller.isCollisionOverlayEnabled()) {
@@ -201,6 +219,7 @@ final class EditorHudPainter implements AutoCloseable {
         float barW = EditorHudHotbar.SLOTS * SLOT + (EditorHudHotbar.SLOTS - 1) * SLOT_GAP;
         float x0 = (dock.w() - barW) / 2f;
         float y0 = dock.y() + 16;
+        hotbarRect = new Rect(x0, y0, barW, SLOT);
         if (kind == LibraryKind.NONE) {
             String text = UiMessages.text(hud.controllerPrompts
                     ? "editor.editor_hud_painter.rings_mode_south_places_a_ring_at_the_cursor_19yjmak"
@@ -315,14 +334,23 @@ final class EditorHudPainter implements AutoCloseable {
         } finally { c.unclip(); }
     }
 
-    private void playtestTrail(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller) {
-        if (controller.projects() == null) return;
+    private void playtestTrailAndFlash(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller) {
         var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
         if (editor == null || editor.getCamera() == null) return;
         float unit = layout.gameViewport()[4] / (float) layout.uiScale() * controller.canvasView().zoom();
-        com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawPlaytestTrail(
-                welcomePort(c), layout.game(), controller.projects().playtestTrail(), unit,
-                Short.toUnsignedInt(editor.getCamera().getXCopy()), editor.getCamera().getYCopy());
+        int camX = Short.toUnsignedInt(editor.getCamera().getXCopy());
+        int camY = editor.getCamera().getYCopy();
+        var port = welcomePort(c);
+        if (controller.projects() != null) {
+            com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawPlaytestTrail(
+                    port, layout.game(), controller.projects().playtestTrail(), unit, camX, camY);
+        }
+        if (controller.hasFlashSpot()) {
+            com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFlashSpot(
+                    port, layout.game(), controller.flashSpotX(), controller.flashSpotY(),
+                    controller.flashSpotFrames(), unit, camX, camY);
+            controller.tickFlashSpot();
+        }
     }
 
     private static com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort welcomePort(EditorHudCanvas c) {
