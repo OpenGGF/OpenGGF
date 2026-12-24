@@ -426,6 +426,7 @@ public class DrowningController {
         }
         int musicId = levelManager.getCurrentLevelMusicId();
         if (musicId < 0) {
+            levelManager.playCurrentLevelMusic();
             return;
         }
         GameAudioProfile profile = audioManager.getAudioProfile();

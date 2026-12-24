@@ -460,8 +460,7 @@ final class EditorHudPainter implements AutoCloseable {
     }
 
     /**
-     * The prompt bar: key caps (or pad glyphs) with their labels as written, since the menu face draws
-     * accented capitals as small letters. Centred in the bar right of
+     * The prompt bar: key caps (or pad glyphs) with their labels as written. Centred in the bar right of
      * {@code left} (a caller's mode chip), stepping down in size until every prompt fits.
      */
     static void promptBar(EditorHudCanvas c, Rect bar, List<EditorHud.Prompt> prompts, boolean controller,

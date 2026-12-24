@@ -31,6 +31,7 @@ public final class ModBackedGamePatch implements GamePatch {
     private final RomArtSheetSource romArtSource;
     private final String contentId;
     private com.openggf.mods.ModMessageCatalog messages;
+    private boolean artInOwnZonesOnly;
 
     /**
      * Source of materialized ROM-art sheets; injectable for tests. Engine-internal — must never
@@ -117,6 +118,16 @@ public final class ModBackedGamePatch implements GamePatch {
     void installMessages(com.openggf.mods.ModMessageCatalog catalog) {
         if (!catalog.ownerModId().equals(plan.ownerModId())) throw new IllegalArgumentException("Catalog belongs to another mod");
         messages = catalog;
+    }
+
+    /** Art overrides follow the manifest's rule for what a mod may replace, and where. */
+    ModBackedGamePatch scopeArt(com.openggf.mods.ModManifest manifest) {
+        artInOwnZonesOnly = manifest.overridesOnlyItsOwnZones();
+        return this;
+    }
+
+    private boolean artApplies() {
+        return !artInOwnZonesOnly || plan.ownerModId().equals(com.openggf.game.session.PlayedZone.owner());
     }
 
     public ModBackedGamePatch(ModRegistrationPlan plan) {
@@ -423,7 +434,7 @@ public final class ModBackedGamePatch implements GamePatch {
                 if (type == com.openggf.level.RegisteredLevelPlacements.class && !plan.levelPlacements().isEmpty()) {
                     return type.cast(registeredPlacements);
                 }
-                if (type == com.openggf.game.PlayableArtOverlay.class && localPlayableArt != null) {
+                if (type == com.openggf.game.PlayableArtOverlay.class && localPlayableArt != null && artApplies()) {
                     var inherited = super.getGameService(com.openggf.game.PlayableArtOverlay.class);
                     return type.cast(inherited == null ? localPlayableArt : inherited.merge(localPlayableArt));
                 }
@@ -442,7 +453,7 @@ public final class ModBackedGamePatch implements GamePatch {
             @Override
             public synchronized com.openggf.game.ObjectArtProvider getObjectArtProvider() {
                 var inherited = super.getObjectArtProvider();
-                if (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty()) {
+                if (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty() || !artApplies()) {
                     return inherited;
                 }
                 if (objectArtProvider == null || inheritedObjectArtProvider != inherited) {

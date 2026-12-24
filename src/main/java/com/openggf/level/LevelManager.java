@@ -1309,8 +1309,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         resetPlayerState();
         checkpointCoordinator.prepareForLevelStart();
         var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
-        levelGamestate = roster == null ? gameModule.createLevelState() : roster.levelState(0);
-        AuthoredRules.start(level,levelGamestate);
+        resetLevelGamestate(roster == null ? gameModule.createLevelState() : roster.levelState(0));
     }
 
     /**
@@ -1791,11 +1790,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * Replaces the current level gamestate with a fresh instance.
      * Used by non-seamless S3K act transitions where acts share level data
      * and no level reload occurs. The results screen calls this to reset
-     * timer and rings for the new act.
+     * timer and rings for the new act. Every new state starts here, so that
+     * none can miss the level's own rules.
      */
     @EngineOnly
     public void resetLevelGamestate(LevelState newState) {
         this.levelGamestate = newState;
+        AuthoredRules.start(level, newState);
     }
 
     /**
@@ -1885,7 +1886,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Register level-tile-based object art (must be after level load)
             provider.registerLevelTileArt(level, artZoneIndex);
             LevelObjectArt.publish(level, provider);
-            var styled = LevelLooks.objects(level, provider, graphicsManager);
+            var styled = LevelLooks.objects(level, provider, graphicsManager, artZoneIndex < 0 ? gameModule.createObjectRegistry() : null);
             if (styled != provider) objectRenderManager = new ObjectRenderManager(styled);
             if (patternAtlas != null) {
                 patternAtlas.registerRange(PatternAtlasRange.OBJECTS);

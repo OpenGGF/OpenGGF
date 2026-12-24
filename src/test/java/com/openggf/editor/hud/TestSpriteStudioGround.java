@@ -6,7 +6,9 @@ import com.openggf.editor.ground.GroundSession.Reach;
 import com.openggf.editor.ground.GroundShape;
 import com.openggf.editor.hud.SpriteStudioHud.Page;
 import com.openggf.editor.project.SpriteStudioProjects;
+import com.openggf.editor.sprite.SpriteStudioStarters;
 import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.Test;
 
 import static com.openggf.control.PhysicalGamepad.*;
@@ -154,5 +156,103 @@ class TestSpriteStudioGround {
         bench.workspace.deactivate();
         bench.workspace.paintBlock(7, 0, 0, 0);
         assertFalse(bench.workspace.active(), "a block that stands nowhere has no ground to show");
+    }
+
+    @Test
+    void artGoesFromASpriteToTheGroundAndBack() {
+        SpriteStudioStarters.create(bench.session(), SpriteStudioStarters.library().find("crate"));
+        bench.hud.open(Page.STUDIO);
+        bench.tick();
+        var crate = bench.session().creation();
+        bench.key(GLFW_KEY_C, GLFW_KEY_LEFT_CONTROL);
+        var ground = open(256, 200);
+        bench.pointAt(200, 100);
+        bench.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+        assertTrue(ground.floating());
+        var area = ground.carriedArea();
+        assertEquals(crate.width(), area.width());
+        assertEquals(200, area.x() + area.width() / 2, "it hangs around the pointer");
+        assertFalse(bench.level.hasUndoHistory(), "nothing is in the level before it is put down");
+        bench.key(GLFW_KEY_RIGHT);
+        assertEquals(area.x() + 1, ground.carriedArea().x());
+        bench.key(GLFW_KEY_ENTER);
+        assertFalse(ground.floating());
+        byte[] art = crate.frames().getFirst().pixels();
+        for (int i = 0; i < art.length; i++) if (art[i] != 0)
+            assertNotEquals(0, ground.pixel(area.x() + 1 + i % crate.width(), area.y() + i / crate.width()), "pixel " + i);
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertFalse(bench.level.hasUndoHistory(), "putting it down was one step");
+        bench.key(GLFW_KEY_Y, GLFW_KEY_LEFT_CONTROL);
+
+        // The other way round, with the mouse.
+        bench.click("tool.select");
+        bench.stroke(LEFT, area.x() + 1, area.y(), area.x() + 8, area.y() + 7);
+        bench.click("edit.copy");
+        bench.key(GLFW_KEY_ESCAPE);
+        assertNull(ground.carriedArea());
+        assertTrue(bench.workspace.active());
+        bench.key(GLFW_KEY_ESCAPE);
+        assertFalse(bench.workspace.active());
+        bench.workspace.activate();
+        bench.tick();
+        SpriteStudioStarters.create(bench.session(), SpriteStudioStarters.Kind.BLOCK, 16, 16);
+        bench.hud.open(Page.STUDIO);
+        bench.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+        assertTrue(bench.session().floating());
+        assertEquals(8, bench.session().carriedArea().width());
+        assertNotEquals(0, bench.session().pixel(bench.session().carriedArea().x(), bench.session().carriedArea().y()));
+    }
+
+    @Test
+    void withNothingCopiedPasteSaysSo() {
+        var ground = open(256, 200);
+        bench.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+        assertFalse(ground.floating());
+        assertEquals(UiMessages.text("editor.sprite_studio.refusal.nothing_copied"), bench.hud.toast());
+        bench.key(GLFW_KEY_C, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(UiMessages.text("editor.sprite_studio.ground.refusal.nothing_marked"), bench.hud.toast());
+    }
+
+    @Test
+    void escapeGivesUpAStrokeOnTheGround() {
+        var ground = open(256, 200);
+        for (String tool : new String[] {"tool.pencil", "tool.fill", "tool.ellipse"}) {
+            bench.click(tool);
+            bench.pointAt(200, 60);
+            bench.mouse(LEFT, true);
+            bench.pointAt(220, 80);
+            assertNotEquals(0, ground.pixel(200, 60) + ground.pixel(210, 60), tool);
+            bench.key(GLFW_KEY_ESCAPE);
+            bench.pointAt(240, 60);
+            bench.mouse(LEFT, false);
+            assertFalse(bench.level.hasUndoHistory(), tool);
+            assertEquals(0, ground.pixel(200, 60) + ground.pixel(210, 60), tool);
+        }
+        bench.click("ground.shape");
+        int before = solid(ground);
+        bench.buttons[BUTTON_A] = true;
+        bench.tick();
+        assertTrue(solid(ground) >= before);
+        bench.pad(BUTTON_B);
+        bench.buttons[BUTTON_A] = false;
+        bench.tick();
+        assertEquals(before, solid(ground));
+        assertFalse(bench.level.hasUndoHistory());
+        assertTrue(bench.workspace.active(), "it only gave up the stroke");
+    }
+
+    @Test
+    void aSmallWindowShowsTheWayBackHereToo() {
+        bench = new SpriteStudioBench(SpriteStudioProjects.openWithRoom(GameId.S2), 320, 224);
+        open(256, 200);
+        for (Mode mode : Mode.values()) {
+            bench.hud.groundMode(mode);
+            for (int device = 0; device < 2; device++) {
+                if (device == 0) bench.key(GLFW_KEY_LEFT_ALT); else bench.pad(BUTTON_LEFT_BUMPER);
+                var prompts = bench.hud.prompts(320);
+                assertTrue(prompts.stream().anyMatch(prompt -> prompt.glyph() == EditorHud.Glyph.EAST), mode + " shows " + prompts);
+                assertTrue(EditorHudPainter.promptFit(prompts, bench.hud.controller(), 320).total() <= 320 - 12, mode + " has room for " + prompts);
+            }
+        }
     }
 }

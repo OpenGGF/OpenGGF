@@ -16,9 +16,18 @@ public final class LevelCreations {
     public static CreationLibrary library(Level level) {
         return level instanceof AbstractLevel base ? base.creations() : CreationLibrary.EMPTY;
     }
+    /** The sprite with this id, or null. Play asks several times per sprite and frame. */
+    public static com.openggf.level.objects.creation.CreationDefinition find(Level level, String id) {
+        return level instanceof AbstractLevel base ? base.creation(id) : null;
+    }
     public static void install(AbstractLevel level, CreationLibrary library) { level.setCreations(library); }
-    /** A project may have an independent sprite history and older level commands. */
-    public static void onPlacementEdit(MutableLevel level, Runnable reconcile) {
+    /**
+     * A project may have an independent sprite history and older level commands. {@code admit} may refuse placements
+     * before they are made; {@code reconcile} runs after every edit.
+     */
+    public static void onPlacementEdit(MutableLevel level, java.util.function.Consumer<java.util.List<com.openggf.level.objects.ObjectSpawn>> admit,
+                                       Runnable reconcile) {
+        level.admitCreations = admit;
         level.reconcileCreations = reconcile;
     }
     public static CreationArt art(AbstractLevel level) { return level.creationArt(); }

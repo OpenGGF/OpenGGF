@@ -8,16 +8,22 @@ import com.openggf.editor.ground.GroundSession.Refusal;
 import com.openggf.editor.ground.GroundSession.Shaper;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.SpriteStudioProjects;
+import com.openggf.editor.sprite.SpriteStudioClipboard;
+import com.openggf.editor.sprite.SpriteStudioSession.Area;
+import com.openggf.editor.sprite.SpriteStudioSession.Clip;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.game.GameId;
 import com.openggf.level.ChunkDesc;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.SolidTile;
+import com.openggf.level.objects.creation.CreationPalette;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,6 +37,7 @@ class TestGroundSession {
     private MutableLevel level;
     private final LevelEditorController controller = new LevelEditorController();
     private Set<Integer> heldChunks = Set.of();
+    private final SpriteStudioClipboard clipboard = new SpriteStudioClipboard();
     private GroundSession ground;
 
     private void open(GameId game) {
@@ -48,7 +55,7 @@ class TestGroundSession {
             public Set<Integer> heldBlocks() { return Set.of(); }
             public Set<Integer> heldChunks() { return heldChunks; }
             public boolean usable(int line, int color) { return true; }
-        });
+        }, clipboard);
         ground.open(160, 112, 0);
     }
 
@@ -294,6 +301,169 @@ class TestGroundSession {
         assertNull(ground.consumeRefusal());
         assertArrayEquals(before, window());
         assertFalse(controller.hasUndoHistory());
+    }
+
+    @Test
+    void anythingBegunCanBeGivenUp() {
+        open(GameId.S2);
+        ground.color(SOIL);
+        ground.tool(Tool.RECTANGLE);
+        ground.filled(true);
+        stroke(16, 96, 63, 127);
+        byte[] before = window();
+        ground.color(GRASS);
+        for (Tool tool : List.of(Tool.PENCIL, Tool.ERASER, Tool.FILL, Tool.LINE, Tool.RECTANGLE, Tool.ELLIPSE, Tool.SELECT)) {
+            ground.tool(tool);
+            ground.press(24, 100, false, false);
+            ground.drag(50, 110, false, false);
+            if (tool != Tool.SELECT) assertFalse(Arrays.equals(before, window()), tool + " shows what it does");
+            givenUp(before, tool);
+        }
+        // The first press marks nothing any more; a piece that is carried goes back where it was.
+        stroke(16, 96, 31, 111);
+        var marked = ground.carriedArea();
+        ground.press(20, 100, false, false);
+        ground.drag(120, 60, false, false);
+        assertTrue(ground.floating());
+        givenUp(before, Tool.SELECT);
+        assertFalse(ground.floating());
+        assertEquals(marked, ground.carriedArea());
+        ground.deselect();
+
+        ground.mode(Mode.SHAPE);
+        ground.piece(GroundShape.FLAT);
+        ground.color(SOIL);
+        stroke(8, 104, 100, 104);
+        before = window();
+        for (Shaper shaper : Shaper.values()) {
+            ground.shaper(shaper);
+            ground.press(40, 100, false, false);
+            ground.drag(60, 90, false, false);
+            givenUp(before, shaper);
+            assertEquals(16, ground.profile(3, 6).column(8), () -> shaper + " left the ground as it was");
+        }
+        ground.undo();
+        ground.undo();
+        assertEquals(0, ground.pixel(30, 100), "there is nothing in between to take back");
+        assertFalse(controller.hasUndoHistory());
+    }
+
+    private void givenUp(byte[] before, Object what) {
+        ground.cancel();
+        ground.drag(90, 90, false, false);
+        ground.release();
+        assertArrayEquals(before, window(), () -> what + " left a mark");
+    }
+
+    @Test
+    void aMarkedPieceIsMovedCopiedAndPutDownAsOneStepEach() {
+        open(GameId.S2);
+        ground.color(SOIL);
+        ground.tool(Tool.RECTANGLE);
+        ground.filled(true);
+        stroke(16, 16, 23, 23);
+        byte[] before = window();
+        ground.tool(Tool.SELECT);
+        assertFalse(ground.copy());
+        assertEquals(Refusal.NOTHING_MARKED, ground.consumeRefusal());
+        stroke(18, 16, 23, 23);
+        assertEquals(new Area(18, 16, 6, 8), ground.carriedArea());
+
+        // Moved by three pixels it crosses into the next tile, and the rest of the square stays.
+        ground.press(20, 20, false, false);
+        ground.drag(43, 50, false, false);
+        ground.release();
+        assertTrue(ground.floating());
+        assertArrayEquals(new int[] {SOIL, 0, SOIL, SOIL, 0}, new int[] {ground.pixel(17, 20), ground.pixel(18, 20), ground.pixel(41, 46), ground.pixel(46, 53), ground.pixel(47, 53)});
+        ground.undo();
+        assertArrayEquals(before, window(), "a piece in hand goes back first");
+        ground.nudge(23, 30);
+        ground.deselect();
+        assertEquals(SOIL, ground.pixel(41, 46));
+        assertEquals(0, ground.pixel(18, 20));
+        byte[] moved = window();
+        ground.undo();
+        assertArrayEquals(before, window(), "moving is one step");
+        ground.redo();
+        assertArrayEquals(moved, window());
+        ground.undo();
+
+        ground.tool(Tool.SELECT);
+        stroke(16, 16, 23, 23);
+        assertTrue(ground.cut());
+        assertEquals(0, ground.pixel(20, 20));
+        assertTrue(ground.paste(100, 60));
+        assertEquals(new Area(96, 56, 8, 8), ground.carriedArea());
+        assertNull(ground.consumeRefusal(), "its own colours are all there");
+        // Another tool puts it down.
+        ground.tool(Tool.PENCIL);
+        assertFalse(ground.floating());
+        assertEquals(SOIL, ground.pixel(103, 63));
+        ground.undo();
+        ground.undo();
+        assertArrayEquals(before, window());
+    }
+
+    @Test
+    void artFromASpriteArrivesInTheClosestColoursOfTheLevel() {
+        open(GameId.S2);
+        int[] words = new int[16];
+        words[1] = word(SOIL);
+        words[2] = word(GRASS);
+        words[3] = word(SOIL + 5);
+        byte[] art = new byte[16 * 8];
+        for (int i = 0; i < art.length; i++) art[i] = (byte) (i % 16 < 8 ? i < 64 ? 1 : 3 : i % 16 == 15 ? 0 : 2);
+        clipboard.clip(new Clip(3, 3, 16, 8, art, words));
+        ground.reach(Reach.HERE);
+        assertTrue(ground.paste(48, 36));
+        assertEquals(new Area(40, 32, 16, 8), ground.carriedArea());
+        ground.settle();
+        assertNull(ground.consumeRefusal());
+        assertEquals(words[1], word(ground.pixel(41, 33)));
+        assertEquals(words[3], word(ground.pixel(41, 39)));
+        assertEquals(words[2], word(ground.pixel(50, 34)), "each tile takes the row that suits it");
+        assertEquals(0, ground.pixel(55, 34));
+
+        // Two rows' colours in one tile: the closest of one row, and the creator hears about it.
+        ground.paste(84, 36);
+        ground.settle();
+        assertEquals(Refusal.COLORS_MATCHED, ground.consumeRefusal());
+        assertTrue(ground.pixel(78, 34) != 0 && ground.pixel(82, 34) != 0);
+        assertEquals(ground.pixel(81, 34) / 16, ground.pixel(82, 34) / 16);
+    }
+
+    private int word(int color) {
+        var shown = level.getPalette(color / 16).getColor(color % 16);
+        return CreationPalette.nearest((shown.r & 255) << 16 | (shown.g & 255) << 8 | shown.b & 255);
+    }
+
+    @Test
+    void piecesTheLibraryNamesAreNotFree() {
+        open(GameId.S2);
+        int last = 0, count = Math.min(256, level.getBlockCount());
+        for (int block = 1; block < count; block++) if (!level.isBlockReferencedInMap(block)) {
+            // No blank piece is left, only ones of the game that stand nowhere.
+            int[] state = level.getBlock(block).saveState();
+            state[0] = 1;
+            state[1] = (block >> 4) << 12;
+            state[2] = (block & 15) << 12;
+            level.restoreBlockState(block, state);
+            last = block;
+        }
+        int favourite = last, recent = last - 1;
+        controller.shelf().toggleFavouriteBlock(favourite);
+        controller.shelf().usedBlock(recent);
+        int[] first = level.getBlock(favourite).saveState(), second = level.getBlock(recent).saveState();
+        ground = new GroundSession(level, true, document.importedPatternSlots(), controller.ground());
+        ground.open(160, 112, 0);
+        ground.color(SOIL);
+        for (int[] spot : new int[][] {{20, 30}, {150, 30}, {20, 150}}) {
+            stroke(spot);
+            assertEquals(SOIL, ground.pixel(spot[0], spot[1]));
+        }
+        assertNull(ground.consumeRefusal());
+        assertArrayEquals(first, level.getBlock(favourite).saveState());
+        assertArrayEquals(second, level.getBlock(recent).saveState());
     }
 
     @Test

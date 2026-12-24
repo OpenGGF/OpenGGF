@@ -17,8 +17,10 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
 /**
  * Pixel editing for one open creation: tools, selection, frames, palettes and the studio's own
@@ -31,22 +33,35 @@ import java.util.function.IntFunction;
 public final class SpriteStudioSession implements SpriteStudioCanvas {
     public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, MOVE, PICK, REPLACE, HITBOX }
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
-    /** Why the last command did nothing, for the front end to say in words. */
-    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL, NOT_POSSIBLE }
+    /** Why the last command did nothing, or not quite what was asked, for the front end to say in words. */
+    public enum Refusal {
+        FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, GAME_ART, STEPS_FULL, LAST_STEP, NOT_POSSIBLE,
+        /** The edit was made, but a new sprite had to share colours, or a picture took the closest ones there are. */
+        COLORS_SHARED, COLORS_MATCHED,
+        /** The piece came from a look, and the game's own part of it stayed there. */
+        ONLY_DRAWN;
+
+        /** Whether the edit was made all the same. */
+        public boolean done() { return this == COLORS_SHARED || this == COLORS_MATCHED || this == ONLY_DRAWN; }
+    }
     /** A rectangle of canvas pixels. A floating piece may hang over the edge. */
     public record Area(int x, int y, int width, int height) {
         public boolean contains(int px, int py) { return px >= x && py >= y && px < x + width && py < y + height; }
     }
-    /** A copied or imported picture with the sixteen colours it was drawn in. */
+    /** A copied or imported picture with the colours it was drawn in: one set of sixteen, or a level's four. The first of each set is clear. */
     public record Clip(int x, int y, int width, int height, byte[] pixels, int[] colors) {
         public Clip {
-            if (width < 1 || height < 1 || pixels.length != width * height || colors.length != CreationPalette.SIZE)
-                throw new IllegalArgumentException("A picture needs one pixel per cell and sixteen colours");
+            if (width < 1 || height < 1 || pixels.length != width * height || colors.length < CreationPalette.SIZE || colors.length % CreationPalette.SIZE != 0)
+                throw new IllegalArgumentException("A picture needs one pixel per cell and sets of sixteen colours");
             pixels = pixels.clone();
             colors = colors.clone();
         }
         @Override public byte[] pixels() { return pixels.clone(); }
         @Override public int[] colors() { return colors.clone(); }
+        /** One pixel's colour as its number among {@link #colors}; 0 is clear. */
+        public int pixel(int px, int py) { return pixels[py * width + px]; }
+        public int color(int number) { return colors[number]; }
+        public int sets() { return colors.length / CreationPalette.SIZE; }
     }
 
     public static final int MAX_BRUSH = 4;
@@ -83,6 +98,8 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     /** Pixels of the stroke in progress; null when idle. */
     private byte[] stroke;
     private int startX, startY, lastX, lastY;
+    /** The button is still down, but its edit is already made. */
+    private boolean atOnce;
     private Hitbox hitboxPreview;
     private int hitboxEdges;
 
@@ -94,7 +111,9 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     private boolean dropOnRelease;
     /** Whether the piece in hand was picked up by this very press. */
     private boolean freshLift;
-    private Clip clipboard;
+    private final SpriteStudioClipboard clipboard;
+    /** The sprites that were sharing colours when the creator chose to change them all. */
+    private Set<String> agreed = Set.of();
 
     public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher) {
         this(library, publisher, line -> SpriteStudioPalettes.Preset.TOYBOX.words());
@@ -102,15 +121,17 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     /** {@code levelColors} gives the sixteen Genesis colours of a level palette line 0..3. */
     public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors) {
-        this(library, publisher, levelColors, null);
+        this(library, publisher, levelColors, null, new SpriteStudioClipboard());
     }
 
     /** Edits what the studio has open. */
-    SpriteStudioSession(SpriteStudioSubject subject, IntFunction<int[]> levelColors) {
-        this(subject.library(), subject::publish, levelColors, subject instanceof SpriteStudioLook look ? look : null);
+    SpriteStudioSession(SpriteStudioSubject subject, IntFunction<int[]> levelColors, SpriteStudioClipboard clipboard) {
+        this(subject.library(), subject::publish, levelColors, subject instanceof SpriteStudioLook look ? look : null, clipboard);
     }
 
-    private SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors, SpriteStudioLook look) {
+    private SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors, SpriteStudioLook look,
+                                SpriteStudioClipboard clipboard) {
+        this.clipboard = Objects.requireNonNull(clipboard, "clipboard");
         this.library = this.shown = Objects.requireNonNull(library, "library");
         this.publisher = Objects.requireNonNull(publisher, "publisher");
         this.levelColors = Objects.requireNonNull(levelColors, "levelColors");
@@ -175,12 +196,36 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
                 template.frames(), template.animations(), template.hitbox(), behaviour), colors);
     }
 
+    /** A new sprite with a set of colours of its own while there is room for one; otherwise it shares one. */
+    public CreationDefinition createWithOwnColors(CreationDefinition template, CreationPalette colors, String name) {
+        settle();
+        var created = new CreationDefinition(shown.freshId(template.id()), name, template.width(), template.height(), 0,
+                template.frames(), template.animations(), template.hitbox(), template.behaviour());
+        var library = withRoom(shown);
+        if (library == null) {
+            var shared = adopt(created, colors);
+            if (shared != null && refusal == null) refuse(Refusal.COLORS_SHARED);
+            return shared;
+        }
+        var palettes = new ArrayList<>(library.palettes());
+        palettes.add(colors);
+        return add(library.withPalettes(palettes), painted(created, CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1, null));
+    }
+
     private CreationDefinition adopt(CreationDefinition creation, CreationPalette colors) {
         Slot slot = slot(shown, colors);
+        if (slot != null) return add(slot.library(), painted(creation, slot.palette(), null));
         // With every palette in use, the picture keeps its look as closely as an existing one allows.
-        if (slot == null) return add(shown, painted(creation, CreationDefinition.CUSTOM_PALETTE,
-                SpriteStudioPalettes.closest(colors.colors(), shown.palettes().getFirst().colors())));
-        return add(slot.library(), painted(creation, slot.palette(), null));
+        int best = 0;
+        long closest = Long.MAX_VALUE;
+        for (int i = 0; i < shown.palettes().size(); i++) {
+            long off = SpriteStudioPalettes.difference(creation, colors.colors(), shown.palettes().get(i).colors());
+            if (off < closest) { closest = off; best = i; }
+        }
+        var added = add(shown, painted(creation, CreationDefinition.CUSTOM_PALETTE + best,
+                SpriteStudioPalettes.closest(colors.colors(), shown.palettes().get(best).colors())));
+        if (added != null) refuse(closest == 0 ? Refusal.COLORS_SHARED : Refusal.COLORS_MATCHED);
+        return added;
     }
 
     private CreationDefinition add(CreationLibrary base, CreationDefinition created) {
@@ -368,6 +413,13 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         if (creation() == null) return;
         startX = lastX = x;
         startY = lastY = y;
+        var before = library;
+        start(x, y, secondary, wide);
+        atOnce = gesture == Gesture.NONE && library != before;
+        touch();
+    }
+
+    private void start(int x, int y, boolean secondary, boolean wide) {
         switch (tool) {
             case PENCIL, ERASER -> {
                 if (tool == Tool.ERASER && secondary) { pick(x, y); return; }
@@ -400,7 +452,6 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
             }
             case HITBOX -> { if (!secondary) pressHitbox(x, y); }
         }
-        touch();
     }
 
     public void drag(int x, int y, boolean secondary) { drag(x, y, secondary, false); }
@@ -435,6 +486,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     /** Finishes the stroke in progress as one edit. */
     @Override public void release() {
+        atOnce = false;
         Gesture finished = gesture;
         gesture = Gesture.NONE;
         switch (finished) {
@@ -464,9 +516,17 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         }
     }
 
+    @Override public void cancel() { if (atOnce) undo(); else if (stroking()) cancelStroke(); }
+
     /** Abandons the stroke in progress and shows the picture as it was. */
     public void cancelStroke() {
-        if (gesture == Gesture.CARRY) { floatX = carryX; floatY = carryY; gesture = Gesture.NONE; if (dropOnRelease) discard(); dropOnRelease = false; }
+        if (gesture == Gesture.CARRY) {
+            floatX = carryX;
+            floatY = carryY;
+            Area picked = dropOnRelease || !freshLift ? null : carriedArea();
+            if (dropOnRelease || freshLift) { discard(); selection = picked; }
+            dropOnRelease = false;
+        }
         if (gesture == Gesture.MARQUEE) selection = null;
         gesture = Gesture.NONE;
         stroke = null;
@@ -558,12 +618,12 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     // ------------------------------------------------------------------ selection
 
     /** The marked area, or the carried piece's; null when nothing is selected. */
-    public Area carriedArea() {
+    @Override public Area carriedArea() {
         return floating != null ? new Area(floatX, floatY, floating.width(), floating.height()) : selection;
     }
 
     /** Whether a piece is being carried above the picture. */
-    public boolean floating() { return floating != null; }
+    @Override public boolean floating() { return floating != null; }
 
     private Area whole() { return new Area(0, 0, creation().width(), creation().height()); }
 
@@ -578,7 +638,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     private void clearSelection() { selection = null; floating = null; under = null; }
 
     /** Puts a carried piece down and clears the selection. */
-    public void deselect() { drop(); selection = null; touch(); }
+    @Override public void deselect() { drop(); selection = null; touch(); }
 
     private void lift() {
         if (floating != null || selection == null) return;
@@ -614,28 +674,47 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     private void discard() { clearSelection(); touch(); }
 
     /** Copies the selection, or the whole picture. */
-    public void copy() {
-        if (creation() == null) return;
+    @Override public boolean copy() {
+        if (creation() == null) return false;
         release();
-        if (floating != null) { clipboard = new Clip(floatX, floatY, floating.width(), floating.height(), floating.pixels, colors()); return; }
+        // Only a pose that is whole can be told from the game's own.
+        if (look != null) drop();
+        if (floating != null) { clipboard.clip(new Clip(floatX, floatY, floating.width(), floating.height(), floating.pixels, colors())); return true; }
         Area area = selection == null ? whole() : selection;
-        clipboard = new Clip(area.x(), area.y(), area.width(), area.height(), SpritePixels.crop(
-                creation().frames().get(frame).pixels(), creation().width(), area.x(), area.y(), area.width(), area.height()), colors());
+        var clip = new Clip(area.x(), area.y(), area.width(), area.height(), crop(creation(), area), colors());
+        if (look == null) clipboard.clip(clip);
+        else clipboard.clip(clip, crop(look.original(creationId), area), look.key());
+        return true;
     }
 
-    public void cut() { copy(); erase(); }
+    private byte[] crop(CreationDefinition from, Area area) {
+        return SpritePixels.crop(from.frames().get(frame).pixels(), from.width(), area.x(), area.y(), area.width(), area.height());
+    }
 
-    public boolean canPaste() { return clipboard != null; }
+    @Override public boolean cut() { if (!copy()) return false; erase(); return true; }
 
-    public boolean paste() { return clipboard == null ? refuse(Refusal.NOTHING_COPIED) : paste(clipboard); }
+    public boolean canPaste() { return clipboard.clip(lookKey()) != null; }
 
-    /** Floats a picture above the canvas, in this sprite's closest colours, until it is dropped. */
+    public boolean paste() {
+        Clip clip = clipboard.clip(lookKey());
+        if (clip == null) return refuse(clipboard.empty() ? Refusal.NOTHING_COPIED : Refusal.GAME_ART);
+        if (!paste(clip)) return false;
+        if (clipboard.trimmed(lookKey())) refuse(Refusal.ONLY_DRAWN);
+        return true;
+    }
+
+    private String lookKey() { return look == null ? null : look.key(); }
+
+    /** Floats a picture above the canvas, in this sprite's closest colours, until it is dropped; says so when some are not the same. */
     public boolean paste(Clip clip) {
         if (creation() == null) return false;
         settle();
         int[] mine = colors();
-        byte[] pixels = Arrays.equals(clip.colors, mine) ? clip.pixels()
-                : SpritePixels.mapped(clip.pixels, SpriteStudioPalettes.closest(clip.colors, mine));
+        byte[] pixels = clip.pixels();
+        if (!Arrays.equals(clip.colors, mine)) {
+            pixels = SpritePixels.mapped(clip.pixels, SpriteStudioPalettes.closest(clip.colors, mine));
+            for (int i = 0; i < pixels.length; i++) if (pixels[i] != 0 && mine[pixels[i]] != clip.colors[clip.pixels[i]]) { refuse(Refusal.COLORS_MATCHED); break; }
+        }
         clearSelection();
         tool = Tool.SELECT;
         floating = new Clip(clip.x(), clip.y(), clip.width(), clip.height(), pixels, mine);
@@ -648,7 +727,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     }
 
     /** Clears the carried piece, the selected pixels, or the whole picture. */
-    public void erase() {
+    @Override public void erase() {
         if (creation() == null) return;
         release();
         byte[] pixels = under != null ? under : creation().frames().get(frame).pixels();
@@ -701,7 +780,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     }
 
     /** Moves the carried piece or selection, or the whole picture when nothing is selected. */
-    public void nudge(int dx, int dy) {
+    @Override public void nudge(int dx, int dy) {
         if (creation() == null) return;
         release();
         boolean everything = carriedArea() == null;
@@ -886,8 +965,10 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         return true;
     }
 
-    public void removeStep(int index) {
-        if (animation().steps().size() > 1) steps(steps -> { steps.remove(index); return steps; });
+    public boolean removeStep(int index) {
+        if (animation().steps().size() == 1) return refuse(Refusal.LAST_STEP);
+        steps(steps -> { steps.remove(index); return steps; });
+        return true;
     }
 
     public void moveStep(int from, int to) {
@@ -928,6 +1009,38 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         return creation().usesCustomPalette() ? shown.palettes().get(creation().palette() - CreationDefinition.CUSTOM_PALETTE) : null;
     }
 
+    /**
+     * The other sprites that would change with the open one's colours, for a front end to ask about first; empty when there
+     * are none or the creator has agreed to change them all. The poses of a look always share theirs.
+     */
+    public List<CreationDefinition> sharers() {
+        if (look != null || !creation().usesCustomPalette()) return List.of();
+        var users = shown.creations().stream().filter(user -> user.palette() == creation().palette()).toList();
+        return users.stream().allMatch(user -> agreed.contains(user.id())) ? List.of() : users.stream().filter(user -> user != creation()).toList();
+    }
+
+    /** The creator wants the sprites that share these colours to change together from now on. */
+    public void changeTogether() {
+        int palette = creation().palette();
+        agreed = shown.creations().stream().filter(user -> user.palette() == palette).map(CreationDefinition::id).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** Whether the sprite could take a set of colours of its own. */
+    public boolean canSeparate() { return withRoom(shown) != null; }
+
+    /** Gives the sprite its own copy of its colours, called {@code name}, and changes that one, all as one step. */
+    public void changeSeparately(String name, Runnable edit) {
+        beginChange();
+        if (separatePalette(name)) edit.run();
+        endChange();
+    }
+
+    /** The library with a free palette, for which unused ones may have to go; null when every one is in use. */
+    private static CreationLibrary withRoom(CreationLibrary library) {
+        if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) library = pruned(library);
+        return library.palettes().size() >= CreationLibrary.MAX_PALETTES ? null : library;
+    }
+
     /** How many sprites share the open sprite's own palette. */
     public int paletteUsers() {
         return (int) shown.creations().stream().filter(creation -> creation.palette() == creation().palette()).count();
@@ -953,9 +1066,8 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     /** Gives the sprite its own copy of its colours, so changing them affects no other sprite. */
     public boolean separatePalette(String name) {
         settle();
-        var library = shown;
-        if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) library = pruned(library);
-        if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return refuse(Refusal.PALETTES_FULL);
+        var library = withRoom(shown);
+        if (library == null) return refuse(Refusal.PALETTES_FULL);
         var palettes = new ArrayList<>(library.palettes());
         palettes.add(new CreationPalette(name, colors()));
         int own = CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
@@ -1029,9 +1141,9 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         int existing = -1;
         for (int i = library.palettes().size() - 1; i >= 0; i--)
             if (Arrays.equals(library.palettes().get(i).colors(), colors.colors())) existing = i;
-        if (existing < 0 && library.palettes().size() >= CreationLibrary.MAX_PALETTES) library = pruned(library);
         if (existing < 0) {
-            if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return null;
+            library = withRoom(library);
+            if (library == null) return null;
             var palettes = new ArrayList<>(library.palettes());
             palettes.add(colors);
             library = library.withPalettes(palettes);

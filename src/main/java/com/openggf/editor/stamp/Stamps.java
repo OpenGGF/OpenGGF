@@ -6,16 +6,16 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
-import com.openggf.level.PatternDesc;
+import com.openggf.level.Pattern;
 import com.openggf.platform.HexBytes;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 /** Turns copied pieces of a level into stamps and back; paste then treats both alike. */
 public final class Stamps {
@@ -23,7 +23,7 @@ public final class Stamps {
 
     public static Stamp of(String name, Clip clip) {
         requireRoom(clip.objects().size() + clip.rings().size());
-        return new Stamp(name, null, List.of(), Map.of(), Map.of(), null, clip.objects(), clip.rings(), clip.groups());
+        return new Stamp(name, null, List.of(), Map.of(), Map.of(), Map.of(), clip.objects(), clip.rings(), clip.groups());
     }
 
     public static Stamp of(String name, EditorRegionOperations.Clipboard copied) {
@@ -44,49 +44,65 @@ public final class Stamps {
     /** The placements of a stamp without terrain, ready to hang from the cursor. */
     public static Clip clip(Stamp stamp) { return new Clip(stamp.objects(), stamp.rings(), stamp.groups()); }
 
-    /** A terrain stamp as a clipboard of {@code level}; refuses when the tiles it draws are no longer the same. */
+    /**
+     * A terrain stamp as a clipboard of {@code level}. A piece the level still has under its number,
+     * made of the same tiles, comes as it looks now, so a change made everywhere reaches stamps too.
+     * Any other piece comes as it was saved, which needs its tiles to look as they did.
+     */
     public static EditorRegionOperations.Clipboard clipboard(Stamp stamp, MutableLevel level, EditorRegionOperations operations) {
-        for (var state : stamp.chunkStates().values()) for (int i = 0; i < Chunk.PATTERNS_PER_CHUNK; i++)
-            if (new PatternDesc(state.get(i)).getPatternIndex() >= level.getPatternCount()) throw changedArt(stamp);
-        if (!artwork(level, stamp.chunkStates().values()).equals(stamp.artwork())) throw changedArt(stamp);
+        var chunks = new LinkedHashMap<Integer, int[]>();
+        stamp.chunkStates().forEach((index, saved) -> {
+            int[] now = index < level.getChunkCount() ? level.getChunk(index).saveState() : null;
+            boolean same = sameParts(saved, now, Chunk.PATTERNS_PER_CHUNK, TILE);
+            if (!same) for (int tile : Stamp.tiles(List.of(saved)))
+                if (tile >= level.getPatternCount() || !fingerprint(level, tile).equals(stamp.artwork().get(tile))) throw lostTiles(stamp);
+            chunks.put(index, same ? now : array(saved));
+        });
+        var blocks = new LinkedHashMap<Integer, int[]>();
+        stamp.blockStates().forEach((index, saved) -> {
+            int[] now = index < level.getBlockCount() ? level.getBlock(index).saveState() : null;
+            blocks.put(index, sameParts(saved, now, saved.size(), TURNED_CHUNK) ? now : array(saved));
+        });
         try {
-            return operations.clipboard(stamp.area(), stamp.blocks(), arrays(stamp.blockStates()), arrays(stamp.chunkStates()),
-                    stamp.objects(), stamp.rings(), stamp.groups());
+            return operations.clipboard(stamp.area(), stamp.blocks(), blocks, chunks, stamp.objects(), stamp.rings(), stamp.groups());
         } catch (IndexOutOfBoundsException | IllegalArgumentException different) {
-            throw changedArt(stamp);
+            throw lostTiles(stamp);
         }
     }
 
-    private static IllegalStateException changedArt(Stamp stamp) {
-        return new IllegalStateException(UiMessages.text("editor.canvas.error.stamp_art_changed", Map.of("name", stamp.name())));
+    /** The bits of a chunk's word that name a tile, and of a block's word that name a chunk and how it is turned. */
+    private static final int TILE = 0x7FF, TURNED_CHUNK = 0xFFF;
+
+    private static boolean sameParts(List<Integer> saved, int[] now, int parts, int mask) {
+        if (now == null || now.length != saved.size()) return false;
+        for (int i = 0; i < parts; i++) if (((saved.get(i) ^ now[i]) & mask) != 0) return false;
+        return true;
     }
 
-    /** Fingerprint of the tiles a set of chunks draws, by tile number and pixels. */
-    static String artwork(Level level, Collection<List<Integer>> chunks) {
-        var used = new TreeSet<Integer>();
-        for (var state : chunks) for (int i = 0; i < Chunk.PATTERNS_PER_CHUNK; i++) used.add(new PatternDesc(state.get(i)).getPatternIndex());
+    private static IllegalStateException lostTiles(Stamp stamp) {
+        return new IllegalStateException(UiMessages.text("editor.canvas.error.stamp_tiles_gone", Map.of("name", stamp.name())));
+    }
+
+    /** What each tile of a set of chunks looks like, without keeping the pictures themselves. */
+    private static Map<Integer, String> artwork(Level level, Collection<List<Integer>> chunks) {
+        var pictures = new LinkedHashMap<Integer, String>();
+        for (int tile : Stamp.tiles(chunks)) pictures.put(tile, tile < level.getPatternCount() ? fingerprint(level, tile) : "");
+        return pictures;
+    }
+
+    private static String fingerprint(Level level, int tile) {
+        byte[] pixels = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        level.getPattern(tile).copyInto(pixels, 0);
         try {
-            var digest = MessageDigest.getInstance("SHA-256");
-            for (int index : used) {
-                digest.update((byte) (index >> 8));
-                digest.update((byte) index);
-                if (index >= level.getPatternCount()) continue;
-                var pattern = level.getPattern(index);
-                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) digest.update(pattern.getPixel(x, y));
-            }
-            return HexBytes.format(digest.digest());
+            return HexBytes.format(Arrays.copyOf(MessageDigest.getInstance("SHA-256").digest(pixels), 8));
         } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 
     private static Map<Integer, List<Integer>> lists(Map<Integer, int[]> states) {
         var copy = new LinkedHashMap<Integer, List<Integer>>();
-        states.forEach((index, state) -> copy.put(index, java.util.Arrays.stream(state).boxed().toList()));
+        states.forEach((index, state) -> copy.put(index, Arrays.stream(state).boxed().toList()));
         return copy;
     }
 
-    private static Map<Integer, int[]> arrays(Map<Integer, List<Integer>> states) {
-        var copy = new LinkedHashMap<Integer, int[]>();
-        states.forEach((index, state) -> copy.put(index, state.stream().mapToInt(Integer::intValue).toArray()));
-        return copy;
-    }
+    private static int[] array(List<Integer> state) { return state.stream().mapToInt(Integer::intValue).toArray(); }
 }

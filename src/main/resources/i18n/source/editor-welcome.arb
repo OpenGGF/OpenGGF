@@ -896,6 +896,52 @@
   "@editor.welcome.check.incomplete_warp_guide": {
     "description": "Level check guidance for an unpaired warp gizmo"
   },
+  "editor.welcome.check.rings": "Rings",
+  "@editor.welcome.check.rings": {
+    "description": "The rings a player collects, as one of the things a level check finding names"
+  },
+  "editor.welcome.check.stock_colors_title": "Your colours also change: {things}",
+  "@editor.welcome.check.stock_colors_title": {
+    "description": "Level check finding title. The creator changed a palette colour that things of the original game are drawn with too, so these look different in this level",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Rings, Spring, Monitor"
+      }
+    }
+  },
+  "editor.welcome.check.stock_colors_more_title": "Your colours also change: {things} and {count} more",
+  "@editor.welcome.check.stock_colors_more_title": {
+    "description": "As editor.welcome.check.stock_colors_title, when more things change than are named",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Rings, Spring, Monitor"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.check.stock_colors_guide": "They share a colour that you changed. Change it back, or keep it if you like how they look now.",
+  "@editor.welcome.check.stock_colors_guide": {
+    "description": "Level check guidance for things of the original game whose colours the creator changed. Nothing is broken, so keeping the new colour is fine"
+  },
+  "editor.welcome.check.score_colors_title": "{name} can change colour in play",
+  "@editor.welcome.check.score_colors_title": {
+    "description": "Level check finding title for a Sonic 3 & Knuckles level. {name} is a custom sprite drawn with colours the game also uses for its score",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Snail"
+      }
+    }
+  },
+  "editor.welcome.check.score_colors_guide": "It shares some colours with the score, and every colour set is in use. Let two sprites use the same set to free one.",
+  "@editor.welcome.check.score_colors_guide": {
+    "description": "Level check guidance for a sprite drawn with the score's colours. Usually such a sprite gets a colour set of its own by itself, but a project has at most eight"
+  },
   "editor.welcome.check.jumped_status": "Here it is: {issue}",
   "@editor.welcome.check.jumped_status": {
     "description": "Status message shown after jumping the editor view to a level check finding",
