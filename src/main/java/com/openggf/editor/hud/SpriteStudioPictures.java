@@ -1,5 +1,7 @@
 package com.openggf.editor.hud;
 
+import com.openggf.editor.ground.GroundProfile;
+import com.openggf.editor.ground.GroundSession;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.level.objects.creation.CreationDefinition;
@@ -34,7 +36,8 @@ public final class SpriteStudioPictures implements AutoCloseable {
         PENCIL, ERASER, FILL, LINE, RECTANGLE, RECTANGLE_FILLED, ELLIPSE, ELLIPSE_FILLED, SELECT, MOVE, PICK, REPLACE,
         HITBOX, MIRROR_H, MIRROR_V, ONION, GRID, UNDO, REDO, HELP, MENU, PLAY, PAUSE, ADD, DUPLICATE, DELETE, LOOP,
         PING_PONG, ONCE, GALLERY, RENAME, FLIP_H, FLIP_V, ROTATE, SIZE, COLORS, ANIMATE, BEHAVIOUR, PLACE, PICTURE,
-        COPY, PASTE, CUT, FIT, BACK, MINUS, PLUS, SWAP, RAMP, FORWARD
+        COPY, PASTE, CUT, FIT, BACK, MINUS, PLUS, SWAP, RAMP, FORWARD, EYE, LOOK,
+        SLOPE, SURFACE, BALL, EVERYWHERE, JUMP, ONE_PLACE
     }
 
     /** A sprite's frames side by side in one texture. */
@@ -53,6 +56,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
     private int icons, canvas, live;
     private long shownRevision = -1;
     private SpriteStudioSession shownSession;
+    private boolean shownOwn;
     private int[] shownWords = new int[0];
     private final byte[] indices = new byte[LIVE * LIVE];
     private ByteBuffer pixels;
@@ -97,11 +101,16 @@ public final class SpriteStudioPictures implements AutoCloseable {
     }
 
     /** Drops filmstrips of sprites the session no longer has. Starters and the preview's figures stay. */
-    public void retainSprites(SpriteStudioSession session) {
+    public void retainSprites(SpriteStudioSession session) { retainSprites(session.shown().creations()); }
+
+    public void retainSprites(List<CreationDefinition> creations) {
         var alive = new HashSet<String>();
-        for (var creation : session.shown().creations()) alive.add(SPRITE + creation.id());
+        for (var creation : creations) alive.add(SPRITE + creation.id());
         drop(key -> key.startsWith(SPRITE) && !alive.contains(key));
     }
+
+    /** Drops every filmstrip whose key starts with this. */
+    public void forget(String start) { drop(key -> key.startsWith(start)); }
 
     private void drop(Predicate<String> gone) {
         strips.entrySet().removeIf(entry -> {
@@ -111,17 +120,74 @@ public final class SpriteStudioPictures implements AutoCloseable {
         });
     }
 
+    private int groundPicture, groundShape;
+    private GroundSession shownGround;
+    private long shownGroundRevision;
+    private boolean shownSolid;
+    private byte[] groundIndices;
+    private ByteBuffer groundPixels;
+
+    /** The window of a {@link GroundSession} on its checkerboard, in the top left of a larger texture. */
+    public int ground() { return groundPicture; }
+    /** What is solid there, see-through: blue, or gold where the player can jump up through it. */
+    public int solid() { return groundShape; }
+    public static float groundU(GroundSession ground) { return ground.width() / (float) GroundSession.MAX_WIDTH; }
+    public static float groundV(GroundSession ground) { return ground.height() / (float) GroundSession.MAX_HEIGHT; }
+
+    public void refresh(GroundSession ground) {
+        boolean solid = ground.mode() == GroundSession.Mode.SHAPE;
+        if (ground == shownGround && ground.revision() == shownGroundRevision && solid == shownSolid) return;
+        shownGround = ground;
+        shownGroundRevision = ground.revision();
+        shownSolid = solid;
+        int width = ground.width(), height = ground.height();
+        if (groundPixels == null) {
+            groundPixels = MemoryUtil.memAlloc(GroundSession.MAX_WIDTH * GroundSession.MAX_HEIGHT * 4);
+            groundIndices = new byte[GroundSession.MAX_WIDTH * GroundSession.MAX_HEIGHT];
+        }
+        ground.copyPixels(groundIndices);
+        int[] colors = new int[64];
+        for (int i = 0; i < colors.length; i++) colors[i] = ground.rgb(i);
+        groundPixels.clear();
+        for (int i = 0; i < width * height; i++)
+            put(groundPixels, groundIndices[i] != 0 ? colors[groundIndices[i]] : ((i % width >> 2) + (i / width >> 2) & 1) == 0 ? CHECK_A : CHECK_B, 255);
+        groundPicture = write(groundPicture, GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, width, height, groundPixels);
+        if (!solid) return;
+        groundPixels.clear();
+        int columns = width / GroundSession.CELL;
+        var profiles = new GroundProfile[columns];
+        boolean[] passable = new boolean[columns];
+        for (int y = 0; y < height; y++) {
+            int row = y / GroundSession.CELL;
+            if (y % GroundSession.CELL == 0) for (int column = 0; column < columns; column++) {
+                profiles[column] = ground.profile(column, row);
+                passable[column] = ground.passable(column, row);
+            }
+            for (int x = 0; x < width; x++) {
+                int column = x / GroundSession.CELL;
+                boolean filled = profiles[column].solid(x % GroundSession.CELL, y % GroundSession.CELL);
+                put(groundPixels, !filled ? 0 : passable[column] ? EditorHudTheme.GOLD : EditorHudTheme.ACCENT, filled ? 120 : 0);
+            }
+        }
+        groundShape = write(groundShape, GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, width, height, groundPixels);
+    }
+
     /** Brings the canvas textures up to date with the session. */
-    public void refresh(SpriteStudioSession session) {
-        var creation = session.creation();
-        int[] words = session.colors();
-        if (session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
+    public void refresh(SpriteStudioSession session) { refresh(session, session.creation()); }
+
+    /** The same, or with the open frame of another picture meanwhile. */
+    public void refresh(SpriteStudioSession session, CreationDefinition creation) {
+        int[] words = session.colors(creation.palette());
+        boolean own = creation == session.creation();
+        if (own == shownOwn && session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
+        shownOwn = own;
         shownSession = session;
         shownRevision = session.revision();
         shownWords = words;
         if (pixels == null) pixels = MemoryUtil.memAlloc(LIVE * LIVE * 4);
         int width = creation.width(), height = creation.height(), frame = session.frame(), count = creation.frames().size();
-        session.copyPixels(indices);
+        if (own) session.copyPixels(indices);
+        else for (int i = 0; i < width * height; i++) indices[i] = (byte) creation.frames().get(frame).pixel(i);
         var before = session.onionBefore() && count > 1 ? creation.frames().get(Math.floorMod(frame - 1, count)) : null;
         var after = session.onionAfter() && count > 1 ? creation.frames().get((frame + 1) % count) : null;
         pixels.clear();
@@ -135,15 +201,15 @@ public final class SpriteStudioPictures implements AutoCloseable {
             }
             put(pixels, rgb, 255);
         }
-        canvas = write(canvas, width, height);
+        canvas = write(canvas, LIVE, LIVE, width, height, pixels);
         pixels.clear();
         for (int i = 0; i < width * height; i++)
             put(pixels, indices[i] == 0 ? 0 : CreationPalette.rgb(words[indices[i]]), indices[i] == 0 ? 0 : 255);
-        live = write(live, width, height);
+        live = write(live, LIVE, LIVE, width, height, pixels);
     }
 
-    private int write(int texture, int width, int height) {
-        if (texture == 0) texture = EditorHudCanvas.upload(LIVE, LIVE, new byte[LIVE * LIVE * 4]);
+    private static int write(int texture, int across, int down, int width, int height, ByteBuffer pixels) {
+        if (texture == 0) texture = EditorHudCanvas.upload(across, down, new byte[across * down * 4]);
         pixels.flip();
         glBindTexture(GL_TEXTURE_2D, texture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -212,10 +278,13 @@ public final class SpriteStudioPictures implements AutoCloseable {
 
     @Override public void close() {
         drop(key -> true);
-        for (int texture : new int[] {icons, canvas, live}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
-        icons = canvas = live = 0;
+        for (int texture : new int[] {icons, canvas, live, groundPicture, groundShape}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
+        icons = canvas = live = groundPicture = groundShape = 0;
+        shownGround = null;
         shownSession = null;
         if (pixels != null) MemoryUtil.memFree(pixels);
         pixels = null;
+        if (groundPixels != null) MemoryUtil.memFree(groundPixels);
+        groundPixels = null;
     }
 }

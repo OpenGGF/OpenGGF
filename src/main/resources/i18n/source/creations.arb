@@ -136,14 +136,6 @@
   "@editor.look.full": {
     "description": "Why Sprite Studio cannot open or save this look."
   },
-  "editor.creation.switch": "Switch",
-  "@editor.creation.switch": {
-    "description": "Sprite Studio behaviour card or setting for drawn sprites."
-  },
-  "editor.creation.maker": "Maker",
-  "@editor.creation.maker": {
-    "description": "Sprite Studio behaviour card or setting for drawn sprites."
-  },
   "editor.creation.color": "Switch",
   "@editor.creation.color": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
@@ -382,10 +374,6 @@
   },
   "editor.creation.ball": "Plain ball",
   "@editor.creation.ball": {
-    "description": "Sprite Studio behaviour card or setting for drawn sprites."
-  },
-  "editor.creation.sprite": "Sprite",
-  "@editor.creation.sprite": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
   "editor.creation.light": "Gives light",

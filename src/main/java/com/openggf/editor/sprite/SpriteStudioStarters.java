@@ -47,8 +47,9 @@ public final class SpriteStudioStarters {
     /** Pip, the ground and the hills: figures the studio draws around a creator's sprite. */
     public static CreationLibrary cast() { return Holder.CAST; }
 
+    /** The colours of a sprite in its library. The cast brings its own, whichever library it stands in for. */
     public static int[] colors(CreationLibrary library, CreationDefinition creation) {
-        return palette(library, creation).colors();
+        return palette(cast().creations().contains(creation) ? cast() : library, creation).colors();
     }
 
     private static CreationPalette palette(CreationLibrary library, CreationDefinition creation) {
@@ -98,9 +99,9 @@ public final class SpriteStudioStarters {
         });
     }
 
-    /** The ready-made sprite that shows what a behaviour does. */
+    /** The ready-made sprite that shows what a behaviour does; a switch and a maker have figures of their own. */
     public static CreationDefinition figure(SpriteStudioBehaviours.Choice choice) {
-        return library().find(switch (choice) {
+        String name = switch (choice) {
             case WALK -> "snail";
             case HOP -> "jelly";
             case FLY -> "cloud";
@@ -112,8 +113,12 @@ public final class SpriteStudioStarters {
             case CRUMBLE -> "cracked";
             case PICKUP -> "gem";
             case TALKER -> "robot";
-            case SWITCH, MAKER, SCENERY -> "flag";
-        });
+            case SCENERY -> "flag";
+            case SWITCH -> "cast-button";
+            case MAKER -> "cast-cannon";
+        };
+        var starter = library().find(name);
+        return starter != null ? starter : cast().find(name);
     }
 
     /** A starter's name in the creator's language. */

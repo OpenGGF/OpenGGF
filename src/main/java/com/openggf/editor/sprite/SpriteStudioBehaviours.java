@@ -29,13 +29,27 @@ public final class SpriteStudioBehaviours {
     /** One plain-words choice. Several share a stored behaviour with different settings. */
     public enum Choice { WALK, HOP, FLY, CHASE, HAZARD, SPRING, SOLID, LIFT, CRUMBLE, PICKUP, TALKER, SCENERY, SWITCH, MAKER }
 
-    public enum Control { TOGGLE, NUMBER, CHOICE, TEXT }
+    /** The choices as a creator looks for them. */
+    public enum Family {
+        ENEMIES(Choice.WALK, Choice.HOP, Choice.FLY, Choice.CHASE, Choice.HAZARD),
+        BLOCKS(Choice.SOLID, Choice.LIFT, Choice.CRUMBLE, Choice.SPRING, Choice.SWITCH),
+        OTHERS(Choice.PICKUP, Choice.TALKER, Choice.MAKER, Choice.SCENERY);
+
+        public final List<Choice> choices;
+        Family(Choice... choices) { this.choices = List.of(choices); }
+    }
+
+    /** A {@code SPRITE} is a choice among the project's other sprites. */
+    public enum Control { TOGGLE, NUMBER, CHOICE, TEXT, SPRITE }
 
     /**
      * One setting. {@code step} gives the behaviour one notch lower (-1) or higher (+1); a toggle
-     * changes either way. {@code fill} is how full a number's meter is, from 0 to 1.
+     * changes either way. {@code fill} is how full a number's meter is, from 0 to 1, and
+     * {@code sprite} the id of the sprite a {@link Control#SPRITE} has chosen, or empty.
      */
-    public record Setting(String label, String value, Control control, boolean on, float fill, IntFunction<CreationBehaviour> step) { }
+    public record Setting(String label, String value, Control control, boolean on, float fill, String sprite, IntFunction<CreationBehaviour> step) {
+        Setting(String label, String value, Control control, boolean on, float fill, IntFunction<CreationBehaviour> step) { this(label, value, control, on, fill, "", step); }
+    }
 
     private static final int SPEED_STEP = 0x40, POWER_STEP = 0x100, DISTANCE_STEP = 16, PERIOD_STEP = 30;
 
@@ -227,7 +241,7 @@ public final class SpriteStudioBehaviours {
                     d -> b.withActions(a.set(SECONDS,Math.clamp(a.get(SECONDS)+d,1,60)))));
         }
         if (choice==Choice.LIFT || choice==Choice.FLY) {
-            rows.add(select(b,PATH,UiMessages.text("editor.creation.path"),
+            rows.add(select(b,SpriteStudioBehaviours::roomy,PATH,UiMessages.text("editor.creation.path"),
                     UiMessages.text("editor.creation.path0"),
                     UiMessages.text("editor.creation.path1"),
                     UiMessages.text("editor.creation.path2")));
@@ -271,20 +285,36 @@ public final class SpriteStudioBehaviours {
         return rows;
     }
 
+    /** Whether settings are in use that show only behind "More". */
+    public static boolean usesMore(CreationBehaviour behaviour) {
+        var a = behaviour.actions();
+        return a.has(GATE) || a.has(KEYS) || behaviour instanceof Enemy && (a.has(FASTER) || a.has(EFFECT)) || behaviour instanceof Pickup && a.has(EFFECT);
+    }
+
+    /** A round path needs to go up and down as well as sideways, or it would look like a straight one. */
+    private static CreationBehaviour roomy(CreationBehaviour b) {
+        if (!(b instanceof Platform p) || !p.actions().has(PATH)) return b;
+        int wide = p.travelX() != 0 ? p.travelX() : p.travelY(), high = p.travelY() != 0 ? p.travelY() : Math.abs(wide) / (p.actions().get(PATH) == 1 ? 1 : 2);
+        return new Platform(wide, high, p.periodFrames(), p.topOnly(), p.falls(), p.actions());
+    }
+
     private static Setting select(CreationBehaviour b, Option option, String label, String... labels) {
+        return select(b, java.util.function.UnaryOperator.identity(), option, label, labels);
+    }
+
+    private static Setting select(CreationBehaviour b, java.util.function.UnaryOperator<CreationBehaviour> fitting, Option option, String label, String... labels) {
         var a = b.actions();
         int index = a.get(option);
         return new Setting(label,labels[index],Control.CHOICE,true,0,d -> {
             int next = Math.floorMod(index+d,labels.length);
             var changed = a.set(option,next);
-            return b.withActions(new Actions(changed.values(), option==ATTACK && next==0 ? "" : a.target(),
-                    option==EFFECT && next!=6 ? "" : a.result()));
+            return fitting.apply(b.withActions(new Actions(changed.values(), option==ATTACK && next==0 ? "" : a.target(),
+                    option==EFFECT && next!=6 ? "" : a.result())));
         });
     }
 
-    private static Setting target(CreationDefinition sprite, CreationLibrary library, boolean result) {
-        var b = sprite.behaviour();
-        var a = b.actions();
+    /** The sprites that {@code sprite} can send out; one that sends this one out itself would never end. */
+    public static List<CreationDefinition> partners(CreationDefinition sprite, CreationLibrary library) {
         var excluded = new java.util.HashSet<String>();
         excluded.add(sprite.id());
         for (boolean changed=true; changed;) {
@@ -295,18 +325,25 @@ public final class SpriteStudioBehaviours {
                     changed |= excluded.add(other.id());
             }
         }
+        return library.creations().stream().filter(other -> !excluded.contains(other.id())).toList();
+    }
+
+    private static Setting target(CreationDefinition sprite, CreationLibrary library, boolean result) {
+        var b = sprite.behaviour();
+        var a = b.actions();
         var ids = new ArrayList<String>();
         ids.add("");
-        for (var other : library.creations()) if (!excluded.contains(other.id())) ids.add(other.id());
+        for (var other : partners(sprite, library)) ids.add(other.id());
         String current = result ? a.result() : a.target();
         String value = !current.isEmpty() ? library.find(current).name()
                 : !result && b instanceof Enemy ? UiMessages.text("editor.creation.ball") : UiMessages.text("editor.creation.choose");
-        return new Setting(UiMessages.text("editor.creation.sprite"),value,Control.CHOICE,true,0,d -> {
+        String label = result ? UiMessages.text("editor.sprite_studio.setting.appears") : b instanceof Enemy
+                ? UiMessages.text("editor.sprite_studio.setting.throws") : UiMessages.text("editor.sprite_studio.setting.sends");
+        return new Setting(label,value,Control.SPRITE,true,0,current,d -> {
             String id = ids.get(Math.floorMod(ids.indexOf(current)+d,ids.size()));
             return b.withActions(new Actions(a.values(),result ? a.target() : id,result ? id : a.result()));
         });
     }
-
 
     private static Setting toggle(String label, boolean on, CreationBehaviour other) {
         return new Setting(label, on ? UiMessages.text("editor.sprite_studio.value.yes") : UiMessages.text("editor.sprite_studio.value.no"),

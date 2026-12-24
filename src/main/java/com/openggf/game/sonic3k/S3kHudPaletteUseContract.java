@@ -13,12 +13,13 @@ final class S3kHudPaletteUseContract {
             0
     };
     /**
-     * Canonical line-1 words from {@code Pal_AIZ} (AIZ Main.bin), used by the
-     * {@code $210E} second lives-icon piece in the stock {@code Map_HUD}.
+     * The line-1 words most stock zones share (MGZ, CNZ, ICZ, MHZ and FBZ among them), used by
+     * the {@code $210E} second lives-icon piece in the stock {@code Map_HUD} and by every HUD label.
+     * AIZ alone has {@code $0EAA/$0ECC} at 12 and 14, which turns the labels' dark edge pale.
      */
     private static final int[] LINE_ONE_SEGA_WORDS = {
             -1, 0x0EEE, -1, -1, -1, 0x00EE, -1, -1,
-            -1, -1, -1, -1, 0x0EAA, -1, 0x0ECC, 0x0044
+            -1, -1, -1, -1, 0x0CAA, -1, 0x0644, 0x0044
     };
 
     private S3kHudPaletteUseContract() {

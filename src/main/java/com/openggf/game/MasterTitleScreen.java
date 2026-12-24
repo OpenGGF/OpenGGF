@@ -162,6 +162,9 @@ public class MasterTitleScreen {
         NAVIGATE("UI_NAVIGATE"),
         CONFIRM("UI_CONFIRM"),
         CANCEL("UI_CANCEL"),
+        UNDO("UI_UNDO"),
+        PLACE("UI_PLACE"),
+        START("UI_START"),
         ERROR("UI_ERROR");
 
         private final String sfxName;

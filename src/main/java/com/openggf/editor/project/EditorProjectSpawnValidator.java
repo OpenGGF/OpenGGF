@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.level.Level;
 
 /** Rejects an authored spawn embedded in terrain; never modifies runtime physics or project data. */
@@ -7,7 +8,7 @@ public final class EditorProjectSpawnValidator {
     private EditorProjectSpawnValidator() { }
 
     public static void validate(Level level, int x, int y) {
-        if (x < level.getMinX() || x > level.getMaxX() || y < level.getMinY() || y > level.getMaxY())
+        if (!FullLevelExporter.startInView(level, x, y))
             throw new IllegalArgumentException("Playtest start must lie inside the authored bounds");
         validateBody(level, x, y);
     }

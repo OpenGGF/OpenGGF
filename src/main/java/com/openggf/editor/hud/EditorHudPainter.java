@@ -460,7 +460,8 @@ final class EditorHudPainter implements AutoCloseable {
     }
 
     /**
-     * The prompt bar: key caps (or pad glyphs) with their labels, centred in the bar right of
+     * The prompt bar: key caps (or pad glyphs) with their labels as written, since the menu face draws
+     * accented capitals as small letters. Centred in the bar right of
      * {@code left} (a caller's mode chip), stepping down in size until every prompt fits.
      */
     static void promptBar(EditorHudCanvas c, Rect bar, List<EditorHud.Prompt> prompts, boolean controller,
@@ -483,7 +484,7 @@ final class EditorHudPainter implements AutoCloseable {
             for (EditorHud.Prompt prompt : prompts) {
                 float cap = controller && prompt.glyph() != null ? glyphWidth(prompt.glyph()) : keycapWidth(prompt.key());
                 int available = Math.max(1, (int) (room - cap - 16));
-                for (String fragment : com.openggf.game.MenuStyle.wrap(tag(prompt.label()), available, Size.SMALL.scale)) {
+                for (String fragment : com.openggf.game.MenuStyle.wrap(prompt.label(), available, Size.SMALL.scale)) {
                     float width = cap + 4 + EditorHudCanvas.textWidth(fragment, Size.SMALL) + 8;
                     if (!page.isEmpty() && used + width > room - 12) {
                         pages.add(List.copyOf(page)); page.clear(); used = 0;
@@ -505,7 +506,7 @@ final class EditorHudPainter implements AutoCloseable {
         float x = left + Math.max(6, (room - fit.total()) / 2f);
         for (EditorHud.Prompt prompt : prompts) {
             float gw = controller && prompt.glyph() != null ? glyph(c, prompt.glyph(), x, centre, pad) : keycap(c, prompt.key(), x, centre);
-            c.cellText(tag(prompt.label()), x + gw + 4, centre - (fit.size() == Size.BODY ? 5 : 4), fit.size(), TEXT_DIM, 1);
+            c.cellText(prompt.label(), x + gw + 4, centre - (fit.size() == Size.BODY ? 5 : 4), fit.size(), TEXT_DIM, 1);
             x += promptWidth(prompt, controller, fit.size()) + fit.gap();
         }
     }
@@ -530,7 +531,7 @@ final class EditorHudPainter implements AutoCloseable {
 
     private static float promptWidth(EditorHud.Prompt prompt, boolean controller, Size size) {
         float glyph = controller && prompt.glyph() != null ? glyphWidth(prompt.glyph()) : keycapWidth(prompt.key());
-        return glyph + 4 + EditorHudCanvas.textWidth(tag(prompt.label()), size);
+        return glyph + 4 + EditorHudCanvas.textWidth(prompt.label(), size);
     }
 
     // ------------------------------------------------------------------ glyphs
@@ -1169,7 +1170,7 @@ final class EditorHudPainter implements AutoCloseable {
 
     private static void chevron(EditorHudCanvas c, float x, float y, int rgb) { chevron(c, x, y, rgb, false); }
 
-    private static String tag(String text) { return text.toUpperCase(Locale.ROOT); }
+    private static String tag(String text) { return text.toUpperCase(com.openggf.graphics.text.HostTextContext.current().locale()); }
 
     /** Authored enum constants (NONE, PLAYER_RIGHT) read as words; numbers and names are unchanged. */
     static String readable(Object value) {

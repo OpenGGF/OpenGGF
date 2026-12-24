@@ -6,7 +6,10 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.control.MouseWheel;
+import com.openggf.editor.EditorCommand;
+import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
 
@@ -23,6 +26,15 @@ final class SpriteStudioBench {
     EditorProjectDocument document;
     String brush;
     boolean askedForProject;
+    /** What the level on screen becomes when the studio asks for a project. */
+    EditorProjectDocument offered;
+    Adoption made = Adoption.COPIED;
+    int saves;
+    /** The game's own objects, and the one chosen in the level. */
+    com.openggf.editor.EditorStockObjectPalette stockObjects;
+    com.openggf.level.objects.ObjectSpawn chosen;
+    /** The level editor behind the studio, with its own undo history. */
+    final LevelEditorController level = new LevelEditorController();
     final SpriteStudioWorkspace workspace;
     final SpriteStudioHud hud;
     final InputHandler input;
@@ -30,12 +42,23 @@ final class SpriteStudioBench {
 
     SpriteStudioBench(EditorProjectDocument open, int width, int height) {
         document = open;
+        if (open != null) level.attachLevel(open.level());
         workspace = new SpriteStudioWorkspace(new SpriteStudioWorkspace.Host() {
             public EditorProjectDocument document() { return document; }
             public void finishPendingEdits() { }
             public void selectBrush(String creationId) { brush = creationId; }
             public void status(String message) { }
-            public void makeProject() { askedForProject = true; }
+            public void execute(EditorCommand command) { level.executeCommand(command); }
+            public void saveProject() { saves++; }
+            public com.openggf.editor.ground.GroundSession.Editor ground() { return level.ground(); }
+            public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }
+            public com.openggf.level.objects.ObjectSpawn chosen() { return chosen; }
+            public Adoption makeProject() {
+                askedForProject = true;
+                document = offered;
+                if (document != null) level.attachLevel(document.level());
+                return document == null ? Adoption.NONE : made;
+            }
         });
         hud = new SpriteStudioHud(workspace);
         GamepadStateSource source = () -> List.of(GamepadStateSource.DeviceState.connected(0, "Xbox Controller", buttons, axes));

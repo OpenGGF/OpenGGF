@@ -91,7 +91,16 @@ public final class EditorProjectDocument {
 
     public static EditorProjectDocument cloneLevel(EditorProjectMetadata metadata, Level source) {
         if (source instanceof com.openggf.game.internal.NativeProjectLevel) return create(metadata, source);
-        return create(metadata, EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source)));
+        var copy = EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source));
+        return create(bounded(metadata, copy, copy.getMinX(), copy.getMaxX(), copy.getMinY(), copy.getMaxY()), copy);
+    }
+
+    /** New bounds move the start only when the level would no longer show it. */
+    private static EditorProjectMetadata bounded(EditorProjectMetadata metadata, Level level, int minX, int maxX, int minY, int maxY) {
+        var result = metadata.withBounds(minX, maxX, minY, maxY);
+        int x = metadata.startX(), y = metadata.startY(), size = level.getBlockPixelSize();
+        return x < level.getMap().getWidth() * size && y < level.getMap().getHeight() * size
+                && com.openggf.editor.persistence.FullLevelExporter.startInView(minX, maxX, minY, maxY, x, y) ? result.withStart(x, y) : result;
     }
 
     public static EditorProjectDocument blank(EditorProjectMetadata metadata, Level library, int width, int height) {
@@ -222,9 +231,43 @@ public final class EditorProjectDocument {
         };
     }
 
+    /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
+    boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
+        var kept = level.getObjects().stream().filter(unusable.negate()).toList();
+        if (kept.size() == level.getObjects().size()) return false;
+        level.replaceObjectSpawnsPersisted(kept);
+        return true;
+    }
+
+    /** Where a sprite stands in the level, for {@link #returnPlacedCreations}. */
+    public List<ObjectSpawn> creationPlacements(String id) {
+        return level.getObjects().stream().filter(spawn -> spawn.authoredProperties() instanceof Creation p
+                && p.creationId().equals(id)).toList();
+    }
+
+    /** Puts removed sprites back where they stood, beside whatever was placed since. Their definition must exist. */
+    public EditorCommand returnPlacedCreations(List<ObjectSpawn> placements) {
+        return new EditorCommand() {
+            private List<ObjectSpawn> before;
+            @Override public void apply() {
+                before = List.copyOf(level.getObjects());
+                var objects = new java.util.ArrayList<>(before);
+                objects.addAll(placements);
+                change(objects);
+            }
+            @Override public void undo() { change(before); }
+            private void change(List<ObjectSpawn> objects) {
+                level.replaceObjectSpawnsPersisted(objects);
+                reconcilePlacements(creations);
+                level.markModifiedSinceLastSave();
+            }
+        };
+    }
+
     /** Stamps, favourites and recently used things. */
     public com.openggf.editor.stamp.ProjectShelf shelf() { return shelf; }
     public void setShelf(com.openggf.editor.stamp.ProjectShelf value) { shelf = Objects.requireNonNull(value, "shelf"); }
+
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
         assets = value;
@@ -344,8 +387,12 @@ public final class EditorProjectDocument {
         EditorProjectLevel resized = EditorProjectLevel.resized(level, width, height, allowCrop);
         int maxX = Math.max(0, width * size - 1 - rightMargin);
         int maxY = Math.max(0, height * size - 1 - bottomMargin);
-        replace(metadata.withBounds(Math.min(metadata.minX(), maxX), maxX,
-                Math.min(metadata.minY(), maxY), maxY), resized);
+        int minX = Math.min(metadata.minX(), maxX), minY = Math.min(metadata.minY(), maxY);
+        // A side that is cropped takes the start along; the other one leaves it where it is.
+        var cropped = metadata.withBounds(minX, maxX, minY, maxY);
+        var start = metadata.withStart(width < level.getMap().getWidth() ? cropped.startX() : metadata.startX(),
+                height < level.getMap().getHeight() ? cropped.startY() : metadata.startY());
+        replace(bounded(start, resized, minX, maxX, minY, maxY), resized);
     }
 
     private static int retainedCameraInset(int canvasPixels, int maximum, int nativeViewportPixels) {

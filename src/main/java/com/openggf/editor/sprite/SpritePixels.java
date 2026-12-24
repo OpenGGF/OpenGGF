@@ -3,12 +3,12 @@ package com.openggf.editor.sprite;
 import java.util.Arrays;
 
 /** Raster operations on palette-index pictures stored in rows from the top left. */
-final class SpritePixels {
-    interface Plot { void at(int x, int y); }
+public final class SpritePixels {
+    public interface Plot { void at(int x, int y); }
 
     private SpritePixels() { }
 
-    static void line(int x0, int y0, int x1, int y1, Plot plot) {
+    public static void line(int x0, int y0, int x1, int y1, Plot plot) {
         int dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
         int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, error = dx + dy;
         while (true) {
@@ -20,7 +20,7 @@ final class SpritePixels {
         }
     }
 
-    static void rectangle(int x0, int y0, int x1, int y1, boolean filled, Plot plot) {
+    public static void rectangle(int x0, int y0, int x1, int y1, boolean filled, Plot plot) {
         int left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bottom = Math.max(y0, y1);
         for (int y = top; y <= bottom; y++)
             for (int x = left; x <= right; x++)
@@ -28,7 +28,7 @@ final class SpritePixels {
     }
 
     /** The ellipse that touches all four sides of the box between two corners. */
-    static void ellipse(int x0, int y0, int x1, int y1, boolean filled, Plot plot) {
+    public static void ellipse(int x0, int y0, int x1, int y1, boolean filled, Plot plot) {
         int left = Math.min(x0, x1), right = Math.max(x0, x1), top = Math.min(y0, y1), bottom = Math.max(y0, y1);
         int[] from = new int[bottom - top + 1], to = new int[from.length];
         Arrays.fill(from, Integer.MAX_VALUE);
@@ -68,7 +68,7 @@ final class SpritePixels {
     }
 
     /** Recolours the area of one colour touching a pixel along its sides. */
-    static void fill(byte[] pixels, int width, int height, int x, int y, int value) {
+    public static void fill(byte[] pixels, int width, int height, int x, int y, int value) {
         if (x < 0 || y < 0 || x >= width || y >= height) return;
         byte from = pixels[y * width + x];
         if (from == value) return;
