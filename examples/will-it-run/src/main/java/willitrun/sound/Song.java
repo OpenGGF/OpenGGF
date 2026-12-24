@@ -37,7 +37,10 @@ final class Song {
         length += 5000;
     }
 
-    private void add(long time, int kind, int channel, int first, int second) {
+    /** An empty score, to fill with {@link #add}. */
+    Song() { data = new byte[0]; }
+
+    void add(long time, int kind, int channel, int first, int second) {
         if (count == events.length) {
             times = Arrays.copyOf(times, 2 * count);
             events = Arrays.copyOf(events, 2 * count);

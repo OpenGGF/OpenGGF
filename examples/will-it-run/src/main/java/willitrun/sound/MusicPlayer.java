@@ -4,10 +4,13 @@ package willitrun.sound;
 
 import willitrun.core.Wad;
 
-/** i_oplmusic.c: plays a {@link Song} on the {@link Synth} with the WAD's GENMIDI instruments, as Doom 1.9 does. */
+/**
+ * i_oplmusic.c: plays a {@link Song} on the {@link Synth} with the WAD's GENMIDI instruments, as Doom 1.9 does.
+ * {@link Arranger} takes its pitches and levels from here, and records the drums with it.
+ */
 final class MusicPlayer {
-    private static final int INSTRUMENTS = 128, PERCUSSION = 47, INSTRUMENT_SIZE = 36, HEADER = 8;
-    private static final int FIXED_NOTE = 1, DOUBLE_VOICE = 4;
+    static final int INSTRUMENTS = 128, PERCUSSION = 47, INSTRUMENT_SIZE = 36, HEADER = 8;
+    static final int FIXED_NOTE = 1, DOUBLE_VOICE = 4;
 
     private static final class Channel {
         int index, instrument, volume, volumeBase, bend;
@@ -181,17 +184,24 @@ final class MusicPlayer {
         sounding[soundingCount++] = v;
         v.channel = c;
         v.key = key;
-        v.note = (flags(instrument) & FIXED_NOTE) != 0 ? bank[HEADER + instrument * INSTRUMENT_SIZE + 3] & 255 : note;
+        v.note = note(instrument, note);
         if (v.instrument != instrument || v.part != part) load(v, instrument, part);
         voiceVolume(v, velocity);
         v.frequency = 0;
         tune(v);
     }
 
-    private int flags(int instrument) { return Wad.u16(bank, HEADER + instrument * INSTRUMENT_SIZE); }
+    /** Some instruments always play the same note. */
+    int note(int instrument, int note) {
+        return (flags(instrument) & FIXED_NOTE) != 0 ? bank[HEADER + instrument * INSTRUMENT_SIZE + 3] & 255 : note;
+    }
+
+    int flags(int instrument) { return Wad.u16(bank, HEADER + instrument * INSTRUMENT_SIZE); }
 
     /** Where one part's 16 bytes start: modulator (6), feedback, carrier (6), unused, note offset (2). */
-    private int part(Voice v) { return HEADER + v.instrument * INSTRUMENT_SIZE + 4 + 16 * v.part; }
+    static int part(int instrument, int part) { return HEADER + instrument * INSTRUMENT_SIZE + 4 + 16 * part; }
+
+    private static int part(Voice v) { return part(v.instrument, v.part); }
 
     private void load(Voice v, int instrument, int part) {
         v.instrument = instrument;
@@ -211,9 +221,12 @@ final class MusicPlayer {
         synth.operator(voice, carrier, bank[at] & 255, bank[at + 1] & 255, bank[at + 2] & 255, bank[at + 3] & 255);
     }
 
+    /** How far a note is turned down, in steps of 0.75 dB from 0 to 63. */
+    int level(int velocity, int volume) { return 63 - (loudness[velocity] * 2 * (loudness[volume] + 1) >> 9); }
+
     private void voiceVolume(Voice v, int velocity) {
         v.noteVolume = velocity;
-        int full = loudness[velocity] * 2 * (loudness[v.channel.volume] + 1) >> 9, level = 63 - full;
+        int level = level(velocity, v.channel.volume);
         if (level == (v.carrierLevel & 63)) return;
         v.carrierLevel = level | v.carrierLevel & 0xc0;
         synth.level(v.index, true, v.carrierLevel);
@@ -246,17 +259,21 @@ final class MusicPlayer {
         System.arraycopy(moved, 0, sounding, kept, bent);
     }
 
-    private void tune(Voice v) {
-        int note = v.note;
-        if ((flags(v.instrument) & FIXED_NOTE) == 0) note += Wad.i16(bank, part(v) + 14);
+    /** The chip's ten-bit frequency number for a note, with its octave above it. */
+    int frequency(int instrument, int part, int note, int bend) {
+        if ((flags(instrument) & FIXED_NOTE) == 0) note += Wad.i16(bank, part(instrument, part) + 14);
         while (note < 0) note += 12;
         while (note > 95) note -= 12;
-        int index = 64 + 32 * note + v.channel.bend;
+        int index = 64 + 32 * note + bend;
         // The second part of a double instrument is slightly out of tune with the first.
-        if (v.part != 0) index += (bank[HEADER + v.instrument * INSTRUMENT_SIZE + 2] & 255) / 2 - 64;
+        if (part != 0) index += (bank[HEADER + instrument * INSTRUMENT_SIZE + 2] & 255) / 2 - 64;
         index = Math.max(0, index);
-        int frequency = index < 284 ? frequencies[index]
+        return index < 284 ? frequencies[index]
                 : frequencies[(index - 284) % 384 + 284] | Math.min(7, (index - 284) / 384) << 10;
+    }
+
+    private void tune(Voice v) {
+        int frequency = frequency(v.instrument, v.part, v.note, v.channel.bend);
         if (frequency == v.frequency) return;
         v.frequency = frequency;
         synth.frequency(v.index, frequency, true);

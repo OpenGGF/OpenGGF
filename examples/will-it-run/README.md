@@ -37,7 +37,7 @@ python3 examples/build_example.py will-it-run --run
 For a package, omit `--run`. The output is
 `target/examples/will-it-run/will-it-run.jar`. Follow the
 [mod installation guide](../../docs/modding/installing-mods.md) to enable it in
-a matching JVM build. The all-mods edition also includes the mod. Open
+a matching JVM build. The mod is not in the all-mods edition. Open
 **Extras → Will It Run?** on the master title.
 
 | | Keyboard and mouse | Mega Drive pad | Modern pad adds |
@@ -65,8 +65,10 @@ The old cheat codes still work.
 With a Sonic 1, Sonic 2 or Sonic 3 & Knuckles ROM set up in OpenGGF, Doom's
 levels are redrawn as zones. Badniks stand in for the monsters, rings and
 monitors for the pickups, and you see Sonic from behind where the gun was.
-Songs and sound effects come from the ROM too. The more of the three games you
-have, the more zones there are to visit.
+Songs and sound effects come from the ROM too, except the shotgun. That one is
+the mod's own: a burst of noise squeezed through the 4-bit DPCM that Mega Drive
+drums used, crunch included. The more of the three games you have, the more
+zones there are to visit.
 
 To see Doom as it was, turn off **Sonic look** in Doom's own **Options** menu.
 It changes in the middle of a level, and the choice is remembered.
@@ -89,7 +91,12 @@ What is different, on purpose:
 
 - **The picture is wider.** It fills OpenGGF's screen, and movement is smoothed
   between Doom's 35 steps a second. Turn that off with **Smooth motion**.
-- **Sound effects are mono.** They fade with distance but don't move left or right.
+- **The music is on Mega Drive chips.** Doom wrote for a PC sound card with nine
+  two-operator voices or more. The mod arranges each song for the five FM channels,
+  three PSG channels and one sample channel of OpenGGF's sound driver. Busy
+  passages lose some notes, most of all in Freedoom's songs. Pausing silences the
+  song but doesn't hold its place.
+- **Sound effects** are Doom's own, in stereo, through OpenGGF's audio engine.
 - **Everything works from a pad.** Questions offer Yes and No instead of asking
   for a key, and an empty save slot suggests the level's name.
 - **The original's fixed limits are gone**, along with their crashes. Where it
@@ -113,7 +120,7 @@ Everything except `willitrun.host` is plain Java with no OpenGGF in it.
 | `map`, `game` | Loading levels, doors and lifts, new games, demos and saves | `p_spec.c`, `g_game.c` |
 | `render` | Walls, floors, sprites and colours | `r_*` |
 | `ui` | Menus, status bar, map, tally and finale | `m_menu.c`, `st_*`, `am_map.c`, `wi_stuff.c`, `f_*` |
-| `sound` | Sound effects and music | `s_sound.c` |
+| `sound` | Which effects play and where, and the arranging of songs for the sound driver | `s_sound.c`, `i_oplmusic.c` |
 | `skin` | The Sonic look, which the game itself never hears about | |
 | `host` | The OpenGGF side: the title entry, the pages before the game, input, saves, pictures and sound | |
 
@@ -123,8 +130,10 @@ Things worth copying into a mod of your own:
   screen of its own pixels through a streaming `SceneImage`.
 - [`Pace`](src/main/java/willitrun/host/Pace.java) fits 35 steps a second into
   60 or 50 updates.
-- [`Mixer.frame`](src/main/java/willitrun/sound/Mixer.java) makes an endless,
-  seamless stream out of `playGeneratedSfx` calls.
+- [`Arranger`](src/main/java/willitrun/sound/Arranger.java) writes a song for
+  OpenGGF's sound driver while the game runs, and
+  [`EngineSound`](src/main/java/willitrun/host/EngineSound.java) plays it with
+  `SceneAudio.playMusic` and moves effects with `SceneVoice.set`.
 - [`Controls`](src/main/java/willitrun/host/Controls.java) joins keyboard,
   mouse, a mapped three-button pad and a modern pad without anything acting
   twice.

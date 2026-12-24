@@ -915,8 +915,7 @@
                     examples/super-sonic-bros,
                     examples/three-islands,
                     examples/tractor-factor,
-                    examples/typing-of-the-hedgehog,
-                    examples/will-it-run
+                    examples/typing-of-the-hedgehog
                 </openggf.bundled.mods>
                 <openggf.bundled.default.enabled>false</openggf.bundled.default.enabled>
             </properties>

@@ -11,7 +11,6 @@ final class Effects {
     Effects() {
         // Doom's sounds, then the ids in Sonic 1, Sonic 2 and Sonic 3 & Knuckles.
         set(0xBE, 0xBE, 0x3C, Sfx.sfx_pistol); // curling up
-        set(0xC8, 0xDC, 0x43, Sfx.sfx_shotgn, Sfx.sfx_dshtgn); // fire shield dash
         set(0xB1, 0xB1, 0x45, Sfx.sfx_chgun); // lightning shield jump
         set(0xAD, 0xAD, 0x44, Sfx.sfx_plasma); // bubble shield bounce
         set(0xCA, 0xDF, 0x9F, Sfx.sfx_bfg); // turning super

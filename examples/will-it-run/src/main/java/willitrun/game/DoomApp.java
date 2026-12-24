@@ -5,7 +5,7 @@ package willitrun.game;
 import java.util.zip.CRC32;
 import willitrun.Doom;
 import willitrun.api.Event;
-import willitrun.api.PcmOut;
+import willitrun.api.AudioOut;
 import willitrun.api.SaveStore;
 import willitrun.core.Fixed;
 import willitrun.core.Screen;
@@ -15,7 +15,7 @@ import willitrun.play.Play;
 import willitrun.render.Pictures;
 import willitrun.render.Textures;
 import willitrun.render.View;
-import willitrun.sound.Mixer;
+import willitrun.sound.DoomSound;
 import willitrun.ui.Front;
 import willitrun.world.Defs;
 
@@ -29,7 +29,7 @@ public final class DoomApp {
      * @param info willitrun/info.bin from the mod's resources
      * @throws IllegalArgumentException when {@code wad} is not a WAD with Doom maps
      */
-    public DoomApp(byte[] wad, byte[] tables, byte[] info, SaveStore saves, PcmOut sound) {
+    public DoomApp(byte[] wad, byte[] tables, byte[] info, SaveStore saves, AudioOut sound) {
         doom = new Doom(wad, tables, info, saves);
         doom.game.mode = mode(doom.wad);
         MapSpecials specials = new MapSpecials(doom);
@@ -43,7 +43,7 @@ public final class DoomApp {
         doom.renderer = new View(doom);
         doom.actors = new Play(doom);
         doom.ui = new Front(doom);
-        doom.sound = new Mixer(doom, sound);
+        doom.sound = new DoomSound(doom, sound);
     }
 
     private static int mode(Wad wad) {

@@ -10,9 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import willitrun.api.AudioOut;
 import willitrun.core.Fixed;
 import willitrun.core.Screen;
 import willitrun.game.DoomApp;
@@ -45,20 +47,24 @@ class SonicLookTest {
         }
     }
 
-    private static final class FakeSounds implements RomSounds {
+    /** What the speakers play: one song at a time, whichever side started it. */
+    private static final class FakeSounds implements RomSounds, AudioOut {
         final List<Integer> effects = new ArrayList<>();
         String song;
-        @Override public String effectsGame() { return "s3k"; }
-        @Override public void effect(int id) { effects.add(id); }
+        @Override public Voice play(int sampleRate, short[] mono, float volume, float pan) { return null; }
+        @Override public void song(Map<String, byte[]> smpsPackage) { song = "Doom's"; }
+        @Override public void stopSong() { song = null; }
+        @Override public void songVolume(int percent) { }
+        @Override public void effect(String game, int id) { effects.add(id); }
+        @Override public void sample(int sampleRate, short[] mono, float volume) { }
         @Override public boolean song(String game, int id) {
             song = game + ":" + Integer.toHexString(id);
             return true;
         }
-        @Override public void stopSong() { song = null; }
     }
 
     private static DoomApp app(RomPictures pictures, FakeSounds sounds) {
-        DoomApp app = Runs.app(Runs.wad(), new Runs.MemoryStore());
+        DoomApp app = Runs.app(Runs.wad(), new Runs.MemoryStore(), sounds == null ? new FakeSounds() : sounds);
         app.doom().options.smooth = false;
         if (pictures != null) SonicLook.install(app.doom(), pictures, sounds);
         return app;
@@ -109,7 +115,7 @@ class SonicLookTest {
         plain.tic();
         sonic.tic();
         assertNull(sonic.doom().wad.skin());
-        assertNull(sounds.song);
+        assertEquals("Doom's", sounds.song);
         assertArrayEquals(picture(plain), picture(sonic));
         assertArrayEquals(plain.doom().video.argb(0, 0), sonic.doom().video.argb(0, 0));
         sonic.doom().options.sonic = true;
@@ -139,6 +145,17 @@ class SonicLookTest {
         assertEquals(Defs.GS_LEVEL, app.doom().game.state);
         assertNull(app.doom().wad.skin());
         assertFalse(app.doom().options.sonicOffered);
+    }
+
+    /** The recording goes through a real 4-bit decoder: loud at once, gone in half a second, then the pump. */
+    @Test void theShotgunIsABurstOfDpcmNoise() {
+        short[] shot = new Shotgun().samples();
+        double[] loud = new double[7];
+        for (int i = 0; i < shot.length; i++) loud[Math.min(6, i * 10 / Shotgun.RATE)] += Math.abs(shot[i]) / (Shotgun.RATE / 10.0);
+        String heard = java.util.Arrays.toString(loud);
+        assertTrue(loud[0] > 10_000 && loud[1] < loud[0] && loud[3] < loud[0] / 4 && loud[4] > loud[3] / 2, heard);
+        assertArrayEquals(new Shotgun().recording(), new Shotgun().recording());
+        assertTrue(Math.abs(shot[shot.length - 1]) < 1000, "ends without a click");
     }
 
     @Test void everyZoneSongAndPieceIsWellFormed() {

@@ -13,7 +13,6 @@ import willitrun.api.Event;
 import willitrun.core.Screen;
 import willitrun.game.DoomApp;
 import willitrun.skin.SonicLook;
-import willitrun.sound.Mixer;
 import willitrun.world.Defs;
 
 /** One visit: find the player's WAD, show the controls, then run Doom until the player quits. */
@@ -31,7 +30,6 @@ final class DoomScene implements ModScene, Controls.Game {
     private int cursor;
 
     private DoomApp app;
-    private Mixer mixer;
     private Screen screen;
     private int[] pixels;
     private SceneImage picture;
@@ -83,7 +81,6 @@ final class DoomScene implements ModScene, Controls.Game {
             case FAILED -> {
                 if (keys.back || keys.accept) leavePage(ctx);
             }
-            case LEAVING -> mixer.frame(pace.samples()); // the last sounds die away
             default -> { }
         }
     }
@@ -104,15 +101,15 @@ final class DoomScene implements ModScene, Controls.Game {
             fail(ctx, "failed.read", wad, e);
             return;
         }
+        EngineSound sound = new EngineSound(ctx.audio());
         try {
-            app = new DoomApp(data, tables, info, new SaveFolder(ctx.storage()), ctx.audio()::playGeneratedSfx);
+            app = new DoomApp(data, tables, info, new SaveFolder(ctx.storage()), sound);
         } catch (RuntimeException e) {
             // Whatever is wrong with the player's file, it shows as a failure to make sense of it.
             fail(ctx, "failed.wad", wad, e);
             return;
         }
-        mixer = (Mixer) app.doom().sound;
-        SonicLook.install(app.doom(), new RomArt(ctx.art()), new RomSound(ctx.audio(), ctx.art()));
+        SonicLook.install(app.doom(), new RomArt(ctx.art()), sound);
         screen = new Screen(ctx.width(), ctx.height());
         pixels = new int[screen.pixels.length];
         picture = SceneImage.streaming(screen.width, screen.height);
@@ -122,6 +119,8 @@ final class DoomScene implements ModScene, Controls.Game {
     }
 
     private void fail(SceneContext ctx, String message, WadFinder.Found wad, Exception reason) {
+        // The page has room for one line, so whoever has to mend it finds the rest in the log.
+        System.getLogger("will-it-run").log(System.Logger.Level.WARNING, "Doom stopped", reason);
         app = null;
         failure = ctx.messages().text(message, Map.of("file", wad.path().getFileName().toString()));
         failureDetail = reason.getMessage() != null ? reason.getMessage() : reason.toString();
@@ -136,7 +135,6 @@ final class DoomScene implements ModScene, Controls.Game {
                 controls.fill(app.doom().pad);
                 app.tic();
             }
-            mixer.frame(pace.samples());
             if (tic || app.doom().options.smooth) paint();
         } catch (RuntimeException e) {
             // A damaged level or picture is found only when it is used.

@@ -2,7 +2,6 @@
 package willitrun.host;
 
 import willitrun.core.Fixed;
-import willitrun.sound.Mixer;
 
 /**
  * Fits Doom's 35 tics a second into OpenGGF's updates: 35 in every 60, evenly spread, or in every 50 when the player
@@ -51,6 +50,6 @@ final class Pace {
     /** How far time has moved from the last tic to the next, 0..FRACUNIT. */
     int frac() { return clock * Fixed.FRACUNIT / rate; }
 
-    /** The samples of sound that last one update. */
-    int samples() { return Mixer.RATE / rate; }
+    /** Updates a second, as far as can be told. */
+    int rate() { return rate; }
 }

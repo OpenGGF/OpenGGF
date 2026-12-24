@@ -33,13 +33,13 @@ class PaceTest {
         }
         assertEquals(350, tics);
         assertEquals(0, worst, 1e-4);
-        assertEquals(800, pace.samples());
+        assertEquals(60, pace.rate());
     }
 
     @Test
     void aPalRegionIsNoticedWithinAboutASecond() {
         watch(51, 20_000_000);
-        assertEquals(960, pace.samples());
+        assertEquals(50, pace.rate());
         assertEquals(35, tics(50), 1);
         assertEquals(350, tics(500));
     }
@@ -48,16 +48,16 @@ class PaceTest {
     void aSlowMomentDoesNotChangeTheRate() {
         watch(200, 16_666_667);
         watch(101, 20_000_000);
-        assertEquals(800, pace.samples());
+        assertEquals(60, pace.rate());
         watch(100, 16_666_667);
         // Changing the region while the mod is open does.
         watch(201, 20_000_000);
-        assertEquals(960, pace.samples());
+        assertEquals(50, pace.rate());
     }
 
     @Test
     void aFastTestRunKeepsTheUsualRate() {
         watch(1000, 40_000);
-        assertEquals(800, pace.samples());
+        assertEquals(60, pace.rate());
     }
 }

@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,8 @@ import org.lwjgl.glfw.GLFW;
  */
 @RequiresRom(SonicGame.SONIC_2)
 class TestWillItRunExample {
+    private static final List<String> STOCK = List.of("s1", "s2", "s3k");
+
     @TempDir Path work;
 
     private String previousSaveRoot;
@@ -104,7 +107,7 @@ class TestWillItRunExample {
         advance(120); // the melt
         assertNotNull(see("app.doom.game.level"), "E1M1 has started");
         assertNotNull(see("app.doom.wad.skin"), "the look is on by default");
-        assertTrue(romSong(), "the zone's song plays");
+        assertTrue(STOCK.contains(song()), song() + ": the zone's song plays");
         assertTrue(loudness(60) > 100, "and is heard");
 
         int y = (int) see("app.doom.game.players.0.mo.y");
@@ -115,23 +118,24 @@ class TestWillItRunExample {
 
         switchLook();
         assertEquals(null, see("app.doom.wad.skin"), "the WAD's own pictures are back");
-        assertTrue(!romSong(), "the ROM's song has stopped");
+        assertTrue(song().equals("s3k:scene song"), song() + ": the WAD's song plays on the same driver");
         assertTrue(loudness(60) > 100, "the WAD's song is heard instead");
 
         switchLook();
         assertNotNull(see("app.doom.wad.skin"));
-        assertTrue(romSong());
+        assertTrue(STOCK.contains(song()), song());
         assertTrue(example.findings().isEmpty(), () -> example.findings().toString());
     }
 
     /** Escape, Options, the row that starts with L, and back to the game. */
-    private void switchLook() {
+    private void switchLook() throws Exception {
         for (int key : new int[] {GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_KEY_O, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_L,
                 GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_ESCAPE}) {
             press(key);
             advance(6);
         }
         advance(30); // the effects of the menu die away
+        assertEquals("PLAYING", page(), "" + see("failureDetail"));
     }
 
     private void press(int key) {
@@ -157,9 +161,11 @@ class TestWillItRunExample {
         return Math.sqrt(sum / Math.max(1, count));
     }
 
-    private static boolean romSong() {
+    /** The song on the sound driver, by who supplied it: "s3k:scene song" for Doom's own, otherwise a ROM's game. */
+    private static String song() {
         return GameServices.audio().captureLogicalSnapshot().presentation().smpsLogical().sequencers().stream()
-                .anyMatch(entry -> !entry.sfx());
+                .filter(entry -> !entry.sfx()).map(entry -> String.valueOf(entry.source().donorGameId()))
+                .collect(Collectors.joining(","));
     }
 
     private String page() throws Exception { return see("page").toString(); }

@@ -3,11 +3,11 @@
 package willitrun.sound;
 
 import willitrun.Doom;
-import willitrun.api.PcmOut;
+import willitrun.api.AudioOut;
 import willitrun.api.Sound;
+import willitrun.core.Fixed;
 import willitrun.core.Tables;
 import willitrun.core.Wad;
-import willitrun.info.Info;
 import willitrun.info.Music;
 import willitrun.info.Sfx;
 import willitrun.info.SfxInfo;
@@ -15,67 +15,49 @@ import willitrun.world.Defs;
 import willitrun.world.Mobj;
 import willitrun.world.Sector;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * s_sound.c and the mixing under it: eight sound channels and the music, joined into one stream. {@link #frame}
- * sends the stream on in packets, one for each update of the host.
- *
- * <p>The host starts a packet at the next audio block, and every update is followed by exactly one block. So each
- * packet carries one block of new sound and then {@link #OVERLAP} samples of the block after, fading out while the
- * next packet fades in over the same samples. The two always add up to the original signal, even at an output rate
- * whose blocks are not a whole number of samples. Nothing is queued further ahead, so every change is heard at once.
+ * s_sound.c: eight sound channels and the music. What sounds, and how loud and where, is decided here as in Doom. Playing
+ * it is left to OpenGGF's audio engine: each effect is one of its voices, and {@link Arranger} rewrites songs for the
+ * sound driver that plays Sonic's.
  */
-public final class Mixer implements Sound {
-    public static final int RATE = 48_000;
-    /** Two milliseconds shared by neighbouring packets. */
-    static final int OVERLAP = 96;
-    /** Peaks bend towards this level instead of clipping. The host turns down whole blocks above 30,000. */
-    static final int CEILING = 29_000;
-    private static final int KNEE = 20_000;
-    /** The game's own mix is quiet beside OpenGGF's: Doom's default volumes are half way up. */
-    private static final int GAIN = 2;
-
+public final class DoomSound implements Sound {
     private static final int CLIPPING_DIST = 1200 << 16, CLOSE_DIST = 200 << 16, ATTENUATOR = 1000, NORMAL_PITCH = 128;
+    private static final int STEREO_SWING = 96 << 16, CENTRE = 128;
 
-    /** One sample being played. */
-    private static final class Voice {
-        byte[] data;
-        int end;
-        /** Position and step in 32.32 fixed point. */
-        long at, step;
-        float gain, wanted, smooth, response;
-    }
+    /** One of the WAD's sounds, as the engine wants it. */
+    private record Sample(int rate, short[] mono) { }
 
-    /** channel_t. A stopped sound moves to {@code tail}, which fades it out over one packet. */
+    /** channel_t */
     private static final class Channel {
-        Voice voice = new Voice(), tail = new Voice();
+        AudioOut.Voice voice;
         SfxInfo sound;
         Object origin;
     }
 
     private final Doom doom;
-    private final PcmOut out;
+    private final AudioOut out;
     private final Channel[] channels = new Channel[8];
-    private final MusicPlayer music;
+    /** By lump number. */
+    private final Map<Integer, Sample> samples = new HashMap<>();
+    private final byte[] instruments;
     /** The current song, or -1. */
     private int playing = -1;
     private boolean musicPaused;
+    private int songVolume = -1;
+    /** Where the sound {@link #volumeAt} was last asked about lies: 128 is the middle, less is to the left. */
+    private int separation;
     /** Vary the pitch of sounds as early releases did. Off, as in 1.9, whose sound library ignored the request. */
     boolean varyPitch;
 
-    private final int[] melody = new int[RATE / 50 + OVERLAP];
-    private final float[] effects = new float[melody.length];
-    private final int[] ahead = new int[OVERLAP];
-    private short[] packet = new short[0];
-    private double centreIn, centreOut;
-
-    public Mixer(Doom doom, PcmOut out) {
+    public DoomSound(Doom doom, AudioOut out) {
         this.doom = doom;
         this.out = out;
         for (int i = 0; i < channels.length; i++) channels[i] = new Channel();
         int bank = doom.wad.check("GENMIDI");
-        music = new MusicPlayer(bank < 0 ? new byte[0] : doom.wad.lump(bank), RATE);
+        instruments = bank < 0 ? new byte[0] : doom.wad.lump(bank);
     }
 
     // S_StartSound and friends
@@ -94,6 +76,7 @@ public final class Mixer implements Sound {
             if (volume < 1) return;
         }
         Mobj listener = doom.game.console().mo;
+        separation = CENTRE;
         if (origin != null && origin != listener && listener != null) {
             volume = volumeAt(listener, origin, volume);
             if (volume <= 0) return;
@@ -105,7 +88,9 @@ public final class Mixer implements Sound {
         if (c == null) return;
         c.sound = sound;
         c.origin = origin;
-        load(c.voice, sound, volume, Math.clamp(pitch, 0, 255));
+        Sample sample = sample(sound);
+        int rate = sample == null ? 0 : varyPitch ? sample.rate * Math.clamp(pitch, 0, 255) / NORMAL_PITCH : sample.rate;
+        if (rate >= 8000 && rate <= 48_000) c.voice = out.play(rate, sample.mono, gain(volume), pan());
     }
 
     @Override public void stop(Object origin) {
@@ -118,11 +103,8 @@ public final class Mixer implements Sound {
     }
 
     private static void stop(Channel c) {
-        Voice voice = c.voice;
-        c.voice = c.tail;
-        c.tail = voice;
-        voice.wanted = 0;
-        c.voice.data = null;
+        if (c.voice != null) c.voice.stop();
+        c.voice = null;
         c.sound = null;
         c.origin = null;
     }
@@ -146,16 +128,17 @@ public final class Mixer implements Sound {
         return null;
     }
 
-    /**
-     * S_AdjustSoundParams without its stereo separation, which a mono output cannot use. On map 8 the boss is heard
-     * from anywhere.
-     */
+    /** S_AdjustSoundParams. On map 8 the boss is heard from anywhere. Also finds the {@link #separation}. */
     private int volumeAt(Mobj listener, Object origin, int volume) {
         int x = origin instanceof Mobj m ? m.x : ((Sector) origin).soundX;
         int y = origin instanceof Mobj m ? m.y : ((Sector) origin).soundY;
         int distance = Tables.approxDistance(listener.x - x, listener.y - y);
         boolean bossMap = doom.game.map == 8;
         if (!bossMap && distance > CLIPPING_DIST) return 0;
+        if (x != listener.x || y != listener.y) {
+            int angle = doom.tables.pointToAngle(listener.x, listener.y, x, y) - listener.angle;
+            separation = CENTRE - (Fixed.mul(STEREO_SWING, doom.tables.sin(angle)) >> 16);
+        }
         int full = doom.options.sfxVolume * 8;
         if (distance < CLOSE_DIST) return full;
         if (bossMap)
@@ -163,33 +146,37 @@ public final class Mixer implements Sound {
         return full * (CLIPPING_DIST - distance >> 16) / ATTENUATOR;
     }
 
+    /** I_UpdateSoundParams gave the left ear 254 - separation parts of a sound and the right ear the rest. */
+    private float gain(int volume) {
+        return Math.min(1, Math.min(volume, 127) / 127f * Math.max(separation, 254 - separation) / 127);
+    }
+
+    /** The balance that keeps those proportions, where the engine leaves the nearer ear alone. */
+    private float pan() {
+        int left = 254 - separation, right = separation;
+        return left > right ? (float) right / left - 1 : 1 - (float) left / right;
+    }
+
     /** Reads a DMX sound: a rate, a length and 8-bit samples, of which the first and last sixteen are skipped. */
-    private void load(Voice v, SfxInfo sound, int volume, int pitch) {
-        v.data = null;
+    private Sample sample(SfxInfo sound) {
         String name = sound.link >= 0 ? doom.info.sounds[sound.link].name : sound.name;
         // The shareware WAD lacks the sounds of things it does not have.
         int lump = doom.wad.check("DS" + name);
-        if (lump < 0 || doom.wad.size(lump) < 8) return;
-        byte[] data = doom.wad.lump(lump);
-        int rate = Wad.u16(data, 2), length = Wad.i32(data, 4);
-        if (Wad.u16(data, 0) != 3 || rate == 0 || length <= 48 || length > data.length - 8) return;
-        v.data = data;
-        v.at = 24L << 32;
-        v.end = 8 + length - 16;
-        v.step = ((long) rate << 32) / RATE;
-        if (varyPitch) v.step = v.step * pitch / NORMAL_PITCH;
-        v.gain = v.wanted = gain(volume);
-        v.smooth = 0;
-        // A gentle roll-off at half the sound's own rate takes the edge off the steps between its samples.
-        v.response = (float) (1 / (1 + RATE / (Math.PI * rate)));
+        if (lump < 0 || doom.wad.size(lump) < 8) return null;
+        return samples.computeIfAbsent(lump, unused -> {
+            byte[] data = doom.wad.lump(lump);
+            int rate = Wad.u16(data, 2), length = Wad.i32(data, 4);
+            if (Wad.u16(data, 0) != 3 || length <= 48 || length > data.length - 8) return null;
+            short[] mono = new short[Math.min(length - 32, 10 * rate)];
+            for (int i = 0; i < mono.length; i++) mono[i] = (short) (((data[24 + i] & 255) - 128) * 256);
+            return new Sample(rate, mono);
+        });
     }
-
-    private static float gain(int volume) { return Math.min(volume, 127) / 255f; }
 
     @Override public void update(Mobj listener) {
         for (Channel c : channels) {
             if (c.sound == null) continue;
-            if (c.voice.data == null) {
+            if (c.voice == null || !c.voice.playing()) {
                 stop(c);
                 continue;
             }
@@ -201,6 +188,7 @@ public final class Mixer implements Sound {
                     continue;
                 }
             }
+            separation = CENTRE;
             if (c.origin != null && c.origin != listener && listener != null) {
                 volume = volumeAt(listener, c.origin, volume);
                 if (volume <= 0) {
@@ -208,15 +196,20 @@ public final class Mixer implements Sound {
                     continue;
                 }
             }
-            c.voice.wanted = gain(volume);
+            c.voice.set(gain(volume), pan());
         }
+        setSongVolume();
     }
 
     // Music
 
-    @Override public void levelStarted() {
+    @Override public void quiet() {
         for (Channel c : channels) if (c.sound != null) stop(c);
         musicPaused = false;
+    }
+
+    @Override public void levelStarted() {
+        quiet();
         int map = doom.game.map, episode = doom.game.episode, song;
         if (doom.game.mode == Defs.COMMERCIAL) song = Music.mus_runnin + map - 1;
         else if (episode < 4) song = Music.mus_e1m1 + (episode - 1) * 9 + map - 1;
@@ -244,107 +237,38 @@ public final class Mixer implements Sound {
         if (song == playing) return;
         stopMusic();
         playing = song;
-        Info info = doom.info;
-        int lump = doom.wad.check("D_" + info.music[song]);
+        setSongVolume();
+        int lump = doom.wad.check("D_" + doom.info.music[song]);
         if (lump < 0) return;
-        music.volume(doom.options.musicVolume * 8);
         try {
-            music.play(new Song(doom.wad.lump(lump)), loop);
+            Map<String, byte[]> arranged = Arranger.arrange(new Song(doom.wad.lump(lump)), instruments, loop);
+            if (arranged != null) out.song(arranged);
         } catch (Song.BadSong unplayable) {
             // A WAD with a song nobody can read is still worth playing.
-            music.stop();
         }
     }
 
     @Override public void stopMusic() {
-        if (musicPaused) resume();
-        music.stop();
+        musicPaused = false;
+        out.stopSong();
         playing = -1;
     }
 
+    /** The song is silenced rather than held, since the driver has no other way to leave the effects alone. */
     @Override public void pause() {
-        if (playing < 0 || musicPaused) return;
         musicPaused = true;
-        music.pause();
+        setSongVolume();
     }
 
     @Override public void resume() {
-        if (playing < 0 || !musicPaused) return;
         musicPaused = false;
-        music.resume();
+        setSongVolume();
     }
 
-    // Output
-
-    /**
-     * Mixes and sends the next {@code samples} (one audio block) at {@link #RATE}. The host calls this once in every
-     * update, whether or not a tic ran.
-     */
-    public void frame(int samples) {
-        int count = samples + OVERLAP;
-        if (packet.length != count) packet = new short[count];
-        int musicVolume = doom.options.musicVolume * 8;
-        music.volume(musicVolume);
-        Arrays.fill(melody, 0, samples, 0);
-        Arrays.fill(effects, 0, samples, 0);
-        music.render(melody, 0, samples);
-        for (Channel c : channels) {
-            mix(c.voice, samples);
-            mix(c.tail, samples);
-            if (c.tail.gain == 0) c.tail.data = null;
-        }
-        boolean audible = false;
-        for (int i = 0; i < OVERLAP; i++) {
-            audible |= ahead[i] != 0;
-            packet[i] = (short) Math.round(ahead[i] * fadeIn(i));
-        }
-        for (int i = 0; i < samples; i++) {
-            // Half-wave voices sit off centre; the card's output stage removed that, and so does this.
-            double in = musicVolume == 0 ? 0 : melody[i];
-            centreOut = in - centreIn + 0.9985 * centreOut;
-            centreIn = in;
-            int value = limit((float) (centreOut + effects[i]) * GAIN);
-            audible |= value != 0;
-            int at = i + OVERLAP;
-            if (i >= samples - OVERLAP) {
-                int from = i - (samples - OVERLAP);
-                ahead[from] = value;
-                packet[at] = (short) Math.round(value * (1 - fadeIn(from)));
-            } else packet[at] = (short) value;
-        }
-        if (audible) out.play(RATE, packet);
-    }
-
-    /** A packet's first and last samples are silent, so nothing is cut off where its end falls between output samples. */
-    private static float fadeIn(int sample) { return sample / (OVERLAP - 1f); }
-
-    private void mix(Voice v, int samples) {
-        if (v.data == null) return;
-        float change = (v.wanted - v.gain) / samples;
-        for (int i = 0; i < samples; i++) {
-            int at = (int) (v.at >>> 32);
-            if (at >= v.end) {
-                v.data = null;
-                break;
-            }
-            int a = v.data[at] & 255, b = at + 1 < v.end ? v.data[at + 1] & 255 : 128;
-            float between = (v.at & 0xffffffffL) * 0x1p-32f;
-            // 8-bit samples fill the 16-bit range.
-            float level = (a + (b - a) * between - 128) * 256;
-            v.smooth += (level - v.smooth) * v.response;
-            v.gain += change;
-            effects[i] += v.smooth * v.gain;
-            v.at += v.step;
-        }
-        v.gain = v.wanted;
-    }
-
-    private static int limit(float value) {
-        float size = Math.abs(value);
-        if (size > KNEE) {
-            float over = size - KNEE, room = CEILING - KNEE;
-            size = KNEE + over * room / (over + room);
-        }
-        return Math.round(value < 0 ? -size : size);
+    /** Doom starts with its sliders half way up. The curve puts that close to the level of OpenGGF's own songs. */
+    private void setSongVolume() {
+        int below = 15 - doom.options.musicVolume, volume = musicPaused ? 0 : 100 - below * below * 100 / 225;
+        if (volume == songVolume) return;
+        out.songVolume(songVolume = volume);
     }
 }

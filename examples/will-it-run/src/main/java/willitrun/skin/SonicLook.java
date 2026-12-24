@@ -40,7 +40,9 @@ public final class SonicLook implements Renderer, Sound {
     /** The song asked for last: a Doom song number, or LEVEL for the level's own. */
     private static final int NONE = 0, LEVEL = -1;
     private int song = NONE;
-    private boolean loop, romSong, on;
+    private boolean loop, on;
+    /** The shotgun's own sound, made when it is first fired. */
+    private short[] shot;
     private final Map<Integer, Integer> lastPlayed = new HashMap<>();
     private int tic;
 
@@ -96,9 +98,12 @@ public final class SonicLook implements Renderer, Sound {
     // ---- Songs
 
     @Override public void levelStarted() {
-        sound.levelStarted();
         song = LEVEL;
-        if (on) romSong();
+        if (!on) sound.levelStarted();
+        else {
+            sound.quiet();
+            romSong();
+        }
     }
 
     @Override public void music(int song, boolean loop) {
@@ -111,27 +116,31 @@ public final class SonicLook implements Renderer, Sound {
 
     /** Plays the ROM's counterpart of the current song, or Doom's when it has none. */
     private void romSong() {
-        Zone level = zone();
+        String from = zone().game();
         // Title, act clear and ending of the game the level comes from.
-        int game = level.game().equals("s1") ? 0 : level.game().equals("s2") ? 1 : 2;
+        int game = from.equals("s1") ? 0 : from.equals("s2") ? 1 : 2;
         int id = switch (song) {
-            case LEVEL -> level.song();
+            case LEVEL -> zone().song();
             case Music.mus_intro, Music.mus_introa, Music.mus_dm2ttl -> new int[] {0x8A, 0x96, 0x25}[game];
             case Music.mus_inter, Music.mus_dm2int -> new int[] {0x8E, 0x97, 0x29}[game];
             default -> new int[] {0x91, 0xBD, 0x33}[game];
         };
-        romSong = sounds.song(level.game(), id);
-        if (romSong) sound.stopMusic();
-        else if (song != LEVEL) sound.music(song, loop);
+        // Doom's side has to forget its own song, or it would think that it still plays when it is asked for again.
+        sound.stopMusic();
+        if (!sounds.song(from, id)) doomSong();
+    }
+
+    private void doomSong() {
+        if (song == LEVEL) sound.levelStarted();
+        else if (song != NONE) sound.music(song, loop);
     }
 
     @Override public void stopMusic() {
         song = NONE;
-        if (romSong) sounds.stopSong();
-        romSong = false;
         sound.stopMusic();
     }
 
+    @Override public void quiet() { sound.quiet(); }
     @Override public void pause() { sound.pause(); }
     @Override public void resume() { sound.resume(); }
 
@@ -139,16 +148,19 @@ public final class SonicLook implements Renderer, Sound {
 
     @Override public void start(Mobj origin, int sfx) {
         boolean monster = origin != null && origin.player == null;
-        if (!on || sounds.effectsGame() == null) sound.start(origin, sfx);
-        else if (monster) play(monster && (sfx == Sfx.sfx_pistol || sfx == Sfx.sfx_shotgn) ? Sfx.sfx_firsht : sfx, origin.x, origin.y);
-        else {
+        if (!on) sound.start(origin, sfx);
+        else if (monster) play((sfx == Sfx.sfx_pistol || sfx == Sfx.sfx_shotgn) ? Sfx.sfx_firsht : sfx, origin.x, origin.y);
+        else if (sfx == Sfx.sfx_shotgn || sfx == Sfx.sfx_dshtgn) {
+            if (shot == null) shot = new Shotgun().samples();
+            sounds.sample(Shotgun.RATE, shot, doom.options.sfxVolume / 15f);
+        } else {
             Player player = doom.game.console();
             effect(sfx == Sfx.sfx_pistol && player.readyweapon == Defs.WP_CHAINGUN ? Sfx.sfx_chgun : sfx);
         }
     }
 
     @Override public void start(Sector origin, int sfx) {
-        if (!on || sounds.effectsGame() == null) sound.start(origin, sfx);
+        if (!on) sound.start(origin, sfx);
         else play(sfx, origin.soundX, origin.soundY);
     }
 
@@ -158,10 +170,11 @@ public final class SonicLook implements Renderer, Sound {
     }
 
     private void effect(int sfx) {
-        int id = effects.id(sfx, sounds.effectsGame());
+        String game = zone().game();
+        int id = effects.id(sfx, game);
         if (id == 0 || doom.options.sfxVolume == 0 || tic - lastPlayed.getOrDefault(id, -APART) < APART) return;
         lastPlayed.put(id, tic);
-        sounds.effect(id);
+        sounds.effect(game, id);
     }
 
     @Override public void stop(Object origin) { sound.stop(origin); }
@@ -173,12 +186,7 @@ public final class SonicLook implements Renderer, Sound {
         if (sonic != on) {
             on = sonic;
             if (on) romSong();
-            else {
-                if (romSong) sounds.stopSong();
-                romSong = false;
-                if (song == LEVEL) sound.levelStarted();
-                else if (song != NONE) sound.music(song, loop);
-            }
+            else doomSong();
         }
         wear(on && doom.game.state == Defs.GS_LEVEL && doom.game.level != null);
         sound.update(listener);

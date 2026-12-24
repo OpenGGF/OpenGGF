@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
+import willitrun.api.AudioOut;
 import willitrun.api.SaveStore;
 
 /**
@@ -53,7 +54,16 @@ public final class Runs {
     }
 
     public static DoomApp app(byte[] wad, SaveStore saves) {
-        return new DoomApp(wad, resource("tables.bin"), resource("info.bin"), saves, (rate, mono) -> true);
+        return app(wad, saves, new AudioOut() {
+            @Override public Voice play(int sampleRate, short[] mono, float volume, float pan) { return null; }
+            @Override public void song(Map<String, byte[]> smpsPackage) { }
+            @Override public void stopSong() { }
+            @Override public void songVolume(int percent) { }
+        });
+    }
+
+    public static DoomApp app(byte[] wad, SaveStore saves, AudioOut out) {
+        return new DoomApp(wad, resource("tables.bin"), resource("info.bin"), saves, out);
     }
 
     public static byte[] resource(String name) {

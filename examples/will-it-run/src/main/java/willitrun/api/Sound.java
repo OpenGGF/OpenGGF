@@ -12,6 +12,8 @@ public interface Sound {
     void start(Sector origin, int sfx);
     /** S_StopSound: {@code origin} is a Mobj or Sector. */
     void stop(Object origin);
+    /** Silences every effect. */
+    void quiet();
     /** S_Start: silences the old level and starts the new one's song. */
     void levelStarted();
     void music(int song, boolean loop);
