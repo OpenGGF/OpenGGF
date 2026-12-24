@@ -16,6 +16,7 @@ import com.openggf.editor.sprite.SpriteStudioImport;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
+import com.openggf.editor.sprite.SpriteStudioSubject;
 import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
 import com.openggf.game.MasterTitlePointer;
@@ -125,6 +126,7 @@ final class SpriteStudioHud {
     // ------------------------------------------------------------------ what the pages read
 
     SpriteStudioSession session() { return workspace.session(); }
+    SpriteStudioSubject subject() { return workspace.subject(); }
     EditorHudPad pad() { return pad; }
     boolean controller() { return controller; }
     List<Command> commands() { return commands.all(); }

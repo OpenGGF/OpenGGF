@@ -3,6 +3,7 @@ package com.openggf.editor.sprite;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.creation.CreationDefinition;
@@ -43,6 +44,7 @@ public final class SpriteStudioWorkspace {
 
     private final Host host;
     private EditorProjectDocument document;
+    private SpriteStudioSubject subject;
     private SpriteStudioSession session;
     private boolean active;
     private int visits;
@@ -77,19 +79,28 @@ public final class SpriteStudioWorkspace {
     /** The session for the open project. It carries on when something else changes the project's sprites. */
     public SpriteStudioSession session() {
         EditorProjectDocument open = host.document();
-        if (open == null) { session = null; document = null; stood.clear(); return null; }
+        if (open == null) { session = null; subject = null; document = null; stood.clear(); return null; }
         if (session == null || document != open) {
             document = open;
             stood.clear();
-            session = new SpriteStudioSession(open.creations(), this::publish, this::levelColors);
-        } else session.follow(open.creations(), open.creations() == completed);
+            subject = new Sprites();
+            session = new SpriteStudioSession(subject.library(), subject::publish, this::levelColors);
+        } else session.follow(subject.library(), subject.library() == completed);
         return session;
     }
 
-    private void publish(CreationLibrary library) {
-        document.setCreations(library);
-        completed = document.creations();
-        host.spriteEdited();
+    /** What the session edits; null without a project. */
+    public SpriteStudioSubject subject() { return subject; }
+
+    /** The project's own sprites. */
+    private final class Sprites implements SpriteStudioSubject {
+        @Override public String title() { return UiMessages.text("editor.sprite_studio.gallery"); }
+        @Override public CreationLibrary library() { return document.creations(); }
+        @Override public void publish(CreationLibrary edited) {
+            document.setCreations(edited);
+            completed = document.creations();
+            host.spriteEdited();
+        }
     }
 
     private int[] levelColors(int line) {

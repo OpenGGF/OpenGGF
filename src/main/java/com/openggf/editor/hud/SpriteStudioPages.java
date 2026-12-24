@@ -112,7 +112,7 @@ final class SpriteStudioPages {
     // ------------------------------------------------------------------ gallery
 
     private void gallery(Rect all) {
-        Rect r = page(all, UiMessages.text("editor.sprite_studio.gallery"), true);
+        Rect r = page(all, hud.subject().title(), true);
         SpriteStudioSession session = hud.session();
         List<CreationDefinition> creations = session.shown().creations();
         CreationDefinition open = session.creation();
