@@ -2,6 +2,7 @@
 // Java version: OpenGGF contributors, 2026. GPL-2.0-or-later, see LICENSE.
 package willitrun;
 
+import java.nio.charset.StandardCharsets;
 import willitrun.api.Actors;
 import willitrun.api.GameControl;
 import willitrun.api.Materials;
@@ -46,6 +47,8 @@ public final class Doom {
         this.wad = new Wad(wad);
         this.tables = new Tables(tables);
         this.info = new Info(info);
+        if (this.wad.check("DEHACKED") >= 0)
+            this.info.patchStates(new String(this.wad.lump("DEHACKED"), StandardCharsets.ISO_8859_1));
         this.rng = new Rng(this.tables);
         this.saves = saves;
     }
