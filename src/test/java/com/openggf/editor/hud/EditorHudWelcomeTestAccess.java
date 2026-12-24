@@ -112,4 +112,40 @@ public final class EditorHudWelcomeTestAccess {
             canvas.close();
         }
     }
+
+    /** Renders the real EditorHudPainter Level settings modal so bottom-line wrapping is visually verified. */
+    public static RgbaImage renderLevelSettingsSheet(
+            int width, int height,
+            com.openggf.editor.LevelEditorController controller) throws Exception {
+        EditorHud hud = new EditorHud(controller);
+        hud.openSettings();
+        return renderLiveEditorHud(width, height, hud, 0, 0);
+    }
+
+    /** Renders the live EditorHudPainter over an active real-ROM level + guided tour / celebration. */
+    public static RgbaImage renderLiveEditorHud(
+            int width, int height,
+            EditorHud hud,
+            int camX, int camY) throws Exception {
+        EditorHudCanvas canvas = new EditorHudCanvas();
+        EditorHudPainter painter = new EditorHudPainter();
+        canvas.init();
+        try {
+            glViewport(0, 0, width, height);
+            glClearColor(0.06f, 0.10f, 0.22f, 1f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            int logicalW = width >= 640 ? 426 : 320;
+            EditorHudLayout layout = EditorHudLayout.of(width, height, logicalW, 224, false);
+            canvas.begin(width, height, layout.uiScale());
+            try {
+                painter.draw(canvas, layout, hud);
+            } finally {
+                canvas.end();
+            }
+            return ScreenshotCapture.captureFramebuffer(width, height);
+        } finally {
+            painter.close();
+            canvas.close();
+        }
+    }
 }

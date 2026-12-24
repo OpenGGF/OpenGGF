@@ -308,7 +308,7 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
             EditorStarterTemplates.Template tpl = list.get(card.index());
             boolean focused = focus == FocusArea.CARDS && selectedTemplate == card.index();
             WelcomeChrome.cardBox(font, card.x(), card.y(), card.w(), card.h(), focused, false);
-            int texId = renderer != null ? textures.forTemplate(tpl) : 0;
+            int texId = renderer != null ? textures.forTemplate(tpl, focused, frame) : 0;
             if (wide) {
                 int pad = 5;
                 int thumbW = card.w() - pad * 2;
@@ -346,15 +346,18 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
 
         // Separate quiet Sonic 1 note (never replaces any template's own description!).
         boolean rtl = WelcomeChrome.isRtl();
-        if (selectedGame() == GameId.S1) {
-            int noteY = lastHeight - WelcomeChrome.FOOTER_H - MenuChrome.compactLineHeight() - 4;
-            MenuChrome.icon(font, MenuChrome.Icon.INFO, rtl ? lastWidth - 10 - MenuChrome.ICON_SIZE : 10, noteY, MenuChrome.CYAN);
-            WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.template.s1_loop_note"),
-                    rtl ? 10 : 22, lastWidth - 32, noteY + above, MenuChrome.MUTED);
-        } else if (errorMessage != null && !errorMessage.isBlank()) {
-            int noteY = lastHeight - WelcomeChrome.FOOTER_H - MenuChrome.compactLineHeight() - 4;
-            MenuChrome.icon(font, MenuChrome.Icon.WARNING, rtl ? lastWidth - 10 - MenuChrome.ICON_SIZE : 10, noteY, MenuChrome.RED);
-            WelcomeChrome.alignedCompact(font, errorMessage, rtl ? 10 : 22, lastWidth - 32, noteY + above, MenuChrome.AMBER);
+        String bottomText = selectedGame() == GameId.S1
+                ? UiMessages.text("editor.welcome.template.s1_loop_note")
+                : (errorMessage != null && !errorMessage.isBlank() ? errorMessage : null);
+        if (bottomText != null) {
+            int noteH = bottomNoteHeight(lastWidth, bottomText);
+            int noteY = lastHeight - WelcomeChrome.FOOTER_H - noteH;
+            boolean isS1 = selectedGame() == GameId.S1;
+            MenuChrome.icon(font, isS1 ? MenuChrome.Icon.INFO : MenuChrome.Icon.WARNING,
+                    rtl ? lastWidth - 10 - MenuChrome.ICON_SIZE : 10, noteY + 1,
+                    isS1 ? MenuChrome.CYAN : MenuChrome.RED);
+            WelcomeChrome.wrappedCompact(font, bottomText, rtl ? 10 : 22, lastWidth - 32, noteY + 1 + above, 2,
+                    isS1 ? MenuChrome.MUTED : MenuChrome.AMBER);
         }
 
         List<MenuChrome.Hint> hints = new ArrayList<>();
@@ -408,9 +411,18 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
         return WelcomeChrome.HEADER_H + (isWide(width) ? 57 : 45);
     }
 
+    private int bottomNoteHeight(int width, String text) {
+        int lines = Math.min(2, Math.max(1, com.openggf.graphics.text.HostText.shared()
+                .wrap(text, Math.max(40, width - 32), com.openggf.graphics.text.TextFace.COMPACT,
+                        com.openggf.graphics.text.HostTextContext.current()).size()));
+        return lines * Math.max(9, MenuChrome.compactLineHeight() + 1) + 4;
+    }
+
     private int cardsBottom(int width, int height) {
-        boolean hasNote = selectedGame() == GameId.S1 || (errorMessage != null && !errorMessage.isBlank());
-        return height - WelcomeChrome.FOOTER_H - (hasNote ? MenuChrome.compactLineHeight() + 8 : 6);
+        String note = selectedGame() == GameId.S1
+                ? UiMessages.text("editor.welcome.template.s1_loop_note")
+                : (errorMessage != null && !errorMessage.isBlank() ? errorMessage : null);
+        return height - WelcomeChrome.FOOTER_H - (note != null ? bottomNoteHeight(width, note) + 4 : 6);
     }
 
     private int narrowVisibleRows(int height) {

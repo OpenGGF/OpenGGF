@@ -1021,11 +1021,21 @@ final class EditorHudPainter implements AutoCloseable {
     private static void formSheet(EditorHudCanvas c, EditorHudLayout layout, String title, String subtitle,
                                   List<String> labels, List<String> values, int index, String footnote, int ticks) {
         int rowPitch = Math.max(SHEET_ROW, EditorHudCanvas.lineHeight(Size.SMALL) + 8);
-        int count = labels.size();
-        int visible = Math.min(count, Math.max(3, (layout.height() - 120) / rowPitch));
-        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        int footPitch = Math.max(10, EditorHudCanvas.lineHeight(Size.SMALL) + 2);
         float w = Math.min(460, layout.width() - 24);
-        float h = 42 + visible * rowPitch + (footnote.isEmpty() ? 6 : 22);
+        List<String> wrappedFoot = footnote.isEmpty()
+                ? List.of()
+                : com.openggf.graphics.text.HostText.shared().wrap(
+                        footnote, Math.max(40, (int) w - 28),
+                        com.openggf.graphics.text.TextFace.COMPACT,
+                        com.openggf.graphics.text.HostTextContext.current());
+        int footLines = Math.min(3, wrappedFoot.size());
+        float footBlock = footLines == 0 ? 6 : (footLines * footPitch + 10);
+        int count = labels.size();
+        int maxRowsHeight = Math.max(rowPitch * 3, (int) (layout.height() - 56 - footBlock));
+        int visible = Math.min(count, Math.max(3, maxRowsHeight / rowPitch));
+        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        float h = 42 + visible * rowPitch + footBlock;
         float x = (layout.width() - w) / 2, y = (layout.height() - h) / 2;
         c.panel(x, y, w, h, PANEL, .99f);
         c.text(com.openggf.game.MenuStyle.pageText(title, (int) w - 24, Size.BODY.scale, ticks), x + 12, y + 10, Size.BODY, TEXT, 1);
@@ -1053,7 +1063,15 @@ final class EditorHudPainter implements AutoCloseable {
             }
         }
         scrollbar(c, x + w - 9, y + 34, visible * rowPitch - 2, first, visible, count);
-        if (!footnote.isEmpty()) c.text(com.openggf.game.MenuStyle.pageText(footnote, (int) w - 28, Size.SMALL.scale, ticks), x + 14, y + h - 16, Size.SMALL, TEXT_FAINT, 1);
+        if (footLines > 0) {
+            boolean rtl = com.openggf.editor.welcome.WelcomeChrome.isRtl();
+            float footY = y + 38 + visible * rowPitch + 2;
+            for (int i = 0; i < footLines; i++) {
+                String line = wrappedFoot.get(i);
+                float fx = rtl ? (x + w - 14 - EditorHudCanvas.textWidth(line, Size.SMALL)) : (x + 14);
+                c.text(line, fx, footY + i * footPitch, Size.SMALL, TEXT_FAINT, 1);
+            }
+        }
     }
 
     /** Menu column widths: rows fit the widest label, then one left-aligned column of shortcut caps. */

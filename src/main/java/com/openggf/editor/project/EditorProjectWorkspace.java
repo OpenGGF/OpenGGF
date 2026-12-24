@@ -195,13 +195,29 @@ public final class EditorProjectWorkspace {
     public EditorGuidedTour tour() { return tour; }
     public PlaytestTrail playtestTrail() { return playtestTrail; }
 
-    /** Releases background autosave resources on shutdown. */
-    public void close() { safety.close(); }
+    private GameModule cachedPaletteModule;
+    private com.openggf.editor.EditorStockObjectPalette cachedObjectPalette;
+
+    private com.openggf.editor.EditorStockObjectPalette currentObjectPalette() {
+        GameModule mod = host.currentModule();
+        if (mod == null) return null;
+        if (mod != cachedPaletteModule) {
+            cachedPaletteModule = mod;
+            cachedObjectPalette = new com.openggf.editor.EditorStockObjectPalette(mod.createObjectRegistry());
+        }
+        return cachedObjectPalette;
+    }
+
+    /** Releases background autosave and thumbnail worker resources on shutdown. */
+    public void close() {
+        safety.close();
+        hubIndex.close();
+    }
 
     /** Periodic editor-loop tick for off-thread autosave and tour completion notifications. */
     public void tickWelcome(int editGeneration) {
         if (document != null) {
-            safety.maybeAutosave(document, editGeneration, System.currentTimeMillis());
+            safety.maybeAutosave(document, editGeneration, System.currentTimeMillis(), currentObjectPalette());
             long completed = safety.lastCompletedAutosaveMillis();
             if (completed > lastObservedAutosaveMillis) {
                 lastObservedAutosaveMillis = completed;
@@ -443,8 +459,8 @@ public final class EditorProjectWorkspace {
                     @Override public void onOpenProject(ProjectHubIndex.ProjectEntry entry) {
                         beforeReplace(() -> welcomeIo("editor.welcome.error.open_failed", () -> {
                             var opened = store.open(entry.path());
-                            hubIndex.recordOpened(opened, entry.path());
                             publishProject(opened);
+                            hubIndex.recordOpened(opened, entry.path(), currentObjectPalette());
                             tour.ensureStartedForNewSession();
                         }));
                     }
@@ -950,9 +966,9 @@ public final class EditorProjectWorkspace {
 
     private void persist(Path path, EditorProjectDocument current, Runnable next) {
         welcomeIo("editor.welcome.error.save_failed", () -> {
-            safety.backupBeforeOverwrite(path);
+            safety.backupBeforeOverwrite(path, currentObjectPalette());
             store.save(path, current);
-            hubIndex.recordSaved(current, path);
+            hubIndex.recordSaved(current, path, currentObjectPalette());
             safety.clearRecoveryFor(current);
             tour.recordProjectSaved();
             String tourDone = tour.consumeCompletionToast();
@@ -1014,7 +1030,7 @@ public final class EditorProjectWorkspace {
     public void playtest(boolean fromCursor) {
         host.finishPendingEdits();
         var current = requireDocument();
-        safety.autosaveBeforePlaytest(current, System.identityHashCode(current.level()), System.currentTimeMillis());
+        safety.autosaveBeforePlaytest(current, System.identityHashCode(current.level()), System.currentTimeMillis(), currentObjectPalette());
         playtestTrail.beginRun();
         io(() -> {
             host.playtest(current, fromCursor);

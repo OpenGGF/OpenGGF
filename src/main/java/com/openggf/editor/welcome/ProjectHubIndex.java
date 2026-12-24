@@ -2,6 +2,7 @@ package com.openggf.editor.welcome;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.GameId;
@@ -24,14 +25,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.logging.Logger;
 
 /**
- * Persistent recent-projects index, thumbnail cache, recoverable trash, and host folder reveal
- * for the Project Hub. Scales smoothly from 0 to 200+ projects without loading full level payloads
- * while browsing.
+ * Persistent recent-projects index, off-main-thread cached thumbnail generator, recoverable trash,
+ * and host folder reveal for the Project Hub. Scales smoothly from 0 to 200+ projects without
+ * loading full level payloads while browsing.
  */
-public final class ProjectHubIndex {
+public final class ProjectHubIndex implements AutoCloseable {
     private static final Logger LOGGER = Logger.getLogger(ProjectHubIndex.class.getName());
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT);
 
@@ -74,6 +80,9 @@ public final class ProjectHubIndex {
     private final ObjectMapper mapper = EngineMappers.json();
     private final EditorProjectStore store = new EditorProjectStore();
     private final FolderOpener folderOpener;
+    private final ExecutorService thumbWorker;
+    private final ConcurrentHashMap<Path, Long> renderedCacheKeys = new ConcurrentHashMap<>();
+    private volatile Future<?> lastThumbTask;
 
     public ProjectHubIndex(Path projectsRoot) {
         this(projectsRoot, projectsRoot.resolve(".openggf-hub"), ProjectHubIndex::defaultOpenFolder);
@@ -90,6 +99,11 @@ public final class ProjectHubIndex {
         this.thumbsDir = this.hubRoot.resolve("thumbs");
         this.trashDir = this.hubRoot.resolve("trash");
         this.folderOpener = Objects.requireNonNull(folderOpener, "folderOpener");
+        this.thumbWorker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "openggf-hub-thumbs");
+            t.setDaemon(true);
+            return t;
+        });
     }
 
     public Path projectsRoot() { return projectsRoot; }
@@ -144,43 +158,109 @@ public final class ProjectHubIndex {
         return List.copyOf(sorted);
     }
 
-    /** Records a saved or opened project and renders its thumbnail PNG cleanly. */
+    /** Records a saved project and schedules its thumbnail PNG off the main thread. */
     public ProjectEntry recordSaved(EditorProjectDocument document, Path file) {
+        return recordSaved(document, file, null);
+    }
+
+    /** Records a saved project and schedules its real-level thumbnail PNG off the main thread. */
+    public ProjectEntry recordSaved(EditorProjectDocument document, Path file, EditorStockObjectPalette objectPalette) {
         Objects.requireNonNull(document, "document");
         Path abs = Objects.requireNonNull(file, "file").toAbsolutePath().normalize();
         Path thumbPath = thumbnailPathFor(abs);
-        try {
-            PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level(), document.creations());
-            ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
-        } catch (IOException | IllegalArgumentException failure) {
-            LOGGER.warning("Unable to render project thumbnail: " + failure.getMessage());
-            thumbPath = Files.isRegularFile(thumbPath) ? thumbPath : null;
-        }
+        scheduleThumbnail(document, abs, thumbPath, objectPalette, false);
         long now = System.currentTimeMillis();
         ProjectEntry entry = new ProjectEntry(abs, document.metadata().name(), document.metadata().gameId(), now, thumbPath);
         upsertEntry(entry);
         return entry;
     }
 
-    /** Updates the index after opening a project (generating a thumbnail if missing). */
+    /** Updates the index after opening a project (generating a cached thumbnail off-thread if missing). */
     public ProjectEntry recordOpened(EditorProjectDocument document, Path file) {
+        return recordOpened(document, file, null);
+    }
+
+    /** Updates the index after opening a project (generating a cached thumbnail off-thread if missing). */
+    public ProjectEntry recordOpened(EditorProjectDocument document, Path file, EditorStockObjectPalette objectPalette) {
         Objects.requireNonNull(document, "document");
         if (file == null) return null;
         Path abs = file.toAbsolutePath().normalize();
         Path thumbPath = thumbnailPathFor(abs);
-        if (!Files.isRegularFile(thumbPath)) {
-            try {
-                PixelImage image = ProjectThumbnailRenderer.render(document.metadata(), document.level(), document.creations());
-                ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
-            } catch (IOException | IllegalArgumentException ignored) {
-                thumbPath = null;
-            }
-        }
+        scheduleThumbnail(document, abs, thumbPath, objectPalette, true);
         long mtime = System.currentTimeMillis();
         try { mtime = Files.getLastModifiedTime(abs).toMillis(); } catch (IOException ignored) { }
         ProjectEntry entry = new ProjectEntry(abs, document.metadata().name(), document.metadata().gameId(), mtime, thumbPath);
         upsertEntry(entry);
         return entry;
+    }
+
+    private void scheduleThumbnail(
+            EditorProjectDocument document,
+            Path projectPath,
+            Path thumbPath,
+            EditorStockObjectPalette objectPalette,
+            boolean skipIfPresent) {
+        long cacheKey = computeThumbnailCacheKey(document, objectPalette != null);
+        if (skipIfPresent && Files.isRegularFile(thumbPath)) {
+            renderedCacheKeys.putIfAbsent(projectPath, cacheKey);
+            return;
+        }
+        Long previous = renderedCacheKeys.get(projectPath);
+        if (previous != null && previous == cacheKey && Files.isRegularFile(thumbPath)) {
+            return;
+        }
+        EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
+        renderedCacheKeys.put(projectPath, cacheKey);
+        lastThumbTask = thumbWorker.submit(() -> {
+            try {
+                PixelImage image = ProjectThumbnailRenderer.render(
+                        snapshot.metadata(), snapshot.level(), snapshot.creations(), objectPalette);
+                ProjectThumbnailRenderer.writePngAtomic(thumbPath, image);
+            } catch (IOException | IllegalArgumentException failure) {
+                renderedCacheKeys.remove(projectPath, cacheKey);
+                LOGGER.warning("Unable to render project thumbnail: " + failure.getMessage());
+            }
+        });
+    }
+
+    private static long computeThumbnailCacheKey(EditorProjectDocument doc, boolean hasPalette) {
+        var level = doc.level();
+        var map = level.getMap();
+        long h = 1125899906842597L;
+        h = 31 * h + Objects.hashCode(doc.metadata());
+        h = 31 * h + Objects.hashCode(doc.creations());
+        h = 31 * h + Objects.hashCode(doc.looks());
+        h = 31 * h + (hasPalette ? 1 : 0);
+        h = 31 * h + level.getObjects().size();
+        h = 31 * h + level.getRings().size();
+        for (int i = 0; i < Math.min(32, level.getObjects().size()); i++) {
+            h = 31 * h + Objects.hashCode(level.getObjects().get(i));
+        }
+        int layers = Math.min(2, map.getLayerCount());
+        int w = map.getWidth(), height = map.getHeight();
+        for (int l = 0; l < layers; l++) {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < w; x++) {
+                    h = 31 * h + (map.getValue(l, x, y) & 0xFF);
+                }
+            }
+        }
+        return h;
+    }
+
+    /** Waits for any queued background thumbnail writes to finish (for deterministic tests and shutdown). */
+    public void flushThumbnails() {
+        Future<?> task = lastThumbTask;
+        if (task == null) return;
+        try { task.get(); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        catch (ExecutionException e) { LOGGER.warning("Thumbnail worker error: " + e.getCause()); }
+    }
+
+    @Override
+    public void close() {
+        flushThumbnails();
+        thumbWorker.shutdownNow();
     }
 
     /** Renames a saved project's authored name inside its .ogfproject file and refreshes the index. */

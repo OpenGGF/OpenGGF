@@ -462,8 +462,8 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         int first = Math.clamp(recoveryIndex - (visibleSlots - 1), 0, Math.max(0, recoveries.size() - visibleSlots));
         if (recoveryIndex < first) first = recoveryIndex;
 
-        // Subtle section header when multiple recoveries exist.
-        if (wide && recoveries.size() > 1) {
+        // Section heading above recovery cards on wide screens (keeps badges out of the time row!).
+        if (wide) {
             String heading = UiMessages.text("editor.welcome.hub.recovery_heading", Map.of("count", recoveries.size()));
             WelcomeChrome.alignedCompact(font, heading, 10, width - 20, top - headingHeight() + above, MenuChrome.AMBER);
         }
@@ -471,6 +471,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         int gap = 8;
         int cardW = (width - 20 - gap * (visibleSlots - 1)) / visibleSlots;
         List<RecoveryHit> hits = layoutRecoveryHits(width);
+        boolean rtl = WelcomeChrome.isRtl();
         for (int i = 0; i < visibleSlots && first + i < recoveries.size(); i++) {
             int idx = first + i;
             ProjectSafetyService.RecoveryInfo info = recoveries.get(idx);
@@ -478,35 +479,33 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             boolean activeCard = zone == FocusZone.RECOVERY && recoveryIndex == idx;
 
             MenuChrome.fill(font, cx, top, cardW, h, WelcomeChrome.RECOVERY_BG, 0.98f);
+            MenuChrome.fill(font, rtl ? cx + cardW - 3 : cx, top, 3, h, MenuChrome.AMBER, 1f);
             MenuChrome.outline(font, cx, top, cardW, h, activeCard ? MenuChrome.GOLD : MenuChrome.AMBER, 1f, activeCard ? 2 : 1);
 
             int thumbW = wide ? 44 : 36;
             int thumbH = Math.min(h - 8, thumbW * 9 / 16 + 4);
             int thumbY = top + (h - thumbH) / 2;
-            int thumbX = WelcomeChrome.isRtl() ? cx + cardW - 4 - thumbW : cx + 4;
+            int thumbX = rtl ? cx + cardW - 6 - thumbW : cx + 6;
             int texId = renderer != null ? textures.forFile(info.thumbnailFile(), info.gameId()) : 0;
             WelcomeChrome.drawThumbnail(font, renderer, texId, thumbX, thumbY, thumbW, thumbH);
 
             RecoveryHit rh = hits.get(i);
             int btnLeft = Math.min(rh.restore().x(), rh.discard().x());
             int btnRight = Math.max(rh.restore().x() + rh.restore().w(), rh.discard().x() + rh.discard().w());
-            int textX = WelcomeChrome.isRtl() ? btnRight + 5 : thumbX + thumbW + 5;
-            int textRoom = Math.max(30, (WelcomeChrome.isRtl() ? thumbX - 5 : btnLeft - 5) - textX);
+            int textX = rtl ? btnRight + 5 : thumbX + thumbW + 5;
+            int textRoom = Math.max(30, (rtl ? thumbX - 5 : btnLeft - 5) - textX);
 
-            String badge = UiMessages.text("editor.welcome.hub.badge_recovery");
-            if (recoveries.size() > visibleSlots) badge = badge + " " + (idx + 1) + "/" + recoveries.size();
-            int badgeW = MenuChrome.tagWidth(badge);
-            int badgeX = WelcomeChrome.isRtl() ? textX + textRoom - badgeW : textX;
-            MenuChrome.tag(font, badgeX, top + 4, badge, MenuChrome.AMBER);
+            // Row 1: Project name (full width, no competing badge).
+            int lineH = Math.max(9, MenuChrome.compactLineHeight());
+            int row1Y = top + Math.max(4, (h - lineH * 2 - 4) / 2) + above;
+            WelcomeChrome.alignedCompact(font, info.projectName(), textX, textRoom, row1Y, MenuChrome.WHITE);
 
+            // Row 2: Relative timestamp (full width so even German "vor 15 Minuten" never clips!).
             String when = ProjectHubIndex.formatRelativeTime(info.savedAtMillis(), nowMillis);
-            if (textRoom > badgeW + 24) {
-                int timeX = WelcomeChrome.isRtl() ? textX : badgeX + badgeW + 4;
-                int timeRoom = Math.max(16, textRoom - badgeW - 4);
-                WelcomeChrome.alignedCompact(font, when, timeX, timeRoom, top + 5 + above, MenuChrome.MUTED);
+            if (!wide && recoveries.size() > visibleSlots) {
+                when = (idx + 1) + "/" + recoveries.size() + "  " + when;
             }
-            int nameY = top + Math.max(18, MenuChrome.compactLineHeight() + 8) + above;
-            WelcomeChrome.alignedCompact(font, info.projectName(), textX, textRoom, nameY, MenuChrome.WHITE);
+            WelcomeChrome.alignedCompact(font, when, textX, textRoom, row1Y + lineH + 3, MenuChrome.AMBER);
 
             WelcomeChrome.warmButton(font, rh.restore().x(), rh.restore().y(), rh.restore().w(), rh.restore().h(),
                     UiMessages.text("editor.welcome.hub.recovery_restore"),
@@ -534,7 +533,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             EditorStarterTemplates.Template tpl = tpls.get(card.index());
             boolean focused = zone == FocusZone.CARDS && selectedCard == card.index();
             WelcomeChrome.cardBox(font, card.x(), card.y(), card.w(), card.h(), focused, false);
-            int texId = renderer != null ? textures.forTemplate(tpl) : 0;
+            int texId = renderer != null ? textures.forTemplate(tpl, focused, frame) : 0;
             if (wide) {
                 int pad = 5;
                 int thumbW = card.w() - pad * 2;
@@ -568,11 +567,12 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             MenuChrome.scrollbar(font, width - 7, top, availH, narrowScroll, narrowVisibleCards(width, height), tpls.size());
         }
         if (quickGame() == GameId.S1) {
-            int noteY = height - WelcomeChrome.FOOTER_H - MenuChrome.compactLineHeight() - 4;
+            String note = UiMessages.text("editor.welcome.template.s1_loop_note");
+            int noteH = s1NoteHeight(width);
+            int noteY = height - WelcomeChrome.FOOTER_H - noteH;
             boolean rtl = WelcomeChrome.isRtl();
-            MenuChrome.icon(font, MenuChrome.Icon.INFO, rtl ? width - 10 - MenuChrome.ICON_SIZE : 10, noteY, MenuChrome.CYAN);
-            WelcomeChrome.alignedCompact(font, UiMessages.text("editor.welcome.template.s1_loop_note"),
-                    rtl ? 10 : 22, width - 32, noteY + above, MenuChrome.MUTED);
+            MenuChrome.icon(font, MenuChrome.Icon.INFO, rtl ? width - 10 - MenuChrome.ICON_SIZE : 10, noteY + 1, MenuChrome.CYAN);
+            WelcomeChrome.wrappedCompact(font, note, rtl ? 10 : 22, width - 32, noteY + 1 + above, 2, MenuChrome.MUTED);
         }
     }
 
@@ -666,7 +666,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
 
     private int recoveryTop(int width) {
         int base = toolbarY() + toolbarH(width) + 5;
-        return (isWide(width) && recoveries.size() > 1) ? base + headingHeight() : base;
+        return isWide(width) ? base + headingHeight() : base;
     }
 
     private int recoveryBandHeight(int width) {
@@ -682,9 +682,17 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         return contentTop(width) + (isWide(width) ? MenuChrome.compactLineHeight() * 2 + 8 : MenuChrome.compactLineHeight() + 5);
     }
 
+    private int s1NoteHeight(int width) {
+        String note = UiMessages.text("editor.welcome.template.s1_loop_note");
+        int lines = Math.min(2, Math.max(1, com.openggf.graphics.text.HostText.shared()
+                .wrap(note, Math.max(40, width - 32), com.openggf.graphics.text.TextFace.COMPACT,
+                        com.openggf.graphics.text.HostTextContext.current()).size()));
+        return lines * Math.max(9, MenuChrome.compactLineHeight() + 1) + 4;
+    }
+
     private int cardsBottom(int width, int height) {
         boolean s1Note = projects.isEmpty() && quickGame() == GameId.S1;
-        return height - WelcomeChrome.FOOTER_H - (s1Note ? MenuChrome.compactLineHeight() + 8 : 6);
+        return height - WelcomeChrome.FOOTER_H - (s1Note ? s1NoteHeight(width) + 4 : 6);
     }
 
     private int wideRows(int height) {

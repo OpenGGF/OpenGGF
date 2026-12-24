@@ -21,6 +21,8 @@ import static com.openggf.platform.gl.GL.*;
  */
 public final class EditorObjectPreviewCache implements AutoCloseable {
     public record Sprite(int texture, int width, int height, int originX, int originY) { }
+    /** Pure-CPU rasterized sprite picture safe for off-main-thread thumbnail generation. */
+    public record Raster(int width, int height, int originX, int originY, int[] argb) { }
     private com.openggf.level.objects.creation.CreationLibrary library;
     private record Key(Object pose, boolean hFlip, boolean vFlip) { }
     private static final int LIMIT = 512;
@@ -171,6 +173,179 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                 tiles.toArray(com.openggf.level.Pattern[]::new), palette, 0, 0);
         if (pixels.width() > 2048 || pixels.height() > 2048) return null;
         return upload(key, new Picture(pixels.width(), pixels.height(), pixels.originX(), pixels.originY(), pixels.argb()));
+    }
+
+    /**
+     * Pure-CPU detached rasterizer sharing the exact same ROM mapping, look, ring, and custom
+     * sprite decoding as {@link EditorObjectPreviewCache}, with zero GL calls so background
+     * thumbnail threads can draw real object pictures safely.
+     */
+    public static SoftwareRasterizer softwareRasterizer(Level level, EditorStockObjectPalette palette) {
+        return new SoftwareRasterizer(level, palette);
+    }
+
+    public static final class SoftwareRasterizer {
+        private final com.openggf.level.objects.creation.CreationLibrary library;
+        private final com.openggf.level.objects.creation.LookSet looks;
+        private final Map<String, ObjectSpriteSheet> art;
+        private final EditorStockObjectPalette palette;
+        private final int[] colors;
+        private final ObjectSpriteSheet ringSheet;
+        private final Map<Key, Raster> cache = new LinkedHashMap<>(32, .75f, true);
+
+        SoftwareRasterizer(Level level, EditorStockObjectPalette palette) {
+            this.palette = palette;
+            this.colors = new int[64];
+            if (level != null) {
+                for (int line = 0; line < Math.min(4, level.getPaletteCount()); line++) {
+                    var p = level.getPalette(line);
+                    if (p == null) continue;
+                    for (int color = 0; color < 16; color++) {
+                        var rgb = p.getColor(color);
+                        colors[line * 16 + color] = 0xff000000
+                                | (rgb.r & 255) << 16 | (rgb.g & 255) << 8 | (rgb.b & 255);
+                    }
+                }
+            }
+            this.library = level instanceof com.openggf.level.AbstractLevel base
+                    ? com.openggf.level.LevelCreations.library(base)
+                    : com.openggf.level.objects.creation.CreationLibrary.EMPTY;
+            this.looks = level == null
+                    ? com.openggf.level.objects.creation.LookSet.EMPTY
+                    : com.openggf.level.LevelCreations.looks(level);
+            var sourceArt = level == null ? Map.<String, ObjectSpriteSheet>of() : LevelObjectArt.sheets(level);
+            var resolvedArt = new java.util.HashMap<>(sourceArt);
+            looks.entries().forEach((key, look) -> resolvedArt.computeIfPresent(key,
+                    (ignored, sheet) -> com.openggf.game.LookArt.sheet(sheet, look, 0)));
+            this.art = resolvedArt;
+            var rings = level == null ? null : level.getRingSpriteSheet();
+            this.ringSheet = rings == null || rings.getFrameCount() == 0 ? null : new ObjectSpriteSheet(
+                    rings.getPatterns(),
+                    java.util.List.of(new com.openggf.level.render.SpriteMappingFrame(rings.getFrame(0).pieces().stream()
+                            .map(p -> new com.openggf.level.render.SpriteMappingPiece(p.xOffset(), p.yOffset(), p.widthTiles(),
+                                    p.heightTiles(), p.tileIndex(), p.hFlip(), p.vFlip(), p.paletteIndex())).toList())),
+                    rings.getPaletteIndex(), 0);
+        }
+
+        public Raster ring() {
+            if (ringSheet == null) return null;
+            return rasterizeResolved(new Resolved(ObjectPreview.frame("ring", 0), java.util.List.of(ringSheet)), 0);
+        }
+
+        public Raster sprite(ObjectSpawn spawn) {
+            if (spawn == null) return null;
+            if (library != null && spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation placement) {
+                var sprite = library.find(placement.creationId());
+                if (sprite == null || sprite.frames().isEmpty()) return null;
+                boolean hFlip = (spawn.renderFlags() & 1) != 0;
+                boolean vFlip = (spawn.renderFlags() & 2) != 0;
+                var key = new Key(sprite.id(), hFlip, vFlip);
+                if (cache.containsKey(key)) return cache.get(key);
+                var idle = sprite.animation(com.openggf.level.objects.creation.CreationDefinition.Role.IDLE);
+                int frameIdx = (idle != null && !idle.steps().isEmpty())
+                        ? Math.clamp(idle.steps().getFirst().frame(), 0, sprite.frames().size() - 1) : 0;
+                var frame = sprite.frames().get(frameIdx);
+                int w = sprite.width(), h = sprite.height();
+                int[] pixels = new int[w * h];
+                boolean opaque = false;
+                for (int y = 0; y < h; y++) {
+                    int sy = vFlip ? (h - 1 - y) : y;
+                    for (int x = 0; x < w; x++) {
+                        int sx = hFlip ? (w - 1 - x) : x;
+                        int color = frame.pixel(sy * w + sx) & 0xFF;
+                        if (color != 0) {
+                            int argb = sprite.usesCustomPalette()
+                                    ? 0xff000000 | com.openggf.level.objects.creation.CreationPalette.rgb(
+                                            library.palettes().get(sprite.palette() - 4).color(color))
+                                    : colors[(Math.clamp(sprite.palette(), 0, 3)) * 16 + (color & 15)];
+                            pixels[y * w + x] = argb;
+                            opaque = true;
+                        }
+                    }
+                }
+                Raster result = opaque ? new Raster(w, h, w / 2, h / 2, pixels) : null;
+                cache.put(key, result);
+                return result;
+            }
+            if (palette == null) return null;
+            var pose = palette.preview(spawn);
+            if (pose.parts().isEmpty()) return null;
+            var sheets = new java.util.ArrayList<ObjectSpriteSheet>();
+            for (var part : pose.parts()) {
+                var sheet = "ring".equals(part.artKey()) ? ringSheet : art.get(part.artKey());
+                if (sheet == null || part.frame() < 0 || part.frame() >= sheet.getFrameCount()
+                        || sheet.getFrame(part.frame()).pieces().isEmpty()) return null;
+                sheets.add(sheet);
+            }
+            return rasterizeResolved(new Resolved(pose, java.util.List.copyOf(sheets)), spawn.renderFlags());
+        }
+
+        private Raster rasterizeResolved(Resolved resolved, int flags) {
+            boolean hFlip = (flags & 1) != 0;
+            boolean vFlip = (flags & 2) != 0;
+            var key = new Key(resolved, hFlip, vFlip);
+            if (cache.containsKey(key)) return cache.get(key);
+            var pieces = new java.util.ArrayList<com.openggf.level.render.SpriteMappingPiece>();
+            int[] pal = colors;
+            var tiles = new java.util.ArrayList<com.openggf.level.Pattern>();
+            var offsets = new java.util.IdentityHashMap<ObjectSpriteSheet, Integer>();
+            for (int i = 0; i < resolved.pose().parts().size(); i++) {
+                var part = resolved.pose().parts().get(i);
+                var sheet = resolved.sheets().get(i);
+                int offset = offsets.computeIfAbsent(sheet, source -> {
+                    int base = tiles.size();
+                    java.util.Collections.addAll(tiles, source.getPatterns());
+                    return base;
+                });
+                int paletteLine = part.paletteLine() < 0 ? sheet.getPaletteIndex() : part.paletteLine();
+                var look = looks.find(part.artKey());
+                if (look != null && look.colors() != null) {
+                    if (pal == colors) pal = colors.clone();
+                    int line = (Math.max(0, paletteLine) + sheet.getFrame(part.frame()).pieces().getFirst().paletteIndex()) & 3;
+                    for (int n = 1; n < 16; n++) {
+                        pal[line * 16 + n] = 0xff000000
+                                | com.openggf.level.objects.creation.CreationPalette.rgb(look.colors().color(n));
+                    }
+                }
+                for (var piece : sheet.getFrame(part.frame()).pieces()) {
+                    int x = part.x() + (part.hFlip() ? -piece.xOffset() - piece.widthTiles() * 8 : piece.xOffset());
+                    int y = part.y() + (part.vFlip() ? -piece.yOffset() - piece.heightTiles() * 8 : piece.yOffset());
+                    pieces.add(new com.openggf.level.render.SpriteMappingPiece(
+                            x, y, piece.widthTiles(), piece.heightTiles(),
+                            piece.tileIndex() + offset, part.hFlip() ^ piece.hFlip(), part.vFlip() ^ piece.vFlip(),
+                            (paletteLine + piece.paletteIndex()) & 3, piece.priority()));
+                }
+            }
+            var raw = SpriteMappingRasterizer.rasterize(new com.openggf.level.render.SpriteMappingFrame(pieces),
+                    tiles.toArray(com.openggf.level.Pattern[]::new), pal, 0, 0);
+            if (raw.width() <= 0 || raw.height() <= 0 || raw.width() > 2048 || raw.height() > 2048) {
+                cache.put(key, null);
+                return null;
+            }
+            int w = raw.width(), h = raw.height();
+            int[] out = (hFlip || vFlip) ? new int[w * h] : raw.argb();
+            boolean opaque = false;
+            if (hFlip || vFlip) {
+                for (int y = 0; y < h; y++) {
+                    int sy = vFlip ? (h - 1 - y) : y;
+                    for (int x = 0; x < w; x++) {
+                        int sx = hFlip ? (w - 1 - x) : x;
+                        int c = raw.argb()[sy * w + sx];
+                        out[y * w + x] = c;
+                        opaque |= (c >>> 24) != 0;
+                    }
+                }
+            } else {
+                for (int c : out) {
+                    if ((c >>> 24) != 0) { opaque = true; break; }
+                }
+            }
+            Raster result = opaque
+                    ? new Raster(w, h, hFlip ? w - raw.originX() : raw.originX(), vFlip ? h - raw.originY() : raw.originY(), out)
+                    : null;
+            cache.put(key, result);
+            return result;
+        }
     }
     private Sprite upload(Key key, Picture pixels) {
         boolean opaque = false;

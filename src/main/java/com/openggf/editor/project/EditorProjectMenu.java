@@ -903,7 +903,7 @@ public final class EditorProjectMenu {
                     if (badge != null && !badge.isEmpty()) {
                         int bw = MenuChrome.tagWidth(badge);
                         badgeReserve = bw + 6;
-                        int badgeY = y + Math.max(1, (height - MenuChrome.compactLineHeight() - 2) / 2);
+                        int badgeY = y + Math.max(1, (rowHeight - MenuChrome.compactLineHeight() - 2) / 2);
                         MenuChrome.tag(font, rightEdge - 18 - bw, badgeY, badge, i == selected ? MenuChrome.GOLD : MenuChrome.CYAN);
                     }
                     // A chevron marks rows that open another page, like folders in the path browser.

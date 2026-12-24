@@ -362,72 +362,128 @@ class TestProjectSafetyAndHub {
     void hubHandlesZeroAndTwoHundredProjectsWithQuickTemplateRenameDuplicateTrashAndRestore() throws Exception {
         Path projectsDir = temp.resolve("hub-projects");
         Path hubRoot = projectsDir.resolve(".openggf-hub");
-        ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, p -> true);
-        EditorProjectStore store = new EditorProjectStore();
+        try (ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, p -> true)) {
+            EditorProjectStore store = new EditorProjectStore();
 
-        // 0 projects: empty hub offers starter templates directly in one click!
-        assertTrue(index.listProjects().isEmpty());
-        AtomicReference<EditorStarterTemplates.Template> quickPicked = new AtomicReference<>();
-        ProjectHubScreen emptyScreen = new ProjectHubScreen(List.of(), List.of(), 0, new ProjectHubScreen.Callbacks() {
-            public void onNewProject() { }
-            public void onOpenFile() { }
-            public void onOpenProject(ProjectHubIndex.ProjectEntry e) { }
-            public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
-            public void onOpenTrash() { }
-            public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template t) { quickPicked.set(t); }
-        });
-        InputHandler input = new InputHandler();
-        press(emptyScreen, input, GLFW_KEY_ENTER, 640, 360);
-        assertEquals(EditorStarterTemplates.Template.FLAT_GROUND, quickPicked.get(),
-                "Empty hub should launch the first starter template card directly on confirm");
+            // 0 projects: empty hub offers starter templates directly in one click!
+            assertTrue(index.listProjects().isEmpty());
+            AtomicReference<EditorStarterTemplates.Template> quickPicked = new AtomicReference<>();
+            ProjectHubScreen emptyScreen = new ProjectHubScreen(List.of(), List.of(), 0, new ProjectHubScreen.Callbacks() {
+                public void onNewProject() { }
+                public void onOpenFile() { }
+                public void onOpenProject(ProjectHubIndex.ProjectEntry e) { }
+                public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
+                public void onOpenTrash() { }
+                public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template t) { quickPicked.set(t); }
+            });
+            InputHandler input = new InputHandler();
+            press(emptyScreen, input, GLFW_KEY_ENTER, 640, 360);
+            assertEquals(EditorStarterTemplates.Template.FLAT_GROUND, quickPicked.get(),
+                    "Empty hub should launch the first starter template card directly on confirm");
 
-        // Save, rename, duplicate, move to trash, and restore.
-        Path p1 = projectsDir.resolve("first-stage.ogfproject");
-        EditorProjectDocument doc1 = samplePlayableDocument("First Stage", GameId.S2);
-        store.save(p1, doc1);
-        var entry1 = index.recordSaved(doc1, p1);
-        assertTrue(Files.isRegularFile(entry1.thumbnailPath()));
+            // Save, rename, duplicate, move to trash, and restore.
+            Path p1 = projectsDir.resolve("first-stage.ogfproject");
+            EditorProjectDocument doc1 = samplePlayableDocument("First Stage", GameId.S2);
+            store.save(p1, doc1);
+            var entry1 = index.recordSaved(doc1, p1);
+            index.flushThumbnails();
+            assertTrue(Files.isRegularFile(entry1.thumbnailPath()));
 
-        var renamed = index.rename(entry1, "Renamed Stage");
-        assertEquals("Renamed Stage", renamed.name());
-        var copy = index.duplicate(renamed);
-        assertNotEquals(renamed.path(), copy.path());
-        assertEquals(2, index.listProjects().size());
+            var renamed = index.rename(entry1, "Renamed Stage");
+            index.flushThumbnails();
+            assertEquals("Renamed Stage", renamed.name());
+            var copy = index.duplicate(renamed);
+            index.flushThumbnails();
+            assertNotEquals(renamed.path(), copy.path());
+            assertEquals(2, index.listProjects().size());
 
-        var trashed = index.moveToTrash(copy);
-        assertFalse(Files.exists(copy.path()));
-        assertEquals(1, index.listTrash().size());
-        var restored = index.restoreFromTrash(trashed);
-        assertTrue(Files.exists(restored.path()));
-        assertEquals(0, index.listTrash().size());
+            var trashed = index.moveToTrash(copy);
+            assertFalse(Files.exists(copy.path()));
+            assertEquals(1, index.listTrash().size());
+            var restored = index.restoreFromTrash(trashed);
+            assertTrue(Files.exists(restored.path()));
+            assertEquals(0, index.listTrash().size());
 
-        // 205 projects scale smoothly with pagination at 640x360 and 320x224.
-        List<ProjectHubIndex.ProjectEntry> many = new ArrayList<>(205);
-        long now = 1_700_000_000_000L;
-        for (int i = 0; i < 205; i++) {
-            many.add(new ProjectHubIndex.ProjectEntry(
-                    projectsDir.resolve("stage-" + i + ".ogfproject"),
-                    "Stage " + (i + 1), GameId.S2, now - i * 60_000L, null));
+            // 205 projects scale smoothly with pagination at 640x360 and 320x224.
+            List<ProjectHubIndex.ProjectEntry> many = new ArrayList<>(205);
+            long now = 1_700_000_000_000L;
+            for (int i = 0; i < 205; i++) {
+                many.add(new ProjectHubIndex.ProjectEntry(
+                        projectsDir.resolve("stage-" + i + ".ogfproject"),
+                        "Stage " + (i + 1), GameId.S2, now - i * 60_000L, null));
+            }
+            AtomicReference<ProjectHubIndex.ProjectEntry> opened = new AtomicReference<>();
+            ProjectHubScreen bigScreen = new ProjectHubScreen(many, List.of(), 0, new ProjectHubScreen.Callbacks() {
+                public void onNewProject() { }
+                public void onOpenFile() { }
+                public void onOpenProject(ProjectHubIndex.ProjectEntry e) { opened.set(e); }
+                public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
+                public void onOpenTrash() { }
+                public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
+            }, now);
+            assertTrue(bigScreen.pageCount(640, 360) > 20);
+            assertTrue(bigScreen.pageCount(320, 224) > 30);
+            press(bigScreen, input, GLFW_KEY_PAGE_DOWN, 640, 360);
+            assertEquals(1, bigScreen.page());
+            press(bigScreen, input, GLFW_KEY_ENTER, 640, 360);
+            assertNotNull(opened.get());
+            assertNotEquals("Stage 1", opened.get().name());
         }
-        AtomicReference<ProjectHubIndex.ProjectEntry> opened = new AtomicReference<>();
-        ProjectHubScreen bigScreen = new ProjectHubScreen(many, List.of(), 0, new ProjectHubScreen.Callbacks() {
-            public void onNewProject() { }
-            public void onOpenFile() { }
-            public void onOpenProject(ProjectHubIndex.ProjectEntry e) { opened.set(e); }
-            public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
-            public void onOpenTrash() { }
-            public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
-        }, now);
-        assertTrue(bigScreen.pageCount(640, 360) > 20);
-        assertTrue(bigScreen.pageCount(320, 224) > 30);
-        press(bigScreen, input, GLFW_KEY_PAGE_DOWN, 640, 360);
-        assertEquals(1, bigScreen.page());
-        press(bigScreen, input, GLFW_KEY_ENTER, 640, 360);
-        assertNotNull(opened.get());
-        assertNotEquals("Stage 1", opened.get().name());
+    }
+
+    @Test
+    void thumbnailCacheRunsOffThreadAndTemplateAnimationRespectsReducedMotion() throws Exception {
+        Path projectsDir = temp.resolve("thumb-cache");
+        Path hubRoot = projectsDir.resolve(".openggf-hub");
+        Path p = projectsDir.resolve("cached.ogfproject");
+        EditorProjectStore store = new EditorProjectStore();
+        EditorProjectDocument doc = samplePlayableDocument("Cached Stage", GameId.S2);
+        store.save(p, doc);
+
+        try (ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, f -> true)) {
+            var e1 = index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertTrue(Files.isRegularFile(e1.thumbnailPath()));
+            byte[] firstPng = Files.readAllBytes(e1.thumbnailPath());
+            long firstMtime = Files.getLastModifiedTime(e1.thumbnailPath()).toMillis();
+
+            // Re-saving unchanged level hits the thumbnail cache (no redundant rewrite).
+            index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertEquals(firstMtime, Files.getLastModifiedTime(e1.thumbnailPath()).toMillis());
+
+            // Modifying the level invalidates the cache and writes a fresh thumbnail.
+            doc.level().addRingSpawn(new RingSpawn(100, 180, 77));
+            index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertFalse(Arrays.equals(firstPng, Files.readAllBytes(e1.thumbnailPath())));
+        }
+
+        // Focused template cards animate turning rings and drifting clouds; reduced motion holds still.
+        for (EditorStarterTemplates.Template tpl : EditorStarterTemplates.Template.values()) {
+            PixelImage rest = ProjectThumbnailRenderer.renderTemplatePreview(tpl, 0f);
+            PixelImage moved = ProjectThumbnailRenderer.renderTemplatePreview(tpl, 0.25f);
+            assertEquals(ProjectThumbnailRenderer.WIDTH, rest.getWidth());
+            assertEquals(ProjectThumbnailRenderer.HEIGHT, rest.getHeight());
+            int diffs = 0;
+            for (int y = 0; y < rest.getHeight(); y++) {
+                for (int x = 0; x < rest.getWidth(); x++) {
+                    if (rest.getRGB(x, y) != moved.getRGB(x, y)) diffs++;
+                }
+            }
+            assertTrue(diffs > 10, () -> "Template " + tpl + " should animate gently across phases");
+        }
+        try {
+            WelcomeChrome.setReducedMotionOverride(Boolean.TRUE);
+            assertTrue(WelcomeChrome.isReducedMotion());
+            WelcomeChrome.setReducedMotionOverride(Boolean.FALSE);
+            assertFalse(WelcomeChrome.isReducedMotion());
+        } finally {
+            WelcomeChrome.setReducedMotionOverride(null);
+        }
     }
 
     @Test

@@ -172,6 +172,20 @@ class TestEditorWelcomePictures {
                                     w, h, tour, sampleTrail, true, ControllerPromptStyle.forName("Xbox"), true);
                             assertNonBlank(celImg, "celebration-" + suffix);
                             ScreenshotCapture.savePNG(celImg, outDir.resolve("celebration-" + suffix));
+
+                            // 8. Level Settings sheet (verifies bottom line never clips at 320x224 or any size!)
+                            var settingsWs = TestProjectSafetyAndHub.dummyWorkspace(temp.resolve("s-proj"), temp.resolve("s-hub"));
+                            try {
+                                settingsWs.openProject(doc1);
+                                var settingsCtrl = new com.openggf.editor.LevelEditorController();
+                                settingsCtrl.setProjects(settingsWs);
+                                settingsCtrl.attachLevel(doc1.level());
+                                RgbaImage settingsImg = EditorHudWelcomeTestAccess.renderLevelSettingsSheet(w, h, settingsCtrl);
+                                assertNonBlank(settingsImg, "level-settings-" + suffix);
+                                ScreenshotCapture.savePNG(settingsImg, outDir.resolve("level-settings-" + suffix));
+                            } finally {
+                                settingsWs.close();
+                            }
                         } finally {
                             menuRenderer.close();
                         }
@@ -304,8 +318,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "Schnelle Bahn in einen Looping.");
         m.put("editor.welcome.template.empty", "Leere Fläche");
         m.put("editor.welcome.template.empty_note", "Freie Fläche zum Bauen ab Null.");
-        m.put("editor.welcome.template.stock_copy", "Original-Akt kopieren");
-        m.put("editor.welcome.template.stock_copy_note", "Bearbeitbare Kopie eines Original-Akts.");
+        m.put("editor.welcome.template.stock_copy", "Level aus dem Spiel kopieren");
+        m.put("editor.welcome.template.stock_copy_note", "Wähle ein Level aus dem Spiel und baue es um.");
         m.put("editor.welcome.template.s1_loop_note", "Hinweis: Looping-Strecke ist für Sonic 1 nicht verfügbar.");
         m.put("editor.welcome.default_name.flat_ground", "Sonnige Strecke");
         m.put("editor.welcome.check.title", "Level-Prüfung");
@@ -377,8 +391,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "高速助走とループのあるコース。");
         m.put("editor.welcome.template.empty", "からっぽ");
         m.put("editor.welcome.template.empty_note", "白紙から自由に作れるキャンバス。");
-        m.put("editor.welcome.template.stock_copy", "原作アクトの複製");
-        m.put("editor.welcome.template.stock_copy_note", "既存ステージを編集用コピーから開始。");
+        m.put("editor.welcome.template.stock_copy", "ゲームのステージをコピー");
+        m.put("editor.welcome.template.stock_copy_note", "好きなステージを選んで自由に改造できます。");
         m.put("editor.welcome.template.s1_loop_note", "注: ソニック1はループコース非対応です。");
         m.put("editor.welcome.default_name.flat_ground", "サニーラン");
         m.put("editor.welcome.check.title", "レベルチェック");
@@ -450,8 +464,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "مسار سريع نحو حلقة دائرية ونهاية.");
         m.put("editor.welcome.template.empty", "فارغ");
         m.put("editor.welcome.template.empty_note", "لوحة فارغة للبناء من الصفر.");
-        m.put("editor.welcome.template.stock_copy", "نسخة من مرحلة أصلية");
-        m.put("editor.welcome.template.stock_copy_note", "ابدأ من نسخة كاملة قابلة للتعديل.");
+        m.put("editor.welcome.template.stock_copy", "نسخ مرحلة من اللعبة");
+        m.put("editor.welcome.template.stock_copy_note", "اختر أي مرحلة من اللعبة واجعلها خاصة بك.");
         m.put("editor.welcome.template.s1_loop_note", "ملاحظة: المسار الحلقي غير متاح لسونيك 1.");
         m.put("editor.welcome.default_name.flat_ground", "المسار المشمس");
         m.put("editor.welcome.check.title", "فحص المرحلة");

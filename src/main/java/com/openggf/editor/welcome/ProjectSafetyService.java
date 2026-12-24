@@ -1,6 +1,7 @@
 package com.openggf.editor.welcome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
@@ -119,7 +120,12 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path originPath
     ) { }
 
-    private record PendingWrite(String slotId, EditorProjectStore.Snapshot snapshot, long timestampMillis, Reason reason) { }
+    private record PendingWrite(
+            String slotId,
+            EditorProjectStore.Snapshot snapshot,
+            EditorStockObjectPalette objectPalette,
+            long timestampMillis,
+            Reason reason) { }
 
     private final Path recoveryDir;
     private final Path versionsDir;
@@ -173,28 +179,43 @@ public final class ProjectSafetyService implements AutoCloseable {
      * an off-thread recovery snapshot.
      */
     public boolean maybeAutosave(EditorProjectDocument document, int editGeneration, long nowMillis) {
+        return maybeAutosave(document, editGeneration, nowMillis, null);
+    }
+
+    public boolean maybeAutosave(
+            EditorProjectDocument document, int editGeneration, long nowMillis, EditorStockObjectPalette objectPalette) {
         if (document == null || !document.isModified()) return false;
         String slotId = slotIdFor(document);
         long prevTime = lastAutosaveMillisBySlot.getOrDefault(slotId, 0L);
         if (prevTime > 0 && nowMillis - prevTime < intervalMillis) return false;
         SnapshotStamp stamp = stampOf(document, editGeneration);
         if (stamp.equals(lastStampBySlot.get(slotId)) && prevTime > 0) return false;
-        return submitAutosave(document, slotId, stamp, nowMillis, Reason.PERIODIC);
+        return submitAutosave(document, slotId, stamp, objectPalette, nowMillis, Reason.PERIODIC);
     }
 
     /** Captures an immediate off-thread recovery autosave right before launching a playtest. */
     public boolean autosaveBeforePlaytest(EditorProjectDocument document, int editGeneration, long nowMillis) {
+        return autosaveBeforePlaytest(document, editGeneration, nowMillis, null);
+    }
+
+    public boolean autosaveBeforePlaytest(
+            EditorProjectDocument document, int editGeneration, long nowMillis, EditorStockObjectPalette objectPalette) {
         if (document == null || !document.isModified()) return false;
         String slotId = slotIdFor(document);
-        return submitAutosave(document, slotId, stampOf(document, editGeneration), nowMillis, Reason.PRE_PLAYTEST);
+        return submitAutosave(document, slotId, stampOf(document, editGeneration), objectPalette, nowMillis, Reason.PRE_PLAYTEST);
     }
 
     private boolean submitAutosave(
-            EditorProjectDocument document, String slotId, SnapshotStamp stamp, long nowMillis, Reason reason) {
+            EditorProjectDocument document,
+            String slotId,
+            SnapshotStamp stamp,
+            EditorStockObjectPalette objectPalette,
+            long nowMillis,
+            Reason reason) {
         EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
         lastAutosaveMillisBySlot.put(slotId, nowMillis);
         lastStampBySlot.put(slotId, stamp);
-        pendingBySlot.put(slotId, new PendingWrite(slotId, snapshot, nowMillis, reason));
+        pendingBySlot.put(slotId, new PendingWrite(slotId, snapshot, objectPalette, nowMillis, reason));
         scheduleDrain();
         return true;
     }
@@ -257,7 +278,8 @@ public final class ProjectSafetyService implements AutoCloseable {
 
             store.saveSnapshot(projTarget, write.snapshot());
             PixelImage thumb = ProjectThumbnailRenderer.render(
-                    write.snapshot().metadata(), write.snapshot().level(), write.snapshot().creations());
+                    write.snapshot().metadata(), write.snapshot().level(), write.snapshot().creations(),
+                    write.objectPalette());
             ProjectThumbnailRenderer.writePngAtomic(thumbTarget, thumb);
 
             RecoveryManifest manifest = new RecoveryManifest(
@@ -417,6 +439,10 @@ public final class ProjectSafetyService implements AutoCloseable {
      * together with a real thumbnail and a compact change summary relative to the previous version.
      */
     public void backupBeforeOverwrite(Path projectFile) {
+        backupBeforeOverwrite(projectFile, null);
+    }
+
+    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) {
         if (projectFile == null || !Files.isRegularFile(projectFile)) return;
         try {
             Path absProject = projectFile.toAbsolutePath().normalize();
@@ -442,7 +468,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             try {
                 EditorProjectDocument archived = store.openAsUnsaved(dest, absProject);
                 PixelImage thumb = ProjectThumbnailRenderer.render(
-                        archived.metadata(), archived.level(), archived.creations());
+                        archived.metadata(), archived.level(), archived.creations(), objectPalette);
                 ProjectThumbnailRenderer.writePngAtomic(dir.resolve(stamp + ".thumb.png"), thumb);
 
                 int blocksChanged = 0, objectsChanged = 0, ringsChanged = 0, spritesChanged = 0;
