@@ -31,8 +31,10 @@ class ControlsTest implements Controls.Game {
     /** Keys Doom was told of: "+key" and "-key". */
     private final List<String> told = new ArrayList<>();
     private boolean menu, title;
+    private int letter;
 
     @Override public boolean event(Event event) {
+        letter = event.character();
         told.add((event.type() == Event.KEY_DOWN ? "+" : "-") + event.key());
         return event.type() == Event.KEY_DOWN && (menu || title);
     }
@@ -246,6 +248,17 @@ class ControlsTest implements Controls.Game {
         typed = "é";
         update();
         assertEquals(List.of("+97", "+59"), told);
+    }
+
+    @Test
+    void aKeyboardWithoutLatinLettersStillTypesCheats() {
+        key(SceneKeys.I, true);
+        typed = "ш";
+        update();
+        assertEquals('i', letter, "by the key's place");
+        key(SceneKeys.LEFT_SHIFT, true);
+        update();
+        assertEquals(0, letter);
     }
 
     @Test

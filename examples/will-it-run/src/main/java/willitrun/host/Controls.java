@@ -104,6 +104,8 @@ final class Controls {
         // Doom knows ASCII only, and its other key codes start above it.
         if (character > '~') character = 0;
         int key = doomKey(code, character);
+        // A keyboard without Latin letters types none of Doom's, so there the key's place counts.
+        if (character == 0 && types(code)) character = key;
         sent[code] = key;
         if (key != 0 && game.event(Event.down(key, character)) || game.menuOpen()) return;
         moving[code] = true;
