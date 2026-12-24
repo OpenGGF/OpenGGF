@@ -1810,6 +1810,8 @@ under the matching area heading; see the
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
+  In prompts such as **Leave setup?**, a resting mouse pointer no longer
+  overrides the choice you make with the keyboard or controller.
   Its text is a machine draft in every shipped language, awaiting native review.
   The hub now routes stock game titles and short labels through the UI catalogs
   alongside localized MODS tabs, character chips, setup-guide scan titles and

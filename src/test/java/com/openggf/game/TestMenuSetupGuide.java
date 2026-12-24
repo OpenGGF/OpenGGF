@@ -325,6 +325,45 @@ class TestMenuSetupGuide {
         }
     }
 
+    @Test void aRestingPointerDoesNotTakeBackTheKeyboardChoiceInLeaveSetup() {
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        key(guide, input, GLFW_KEY_ESCAPE);
+        var recorder = new TestHubDialogGeometry.Recorder();
+        guide.render(recorder.font, 320);
+        var stay = recorder.texts(row -> row.text().equals("Keep setting up")).getFirst();
+        guide.pointer(stay.x(), stay.y(), false, false, false, 0);
+        key(guide, input, GLFW_KEY_DOWN);
+        guide.pointer(stay.x(), stay.y(), false, false, false, 0);
+        key(guide, input, GLFW_KEY_ENTER);
+        assertNotNull(guide.outcome(), "Down selects Skip even when the pointer rests on Keep setting up");
+        assertEquals(MenuSetupGuide.Exit.SKIPPED, guide.outcome().exit());
+    }
+
+    @Test void movingOrClickingStillSelectsThePointedSetupChoice() {
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        key(guide, input, GLFW_KEY_ESCAPE);
+        var recorder = new TestHubDialogGeometry.Recorder();
+        guide.render(recorder.font, 400);
+        var stay = recorder.texts(row -> row.text().equals("Keep setting up")).getFirst();
+        key(guide, input, GLFW_KEY_DOWN);
+        guide.pointer(stay.x(), stay.y(), true, false, false, 0);
+        guide.update(input);
+        key(guide, input, GLFW_KEY_ENTER);
+        assertFalse(guide.promptOpen());
+        assertNull(guide.outcome(), "Moving back onto Keep setting up takes focus");
+
+        key(guide, input, GLFW_KEY_ESCAPE);
+        var skip = recorder.texts(row -> row.text().equals("Skip for now")).getFirst();
+        guide.render(recorder.font, 400);
+        guide.pointer(skip.x(), skip.y(), false, true, false, 0);
+        guide.update(input);
+        assertEquals(MenuSetupGuide.Exit.SKIPPED, guide.outcome().exit());
+    }
+
     @Test void skippingAsksFirstAndKeepsEverythingButTheGuideState() {
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
