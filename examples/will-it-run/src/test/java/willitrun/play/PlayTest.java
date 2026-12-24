@@ -103,6 +103,17 @@ class PlayTest {
         assertEquals(90, player.health);
     }
 
+    @Test void dyingClosesTheMap() throws IOException {
+        TinyLevel room = new TinyLevel(0);
+        Player player = room.spawnPlayer(0, 100, 0);
+        room.doom.game.automapActive = true;
+        room.play.damage(player.mo, null, null, 99);
+        assertTrue(room.doom.game.automapActive);
+        room.play.damage(player.mo, null, null, 1);
+        assertEquals(PST_DEAD, player.playerstate);
+        assertFalse(room.doom.game.automapActive);
+    }
+
     @Test void nightmareSpeedIsUndoneByTheNextGame() throws IOException {
         TinyLevel room = new TinyLevel(0);
         int tics = room.doom.info.states[States.S_SARG_RUN1].tics, speed = room.doom.info.things[MT_TROOPSHOT].speed;
