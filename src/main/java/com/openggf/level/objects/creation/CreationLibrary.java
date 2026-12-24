@@ -74,8 +74,21 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
         return new CreationLibrary(palettes, next);
     }
 
+    /** Takes a creation out. One that others still throw, make or leave has to be {@link #released} first. */
     public CreationLibrary without(String id) {
         return new CreationLibrary(palettes, creations.stream().filter(creation -> !creation.id().equals(id)).toList());
+    }
+
+    /** The same creations with none of them throwing, making or leaving this one any more. */
+    public CreationLibrary released(String id) {
+        return new CreationLibrary(palettes, creations.stream().map(creation -> links(creation).contains(id) ? unlinked(creation, id) : creation).toList());
+    }
+
+    private static CreationDefinition unlinked(CreationDefinition creation, String id) {
+        var actions = creation.behaviour().actions();
+        return new CreationDefinition(creation.id(), creation.name(), creation.width(), creation.height(), creation.palette(), creation.frames(),
+                creation.animations(), creation.hitbox(), creation.behaviour().withActions(new CreationBehaviour.Actions(actions.values(),
+                        actions.target().equals(id) ? "" : actions.target(), actions.result().equals(id) ? "" : actions.result())));
     }
 
     public CreationLibrary withPalettes(List<CreationPalette> next) { return new CreationLibrary(next, creations); }
