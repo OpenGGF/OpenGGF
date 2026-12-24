@@ -631,6 +631,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void status(String message) { levelEditorController.setStatus(message); }
 			public void spriteEdited() { editorProjects.tour().recordSpriteStudioEdited(); }
+			public void hear(com.openggf.level.objects.creation.CreationBehaviour sprite, com.openggf.level.objects.creation.CreationBehaviour.Option moment) {
+				com.openggf.level.objects.creation.CreationSounds.hear(GameServices.module(), audioManager, sprite, moment);
+			}
 		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()

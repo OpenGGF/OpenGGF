@@ -56,6 +56,11 @@ paths, what happens afterwards) is one `CreationBehaviour.Actions`: bounded numb
 options, plus the ids of the sprite sent out and the sprite that appears. Adding a choice adds an
 option, not a class. A sprite cannot send out itself, directly or through others.
 
+Sounds are two of these options: one for what the sprite does, one for being beaten. `CreationSound`
+is the only list of choices, in menu order and append-only, because a project stores the position.
+Each game maps the list to its own effects in one `CreationSounds` service. A choice replaces the
+usual effect where that would have played, so the engine's effect priority applies unchanged.
+
 `CreationArena` alone owns a boss fight's locked screen and music. The first boss takes them and
 the last one gives them back, whether it is beaten, unloaded or lost. A boss that falls out of the
 level returns once to where the fight began, with its wounds, and counts as beaten the second time.
