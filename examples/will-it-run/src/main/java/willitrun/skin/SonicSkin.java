@@ -15,10 +15,10 @@ import willitrun.world.Player;
  */
 final class SonicSkin implements Skin {
     private static final int FLAT = 64 * 64;
-    private static final byte[] NONE = {};
-    private static final List<String> SCREENS = List.of("ST", "M_", "WI", "AMMNUM", "BRDR", "HELP", "CREDIT", "TITLEPIC",
-            "VICTORY2", "ENDPIC", "PFUB", "END", "INTERPIC", "BOSSBACK", "CWILV", "BRDR");
+    private final List<String> screens = List.of("ST", "M_", "WI", "AMMNUM", "BRDR", "HELP", "CREDIT", "TITLEPIC",
+            "VICTORY2", "ENDPIC", "PFUB", "END", "INTERPIC", "BOSSBACK", "CWILV");
 
+    private final byte[] none = {};
     private final Wad wad;
     private final Scenery scenery;
     private final Cast cast;
@@ -52,7 +52,7 @@ final class SonicSkin implements Skin {
 
     @Override public byte[] lump(int lump) {
         if (made[lump] == null) made[lump] = make(lump);
-        return made[lump] == NONE ? null : made[lump];
+        return made[lump] == none ? null : made[lump];
     }
 
     private byte[] make(int lump) {
@@ -65,13 +65,13 @@ final class SonicSkin implements Skin {
             Cast.Placed p = cast.sprite(name);
             if (p != null) return DoomPicture.encode(p.pic(), p.left(), p.top(), colours);
         } else if (lump > flats && lump < flatsEnd) {
-            return original.length < FLAT ? NONE : flat(name, original);
+            return original.length < FLAT ? none : flat(name, original);
         } else if (lump <= patches || lump >= patchesEnd) {
-            if (SCREENS.stream().noneMatch(name::startsWith)) return NONE;
+            if (screens.stream().noneMatch(name::startsWith)) return none;
             Cast.Placed face = faces.face(name) != null ? faces.face(name) : faces.key(name);
             if (face != null) return DoomPicture.encode(face.pic(), face.left(), face.top(), colours);
         }
-        return DoomPicture.valid(original) ? DoomPicture.recolour(original, colours.fromWad) : NONE;
+        return DoomPicture.valid(original) ? DoomPicture.recolour(original, colours.fromWad) : none;
     }
 
     private byte[] flat(String name, byte[] original) {
