@@ -32,6 +32,9 @@ under the matching area heading; see the
 - Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Smooth out the Sonic CD title and its music on Android. The renderer now
+  uploads the cloud tiles together and skips empty layers. On a Galaxy S21
+  Ultra the title went from about 29 to 60 frames per second.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
