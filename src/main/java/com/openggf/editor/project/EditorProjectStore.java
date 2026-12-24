@@ -52,12 +52,48 @@ public final class EditorProjectStore {
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
+    /** Immutable project snapshot safe to serialize or render on a background worker thread. */
+    public record Snapshot(
+            EditorProjectMetadata metadata,
+            EditorProjectLevel level,
+            EditorProjectAssets assets,
+            com.openggf.game.internal.NativeProjectSource nativeSource,
+            Path originalPath
+    ) {
+        public Snapshot {
+            Objects.requireNonNull(metadata, "metadata");
+            Objects.requireNonNull(level, "level");
+            Objects.requireNonNull(assets, "assets");
+        }
+    }
+
+    /** Captures an immutable snapshot on the calling thread without altering the document's save state. */
+    public static Snapshot captureSnapshot(EditorProjectDocument document) {
+        Objects.requireNonNull(document, "document");
+        return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
+                document.nativeSource(), document.path());
+    }
+
+    /** Writes an immutable snapshot to {@code file} atomically without touching any document savepoint. */
+    public void saveSnapshot(Path file, Snapshot snapshot) throws IOException {
+        Path target = projectPath(file);
+        Objects.requireNonNull(snapshot, "snapshot");
+        writeAtomic(target, snapshot.metadata(), snapshot.level(), snapshot.assets(), snapshot.nativeSource());
+    }
+
     public void save(Path file, EditorProjectDocument document) throws IOException {
         Path target = projectPath(file);
         Objects.requireNonNull(document, "document");
         EditorProjectMetadata metadata = document.metadata();
         EditorProjectLevel level = document.snapshot();
-        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), document.assets(), document.nativeSource());
+        writeAtomic(target, metadata, level, document.assets(), document.nativeSource());
+        document.markSaved(target, metadata, level);
+    }
+
+    private void writeAtomic(Path target, EditorProjectMetadata metadata, EditorProjectLevel level,
+                             EditorProjectAssets assets, com.openggf.game.internal.NativeProjectSource nativeSource)
+            throws IOException {
+        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), assets, nativeSource);
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
@@ -73,10 +109,15 @@ public final class EditorProjectStore {
             // Read back the actual staged bytes, not only the in-memory snapshot.
             decode(readBounded(temporary));
             publisher.publish(temporary, target);
-            document.markSaved(target, metadata, level);
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    /** Opens a project file as an unsaved working document (used when restoring recovery or an old version). */
+    public EditorProjectDocument openAsUnsaved(Path file) throws IOException {
+        Path source = projectPath(file);
+        return decode(readBounded(source));
     }
 
     public EditorProjectDocument open(Path file) throws IOException {
