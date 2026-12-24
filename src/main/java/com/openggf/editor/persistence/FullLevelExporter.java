@@ -30,6 +30,8 @@ import java.util.logging.Logger;
 public final class FullLevelExporter {
     private static final ObjectMapper JSON = EngineMappers.json();
     private static final Logger LOG = Logger.getLogger(FullLevelExporter.class.getName());
+    /** What the camera shows from its corner. */
+    private static final int SCREEN_WIDTH = 320, SCREEN_HEIGHT = 224;
     private final LevelExportStagingValidator stagingValidator;
 
     public FullLevelExporter(LevelExportStagingValidator stagingValidator) {
@@ -76,7 +78,17 @@ public final class FullLevelExporter {
     }
 
     public static boolean startInView(int minX, int maxX, int minY, int maxY, int x, int y) {
-        return x >= minX && x < maxX + 320 && y >= minY && y < maxY + 224;
+        return x >= minX && x < maxX + SCREEN_WIDTH && y >= minY && y < maxY + SCREEN_HEIGHT;
+    }
+
+    /** The accepted start column nearest to {@code x}: a start that {@link #startInView} allows stays put. */
+    public static int nearestStartX(int minX, int maxX, int mapWidth, int x) {
+        return Math.clamp(x, minX, Math.max(minX, Math.min(maxX + SCREEN_WIDTH, mapWidth) - 1));
+    }
+
+    /** The accepted start row nearest to {@code y}. */
+    public static int nearestStartY(int minY, int maxY, int mapHeight, int y) {
+        return Math.clamp(y, minY, Math.max(minY, Math.min(maxY + SCREEN_HEIGHT, mapHeight) - 1));
     }
 
     /** Rejects every lossy or out-of-contract value before a staging directory is created. */

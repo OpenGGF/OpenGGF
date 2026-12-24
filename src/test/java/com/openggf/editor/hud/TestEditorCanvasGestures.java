@@ -197,6 +197,41 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
     }
 
     @Test
+    void aStartBelowTheLastCameraCornerStaysPutWhileItIsStillInView() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        // As in Green Hill 1: the camera stops higher up than the player stands, and still shows them.
+        document.setMetadata(document.metadata().withStart(64, 400));
+        assertTrue(document.metadata().startY() > document.metadata().maxY());
+        point(0, 180);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        point(48, 180);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+        assertEquals(48, document.metadata().minX());
+        assertEquals(List.of(64, 400), start(), "Another edge leaves the start alone");
+
+        drag(64, 400, 120, 400);
+        assertEquals(List.of(120, 400), start(), "Sideways means sideways");
+
+        drag(300, 511, 300, 320);
+        assertEquals(96, document.metadata().maxY());
+        assertEquals(List.of(120, 319), start(), "A start that would be out of sight comes just into view");
+        document.metadata().validateAgainst(document.level());
+        controller.undo();
+        assertEquals(List.of(120, 400), start());
+    }
+
+    private List<Integer> start() { return List.of(document.metadata().startX(), document.metadata().startY()); }
+
+    /** A drag between points of the level, wherever the window is looking. */
+    private void drag(int fromX, int fromY, int toX, int toY) {
+        controller.setWorldCursor(new EditorCursorState(fromX, fromY));
+        controller.canvas().press(fromX, fromY, false);
+        controller.setWorldCursor(new EditorCursorState(toX, toY));
+        controller.canvas().follow();
+        controller.canvas().release();
+    }
+
+    @Test
     void ringArcIsDrawnBentRespacedAndPlacedAsOneStepByMouseAndByPad() {
         controller.setSpawnEditMode(EditorSpawnEditMode.RINGS);
         press(GLFW_KEY_3);
