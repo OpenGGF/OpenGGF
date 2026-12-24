@@ -417,6 +417,30 @@ class TestEditorProjectWorkspace {
         assertEquals("Choose project game", host.workspace.menu().title());
     }
 
+    @Test
+    void theHubMakesWayForTheProjectItOpensAndSaysWhenItCannot() throws Exception {
+        var host = start(GameId.S2);
+        Path file = temporary.resolve("hill.ogfproject");
+        new EditorProjectStore().save(file, host.workspace.document());
+        var workspace = new EditorProjectWorkspace(host, temporary);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertFalse(workspace.menu().isOpen());
+            var opened = workspace.document();
+            assertEquals(file, opened.path());
+
+            Files.writeString(file, "{not a project}");
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertEquals(EditorProjectMenu.Tone.ERROR, workspace.menu().actionView().tone());
+            assertSame(opened, workspace.document());
+        } finally {
+            workspace.close();
+        }
+    }
+
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */
     private static final class FaultingHost implements EditorProjectWorkspace.Host {
         final Fixture fixture;
