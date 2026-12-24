@@ -96,6 +96,8 @@ under the matching area heading; see the
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.
+- Play replacement music from mods cleanly. Each frame was added on top of the last,
+  so songs grew louder and distorted within seconds.
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
   The Android launcher shows the current OpenGGF logo.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
