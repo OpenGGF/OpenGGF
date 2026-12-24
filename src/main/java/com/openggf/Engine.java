@@ -595,6 +595,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void status(String message) { levelEditorController.setStatus(message); }
 			public void spriteEdited() { editorProjects.tour().recordSpriteStudioEdited(); }
 		});
+		levelEditorController.pictures().joinSpriteStudio(spriteStudio::activateOn, spriteStudio::activateNew);
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()
 						.filter(com.openggf.mods.ModDescriptor.class::isInstance)

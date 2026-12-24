@@ -41,7 +41,7 @@ final class EditorLibraryPainter implements AutoCloseable {
 
     /** Tells the library which objects can be shown and placed here, whenever that may have changed. */
     void refresh(EditorHud hud, MutableLevel level) {
-        stamps.refresh(level, atlas.artVersion());
+        stamps.refresh(level, atlas.artVersion() * 31 + objectArt.generation());
         LevelEditorController controller = hud.controller();
         var palette = controller.objectPaletteOrNull();
         if (palette == null || palette == offeredPalette && objectArt.generation() == offeredArt
@@ -221,12 +221,17 @@ final class EditorLibraryPainter implements AutoCloseable {
     }
 
     private void picture(EditorHudCanvas c, EditorHud hud, int value, float x, float y, float w, float h) {
+        if (value == EditorLibrary.DRAW_NEW) { EditorObjectIcons.pencil(c, x, y, w, h, GOLD); return; }
+        String own = hud.library.ownSprite(value);
+        var moving = own == null ? null : objectArt.sprite(own, hud.tick);
+        if (moving != null) { EditorHudPainter.fitted(c, moving, x, y, w, h); return; }
         if (hud.library.kind != LibraryKind.STAMP) { painter.objectPicture(c, value, x, y, w, h, hud.controller()); return; }
         Stamp stamp = hud.library.stamp(value);
         if (stamp != null) stamps.draw(c, stamp, objectArt, x, y, w, h);
     }
 
     private static String name(EditorHud hud, int value) {
+        if (value == EditorLibrary.DRAW_NEW) return UiMessages.text("editor.canvas.library.draw_new");
         if (hud.library.kind != LibraryKind.STAMP) return EditorHudPainter.entryName(hud.library.kind, value, hud.controller());
         Stamp stamp = hud.library.stamp(value);
         return stamp == null ? "" : stamp.name();
@@ -254,8 +259,12 @@ final class EditorLibraryPainter implements AutoCloseable {
             c.text(line, x, y, Size.SMALL, TEXT_DIM, 1);
             y += LINE_HEIGHT + 1;
         }
-        if (!library.keepsFavourites()) return;
+        if (!library.keepsFavourites() || value == EditorLibrary.DRAW_NEW) return;
         float row = detail.bottom() - 18;
+        if (library.ownSprite(value) != null) {
+            float top = row - 24;
+            if (y <= top) edit(c, new Rect(x, top, w, 17), detail, hud);
+        }
         if (y > row) return;
         boolean favourite = library.favourite(value);
         c.rect(x, row - 4, w, 1, LINE, 1);
@@ -264,8 +273,20 @@ final class EditorLibraryPainter implements AutoCloseable {
         painter.hit(new Rect(x, row - 2, w, 16), detail, Modal.LIBRARY, EditorHud.HIT_FAVOURITE, 0);
     }
 
+    /** Opens the drawing itself. */
+    private void edit(EditorHudCanvas c, Rect button, Rect detail, EditorHud hud) {
+        c.pill(button.x(), button.y(), button.w(), button.h(), ACCENT, 1);
+        String text = UiMessages.text("editor.canvas.library.edit_sprite");
+        float cap = hud.controllerPrompts ? 12 : 11, room = button.w() - cap - 16, width = Math.min(room, EditorHudCanvas.textWidth(text, Size.BODY));
+        float x = button.x() + (button.w() - width - cap - 5) / 2, centre = button.y() + button.h() / 2;
+        x += (hud.controllerPrompts ? EditorHudPainter.glyph(c, Glyph.WEST, x, centre, hud) : EditorHudPainter.keycap(c, "E", x, centre)) + 5;
+        c.fittedText(text, x, centre - 5, room, Size.BODY, 0xFFFFFF, 1);
+        painter.hit(button, detail, Modal.LIBRARY, EditorHud.HIT_EDIT, 0);
+    }
+
     private static List<String> facts(EditorHud hud, int value) {
         EditorLibrary library = hud.library;
+        if (value == EditorLibrary.DRAW_NEW) return List.of(UiMessages.text("editor.canvas.library.draw_new_about"));
         if (library.kind == LibraryKind.STAMP) {
             Stamp stamp = library.stamp(value);
             if (stamp == null) return List.of();
@@ -277,13 +298,13 @@ final class EditorLibraryPainter implements AutoCloseable {
         }
         var facts = new ArrayList<String>();
         var entry = library.kind == LibraryKind.OBJECT ? hud.controller().objectPalette().entries().get(value) : null;
-        String purpose = entry == null ? null : purpose(entry.objectKey());
+        String purpose = entry == null || entry.creationId() != null ? null : purpose(entry.objectKey());
         if (purpose != null) facts.add(purpose);
         int uses = library.uses(value);
         facts.add(uses == 0 ? UiMessages.text("editor.editor_hud_painter.not_used_yet_4jkl3m")
                 : uses == 1 ? UiMessages.text("editor.editor_hud_painter.used_time_1vwvg2v", Map.of("value0", "1"))
                 : UiMessages.text("editor.editor_hud_painter.used_times_19et99o", Map.of("value0", String.valueOf(uses))));
-        if (entry != null && purpose == null) facts.add(entry.stockObjectId() == null ? entry.objectKey()
+        if (entry != null && purpose == null && entry.creationId() == null) facts.add(entry.stockObjectId() == null ? entry.objectKey()
                 : UiMessages.text("editor.canvas.library.object_number", Map.of("number", "$%02X".formatted(entry.stockObjectId()))));
         int[] bar = hud.hotbar.slots(library.kind);
         int slot = -1;

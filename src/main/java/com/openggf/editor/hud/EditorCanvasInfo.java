@@ -110,10 +110,15 @@ final class EditorCanvasInfo {
         Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"));
         Prompt menu = new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr"));
         if (!controller.placementSelection().isEmpty()) {
+            var drawing = controller.pictures().kind(controller.objectInQuestion());
             Prompt clear = new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.canvas.prompt.clear"));
             if (pad) return List.of(new Prompt(Glyph.LSTICK, "", UiMessages.text("editor.editor_hud.move_1fj75")),
                     new Prompt(Glyph.SOUTH, "", UiMessages.text("editor.canvas.prompt.hold_to_drag")),
                     new Prompt(Glyph.RT, "", UiMessages.text("editor.canvas.prompt.add")), clear, tools, menu);
+            if (drawing != com.openggf.editor.EditorPictures.Kind.NONE) return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75")),
+                    new Prompt(null, "Enter", UiMessages.text(drawing == com.openggf.editor.EditorPictures.Kind.SPRITE ? "editor.canvas.prompt.edit_sprite" : "editor.canvas.prompt.change_look")),
+                    new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate")),
+                    new Prompt(null, "Del", UiMessages.text("editor.canvas.prompt.delete")), clear, tools, menu);
             return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75")),
                     new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate")),
                     new Prompt(null, "H", UiMessages.text("editor.canvas.prompt.flip")),

@@ -152,8 +152,10 @@ public final class EditorCommandPalette {
      */
     public enum Context {
         ANY(null, null, null),
-        /** Enter descends unless a paste preview is open (Enter then places the paste). */
-        NO_PASTE_PREVIEW(null, null, false),
+        /** Enter goes into terrain unless a paste preview is open (Enter then places the paste)... */
+        TERRAIN_NO_PASTE_PREVIEW(null, false, false),
+        /** ...and into the drawing of an object. */
+        PLACEMENT_NO_PASTE_PREVIEW(null, true, false),
         /** Esc goes up a level when neither a paste preview nor a region is open. */
         NO_REGION_OR_PASTE_PREVIEW(false, null, false),
         /** Del deletes a selected region whatever else is open. */
@@ -216,7 +218,7 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.ERASE_SELECTION, "editor.menu.action.erase_selection", g, "Del", Context.NO_REGION_NOT_OBJECT_MODE));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_H_FLIP, "editor.menu.action.toggle_h_flip", g, "H", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_V_FLIP, "editor.menu.action.toggle_v_flip", g, "J", Context.ANY));
-        d.add(new Descriptor(EditorInputHandler.Action.DESCEND, "editor.editor_command_palette.edit_selected_block_chunk_z5bwyi", g, "Enter", Context.NO_PASTE_PREVIEW));
+        d.add(new Descriptor(EditorInputHandler.Action.DESCEND, "editor.editor_command_palette.edit_selected_block_chunk_z5bwyi", g, "Enter", Context.TERRAIN_NO_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.ASCEND, "editor.menu.action.ascend", g, "Esc", Context.NO_REGION_OR_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_LAYER, "editor.menu.action.toggle_layer", g, "L", Context.ANY));
         g = Group.REGION;
@@ -245,6 +247,7 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.ADD_TO_SELECTION, "editor.canvas.action.add_to_selection", g, "A", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.SELECT_ALL_PLACEMENTS, "editor.canvas.action.select_all", g, "Ctrl+A", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.DUPLICATE_SELECTION, "editor.canvas.action.duplicate", g, "Ctrl+D", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.EDIT_PICTURE, "editor.canvas.action.edit_picture", g, "Enter", Context.PLACEMENT_NO_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.NEXT_RING_TOOL, "editor.canvas.action.next_ring_tool", g, "N", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.RING_SPACING_UP, "editor.canvas.action.ring_spacing_up", g, "]", Context.PLACEMENT_MODE));
         d.add(new Descriptor(EditorInputHandler.Action.RING_SPACING_DOWN, "editor.canvas.action.ring_spacing_down", g, "[", Context.PLACEMENT_MODE));

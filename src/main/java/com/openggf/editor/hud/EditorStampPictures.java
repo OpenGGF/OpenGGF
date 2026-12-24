@@ -49,6 +49,12 @@ final class EditorStampPictures implements AutoCloseable {
 
     void draw(EditorHudCanvas c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         if (level == null) return;
+        sprites.lend(stamp.sprites());
+        try { drawLent(c, stamp, sprites, x, y, w, h); }
+        finally { sprites.lend(null); }
+    }
+
+    private void drawLent(EditorHudCanvas c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         int block = level.getBlockPixelSize();
         Frame frame = frames.computeIfAbsent(stamp, value -> frame(value, sprites, block));
         float scale = Math.min(2, Math.min(w / frame.width(), h / frame.height()));

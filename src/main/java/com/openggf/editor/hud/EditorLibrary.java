@@ -34,7 +34,10 @@ import static org.lwjgl.glfw.GLFW.*;
  */
 final class EditorLibrary {
     /** Which entries of a kind are listed. */
-    enum Filter { ALL, HERE, BESIDE, ENEMIES, AREAS, RECENT, FAVOURITES }
+    enum Filter { MINE, ALL, HERE, BESIDE, ENEMIES, AREAS, RECENT, FAVOURITES }
+
+    /** The card that starts a new sprite, among the numbers of real entries. */
+    static final int DRAW_NEW = Integer.MAX_VALUE;
 
     static final int MAX_QUERY = 32;
 
@@ -93,7 +96,7 @@ final class EditorLibrary {
         kind = wanted;
         query = "";
         typing = false;
-        show(lastFilter.getOrDefault(kind, Filter.ALL));
+        show(lastFilter.getOrDefault(kind, kind == LibraryKind.OBJECT && ownSprites().findAny().isPresent() ? Filter.MINE : Filter.ALL));
         // A remembered page that has run empty would look like a broken library.
         if (values.length == 0 && filter != Filter.ALL) show(Filter.ALL);
     }
@@ -104,7 +107,7 @@ final class EditorLibrary {
         lastFilter.put(kind, filter);
         int brush = hud.currentBrush(kind), at = -1;
         for (int i = 0; i < values.length; i++) if (values[i] == brush) at = i;
-        hud.libraryCursor = Math.max(0, at);
+        hud.libraryCursor = at >= 0 ? at : filter == Filter.MINE && values.length > 1 ? 1 : 0;
         scroll = Math.max(0, hud.libraryCursor / Math.max(1, columns) - 1);
     }
 
@@ -124,7 +127,7 @@ final class EditorLibrary {
         filters = filters();
         if (!filters.contains(filter)) filter = Filter.ALL;
         String[] words = query.strip().toLowerCase(Locale.ROOT).split("\\s+");
-        values = entries(level).filter(value -> matches(value, words)).toArray();
+        values = entries(level).filter(value -> value == DRAW_NEW || matches(value, words)).toArray();
         hud.libraryCursor = Math.clamp(hud.libraryCursor, 0, Math.max(0, values.length - 1));
     }
 
@@ -150,10 +153,13 @@ final class EditorLibrary {
             case BLOCK -> List.of(Filter.ALL, Filter.HERE, Filter.BESIDE, Filter.RECENT, Filter.FAVOURITES);
             case OBJECT -> {
                 var list = new ArrayList<>(List.of(Filter.ALL, Filter.HERE));
+                boolean own = ownSprites().findAny().isPresent();
+                if (own) list.addFirst(Filter.MINE);
                 if (offered().anyMatch(this::enemy)) list.add(Filter.ENEMIES);
                 if (offered().anyMatch(this::area)) list.add(Filter.AREAS);
                 list.add(Filter.RECENT);
                 list.add(Filter.FAVOURITES);
+                if (!own && drawsSprites()) list.add(Filter.MINE);
                 yield list;
             }
             default -> List.of(Filter.ALL);
@@ -163,8 +169,21 @@ final class EditorLibrary {
     /** What has a picture here, and what the level already holds even where its game has no picture to show. */
     private IntStream offered() {
         var entries = controller.objectPalette().entries();
-        if (placeable == null) return IntStream.range(0, entries.size());
+        if (placeable == null) return IntStream.range(0, entries.size()).filter(value -> controller.objectPalette().offers(entries.get(value)));
         return IntStream.concat(placeable.stream().mapToInt(Integer::intValue), IntStream.range(0, uses.length).filter(this::here)).distinct();
+    }
+
+    private IntStream ownSprites() {
+        var palette = controller.objectPaletteOrNull();
+        return palette == null ? IntStream.empty() : IntStream.range(palette.ownSprites(), palette.entries().size())
+                .filter(value -> palette.offers(palette.entries().get(value)));
+    }
+
+    private boolean drawsSprites() { return controller.pictures().drawsSprites() && controller.objectPalette().takesSprites(); }
+
+    /** The creator's own sprite at {@code value}, or null for anything else. */
+    String ownSprite(int value) {
+        return kind != LibraryKind.OBJECT || value < 0 || value == DRAW_NEW ? null : entry(value).creationId();
     }
 
     private boolean here(int value) { return uses(value) > 0 && controller.isPlaceableObject(entry(value)); }
@@ -191,6 +210,7 @@ final class EditorLibrary {
             case CHUNK -> IntStream.range(0, Math.min(1024, level.getChunkCount()));
             case PATTERN -> IntStream.range(0, Math.min(0x800, level.getPatternCount()));
             case OBJECT -> controller.objectPaletteOrNull() == null ? IntStream.empty() : switch (filter) {
+                case MINE -> IntStream.concat(drawsSprites() ? IntStream.of(DRAW_NEW) : IntStream.empty(), byName(ownSprites()));
                 case HERE -> mostUsed(uses).filter(this::here);
                 case ENEMIES -> byName(offered().filter(this::enemy));
                 case AREAS -> byName(offered().filter(this::area));
@@ -212,7 +232,7 @@ final class EditorLibrary {
     private IntStream positions(List<String> ids) {
         var entries = controller.objectPalette().entries();
         return ids.stream().mapToInt(id -> { for (int i = 0; i < entries.size(); i++) if (entries.get(i).id().equals(id)) return i; return -1; })
-                .filter(index -> index >= 0);
+                .filter(index -> index >= 0 && controller.isPlaceableObject(entries.get(index)));
     }
 
     private static IntStream mostUsed(int[] uses) {
@@ -275,7 +295,9 @@ final class EditorLibrary {
         for (var spawn : level.getObjects()) {
             if (rings.containsKey(spawn)) continue;
             if (spawn.objectKey() == null) { add(count, spawn.objectId()); continue; }
-            for (int i = 256; i < count.length; i++) if (spawn.objectKey().equals(entries.get(i).objectKey())) count[i]++;
+            String sprite = spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation placed ? placed.creationId() : null;
+            for (int i = 256; i < count.length; i++) if (spawn.objectKey().equals(entries.get(i).objectKey())
+                    && java.util.Objects.equals(sprite, entries.get(i).creationId())) count[i]++;
         }
         return count;
     }
@@ -285,7 +307,7 @@ final class EditorLibrary {
     boolean favourite(int value) {
         return switch (kind) {
             case BLOCK -> controller.shelf().isFavouriteBlock(value);
-            case OBJECT -> value >= 0 && controller.shelf().isFavourite(entry(value));
+            case OBJECT -> value >= 0 && value != DRAW_NEW && controller.shelf().isFavourite(entry(value));
             default -> false;
         };
     }
@@ -293,7 +315,7 @@ final class EditorLibrary {
     boolean keepsFavourites() { return kind == LibraryKind.BLOCK || kind == LibraryKind.OBJECT; }
 
     private void toggleFavourite(int value) {
-        if (value < 0 || !keepsFavourites()) return;
+        if (value < 0 || value == DRAW_NEW || !keepsFavourites()) return;
         if (kind == LibraryKind.BLOCK) controller.shelf().toggleFavouriteBlock(value);
         else controller.shelf().toggleFavourite(entry(value));
         if (filter == Filter.FAVOURITES) refresh();
@@ -310,6 +332,7 @@ final class EditorLibrary {
                 case EditorHud.HIT_FILTER -> { query = ""; show(filters.get(hit.index())); return; }
                 case EditorHud.HIT_SEARCH -> { startTyping(input); return; }
                 case EditorHud.HIT_FAVOURITE -> { toggleFavourite(selected()); return; }
+                case EditorHud.HIT_EDIT -> { editSprite(); return; }
                 default -> { }
             }
         }
@@ -319,6 +342,7 @@ final class EditorLibrary {
         if (kind == LibraryKind.STAMP) { if (manageStamp(input, pad)) return; }
         else {
             if (pad.pressed(VIEW) || input.isKeyPressed(GLFW_KEY_S)) { toggleFavourite(selected()); return; }
+            if (ownSprite(selected()) != null && (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_E))) { editSprite(); return; }
             if (kind == LibraryKind.OBJECT && (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_X))) {
                 // The front end answers with the wider or narrower list before the next frame is drawn.
                 showInternalObjects = !showInternalObjects;
@@ -376,6 +400,13 @@ final class EditorLibrary {
         return true;
     }
 
+    private void editSprite() {
+        String sprite = ownSprite(selected());
+        if (sprite == null) return;
+        hud.closeModal();
+        controller.pictures().editSprite(sprite);
+    }
+
     private void startTyping(InputHandler input) {
         typing = true;
         input.captureKeyboardText();
@@ -423,6 +454,7 @@ final class EditorLibrary {
 
     String label(Filter filter) {
         return switch (filter) {
+            case MINE -> UiMessages.text("editor.canvas.library.my_sprites");
             case ALL -> UiMessages.text(kind == LibraryKind.OBJECT && showInternalObjects ? "editor.canvas.library.everything" : "editor.canvas.library.all");
             case HERE -> UiMessages.text("editor.canvas.library.here");
             case BESIDE -> UiMessages.text("editor.canvas.library.beside", Map.of("block", EditorHudPainter.hex(Math.max(0, hud.currentBrush(LibraryKind.BLOCK)))));

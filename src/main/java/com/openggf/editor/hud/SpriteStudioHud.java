@@ -149,6 +149,8 @@ final class SpriteStudioHud {
         int count = session == null ? 0 : session.shown().creations().size();
         page = session == null ? Page.OFFER : count == 0 ? Page.NEW : count == 1 ? Page.STUDIO : Page.GALLERY;
         focusPage();
+        var asked = workspace.takeStart();
+        if (asked != SpriteStudioWorkspace.Start.USUAL) open(asked == SpriteStudioWorkspace.Start.NEW ? Page.NEW : Page.STUDIO);
     }
 
     void open(Page next) {

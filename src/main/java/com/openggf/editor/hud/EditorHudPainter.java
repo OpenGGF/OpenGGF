@@ -59,6 +59,7 @@ final class EditorHudPainter implements AutoCloseable {
         Integer patternRaw = controller.selectedPatternRaw();
         atlas.refresh(level, patternRaw == null ? 0 : (patternRaw >>> 13) & 3);
         objectArt.refresh(level, controller.objectPaletteOrNull());
+        objectArt.lend(controller.placingStamp() == null ? null : controller.placingStamp().sprites());
         library.refresh(hud, level);
         boolean overLevel = layout.overLevel();
         if (overLevel) outsideLevel(c, layout, controller, level);
@@ -400,12 +401,16 @@ final class EditorHudPainter implements AutoCloseable {
         boolean selected = value == palette.selectedIndex();
         var sprite = objectArt.sprite(palette.previewSpawn(entry, selected ? palette.selectedSubtype() : 0,
                 selected ? palette.renderFlags() : 0));
-        if (sprite != null) {
-            float scale = Math.min(3, Math.min(w / sprite.width(), h / sprite.height()));
-            float sw = sprite.width() * scale, sh = sprite.height() * scale;
-            c.image(sprite.texture(), x + (w - sw) / 2, y + (h - sh) / 2, sw, sh, 0, 0, 1, 1, 1);
-        } else EditorObjectIcons.object(c, entry.objectKey(), x, y, w, h);
+        if (sprite != null) fitted(c, sprite, x, y, w, h);
+        else EditorObjectIcons.object(c, entry.objectKey(), x, y, w, h);
         return sprite != null;
+    }
+
+    /** A picture in the middle of a space, as large as fits. */
+    static void fitted(EditorHudCanvas c, com.openggf.editor.render.EditorObjectPreviewCache.Sprite sprite, float x, float y, float w, float h) {
+        float scale = Math.min(3, Math.min(w / sprite.width(), h / sprite.height()));
+        float sw = sprite.width() * scale, sh = sprite.height() * scale;
+        c.image(sprite.texture(), x + (w - sw) / 2, y + (h - sh) / 2, sw, sh, 0, 0, 1, 1, 1);
     }
 
     private void placements(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller) {
@@ -1241,9 +1246,7 @@ final class EditorHudPainter implements AutoCloseable {
         if (controller.spawnEditMode() != EditorSpawnEditMode.TILES) {
             var selected = controller.selectedObjectSpawn();
             if (selected == null) return UiMessages.text("editor.editor_hud_painter.none_1g5zs");
-            if (selected.objectKey() != null) return EditorStockObjectPalette.displayName(selected.objectKey());
-            var palette = controller.objectPaletteOrNull();
-            return (palette == null ? UiMessages.text("editor.editor_hud_painter.object_12ydt9b") : EditorStockObjectPalette.displayName(palette.entries().get(selected.objectId()).label()));
+            return controller.objectName(selected);
         }
         var cursor = controller.worldCursor();
         var map = level.getMap();

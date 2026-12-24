@@ -78,6 +78,7 @@ public final class EditorHud {
     static final int HIT_FILTER = 6;
     static final int HIT_SEARCH = 7;
     static final int HIT_FAVOURITE = 8;
+    static final int HIT_EDIT = 9;
     private static final float CURSOR_SPEED = 7f;
     private static final float FAST_CURSOR_SPEED = 20f;
     /** Status messages stay readable for three seconds at 60 frames per second. */
@@ -99,6 +100,11 @@ public final class EditorHud {
     void setObjectLibrary(java.util.List<Integer> indices) {
         boolean first = !library.seeded();
         library.offer(indices);
+        var entries = controller.objectPalette().entries();
+        hotbar.retain(LibraryKind.OBJECT, value -> controller.isPlaceableObject(entries.get(value)));
+        // A sprite deleted in the studio leaves the hand as well.
+        if (!first && !controller.isPlaceableObject(entries.get(currentBrush(LibraryKind.OBJECT))))
+            for (int slot : hotbar.slots(LibraryKind.OBJECT)) if (slot >= 0) { applyBrush(LibraryKind.OBJECT, slot); break; }
         if (first && controller.currentLevel() != null) {
             seedObjectHotbar(controller.currentLevel());
             // Number 0 is where a new palette points, not something anyone chose.
@@ -487,6 +493,7 @@ public final class EditorHud {
     /** Takes an entry from the library in hand, changing tools where it needs another. */
     void choose(LibraryKind kind, int value) {
         closeModal();
+        if (value == EditorLibrary.DRAW_NEW) { controller.pictures().drawNewSprite(); return; }
         if (kind == LibraryKind.STAMP) {
             try { controller.shelf().place(library.stamp(value)); }
             catch (IllegalStateException refused) { controller.setStatus(refused.getMessage()); }
@@ -588,6 +595,11 @@ public final class EditorHud {
 
     /** What to do with the thing under the cursor or everything selected. */
     private void placementItems(List<WheelItem> items) {
+        switch (controller.pictures().kind(controller.objectInQuestion())) {
+            case SPRITE -> items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.edit_sprite"), UiMessages.text("editor.canvas.wheel.edit_sprite_detail"), () -> act(Action.EDIT_PICTURE)));
+            case LOOK -> items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.change_look"), UiMessages.text("editor.canvas.wheel.change_look_detail"), () -> act(Action.EDIT_PICTURE)));
+            case NONE -> { }
+        }
         items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.pick_up"), UiMessages.text("editor.canvas.wheel.and_move"), () -> act(Action.GRAB_SELECTION)));
         items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.duplicate"), UiMessages.text("editor.canvas.wheel.and_place"), this::carryCopy));
         items.add(new WheelItem(UiMessages.text("editor.editor_hud.delete_xskn2j"), "", () -> act(Action.DELETE_SPAWN)));
@@ -883,7 +895,8 @@ public final class EditorHud {
                 case PATTERN -> controller.selectPattern(value);
                 case OBJECT -> {
                     EditorStockObjectPalette.Entry entry = controller.objectPalette().entries().get(value);
-                    if (entry.objectKey() != null) controller.objectPalette().setObjectKey(entry.objectKey());
+                    if (entry.creationId() != null) controller.objectPalette().selectCreation(entry.creationId());
+                    else if (entry.objectKey() != null) controller.objectPalette().setObjectKey(entry.objectKey());
                     else controller.objectPalette().setObjectId(entry.stockObjectId());
                 }
                 case STAMP, NONE -> { }
@@ -1023,14 +1036,16 @@ public final class EditorHud {
                 // With several pages the bumpers turn those, as the page strip shows.
                 if (filled && (!controllerPrompts || library.filters.size() < 2))
                     prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.page_1h5f3")));
-                if (library.kind == LibraryKind.OBJECT)
+                if (library.ownSprite(library.selected()) != null) prompts.add(new Prompt(Glyph.WEST, "E", UiMessages.text("editor.canvas.library.edit_sprite")));
+                else if (library.kind == LibraryKind.OBJECT && library.filter != EditorLibrary.Filter.MINE)
                     prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects")));
-                if (filled && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite")));
+                boolean fresh = library.selected() == EditorLibrary.DRAW_NEW;
+                if (filled && !fresh && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite")));
                 if (filled && stamps) {
                     prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename")));
                     prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete")));
                 }
-                if (filled) prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text(stamps ? "editor.editor_hud.place_19ykfb" : "editor.editor_hud.use_1tuv")));
+                if (filled) prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text(fresh ? "editor.canvas.prompt.draw" : stamps ? "editor.editor_hud.place_19ykfb" : "editor.editor_hud.use_1tuv")));
                 prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4")));
             }
             case WHEEL -> {
@@ -1085,7 +1100,8 @@ public final class EditorHud {
             var item = menuItems.get(menuIndex);
             text.append(item.label()).append("\n").append(item.detail()).append("\n\n");
         }
-        if (modal == Modal.LIBRARY) text.append(library.kind != LibraryKind.STAMP ? EditorHudPainter.entryName(library.kind, library.selected(), controller)
+        if (modal == Modal.LIBRARY) text.append(library.selected() == EditorLibrary.DRAW_NEW ? UiMessages.text("editor.canvas.library.draw_new")
+                : library.kind != LibraryKind.STAMP ? EditorHudPainter.entryName(library.kind, library.selected(), controller)
                 : library.count() == 0 ? library.empty(controllerPrompts) : library.stamp(library.selected()).name()).append("\n\n");
         if (modal == Modal.WHEEL && wheelSlot >= 0 && wheelSlot < wheelItems.size()) {
             var item = wheelItems.get(wheelSlot); text.append(item.label()).append("\n").append(item.detail()).append("\n\n");

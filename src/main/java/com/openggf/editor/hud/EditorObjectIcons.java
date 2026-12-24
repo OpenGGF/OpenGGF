@@ -95,6 +95,41 @@ final class EditorObjectIcons {
             ".XX.XX.",
             ".X...X."};
 
+    private static final String[] PENCIL = {
+            "..........XX..",
+            ".........X..X.",
+            "........X....X",
+            ".......XX...X.",
+            "......X..X.X..",
+            ".....X....X...",
+            "....X....X....",
+            "...X....X.....",
+            "..X....X......",
+            "..XX..X.......",
+            ".XX.XX........",
+            ".XXX..........",
+            "XX............"};
+    private static final String[] PENCIL_BODY = {
+            "..............",
+            "..........XX..",
+            ".........XXXX.",
+            ".........XXX..",
+            ".......XX.X...",
+            "......XXXX....",
+            ".....XXXX.....",
+            "....XXXX......",
+            "...XXXX.......",
+            "....XX........",
+            "..............",
+            "..............",
+            ".............."};
+
+    /** Something the creator can draw. */
+    static void pencil(EditorHudCanvas c, float x, float y, float w, float h, int color) {
+        draw(c, PENCIL_BODY, x + w * .15f, y + h * .15f, w * .7f, h * .7f, 6, 0x8A6420);
+        draw(c, PENCIL, x + w * .15f, y + h * .15f, w * .7f, h * .7f, 6, color);
+    }
+
     /** {@code key} is null for an object of the game itself. */
     static void object(EditorHudCanvas c, String key, float x, float y, float w, float h) {
         String[] icon = switch (key) {

@@ -914,5 +914,83 @@
   "editor.canvas.help.view_pad": "Hold both bumpers: the left stick moves the view, up and down zoom, and the lower button shows just the level without the bars.",
   "@editor.canvas.help.view_pad": {
     "description": "Level editor help on the full-text page, for gamepad players. Bumpers are the shoulder buttons; up and down are the direction pad; the bars are the strips of buttons at the top and bottom of the screen. |"
+  },
+  "editor.canvas.library.my_sprites": "My sprites",
+  "@editor.canvas.library.my_sprites": {
+    "description": "Library page with the sprites the creator drew"
+  },
+  "editor.canvas.library.draw_new": "Draw a new sprite",
+  "@editor.canvas.library.draw_new": {
+    "description": "First card on the My sprites page; opens the Sprite Studio"
+  },
+  "editor.canvas.library.draw_new_about": "Opens the Sprite Studio. What you draw shows up here, ready to place",
+  "@editor.canvas.library.draw_new_about": {
+    "description": "Shown beside the Draw a new sprite card"
+  },
+  "editor.canvas.library.edit_sprite": "Edit",
+  "@editor.canvas.library.edit_sprite": {
+    "description": "Button that opens the highlighted sprite in the Sprite Studio"
+  },
+  "editor.canvas.action.edit_picture": "Edit sprite or change look",
+  "@editor.canvas.action.edit_picture": {
+    "description": "Command; opens the drawing of the selected sprite or object"
+  },
+  "editor.canvas.prompt.edit_sprite": "Edit sprite",
+  "@editor.canvas.prompt.edit_sprite": {
+    "description": "Short button hint for the selected sprite in the level"
+  },
+  "editor.canvas.prompt.change_look": "Change look",
+  "@editor.canvas.prompt.change_look": {
+    "description": "Short button hint; changes how the selected game object looks"
+  },
+  "editor.canvas.wheel.edit_sprite": "Edit",
+  "@editor.canvas.wheel.edit_sprite": {
+    "description": "Tool wheel entry; opens the sprite in the Sprite Studio"
+  },
+  "editor.canvas.wheel.edit_sprite_detail": "this sprite",
+  "@editor.canvas.wheel.edit_sprite_detail": {
+    "description": "Second line under Edit on the tool wheel"
+  },
+  "editor.canvas.wheel.change_look": "Change look",
+  "@editor.canvas.wheel.change_look": {
+    "description": "Tool wheel entry; changes how a game object looks"
+  },
+  "editor.canvas.wheel.change_look_detail": "of this object",
+  "@editor.canvas.wheel.change_look_detail": {
+    "description": "Second line under Change look on the tool wheel"
+  },
+  "editor.canvas.error.choose_object": "Point at an object first",
+  "@editor.canvas.error.choose_object": {
+    "description": "Said when a command needs an object and there is none under the cursor"
+  },
+  "editor.canvas.error.picture_fixed": "The picture of {name} can't be changed",
+  "@editor.canvas.error.picture_fixed": {
+    "description": "Said when an object has no drawing that can be opened",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_brought_sprites": "{count, plural, one {Placed {name}. Its sprite is back in My sprites} other {Placed {name}. Its # sprites are back in My sprites}}",
+  "@editor.canvas.status.stamp_brought_sprites": {
+    "description": "Said when a placed stamp brought back drawings that had been deleted from the project",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_sprites_full": "{name} uses sprites that were deleted, and there is no room to bring them back. Delete a sprite first",
+  "@editor.canvas.error.stamp_sprites_full": {
+    "description": "Said when a stamp cannot be placed because the project is full of sprites",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

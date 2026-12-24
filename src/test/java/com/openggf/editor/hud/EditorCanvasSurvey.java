@@ -32,6 +32,65 @@ final class EditorCanvasSurvey {
         }
     }
 
+    /** The creator's own sprites: their page, one in the level and one that only a stamp still knows. */
+    @Test
+    void ownSprites() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", ""));
+        assertTrue(rom.isAbsolute() && Files.isRegularFile(rom), "sonic2.rom.path");
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        try (var screen = new EditorCanvasScreen(rom, 0, 0, 1920, 1080, true, output)) {
+            var controller = screen.controller;
+            var document = screen.engine.getEditorProjectWorkspace().document();
+            controller.pictures().joinSpriteStudio(id -> { }, () -> { });
+            controller.pictures().joinLooks(() -> { });
+            for (int[] window : new int[][] {{1920, 1080}, {1280, 720}, {640, 448}}) {
+                String size = window[1] == 448 ? "small-" : window[1] + "p-";
+                screen.resize(window[0], window[1]);
+                document.setCreations(com.openggf.level.objects.creation.CreationLibrary.EMPTY);
+                controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+                screen.lookAt(700, 560);
+                screen.key(GLFW_KEY_TAB);
+                // The page is the last one until there is a sprite; after that the library remembers it.
+                if (window[0] == 1920) screen.key(GLFW_KEY_LEFT_BRACKET);
+                screen.tick(20);
+                screen.capture(size + "sprites-none");
+                document.setCreations(com.openggf.editor.sprite.SpriteStudioStarters.library());
+                screen.tick(20);
+                screen.capture(size + "sprites");
+                screen.key(GLFW_KEY_RIGHT);
+                screen.key(GLFW_KEY_RIGHT);
+                screen.padConnected(true);
+                screen.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+                screen.tick(20);
+                screen.capture(size + "sprites-pad");
+                screen.padConnected(false);
+                screen.key(GLFW_KEY_ENTER);
+                screen.lookAt(700, 560);
+                screen.click(720, 540);
+                screen.pointAt(720, 540);
+                screen.capture(size + "sprite-placed");
+                screen.key(GLFW_KEY_Q);
+                screen.capture(size + "sprite-tools");
+                screen.key(GLFW_KEY_ESCAPE);
+                document.setShelf(ProjectShelf.EMPTY.withStamp(controller.selectionAsStamp("Lonely")));
+                controller.deletePlacements();
+                document.setCreations(com.openggf.level.objects.creation.CreationLibrary.EMPTY);
+                screen.key(GLFW_KEY_U);
+                screen.tick(10);
+                screen.capture(size + "sprite-stamp");
+                screen.key(GLFW_KEY_ENTER);
+                screen.pointAt(760, 560);
+                screen.capture(size + "sprite-stamp-held");
+                screen.key(GLFW_KEY_ESCAPE);
+                ObjectSpawn monitor = controller.currentLevel().getObjects().stream().filter(o -> o.objectId() == 0x26).findFirst().orElseThrow();
+                screen.lookAt(monitor.x(), monitor.y());
+                screen.click(monitor.x(), monitor.y());
+                screen.capture(size + "monitor-look");
+                screen.key(GLFW_KEY_ESCAPE);
+            }
+        }
+    }
+
     private static void gestures(EditorCanvasScreen screen, String size) throws Exception {
         var controller = screen.controller;
         controller.setSpawnEditMode(EditorSpawnEditMode.TILES);

@@ -147,20 +147,47 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     private Sprite make(ObjectSpawn spawn) {
         if (library != null && spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation placement) {
             var sprite = library.find(placement.creationId());
-            if (sprite == null) return null;
-            var key = new Key(sprite.id(), (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0);
-            if (sprites.containsKey(key)) return sprites.get(key);
-            var frame = sprite.frames().get(sprite.animation(com.openggf.level.objects.creation.CreationDefinition.Role.IDLE).steps().getFirst().frame());
-            int[] pixels = new int[frame.length()];
-            for (int i = 0; i < pixels.length; i++) {
-                int color = frame.pixel(i);
-                if (color != 0) pixels[i] = sprite.usesCustomPalette()
-                        ? 0xff000000 | com.openggf.level.objects.creation.CreationPalette.rgb(library.palettes().get(sprite.palette() - 4).color(color))
-                        : colors[sprite.palette() * 16 + color];
-            }
-            return upload(key, new Picture(sprite.width(), sprite.height(), sprite.width()/2, sprite.height()/2, pixels));
+            if (sprite != null) return own(sprite, library, sprite.id(), idle(sprite).steps().getFirst().frame(), spawn.renderFlags());
+            sprite = lent == null ? null : lent.find(placement.creationId());
+            return sprite == null ? null : own(sprite, lent, new Lent(sprite), idle(sprite).steps().getFirst().frame(), spawn.renderFlags());
         }
         return sprite(resolve(spawn), spawn.renderFlags());
+    }
+
+    private record Own(Object sprite, int frame) { }
+    /** A borrowed drawing, told apart by being that one and not by all its pixels. */
+    private record Lent(com.openggf.level.objects.creation.CreationDefinition sprite) {
+        @Override public boolean equals(Object other) { return other instanceof Lent that && that.sprite == sprite; }
+        @Override public int hashCode() { return System.identityHashCode(sprite); }
+    }
+    private com.openggf.level.objects.creation.CreationLibrary lent;
+
+    /** Drawings to fall back on for sprites the level no longer has, such as those a stamp carries; null for none. */
+    public void lend(com.openggf.level.objects.creation.CreationLibrary drawings) { lent = drawings; }
+
+    /** One of the creator's own sprites as it moves when nothing happens, at {@code tick} sixtieths of a second; null when it is gone. */
+    public Sprite sprite(String creationId, long tick) {
+        var sprite = library == null ? null : library.find(creationId);
+        return sprite == null ? null : own(sprite, library, sprite.id(), com.openggf.editor.sprite.SpriteStudioAnimations.frameAt(idle(sprite), tick), 0);
+    }
+
+    private static com.openggf.level.objects.creation.CreationDefinition.Animation idle(com.openggf.level.objects.creation.CreationDefinition sprite) {
+        return sprite.animation(com.openggf.level.objects.creation.CreationDefinition.Role.IDLE);
+    }
+
+    private Sprite own(com.openggf.level.objects.creation.CreationDefinition sprite, com.openggf.level.objects.creation.CreationLibrary library,
+                       Object identity, int index, int flags) {
+        var key = new Key(new Own(identity, index), (flags & 1) != 0, (flags & 2) != 0);
+        if (sprites.containsKey(key)) return sprites.get(key);
+        var frame = sprite.frames().get(index);
+        int[] pixels = new int[frame.length()];
+        for (int i = 0; i < pixels.length; i++) {
+            int color = frame.pixel(i);
+            if (color != 0) pixels[i] = sprite.usesCustomPalette()
+                    ? 0xff000000 | com.openggf.level.objects.creation.CreationPalette.rgb(library.palettes().get(sprite.palette() - 4).color(color))
+                    : colors[sprite.palette() * 16 + color];
+        }
+        return upload(key, new Picture(sprite.width(), sprite.height(), sprite.width()/2, sprite.height()/2, pixels));
     }
     private record Picture(int width, int height, int originX, int originY, int[] argb) {}
     private Sprite sprite(Resolved resolved, int flags) {

@@ -623,6 +623,7 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.ADD_TO_SELECTION,
                         EditorInputHandler.Action.SELECT_ALL_PLACEMENTS,
                         EditorInputHandler.Action.DUPLICATE_SELECTION,
+                        EditorInputHandler.Action.EDIT_PICTURE,
                         EditorInputHandler.Action.NEXT_RING_TOOL,
                         EditorInputHandler.Action.RING_SPACING_UP,
                         EditorInputHandler.Action.RING_SPACING_DOWN,

@@ -42,6 +42,7 @@ public final class CanvasText {
 
     /** What a player would call an object, without its number. */
     public static String objectName(EditorStockObjectPalette.Entry entry) {
+        if (entry.creationId() != null) return entry.label();
         String own = ownName(entry.objectKey());
         return own != null ? own : EditorStockObjectPalette.displayName(entry.label());
     }

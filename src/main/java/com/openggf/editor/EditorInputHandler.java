@@ -56,6 +56,9 @@ public final class EditorInputHandler {
     private FrontEnd frontEnd;
     private final MenuRepeat cursorRepeat = new MenuRepeat();
     private long inputFrame;
+    private static final int DOUBLE_CLICK_FRAMES = 20;
+    private int clickedObject = -1;
+    private long clickedAt;
     private java.util.function.Consumer<Action> dispatchListener = action -> { };
 
     public enum Action {
@@ -112,6 +115,7 @@ public final class EditorInputHandler {
         ADD_TO_SELECTION,
         SELECT_ALL_PLACEMENTS,
         DUPLICATE_SELECTION,
+        EDIT_PICTURE,
         NEXT_RING_TOOL,
         RING_SPACING_UP,
         RING_SPACING_DOWN,
@@ -298,7 +302,7 @@ public final class EditorInputHandler {
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_ENTER)) {
             if (controller.isPastePreviewActive() || controller.canvas().active()) handleAction(Action.APPLY_PRIMARY_ACTION);
-            else handleAction(Action.DESCEND);
+            else handleAction(controller.isSpawnEditing() ? Action.EDIT_PICTURE : Action.DESCEND);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_ESCAPE)) {
             if (controller.canvas().active()) controller.cancelGesture();
@@ -403,6 +407,7 @@ public final class EditorInputHandler {
             case ADD_TO_SELECTION -> controller.toggleSelectedAtCursor();
             case SELECT_ALL_PLACEMENTS -> controller.selectAllPlacements();
             case DUPLICATE_SELECTION -> controller.duplicateSelection();
+            case EDIT_PICTURE -> controller.pictures().edit();
             case NEXT_RING_TOOL -> controller.nextRingTool(1);
             case RING_SPACING_UP -> controller.changeRingSpacing(1);
             case RING_SPACING_DOWN -> controller.changeRingSpacing(-1);
@@ -515,6 +520,7 @@ public final class EditorInputHandler {
         if (controller.isSpawnEditing()) {
             if (click) {
                 finishPendingEdits();
+                if (clickedTwice()) { handleAction(Action.EDIT_PICTURE); return; }
                 boolean alt = inputHandler.isKeyDown(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT)
                         || inputHandler.isKeyDown(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_ALT);
                 mouseGesture = true;
@@ -525,6 +531,17 @@ public final class EditorInputHandler {
         if (click && activeStroke == null) activeStroke = new DragStroke(level,controller.activeLayer());
         if (leftDown && activeStroke != null)
             activeStroke.record(level,hover.tileX(),hover.tileY(),controller.selectedBlockIndex());
+    }
+
+    /** Whether this press is the second on an object whose drawing can be opened. A drag in between starts over. */
+    private boolean clickedTwice() {
+        var under = controller.canvas().hover();
+        int object = under != null && under.kind() == com.openggf.editor.canvas.CanvasHit.Kind.OBJECT ? under.id() : -1;
+        boolean second = object >= 0 && object == clickedObject && inputFrame - clickedAt <= DOUBLE_CLICK_FRAMES
+                && controller.pictures().kind(controller.objectInQuestion()) != EditorPictures.Kind.NONE;
+        clickedObject = second ? -1 : object;
+        clickedAt = inputFrame;
+        return second;
     }
 
     private static boolean controlDown(InputHandler input) {
@@ -543,6 +560,7 @@ public final class EditorInputHandler {
         int width = view.viewWidth(), height = view.viewHeight();
         int[] point = EditorMouseTransform.canvasPoint(input, graphics, view);
         int x = Math.clamp(point[0], 0, width - 1), y = Math.clamp(point[1], 0, height - 1);
+        if (canvas.dragging()) clickedObject = -1;
         if (leftDown && canvas.dragging()) view.panBy(edgeScroll(point[0], width), edgeScroll(point[1], height));
         var world = worldPoint(camera, level, x, y);
         controller.setPointerWorldCursor(new com.openggf.game.session.EditorCursorState(world.worldX(), world.worldY()));

@@ -8,6 +8,8 @@ import com.openggf.editor.selection.CellRectangle;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectPropertiesJson;
+import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationLibraryJson;
 import com.openggf.level.rings.RingSpawn;
 
 import java.io.IOException;
@@ -72,11 +74,12 @@ public final class ProjectShelfJson {
             ArrayNode ids = group.putArray("rings");
             for (RingSpawn ring : members) ids.add(ring.placementId());
         });
+        if (!stamp.sprites().isEmpty()) node.set("sprites", CreationLibraryJson.toJson(stamp.sprites()));
         return node;
     }
 
     private static Stamp stamp(JsonNode node) throws IOException {
-        only(node, "name", "terrain", "objects", "rings", "groups");
+        only(node, "name", "terrain", "objects", "rings", "groups", "sprites");
         var objects = new LinkedHashMap<Integer, ObjectSpawn>();
         for (JsonNode entry : array(node, "objects", Stamp.MAX_PLACEMENTS)) {
             only(entry, "placement", "x", "y", "id", "subtype", "flags", "respawn", "rawY", "owner", "key", "properties");
@@ -122,7 +125,8 @@ public final class ProjectShelfJson {
             chunkStates = definitions(terrain, "chunkStates", 1024);
         }
         return new Stamp(text(node, "name"), area, blocks, blockStates, chunkStates, artwork,
-                List.copyOf(objects.values()), List.copyOf(rings.values()), groups);
+                List.copyOf(objects.values()), List.copyOf(rings.values()), groups,
+                node.has("sprites") ? CreationLibraryJson.parse(node.get("sprites")) : CreationLibrary.EMPTY);
     }
 
     private static void definitions(ArrayNode target, Map<Integer, List<Integer>> states) {
