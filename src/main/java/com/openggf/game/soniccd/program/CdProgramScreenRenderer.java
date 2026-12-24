@@ -63,6 +63,39 @@ public final class CdProgramScreenRenderer {
         draw(frame, PlaneFill.WHOLE_PLANE, null);
     }
 
+    /** Map words for the cells on either side of a program's native picture; column 0 is the picture's left edge. */
+    @FunctionalInterface
+    public interface SideCells {
+        int word(int column, int row);
+    }
+
+    /** As {@link #draw(Frame)}, with {@code sides} filling a wider window out to both edges; null leaves them clear. */
+    public void draw(Frame frame, SideCells sides) {
+        draw(frame);
+        GraphicsManager gm = GameServices.graphics();
+        if (sides == null || gm.isHeadlessMode() || !frame.display()) return;
+        int origin = (Math.max(320, gm.getProjectionWidth()) - frame.width()) / 2;
+        if (origin <= 0) return;
+        int columns = (origin + 7) >> 3, right = frame.width() >> 3;
+        PatternDesc desc = new PatternDesc();
+        gm.beginPatternBatch();
+        for (int row = 0; row < 28; row++) {
+            for (int i = 0; i < columns; i++) {
+                sideCell(gm, desc, sides, -1 - i, row, origin);
+                sideCell(gm, desc, sides, right + i, row, origin);
+            }
+        }
+        gm.flushPatternBatch();
+        gm.flushScreenSpace();
+    }
+
+    private static void sideCell(GraphicsManager gm, PatternDesc desc, SideCells sides, int column, int row, int origin) {
+        int word = sides.word(column, row);
+        if ((word & 0x7FF) == 0) return;
+        desc.set(word);
+        gm.renderPatternWithId(BASE + (word & 0x7FF), desc, origin + column * 8, row * 8);
+    }
+
     /**
      * Extends the scenery outside the stage's native H32 floor, HUD and sprite region.
      * {@code fixedScenery} is for a backdrop that never scrolls and is drawn for one native screen only.

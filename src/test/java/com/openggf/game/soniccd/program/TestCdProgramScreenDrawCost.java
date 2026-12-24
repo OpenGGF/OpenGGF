@@ -130,6 +130,29 @@ class TestCdProgramScreenDrawCost {
         assertEquals(1 + side, count("draw " + (BASE + 6)));
     }
 
+    @Test
+    void sideCellsReachBothEdgesOfAWideWindowInOneBatch() {
+        renderer.draw(frame(new BitSet(), plane(0), line -> 0), (column, row) -> 7);
+        assertEquals(0, count("draw"), "a native-width window has no sides");
+
+        graphics.projection = 528;
+        graphics.events.clear();
+        List<Integer> columns = new ArrayList<>();
+        renderer.draw(frame(new BitSet(), plane(0), line -> 0), (column, row) -> {
+            if (row == 27) columns.add(column);
+            return 7;
+        });
+
+        Collections.sort(columns);
+        List<Integer> expected = new ArrayList<>();
+        for (int column = -13; column < 0; column++) expected.add(column);
+        for (int column = 40; column < 53; column++) expected.add(column);
+        assertEquals(expected, columns);
+        assertEquals(26 * 28, count("draw " + (BASE + 7)));
+        assertEquals(1, graphics.events.subList(graphics.events.indexOf("draw " + (BASE + 7)), graphics.events.size())
+                .stream().filter("flush"::equals).count());
+    }
+
     private long count(String prefix) {
         return graphics.events.stream().filter(event -> event.startsWith(prefix)).count();
     }

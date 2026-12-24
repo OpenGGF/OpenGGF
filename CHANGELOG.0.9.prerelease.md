@@ -41,6 +41,10 @@ matching area heading; see the
   widescreen. A black strip showed on both sides of the original picture. Special
   stage 8's sky, which is one screen wide, now carries on past its edges too.
 
+- Fill the sides of Sonic CD's opening movie in widescreen. The patterned border
+  around the picture now carries on out to both edges of the window, in the attract
+  sequence and in Visual Mode, where black bars used to show.
+
 - Show a progress bar while Sonic CD checks its disc. After the title fades, a
   check that runs longer than a quarter of a second shows the game's name over a
   meter that fills with the real share of the disc hashed, then the game starts at
