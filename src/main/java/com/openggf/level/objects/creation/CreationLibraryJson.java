@@ -123,10 +123,26 @@ public final class CreationLibraryJson {
             case CreationBehaviour.Talker b -> node.put("kind", "talker").put("message", b.message())
                     .put("pressUp", b.pressUp());
         }
+        var actions = behaviour.actions();
+        if (!actions.equals(CreationBehaviour.Actions.NONE)) {
+            var options = node.putObject("actions").put("target", actions.target()).put("result", actions.result());
+            actions.values().forEach((k,v) -> options.put(k.name(), v));
+        }
         return node;
     }
 
     private static CreationBehaviour behaviour(JsonNode node) throws IOException {
+        if (node != null && node.has("actions")) {
+            var base = ((ObjectNode)node).deepCopy();
+            var options = base.remove("actions");
+            var values = new java.util.EnumMap<CreationBehaviour.Option,Integer>(CreationBehaviour.Option.class);
+            for (var fields = options.fieldNames(); fields.hasNext();) {
+                String k = fields.next();
+                if (!k.equals("target") && !k.equals("result"))
+                    values.put(CreationBehaviour.Option.valueOf(k), integer(options,k));
+            }
+            return behaviour(base).withActions(new CreationBehaviour.Actions(values,text(options,"target"),text(options,"result")));
+        }
         return switch (text(node, "kind")) {
             case "scenery" -> { only(node, Set.of("kind", "inFront")); yield new CreationBehaviour.Scenery(bool(node, "inFront")); }
             case "solid" -> { only(node, Set.of("kind", "topOnly")); yield new CreationBehaviour.Solid(bool(node, "topOnly")); }

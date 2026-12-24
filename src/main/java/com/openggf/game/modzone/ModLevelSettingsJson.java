@@ -16,7 +16,7 @@ public final class ModLevelSettingsJson {
 
     public static ModLevelSettings parse(JsonNode node) throws IOException {
         if (node == null || node.isNull()) return ModLevelSettings.DEFAULT;
-        only(node, Set.of("background", "waterHeight", "team"), "settings");
+        only(node, Set.of("background", "waterHeight", "team", "rules"), "settings");
         try {
             ModLevelSettings.StockScrollSource source = null;
             JsonNode bg = node.get("background");
@@ -36,7 +36,16 @@ public final class ModLevelSettingsJson {
                 for (JsonNode member : members) sidekicks.add(character(member));
                 team = new GameplayLaunchTeam(character(value.get("main")), sidekicks);
             }
-            return new ModLevelSettings(source, height, team);
+            var rules = new java.util.EnumMap<ModLevelSettings.Rule,Integer>(ModLevelSettings.Rule.class);
+            if (node.has("rules")) {
+                var entries = node.get("rules");
+                if (!entries.isObject()) throw new IOException("Level rules must be an object");
+                for (var fields=entries.fieldNames();fields.hasNext();) {
+                    String name=fields.next();
+                    rules.put(ModLevelSettings.Rule.valueOf(name),integer(entries.get(name)));
+                }
+            }
+            return new ModLevelSettings(source, height, team, rules);
         } catch (IllegalArgumentException | NullPointerException error) {
             throw new IOException("Invalid level settings: " + error.getMessage(), error);
         }
@@ -55,6 +64,11 @@ public final class ModLevelSettingsJson {
             var sidekicks = team.putArray("sidekicks");
             settings.team().sidekicks().forEach(key -> sidekicks.add(key.persisted()));
         } else node.putNull("team");
+        if (!settings.rules().isEmpty()) {
+            var rules=node.putObject("rules");
+            for (var rule : ModLevelSettings.Rule.values())
+                if (settings.rules().containsKey(rule)) rules.put(rule.name(),settings.value(rule));
+        }
         return node;
     }
 

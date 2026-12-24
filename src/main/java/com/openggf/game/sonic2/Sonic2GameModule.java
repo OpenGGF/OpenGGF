@@ -443,7 +443,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     public <T> T getGameService(Class<T> type) {
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
             return type.cast(new com.openggf.level.objects.creation.CreationSounds(
-                    com.openggf.game.sonic2.audio.Sonic2Sfx.SHIELD.id, com.openggf.game.sonic2.audio.Sonic2Sfx.BOSS_HIT.id));
+                    com.openggf.game.sonic2.audio.Sonic2Sfx.SHIELD.id, com.openggf.game.sonic2.audio.Sonic2Sfx.BOSS_HIT.id,
+                    com.openggf.game.sonic2.audio.Sonic2Sfx.BLIP.id, com.openggf.game.sonic2.audio.Sonic2Sfx.ARROW_FIRING.id, com.openggf.game.sonic2.audio.Sonic2Sfx.BOSS_EXPLOSION.id));
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
             return type.cast(com.openggf.game.sonic2.objects.badniks.Sonic2BadnikConfig.DESTRUCTION);
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {

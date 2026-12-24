@@ -172,6 +172,12 @@ public final class DestructionEffects {
             DestructionConfig config, boolean poweredAttack) {
 
         config=prepareBeforeLatch(config,services);
+        if (services!=null && spawn!=null && !"openggf:creation".equals(spawn.objectKey())
+                && com.openggf.level.AuthoredRules.settings(services.currentLevel())
+                .value(com.openggf.game.modzone.ModLevelSettings.Rule.FINISH_ENEMIES)>0) {
+            var manager=services.objectManager();
+            if (manager!=null) CreationProgress.get(manager).complete(spawn,false,true).install(manager);
+        }
         // --- Respawn tracking ---
         var objectManager = services != null ? services.objectManager() : null;
         if (objectManager != null) {

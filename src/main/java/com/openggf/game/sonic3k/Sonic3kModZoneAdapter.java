@@ -76,6 +76,7 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
                         gameModule.getAdditiveLevelRingSpriteSheet())
                 .build();
         com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(level));
+        com.openggf.level.AuthoredRules.install(loaded,level.settings());
         com.openggf.level.LevelCreations.installLooks(loaded, com.openggf.game.modzone.ModZoneCreations.looks(level));
         return loaded;
     }
