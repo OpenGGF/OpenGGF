@@ -118,6 +118,7 @@ public final class SpriteStudioGroundView {
         if (view.grid) grid(left, top, right, bottom, x, y, w, h);
         if (ground.shaped() && (shape || ground.guide())) outline(left, top, right, bottom, shape);
         if (ground.reach() == Reach.EVERYWHERE) others(left, top, right, bottom, shape ? CELL : TILE);
+        if (ground.carriedArea() != null) view.ants(ui, ground.carriedArea());
         if (shape && ground.chosen() && !ground.stroking()) chosen();
         if (pointed) { if (shape) aim(); else brush(cursor); }
         if (shape && ball != null) ball();
@@ -220,7 +221,7 @@ public final class SpriteStudioGroundView {
 
     private void brush(boolean cursor) {
         Tool tool = ground.tool();
-        boolean brushes = tool != Tool.FILL && tool != Tool.PICK;
+        boolean brushes = tool != Tool.FILL && tool != Tool.PICK && tool != Tool.SELECT;
         int size = brushes ? ground.brush() : 1, from = brushes ? -(size - 1) / 2 : 0;
         float x = view.x(pointX + from), y = view.y(pointY + from), span = size * view.cell(), tile = TILE * view.cell();
         ui.frame(new Rect(view.x(pointX / TILE * TILE), view.y(pointY / TILE * TILE), tile, tile), TEXT, .4f);

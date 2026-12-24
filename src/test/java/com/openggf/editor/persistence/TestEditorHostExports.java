@@ -336,6 +336,11 @@ class TestEditorHostExports {
         var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
         ModZoneLevelData data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("valid")));
         assertEquals(List.of(new ModPaletteClaim(2,0,0),new ModPaletteClaim(2,1,0)),data.paletteClaims());
+        // Rings and other stock things are drawn with colours no ground uses. The labels' own colour 12 stays out.
+        for(int[] c:new int[][]{{1,2,0x0EE},{1,12,0xEEE},{3,9,0x4E0},{0,5,0xE00}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("stock")));
+        assertEquals(List.of(new ModPaletteClaim(1,2,0x0EE),new ModPaletteClaim(2,0,0),new ModPaletteClaim(2,1,0),
+                new ModPaletteClaim(3,9,0x4E0)),data.paletteClaims());
         fixture.getChunk(0).setPatternDesc(0,0,new PatternDesc(0));
         assertTrue(assertThrows(IllegalArgumentException.class,()->exporter.export(MutableLevel.snapshot(fixture),
                 request(GameId.S3K,temp.resolve("character")))).getMessage().contains("line 0"));
@@ -344,6 +349,43 @@ class TestEditorHostExports {
         assertThrows(ModZoneRegistrationException.class,()->exporter.export(MutableLevel.snapshot(fixture),
                 request(GameId.S3K,temp.resolve("hud"))));
         assertFalse(Files.exists(temp.resolve("hud")));
+    }
+
+    @Test void s3kSpritesInTheScoresColoursTakeTheirOwnCopyAlong() throws Exception {
+        var fixture=new Fixture(GameId.S3K);
+        for(int[] c:new int[][]{{1,3,0x0EE},{1,5,0x4E0},{1,12,0xEEE}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        var level=MutableLevel.snapshot(fixture);
+        byte[] pixels=new byte[64]; pixels[0]=3; pixels[1]=5; pixels[2]=12;
+        var hazard=new com.openggf.level.objects.creation.CreationBehaviour.Hazard();
+        var blank=com.openggf.level.objects.creation.CreationDefinition.blank("bug","Bug",8,8,1,hazard);
+        var bug=new com.openggf.level.objects.creation.CreationDefinition("bug","Bug",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(pixels)),blank.animations(),blank.hitbox(),hazard);
+        var plain=com.openggf.level.objects.creation.CreationDefinition.blank("plain","Plain",8,8,1,hazard);
+        com.openggf.level.LevelCreations.install(level,com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(List.of(plain,bug)));
+        var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
+        var data=exporter.prepareHostData(level,request(GameId.S3K,temp.resolve("sprites")));
+        var played=com.openggf.game.modzone.ModZoneCreations.library(data);
+        assertEquals(plain,played.find("plain"),"other sprites stay in the level's line");
+        assertEquals(bug.frames(),played.find("bug").frames());
+        int[] colors=played.palettes().get(played.find("bug").palette()-4).colors();
+        assertArrayEquals(new int[]{0x0EE,0x4E0,0xEEE},new int[]{colors[3],colors[5],colors[12]});
+        assertTrue(data.paletteClaims().stream().noneMatch(claim->claim.line()==1&&claim.color()!=3));
+        assertTrue(FullLevelExporter.inScoreColors(level,GameId.S3K).isEmpty());
+        exporter.export(level,request(GameId.S3K,temp.resolve("sprites")));
+        assertEquals(bug,com.openggf.level.LevelCreations.library(level).find("bug"),"the project keeps what was drawn");
+
+        // With all eight sets in use the level still plays; the check names the sprite.
+        var sets=new java.util.ArrayList<com.openggf.level.objects.creation.CreationPalette>();
+        var many=new java.util.ArrayList<>(List.of(bug));
+        for(int i=0;i<8;i++) {
+            int[] words=new int[16]; words[1]=i<<1;
+            sets.add(new com.openggf.level.objects.creation.CreationPalette("Set "+i,words));
+            many.add(com.openggf.level.objects.creation.CreationDefinition.blank("other-"+i,"Other",8,8,4+i,hazard));
+        }
+        com.openggf.level.LevelCreations.install(level,new com.openggf.level.objects.creation.CreationLibrary(sets,many));
+        data=exporter.prepareHostData(level,request(GameId.S3K,temp.resolve("full")));
+        assertEquals(bug,com.openggf.game.modzone.ModZoneCreations.library(data).find("bug"));
+        assertEquals(List.of(bug),FullLevelExporter.inScoreColors(level,GameId.S3K));
     }
 
     @Test void s1RejectsLoopCollisionRemapsAndStockBossesWithoutPublishing() {

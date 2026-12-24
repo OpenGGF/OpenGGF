@@ -8,6 +8,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties.Creation;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationPalette;
 import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
 import com.openggf.level.MutableLevel;
@@ -142,38 +143,65 @@ public final class EditorProjectDocument {
         media = Objects.requireNonNull(value, "media");
     }
 
-    // The level and studio have independent undo stacks. Remember only sprites actually placed
-    // in this document so undoing a deletion can recover their art, including private rows.
-    private record PlacedSprite(CreationDefinition definition, List<com.openggf.level.objects.creation.CreationPalette> rows) {
-        CreationLibrary restore(CreationLibrary library) {
-            int required = definition.palette() - CreationDefinition.CUSTOM_PALETTE + 1;
-            int existing = library.palettes().size();
-            if (required > existing) {
-                var palettes = new java.util.ArrayList<>(library.palettes());
-                palettes.addAll(rows.subList(existing, required));
-                library = library.withPalettes(palettes);
-            }
-            return library.with(definition);
-        }
-    }
-    private final java.util.Map<String, PlacedSprite> placementHistory = new java.util.HashMap<>();
+    // The level and studio have independent undo stacks. Every sprite is remembered as it last was, so undoing a
+    // deletion in the level can recover its art, its private colours and what it throws, makes or leaves.
+    private record Known(CreationDefinition definition, CreationPalette colors) { }
+    private final java.util.Map<String, Known> known = new java.util.HashMap<>();
 
-    private void reconcilePlacements(CreationLibrary library) {
+    private void remember(CreationLibrary library) {
+        for (var sprite : library.creations()) known.put(sprite.id(), new Known(sprite,
+                sprite.usesCustomPalette() ? library.palettes().get(sprite.palette() - CreationDefinition.CUSTOM_PALETTE) : null));
+    }
+
+    /** The library these placements need. Changes nothing, and says so when the project has no room for it. */
+    private CreationLibrary recover(CreationLibrary library, List<ObjectSpawn> objects) {
+        var missing = new java.util.LinkedHashMap<String, Known>();
+        for (var spawn : objects)
+            if (spawn.authoredProperties() instanceof Creation p) gather(p.creationId(), library, missing);
+        if (missing.isEmpty()) return library;
+        String name = missing.values().iterator().next().definition().name();
+        int tiles = library.tiles();
+        for (var each : missing.values()) tiles += each.definition().tiles();
+        if (library.creations().size() + missing.size() > CreationLibrary.MAX_CREATIONS || tiles > CreationLibrary.MAX_TILES) throw noRoomFor(name);
+        var palettes = new java.util.ArrayList<>(library.palettes());
+        var used = library.usedPalettes();
+        var sprites = new java.util.ArrayList<CreationDefinition>();
+        for (var each : missing.values()) {
+            var sprite = each.definition();
+            int row = sprite.palette() - CreationDefinition.CUSTOM_PALETTE;
+            // Two sets can have the same name and colours, so the row it had comes first.
+            if (each.colors() != null && (row >= palettes.size() || !palettes.get(row).equals(each.colors()))) {
+                int palette = CreationLibrary.takePalette(palettes, used, each.colors());
+                if (palette < 0) throw noRoomFor(name);
+                sprite = sprite.withPalette(palette);
+            }
+            used.set(sprite.palette());
+            sprites.add(CreationLibrary.relinked(sprite, id -> library.find(id) != null || missing.containsKey(id) ? id : ""));
+        }
+        return library.withPalettes(palettes).with(sprites);
+    }
+
+    // An unknown id is left as it is; project validation reports it.
+    private void gather(String id, CreationLibrary library, java.util.Map<String, Known> missing) {
+        var last = known.get(id);
+        if (last == null || library.find(id) != null || missing.putIfAbsent(id, last) != null) return;
+        for (String link : CreationLibrary.links(last.definition())) gather(link, library, missing);
+    }
+
+    private static IllegalStateException noRoomFor(String name) {
+        return new IllegalStateException(com.openggf.i18n.UiMessages.text("editor.sprite_studio.no_room_to_return", java.util.Map.of("name", name)));
+    }
+
+    private void reconcilePlacements(CreationLibrary wanted) {
+        var library = recover(wanted, level.getObjects());
+        remember(library);
         java.util.ArrayList<ObjectSpawn> resized = null;
         var objects = level.getObjects();
         for (int i = 0; i < objects.size(); i++) {
             var spawn = objects.get(i);
             if (!(spawn.authoredProperties() instanceof Creation p)) continue;
             var sprite = library.find(p.creationId());
-            var previous = placementHistory.get(p.creationId());
-            if (sprite == null) {
-                if (previous == null) continue; // Unknown IDs in input still fail project validation.
-                library = previous.restore(library);
-                sprite = previous.definition();
-            }
-            if (previous == null || previous.definition() != sprite || previous.rows() != library.palettes())
-                placementHistory.put(sprite.id(), new PlacedSprite(sprite, library.palettes()));
-            if (p.width() == sprite.width() && p.height() == sprite.height()) continue;
+            if (sprite == null || p.width() == sprite.width() && p.height() == sprite.height()) continue;
             if (resized == null) resized = new java.util.ArrayList<>(objects);
             resized.set(i, com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn,
                     new Creation(sprite.width(), sprite.height(), sprite.id())));
@@ -181,6 +209,14 @@ public final class EditorProjectDocument {
         if (resized != null) level.replaceObjectSpawnsPersisted(resized);
         creations = library;
         LevelCreations.install(level, library);
+    }
+
+    /** Replaces everything placed, once it is certain that the sprites for it can be there. */
+    private void place(List<ObjectSpawn> objects) {
+        recover(creations, objects);
+        level.replaceObjectSpawnsPersisted(objects);
+        reconcilePlacements(creations);
+        level.markModifiedSinceLastSave();
     }
 
     public int placedCreations(String id) {
@@ -196,22 +232,28 @@ public final class EditorProjectDocument {
         var after = before.stream().filter(spawn -> !(spawn.authoredProperties() instanceof Creation p)
                 || !p.creationId().equals(id)).toList();
         return new EditorCommand() {
-            private CreationDefinition recovered;
+            private List<CreationDefinition> recovered = List.of();
             @Override public void apply() {
-                restore(after);
-                if (recovered != null && creations.find(id) == recovered) setCreations(creations.without(id));
+                place(after);
+                setCreations(withoutUnused(recovered));
             }
             @Override public void undo() {
-                boolean missing = creations.find(id) == null;
-                restore(before);
-                recovered = missing ? creations.find(id) : null;
-            }
-            private void restore(List<ObjectSpawn> objects) {
-                level.replaceObjectSpawnsPersisted(objects);
-                reconcilePlacements(creations);
-                level.markModifiedSinceLastSave();
+                var had = creations;
+                place(before);
+                recovered = creations.creations().stream().filter(sprite -> had.find(sprite.id()) == null).toList();
             }
         };
+    }
+
+    /** The library without sprites that came back only for their placements, unless they were changed or are used since. */
+    private CreationLibrary withoutUnused(List<CreationDefinition> recovered) {
+        var library = creations;
+        for (int before = -1; before != library.creations().size(); ) {
+            before = library.creations().size();
+            for (var sprite : recovered)
+                if (library.find(sprite.id()) == sprite && library.usersOf(sprite.id()).isEmpty()) library = library.without(sprite.id());
+        }
+        return library;
     }
 
     /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
@@ -236,14 +278,9 @@ public final class EditorProjectDocument {
                 before = List.copyOf(level.getObjects());
                 var objects = new java.util.ArrayList<>(before);
                 objects.addAll(placements);
-                change(objects);
+                place(objects);
             }
-            @Override public void undo() { change(before); }
-            private void change(List<ObjectSpawn> objects) {
-                level.replaceObjectSpawnsPersisted(objects);
-                reconcilePlacements(creations);
-                level.markModifiedSinceLastSave();
-            }
+            @Override public void undo() { place(before); }
         };
     }
 
@@ -356,10 +393,10 @@ public final class EditorProjectDocument {
                 nativeSource != null && source instanceof com.openggf.game.internal.NativeProjectLevel ? EditorProjectLevel.nativeView(source) : source, value.minX(), value.maxX(), value.minY(), value.maxY());
         assets.validateAgainst(replacement.getPatternCount());
         MutableLevel mutable = MutableLevel.snapshot(replacement);
-        if (level != null) LevelCreations.onPlacementEdit(level, null);
+        if (level != null) LevelCreations.onPlacementEdit(level, null, null);
         metadata = value; level = mutable;
         LevelCreations.installLooks(level, looks);
-        LevelCreations.onPlacementEdit(level, () -> reconcilePlacements(creations));
+        LevelCreations.onPlacementEdit(level, objects -> recover(creations, objects), () -> reconcilePlacements(creations));
         reconcilePlacements(creations);
     }
 

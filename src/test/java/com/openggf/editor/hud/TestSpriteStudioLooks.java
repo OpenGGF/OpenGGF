@@ -4,6 +4,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioLook;
+import com.openggf.editor.sprite.SpriteStudioStarters;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.i18n.UiMessages;
@@ -96,11 +97,7 @@ class TestSpriteStudioLooks {
             onlyTheLookIsOffered();
             tooMuchPictureIsRefusedInPlainWords(document.looks());
 
-            // The game's own drawings stay out of the project's sprites.
-            bench.session().copy();
-            bench.workspace.openSprites();
-            assertFalse(bench.session().canPaste());
-            assertTrue(document.creations().creations().isEmpty());
+            onlyWhatWasDrawnLeavesTheLook(look, look.pictures().stream().filter(each -> !look.changed(each)).findFirst().orElseThrow().id());
 
             // From the level, straight to the thing that was chosen and straight back.
             bench.workspace.deactivate();
@@ -166,6 +163,47 @@ class TestSpriteStudioLooks {
         assertEquals(before, document());
         assertEquals(picture, bench.session().creation());
         assertEquals(UiMessages.text("editor.sprite_studio.refusal.pose_full"), bench.hud.toast());
+    }
+
+    /** Copies go anywhere, but without the game's own drawings, which no shared file may hold. */
+    private void onlyWhatWasDrawnLeavesTheLook(SpriteStudioLook look, String id) {
+        bench.workspace.open(id);
+        bench.session().copy();
+        assertTrue(bench.session().canPaste(), "within the look all of it can be copied");
+        bench.workspace.openSprites();
+        SpriteStudioStarters.create(bench.session(), SpriteStudioStarters.Kind.BLOCK, 16, 16);
+        bench.hud.open(SpriteStudioHud.Page.STUDIO);
+        bench.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+        assertFalse(bench.session().floating());
+        assertEquals(UiMessages.text("editor.sprite_studio.refusal.game_art"), bench.hud.toast());
+
+        bench.workspace.openLook(look.key());
+        draw(id, 3);
+        var original = bench.workspace.look().original(id);
+        var pose = bench.session().creation();
+        int own = 0;
+        for (int i = 0; i < pose.width() * pose.height(); i++) if (pose.frames().getFirst().pixels()[i] != original.frames().getFirst().pixels()[i]) own++;
+        assertTrue(own > 0);
+        bench.key(GLFW_KEY_C, GLFW_KEY_LEFT_CONTROL);
+        bench.workspace.openSprites();
+        bench.hud.open(SpriteStudioHud.Page.STUDIO);
+        bench.key(GLFW_KEY_V, GLFW_KEY_LEFT_CONTROL);
+        assertTrue(bench.session().floating());
+        assertEquals(UiMessages.text("editor.sprite_studio.toast.only_drawn"), bench.hud.toast());
+        bench.session().nudge(-bench.session().carriedArea().x(), -bench.session().carriedArea().y());
+        var carried = bench.session().carriedArea();
+        assertEquals(pose.width(), carried.width());
+        int arrived = 0;
+        for (int y = 0; y < carried.height(); y += 8) for (int x = 0; x < carried.width(); x += 8) {
+            // The block is smaller than the pose, so the piece is looked at through it.
+            bench.session().nudge(-x, -y);
+            for (int i = 0; i < 64; i++) if (x + i % 8 < carried.width() && y + i / 8 < carried.height() && bench.session().pixel(i % 8, i / 8) != 0) arrived++;
+            bench.session().nudge(x, y);
+        }
+        assertEquals(own, arrived);
+        bench.session().undo();
+        bench.session().delete();
+        assertTrue(bench.document.creations().creations().isEmpty());
     }
 
     private LookSet document() { return bench.document.looks(); }

@@ -1211,12 +1211,12 @@ public final class EditorProjectWorkspace {
                 }
                 current.setCreations(added.library());
             }
-            // The Sprite Studio has its own history, so what was drawn since the import stays.
+            // The Sprite Studio has its own history, so what was drawn since the import stays and goes on without these.
             @Override public void undo() {
                 requireSame();
                 var library = current.creations();
                 if (library == added.library()) library = previous;
-                else for (String id : added.addedIds()) library = library.without(id);
+                else for (String id : added.addedIds()) library = library.released(id).without(id);
                 current.setCreations(library);
             }
             private void requireSame() {

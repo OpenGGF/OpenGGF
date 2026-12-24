@@ -70,8 +70,12 @@ public final class SpriteStudioView {
         else hold();
     }
 
+    /** The pixel in the middle of what is in sight. */
+    public int middleX() { return cellX(area.x() + area.w() / 2); }
+    public int middleY() { return cellY(area.y() + area.h() / 2); }
+
     public void fit() {
-        if (across != null) { focus(cellX(area.x() + area.w() / 2), cellY(area.y() + area.h() / 2), least); return; }
+        if (across != null) { focus(middleX(), middleY(), least); return; }
         fitted = true;
         int roomX = (int) (area.w() * scale) - MARGIN * scale * 2, roomY = (int) (area.h() * scale) - MARGIN * scale * 2;
         zoom = Math.clamp(Math.min(roomX / width, roomY / height), 1, MAX_ZOOM);
@@ -202,7 +206,7 @@ public final class SpriteStudioView {
     }
 
     /** Marching ants around the marked or carried pixels. */
-    private void ants(SpriteStudioPainter ui, Area area) {
+    public void ants(SpriteStudioPainter ui, Area area) {
         float l = x(area.x()), t = y(area.y()), r = x(area.x() + area.width()), b = y(area.y() + area.height());
         int phase = (int) (ui.tick() / 6 % 8);
         for (float at = -phase; at < r - l; at += 4) {

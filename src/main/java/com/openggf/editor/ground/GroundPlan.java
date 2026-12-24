@@ -29,8 +29,8 @@ final class GroundPlan {
         Full(GroundSession.Refusal refusal) { super(refusal.name(), null, false, false); this.refusal = refusal; }
     }
 
-    /** Pieces that something outside the level still points at, such as the clipboard. */
-    record Held(Set<Integer> blocks, Set<Integer> chunks, BitSet pictures) { }
+    /** Pieces that something outside the level still points at, such as the clipboard; {@code kept} ones may change but are not free. */
+    record Held(Set<Integer> blocks, Set<Integer> chunks, Set<Integer> kept, BitSet pictures) { }
 
     static final int CHUNK = 0x3FF, ACROSS = 0x400, DOWN = 0x800;
     static final int ACROSS_TILE = 0x800, DOWN_TILE = 0x1000;
@@ -158,7 +158,7 @@ final class GroundPlan {
         int slot = find(state, blockCount(), this::blockState);
         if (slot < 0 && own) { block(now, state); return; }
         if (slot < 0) {
-            slot = free(blockCount(), index -> !held.blocks().contains(index) && !claimedBlocks.get(index) && uses()[index] == 0,
+            slot = free(blockCount(), index -> !held.blocks().contains(index) && !held.kept().contains(index) && !claimedBlocks.get(index) && uses()[index] == 0,
                     index -> uniform(blockState(index)), GroundSession.Refusal.NO_BLOCKS);
             block(slot, state);
         }

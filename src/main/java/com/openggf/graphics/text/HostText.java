@@ -291,6 +291,10 @@ public final class HostText {
                 if (segment.face() != null) metrics = metrics.include(segment.face().ascent(), segment.face().descent());
             }
         }
+        int overhang = 0;
+        for (PlacedGlyph glyph : glyphs)
+            if (glyph.face() == nativeFace && glyph.kind() != PlacedGlyph.Kind.SYMBOL) overhang = Math.max(overhang, nativeFace.overhang(glyph.glyph()));
+        metrics = metrics.include(nativeFace.ascent() + overhang, nativeFace.descent());
         int width = (int) Math.round(pen / 64.0);
         return new ShapedLine(text, glyphs, width, metrics, carets.build(text, width), missing,
                 !bidi.baseIsLeftToRight());
