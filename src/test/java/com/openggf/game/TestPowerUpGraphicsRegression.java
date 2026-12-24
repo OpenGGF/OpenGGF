@@ -169,10 +169,7 @@ class TestPowerUpGraphicsRegression {
     }
 
     private static Object readLifecycleRenderer(Object instaShield) throws Exception {
-        Object lifecycle = readField(instaShield, "animationLifecycle");
-        var renderer = lifecycle.getClass().getDeclaredMethod("renderer");
-        renderer.setAccessible(true);
-        return renderer.invoke(lifecycle);
+        return readField(readField(instaShield, "animationLifecycle"), "dplcRenderer");
     }
 
     private static Object readField(Object target, String fieldName) throws Exception {
