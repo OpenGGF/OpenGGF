@@ -9,6 +9,8 @@ public class LevelTimer {
     private int limitSeconds = MAX_MINUTES*60;
 
     public void setLimitSeconds(int seconds) { limitSeconds = seconds==0 ? MAX_MINUTES*60 : seconds; }
+    /** A level may switch the time limit off, and its clock then runs on past 9:59. */
+    public boolean isUnlimited() { return limitSeconds<0; }
     private static final int FLASH_SECONDS = 60;
 
     // 60 frames per second
