@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -144,7 +145,10 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         }
     }
 
-    /** Extracts a chosen subset of creations from a library, compacting only the palettes they use. */
+    /**
+     * Extracts chosen creations from a library, with whatever they throw, make or leave behind, compacting only
+     * the palettes they use.
+     */
     public static SpriteFile extract(CreationLibrary source, List<String> creationIds,
                                      String author, String description) {
         Objects.requireNonNull(source, "source");
@@ -154,14 +158,11 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         }
         List<CreationPalette> palettes = new ArrayList<>();
         Map<Integer, Integer> paletteRemap = new HashMap<>();
-        List<CreationDefinition> selected = new ArrayList<>(creationIds.size());
-        Set<String> seen = new HashSet<>();
         for (String id : creationIds) {
-            if (!seen.add(id)) continue;
-            CreationDefinition creation = source.find(id);
-            if (creation == null) {
-                throw new IllegalArgumentException("Sprite not found in project: " + id);
-            }
+            if (source.find(id) == null) throw new IllegalArgumentException("Sprite not found in project: " + id);
+        }
+        List<CreationDefinition> selected = new ArrayList<>(creationIds.size());
+        for (CreationDefinition creation : source.withLinked(creationIds)) {
             int paletteSlot = creation.palette();
             if (creation.usesCustomPalette()) {
                 int oldIndex = paletteSlot - CreationDefinition.CUSTOM_PALETTE;
@@ -171,9 +172,7 @@ public record SpriteFile(String author, String description, CreationLibrary libr
                 });
                 paletteSlot = CreationDefinition.CUSTOM_PALETTE + newIndex;
             }
-            selected.add(new CreationDefinition(
-                    creation.id(), creation.name(), creation.width(), creation.height(), paletteSlot,
-                    creation.frames(), creation.animations(), creation.hitbox(), creation.behaviour()));
+            selected.add(creation.withPalette(paletteSlot));
         }
         return new SpriteFile(author, description, new CreationLibrary(palettes, selected));
     }
@@ -336,8 +335,8 @@ public record SpriteFile(String author, String description, CreationLibrary libr
                     CreationLibrary.MAX_CREATIONS, availableCreations);
         }
 
-        int existingTiles = countTiles(target.creations());
-        int incomingTiles = countTiles(incoming.creations());
+        int existingTiles = target.tiles();
+        int incomingTiles = incoming.tiles();
         if (existingTiles + incomingTiles > CreationLibrary.MAX_TILES) {
             int over = (existingTiles + incomingTiles) - CreationLibrary.MAX_TILES;
             throw SpriteFileException.tilesFull(incomingTiles, over,
@@ -372,21 +371,24 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             }
         }
 
-        CreationLibrary working = target.withPalettes(mergedPalettes);
-        List<String> addedIds = new ArrayList<>(incoming.creations().size());
+        // Every new id is known before any link is written, so a sprite keeps its own shot whatever the order of the
+        // file and whatever the project already calls by that name.
+        Map<String, String> ids = new LinkedHashMap<>();
         for (CreationDefinition creation : incoming.creations()) {
-            String freshId = working.freshId(creation.id());
+            ids.put(creation.id(), target.freshId(creation.id(), ids.values()));
+        }
+        List<CreationDefinition> added = new ArrayList<>(incoming.creations().size());
+        for (CreationDefinition creation : incoming.creations()) {
             int mappedPalette = creation.usesCustomPalette()
                     ? CreationDefinition.CUSTOM_PALETTE
                             + paletteSlotRemap.get(creation.palette() - CreationDefinition.CUSTOM_PALETTE)
                     : creation.palette();
-            CreationDefinition remapped = new CreationDefinition(
-                    freshId, creation.name(), creation.width(), creation.height(), mappedPalette,
-                    creation.frames(), creation.animations(), creation.hitbox(), creation.behaviour());
-            working = working.with(remapped);
-            addedIds.add(freshId);
+            added.add(CreationLibrary.relinked(new CreationDefinition(
+                    ids.get(creation.id()), creation.name(), creation.width(), creation.height(), mappedPalette,
+                    creation.frames(), creation.animations(), creation.hitbox(), creation.behaviour()), ids::get));
         }
-        return new MergeResult(working, addedIds, reusedPalettes, addedPalettes);
+        List<String> addedIds = List.copyOf(ids.values());
+        return new MergeResult(target.withPalettes(mergedPalettes).with(added), addedIds, reusedPalettes, addedPalettes);
     }
 
     /**
@@ -478,14 +480,6 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             }
         }
         return Math.max(1, unmatched.size());
-    }
-
-    private static int countTiles(List<CreationDefinition> creations) {
-        int tiles = 0;
-        for (CreationDefinition creation : creations) {
-            tiles += creation.frames().size() * (creation.width() / 8) * (creation.height() / 8);
-        }
-        return tiles;
     }
 
     private static Path spritePath(Path file) {

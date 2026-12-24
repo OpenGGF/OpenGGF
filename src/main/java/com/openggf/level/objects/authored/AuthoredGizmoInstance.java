@@ -5,6 +5,7 @@ import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.CreationProgress;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -87,6 +88,10 @@ public final class AuthoredGizmoInstance extends AbstractObjectInstance implemen
     private void camera(AuthoredObjectProperties.CameraZone zone, int x, int y, boolean nowInside) {
         var camera = services().camera();
         if (camera == null) throw new IllegalStateException("Authored camera region requires a camera");
+        // A boss fight borrowed the camera last and gives it back first. Taking or returning limits
+        // in between would leave one of the two with the other's.
+        var objects = services().objectManager();
+        if (objects != null && CreationProgress.get(objects).arena() != null) return;
         if (!activeCamera && !releasedCamera && nowInside) {
             // Existing camera regions finish before another region borrows the camera. No
             // process-global lock or object reference is retained across rewind/recreation.

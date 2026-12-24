@@ -33,8 +33,10 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         direction = (spawn.renderFlags() & 1) == 0 ? 1 : -1;
     }
 
-    private int vx, timer, windup, origin, life, oldMin, oldMax, lastPress, burst;
-    private boolean shot, ball, bounce, hidden, started, fighting, given, generated;
+    private int vx, timer, windup, origin, family, life, lastPress, burst, homeX, homeY, homeDrift, apart;
+    private boolean shot, ball, bounce, hidden, started, fighting, given, generated, returned;
+    /** What the last update moved, and for a walker on a block: the block's slot plus one, and how far blocks have carried it from home. */
+    private int movedX, movedY, riding, drift;
     private CreationProgress progress() { return CreationProgress.get(services().objectManager()); }
     private int tick() { return services().objectManager().getFrameCounter(); }
 
@@ -76,10 +78,21 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         }
     }
 
+    /** Whose children these are. Slots are reused, so a sprite without a placement draws a number of its own. */
+    private int family() {
+        if (spawn.layoutIndex() >= 0) return spawn.layoutIndex()+1;
+        if (family == 0) {
+            var next = progress().nextFamily();
+            next.install(services().objectManager());
+            family = -next.families();
+        }
+        return family;
+    }
+
     private void emit(String target, boolean projectile, int dx, int dy) {
         var manager = services().objectManager();
         if (!manager.hasFreeDynamicSlot()) return;
-        int source = getSlotIndex()+1, count = 0, total = 0;
+        int source = family(), count = 0, total = 0;
         var a = behaviour().actions();
         for (var object : manager.getActiveObjects()) {
             if (object instanceof CreationInstance child && child.generated && !child.isDestroyed()) {
@@ -88,9 +101,13 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             }
         }
         var picture = projectile && target.isEmpty() ? sprite()
-                : com.openggf.level.LevelCreations.library(services().currentLevel()).find(target);
+                : com.openggf.level.LevelCreations.find(services().currentLevel(),target);
         if (picture == null) return;
-        var placement = new ObjectSpawn(getX(),getY(),0,0,dx<0 ? 1 : 0,false,getY(),-1,
+        // A sprite can bob, hop or fall past the coordinates a native placement can hold.
+        // What it leaves behind has to stand inside them; what flies starts where it was thrown.
+        int atX = getX(), atY = getY();
+        int nearX = Math.clamp(atX,0,0x10000-picture.width()/2), nearY = Math.clamp(atY,0,0x1000-picture.height()/2);
+        var placement = new ObjectSpawn(nearX,nearY,0,0,dx<0 ? 1 : 0,false,nearY,-1,
                 "openggf","openggf:creation",new AuthoredObjectProperties.Creation(
                         picture.width(),picture.height(),picture.id()));
         spawnFreeChild(() -> {
@@ -103,14 +120,39 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             child.started = projectile && a.get(ATTACK)==3;
             child.vx = dx;
             child.vy = dy;
+            if (projectile || dx!=0 || dy!=0) {
+                child.x = atX << 8;
+                child.y = atY << 8;
+            }
             return child;
         });
     }
 
     private void travel() {
+        int fromX = getCollisionX(), fromY = getCollisionY();
         x += vx;
         y += vy;
         if (shot) {
+            var blocks = blocks();
+            switch (blocks.hit(this, fromX, fromY)) {
+                case SIDE -> {
+                    if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                    x -= vx;
+                    vx = -vx;
+                }
+                case UNDER -> {
+                    if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                    y -= vy;
+                    vy = Math.abs(vy);
+                }
+                case TOP -> {
+                    if (!bounce) ObjectLifetimeOps.expireDynamic(this);
+                    y += (blocks.ground.top() - bottom()) << 8;
+                    vy = BOUNCE_SPEED;
+                    started = true;
+                }
+                case NOTHING -> { }
+            }
             var level = services().levelManager();
             if (vx!=0) {
                 var wall = vx>0 ? ObjectTerrainUtils.checkRightWallDist(level,getX()+touchWidth(),getY())
@@ -135,7 +177,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 if (!bounce) ObjectLifetimeOps.expireDynamic(this);
                 else {
                     y += floor.distance()<<8;
-                    vy = -0x380;
+                    vy = BOUNCE_SPEED;
                     started = true;
                 }
             }
@@ -143,19 +185,24 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (++life>=360 || !isOnScreen(64)) ObjectLifetimeOps.expireDynamic(this);
     }
 
+    private static final int BOUNCE_SPEED = -0x380;
+
     private void attack(Enemy e, PlayableEntity player, boolean fast) {
         var a = e.actions();
         if (player==null || player.getDead()) return;
         int dx = player.getCentreX()-getX(), dy = player.getCentreY()-getY();
-        if (!fighting && a.has(BOSS) && Math.abs(dx)<144 && Math.abs(dy)<112) {
-            var camera = services().camera();
-            oldMin = camera.getMinX();
-            oldMax = camera.getMaxX();
-            camera.setMinX(camera.getX());
-            camera.setMaxX(camera.getX());
-            services().playMusic(GameMusic.BOSS);
+        if (!fighting && a.has(BOSS) && Math.abs(dx)<144 && Math.abs(dy)<112 && isOnScreenX()
+                && (a.get(EFFECT)!=8 || com.openggf.level.AuthoredRules.goalMet(services(),0,1))) {
             fighting = true;
+            homeX = x;
+            homeY = y;
+            homeDrift = drift;
+            CreationArena.enter(services());
         }
+        // The screen is locked sideways only. A player who left the fight up or down is let go,
+        // and meets the same wounded boss again on coming back.
+        apart = fighting && Math.abs(dy)>services().camera().getHeight()+112 ? apart+1 : 0;
+        if (apart>180) letGo();
         if (!a.has(ATTACK) || Math.abs(dx)>224 || Math.abs(dy)>144 || !isOnScreen(16)) return;
         if (windup==0) {
             timer += fast ? 2 : 1;
@@ -168,14 +215,14 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             var sounds = services().gameModule().getGameService(CreationSounds.class);
             if (sounds!=null) services().playSfx(sounds.throwShot());
             double angle = switch (a.get(ATTACK)) {
-                case 2 -> Math.atan2(dy,dx);
+                case 2 -> StrictMath.atan2(dy,dx);
                 case 3 -> direction>0 ? -Math.PI/3 : -2*Math.PI/3;
                 default -> direction>0 ? 0 : Math.PI;
             };
             int n = a.get(ATTACK)==4 ? a.get(LIMIT) : 1;
             int speed = a.get(ATTACK)==3 ? 0x500 : 0x280;
             for (int i=0; i<n; i++,angle+=2*Math.PI/n)
-                emit(a.target(),true,(int)(Math.cos(angle)*speed),(int)(Math.sin(angle)*speed));
+                emit(a.target(),true,(int)(StrictMath.cos(angle)*speed),(int)(StrictMath.sin(angle)*speed));
         }
     }
 
@@ -189,6 +236,17 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         else spawnFreeChild(() -> new ExplosionObjectInstance(0,atX,atY,services().renderManager(),
                 fighting && sounds!=null ? sounds.explosion() : -1));
     }
+
+    private void letGo() {
+        if (!fighting) return;
+        fighting = false;
+        apart = 0;
+        CreationArena.release(services());
+    }
+
+    boolean holdsArena() { return fighting && !isDestroyed(); }
+    /** The camera is locked on this fight. Unloading the boss would leave nobody to win against. */
+    @Override public boolean isPersistent() { return fighting || super.isPersistent(); }
 
     public boolean givesLight() { return !shot && !hidden && behaviour() instanceof Scenery s && s.actions().has(LIGHT); }
     public int hitsLeft() { return fighting && behaviour() instanceof Enemy e ? e.hits()-wounds : 0; }
@@ -224,9 +282,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                         nativePlayer.giveInvincibility();
                         var state = services().gameState();
                         var drowning = nativePlayer.getDrowningController();
-                        if ((state == null || state.getCurrentBossId() == 0)
-                                && services().objectManager().activeObjectsOfType(CreationInstance.class)
-                                        .stream().noneMatch(actor -> actor.fighting)
+                        if ((state == null || state.getCurrentBossId() == 0) && progress().arena() == null
                                 && (drowning == null || drowning.getRemainingAir() > 12))
                             services().playMusic(GameMusic.INVINCIBILITY);
                     }
@@ -237,8 +293,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     private CreationDefinition sprite() {
         var services = tryServices();
-        return services != null && services.currentLevel() instanceof AbstractLevel level
-                ? com.openggf.level.LevelCreations.library(level).find(id) : null;
+        return services != null ? com.openggf.level.LevelCreations.find(services.currentLevel(),id) : null;
     }
 
     private CreationBehaviour behaviour() {
@@ -281,10 +336,18 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     @Override public int getCollisionY() { return getY() + offsetY(); }
     @Override public int getPreUpdateCollisionX() { return getPreUpdateX() + offsetX(); }
     @Override public int getPreUpdateCollisionY() { return getPreUpdateY() + offsetY(); }
-    @Override public boolean isSolidFor(PlayableEntity player) {
+    @Override public boolean isSolidFor(PlayableEntity player) { return solid(); }
+    private boolean solid() {
         return !shot && !hidden && (behaviour() instanceof Solid || behaviour() instanceof Platform
                 || button() && behaviour().actions().get(TRIGGER)!=1);
     }
+    // What other sprites of the level find when they come to this one; see CreationBlocks.
+    boolean solidNow() { return solid() && !isDestroyed(); }
+    int top() { return getCollisionY() - touchHeight(); }
+    int bottom() { return getCollisionY() + touchHeight(); }
+    int earlierX() { return getCollisionX() - (movedX >> 8); }
+    int earlierY() { return getCollisionY() - (movedY >> 8); }
+    private CreationBlocks blocks() { return CreationBlocks.around(this, services().objectManager().getActiveObjects()); }
     @Override public boolean isTopSolidOnly() {
         return behaviour() instanceof Solid s && s.topOnly() || behaviour() instanceof Platform p && p.topOnly();
     }
@@ -361,6 +424,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (getCollisionFlags() != 1 || !(behaviour() instanceof Enemy e)) return;
         if (wounds+1==e.hits() && !allowsAction(0,1)) {
             flash = 24;
+            // What is missing may be outside the locked screen, so the player has to be able to fetch it.
+            letGo();
             return;
         }
         if (++wounds < e.hits()) {
@@ -381,13 +446,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         } else finishEnemy(player);
     }
     private void finishEnemy(PlayableEntity player) {
-        if (fighting) {
-            services().camera().setMinX((short)oldMin);
-            services().camera().setMaxX((short)oldMax);
-            int music = services().getCurrentLevelMusicId();
-            if (music >= 0) services().playMusic(music);
-            fighting = false;
-        }
+        letGo();
         complete(player);
         var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
@@ -398,6 +457,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed() || sprite() == null) return;
+        movedX = movedY = 0;
         if (generated && (shot || vx!=0 || life>0 || vy!=0 && age==0) && defeat==0) {
             if (flash>0) flash--;
             travel();
@@ -434,10 +494,12 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 case Enemy e -> {
                     boolean fast = a.has(FASTER) && wounds*2>=e.hits();
                     attack(e,player,fast);
-                    enemy(e,player);
+                    var blocks = e.movement()==Movement.STILL || e.movement()==Movement.FLY ? null : blocks();
+                    if (blocks!=null) ride(blocks);
+                    enemy(e,player,blocks);
                     if (fast) {
                         age++;
-                        enemy(e,player);
+                        enemy(e,player,blocks);
                     }
                 }
                 case Scenery s -> {
@@ -465,6 +527,11 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 }
                 default -> { }
             }
+        }
+        // A lift that starts over at its place carries nobody there.
+        if (Math.abs(x - oldX) <= MOST_CARRIED && Math.abs(y - oldY) <= MOST_CARRIED) {
+            movedX = x - oldX;
+            movedY = y - oldY;
         }
         animate(defeat > 0 ? Role.DEFEAT : flash > 0 ? Role.HURT : action + talk > 0 ? Role.ACTION
                 : oldX != x || oldY != y ? Role.MOVE : Role.IDLE);
@@ -494,9 +561,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         }
         if (p.actions().has(WAIT) && !started) { age = 0; return; }
         double angle = 2*Math.PI*(age%p.periodFrames())/p.periodFrames();
-        double fraction = 128*(1-Math.cos(angle));
+        double fraction = 128*(1-StrictMath.cos(angle));
         x = (spawn.x() << 8) + direction * (int)Math.round(p.travelX() * fraction);
-        y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * (p.actions().has(PATH) ? 128*Math.sin(angle*p.actions().get(PATH)) : fraction));
+        y = (spawn.y() << 8) + (verticalFlip() ? -1 : 1) * (int)Math.round(p.travelY() * (p.actions().has(PATH) ? 128*StrictMath.sin(angle*p.actions().get(PATH)) : fraction));
     }
 
     private void releaseRider(PlayableEntity player) {
@@ -508,72 +575,145 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         player.setYSpeed((short) vy);
     }
 
-    private void enemy(Enemy e, PlayableEntity player) {
+    private static final int MOST_CARRIED = 64 << 8;
+
+    /** The block underfoot takes a walker along, home and all, as it does the player. */
+    private void ride(CreationBlocks blocks) {
+        var block = riding == 0 ? null : blocks.inSlot(riding - 1);
+        riding = 0;
+        if (block == null) return;
+        x += block.movedX;
+        y += block.movedY;
+        drift += block.movedX;
+    }
+
+    private void enemy(Enemy e, PlayableEntity player, CreationBlocks blocks) {
         if (e.movement()==Movement.FLY && e.actions().has(PATH)) {
             double angle = age*e.speed()/(256.0*Math.max(1,e.range()));
-            x = (spawn.x()<<8) + (int)(direction*256*e.range()*Math.sin(angle));
-            y = (spawn.y()<<8) + (int)(256*e.range()*(e.actions().get(PATH)==1 ? Math.cos(angle) : Math.sin(2*angle)/3));
+            x = (spawn.x()<<8) + (int)(direction*256*e.range()*StrictMath.sin(angle));
+            y = (spawn.y()<<8) + (int)(256*e.range()*(e.actions().get(PATH)==1 ? StrictMath.cos(angle) : StrictMath.sin(2*angle)/3));
+            if (fighting) {
+                // A loop wider than the locked screen follows its edges instead of leaving the fight.
+                x = Math.clamp(x,arenaLeft(),arenaRight());
+                y = Math.clamp(y,homeY-(96<<8),homeY+(96<<8));
+            }
             return;
         }
         if (e.movement() == Movement.STILL) return;
         if (e.movement() == Movement.CHASE) {
             if (player == null || player.getDead()) return;
             int dx = (short)(player.getCentreX()-getX()), dy = (short)(player.getCentreY()-getY());
-            double distance = Math.hypot(dx, dy);
+            double distance = StrictMath.hypot(dx, dy);
             if (distance > 0 && distance <= e.range()) {
                 if (dx != 0) direction = Integer.signum(dx);
-                x += (int)Math.round(dx * Math.min(256, e.speed()/distance));
-                y += (int)Math.round(dy * Math.min(256, e.speed()/distance));
+                x = flown(blocks, x, (int)Math.round(dx * Math.min(256, e.speed()/distance)), false);
+                y = flown(blocks, y, (int)Math.round(dy * Math.min(256, e.speed()/distance)), true);
             }
+            x += blocks.push(this, false, false) << 8;
+            y += blocks.push(this, true, false) << 8;
             return;
         }
         // Resolve the initial take-off before any sideways movement, even on a one-tile island.
         if (e.movement() == Movement.HOP && vy == 0) {
-            int foot = getCollisionY() + touchHeight();
-            var floor = services().floorSurface(getCollisionX(), foot, TerrainSurface.Layer.FOREGROUND,
-                    TerrainSurface.Path.PRIMARY);
-            if (floor.foundSurface() && Math.abs(floor.distance()) <= 8) {
-                y = (getY() + floor.distance()) << 8;
-                takeOff(e);
+            int floor = floor(blocks, getCollisionX(), bottom(), CreationBlocks.STEP);
+            if (floor != CreationBlocks.NONE) {
+                y = (getY() + floor) << 8;
+                takeOff(e, blocks);
                 return;
             }
         }
+        // Flying in a straight line goes through everything.
+        int push = blocks == null ? 0 : blocks.push(this, false, true);
+        if (push != 0) {
+            x += push << 8;
+            direction = Integer.signum(push);
+        }
         int next = x + (hopInPlace ? 0 : direction * e.speed());
-        if (Math.abs(next - (spawn.x() << 8)) > e.range() * 256) {
+        if (Math.abs(next - home()) > e.range() * 256
+                || fighting && (direction > 0 ? next > arenaRight() : next < arenaLeft())) {
             direction = -direction;
             next = x;
         }
         if (e.movement() == Movement.FLY) {
             x = next;
-            y = (spawn.y() << 8) + (int)(Math.sin(age * Math.PI / 60) * (verticalFlip() ? -2048 : 2048));
+            y = (spawn.y() << 8) + (int)(StrictMath.sin(age * Math.PI / 60) * (verticalFlip() ? -2048 : 2048));
             return;
         }
-        int foot = getCollisionY() + touchHeight();
+        int foot = bottom();
         int ahead = (next >> 8) + offsetX() + direction * touchWidth();
-        var path = TerrainSurface.Path.PRIMARY;
-        var layer = TerrainSurface.Layer.FOREGROUND;
         boolean walking = e.movement() == Movement.WALK && vy == 0;
         // Probe the next support point. A wide hitbox's leading edge can be many pixels
         // above or below that point on a continuous slope.
-        boolean atEdge = walking && e.turnsAtEdges() && !nearFloor((next >> 8) + offsetX(), foot);
+        boolean atEdge = walking && turnsAtEdges(e) && !nearFloor(blocks, (next >> 8) + offsetX(), foot);
         var wall = direction > 0
                 ? com.openggf.physics.ObjectTerrainUtils.checkRightWallDist(services().levelManager(), ahead, getCollisionY())
                 : com.openggf.physics.ObjectTerrainUtils.checkLeftWallDist(services().levelManager(), ahead, getCollisionY());
-        if (wall.foundSurface() && wall.distance() <= 0 || atEdge) direction = -direction;
+        if (wall.foundSurface() && wall.distance() <= 0 || atEdge
+                || blocks.wall(this, getCollisionX(), (next >> 8) + offsetX())) direction = -direction;
         else x = next;
-        var floor = services().floorSurface(getCollisionX(), foot, layer, path);
         vy = Math.min(0x800, vy + GRAVITY);
-        if (vy >= 0 && floor.foundSurface() && floor.distance() >= -8
-                && floor.distance() <= (vy == GRAVITY ? 8 : vy >> 8)) {
-            y = (getY() + floor.distance()) << 8;
+        int floor = vy < 0 ? CreationBlocks.NONE : floor(blocks, getCollisionX(), foot, vy == GRAVITY ? CreationBlocks.STEP : vy >> 8);
+        if (floor != CreationBlocks.NONE) {
+            y = (getY() + floor) << 8;
             vy = 0;
-            if (e.movement() == Movement.HOP) takeOff(e);
-        } else y += vy;
+            if (e.movement() == Movement.HOP) takeOff(e, blocks);
+            else if (blocks.ground != null) riding = blocks.ground.getSlotIndex() + 1;
+            if (fighting) comeBack();
+            return;
+        }
+        int fromTop = top();
+        y += vy;
+        int ceiling = vy < 0 ? blocks.ceiling(this, fromTop, top()) : CreationBlocks.NONE;
+        if (ceiling != CreationBlocks.NONE) {
+            y += (ceiling - top()) << 8;
+            vy = 0;
+        }
+        if (fighting) comeBack();
     }
 
-    private boolean nearFloor(int atX, int foot) {
-        var floor = services().floorSurface(atX, foot, TerrainSurface.Layer.FOREGROUND, TerrainSurface.Path.PRIMARY);
-        return floor.foundSurface() && Math.abs(floor.distance()) <= 8;
+    private int arenaLeft() { return progress().arena().x()+16 << 8; }
+    private int arenaRight() { return progress().arena().x()+services().camera().getWidth()-16 << 8; }
+    private boolean turnsAtEdges(Enemy e) { return e.turnsAtEdges() || returned; }
+
+    /**
+     * A boss that falls out of the level returns to where the fight began, as wounded as it was, and
+     * minds the edges from then on: the player still gets the fight and is never locked in alone.
+     * Falling again means nothing holds it up there, so the player has won.
+     */
+    private void comeBack() {
+        var camera = services().camera();
+        if (getY()-getOnScreenHalfHeight() <= Math.max(camera.getMaxY(),camera.getMaxYTarget())+camera.getHeight()) return;
+        x = homeX;
+        y = homeY;
+        drift = homeDrift;
+        riding = 0;
+        vy = 0;
+        flash = 48;
+        if (returned && allowsAction(0,1)) burst = defeat = 1;
+        returned = true;
+    }
+
+    private int home() { return (spawn.x() << 8) + drift; }
+
+    /** Goes a way along one axis, and stops at a block in between. */
+    private int flown(CreationBlocks blocks, int from, int way, boolean vertical) {
+        int step = (from + way >> 8) - (from >> 8), free = blocks.reach(this, step, vertical);
+        return free == step ? from + way : (from >> 8) + free << 8;
+    }
+
+    /** Pixels down to the ground, of the level or a block, from a step up to {@code down}; {@link CreationBlocks#ground} is the block. */
+    private int floor(CreationBlocks blocks, int atX, int foot, int down) {
+        var level = services().floorSurface(atX, foot, TerrainSurface.Layer.FOREGROUND, TerrainSurface.Path.PRIMARY);
+        int terrain = level.foundSurface() && level.distance() >= -CreationBlocks.STEP && level.distance() <= down
+                ? level.distance() : CreationBlocks.NONE;
+        int block = blocks.floor(atX, foot, down);
+        if (block <= terrain) return block;
+        blocks.ground = null;
+        return terrain;
+    }
+
+    private boolean nearFloor(CreationBlocks blocks, int atX, int foot) {
+        return floor(blocks, atX, foot, CreationBlocks.STEP) != CreationBlocks.NONE;
     }
 
     private static final int HOP_SPEED = 0x500;
@@ -581,22 +721,23 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     // After n steps the displacement is n * (-speed + gravity * (n+1)/2).
     private static final int AIR_FRAMES = Math.ceilDiv(2 * HOP_SPEED, GRAVITY) - 1;
 
-    private void takeOff(Enemy enemy) {
+    private void takeOff(Enemy enemy, CreationBlocks blocks) {
         vy = -HOP_SPEED;
         hopInPlace = false;
-        if (!enemy.turnsAtEdges()) return;
-        if (canLand(enemy)) return;
+        if (!turnsAtEdges(enemy)) return;
+        if (canLand(enemy, blocks)) return;
         direction = -direction;
-        if (!canLand(enemy)) {
+        if (!canLand(enemy, blocks)) {
             direction = -direction;
             hopInPlace = true;
         }
     }
 
-    private boolean canLand(Enemy enemy) {
+    private boolean canLand(Enemy enemy, CreationBlocks blocks) {
         int landing = x + direction * enemy.speed() * AIR_FRAMES;
-        return Math.abs(landing - (spawn.x() << 8)) <= enemy.range() * 256
-                && nearFloor((landing >> 8) + offsetX(), getCollisionY() + touchHeight());
+        return Math.abs(landing - home()) <= enemy.range() * 256
+                && (!fighting || landing >= arenaLeft() && landing <= arenaRight())
+                && nearFloor(blocks, (landing >> 8) + offsetX(), bottom());
     }
 
     private static final Role[] ROLES = Role.values();
@@ -627,14 +768,16 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (s == null) return;
         var art = com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel());
         if (ball) {
-            art.symbol(services().graphicsManager(),s,0,getX(),getY());
+            art.ball(services().graphicsManager(),s,getX(),getY());
             return;
         }
         int frame = s.animation(ROLES[role]).steps().get(step).frame();
-        com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel()).draw(services().graphicsManager(), s, frame,
+        art.draw(services().graphicsManager(), s, frame,
                 getX(), getY(), direction < 0, verticalFlip());
         var a = s.behaviour().actions();
-        if (!shot && (button() || a.has(GATE)))
-            art.symbol(services().graphicsManager(),s,1+(button() ? a.get(COLOR) : (a.get(GATE)-1)%4),getX(),getY()-s.height()/2-5);
+        if (!shot && (button() || a.has(GATE))) {
+            int mark = button() ? a.get(COLOR) : (a.get(GATE)-1)%4;
+            art.mark(services().graphicsManager(),mark,progress().on(mark,tick()),getX(),getY()-s.height()/2-2-CreationArt.MARK_SIZE/2);
+        }
     }
 }

@@ -14,6 +14,7 @@ import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.platform.PlatformRuntime;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -56,6 +57,11 @@ public final class SpriteStudioWorkspace {
         default Palette levelPalette(int line) { return null; }
         /** How the ground of the open project's level is changed, or null when that is not possible. */
         default GroundSession.Editor ground() { return null; }
+        /** What a key types without Shift in the keyboard layout in use, or null when that is not known. */
+        default String keyName(int key) {
+            var window = PlatformRuntime.window();
+            return window == null || !window.namesKeys() ? null : window.keyName(key);
+        }
     }
 
     /** A command a host adds to a front end that has no import and save pages of its own. */
@@ -73,8 +79,10 @@ public final class SpriteStudioWorkspace {
     /** The character or object whose look is open, or null for the project's own sprites. */
     private SpriteStudioLook look;
     private final Map<String, SpriteStudioSession> sessions = new HashMap<>();
+    private final SpriteStudioClipboard clipboard = new SpriteStudioClipboard();
     private final Map<String, SpriteStudioLook> looks = new HashMap<>();
     private Map<String, List<EditorLooks.Subject>> lookable;
+    private List<Lookable> lookables = List.of();
     /** Where deleted sprites stood in the level, so that undoing the deletion brings those back too. */
     private final Map<String, List<ObjectSpawn>> stood = new HashMap<>();
     /** What the project made of the last edit; it keeps a sprite that still stands in the level. */
@@ -151,7 +159,7 @@ public final class SpriteStudioWorkspace {
         if (session() == null) return;
         if (spot != null) {
             // The tool, the colour and the choices in hand stay from one visit to the next.
-            if (ground == null) ground = new GroundSession(document.level(), document.metadata().gameId() != GameId.S1, document.importedPatternSlots(), host.ground());
+            if (ground == null) ground = new GroundSession(document.level(), document.metadata().gameId() != GameId.S1, document.importedPatternSlots(), host.ground(), clipboard);
             ground.open(spot[0], spot[1], spot[2]);
             return;
         }
@@ -168,7 +176,7 @@ public final class SpriteStudioWorkspace {
 
     public void deactivate() {
         if (session != null) putDown();
-        if (ground != null) ground.release();
+        if (ground != null) ground.settle();
         active = false;
     }
 
@@ -196,7 +204,7 @@ public final class SpriteStudioWorkspace {
     private void show(SpriteStudioLook next) {
         look = next;
         subject = next == null ? new Sprites() : next;
-        session = sessions.computeIfAbsent(next == null ? "" : next.key(), key -> new SpriteStudioSession(subject, this::levelColors));
+        session = sessions.computeIfAbsent(next == null ? "" : next.key(), key -> new SpriteStudioSession(subject, this::levelColors, clipboard));
     }
 
     /** The project's own sprites. */
@@ -218,14 +226,13 @@ public final class SpriteStudioWorkspace {
     /** Everything whose look can change in this project, characters first; read once per visit. */
     public List<Lookable> lookables() {
         if (document == null) return List.of();
-        if (lookable == null) {
-            lookable = new LinkedHashMap<>();
-            for (var part : EditorLooks.subjects(document, host.stockObjects()))
-                lookable.computeIfAbsent(part.key(), key -> new ArrayList<>()).add(part);
-        }
-        var all = lookable.values().stream().map(parts -> new Lookable(parts.getFirst().key(), name(parts), parts.getFirst().character())).toList();
+        if (lookable != null) return lookables;
+        lookable = new LinkedHashMap<>();
+        for (var part : EditorLooks.subjects(document, host.stockObjects()))
+            lookable.computeIfAbsent(part.key(), key -> new ArrayList<>()).add(part);
+        var all = lookable.values().stream().map(parts -> new Lookable(parts.getFirst().key(), name(parts.getFirst()), parts.getFirst().character())).toList();
         // Six springs that are all called "Spring" are told apart by what the game calls their pictures.
-        return all.stream().map(each -> all.stream().filter(other -> other.name().equals(each.name())).count() == 1 ? each
+        return lookables = all.stream().map(each -> all.stream().filter(other -> other.name().equals(each.name())).count() == 1 ? each
                 : new Lookable(each.key(), plain(ZONE.matcher(EditorStockObjectPalette.displayName(each.key())).replaceFirst(zone -> zone.group().toUpperCase(Locale.ROOT))),
                         each.character())).toList();
     }
@@ -238,10 +245,8 @@ public final class SpriteStudioWorkspace {
         return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
     }
 
-    /** Chapters are numbered from one when there are several; to the creator they are one thing. */
-    private static String name(List<EditorLooks.Subject> parts) {
-        String name = parts.getFirst().name();
-        return plain(parts.size() > 1 ? name.substring(0, name.length() - 2) : name).replaceFirst("^(?:[A-Z]{2,3}Z)+\\d? (?=.)", "");
+    private static String name(EditorLooks.Subject part) {
+        return plain(part.name()).replaceFirst("^(?:[A-Z]{2,3}Z)+\\d? (?=.)", "");
     }
 
     /** Which things the project draws differently from the game. */

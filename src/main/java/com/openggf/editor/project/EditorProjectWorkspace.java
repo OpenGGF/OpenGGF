@@ -940,6 +940,18 @@ public final class EditorProjectWorkspace {
         document = candidate;
     }
 
+    /** Shows a rebuilt copy of the open level as one undo step. The level it replaces keeps its own steps. */
+    private void replaceUndoably(EditorProjectDocument before, EditorProjectDocument after) {
+        host.execute(new EditorCommand() {
+            @Override public void apply() { show(before, after); }
+            @Override public void undo() { show(after, before); }
+            private void show(EditorProjectDocument from, EditorProjectDocument to) {
+                to.carryFrom(from);
+                io(() -> replaceDocument(to));
+            }
+        });
+    }
+
     public void save() {
         host.finishPendingEdits();
         var current = requireDocument();
@@ -1022,13 +1034,13 @@ public final class EditorProjectWorkspace {
             if (newBounds) {
                 var candidate = current.copyForReplacement();
                 candidate.setMetadata(replacement);
-                replaceDocument(candidate);
+                replaceUndoably(current, candidate);
             }
             else host.execute(new EditorCommand() {
                 @Override public void apply() { changeMetadata(current, replacement); }
                 @Override public void undo() { changeMetadata(current, m); }
             });
-            host.status((newBounds ? UiMessages.text("editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4") : UiMessages.text("editor.editor_project_workspace.properties_applied_1h5chq")));
+            host.status(UiMessages.text("editor.editor_project_workspace.properties_applied_1h5chq"));
         }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.bounds_limit_the_camera_keep_terrain_through_the_final_jiwqbu"));
     }
@@ -1037,7 +1049,7 @@ public final class EditorProjectWorkspace {
         var current = requireDocument();
         menu.showForm(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), List.of(integer("width", UiMessages.text("editor.editor_project_workspace.width_in_blocks_1693i07"), current.level().getMap().getWidth()),
                 integer("height", UiMessages.text("editor.editor_project_workspace.height_in_blocks_pvahc8"), current.level().getMap().getHeight()),
-                text("crop", UiMessages.text("editor.editor_project_workspace.allow_cropping_yes_no_rgb160"), "no")), UiMessages.text("editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv"), values -> io(() -> {
+                text("crop", UiMessages.text("editor.editor_project_workspace.allow_cropping_yes_no_rgb160"), "no")), UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), values -> io(() -> {
             String crop = values.get("crop").strip().toLowerCase(java.util.Locale.ROOT);
             if (!crop.equals("yes") && !crop.equals("no")) throw new IllegalArgumentException(UiMessages.text("editor.editor_project_workspace.crop_must_be_yes_or_no_3q8jf3"));
             int width = number(values, "width");
@@ -1048,8 +1060,8 @@ public final class EditorProjectWorkspace {
             }
             var candidate = current.copyForReplacement();
             candidate.resize(width, height, crop.equals("yes"));
-            replaceDocument(candidate);
-            host.status(UiMessages.text("editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq"));
+            replaceUndoably(current, candidate);
+            host.status(UiMessages.text("editor.editor_project_workspace.level_resized"));
         }));
     }
 

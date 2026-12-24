@@ -469,14 +469,18 @@ final class SpriteStudioScreen {
         ui.frame(chosen, SHADOW, 1);
         ui.frame(new Rect(chosen.x() - 1, chosen.y() - 1, chosen.w() + 2, chosen.h() + 2), TEXT, 1);
         if (ui.focused(id)) ui.focusFrame(new Rect(x - 2, bar.y() - 3, w + 4, height + 6));
-        ui.add(id, bar).adjust(by -> setLevel(channel, SpriteStudioPalettes.level(session.colors()[session.color()], channel) + by))
-                .drag(at -> { session.beginChange(); setLevel(channel, (int) Math.floor((at - x) / cell)); }).tip(label, "");
+        ui.add(id, bar).adjust(by -> setLevel(channel, SpriteStudioPalettes.level(session.colors()[session.color()], channel) + by, false))
+                .drag(at -> setLevel(channel, (int) Math.floor((at - x) / cell), true)).tip(label, "");
         return bar.bottom() + (compact ? 4 : 5);
     }
 
-    private void setLevel(int channel, int level) {
+    /** {@code slides} is for a slider that is still held, whose whole way is one step. */
+    private void setLevel(int channel, int level, boolean slides) {
         int index = session.color();
-        if (index != 0) session.editColor(index, SpriteStudioPalettes.withLevel(session.colors()[index], channel, level), hud.paletteName());
+        int word = SpriteStudioPalettes.withLevel(session.colors()[index], channel, level);
+        // Pointing at the level it has already is no change to ask about.
+        if (index == 0 || word == session.colors()[index]) return;
+        hud.recolour(() -> { if (slides) session.beginChange(); session.editColor(index, word, hud.paletteName()); });
     }
 
     private void blend(String id, Rect r, Icon icon, Blend kind, String tip) {
@@ -490,9 +494,10 @@ final class SpriteStudioScreen {
         blend = Blend.NONE;
         if (waiting == Blend.NONE || index == from || index == 0) return false;
         switch (waiting) {
-            case COPY -> session.copyColor(from, index, hud.paletteName());
+            case COPY -> hud.recolour(() -> session.copyColor(from, index, hud.paletteName()));
+            // Every sprite with these colours looks the same afterwards.
             case SWAP -> session.swapColors(from, index, hud.paletteName());
-            default -> session.ramp(from, index, hud.paletteName());
+            default -> hud.recolour(() -> session.ramp(from, index, hud.paletteName()));
         }
         return true;
     }
@@ -567,7 +572,7 @@ final class SpriteStudioScreen {
         float button = compact ? 16 : 22, x = r.right() - buttons, half = (size - 2) / 2, y = r.y() + 3;
         ui.iconButton("step.add", new Rect(x, y, button, half), Icon.ADD, false, true).run(() -> { if (session.addStep()) step = Integer.MAX_VALUE; })
                 .tip(UiMessages.text("editor.sprite_studio.step_add"), "");
-        ui.iconButton("step.remove", new Rect(x + button + 2, y, button, half), Icon.DELETE, false, count > 1).run(() -> session.removeStep(step))
+        ui.iconButton("step.remove", new Rect(x + button + 2, y, button, half), Icon.DELETE, false, true).run(() -> session.removeStep(step))
                 .tip(UiMessages.text("editor.sprite_studio.step_remove"), "");
         ui.iconButton("step.earlier", new Rect(x, y + half + 2, button, half), Icon.BACK, false, step > 0)
                 .run(() -> { session.moveStep(step, step - 1); step--; }).tip(UiMessages.text("editor.sprite_studio.step_earlier"), "");

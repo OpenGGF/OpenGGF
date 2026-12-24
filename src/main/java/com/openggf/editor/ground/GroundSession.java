@@ -5,12 +5,17 @@ import com.openggf.editor.commands.EditGroundCommand;
 import com.openggf.editor.commands.EditGroundCommand.Cell;
 import com.openggf.editor.sprite.SpritePixels;
 import com.openggf.editor.sprite.SpriteStudioCanvas;
+import com.openggf.editor.sprite.SpriteStudioClipboard;
+import com.openggf.editor.sprite.SpriteStudioPalettes;
 import com.openggf.editor.sprite.SpriteStudioSession;
+import com.openggf.editor.sprite.SpriteStudioSession.Area;
+import com.openggf.editor.sprite.SpriteStudioSession.Clip;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.level.Chunk;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.BitSet;
 import java.util.HashMap;
@@ -35,6 +40,8 @@ public final class GroundSession implements SpriteStudioCanvas {
         /** Pieces the clipboard still points at, which must keep their slots. */
         Set<Integer> heldBlocks();
         Set<Integer> heldChunks();
+        /** Blocks the library names, such as favourites: their pictures may change, their slots are not free. */
+        default Set<Integer> keptBlocks() { return Set.of(); }
         /** Whether a creator may paint with this colour of the level. */
         boolean usable(int line, int color);
     }
@@ -45,7 +52,14 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Ways to give the ground its shape. */
     public enum Shaper { LINE, PIECE, PICTURE, REMOVE }
     /** Why the last edit did nothing, for the front end to say in words. */
-    public enum Refusal { NO_TILES, NO_CHUNKS, NO_BLOCKS, NO_SHAPES, COLORS, NOTHING_THERE }
+    public enum Refusal {
+        NO_TILES, NO_CHUNKS, NO_BLOCKS, NO_SHAPES, COLORS, NOTHING_THERE, NOTHING_COPIED, GAME_ART, NOTHING_MARKED,
+        /** The edit was made, in the closest colours the level has, or without the game's own part of a look. */
+        COLORS_MATCHED, ONLY_DRAWN;
+
+        /** Whether the edit was made all the same. */
+        public boolean done() { return this == COLORS_MATCHED || this == ONLY_DRAWN; }
+    }
 
     /** The window is never larger than this; a small level makes it smaller. */
     public static final int MAX_WIDTH = 448, MAX_HEIGHT = 288;
@@ -74,10 +88,12 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Which tracks a shape is for: bit 0 the first, bit 1 the second. */
     private int tracks = 3;
 
-    private enum Gesture { NONE, DRAW, SHAPE, LINE, PIECE, CELLS }
+    private enum Gesture { NONE, DRAW, SHAPE, LINE, PIECE, CELLS, MARQUEE, CARRY }
     private Gesture gesture = Gesture.NONE;
     private int startX, startY, lastX, lastY;
     private boolean erasing;
+    /** The button is still down, but its edit is already made. */
+    private boolean atOnce;
     /** The stroke under way: tiles changed where they stand, in the way they show, and pictures changed for every place. */
     private final Map<Integer, Painted> own = new TreeMap<>();
     private final Map<Integer, byte[]> shared = new TreeMap<>();
@@ -100,6 +116,19 @@ public final class GroundSession implements SpriteStudioCanvas {
     private final Map<Integer, GroundProfile> known = new HashMap<>();
     private long revision;
     private Refusal refusal;
+    private final SpriteStudioClipboard clipboard;
+    /** The marked pixels, in pixels of the level like everything about the piece in hand. */
+    private Area marked;
+    private Clip floating;
+    private Suits suits;
+    private int floatX, floatY, carryX, carryY;
+    /** Where the piece in hand was cut out; null for a pasted one. */
+    private Area hole;
+    /** Whether the piece in hand was cut out by this very press, whether some of its colours are not the level's, and whether that was said. */
+    private boolean freshLift, matched, told;
+    /** What stands on every tile of the window, worked out as it is asked for; see {@link #thing}. */
+    private int[] things = NOTHING_KNOWN;
+    private static final int UNKNOWN = -2;
     private long counted = -1;
     private final int[] pictureUses = new int[2048], chunkUses = new int[1024];
     private float room;
@@ -127,6 +156,12 @@ public final class GroundSession implements SpriteStudioCanvas {
     }
 
     public GroundSession(MutableLevel level, boolean twoTracks, BitSet importedPictures, Editor editor) {
+        this(level, twoTracks, importedPictures, editor, new SpriteStudioClipboard());
+    }
+
+    /** {@code clipboard} is where pieces are copied to and pasted from, together with whoever else has it. */
+    public GroundSession(MutableLevel level, boolean twoTracks, BitSet importedPictures, Editor editor, SpriteStudioClipboard clipboard) {
+        this.clipboard = Objects.requireNonNull(clipboard);
         this.level = Objects.requireNonNull(level);
         this.editor = Objects.requireNonNull(editor);
         this.twoTracks = twoTracks;
@@ -139,6 +174,7 @@ public final class GroundSession implements SpriteStudioCanvas {
 
     /** Opens the window around a point of the level. Undo reaches back to this moment. */
     public void open(int worldX, int worldY, int layer) {
+        putAway();
         cancelStroke();
         this.layer = Math.clamp(layer, 0, level.getMap().getLayerCount() - 1);
         originX = held(worldX - width() / 2, levelWidth() - width());
@@ -160,6 +196,7 @@ public final class GroundSession implements SpriteStudioCanvas {
         originX += moved;
         startX -= moved;
         lastX -= moved;
+        things = NOTHING_KNOWN;
         touch();
         return moved;
     }
@@ -170,6 +207,7 @@ public final class GroundSession implements SpriteStudioCanvas {
         originY += moved;
         startY -= moved;
         lastY -= moved;
+        things = NOTHING_KNOWN;
         touch();
         return moved;
     }
@@ -189,7 +227,8 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Changes whenever what the window shows does. */
     public long revision() { return revision; }
     private void touch() { revision++; }
-    private void changed() { known.clear(); touch(); }
+    private void changed() { known.clear(); things = NOTHING_KNOWN; touch(); }
+    private static final int[] NOTHING_KNOWN = {};
 
     /** The reason the last edit was refused, once; null when it was not. */
     public Refusal consumeRefusal() { Refusal reason = refusal; refusal = null; return reason; }
@@ -197,13 +236,14 @@ public final class GroundSession implements SpriteStudioCanvas {
     // ------------------------------------------------------------------ what is in hand
 
     public Mode mode() { return mode; }
-    public void mode(Mode value) { release(); if (value == Mode.PICTURE || shaped()) mode = value; }
+    public void mode(Mode value) { settle(); marked = null; if (value == Mode.PICTURE || shaped()) mode = value; things = NOTHING_KNOWN; }
     /** Only the front layer is solid. */
     public boolean shaped() { return layer == 0; }
     public Reach reach() { return reach; }
-    public void reach(Reach value) { release(); reach = value; touch(); }
+    public void reach(Reach value) { release(); reach = value; if (floating != null) preview(); touch(); }
     @Override public Tool tool() { return tool; }
-    @Override public void tool(Tool value) { release(); tool = value; }
+    /** Chooses a tool. Drawing puts a piece in hand down first. */
+    @Override public void tool(Tool value) { release(); if (value != Tool.SELECT && value != Tool.PICK) deselect(); tool = value; }
     @Override public int brush() { return brush; }
     @Override public void brush(int size) { brush = Math.clamp(size, 1, SpriteStudioSession.MAX_BRUSH); }
     @Override public boolean filled() { return filled; }
@@ -330,6 +370,13 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** What stands at a pixel, for finding its other places: a tile's picture, or a cell's piece in the shape view; -1 for nothing. */
     public int thing(int x, int y) {
         if (!inside(x, y)) return -1;
+        int columns = width() / TILE, at = y / TILE * columns + x / TILE;
+        if (things.length == 0) { things = new int[columns * (height() / TILE)]; java.util.Arrays.fill(things, UNKNOWN); }
+        if (things[at] == UNKNOWN) things[at] = standing(x, y);
+        return things[at];
+    }
+
+    private int standing(int x, int y) {
         if (mode == Mode.SHAPE) { Spot spot = spot(originX + x >> 4, originY + y >> 4); return spot == null || emptyChunk(spot.chunk()) ? -1 : spot.chunk(); }
         Tile tile = tile(originX + x >> 3, originY + y >> 3);
         return tile == null || GroundPlan.blank(picture(tile.picture())) ? -1 : tile.picture();
@@ -499,7 +546,17 @@ public final class GroundSession implements SpriteStudioCanvas {
                 if (secondary || !inside(x, y)) { pick(x, y); return; }
                 gesture = Gesture.DRAW;
                 fill(x, y, shift);
+                int before = steps;
                 release();
+                atOnce = steps != before;
+            }
+            case SELECT -> {
+                if (secondary) { pick(x, y); return; }
+                Area area = marked();
+                if (area != null && area.contains(originX + x, originY + y)) { carry(); return; }
+                deselect();
+                gesture = Gesture.MARQUEE;
+                touch();
             }
             default -> pick(x, y);
         }
@@ -513,6 +570,14 @@ public final class GroundSession implements SpriteStudioCanvas {
             case LINE -> line(x, y, shift);
             case PIECE -> { clear(); pieces(x, y); }
             case CELLS -> SpritePixels.line(lastX, lastY, x, y, this::cell);
+            case MARQUEE -> mark(startX, startY, x, y);
+            case CARRY -> {
+                int dx = x - startX, dy = y - startY;
+                if (shift) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+                floatX = carryX + dx;
+                floatY = carryY + dy;
+                preview();
+            }
         }
         lastX = x;
         lastY = y;
@@ -520,12 +585,34 @@ public final class GroundSession implements SpriteStudioCanvas {
     }
 
     @Override public void release() {
-        if (gesture == Gesture.NONE) return;
+        atOnce = false;
+        Gesture finished = gesture;
         gesture = Gesture.NONE;
-        commit();
+        switch (finished) {
+            case NONE -> { }
+            // A click marks nothing.
+            case MARQUEE -> { if (startX == lastX && startY == lastY) marked = null; touch(); }
+            // A click that moves nothing leaves the ground as it was; a piece that moved stays in hand.
+            case CARRY -> { if (freshLift && floatX == carryX && floatY == carryY) back(); touch(); }
+            default -> commit();
+        }
     }
 
-    public void cancelStroke() { gesture = Gesture.NONE; clear(); touch(); }
+    @Override public void cancel() { if (atOnce) undo(); else if (stroking()) cancelStroke(); }
+
+    public void cancelStroke() {
+        Gesture dropped = gesture;
+        gesture = Gesture.NONE;
+        atOnce = false;
+        if (dropped == Gesture.MARQUEE) marked = null;
+        if (dropped == Gesture.CARRY) { if (freshLift) back(); else { floatX = carryX; floatY = carryY; } }
+        clear();
+        if (floating != null) preview();
+        touch();
+    }
+
+    /** Finishes a stroke and puts a piece in hand down, so that nothing is left under way. */
+    public void settle() { release(); drop(); }
 
     private void clear() {
         own.clear();
@@ -545,6 +632,235 @@ public final class GroundSession implements SpriteStudioCanvas {
     private void choose(int x, int y) {
         chosenX = originX + Math.clamp(x, 0, width() - 1) >> 4;
         chosenY = originY + Math.clamp(y, 0, height() - 1) >> 4;
+    }
+
+    // ------------------------------------------------------------------ marking, copying and pasting
+
+    /** The marked area or that of the piece in hand, in pixels of the level. */
+    private Area marked() { return floating == null ? marked : new Area(floatX, floatY, floating.width(), floating.height()); }
+
+    @Override public Area carriedArea() {
+        Area area = marked();
+        return area == null ? null : new Area(area.x() - originX, area.y() - originY, area.width(), area.height());
+    }
+
+    @Override public boolean floating() { return floating != null; }
+
+    private void mark(int fromX, int fromY, int toX, int toY) {
+        // The window may have moved on since the first corner, but no piece is larger than it.
+        toX = Math.clamp(toX, fromX - width() + 1, fromX + width() - 1);
+        toY = Math.clamp(toY, fromY - height() + 1, fromY + height() - 1);
+        int left = Math.clamp(originX + Math.min(fromX, toX), 0, levelWidth() - 1), right = Math.clamp(originX + Math.max(fromX, toX), 0, levelWidth() - 1);
+        int top = Math.clamp(originY + Math.min(fromY, toY), 0, levelHeight() - 1), bottom = Math.clamp(originY + Math.max(fromY, toY), 0, levelHeight() - 1);
+        marked = new Area(left, top, right - left + 1, bottom - top + 1);
+    }
+
+    /** Lets go of a piece in hand without putting it down. */
+    private void putAway() { floating = null; suits = null; hole = marked = null; matched = told = false; }
+
+    private void take(Clip clip) { floating = clip; suits = suits(clip); }
+
+    /** A piece that was just cut out is where it came from, and still marked. */
+    private void back() { Area area = hole; putAway(); marked = area; clear(); }
+
+    private void lift() {
+        if (floating != null || marked == null) return;
+        take(clip(marked));
+        hole = marked;
+        floatX = marked.x();
+        floatY = marked.y();
+        marked = null;
+        preview();
+    }
+
+    private void carry() {
+        freshLift = floating == null;
+        lift();
+        gesture = Gesture.CARRY;
+        carryX = floatX;
+        carryY = floatY;
+        touch();
+    }
+
+    /** A piece of the level as it is, in the level's own colours. */
+    private Clip clip(Area area) {
+        byte[] pixels = new byte[area.width() * area.height()];
+        for (int i = 0; i < pixels.length; i++) pixels[i] = (byte) value(area.x() + i % area.width(), area.y() + i / area.width());
+        // Its place means nothing on another canvas, so it is none.
+        return new Clip(-1, -1, area.width(), area.height(), pixels, words());
+    }
+
+    /** The level's colours as a sprite would have them. */
+    private int[] words() {
+        int[] words = new int[COLORS * LINES];
+        for (int value = 0; value < words.length; value++) if (value % COLORS != 0 && value / COLORS < level.getPaletteCount()) words[value] = CreationPalette.nearest(rgb(value));
+        return words;
+    }
+
+    @Override public boolean copy() {
+        release();
+        if (floating == null && marked == null) { refusal = Refusal.NOTHING_MARKED; return false; }
+        clipboard.clip(floating != null ? floating : clip(marked));
+        return true;
+    }
+
+    @Override public boolean cut() { if (!copy()) return false; erase(); return true; }
+
+    @Override public void erase() {
+        release();
+        if (floating == null && marked == null) { refusal = Refusal.NOTHING_MARKED; return; }
+        Area area = marked, emptied = floating == null ? marked : hole;
+        putAway();
+        marked = area;
+        clear();
+        if (emptied != null) empty(emptied);
+        commit();
+        touch();
+    }
+
+    /** Hangs what was copied, in the closest colours the level has, around a pixel of the window until it is put down. */
+    public boolean paste(int x, int y) {
+        Clip clip = clipboard.clip();
+        if (clip == null) { refusal = clipboard.empty() ? Refusal.NOTHING_COPIED : Refusal.GAME_ART; return false; }
+        if (mode != Mode.PICTURE) return false;
+        settle();
+        putAway();
+        tool = Tool.SELECT;
+        take(clip);
+        floatX = originX + x - clip.width() / 2;
+        floatY = originY + y - clip.height() / 2;
+        preview();
+        tell();
+        if (clipboard.trimmed(null)) refusal = Refusal.ONLY_DRAWN;
+        return true;
+    }
+
+    private void tell() { if (matched && !told) { refusal = Refusal.COLORS_MATCHED; told = true; } }
+
+    @Override public void nudge(int dx, int dy) {
+        release();
+        lift();
+        if (floating == null) return;
+        floatX += dx;
+        floatY += dy;
+        preview();
+    }
+
+    /** Puts the piece in hand down as one edit; its place stays marked. */
+    private void drop() {
+        if (floating == null) return;
+        Area area = marked();
+        tell();
+        putAway();
+        int left = Math.max(0, area.x()), top = Math.max(0, area.y());
+        int right = Math.min(levelWidth(), area.x() + area.width()), bottom = Math.min(levelHeight(), area.y() + area.height());
+        if (right > left && bottom > top) marked = new Area(left, top, right - left, bottom - top);
+        commit();
+        touch();
+    }
+
+    @Override public void deselect() { settle(); marked = null; touch(); }
+
+    /** Shows the piece in hand where it hangs, and nothing where it was cut out. */
+    private void preview() {
+        clear();
+        matched = false;
+        if (hole != null) empty(hole);
+        lay(marked(), (x, y) -> { int value = floating.pixel(x - floatX, y - floatY); return value == 0 ? KEEP : value; });
+        touch();
+    }
+
+    private void empty(Area area) { lay(area, (x, y) -> 0); }
+
+    private static final int KEEP = -1;
+    /** What a pixel of the level becomes: a colour of the piece in hand, 0 for clear or {@link #KEEP}. */
+    private interface Laid { int at(int worldX, int worldY); }
+
+    private void lay(Area area, Laid laid) {
+        int right = area.x() + area.width(), bottom = area.y() + area.height();
+        int[] wanted = new int[TILE * TILE];
+        for (int tileY = area.y() >> 3; tileY <= bottom - 1 >> 3; tileY++) for (int tileX = area.x() >> 3; tileX <= right - 1 >> 3; tileX++) {
+            Tile tile = tile(tileX, tileY);
+            if (tile == null) continue;
+            boolean any = false;
+            for (int i = 0; i < wanted.length; i++) {
+                int x = tileX * TILE + i % TILE, y = tileY * TILE + i / TILE;
+                wanted[i] = x < area.x() || y < area.y() || x >= right || y >= bottom ? KEEP : laid.at(x, y);
+                any |= wanted[i] != KEEP;
+            }
+            if (any) lay(tileX, tileY, tile, wanted);
+        }
+    }
+
+    /** Lays pixels over one tile, in the row of colours that suits them best when nothing else is left on it. */
+    private void lay(int tileX, int tileY, Tile tile, int[] wanted) {
+        if (reach == Reach.EVERYWHERE) {
+            byte[] everywhere = shared.get(tile.picture());
+            if (everywhere == null && !GroundPlan.blank(picture(tile.picture()))) shared.put(tile.picture(), everywhere = picture(tile.picture()));
+            if (everywhere != null) {
+                for (int i = 0; i < wanted.length; i++) {
+                    int index = wanted[i] == KEEP ? -1 : like(wanted[i], tile.line());
+                    if (index >= 0) everywhere[at(tile, i % TILE, i / TILE)] = (byte) index;
+                }
+                return;
+            }
+        }
+        Painted painted = own.computeIfAbsent(key(tileX, tileY), key -> new Painted(GroundPlan.turned(picture(tile.picture()), tile.across(), tile.down()), tile.line()));
+        boolean alone = false;
+        for (int i = 0; i < wanted.length; i++) alone |= wanted[i] > 0;
+        for (int i = 0; i < wanted.length; i++) alone &= wanted[i] != KEEP || painted.pixels[i] == 0;
+        if (alone) painted.line = bestLine(wanted, painted.line);
+        for (int i = 0; i < wanted.length; i++) {
+            int index = wanted[i] == KEEP ? -1 : like(wanted[i], painted.line);
+            if (index >= 0) painted.pixels[i] = (byte) index;
+        }
+    }
+
+    /** The row of the level's colours in which a tile's worth of the piece in hand looks most like itself; of equal ones its own. */
+    private int bestLine(int[] wanted, int now) {
+        int first = now, best = now;
+        if (floating.sets() > 1) for (int value : wanted) if (value > 0) { first = value / COLORS; break; }
+        long closest = Long.MAX_VALUE;
+        for (int offset = 0; offset < LINES; offset++) {
+            int line = (first + offset) % LINES;
+            long off = 0;
+            for (int value : wanted) if (value > 0) off += suits.off(line, value);
+            if (off < closest) { closest = off; best = line; }
+        }
+        return best;
+    }
+
+    /** The number in a row for a colour of the piece in hand; remembers when it is not quite the same colour. */
+    private int like(int value, int line) {
+        if (value == 0) return 0;
+        int index = suits.index(line, value);
+        if (index < 0) refusal = Refusal.COLORS;
+        else matched |= suits.off(line, value) != 0;
+        return index;
+    }
+
+    /** For every row of the level and every colour of a piece, the number of the closest colour a creator may use there and how far off it is. */
+    private record Suits(int[][] indexes, long[][] offs) {
+        int index(int line, int value) { return indexes[line][value]; }
+        long off(int line, int value) { return offs[line][value]; }
+    }
+
+    private Suits suits(Clip clip) {
+        int count = clip.sets() * COLORS;
+        int[] words = words();
+        var suits = new Suits(new int[LINES][count], new long[LINES][count]);
+        for (int line = 0; line < LINES; line++) for (int value = 1; value < count; value++) if (value % COLORS != 0) {
+            // A piece of the level keeps its numbers, so that colours that move go on moving.
+            boolean same = clip.sets() > 1 && value / COLORS == line && words[value] == clip.color(value);
+            int best = same ? value % COLORS : -1, closest = same ? 0 : Integer.MAX_VALUE;
+            for (int index = 1; !same && index < COLORS; index++) if (usable(line * COLORS + index)) {
+                int off = SpriteStudioPalettes.distance(clip.color(value), words[line * COLORS + index]);
+                if (off < closest) { closest = off; best = index; }
+            }
+            suits.indexes[line][value] = best;
+            suits.offs[line][value] = closest;
+        }
+        return suits;
     }
 
     private void stamp(int x, int y) {
@@ -863,7 +1179,7 @@ public final class GroundSession implements SpriteStudioCanvas {
     }
 
     private void run(Work work) {
-        var plan = new GroundPlan(level, new GroundPlan.Held(editor.heldBlocks(), editor.heldChunks(), importedPictures));
+        var plan = new GroundPlan(level, new GroundPlan.Held(editor.heldBlocks(), editor.heldChunks(), editor.keptBlocks(), importedPictures));
         try {
             work.plan(plan);
         } catch (GroundPlan.Full full) {
@@ -885,9 +1201,13 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Whether the tool in hand works on whole cells, so a cursor may step over the pixels between them. */
     public boolean byCell() { return mode == Mode.SHAPE && shaper != Shaper.LINE; }
 
-    public boolean canUndo() { return steps > 0; }
+    public boolean canUndo() { return steps > 0 || floating != null; }
     public boolean canRedo() { return undone > 0; }
     /** Takes back one edit made here; older ones belong to the level editor. */
-    public void undo() { release(); if (steps > 0) { editor.undo(); steps--; undone++; changed(); } }
-    public void redo() { release(); if (undone > 0) { editor.redo(); undone--; steps++; changed(); } }
+    public void undo() {
+        release();
+        if (floating != null) { if (hole != null) back(); else { putAway(); clear(); } touch(); return; }
+        if (steps > 0) { editor.undo(); steps--; undone++; changed(); }
+    }
+    public void redo() { settle(); if (undone > 0) { editor.redo(); undone--; steps++; changed(); } }
 }

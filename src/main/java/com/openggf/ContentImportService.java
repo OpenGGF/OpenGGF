@@ -254,6 +254,12 @@ public final class ContentImportService {
                 .map(ModFinding::message).toList();
         if (!errors.isEmpty()) throw new ImportException(ImportException.Kind.INVALID_MANIFEST, errors.getFirst());
         descriptor = descriptor.withFindings(findings);
+        if (!code) {
+            try { com.openggf.mods.code.ModCampaignRegistration.verify(manifest, assets); }
+            catch (IOException refused) {
+                throw new ImportException(ImportException.Kind.INVALID_MANIFEST, refused.getMessage(), refused);
+            }
+        }
         Optional<LevelShareService.ShareInfo> shareInfo = Optional.empty();
         com.openggf.platform.image.PixelImage cover = null;
         String campaignLocalKey = null;

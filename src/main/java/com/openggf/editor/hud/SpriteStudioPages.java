@@ -436,7 +436,7 @@ final class SpriteStudioPages {
         Rect r = sheet(all, width, SpriteStudioUi.rows(question.text(), room) * line + button + 48, question.title());
         ui.wrapped(question.text(), r.x(), r.y() + 2, r.w(), TEXT);
         ui.button("confirm.no", new Rect(r.x(), r.bottom() - button, half, button), question.no(), null, true, true).run(() -> hud.answer(false));
-        ui.button("confirm.yes", new Rect(r.right() - half, r.bottom() - button, half, button), question.yes(), Icon.DELETE, false, true).run(() -> hud.answer(true));
+        ui.button("confirm.yes", new Rect(r.right() - half, r.bottom() - button, half, button), question.yes(), question.icon(), false, true).run(() -> hud.answer(true));
     }
 
     // ------------------------------------------------------------------ canvas size

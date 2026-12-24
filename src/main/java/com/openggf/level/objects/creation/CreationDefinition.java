@@ -109,6 +109,14 @@ public record CreationDefinition(String id, String name, int width, int height, 
 
     public boolean usesCustomPalette() { return palette >= CUSTOM_PALETTE; }
 
+    /** 8x8 tiles in all pictures, before duplicate tiles are shared. */
+    public int tiles() { return frames.size() * (width / 8) * (height / 8); }
+
+    /** The same creation drawn in another palette. */
+    public CreationDefinition withPalette(int next) {
+        return next == palette ? this : new CreationDefinition(id, name, width, height, next, frames, animations, hitbox, behaviour);
+    }
+
     public static String requireId(String id) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9-]{0,63}"))
             throw new IllegalArgumentException("A creation id has 1..64 lower-case letters, digits or hyphens");

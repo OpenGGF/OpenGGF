@@ -155,21 +155,26 @@ matching area heading; see the
   [level editor](docs/guide/creating/level-editor.md):
   - Draw animated sprites in the new
     [Sprite Studio](docs/guide/creating/sprite-studio.md). It has a pixel editor
-    with palettes, mirror drawing and an onion skin, and it imports PNG files.
+    with palettes, mirror drawing and an onion skin, and it imports PNG files. Art
+    copies between sprites, new looks and the ground.
   - Choose what a sprite does without code: enemies that throw things, bosses,
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
+    Enemies walk on your blocks and turn at them.
   - Give characters, enemies and objects a new look by drawing over them.
   - Paint the ground and pull its shape up or down by hand, or use ready slopes.
   - Set goals and rules for a level, such as a time limit, rings or enemies
     needed to finish, weather, darkness and low gravity.
   - Drag, resize and box-select objects and rings directly on the level. Lay
     rings in shapes, save stamps to reuse, and pick from a library of pictures.
-    Undo now also covers camera limits.
+    Undo now also covers camera limits and resizing.
   - Start from a template, follow a short tour, and recover unsaved work after
     a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays. Bundle several levels into a campaign, add your own music,
     and share single sprites too.
+- Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
+  with their usual colours.
+- Accented capital letters are as tall as plain ones in menus.
 - Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
   when they load while another level is still fading in.
 - Play mods in a separate, restricted game process on supported builds.

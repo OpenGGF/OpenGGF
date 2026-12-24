@@ -65,11 +65,10 @@ public final class SpriteStudioStarters {
         return session.create(starter, new CreationPalette(name(starter.id()), colors.colors()), name(starter.id()), behaviour);
     }
 
-    /** Adds an empty sprite of a kind, with a ready-made palette, and opens it. */
+    /** Adds an empty sprite of a kind, with a ready-made palette of its own while there is room, and opens it. */
     public static CreationDefinition create(SpriteStudioSession session, Kind kind, int width, int height) {
         var blank = CreationDefinition.blank("sprite", name(kind), width, height, 0, SpriteStudioBehaviours.start(kind.behaviour));
-        return session.create(blank, new CreationPalette(SpriteStudioText.preset(SpriteStudioPalettes.Preset.TOYBOX),
-                SpriteStudioPalettes.Preset.TOYBOX.words()), name(kind), blank.behaviour());
+        return session.createWithOwnColors(blank, new CreationPalette(SpriteStudioText.paletteName(name(kind)), SpriteStudioPalettes.Preset.TOYBOX.words()), name(kind));
     }
 
     public static String name(Kind kind) {

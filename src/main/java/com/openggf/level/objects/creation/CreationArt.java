@@ -17,16 +17,26 @@ import java.util.List;
 public final class CreationArt {
     private final HashMap<String, Integer> starts = new HashMap<>();
     private final ObjectSpriteSheet sheet;
-    private final Palette[][] rows = new Palette[2][4];
-    private final ScopedPaletteGraphicsAccess.Bank[] banks = new ScopedPaletteGraphicsAccess.Bank[2];
+    /** The switch marks in the colours they are named after, whatever the colours of the level and the sprite. */
+    private static final int MARKS = 2;
+    private static final int[] MARK_COLORS = {0, 0x422, 0x44e, 0xea4, 0x4e4, 0x4ce};
+    /** A plus, a cross, a diamond and a square, so that the switches are told apart by shape as well. */
+    private static final int[][] MARK_SHAPES = {{0x1c, 0x1c, 0x7f, 0x7f, 0x7f, 0x1c, 0x1c}, {0x63, 0x77, 0x3e, 0x1c, 0x3e, 0x77, 0x63},
+            {0x08, 0x1c, 0x3e, 0x7f, 0x3e, 0x1c, 0x08}, {0x7f, 0x7f, 0x63, 0x63, 0x63, 0x7f, 0x7f}};
+    static final int MARK_SIZE = 11;
+    private final Palette[][] rows = new Palette[3][4];
+    private final ScopedPaletteGraphicsAccess.Bank[] banks = new ScopedPaletteGraphicsAccess.Bank[3];
     private ObjectVisualGraphicsAccess.ArtBank art;
     private PatternSpriteRenderer renderer;
     private final int bankCount;
-    private final int symbols;
-    private final int[] bases = new int[2];
+    private final boolean marked;
+    private final int balls, marks;
+    private final int[] bases = new int[3];
 
     public CreationArt(CreationLibrary library) {
         bankCount = (library.palettes().size() + 3) / 4;
+        marked = library.creations().stream().map(sprite -> sprite.behaviour().actions())
+                .anyMatch(actions -> actions.get(CreationBehaviour.Option.DEVICE) == 1 || actions.has(CreationBehaviour.Option.GATE));
         var tiles = new HashMap<CreationDefinition.Frame, Integer>();
         var patterns = new ArrayList<Pattern>();
         var mappings = new ArrayList<SpriteMappingFrame>();
@@ -55,14 +65,25 @@ public final class CreationArt {
                 if (!pieces.isEmpty()) mappings.add(new SpriteMappingFrame(List.copyOf(pieces)));
             }
         }
-        symbols = mappings.size();
-        for (long mask : new long[]{0x003c7e7e7e7e3c00L,0x181818ffff181818L,0x8142241818244281L,
-                0x183c66c3c3663c18L,0xff818181818181ffL}) {
-            var tile = new Pattern();
-            for (int i=0;i<64;i++) if ((mask & (1L<<i))!=0) tile.setPixel(i%8,i/8,(byte)(i<24 ? 1 : 3));
-            patterns.add(tile);
-            for (int line=0;line<4;line++) mappings.add(new SpriteMappingFrame(List.of(
-                    new SpriteMappingPiece(-4,-4,1,1,patterns.size()-1,false,false,line))));
+        balls = mappings.size();
+        var ball = new Pattern();
+        for (int i=0;i<64;i++) if ((0x003c7e7e7e7e3c00L & (1L<<i))!=0) ball.setPixel(i%8,i/8,(byte)(i<24 ? 1 : 3));
+        patterns.add(ball);
+        for (int line=0;line<4;line++) mappings.add(new SpriteMappingFrame(List.of(
+                new SpriteMappingPiece(-4,-4,1,1,patterns.size()-1,false,false,line))));
+        marks = mappings.size();
+        for (int mark = 0; mark < 2 * MARK_SHAPES.length; mark++) {
+            // A light mark on a dark badge; the other way round while its switch is on.
+            int color = 2 + mark / 2, badge = mark % 2 == 0 ? 1 : color, ink = mark % 2 == 0 ? color : 1;
+            var tiles2x2 = new Pattern[] {new Pattern(), new Pattern(), new Pattern(), new Pattern()};
+            for (int y = 0; y < MARK_SIZE; y++) for (int x = 0; x < MARK_SIZE; x++) {
+                if ((x == 0 || x == MARK_SIZE - 1) && (y == 0 || y == MARK_SIZE - 1)) continue;
+                boolean inked = x >= 2 && x < 9 && y >= 2 && y < 9 && (MARK_SHAPES[mark / 2][y - 2] >> 8 - x & 1) != 0;
+                tiles2x2[x / 8 * 2 + y / 8].setPixel(x % 8, y % 8, (byte) (inked ? ink : badge));
+            }
+            mappings.add(new SpriteMappingFrame(List.of(new SpriteMappingPiece(-MARK_SIZE / 2, -MARK_SIZE / 2, 2, 2,
+                    patterns.size(), false, false, 0))));
+            patterns.addAll(List.of(tiles2x2));
         }
         sheet = new ObjectSpriteSheet(patterns.toArray(Pattern[]::new), mappings, 0, 0);
         for (int i = 0; i < 8; i++) {
@@ -70,6 +91,10 @@ public final class CreationArt {
             if (i < library.palettes().size()) for (int j = 0; j < 16; j++)
                 row.getColor(j).fromSegaFormat(library.palettes().get(i).color(j));
             rows[i/4][i%4] = row;
+        }
+        for (int i = 0; i < 4; i++) {
+            rows[MARKS][i] = new Palette();
+            for (int j = 0; j < MARK_COLORS.length; j++) rows[MARKS][i].getColor(j).fromSegaFormat(MARK_COLORS[j]);
         }
     }
 
@@ -80,12 +105,14 @@ public final class CreationArt {
             renderer = new PatternSpriteRenderer(sheet, graphics);
         }
         renderer.ensurePatternsCached(graphics, ObjectVisualGraphicsAccess.artBase(art, graphics, this));
-        for (int i = 0; i < bankCount; i++) {
-            if (!ScopedPaletteGraphicsAccess.valid(banks[i], graphics, rows[i])) {
-                banks[i] = ScopedPaletteGraphicsAccess.acquire(graphics, rows[i], rows[i]);
-                bases[i] = ScopedPaletteGraphicsAccess.base(banks[i], graphics, rows[i]);
-            }
-        }
+        for (int i = 0; i < bankCount; i++) acquire(graphics, i);
+        if (marked) acquire(graphics, MARKS);
+    }
+
+    private void acquire(GraphicsManager graphics, int bank) {
+        if (ScopedPaletteGraphicsAccess.valid(banks[bank], graphics, rows[bank])) return;
+        banks[bank] = ScopedPaletteGraphicsAccess.acquire(graphics, rows[bank], rows[bank]);
+        bases[bank] = ScopedPaletteGraphicsAccess.base(banks[bank], graphics, rows[bank]);
     }
 
     void draw(GraphicsManager graphics, CreationDefinition sprite, int frame, int x, int y, boolean h, boolean v) {
@@ -97,10 +124,17 @@ public final class CreationArt {
         for (int i = 0; i < batches; i++) renderer.drawFrameIndexWithPaletteBase(first + i, x, y, h, v, base);
     }
 
-    void symbol(GraphicsManager graphics, CreationDefinition sprite, int symbol, int x, int y) {
+    /** The built-in ball an enemy throws, in the enemy's own colours. */
+    void ball(GraphicsManager graphics, CreationDefinition sprite, int x, int y) {
         if (!ObjectVisualGraphicsAccess.validArt(art,graphics,this)) prepare(graphics);
         int base = sprite.usesCustomPalette() ? bases[(sprite.palette()-4)/4] : 0;
-        renderer.drawFrameIndexWithPaletteBase(symbols+4*symbol+(sprite.palette()&3),x,y,false,false,base);
+        renderer.drawFrameIndexWithPaletteBase(balls+(sprite.palette()&3),x,y,false,false,base);
+    }
+
+    /** The mark of a switch, over the switch and all that it works. */
+    void mark(GraphicsManager graphics, int color, boolean on, int x, int y) {
+        if (!ObjectVisualGraphicsAccess.validArt(art, graphics, this)) prepare(graphics);
+        renderer.drawFrameIndexWithPaletteBase(marks + 2 * color + (on ? 1 : 0), x, y, false, false, bases[MARKS]);
     }
 
     public void release() {

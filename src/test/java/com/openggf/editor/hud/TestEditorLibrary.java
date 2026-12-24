@@ -10,6 +10,7 @@ import com.openggf.editor.selection.PlacementSelection;
 import com.openggf.editor.stamp.ProjectShelf;
 import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.session.EditorCursorState;
+import com.openggf.level.MutableLevel;
 import com.openggf.level.objects.ObjectSpawn;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -67,13 +68,55 @@ class TestEditorLibrary extends EditorCanvasTestBase {
         new EditorProjectStore().save(file, document);
         assertEquals(document.shelf(), new EditorProjectStore().open(file).shelf());
         assertFalse(document.isModified());
+    }
 
-        // Different tiles would turn the stamp into something the creator never drew.
-        document.level().getPattern(1).setPixel(0, 0, (byte) 5);
+    @Test
+    void aStampFollowsWhatIsChangedEverywhereAndRefusesOnlyTilesThatAreGone() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        select(1, 0, 1, 1);
+        saveStamp("Ledge");
+        controller.clearRegionSelection();
+        MutableLevel level = document.level();
+        assertTrue(controller.ground().heldChunks().contains(1), "Painting one place must not redraw what a stamp is made of");
+
+        // The same piece, redrawn, with another colour row.
+        level.getPattern(1).setPixel(0, 0, (byte) 5);
+        int[] redrawn = {1, 0x2001, 1, 1, 0, 0};
+        level.restoreChunkState(1, redrawn);
+        placeLedge();
+        assertEquals(1, blockAt(2, 1), "It is still the block the level knows");
+        assertArrayEquals(redrawn, level.getChunk(1).saveState());
+        level.getPattern(1).setPixel(1, 1, (byte) 6);
+        click(2 * 128 + 5, 133);
+        assertEquals(1, blockAt(2, 2), "The stamp in hand follows as well");
+        controller.undo();
+        press(GLFW_KEY_ESCAPE);
+
+        // Another piece took the number, but the stamp's tile still looks as it did: it comes as it was saved.
+        controller.undo();
+        level.getPattern(1).setPixel(0, 0, (byte) 0);
+        level.getPattern(1).setPixel(1, 1, (byte) 0);
+        level.restoreChunkState(1, new int[] {0, 0, 0, 0, 0, 0});
+        placeLedge();
+        int chunk = level.getBlock(blockAt(2, 1)).getChunkDesc(0, 0).getChunkIndex();
+        assertNotEquals(1, chunk);
+        assertArrayEquals(new int[] {1, 1, 1, 1, 0, 0}, level.getChunk(chunk).saveState());
+        press(GLFW_KEY_ESCAPE);
+
+        // Now the tile itself shows something else, which is not what the creator saved.
+        controller.undo();
+        level.getPattern(1).setPixel(0, 0, (byte) 5);
         press(GLFW_KEY_U);
         press(GLFW_KEY_ENTER);
         assertNull(controller.placingStamp());
         assertTrue(controller.statusText().contains("Ledge"), controller.statusText());
+    }
+
+    private void placeLedge() {
+        press(GLFW_KEY_U);
+        press(GLFW_KEY_ENTER);
+        assertNotNull(controller.placingStamp(), controller.statusText());
+        click(2 * 128 + 5, 5);
     }
 
     @Test
@@ -176,6 +219,7 @@ class TestEditorLibrary extends EditorCanvasTestBase {
                 root -> ((ObjectNode) root.get("stamps").get(0)).put("name", " "),
                 root -> ((ObjectNode) root.get("stamps").get(0).get("terrain")).put("width", 900),
                 root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("stamps").get(0).get("terrain").get("blocks")).remove(0),
+                root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("stamps").get(0).get("terrain").get("artwork")).remove(0),
                 root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("favouriteBlocks")).add(256),
                 root -> root.set("stamps", root.get("stamps").deepCopy().isArray() ? twice(root.get("stamps").get(0)) : null));
         for (int i = 0; i < damage.size(); i++) {

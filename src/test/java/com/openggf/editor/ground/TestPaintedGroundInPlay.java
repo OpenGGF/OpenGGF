@@ -12,6 +12,7 @@ import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelLoadMode;
 import com.openggf.game.ZoneKey;
+import com.openggf.level.Level;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -47,6 +48,7 @@ class TestPaintedGroundInPlay {
         assumeTrue(rom != null, "Needs the " + game + " ROM");
         var file = directory.resolve("hill.ogfproject");
         int hill;
+        EditorProjectDocument painted;
         try (var session = new GameplayCaptureSession(SETTINGS)) {
             session.boot(rom.toPath(), 0, 0, SETTINGS);
             session.step(IDLE);
@@ -58,6 +60,7 @@ class TestPaintedGroundInPlay {
             var store = new EditorProjectStore();
             store.save(file, document);
             GroundWalk.same(document.level(), store.open(file).level());
+            painted = document;
         }
         var jar = directory.resolve("hill.jar");
         new EditorCampaignExportService().export(List.of(file), new EditorCampaignExportService.Request(jar, "hill-test", "Hill", "1.0.0", "Test", "hill"),
@@ -75,10 +78,17 @@ class TestPaintedGroundInPlay {
             for (int i = 0; i < 400 && sonic.getCentreX() < hill + GroundShape.HILL.columns() * 16 + 12; i++) {
                 session.step(RIGHT);
                 walk.note(sonic);
+                if (i % 40 == 0) still(painted.level(), GameServices.level().getCurrentLevel());
                 if (!seen && sonic.getCentreX() > hill + 60) { seen = true; look(session, game); }
             }
             walk.check(game + " shared level");
         }
+    }
+
+    /** Flowers and waterfalls stand still in a level of your own, so no animation draws over what was painted on them. */
+    private static void still(Level painted, Level live) {
+        for (int tile = 0; tile < painted.getPatternCount(); tile++) for (int i = 0; i < 64; i++)
+            assertEquals(painted.getPattern(tile).getPixel(i % 8, i / 8) & 15, live.getPattern(tile).getPixel(i % 8, i / 8) & 15, "tile " + tile);
     }
 
     /** Puts the hill in front of the start, standing on the nearest cell line, and returns where it begins. */

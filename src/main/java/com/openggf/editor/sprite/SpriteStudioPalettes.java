@@ -1,5 +1,6 @@
 package com.openggf.editor.sprite;
 
+import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationPalette;
 
 /** Ready-made colour sets, shade ramps and colour matching. Colours are Genesis words throughout. */
@@ -40,20 +41,31 @@ public final class SpriteStudioPalettes {
     /**
      * For each old colour, the slot of the closest new one. A slot that already holds the same
      * colour keeps its place, so switching between related palettes changes as little as possible.
+     * {@code from} may be several sets in a row, such as a level's; the first slot of each is clear.
      */
     static int[] closest(int[] from, int[] to) {
-        int[] table = new int[CreationPalette.SIZE];
+        int[] table = new int[from.length];
         for (int i = 1; i < table.length; i++) {
+            if (i % CreationPalette.SIZE == 0) continue;
             int best = Integer.MAX_VALUE;
-            for (int j = 1; j < table.length; j++) {
-                int distance = 2 * distance(from[i], to[j]) + (i == j ? 0 : 1);
+            for (int j = 1; j < CreationPalette.SIZE; j++) {
+                int distance = 2 * distance(from[i], to[j]) + (i % CreationPalette.SIZE == j ? 0 : 1);
                 if (distance < best) { best = distance; table[i] = j; }
             }
         }
         return table;
     }
 
-    private static int distance(int a, int b) {
+    /** How far a sprite drawn in one set of colours would be from the same one in the closest colours of another. */
+    static long difference(CreationDefinition creation, int[] from, int[] to) {
+        int[] table = closest(from, to);
+        long off = 0;
+        for (var frame : creation.frames()) for (byte pixel : frame.pixels()) if (pixel != 0) off += distance(from[pixel], to[table[pixel]]);
+        return off;
+    }
+
+    /** How different two colours look; 0 for the same one. */
+    public static int distance(int a, int b) {
         int red = level(a, 0) - level(b, 0), green = level(a, 1) - level(b, 1), blue = level(a, 2) - level(b, 2);
         // The eye weighs green most and blue least.
         return 3 * red * red + 6 * green * green + 2 * blue * blue;

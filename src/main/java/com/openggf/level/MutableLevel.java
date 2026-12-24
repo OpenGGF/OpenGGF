@@ -67,6 +67,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         if (sourceLevel instanceof AbstractLevel base) {
             setCreations(base.creations());
             looks = base.looks;
+            authoredSettings = base.authoredSettings;
         }
         this.blockPixelSize = sourceLevel.getBlockPixelSize();
         this.chunksPerBlockSide = sourceLevel.getChunksPerBlockSide();
@@ -381,6 +382,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
     public void addObjectSpawn(ObjectSpawn spawn) {
         requireStablePlacementId(spawn.layoutIndex(), "object");
         requireUniqueObjectPlacementId(spawn.layoutIndex(), -1);
+        admit(List.of(spawn));
         insertByPlacementColumn(mutableObjects, spawn);
         markObjectsUserModified();
     }
@@ -404,6 +406,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         int idx = objectIndex(oldSpawn);
         if (idx < 0) throw new IllegalArgumentException("Unknown object placement id " + oldSpawn.layoutIndex());
         boolean sameColumn = placementColumn(oldSpawn) == placementColumn(newSpawn);
+        admit(List.of(newSpawn));
         mutableObjects.remove(idx);
         if (sameColumn) mutableObjects.add(idx, newSpawn);
         else insertByPlacementColumn(mutableObjects, newSpawn);
@@ -416,6 +419,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         requireStablePlacementId(spawn.layoutIndex(), "object");
         requireUniqueObjectPlacementId(spawn.layoutIndex(), -1);
         requireInsertionIndex(index, mutableObjects.size());
+        admit(List.of(spawn));
         mutableObjects.add(index, spawn);
         markObjectsUserModified();
     }
@@ -425,6 +429,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         int currentIndex = objectIndexByPlacementId(current.layoutIndex());
         if (currentIndex < 0) throw new IllegalArgumentException("Unknown object placement id " + current.layoutIndex());
         requireInsertionIndex(index, mutableObjects.size() - 1);
+        admit(List.of(restored));
         mutableObjects.remove(currentIndex);
         mutableObjects.add(index, restored);
         markObjectsUserModified();
@@ -532,6 +537,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         validateUniqueObjectPlacementIds(objects);
         validateUniqueRingPlacementIds(rings);
         LinkedHashMap<ObjectSpawn, List<RingSpawn>> mapping = copyRingObjectPlacementMapping(state.mapping());
+        admit(objects);
         mutableObjects.clear(); mutableObjects.addAll(objects);
         mutableRings.clear(); mutableRings.addAll(rings);
         ringObjectPlacementMapping.clear(); ringObjectPlacementMapping.putAll(mapping);
@@ -712,6 +718,12 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
     }
 
     Runnable reconcileCreations;
+    /** Refuses placements, before anything changes, that would need a custom sprite the project cannot have. */
+    java.util.function.Consumer<List<ObjectSpawn>> admitCreations;
+
+    private void admit(List<ObjectSpawn> spawns) {
+        if (admitCreations != null) admitCreations.accept(spawns);
+    }
 
     private void markObjectsUserModified() {
         if (reconcileCreations != null) reconcileCreations.run();
