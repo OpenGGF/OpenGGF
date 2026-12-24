@@ -110,7 +110,7 @@ class TestLevelShareAndBundle {
         var shareService = new LevelShareService();
         GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
         var shareResult = shareService.shareLevel(doc,
-                new LevelShareService.ShareRequest("Emerald Coast", "Farrell", "Fast seaside sprint", true, outputJar),
+                new LevelShareService.ShareRequest("Emerald Coast", "Sam", "Fast seaside sprint", true, outputJar),
                 host);
 
         assertTrue(Files.isRegularFile(shareResult.outputJar()));
@@ -136,7 +136,7 @@ class TestLevelShareAndBundle {
             assertEquals(LevelCoverGenerator.COVER_HEIGHT, cover.getHeight());
 
             String credits = new String(zip.getInputStream(zip.getEntry(LevelShareService.CREDITS_ENTRY)).readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(credits.contains("Emerald Coast") && credits.contains("Farrell") && credits.contains("Sonic 2"),
+            assertTrue(credits.contains("Emerald Coast") && credits.contains("Sam") && credits.contains("Sonic 2"),
                     credits);
         }
 
@@ -200,14 +200,15 @@ class TestLevelShareAndBundle {
         // Remix locked (allowRemix = false) omits remix project and refuses reopening!
         Path lockedJar = tempDir.resolve("exports/emerald-locked.jar");
         shareService.shareLevel(doc,
-                new LevelShareService.ShareRequest("Emerald Locked", "Farrell", "No remix copy", false, lockedJar),
+                new LevelShareService.ShareRequest("Emerald Locked", "Sam", "No remix copy", false, lockedJar),
                 host);
         try (ZipFile zip = new ZipFile(lockedJar.toFile())) {
             assertNull(zip.getEntry(LevelShareService.REMIX_PROJECT_ENTRY));
         }
         IOException lockedErr = assertThrows(IOException.class,
                 () -> shareService.openRemix(lockedJar, remixWorkspace));
-        assertTrue(lockedErr.getMessage().contains("did not allow remixing"), lockedErr.getMessage());
+        assertEquals(com.openggf.i18n.UiMessages.text("share.error.remix_disallowed", Map.of("title", "Emerald Locked")),
+                lockedErr.getMessage());
     }
 
     @Test
@@ -249,7 +250,7 @@ class TestLevelShareAndBundle {
         GameModule host = GameModuleRegistry.createStockModule(GameId.S2);
         var shareService = new LevelShareService();
         var result = shareService.shareBundle(List.of(act1File, act2File),
-                new LevelShareService.ShareRequest("Island Tour", "Farrell", "Two-act custom campaign", true, bundleJar),
+                new LevelShareService.ShareRequest("Island Tour", "Sam", "Two-act custom campaign", true, bundleJar),
                 host);
 
         assertEquals(2, result.levelCount());
@@ -412,33 +413,6 @@ class TestLevelShareAndBundle {
             var remixed = prepared.openRemix(tempDir.resolve("drop-remix"));
             assertEquals("Drop Zone", remixed.document().metadata().name());
         }
-
-        // Workspace undoable sprite & picture import.
-        var executed = new java.util.ArrayList<com.openggf.editor.EditorCommand>();
-        var workspace = new EditorProjectWorkspace(new EditorProjectWorkspace.Host() {
-            @Override public GameModule selectGame(GameId game) { return GameModuleRegistry.createStockModule(game); }
-            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
-            @Override public Level loadLibrary(int zone, int act) { return doc.level(); }
-            @Override public String sourceFingerprint() { return "fixture"; }
-            @Override public EditorCursorState cursor() { return new EditorCursorState(16, 16); }
-            @Override public void finishPendingEdits() { }
-            @Override public void showDocument(EditorProjectDocument d) { }
-            @Override public void playtest(EditorProjectDocument d, boolean fromCursor) { }
-            @Override public void closeDocument() { }
-            @Override public void menuClosed(EditorProjectDocument d) { }
-            @Override public void execute(com.openggf.editor.EditorCommand command) { command.apply(); executed.add(command); }
-            @Override public void status(String message) { }
-        });
-        workspace.openProject(doc);
-        var merge = workspace.importSpriteFile(SpriteFile.read(spritePath));
-        assertEquals(List.of("bee"), merge.addedIds());
-        assertNotNull(workspace.document().creations().find("bee"));
-        executed.getLast().undo();
-        assertNull(workspace.document().creations().find("bee"));
-
-        var picMerge = workspace.importPicture(SpritePictures.importPng(pngPath, SpritePictures.ImportOptions.defaults()), "Coin");
-        assertEquals(List.of("coin"), picMerge.addedIds());
-        assertNotNull(workspace.document().creations().find("coin"));
 
         // .wav drop routes to Kind.AUDIO.
         Path wavDrop = tempDir.resolve("custom-drop.wav");
@@ -744,7 +718,6 @@ class TestLevelShareAndBundle {
             @Override public void finishPendingEdits() { }
             @Override public void saveDocument(EditorProjectDocument d) { }
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
-            @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
             @Override public void previewStockMusic(int engineId) { previewed.add(engineId); }
             @Override public void stopMusicPreview() { stopped.incrementAndGet(); }
@@ -905,7 +878,6 @@ class TestLevelShareAndBundle {
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) {
                 appliedMusic.set(m); appliedMedia.set(media);
             }
-            @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
             @Override public boolean previewCustomMusic(Path file, boolean loop, long start, OptionalLong end,
                                                         boolean join, java.util.function.Consumer<String> err, Runnable onReady) {
@@ -954,54 +926,6 @@ class TestLevelShareAndBundle {
         var savedTrack = appliedMedia.get().findTrack("my-stage");
         assertEquals(22050L, savedTrack.loopStartFrame());
         assertEquals(OptionalLong.of(22050L * 4), savedTrack.loopEndFrame());
-    }
-
-    @Test
-    void pngImportPreviewUsesOneClearSizeDescription() throws Exception {
-        // 26x24 sprite repeated twice with a 3px gutter -> detected cell 26x24, rounded to 32x24 sprite tiles.
-        int w = 55, h = 24;
-        int[] px = new int[w * h];
-        for (int f = 0; f < 2; f++) {
-            int ox = f * 29;
-            for (int y = 0; y < 24; y++) {
-                for (int x = 0; x < 26; x++) {
-                    px[y * w + (ox + x)] = f == 0 ? 0xFF00AAFF : 0xFFFFAA00;
-                }
-            }
-        }
-        Path paddedPng = tempDir.resolve("padded.png");
-        PngCodec.write(paddedPng, new PixelImage(w, h, px));
-
-        var doc = createProject("Png Copy", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
-                EditorProjectMedia.EMPTY, List.of());
-        var menu = new com.openggf.editor.project.EditorProjectMenu();
-        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
-            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
-            @Override public EditorProjectDocument requireDocument() { return doc; }
-            @Override public GameModule currentModule() { return GameModuleRegistry.createStockModule(GameId.S2); }
-            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
-            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
-            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p3.json")); }
-            @Override public void finishPendingEdits() { }
-            @Override public void saveDocument(EditorProjectDocument d) { }
-            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
-            @Override public void importSpriteFile(SpriteFile s) { }
-            @Override public void status(String message) { }
-        });
-        flow.openPngImportPreview(paddedPng);
-        String details = menu.detailsText();
-        assertTrue(details.contains("26x24 (sprite 32x24)"), "Padded sprite must explain found vs sprite size clearly: " + details);
-        assertFalse(details.contains("Auto (26x24)"), "Cell size must not repeat a conflicting size next to Auto: " + details);
-
-        // Exact 16x16 sprite -> shows only 16x16, no redundant "(sprite 16x16)".
-        int[] exactPx = new int[16 * 16];
-        Arrays.fill(exactPx, 0xFF00FF00);
-        Path exactPng = tempDir.resolve("exact.png");
-        PngCodec.write(exactPng, new PixelImage(16, 16, exactPx));
-        flow.openPngImportPreview(exactPng);
-        String exactDetails = menu.detailsText();
-        assertTrue(exactDetails.contains("1 frame, 16x16"), exactDetails);
-        assertFalse(exactDetails.contains("(sprite"), exactDetails);
     }
 
     @Test
@@ -1187,7 +1111,7 @@ class TestLevelShareAndBundle {
 
         Path singleJar = tempDir.resolve("looks-single.jar");
         var singleResult = service.shareLevel(single,
-                new LevelShareService.ShareRequest("Looks Single", "Farrell", "Has looks", true, singleJar), s2);
+                new LevelShareService.ShareRequest("Looks Single", "Sam", "Has looks", true, singleJar), s2);
         assertEquals(2, singleResult.checkReport().spriteCount());
         assertEquals(1, singleResult.checkReport().lookCount());
 
@@ -1212,7 +1136,6 @@ class TestLevelShareAndBundle {
             @Override public void finishPendingEdits() { }
             @Override public void saveDocument(EditorProjectDocument d) { }
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
-            @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
         });
         flow.openShareLevel();
@@ -1248,7 +1171,7 @@ class TestLevelShareAndBundle {
 
         Path bundleJar = tempDir.resolve("looks-bundle.jar");
         var bundleResult = service.shareBundle(List.of(act1Path, act2Path),
-                new LevelShareService.ShareRequest("Looks Bundle", "Farrell", "Two acts with looks", true, bundleJar), s2);
+                new LevelShareService.ShareRequest("Looks Bundle", "Sam", "Two acts with looks", true, bundleJar), s2);
         assertEquals(2, bundleResult.checkReport().spriteCount());
         assertEquals(2, bundleResult.checkReport().lookCount());
 
@@ -1312,7 +1235,6 @@ class TestLevelShareAndBundle {
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) {
                 appliedMusic.set(m); appliedMedia.set(media); d.setMedia(media);
             }
-            @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
             @Override public boolean canPlayAsFriend() { return true; }
             @Override public void playAsFriend(Path installedJar, String modId, String localKey) {
@@ -1339,7 +1261,7 @@ class TestLevelShareAndBundle {
         // 2. Item 2: Ready to share offers "Play it as a friend would" and invokes playAsFriend after install.
         Path sharedJar = tempDir.resolve("Friendly-Music.jar");
         var shareResult = new LevelShareService().shareLevel(doc,
-                new LevelShareService.ShareRequest("Friendly Music", "Farrell", "Test", true, sharedJar),
+                new LevelShareService.ShareRequest("Friendly Music", "Sam", "Test", true, sharedJar),
                 GameModuleRegistry.createStockModule(GameId.S2));
         flow.showShareResult(shareResult, false);
         assertEquals("Play it as a friend would", menu.actionEntries().getFirst().label());
@@ -1385,6 +1307,78 @@ class TestLevelShareAndBundle {
                 .filter(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED).findFirst().orElseThrow();
         assertTrue(pal0Issue.summary().startsWith("[DE] "), pal0Issue.summary());
         assertFalse(pal0Issue.summary().contains("host-owned character palette"), pal0Issue.summary());
+    }
+
+    @Test
+    void failedRemixLeavesNoFolderBehindAndCustomRemixProjectEntryOpensNamedProject() throws Exception {
+        var s2 = GameModuleRegistry.createStockModule(GameId.S2);
+        var shareService = new LevelShareService();
+        var decoyDoc = createProject("Wrong Decoy", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var targetDoc = createProject("Right Named Stage", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        var store = new EditorProjectStore();
+        byte[] decoyBytes = store.encode(decoyDoc);
+        byte[] targetBytes = store.encode(targetDoc);
+
+        Path baseJar = tempDir.resolve("base-remix.jar");
+        shareService.shareLevel(decoyDoc,
+                new LevelShareService.ShareRequest("Custom Entry", "Sam", "Testing entry selection", true, baseJar),
+                s2);
+
+        // 1. JAR with BOTH remix/project.ogfproject (decoy) and remix/custom-stage.ogfproject (named in share-info).
+        Path namedJar = tempDir.resolve("named-remix.jar");
+        try (var zis = new java.util.zip.ZipInputStream(Files.newInputStream(baseJar));
+             var jos = new java.util.jar.JarOutputStream(Files.newOutputStream(namedJar))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                jos.putNextEntry(new java.util.jar.JarEntry(entry.getName()));
+                if (entry.getName().equals(LevelShareService.SHARE_INFO_ENTRY)) {
+                    String json = new String(zis.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                            .replace("remix/project.ogfproject", "remix/custom-stage.ogfproject");
+                    jos.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } else if (entry.getName().equals(LevelShareService.REMIX_PROJECT_ENTRY)) {
+                    jos.write(decoyBytes);
+                } else {
+                    jos.write(zis.readAllBytes());
+                }
+                jos.closeEntry();
+            }
+            jos.putNextEntry(new java.util.jar.JarEntry("remix/custom-stage.ogfproject"));
+            jos.write(targetBytes);
+            jos.closeEntry();
+        }
+
+        Path remixRoot = Files.createDirectories(tempDir.resolve("remix-workspace"));
+        var opened = shareService.openRemix(namedJar, remixRoot);
+        assertEquals("Right Named Stage", opened.document().metadata().name(),
+                "openRemix must open the project named by share-info remixProjectEntry, not hardcoded project.ogfproject");
+        assertNotNull(opened.extractedDirectory());
+
+        // 2. Failed remix midway through extraction (file "remix/clash" collides with "remix/clash/nested.txt")
+        // must delete its partial folder and leave nothing behind.
+        Path collidingJar = tempDir.resolve("colliding-remix.jar");
+        try (var zis = new java.util.zip.ZipInputStream(Files.newInputStream(baseJar));
+             var jos = new java.util.jar.JarOutputStream(Files.newOutputStream(collidingJar))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                jos.putNextEntry(new java.util.jar.JarEntry(entry.getName()));
+                jos.write(zis.readAllBytes());
+                jos.closeEntry();
+            }
+            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash"));
+            jos.write("file".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            jos.closeEntry();
+            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash/nested.txt"));
+            jos.write("nested".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            jos.closeEntry();
+        }
+        Path cleanWorkspace = Files.createDirectories(tempDir.resolve("clean-remix-workspace"));
+        assertThrows(IOException.class, () -> shareService.openRemix(collidingJar, cleanWorkspace));
+        try (var entries = Files.list(cleanWorkspace)) {
+            assertEquals(List.of(), entries.toList(),
+                    "Failed remix extraction must delete its partial folder and leave nothing behind");
+        }
     }
 
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {

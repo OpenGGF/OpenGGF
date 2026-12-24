@@ -340,7 +340,7 @@ class TestContentImportScreen {
         assertFalse(rendered.contains("MOD / MUTATOR"), "Shared level must not show MOD / MUTATOR: " + rendered);
         assertTrue(rendered.contains("Play now"), "Shared level must offer Play now: " + rendered);
         assertTrue(rendered.contains("Add to my mods"), "Shared level must offer Add to my mods: " + rendered);
-        assertTrue(rendered.contains("Open copy to remix"), "Remixable shared level must offer remix: " + rendered);
+        assertTrue(rendered.contains("Edit a copy"), "Remixable shared level must offer remix: " + rendered);
         assertFalse(rendered.contains("Install disabled"), "Shared level must not say Install disabled: " + rendered);
 
         // Pressing Enter on "Play now" installs + enables in modstate.json and calls host.playSharedLevel(...).
@@ -365,7 +365,7 @@ class TestContentImportScreen {
         assertTrue(missingRendered.contains("2 LEVELS"), "Bundle must show 2 LEVELS badge: " + missingRendered);
         assertFalse(missingRendered.contains("Play now"), "Missing ROM must not offer Play now: " + missingRendered);
         assertTrue(missingRendered.contains("Add to my mods"), "Missing ROM must offer Add to my mods: " + missingRendered);
-        assertTrue(missingRendered.stream().anyMatch(t -> t.contains("game file")),
+        assertTrue(missingRendered.stream().anyMatch(t -> t.contains("ROM")),
                 "Missing ROM must explain why Play now is unavailable: " + missingRendered);
 
         // Confirming "Add to my mods" installs + enables and stays on menu via sharedLevelAdded.
@@ -490,6 +490,225 @@ class TestContentImportScreen {
         var audioEx = assertThrows(ContentImportService.ImportException.class, () -> audioSvc.inspect(wavPath));
         assertEquals(ContentImportService.ImportException.Kind.AUDIO_TOO_BIG, audioEx.kind());
         assertInstanceOf(com.openggf.io.ModLimitExceededException.class, audioEx.getCause());
+    }
+
+    @Test
+    void droppingSameSharedLevelHandlesSameBytesUpdateConflictAndDeletedJarWithSavedPrefs() throws Exception {
+        var s2 = com.openggf.game.GameModuleRegistry.createStockModule(GameId.S2);
+        var shareService = new com.openggf.editor.share.LevelShareService();
+        var docV1 = minimalProject("Harbor Run", GameId.S2);
+        Path jarV1 = directory.resolve("Harbor-Run-v1.jar");
+        var sharedV1 = shareService.shareLevel(docV1,
+                new com.openggf.editor.share.LevelShareService.ShareRequest(
+                        "Harbor Run", "Sam", "Version one", true, jarV1), s2);
+        String modId = sharedV1.info().modId();
+
+        var svc = service();
+        var host = new RecordingHost();
+        var work = new QueuedWork();
+        var screen = new ContentImportScreen(svc::inspect, svc::installMod, svc::installSharedLevel, host, work);
+
+        // Initial install via "Add to my mods".
+        screen.drop(List.of(jarV1));
+        work.runNext();
+        screen.update(new InputHandler());
+        press(screen, new InputHandler(), GLFW_KEY_DOWN); // select "Add to my mods"
+        press(screen, new InputHandler(), GLFW_KEY_ENTER);
+        work.runNext();
+        screen.update(new InputHandler());
+        assertNull(screen.error());
+        assertEquals(1, host.addedOnly.size());
+        Path installedJar = modRoot().resolve(modId + ".jar");
+        assertTrue(Files.isRegularFile(installedJar));
+        byte[] v1InstalledBytes = Files.readAllBytes(installedJar);
+
+        // Turn the mod OFF in modstate.json, then drop the EXACT SAME bytes again.
+        var stateStore = new com.openggf.mods.ModStateStore(modRoot());
+        var disabledState = new com.openggf.mods.ModState(com.openggf.mods.ModState.CURRENT_FORMAT_VERSION,
+                List.of(new com.openggf.mods.ModState.Entry(modId, false, 0, false, null)));
+        stateStore.save(disabledState);
+
+        try (var sameInspect = svc.inspect(jarV1)) {
+            assertEquals(ContentImportService.SharedInstallStatus.SAME_BYTES, sameInspect.sharedInstallStatus());
+        }
+        screen.drop(List.of(jarV1));
+        work.runNext();
+        screen.update(new InputHandler());
+        var sameFont = new BoundsFont();
+        screen.render(sameFont, 398);
+        List<String> sameText = sameFont.cells.stream().map(c -> c.text).toList();
+        assertTrue(sameText.contains("Play now"), sameText.toString());
+        assertTrue(sameText.contains("Already in your mods"), sameText.toString());
+        assertFalse(sameText.contains("Add to my mods"), sameText.toString());
+
+        // Pressing "Play now" switches it back ON without error and launches it.
+        press(screen, new InputHandler(), GLFW_KEY_ENTER);
+        work.runNext();
+        screen.update(new InputHandler());
+        assertNull(screen.error());
+        assertEquals(1, host.played.size());
+        assertEquals(modId, host.played.getFirst());
+        assertTrue(stateStore.load().state().entries().stream().anyMatch(e -> e.id().equals(modId) && e.enabled()));
+        assertArrayEquals(v1InstalledBytes, Files.readAllBytes(installedJar));
+
+        // Same ID, DIFFERENT bytes (updated version from Sam): offers "Update and play" and "Update".
+        var docV2 = minimalProject("Harbor Run", GameId.S2);
+        Path jarV2 = directory.resolve("Harbor-Run-v2.jar");
+        var sharedV2 = shareService.shareLevel(docV2,
+                new com.openggf.editor.share.LevelShareService.ShareRequest(
+                        "Harbor Run", "Sam", "Version two with faster route", true, jarV2), s2);
+        assertEquals(modId, sharedV2.info().modId());
+        byte[] v2SourceBytes = Files.readAllBytes(jarV2);
+        assertFalse(java.util.Arrays.equals(v1InstalledBytes, v2SourceBytes));
+
+        try (var updateInspect = svc.inspect(jarV2)) {
+            assertEquals(ContentImportService.SharedInstallStatus.UPDATE_AVAILABLE, updateInspect.sharedInstallStatus());
+        }
+        screen.drop(List.of(jarV2));
+        work.runNext();
+        screen.update(new InputHandler());
+        var updateFont = new BoundsFont();
+        screen.render(updateFont, 398);
+        List<String> updateText = updateFont.cells.stream().map(c -> c.text).toList();
+        assertTrue(updateText.contains("Update and play"), updateText.toString());
+        assertTrue(updateText.contains("Update"), updateText.toString());
+        assertTrue(updateText.stream().anyMatch(t -> t.contains("Replaces the older copy")), updateText.toString());
+
+        // Confirm "Update" (index 1): replaces the older JAR bytes safely.
+        press(screen, new InputHandler(), GLFW_KEY_DOWN);
+        press(screen, new InputHandler(), GLFW_KEY_ENTER);
+        work.runNext();
+        screen.update(new InputHandler());
+        assertNull(screen.error());
+        assertArrayEquals(v2SourceBytes, Files.readAllBytes(installedJar));
+        assertEquals(2, host.addedOnly.size());
+
+        // Same ID, but the installed JAR is a code mod (or non-editor mod): NEVER replace it!
+        byte[] codeJarBytes;
+        try (var bos = new java.io.ByteArrayOutputStream();
+             var jos = new JarOutputStream(bos)) {
+            jos.putNextEntry(new JarEntry("META-INF/openggf-mod.yaml"));
+            jos.write("""
+                    formatVersion: 1
+                    id: %s
+                    name: Existing Code Mod
+                    version: 1.0.0
+                    authors: [OtherAuthor]
+                    description: Code mod owning this id.
+                    engineApiRange: "*"
+                    type: patch
+                    baseGame: s2
+                    entrypoint: example.OwnedCodeMod
+                    dependencies: []
+                    audioOverrides: {}
+                    artOverrides: {}
+                    """.formatted(modId).getBytes(StandardCharsets.UTF_8));
+            jos.closeEntry();
+            jos.putNextEntry(new JarEntry("example/OwnedCodeMod.class"));
+            jos.write(buildValidGgfModClassBytes("example/OwnedCodeMod"));
+            jos.closeEntry();
+            jos.finish();
+            codeJarBytes = bos.toByteArray();
+        }
+        Files.write(installedJar, codeJarBytes);
+
+        try (var conflictInspect = svc.inspect(jarV2)) {
+            assertEquals(ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR,
+                    conflictInspect.sharedInstallStatus());
+            assertThrows(ContentImportService.ImportException.class,
+                    () -> svc.installSharedLevel(conflictInspect));
+        }
+        assertArrayEquals(codeJarBytes, Files.readAllBytes(installedJar),
+                "Conflicting code mod must never be replaced");
+        screen.drop(List.of(jarV2));
+        work.runNext();
+        screen.update(new InputHandler());
+        var conflictFont = new BoundsFont();
+        screen.render(conflictFont, 398);
+        List<String> conflictText = conflictFont.cells.stream().map(c -> c.text).toList();
+        assertFalse(conflictText.contains("Play now"), conflictText.toString());
+        assertFalse(conflictText.contains("Update and play"), conflictText.toString());
+        assertFalse(conflictText.contains("Update"), conflictText.toString());
+        assertFalse(conflictText.contains("Add to my mods"), conflictText.toString());
+        assertTrue(conflictText.contains("Edit a copy"), conflictText.toString());
+        assertTrue(conflictText.contains("Cancel"), conflictText.toString());
+        assertTrue(conflictText.stream().anyMatch(t -> t.contains("same ID")), conflictText.toString());
+
+        // Saved preferences exist in modstate.json, but the JAR is gone:
+        // Regular non-editor mod is STILL blocked; data-only editor level re-adds cleanly and switches ON!
+        Files.delete(installedJar);
+        stateStore.save(disabledState);
+        Path regularSameId = mod(modId);
+        try (var regularPrepared = svc.inspect(regularSameId)) {
+            assertThrows(ContentImportService.ImportException.class, () -> svc.installMod(regularPrepared),
+                    "Regular mods must keep rejecting import when saved preferences remain");
+        }
+
+        try (var readdInspect = svc.inspect(jarV2)) {
+            assertEquals(ContentImportService.SharedInstallStatus.NEW, readdInspect.sharedInstallStatus());
+        }
+        screen.drop(List.of(jarV2));
+        work.runNext();
+        screen.update(new InputHandler());
+        press(screen, new InputHandler(), GLFW_KEY_ENTER); // "Play now"
+        work.runNext();
+        screen.update(new InputHandler());
+        assertNull(screen.error());
+        assertTrue(Files.isRegularFile(installedJar));
+        assertArrayEquals(v2SourceBytes, Files.readAllBytes(installedJar));
+        assertTrue(stateStore.load().state().entries().stream().anyMatch(e -> e.id().equals(modId) && e.enabled()));
+        assertEquals(2, host.played.size());
+
+        // Verify live-app reservedModIds (which includes processCatalog().scanned() alongside bundled mods)
+        // still recognizes an installed replaceable editor level in modRoot as SAME_BYTES, while a bundled-only
+        // reserved id (absent from modRoot) is treated as CONFLICT_NON_EDITOR.
+        var engineLikeSvc = new ContentImportService(modRoot(), () -> java.util.Set.of(modId, "bundled-only"),
+                com.openggf.io.ModInputLimits.production());
+        try (var liveSame = engineLikeSvc.inspect(jarV2)) {
+            assertEquals(ContentImportService.SharedInstallStatus.SAME_BYTES, liveSame.sharedInstallStatus(),
+                    "Installed replaceable editor level in modRoot must not be blocked by Engine's scanned reservedModIds");
+        }
+
+        // Finding #14: a half-way failure (unreadable modstate.json directory) must leave NO JAR or temp file
+        // behind in modsDir, and retrying once fixed must succeed cleanly.
+        Path freshMods = directory.resolve("halfway-mods");
+        Files.createDirectories(freshMods.resolve("modstate.json")); // directory blocks modstate.json read/write!
+        var halfwaySvc = new ContentImportService(freshMods);
+        try (var prepared = halfwaySvc.inspect(jarV2)) {
+            assertThrows(IOException.class, () -> halfwaySvc.installSharedLevel(prepared));
+        }
+        try (var leftover = Files.list(freshMods)) {
+            List<String> names = leftover.map(p -> p.getFileName().toString()).toList();
+            assertEquals(List.of("modstate.json"), names,
+                    "Failed half-way import must leave no JAR or temp file behind: " + names);
+        }
+        Files.delete(freshMods.resolve("modstate.json"));
+        try (var retryPrepared = halfwaySvc.inspect(jarV2)) {
+            Path retryInstalled = halfwaySvc.installSharedLevel(retryPrepared);
+            assertTrue(Files.isRegularFile(retryInstalled));
+            assertTrue(new com.openggf.mods.ModStateStore(freshMods).load().state().entries().stream()
+                    .anyMatch(e -> e.id().equals(modId) && e.enabled()));
+        }
+
+        // Finding #10: if playSharedLevel fails with a typed registration error, ContentImportScreen catches it
+        // cleanly without ending the session.
+        var failingHost = new RecordingHost() {
+            @Override public void playSharedLevel(Path installedPath, String id, String localKey, GameId game) {
+                throw new com.openggf.game.modzone.ModZoneRegistrationException(id, "Zone registration failed");
+            }
+        };
+        var failingScreen = new ContentImportScreen(svc::inspect, svc::installMod, svc::installSharedLevel,
+                failingHost, work);
+        failingScreen.drop(List.of(jarV2));
+        work.runNext();
+        failingScreen.update(new InputHandler());
+        press(failingScreen, new InputHandler(), GLFW_KEY_ENTER);
+        work.runNext();
+        assertDoesNotThrow(() -> failingScreen.update(new InputHandler()));
+        assertTrue(failingScreen.isOpen(), "Screen should stay open showing the error when launch fails");
+        assertNotNull(failingScreen.error());
+        failingScreen.close();
+        screen.close();
     }
 
     private static EditorProjectDocument minimalProject(String name, GameId game) {
