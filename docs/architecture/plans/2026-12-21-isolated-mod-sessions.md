@@ -148,9 +148,14 @@ small samples cannot establish an advantage for either Android version.
 These are frame pipeline costs. They exclude game simulation, mod CPU
 work, display scanout, sound playback and the cost of opening the
 worker. They cannot predict frame drops or input latency on a physical
-phone. The earlier [three-scene timings](../validation/performance/2026-12-21-android-isolated-scenes.md)
-used different workloads and Android versions, so they cannot establish
-which approach is faster.
+phone.
+
+The [Android placement benchmark](../validation/performance/2026-12-20-android-mod-sandbox.md)
+compared separate callbacks, batched callbacks and a worker running both
+the scene and the game loop against an in-process baseline. In that test
+and the [three-scene prototype](../validation/performance/2026-12-21-android-isolated-scenes.md),
+the host rendered draw lists. The different workloads and Android versions
+prevent a direct speed comparison with the full game worker.
 
 ## Hosted desktop checks
 
