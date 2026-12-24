@@ -1,5 +1,6 @@
 {
   "excluded": {
-    "examples/will-it-run": "Will It Run? needs a Doom WAD file, and the Android app has no way to add one yet."
+    "examples/will-it-run": "Will It Run? needs a Doom WAD file, and the Android app has no way to add one yet.",
+    "examples/stageplay-demo": "Stageplay Demo plays only a Stageplay scene, and Stageplay scenes need a second program that Android cannot run."
   }
 }

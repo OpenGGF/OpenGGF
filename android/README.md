@@ -98,7 +98,10 @@ oldest removed first. Each entry carries a digest of its samples. A missing,
 short or damaged entry, a full disk or a cleared cache means a normal decode.
 
 The exclusion file gives each left-out mod's reason. **Will It Run?** is left
-out because Android has no way to supply its Doom WAD. **Time Attack** offers
+out because Android has no way to supply its Doom WAD. **Stageplay Demo** is
+left out because Stageplay scenes need a second program that Android cannot
+run. For the same reason no Stageplay scene plays on Android: **Three Islands**
+shows its written version of each cutscene instead. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its
 LAN, hosting and online room choices is hidden and online racing stays on
 desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on

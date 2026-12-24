@@ -3252,11 +3252,13 @@ under the matching area heading; see the
 - **Locate ROM** opens Android's file picker on mobile. Only the game
   you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
-  25 built-in mods. The signed
+  24 built-in mods. The signed
   [`releaseMods`](android/README.md#signed-release-with-the-built-in-mods)
   build carries the same mods under the release ID and key. Every mod starts
   switched off. Switch them on in **Mods** and choose **Apply**.
-  **Will It Run?** needs a Doom WAD and stays on desktop. **Time Attack**
+  **Will It Run?** needs a Doom WAD and stays on desktop. Stageplay scenes
+  need a second program that Android cannot run, so **Stageplay Demo** is
+  left out and **Three Islands** shows its written scenes instead. **Time Attack**
   offers solo races on Android. LAN and online rooms stay on desktop.
   **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
   Host and Join stay on desktop.
