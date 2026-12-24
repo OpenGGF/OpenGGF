@@ -109,14 +109,26 @@ public final class EditorStockObjectPalette {
     }
     /** Registry/ROM identifiers retain their historical name normalization; translated UI labels do not pass here. */
     public static String displayName(String value) {
+        // Names are drawn beside every object on screen, each frame; a level only has a few dozen of them.
+        String known = NAMES.get(value);
+        if (known != null) return known;
+        String name = readable(value);
+        if (name.isEmpty()) return UiMessages.text("editor.object.unnamed");
+        if (NAMES.size() >= NAME_LIMIT) NAMES.clear();
+        NAMES.put(value, name);
+        return name;
+    }
+    private static final int NAME_LIMIT = 2048;
+    private static final java.util.Map<String, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String readable(String value) {
         if (value.startsWith("openggf:")) value = value.substring(8);
         value = value.replaceAll("^[0-9A-Fa-f]{2}: ", "").replace('_', ' ').replace('-', ' ')
                 .replaceAll("([a-z])([A-Z])", "$1 $2").replaceAll("([A-Z0-9])([A-Z][a-z])", "$1 $2")
                 // The registries keep the disassemblies' shortened words.
                 .replaceAll("\\bPform(s?)\\b", "Platform$1").replaceAll("\\bCollaps\\b", "Collapsing")
                 .replaceAll("\\bRot\\b", "Rotating");
-        return value.isEmpty() ? UiMessages.text("editor.object.unnamed")
-                : Character.toUpperCase(value.charAt(0)) + value.substring(1);
+        return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
     public ObjectSpawn previewSpawn(Entry entry, int subtype, int flags) {
         return new ObjectSpawn(0, 0, entry.stockObjectId() == null ? 0 : entry.stockObjectId(), subtype, flags,

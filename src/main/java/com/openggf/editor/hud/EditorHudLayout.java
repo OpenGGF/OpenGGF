@@ -4,7 +4,8 @@ package com.openggf.editor.hud;
  * Window-resolution layout for the controller-first editor HUD. UI units are a whole number of
  * framebuffer pixels, chosen so the HUD always has at least 640x360 units: the engine's 9x10 menu
  * font then reads at 18-30 screen pixels on ordinary 720p-4K displays, which suits a couch as well
- * as a desk. The game keeps its own integer scale inside the stage, never under a panel.
+ * as a desk. In the level view the level fills the window behind the chrome ({@link #world}); every
+ * other view keeps the native-sized game at an integer scale inside the stage, never under a panel.
  */
 public final class EditorHudLayout {
     public record Rect(float x, float y, float w, float h) {
@@ -31,6 +32,11 @@ public final class EditorHudLayout {
     private final Rect workbench;
     private final int[] gameViewport;
     private final Rect game;
+    /** The native-sized picture inside a level view, for the engine's own overlays; null elsewhere. */
+    private int[] nativeViewport;
+    /** The floating hotbar, or null where the dock is a strip of its own or hidden. */
+    private Rect bar;
+    private boolean bare;
 
     private EditorHudLayout(int uiScale, int width, int height, Rect stage, Rect workbench, int[] gameViewport) {
         this(uiScale, DOCK, width, height, stage, workbench, gameViewport);
@@ -102,6 +108,55 @@ public final class EditorHudLayout {
                 new int[] {gameX, gameY, gameW, gameH, gameScale});
     }
 
+    /** Width the floating hotbar's panel keeps free around its slots. */
+    static final int BAR_PAD = 6;
+
+    /**
+     * The level view: the level fills the window between the top bar and the prompts at the same whole
+     * scale the native picture would have, with a hotbar {@code barWidth} units wide floating over it.
+     * {@code bare} hides the chrome and gives the level the whole window.
+     */
+    static EditorHudLayout world(int framebufferWidth, int framebufferHeight, int logicalWidth, int logicalHeight,
+                                 float barWidth, boolean bare) {
+        EditorHudLayout framed = of(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight, false);
+        int scale = framed.uiScale, gameScale = framed.gameViewport[4];
+        int top = bare ? 0 : TOP_BAR * scale;
+        int bottom = bare ? framebufferHeight : (framed.height - PROMPT_BAR) * scale;
+        var layout = new EditorHudLayout(scale, framed.width, framed.height, framed.stage, null,
+                new int[] {0, top, framebufferWidth, Math.max(gameScale, bottom - top), gameScale});
+        layout.nativeViewport = framed.gameViewport;
+        layout.bare = bare;
+        if (!bare) {
+            float y = layout.dock().y() + 16 - BAR_PAD;
+            layout.bar = new Rect((layout.width - barWidth) / 2f, y, barWidth, layout.promptBar().y() - 2 - y);
+        }
+        return layout;
+    }
+
+    /** Where the level view draws the level, or null outside it. */
+    com.openggf.editor.EditorCanvasNavigation.Frame canvas(int framebufferHeight) {
+        if (nativeViewport == null) return null;
+        int barX = bar == null ? 0 : Math.round(bar.x() * uiScale), barW = bar == null ? 0 : Math.round(bar.w() * uiScale);
+        int barH = bar == null ? 0 : gameViewport[1] + gameViewport[3] - Math.round(bar.y() * uiScale);
+        return new com.openggf.editor.EditorCanvasNavigation.Frame(framebufferHeight, gameViewport[0], gameViewport[1],
+                gameViewport[2], gameViewport[3], gameViewport[4], barX, barW, Math.clamp(barH, 0, gameViewport[3] - 1));
+    }
+
+    /** The native-sized picture {x, y, width, height, scale} from the top left, wherever the level itself is drawn. */
+    int[] nativeViewport() { return (nativeViewport == null ? gameViewport : nativeViewport).clone(); }
+
+    /** The hotbar's panel floating over the level, or null when the dock is a strip or hidden. */
+    Rect bar() { return bar; }
+
+    /** Whether the level fills the window behind the chrome. */
+    boolean overLevel() { return nativeViewport != null; }
+
+    /** Whole framebuffer pixels per level pixel at zoom 1. */
+    int gameScale() { return gameViewport[4]; }
+
+    /** Whether the chrome is hidden, leaving the whole window to the level. */
+    boolean bare() { return bare; }
+
     /** A transient position picker gives the level the area normally used by panels and the dock. */
     static EditorHudLayout positionPicker(int framebufferWidth,int framebufferHeight,int logicalWidth,int logicalHeight) {
         int scale=uiScale(framebufferWidth,framebufferHeight),width=framebufferWidth/scale,height=framebufferHeight/scale;
@@ -120,6 +175,9 @@ public final class EditorHudLayout {
     public Rect dock() { return new Rect(0, height - PROMPT_BAR - dockHeight, width, dockHeight); }
     /** The help line, centred in the space the game leaves above the dock. */
     public Rect helpLine() {
+        if (bare) return new Rect(0, height - HELP_LINE - GAP, width, HELP_LINE);
+        // Over the level it sits just above the name of the chosen brush.
+        if (nativeViewport != null) return new Rect(0, dock().y() - HELP_LINE - 4, width, HELP_LINE);
         float bottom = height - PROMPT_BAR - dockHeight, room = Math.max(HELP_LINE, bottom - game.bottom());
         return new Rect(0, bottom - room / 2 - HELP_LINE / 2f, width, HELP_LINE);
     }

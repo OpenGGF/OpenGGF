@@ -149,6 +149,77 @@ class TestEditorCanvasNavigation {
     }
 
     @Test
+    void smallerZoomStepsKeepWholeScreenPixels() {
+        var view = new EditorCanvasNavigation();
+        for (int scale = 1; scale <= 8; scale++) {
+            view.reset();
+            view.setFrame(new EditorCanvasNavigation.Frame(300 * scale, 0, 0, 400 * scale, 260 * scale, scale, 0, 0, 0));
+            double last = view.zoom();
+            for (int step = 0; step < 2; step++) {
+                view.zoomOut();
+                assertTrue(view.zoom() < last, "each step shows more at scale " + scale);
+                last = view.zoom();
+                if (scale >= 3) assertEquals(Math.rint(last * scale), last * scale, 1e-5, "scale " + scale);
+            }
+        }
+    }
+
+    @Test
+    void anyWindowCanZoomAllTheWayOut() {
+        var view = new EditorCanvasNavigation();
+        for (int[] window : new int[][] {{640, 360}, {1599, 671}, {2560, 720}, {5120, 1440}, {7680, 700}, {3840, 2160}, {1080, 1920}}) {
+            for (int nativeWidth : new int[] {320, 400}) {
+                int scale = Math.max(1, Math.min(window[0] / nativeWidth, window[1] / 280));
+                view.reset();
+                view.setFrame(new EditorCanvasNavigation.Frame(window[1], 0, 0, window[0], window[1], scale, 0, 0, 0));
+                view.zoomOut();
+                view.zoomOut();
+                com.openggf.stageplay.runtime.StageplayWorldPresentation.validate(view.viewWidth(), view.viewHeight(), view.zoom());
+            }
+        }
+    }
+
+    @Test
+    void hidingTheBarsLeavesTheLevelWhereItWas() {
+        Level source = mock(Level.class);
+        when(source.getMap()).thenReturn(new Map(1, 64, 16));
+        when(source.getObjects()).thenReturn(List.of());
+        when(source.getRings()).thenReturn(List.of());
+        when(source.getBlockPixelSize()).thenReturn(128);
+        when(source.getMaxX()).thenReturn(64 * 128);
+        when(source.getMaxY()).thenReturn(16 * 128);
+        var controller = new LevelEditorController();
+        controller.attachLevel(MutableLevel.snapshot(source));
+        var camera = new Camera(SonicConfigurationService.getInstance());
+        var follow = new EditorCanvasCamera();
+        var bars = new EditorCanvasNavigation.Frame(720, 0, 44, 1280, 640, 2, 240, 800, 90);
+        var bare = new EditorCanvasNavigation.Frame(720, 0, 0, 1280, 720, 2, 0, 0, 0);
+        follow.setFrame(controller, camera, bars);
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(3000, 900));
+        follow.follow(controller, camera, true, true);
+        assertEquals(3000 - 320, camera.getX());
+        int y = camera.getY();
+        follow.setFrame(controller, camera, bare);
+        assertEquals(y - 22, camera.getY(), "22 more level pixels appear above");
+        assertEquals(3000 - 320, camera.getX());
+        follow.setFrame(controller, camera, bars);
+        assertEquals(y, camera.getY());
+        // The block workbench borrows the screen; coming back shows the same place.
+        controller.canvasView().panBy(400, 0);
+        follow.follow(controller, camera, true, true);
+        int x = camera.getX();
+        follow.setFrame(controller, camera, null);
+        follow.setFrame(controller, camera, bars);
+        assertEquals(x, camera.getX());
+        assertEquals(y, camera.getY());
+        // Every corner of the map can be brought clear of the hotbar.
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(64 * 128 - 1, 16 * 128 - 1));
+        follow.follow(controller, camera, true, true);
+        assertEquals(64 * 128 - 640, camera.getX());
+        assertEquals(16 * 128 - (640 - 90) / 2, camera.getY());
+    }
+
+    @Test
     void nativeRenderPathRunsProducerWithoutTouchingGraphics() {
         var graphics = mock(GraphicsManager.class);
         Runnable draw = mock(Runnable.class);

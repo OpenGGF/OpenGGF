@@ -60,23 +60,27 @@ final class EditorHudPainter implements AutoCloseable {
         atlas.refresh(level, patternRaw == null ? 0 : (patternRaw >>> 13) & 3);
         objectArt.refresh(level, controller.objectPaletteOrNull());
         library.refresh(hud, level);
-        backdrop(c, layout);
-        canvasFrame(c, layout.game(), hud.tick);
+        boolean overLevel = layout.overLevel();
+        if (overLevel) outsideLevel(c, layout, controller, level);
+        else {
+            backdrop(c, layout);
+            canvasFrame(c, layout.game(), hud.tick);
+        }
         if (layout.workbench() == null) {
             placements(c, layout, controller);
             playtestTrail(c, layout, controller);
         }
         if (layout.workbench() == null && level != null && hud.modal != Modal.MENU) worldCursor(c, layout, controller, level, hud.tick);
         if (level != null && layout.workbench() == null) region(c, layout, controller, level);
-        topBar(c, layout, controller);
+        if (!layout.bare()) topBar(c, layout, controller);
         if (layout.workbench() != null && level != null) {
             highlightEditedBlock(c, layout, controller, level);
             workbench(c, layout.workbench(), hud, controller, level);
         }
-        dock(c, layout, hud, controller, level);
+        if (!layout.bare()) dock(c, layout, hud, controller, level);
         if (layout.workbench() != null) toast(c, layout, hud);
         else if (level != null) helpLine(c, layout, hud);
-        promptBar(c, layout, hud);
+        if (!layout.bare()) promptBar(c, layout, hud);
         hud.tourButtons = hud.modal == Modal.NONE && controller.projects() != null
                 ? com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawGuidedTour(
                         welcomePort(c), layout, controller.projects().tour(),
@@ -111,6 +115,30 @@ final class EditorHudPainter implements AutoCloseable {
                 if (!g.inset(-6).contains(x, y)) c.rect(x, y, 1, 1, LINE, .55f);
             }
         }
+    }
+
+    /** The window beyond the edge of the map: the same cutting mat, never whatever the game would draw there. */
+    private static void outsideLevel(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller, MutableLevel level) {
+        var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
+        if (level == null || editor == null || editor.getCamera() == null) return;
+        Rect g = layout.game();
+        float unit = levelUnit(layout, controller);
+        int size = level.getBlockPixelSize();
+        float right = g.x() + ((long) level.getMap().getWidth() * size - Short.toUnsignedInt(editor.getCamera().getXCopy())) * unit;
+        float bottom = g.y() + ((long) level.getMap().getHeight() * size - editor.getCamera().getYCopy()) * unit;
+        if (right < g.right()) mat(c, right, g.y(), g.right() - right, g.h());
+        if (bottom < g.bottom()) mat(c, g.x(), bottom, Math.min(right, g.right()) - g.x(), g.bottom() - bottom);
+    }
+
+    private static void mat(EditorHudCanvas c, float x, float y, float w, float h) {
+        c.rect(x, y, w, h, BACKDROP, 1);
+        for (float dy = 8; dy < h; dy += 16) for (float dx = 8; dx < w; dx += 16) c.rect(x + dx, y + dy, 1, 1, LINE, .55f);
+        c.rect(x, y, w > h ? w : 1, w > h ? 1 : h, LINE, 1);
+    }
+
+    /** HUD units one level pixel takes in the current view. */
+    private static float levelUnit(EditorHudLayout layout, LevelEditorController controller) {
+        return layout.gameScale() / (float) layout.uiScale() * controller.canvasView().zoom();
     }
 
     private static void canvasFrame(EditorHudCanvas c, Rect g, long tick) {
@@ -189,15 +217,18 @@ final class EditorHudPainter implements AutoCloseable {
 
     private void dock(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud, LevelEditorController controller,
                       MutableLevel level) {
-        Rect dock = layout.dock();
-        c.rect(0, dock.y(), dock.w(), dock.h(), PANEL, .97f);
-        c.rect(0, dock.y(), dock.w(), 1, LINE, 1);
+        Rect dock = layout.dock(), bar = layout.bar();
+        if (bar != null) c.panel(bar.x(), bar.y(), bar.w(), bar.h(), PANEL, .92f);
+        else {
+            c.rect(0, dock.y(), dock.w(), dock.h(), PANEL, .97f);
+            c.rect(0, dock.y(), dock.w(), 1, LINE, 1);
+        }
         LibraryKind kind = hud.kind();
-        float barW = EditorHudHotbar.SLOTS * SLOT + (EditorHudHotbar.SLOTS - 1) * SLOT_GAP;
-        float x0 = (dock.w() - barW) / 2f;
+        float barW = slotsWidth(EditorHudHotbar.SLOTS);
+        float x0 = bar == null ? (dock.w() - barW) / 2f : slotsX(bar, hud);
         float y0 = dock.y() + 16;
-        if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD) {
-            ringTools(c, dock, hud, controller);
+        if (layingRings(controller)) {
+            ringTools(c, dock, x0, hud, controller);
             return;
         }
         if (kind == LibraryKind.NONE) {
@@ -229,6 +260,8 @@ final class EditorHudPainter implements AutoCloseable {
             glyph(c, Glyph.LB, x0 - 31, y0 + SLOT / 2f, hud);
             glyph(c, Glyph.RB, x0 + barW + 8, y0 + SLOT / 2f, hud);
         }
+        // Over the level the brush is named above its slot and the help line says what the cursor is on.
+        if (bar != null) return;
         // Left: what the brush is; right: what is under the cursor.
         float sideW = x0 - 44;
         if (sideW > 60) {
@@ -241,11 +274,39 @@ final class EditorHudPainter implements AutoCloseable {
         }
     }
 
+    private static boolean layingRings(LevelEditorController controller) {
+        return controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD;
+    }
+
+    private static float slotsWidth(int slots) { return slots * SLOT + (slots - 1) * SLOT_GAP; }
+
+    /** Room for a bumper button at each end of the bar. */
+    private static final float BUMPER_ROOM = 34;
+
+    private static float slotsX(Rect bar, EditorHud hud) {
+        return bar.x() + EditorHudLayout.BAR_PAD + (hud.controllerPrompts ? BUMPER_ROOM : 0);
+    }
+
+    /** How wide the floating hotbar is right now. */
+    static float barWidth(EditorHud hud) {
+        var controller = hud.controller();
+        boolean rings = layingRings(controller);
+        float width = slotsWidth(rings ? RingTool.values().length : EditorHudHotbar.SLOTS) + 2 * EditorHudLayout.BAR_PAD;
+        if (hud.controllerPrompts) width += 2 * BUMPER_ROOM;
+        if (rings && controller.canvas().ringTool() != RingTool.ONE)
+            width += Math.max(56, EditorHudCanvas.textWidth(ringDetail(controller), Size.SMALL)) + 14;
+        return width;
+    }
+
+    private static String ringDetail(LevelEditorController controller) {
+        return UiMessages.text("editor.canvas.ring_detail", Map.of("spacing", controller.canvas().spacing()));
+    }
+
     /** Four ways to lay rings, chosen like brushes: a small picture of each, its key and how far apart rings sit. */
-    private void ringTools(EditorHudCanvas c, Rect dock, EditorHud hud, LevelEditorController controller) {
+    private void ringTools(EditorHudCanvas c, Rect dock, float x0, EditorHud hud, LevelEditorController controller) {
         var canvas = controller.canvas();
         RingTool[] tools = RingTool.values();
-        float barW = tools.length * SLOT + (tools.length - 1) * SLOT_GAP, x0 = (dock.w() - barW) / 2f, y0 = dock.y() + 16;
+        float barW = slotsWidth(tools.length), y0 = dock.y() + 16;
         for (int i = 0; i < tools.length; i++) {
             boolean selected = tools[i] == canvas.ringTool();
             float grow = selected ? 2 : 0, x = x0 + i * (SLOT + SLOT_GAP) - grow, y = y0 - (selected ? 3 : 0), size = SLOT + 2 * grow;
@@ -274,8 +335,8 @@ final class EditorHudPainter implements AutoCloseable {
             glyph(c, Glyph.RB, x0 + barW + 8, y0 + SLOT / 2f, hud);
         }
         if (canvas.ringTool() == RingTool.ONE) return;
-        float rx = x0 + barW + 44;
-        c.fittedText(UiMessages.text("editor.canvas.ring_detail", Map.of("spacing", canvas.spacing())), rx, y0 + 10, dock.w() - rx - 8, Size.SMALL, TEXT, 1);
+        float rx = x0 + barW + (hud.controllerPrompts ? BUMPER_ROOM : 0) + 10;
+        c.fittedText(ringDetail(controller), rx, y0 + 10, dock.w() - rx - 8, Size.SMALL, TEXT, 1);
         float kx = rx;
         if (!hud.controllerPrompts) for (String key : new String[] {"[", "]"}) kx += keycap(c, key, kx, y0 + 28) + 3;
         else glyph(c, Glyph.BUMPERS, kx, y0 + 28, hud);
@@ -287,11 +348,12 @@ final class EditorHudPainter implements AutoCloseable {
     private static void helpLine(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
         if (hud.modal != Modal.NONE) return;
         EditorCanvasInfo.Line line = EditorCanvasInfo.line(hud);
-        if (line.text().isEmpty()) return;
+        if (line.text().isEmpty() || layout.bare() && (line.tone() == EditorCanvasInfo.Tone.HINT || line.tone() == EditorCanvasInfo.Tone.THING)) return;
         Rect row = layout.helpLine();
         int colour = switch (line.tone()) { case BUSY -> GOLD; case NEWS, THING -> TEXT; case HINT -> TEXT_DIM; };
         String text = com.openggf.game.MenuStyle.pageText(line.text(), (int) row.w() - 28, Size.SMALL.scale, (int) hud.tick);
         float w = EditorHudCanvas.textWidth(text, Size.SMALL), x = (row.w() - w) / 2f;
+        if (layout.overLevel()) c.pill(x - 14, row.y() - 1, w + 22, 14, PANEL, .92f);
         c.rect(x - 9, row.y() + 4, 4, 4, switch (line.tone()) { case BUSY, NEWS -> GOLD; case THING -> ACCENT; case HINT -> LINE; }, 1);
         c.text(text, x, row.y() + 2, Size.SMALL, colour, 1);
     }
@@ -352,7 +414,7 @@ final class EditorHudPainter implements AutoCloseable {
         var g = layout.game();
         c.clip(g);
         try {
-            float unit = layout.gameViewport()[4] / (float) layout.uiScale() * controller.canvasView().zoom();
+            float unit = levelUnit(layout, controller);
             com.openggf.editor.render.EditorPlacementScene.draw(controller, objectArt,
                     new com.openggf.editor.render.EditorPlacementScene.Painter() {
                 public void image(com.openggf.editor.render.EditorObjectPreviewCache.Sprite sprite,
@@ -380,7 +442,7 @@ final class EditorHudPainter implements AutoCloseable {
         if (controller.projects() == null) return;
         var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
         if (editor == null || editor.getCamera() == null) return;
-        float unit = layout.gameViewport()[4] / (float) layout.uiScale() * controller.canvasView().zoom();
+        float unit = levelUnit(layout, controller);
         com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawPlaytestTrail(
                 welcomePort(c), layout.game(), controller.projects().playtestTrail(), unit,
                 Short.toUnsignedInt(editor.getCamera().getXCopy()), editor.getCamera().getYCopy());
@@ -633,15 +695,15 @@ final class EditorHudPainter implements AutoCloseable {
         var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
         if (editor == null || editor.getCamera() == null) return;
         Rect g = layout.game();
-        float unitsPerPixel = layout.gameViewport()[4] / (float) layout.uiScale() * (float) controller.canvasView().zoom();
+        float unitsPerPixel = levelUnit(layout, controller);
         var cursor = controller.worldCursor();
-        float cx = g.x() + (cursor.x() - editor.getCamera().getXCopy()) * unitsPerPixel;
+        float cx = g.x() + (cursor.x() - Short.toUnsignedInt(editor.getCamera().getXCopy())) * unitsPerPixel;
         float cy = g.y() + (cursor.y() - editor.getCamera().getYCopy()) * unitsPerPixel;
         float pulse = .7f + .3f * (float) Math.sin(tick * .12);
         c.clip(g);
         if (!controller.isSpawnEditing()) {
             int size = level.getBlockPixelSize();
-            float bx = g.x() + (Math.floorDiv(cursor.x(), size) * size - editor.getCamera().getXCopy()) * unitsPerPixel;
+            float bx = g.x() + (Math.floorDiv(cursor.x(), size) * size - Short.toUnsignedInt(editor.getCamera().getXCopy())) * unitsPerPixel;
             float by = g.y() + (Math.floorDiv(cursor.y(), size) * size - editor.getCamera().getYCopy()) * unitsPerPixel;
             float bs = size * unitsPerPixel;
             c.frame(bx - 1, by - 1, bs + 2, bs + 2, 1, SHADOW, .8f);
@@ -662,7 +724,7 @@ final class EditorHudPainter implements AutoCloseable {
         var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
         if (editor == null || editor.getCamera() == null) return;
         Rect g = layout.game();
-        float unit = layout.gameViewport()[4] / (float) layout.uiScale() * (float) controller.canvasView().zoom();
+        float unit = levelUnit(layout, controller);
         int cameraX = Short.toUnsignedInt(editor.getCamera().getXCopy()), cameraY = editor.getCamera().getYCopy();
         int size = level.getBlockPixelSize();
         var rect = controller.regionSelection();
@@ -707,11 +769,10 @@ final class EditorHudPainter implements AutoCloseable {
         var editor = com.openggf.game.session.SessionManager.getCurrentEditorMode();
         if (editor == null || editor.getCamera() == null) return;
         Rect g = layout.game();
-        int[] viewport = layout.gameViewport();
-        float unitsPerPixel = viewport[4] / (float) layout.uiScale() * (float) controller.canvasView().zoom();
+        float unitsPerPixel = levelUnit(layout, controller);
         int size = level.getBlockPixelSize();
         var cursor = controller.worldCursor();
-        float bx = g.x() + (Math.floorDiv(cursor.x(), size) * size - editor.getCamera().getXCopy()) * unitsPerPixel;
+        float bx = g.x() + (Math.floorDiv(cursor.x(), size) * size - Short.toUnsignedInt(editor.getCamera().getXCopy())) * unitsPerPixel;
         float by = g.y() + (Math.floorDiv(cursor.y(), size) * size - editor.getCamera().getYCopy()) * unitsPerPixel;
         float bs = size * unitsPerPixel;
         c.clip(g);

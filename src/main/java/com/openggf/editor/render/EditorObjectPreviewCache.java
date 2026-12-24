@@ -26,13 +26,18 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     private static final int LIMIT = 512;
     private final Map<Key, Sprite> sprites = new LinkedHashMap<>(32, .75f, true);
     private final java.util.List<Integer> retired = new java.util.ArrayList<>();
+    /** What each placement on screen looks like, by identity: an edited placement is another object. */
+    private final Map<ObjectSpawn, Object> drawn = new java.util.IdentityHashMap<>();
+    private static final Object NO_PICTURE = new Object();
+    private static final int DRAWN_LIMIT = 8192;
     private Level level;
     private com.openggf.level.objects.creation.LookSet looks;
     private Map<String, ObjectSpriteSheet> sourceArt;
     private Map<String, ObjectSpriteSheet> art = Map.of();
     private EditorStockObjectPalette palette;
-    private int[] colors;
+    private int[] colors = new int[64], spare = new int[64];
     private ObjectSpriteSheet ringSheet;
+    private Key ringPose;
     private int generation;
 
     /** Changes whenever other objects may have gained or lost their picture. */
@@ -43,7 +48,8 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         for (int texture : retired) glDeleteTextures(texture);
         retired.clear();
         var art = LevelObjectArt.sheets(level);
-        int[] next = new int[64];
+        int[] next = spare;
+        java.util.Arrays.fill(next, 0);
         if (level != null) for (int line = 0; line < Math.min(4, level.getPaletteCount()); line++)
             for (int color = 0; color < 16; color++) {
                 var rgb = level.getPalette(line).getColor(color);
@@ -51,7 +57,10 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
             }
         var current = level instanceof com.openggf.level.AbstractLevel base ? com.openggf.level.LevelCreations.library(base) : null;
         var nextLooks = com.openggf.level.LevelCreations.looks(level);
-        if (looks != nextLooks || library != current || this.level != level || sourceArt != art || this.palette != palette) generation++;
+        if (looks != nextLooks || library != current || this.level != level || sourceArt != art || this.palette != palette) {
+            generation++;
+            drawn.clear();
+        }
         if (looks != nextLooks || library != current || this.level != level || sourceArt != art || !java.util.Arrays.equals(colors, next)) {
             close();
             sourceArt = art;
@@ -69,6 +78,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         library = current;
         this.level = level;
         this.palette = palette;
+        spare = colors;
         colors = next;
     }
 
@@ -116,9 +126,25 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     }
 
     public Sprite ring() {
-        return ringSheet == null ? null : sprite(new Resolved(ObjectPreview.frame("ring", 0), java.util.List.of(ringSheet)), 0);
+        if (ringSheet == null) return null;
+        if (ringPose == null) ringPose = new Key(new Resolved(ObjectPreview.frame("ring", 0), java.util.List.of(ringSheet)), false, false);
+        return sprites.containsKey(ringPose) ? sprites.get(ringPose) : sprite((Resolved) ringPose.pose(), 0);
     }
+
+    /** The picture of a placement or brush, or null when it has none. A level's own placements are looked up once. */
     public Sprite sprite(ObjectSpawn spawn) {
+        Object known = drawn.get(spawn);
+        if (known == null) {
+            Sprite found = make(spawn);
+            // Brushes and things in the hand are new objects every frame; they must not pile up.
+            if (drawn.size() >= DRAWN_LIMIT) drawn.clear();
+            known = found == null ? NO_PICTURE : found;
+            drawn.put(spawn, known);
+        }
+        return known == NO_PICTURE ? null : (Sprite) known;
+    }
+
+    private Sprite make(ObjectSpawn spawn) {
         if (library != null && spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation placement) {
             var sprite = library.find(placement.creationId());
             if (sprite == null) return null;
@@ -182,7 +208,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                 opaque |= (color >>> 24) != 0;
                 rgba.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >>> 24));
             }
-            if (!opaque) return null;
+            if (!opaque) { sprites.put(key, null); return null; }
             rgba.flip();
             int oldTexture = glGetInteger(GL_TEXTURE_BINDING_2D);
             int texture = glGenTextures();
@@ -197,6 +223,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                     key.hFlip() ? pixels.width() - pixels.originX() : pixels.originX(),
                     key.vFlip() ? pixels.height() - pixels.originY() : pixels.originY());
             sprites.put(key, sprite);
+            if (sprites.size() > LIMIT) drawn.clear();
             while (sprites.size() > LIMIT) {
                 var first = sprites.entrySet().iterator();
                 var removed = first.next().getValue(); first.remove();
@@ -211,5 +238,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         retired.clear();
         for (var sprite : sprites.values()) if (sprite != null) glDeleteTextures(sprite.texture());
         sprites.clear();
+        drawn.clear();
+        ringPose = null;
     }
 }

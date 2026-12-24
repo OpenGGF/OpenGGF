@@ -116,12 +116,13 @@ public final class EditorInputHandler {
         RING_SPACING_UP,
         RING_SPACING_DOWN,
         SAVE_STAMP,
-        PLACE_STAMP
+        PLACE_STAMP,
+        TOGGLE_FULL_VIEW
     }
 
     /** Commands that change the view or the shape being drawn; a drag in progress carries on through them. */
     private static final java.util.Set<Action> KEEP_GESTURE = java.util.EnumSet.of(Action.PAN_LEFT, Action.PAN_RIGHT,
-            Action.PAN_UP, Action.PAN_DOWN, Action.ZOOM_IN, Action.ZOOM_OUT, Action.RESET_CANVAS_ZOOM,
+            Action.PAN_UP, Action.PAN_DOWN, Action.ZOOM_IN, Action.ZOOM_OUT, Action.RESET_CANVAS_ZOOM, Action.TOGGLE_FULL_VIEW,
             Action.TOGGLE_COLLISION_OVERLAY, Action.TOGGLE_COLLISION_PATH, Action.APPLY_PRIMARY_ACTION,
             Action.NEXT_RING_TOOL, Action.RING_SPACING_UP, Action.RING_SPACING_DOWN,
             Action.INCREMENT_SELECTED_SUBTYPE, Action.DECREMENT_SELECTED_SUBTYPE);
@@ -243,6 +244,7 @@ public final class EditorInputHandler {
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION : Action.CYCLE_PATTERN_PALETTE);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_K)) handleAction(Action.SAVE_STAMP);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F)) handleAction(Action.TOGGLE_FULL_VIEW);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_U)) handleAction(Action.PLACE_STAMP);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_B)) handleAction(Action.BOX_SELECT);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_A)) handleAction(controlDown ? Action.SELECT_ALL_PLACEMENTS : Action.ADD_TO_SELECTION);
@@ -382,6 +384,11 @@ public final class EditorInputHandler {
             case ZOOM_IN -> controller.canvasView().zoomIn();
             case ZOOM_OUT -> controller.canvasView().zoomOut();
             case RESET_CANVAS_ZOOM -> controller.canvasView().resetZoom();
+            case TOGGLE_FULL_VIEW -> {
+                controller.canvasView().toggleFullView();
+                controller.setStatus(com.openggf.i18n.UiMessages.text(controller.canvasView().fullView()
+                        ? "editor.canvas.status.full_view" : "editor.canvas.status.bars_back"));
+            }
             case SELECT_REGION_CORNER -> controller.toggleRegionCorner();
             case COPY_REGION -> controller.copyRegion();
             case CUT_REGION -> controller.cutRegion();
@@ -531,10 +538,12 @@ public final class EditorInputHandler {
         if (!canvas.active()) { mouseGesture = leftDown; return; }
         if (input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT)) { controller.cancelGesture(); return; }
         canvas.setFree(controlDown(input));
-        int width = graphics.getProjectionWidth(), height = Math.max(224, (int) graphics.getScreenHeight());
-        int[] point = EditorMouseTransform.logicalPoint(input, graphics);
+        var view = controller.canvasView();
+        view.setViewportSize(graphics.getProjectionWidth(), Math.max(224, (int) graphics.getScreenHeight()));
+        int width = view.viewWidth(), height = view.viewHeight();
+        int[] point = EditorMouseTransform.canvasPoint(input, graphics, view);
         int x = Math.clamp(point[0], 0, width - 1), y = Math.clamp(point[1], 0, height - 1);
-        if (leftDown && canvas.dragging()) controller.canvasView().panBy(edgeScroll(point[0], width), edgeScroll(point[1], height));
+        if (leftDown && canvas.dragging()) view.panBy(edgeScroll(point[0], width), edgeScroll(point[1], height));
         var world = worldPoint(camera, level, x, y);
         controller.setPointerWorldCursor(new com.openggf.game.session.EditorCursorState(world.worldX(), world.worldY()));
         if (leftDown) return;
@@ -555,7 +564,7 @@ public final class EditorInputHandler {
         }
         var view = controller.canvasView();
         view.setViewportSize(graphics.getProjectionWidth(), Math.max(224, (int) graphics.getScreenHeight()));
-        int[] point = EditorMouseTransform.logicalPoint(input, graphics);
+        int[] point = EditorMouseTransform.canvasPoint(input, graphics, view);
         int wheel = com.openggf.control.MouseWheel.of(input).notches();
         boolean middle = input.isMouseButtonDown(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
         if (!middle) {
@@ -589,7 +598,7 @@ public final class EditorInputHandler {
 
     private EditorMouseTransform.Result canvasHover(InputHandler input, Camera camera,
                                                      GraphicsManager graphics, MutableLevel level) {
-        int[] point = EditorMouseTransform.logicalPoint(input, graphics);
+        int[] point = EditorMouseTransform.canvasPoint(input, graphics, controller.canvasView());
         if (point[2] == 0) return new EditorMouseTransform.Result(false, 0, 0, -1, -1);
         return worldPoint(camera, level, point[0], point[1]);
     }

@@ -165,6 +165,12 @@ public final class EditorHud {
 
     LevelEditorController controller() { return controller; }
 
+    /** The level alone: bars return while a sheet is open, and stay for the other views. */
+    boolean chromeHidden() {
+        return controller.canvasView().fullView() && modal == Modal.NONE && !reader.isOpen()
+                && controller.depth() == EditorHierarchyDepth.WORLD;
+    }
+
     /** Window pixels to UI units, refreshed by the runtime each frame. */
     void setPointerScale(double unitsPerWindowPixel) { pointerUnits = unitsPerWindowPixel; }
 
@@ -242,6 +248,11 @@ public final class EditorHud {
             controller.canvasView().panBy(pan[0] * 14, pan[1] * 14);
             if (pad.repeated(DPAD_UP)) controller.canvasView().zoomIn();
             if (pad.repeated(DPAD_DOWN)) controller.canvasView().zoomOut();
+            if (pad.pressed(SOUTH)) {
+                act(Action.TOGGLE_FULL_VIEW);
+                if (controller.canvasView().fullView()) controller.setStatus(UiMessages.text("editor.canvas.status.full_view_pad"));
+                pad.consumeHeld();
+            }
             return true;
         }
         if (click && controller.projects() != null && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
@@ -1099,6 +1110,8 @@ public final class EditorHud {
         for (var item : wheelItems) text.append(item.label()).append("  ").append(item.detail()).append("\n");
         if (lastStatus != null) text.append("\n").append(lastStatus).append("\n");
         for (var prompt : prompts()) text.append(prompt.key()).append(" / ").append(prompt.glyph()).append("  ").append(prompt.label()).append("\n");
+        if (controller.depth() == EditorHierarchyDepth.WORLD) text.append("\n").append(controllerPrompts
+                ? UiMessages.text("editor.canvas.help.view_pad") : UiMessages.text("editor.canvas.help.view")).append("\n");
         text.append("\n").append(UiMessages.text("editor.editor_hud_painter.up_down_field_left_right_change_esc_close_1ebst2p"))
                 .append("\n").append(UiMessages.text("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv"))
                 .append("\n").append(UiMessages.text("editor.editor_hud_painter.bumpers_color_up_down_channel_left_right_value_tophpt"));

@@ -35,6 +35,27 @@ class TestEditorHudLayout {
     }
 
     @Test
+    void levelFillsEveryWindowShapeBehindTheBars() {
+        for (int[] window : new int[][] {{640, 448}, {1024, 768}, {1280, 720}, {1920, 1080}, {2560, 1080}, {3840, 2160}}) {
+            String shape = window[0] + "x" + window[1];
+            var layout = EditorHudLayout.world(window[0], window[1], 320, 224, 400, false);
+            var frame = layout.canvas(window[1]);
+            assertEquals(0, frame.x(), shape);
+            assertEquals(window[0], frame.width(), shape);
+            assertEquals(layout.topBar().bottom() * layout.uiScale(), frame.y(), shape);
+            assertEquals(layout.promptBar().y() * layout.uiScale(), frame.y() + frame.height(), shape);
+            assertEquals(EditorHudLayout.of(window[0], window[1], 320, 224, false).gameScale(), frame.scale(), shape);
+            // The hotbar floats over the level; a click there is for the hotbar.
+            assertEquals(0, frame.map(window[0] / 2., frame.y() + frame.height() - 4)[2], shape);
+            assertEquals(1, frame.map(1, frame.y() + frame.height() - 4)[2], shape);
+            var bare = EditorHudLayout.world(window[0], window[1], 320, 224, 400, true).canvas(window[1]);
+            assertEquals(window[1], bare.height(), shape);
+            assertEquals(frame.scale(), bare.scale(), shape);
+            assertEquals(1, bare.map(window[0] / 2., window[1] - 1)[2], shape);
+        }
+    }
+
+    @Test
     void workbenchLayoutShrinksTheGameToMakeRoomBesideIt() {
         EditorHudLayout layout = EditorHudLayout.of(1600, 900, 426, 224, true);
         assertEquals(2, layout.gameViewport()[4]);

@@ -890,5 +890,29 @@
   "editor.canvas.library.goal_about": "Ends the act when the player reaches it",
   "@editor.canvas.library.goal_about": {
     "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What the goal sign does."
+  },
+  "editor.canvas.action.full_view": "Hide or show the bars",
+  "@editor.canvas.action.full_view": {
+    "description": "Level editor command. Hides the top bar, the hotbar and the button prompts so the level fills the whole window, or brings them back."
+  },
+  "editor.canvas.status.full_view": "Just the level. Press F to bring the bars back",
+  "@editor.canvas.status.full_view": {
+    "description": "Level editor status after hiding the top bar, the hotbar and the button prompts. F is a key."
+  },
+  "editor.canvas.status.full_view_pad": "Just the level. Hold both bumpers and press the lower button to bring the bars back",
+  "@editor.canvas.status.full_view_pad": {
+    "description": "Level editor status after hiding the bars with a gamepad. The bumpers are the shoulder buttons."
+  },
+  "editor.canvas.status.bars_back": "The bars are back",
+  "@editor.canvas.status.bars_back": {
+    "description": "Level editor status after the top bar, the hotbar and the button prompts return."
+  },
+  "editor.canvas.help.view": "F: show just the level, without the bars. Wheel, or Ctrl with + and -: zoom. Middle-drag: move the view.",
+  "@editor.canvas.help.view": {
+    "description": "Level editor help on the full-text page. F and Ctrl are keyboard keys, + and - too; wheel and middle-drag are mouse actions. The bars are the strips of buttons at the top and bottom of the screen. |"
+  },
+  "editor.canvas.help.view_pad": "Hold both bumpers: the left stick moves the view, up and down zoom, and the lower button shows just the level without the bars.",
+  "@editor.canvas.help.view_pad": {
+    "description": "Level editor help on the full-text page, for gamepad players. Bumpers are the shoulder buttons; up and down are the direction pad; the bars are the strips of buttons at the top and bottom of the screen. |"
   }
 }

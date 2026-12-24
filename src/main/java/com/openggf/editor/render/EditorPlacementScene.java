@@ -141,8 +141,9 @@ public final class EditorPlacementScene {
             painter.rectangle(view.left(), surface - 1, view.width(), 2, held ? SELECTED : WATER, .9f, true);
         }
         var start = marks.start();
-        float sx = view.farX(start.x()), sy = view.farY(start.y()), sw = start.width() * view.unit(), sh = start.height() * view.unit();
-        if (view.misses(sx, sy, Math.max(sw, sh))) return;
+        float sw = start.width() * view.unit(), sh = start.height() * view.unit();
+        float sx = view.left() + (start.x() - (view.cameraX() & 0xFFFF)) * view.unit(), sy = view.top() + (start.y() - view.cameraY()) * view.unit();
+        if (sx + sw < view.left() || sy + sh < view.top() || sx > view.right() || sy > view.bottom()) return;
         boolean held = active != null && active.kind() == CanvasHit.Kind.START;
         painter.rectangle(sx, sy, sw, sh, START, .22f, true);
         painter.rectangle(sx, sy, sw, sh, held ? SELECTED : START, 1, false);

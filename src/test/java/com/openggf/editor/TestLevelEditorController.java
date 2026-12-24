@@ -627,7 +627,8 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.RING_SPACING_UP,
                         EditorInputHandler.Action.RING_SPACING_DOWN,
                         EditorInputHandler.Action.SAVE_STAMP,
-                        EditorInputHandler.Action.PLACE_STAMP
+                        EditorInputHandler.Action.PLACE_STAMP,
+                        EditorInputHandler.Action.TOGGLE_FULL_VIEW
                 },
                 EditorInputHandler.Action.values());
     }

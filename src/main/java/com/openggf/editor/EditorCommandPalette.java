@@ -264,6 +264,7 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.ZOOM_IN, "editor.action.zoom_in", g, "Ctrl+=", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.ZOOM_OUT, "editor.action.zoom_out", g, "Ctrl+-", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.RESET_CANVAS_ZOOM, "editor.menu.action.reset_canvas_zoom", g, "Ctrl+0", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_FULL_VIEW, "editor.canvas.action.full_view", g, "F", Context.ANY));
         g = Group.PROJECT;
         d.add(new Descriptor(EditorInputHandler.Action.SAVE, "editor.editor_hud.save_project_1tfh0gm", g, "Ctrl+S", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.EXPORT, "editor.editor_hud.export_level_zarsqg", g, "Ctrl+Shift+E", Context.ANY));

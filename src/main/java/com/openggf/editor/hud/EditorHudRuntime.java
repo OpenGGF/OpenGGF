@@ -8,8 +8,8 @@ import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * The engine's built-in {@link EditorWindowChrome}: the controller-first editor HUD. Each
- * displayed frame lays out the HUD around the integer-scaled game and draws it after the final
- * display pass; each editor tick runs the HUD before the world editing input handler. It reads the
+ * displayed frame lays out the HUD, over the level in the level view and around the integer-scaled
+ * game elsewhere, and draws it after the final display pass; each editor tick runs the HUD before the world editing input handler. It reads the
  * pads itself, so the engine's pad mappings go neutral while it is active. A separate desktop
  * editor on the class path replaces it.
  */
@@ -24,6 +24,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     private boolean active;
     private boolean viewportOverridden;
     private EditorHudLayout layout;
+    private com.openggf.editor.EditorCanvasNavigation.Frame canvasFrame;
     private double pointerScale = Double.NaN;
     private boolean stageplayShown;
     private boolean routesShown;
@@ -74,16 +75,23 @@ public final class EditorHudRuntime implements EditorWindowChrome {
                 : showingStageplay ? host.stageplay().pickingPosition()
                 ? EditorHudLayout.positionPicker(framebufferWidth,framebufferHeight,logicalWidth,logicalHeight)
                 : StageplayHud.layout(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight)
-                : EditorHudLayout.of(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight, workbench);
+                : workbench || spritesActive()
+                ? EditorHudLayout.of(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight, workbench)
+                : EditorHudLayout.world(framebufferWidth, framebufferHeight, logicalWidth, logicalHeight,
+                        EditorHudPainter.barWidth(hud), hud.chromeHidden());
+        canvasFrame = layout.canvas(framebufferHeight);
         pointerScale = windowWidth > 0 ? framebufferWidth / (double) windowWidth / layout.uiScale() : Double.NaN;
         hud.setPointerScale(pointerScale);
         if (stageplay != null) stageplay.setPointerScale(pointerScale);
         if (routes != null) routes.setPointerScale(pointerScale);
         if (sprites != null) sprites.setLayout(layout, pointerScale);
         viewportOverridden = true;
-        int[] game = layout.gameViewport();
+        int[] game = layout.nativeViewport();
         return new int[] {game[0], framebufferHeight - game[1] - game[3], game[2], game[3]};
     }
+
+    @Override
+    public com.openggf.editor.EditorCanvasNavigation.Frame canvas() { return active ? canvasFrame : null; }
 
     @Override
     public void render(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight) {
@@ -95,13 +103,13 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             else if (spritesActive()) sprites.draw(canvas, layout);
             else {
                 painter.draw(canvas, layout, hud);
-                if (stageplay != null) {
+                if (stageplay != null && !layout.bare()) {
                     var button = stageplayButton();
                     canvas.panel(button.x(), button.y(), button.w(), button.h(), EditorHudTheme.ACCENT_DARK, 1);
                     canvas.text("Stageplay  F4", button.x() + 6, button.y() + 5,
                             EditorHudCanvas.Size.SMALL, EditorHudTheme.TEXT, 1);
                 }
-                if (routes != null) {
+                if (routes != null && !layout.bare()) {
                     var button = routesButton();
                     canvas.panel(button.x(), button.y(), button.w(), button.h(), EditorHudTheme.ACCENT_DARK, 1);
                     canvas.text(com.openggf.i18n.UiMessages.text("editor.route_tape.hud_plate"), button.x() + 6,
@@ -140,7 +148,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             spritesShown = showingSprites;
         }
         if (showingSprites) return sprites.update(input);
-        if (routes != null && layout != null && !Double.isNaN(pointerScale)
+        if (routes != null && layout != null && !layout.bare() && !Double.isNaN(pointerScale)
                 && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
                 && routesButton().contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale)) {
             finishPendingEdits();
@@ -148,7 +156,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             return true;
         }
         if (stageplay != null && (input.isKeyPressed(GLFW_KEY_F4)
-                || layout != null && !Double.isNaN(pointerScale)
+                || layout != null && !layout.bare() && !Double.isNaN(pointerScale)
                 && input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
                 && stageplayButton().contains(input.getMouseX() * pointerScale, input.getMouseY() * pointerScale))) {
             finishPendingEdits();
