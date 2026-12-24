@@ -13,11 +13,14 @@ final class Scuffs {
     /** Its middle in sixteenths of the figure, its reach in pixels, and the level that brings it. */
     private record Mark(double x, double y, double across, double down, int from) { }
 
-    private static final Mark[] MARKS = {
-            new Mark(4, 6.5, 3, 1.9, 1), new Mark(12.5, 3.5, 2.4, 1.7, 1),
-            new Mark(8.5, 1.5, 2.6, 1.5, 2), new Mark(3, 10.5, 2.6, 1.9, 2), new Mark(12.5, 10.8, 2.2, 1.6, 2),
-            new Mark(6.5, 12.5, 2.6, 1.6, 3), new Mark(14, 7.2, 1.8, 2.2, 3), new Mark(1.5, 4, 2.4, 1.7, 3),
-            new Mark(10, 14.2, 2.8, 1.8, 4), new Mark(5.5, 3, 2.2, 1.6, 4), new Mark(10.5, 5.8, 1.7, 1.4, 4), new Mark(2, 14, 2.6, 1.8, 4)};
+    /** Made when asked for, as the mod validator allows no static objects; that is once per picture. */
+    private static Mark[] marks() {
+        return new Mark[] {
+                new Mark(4, 6.5, 3, 1.9, 1), new Mark(12.5, 3.5, 2.4, 1.7, 1),
+                new Mark(8.5, 1.5, 2.6, 1.5, 2), new Mark(3, 10.5, 2.6, 1.9, 2), new Mark(12.5, 10.8, 2.2, 1.6, 2),
+                new Mark(6.5, 12.5, 2.6, 1.6, 3), new Mark(14, 7.2, 1.8, 2.2, 3), new Mark(1.5, 4, 2.4, 1.7, 3),
+                new Mark(10, 14.2, 2.8, 1.8, 4), new Mark(5.5, 3, 2.2, 1.6, 4), new Mark(10.5, 5.8, 1.7, 1.4, 4), new Mark(2, 14, 2.6, 1.8, 4)};
+    }
 
     private Scuffs() { }
 
@@ -29,7 +32,7 @@ final class Scuffs {
         if (level <= 0) return clean;
         int w = clean.width(), h = clean.height();
         int[] out = clean.argb().clone();
-        for (Mark mark : MARKS) {
+        for (Mark mark : marks()) {
             if (mark.from > level) continue;
             double middleX = mark.x * w / 16, middleY = mark.y * h / 16;
             for (int y = Math.max(0, (int) (middleY - mark.down * 1.2)); y < Math.min(h, middleY + mark.down * 1.2); y++)
