@@ -17,9 +17,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -42,6 +44,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
     private static final int COLUMNS = 8, ATLAS = 128, LIVE = CreationDefinition.MAX_SIZE;
     /** Mid tones behind clear pixels, so both dark outlines and white highlights stand out. */
     public static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
+    private static final String SPRITE = "sprite:";
     private static final int ONION_BEFORE = 0x4C9AFF, ONION_AFTER = 0xFF9A5B;
 
     private record Cached(CreationDefinition creation, int[] words, Strip strip) { }
@@ -88,10 +91,21 @@ public final class SpriteStudioPictures implements AutoCloseable {
         return strip;
     }
 
-    /** Drops filmstrips of sprites that no longer exist. */
-    public void retain(java.util.Set<String> keys) {
+    /** The filmstrip of one of the session's own sprites, in the colours on screen now. */
+    public Strip sprite(SpriteStudioSession session, CreationDefinition creation) {
+        return strip(SPRITE + creation.id(), creation, session.colors(creation.palette()));
+    }
+
+    /** Drops filmstrips of sprites the session no longer has. Starters and the preview's figures stay. */
+    public void retainSprites(SpriteStudioSession session) {
+        var alive = new HashSet<String>();
+        for (var creation : session.shown().creations()) alive.add(SPRITE + creation.id());
+        drop(key -> key.startsWith(SPRITE) && !alive.contains(key));
+    }
+
+    private void drop(Predicate<String> gone) {
         strips.entrySet().removeIf(entry -> {
-            if (keys.contains(entry.getKey())) return false;
+            if (!gone.test(entry.getKey())) return false;
             PngTextureLoader.deleteTexture(entry.getValue().strip().texture());
             return true;
         });
@@ -197,7 +211,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
     }
 
     @Override public void close() {
-        retain(java.util.Set.of());
+        drop(key -> true);
         for (int texture : new int[] {icons, canvas, live}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
         icons = canvas = live = 0;
         shownSession = null;

@@ -77,7 +77,7 @@ public final class SpriteStudioView {
     }
 
     /** Scrolls just enough to show a pixel, for a cursor moved by keys or a pad. */
-    void reveal(int x, int y) {
+    public void reveal(int x, int y) {
         double margin = Math.min(2 * zoom, Math.min(area.w(), area.h()) * scale / 4);
         double cellX = left + x * zoom, cellY = top + y * zoom;
         if (cellX < margin) left += margin - cellX;

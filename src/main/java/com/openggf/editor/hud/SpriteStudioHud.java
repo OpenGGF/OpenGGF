@@ -24,7 +24,6 @@ import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -126,7 +125,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     private boolean onCanvas() { return page == Page.STUDIO && tab != Tab.BEHAVIOUR; }
 
     /** A sprite's filmstrip, or null while only the controls are being laid out. */
-    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.strip("sprite:" + creation.id(), creation, session().colors(creation.palette())); }
+    Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.sprite(session(), creation); }
     Strip starterStrip(CreationDefinition starter) {
         return !ui.drawing() ? null : pictures.strip("starter:" + starter.id(), starter, SpriteStudioStarters.colors(SpriteStudioStarters.library(), starter));
     }
@@ -656,9 +655,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         SpriteStudioSession session = session();
         if (visit != workspace.visits() || (session == null) != (page == Page.OFFER)) enter();
         if (session != null) {
-            var alive = new HashSet<String>();
-            for (var creation : session.shown().creations()) alive.add("sprite:" + creation.id());
-            pictures.retain(alive);
+            pictures.retainSprites(session);
             if (session.creation() != null) pictures.refresh(session);
         }
         build(canvas);
