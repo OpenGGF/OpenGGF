@@ -44,13 +44,19 @@ class PackagingTest(unittest.TestCase):
             destination = work / "merged.jar"
             merge(classes, [], destination, with_example_mods=True)
             with ZipFile(destination) as result:
-                self.assertEqual(result.read(BUNDLED_MANIFEST), manifest.read_bytes())
+                self.assertEqual(json.loads(result.read(BUNDLED_MANIFEST)), json.loads(manifest.read_bytes()))
                 self.assertEqual(result.read("openggf-bundled/example.jar"), data)
                 self.assertEqual(result.read("example/Game.class"), b"code")
                 self.assertNotIn("art.png", result.namelist())
             merge(classes, [], destination)
             with ZipFile(destination) as result:
                 self.assertEqual(result.namelist(), [])
+            # First-party extras that start switched on in desktop editions start off on Android.
+            manifest.write_text(json.dumps({"mods": [{"id": "boss-rush", "file": jar.name, "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": True}]}))
+            merge(classes, [], destination, with_example_mods=True)
+            with ZipFile(destination) as result:
+                self.assertFalse(json.loads(result.read(BUNDLED_MANIFEST))["mods"][0]["enabledByDefault"])
             jar.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "manifest"):
                 merge(classes, [], destination, with_example_mods=True)
