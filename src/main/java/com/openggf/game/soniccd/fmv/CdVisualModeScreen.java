@@ -158,7 +158,7 @@ final class CdVisualModeScreen implements NativeMenuScreen {
         var graphics = GameServices.graphics();
         if (graphics.isHeadlessMode()) return;
         if (video != null) {
-            pictureRenderer.draw(video.screen().frame());
+            pictureRenderer.draw(video.screen().frame(), video.sideCells());
             return;
         }
 

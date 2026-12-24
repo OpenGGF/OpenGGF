@@ -162,7 +162,7 @@ public final class CdFmvScreen implements NativeMenuScreen {
         }
     }
 
-    @Override public void draw() { if (program != null) renderer.draw(program.screen().frame()); }
+    @Override public void draw() { if (program != null) renderer.draw(program.screen().frame(), program.sideCells()); }
 
     @Override public void setClearColor() { if (program != null) renderer.setClearColor(program.screen().frame()); }
 
