@@ -4,6 +4,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.GameModule;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -235,6 +236,10 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
     }
 
     private PlayerSpriteRenderer surfaceSplashRenderer() {
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.SURFACE_SPLASH);
+        if (override != null) {
+            return new PlayerSpriteRenderer(override.streamed(), services().graphicsManager());
+        }
         GameModule module = services().gameModule();
         if (module == null) {
             return null;

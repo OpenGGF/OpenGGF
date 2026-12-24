@@ -24,6 +24,10 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     private final ObjectArtProvider base;
     private final Map<String, ObjectSpriteSheet> sheets;
     private final Map<String, PatternSpriteRenderer> renderers = new LinkedHashMap<>();
+    private GraphicsManager cachedGraphics;
+    /** First tile of the object art, and how many {@link #base} held there when ours followed them. */
+    private int cachedBaseIndex;
+    private int cachedBaseCount;
 
     public ObjectArtOverlayProvider(ObjectArtProvider base,
                                     Map<String, ObjectSpriteSheet> overlays) {
@@ -36,6 +40,15 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     public static ObjectArtProvider owner(ObjectArtProvider provider) {
         while (provider instanceof ObjectArtOverlayProvider overlay) provider = overlay.base;
         return provider;
+    }
+
+    /** Whether an overlay replaces {@code key}, for a caller that reads its art below the overlays. */
+    public static boolean overrides(ObjectArtProvider provider, String key) {
+        while (provider instanceof ObjectArtOverlayProvider overlay) {
+            if (overlay.sheets.containsKey(key)) return true;
+            provider = overlay.base;
+        }
+        return false;
     }
 
     @Override public void onTitleCardArtRetired() { base.onTitleCardArtRetired(); }
@@ -64,6 +77,7 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     }
 
     @Override public void loadArtForZone(int zoneIndex) throws IOException {
+        cachedGraphics = null; // The level load places every sheet again.
         base.loadArtForZone(zoneIndex);
     }
 
@@ -74,6 +88,12 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
     @Override public synchronized PatternSpriteRenderer getRenderer(String key) {
         ObjectSpriteSheet sheet = sheets.get(key);
         if (sheet == null) return base.getRenderer(key);
+        // A provider that loads boss or transformation art during the act places it straight
+        // after its own tiles, over ours. Move past its new end before anything draws.
+        if (cachedGraphics != null && base.getRegularPatternCount() != cachedBaseCount) {
+            cachedBaseCount = base.getRegularPatternCount();
+            cacheSheets(cachedGraphics, Math.addExact(cachedBaseIndex, cachedBaseCount));
+        }
         return renderers.computeIfAbsent(key, ignored -> new PatternSpriteRenderer(sheet));
     }
 
@@ -131,6 +151,13 @@ public class ObjectArtOverlayProvider implements ObjectArtProvider, HudSatLayout
 
     @Override public int ensurePatternsCached(GraphicsManager graphicsManager, int baseIndex) {
         int next = base.ensurePatternsCached(graphicsManager, baseIndex);
+        cachedGraphics = graphicsManager;
+        cachedBaseIndex = baseIndex;
+        cachedBaseCount = base.getRegularPatternCount();
+        return cacheSheets(graphicsManager, next);
+    }
+
+    private int cacheSheets(GraphicsManager graphicsManager, int next) {
         for (String key : sheets.keySet()) {
             getRenderer(key).ensurePatternsCached(graphicsManager, next);
             next = Math.addExact(next, sheets.get(key).getPatterns().length);

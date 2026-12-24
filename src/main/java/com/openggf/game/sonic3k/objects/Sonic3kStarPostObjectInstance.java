@@ -511,11 +511,10 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
         }
         renderer.drawFrameIndex(mappingFrame, x, y, false, false);
         if (invitationVariant != null && !activated && invitationArtState == InvitationArtState.SUBMITTED) {
-            // Select this family's ROM sheet directly: the shared star helper
+            // Select this family's sheet directly: the shared star helper
             // falls back to another family when a sheet is missing. GPU-ready
             // art is distinct from completion of the provider-owned FIFO job.
-            PatternSpriteRenderer marker = Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider
-                    ? provider.getRenderer(invitationVariant.artKey) : null;
+            PatternSpriteRenderer marker = renderManager.getRenderer(invitationVariant.artKey);
             if (marker != null && marker.isReady()) {
                 marker.drawFrameIndex(1, x - 12, y - 0x30, false, false);
                 marker.drawFrameIndex(1, x + 12, y - 0x30, false, false);
