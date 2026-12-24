@@ -769,7 +769,7 @@ public final class EditorHud {
             else if (!controller.selectedGizmoFields().isEmpty()) controller.stepSelectedGizmoProperty(propertyIndex, direction);
             else controller.stepSelectedObjectProperty(propertyIndex, direction);
             contentChanged = true;
-        } catch (RuntimeException refused) { controller.setStatus(refused.getMessage()); }
+        } catch (IllegalArgumentException | IllegalStateException refused) { controller.setStatus(refused.getMessage()); }
     }
 
     private void updateSettings(InputHandler input, boolean click) {

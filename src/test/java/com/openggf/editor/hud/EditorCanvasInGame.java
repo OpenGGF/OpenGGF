@@ -86,6 +86,12 @@ class EditorCanvasInGame {
         picture("bars-hidden");
         click(EditorHud.HIT_BAR, EditorHud.Bar.SHOW_BARS.ordinal());
         assertFalse(hud().chromeHidden());
+        // The tour points at the bars that are really there.
+        click(EditorHud.HIT_BAR, EditorHud.Bar.MENU.ordinal());
+        hud().menuItems.stream().filter(item -> item.label().equals("Restart guided tour")).findFirst().orElseThrow().action().run();
+        hud().closeModal();
+        live.frames(60);
+        picture("tour");
     }
 
     private void open(String prompt, Modal page, String name) {
