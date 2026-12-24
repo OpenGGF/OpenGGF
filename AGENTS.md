@@ -219,4 +219,4 @@ Promote a probe that answered a recurring question or took over an hour to get r
 - [Skill/doc map](docs/agent-workflow/README.md#find-the-owning-reference): architecture, objects/bosses, disassembly, traces, captures/input, promos, PLC, zones, rendering, UI, mods, gaps/configuration.
 - ROM implementation: matching `s1-`, `s2-`, `s3k-` object/boss/disassembly/zone/PLC skills; Sonic CD: `scd-implement-object`, `scd-implement-boss`, `scddisasm-guide`.
 - Replay: `s1-trace-replay`, `trace-replay-bug-fixing`, `trace-green-fleet`; footage: `trace-capture`, `gameplay-capture`, `gameplay-highlights`, `promo-direction`.
-- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; creation: `stageplay-authoring`, `mod-authoring`.
+- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; Android phone: `android-device-control`; creation: `stageplay-authoring`, `mod-authoring`.
