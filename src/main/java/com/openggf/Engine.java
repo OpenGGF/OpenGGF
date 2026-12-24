@@ -2315,6 +2315,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			throw new IllegalStateException("Level editor is disabled by configuration.");
 		}
 		ensureRuntimeBound();
+		boolean playtest = editorProjectPlaytestActive;
 		try {
 			if (editorProjects.document() != null) {
 				showEditorProject(editorProjects.document());
@@ -2329,10 +2330,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}
 				showNativeEditor();
 			}
-			return;
+			if (playtest) levelEditorController.setStatus(playtestFinished(com.openggf.mods.run.RunEndReason.LEFT));
 		} catch (IOException | RuntimeException failure) {
 			reportEditorProjectFailure(failure);
-			return;
 		}
 	}
 
@@ -2729,7 +2729,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		EditorCursorState currentCursor = levelEditorController.worldCursor();
 		if (camera != null) editorProjects.playtestTrail().rememberEditorView(
 				Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
-		EditorCursorState cursor = fromCursor ? currentCursor
+		EditorCursorState cursor = fromCursor ? com.openggf.editor.project.EditorProjectSpawnValidator.clearOfGround(document.level(), currentCursor)
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
 		var musicStart = editorProjectMusic.beginPlaytest(audioManager, document,
 				editorProjectBaseModule.getGameId().code());

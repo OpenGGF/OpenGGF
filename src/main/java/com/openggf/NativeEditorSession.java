@@ -63,7 +63,7 @@ final class NativeEditorSession {
 
     EditorCursorState start(boolean fromCursor) {
         int[] start = module.getZoneRegistry().getStartPosition(zone, act);
-        var spawn = fromCursor ? cursor : new EditorCursorState(start[0], start[1]);
+        var spawn = fromCursor ? EditorProjectSpawnValidator.clearOfGround(level, cursor) : new EditorCursorState(start[0], start[1]);
         EditorProjectSpawnValidator.validateNative(level, spawn.x(), spawn.y());
         return spawn;
     }

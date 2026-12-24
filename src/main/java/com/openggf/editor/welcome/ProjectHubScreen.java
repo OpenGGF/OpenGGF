@@ -841,14 +841,15 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             int availH = Math.max(120, bottom - top);
             int heroW = 204;
             int heroX = WelcomeChrome.isRtl() ? width - 10 - heroW : 10;
-            rects.add(new Rect(heroX, top, heroW, availH, 0));
-
             int gridX = WelcomeChrome.isRtl() ? 10 : heroX + heroW + 10;
             int gridW = width - 20 - heroW - 10;
             int cols = 2;
             int gapX = 8, gapY = 8;
             int cardW = (gridW - gapX * (cols - 1)) / cols;
             int cardH = Math.max(80, (availH - gapY * (rows - 1)) / rows);
+            // As tall as the cards beside it, but never an empty column when there are few of them.
+            int filled = Math.min(rows, projects.size() / cols);
+            rects.add(new Rect(heroX, top, heroW, Math.min(availH, Math.max(236, filled * (cardH + gapY) - gapY)), 0));
             int maxGrid = cols * rows;
             for (int i = 0; i < maxGrid && 1 + i < projects.size(); i++) {
                 int r = i / cols;
