@@ -579,8 +579,9 @@ final class Menu {
         thermo(to, 60, 37 + LINE * 5, 9, Math.clamp(o.screenBlocks - 3, 0, 8));
     }
 
+    /** Eight pixels right of the original's place, which leaves room for the longest label. */
     private void onOff(Screen to, int item, boolean on) {
-        picture(to, 60 + 120, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
+        picture(to, 60 + 128, 37 + LINE * item, on ? "M_MSGON" : "M_MSGOFF");
     }
 
     private void drawVolume(Screen to) {
