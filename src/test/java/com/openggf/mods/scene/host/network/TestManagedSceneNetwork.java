@@ -42,9 +42,9 @@ class TestManagedSceneNetwork {
                 socket.connect(new InetSocketAddress("127.0.0.1", port), 250);
                 socket.setSoTimeout(1000);
                 return socket;
-            } catch (ConnectException notBoundYet) {
+            } catch (ConnectException | SocketTimeoutException attempt) {
                 socket.close();
-                if (System.nanoTime() >= deadline) throw notBoundYet;
+                if (System.nanoTime() >= deadline) throw attempt;
                 Thread.sleep(2);
             }
         }
