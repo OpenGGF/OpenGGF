@@ -90,6 +90,26 @@ class TestCdProgramScreenDrawCost {
     }
 
     @Test
+    void adjacentScrollLinesCoverEveryPixelAtFractionalWindowScales() {
+        graphics.viewportY = 17;
+        for (int height : new int[]{720, 765, 1440}) {
+            graphics.viewportHeight = height;
+            graphics.bands.clear();
+            renderer.draw(frame(new BitSet(), plane(28), line -> line));
+
+            // The 224 one-line bands come first, then the two full-height sprite passes.
+            assertEquals(226, graphics.bands.size());
+            int edge = graphics.viewportY + height;
+            for (int i = 0; i < 224; i++) {
+                Band band = graphics.bands.get(i);
+                assertEquals(edge, band.y() + band.height(), "viewport " + height + ", line " + i);
+                edge = band.y();
+            }
+            assertEquals(graphics.viewportY, edge);
+        }
+    }
+
+    @Test
     void highPriorityTilesStillDrawAfterTheLowOnes() {
         int[] map = plane(1);
         map[64] = 0x8000 | 2;
@@ -99,6 +119,35 @@ class TestCdProgramScreenDrawCost {
         assertEquals(40, Collections.frequency(draws, "draw " + (BASE + 1)));
         assertEquals("draw " + (BASE + 2), draws.get(40));
         assertEquals(41, draws.size());
+    }
+
+    @Test
+    void aWideSpecialStageRepeatsTheFixedBackdropBehindTheFloorOutToBothEdges() {
+        graphics.projection = 400;
+        int[] planeB = new int[64 * 32];
+        for (int row = 16; row < 28; row++) {
+            for (int column = 0; column < 32; column++) planeB[row * 64 + column] = 3;
+        }
+        renderer.drawWideSpecialStage(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(),
+                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), false, () -> { });
+
+        assertEquals(400 / 8 * 12, count("draw " + (BASE + 3)));
+    }
+
+    @Test
+    void aFixedOneScreenSceneryCarriesItsEdgeTilesOutwards() {
+        graphics.projection = 400;
+        int[] planeB = new int[64 * 32];
+        planeB[5 * 64] = 4;
+        planeB[5 * 64 + 1] = 5;
+        planeB[5 * 64 + 31] = 6;
+        renderer.drawWideSpecialStage(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(),
+                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), true, () -> { });
+
+        int side = (400 - 256) / 2 / 8;
+        assertEquals(1 + side, count("draw " + (BASE + 4)));
+        assertEquals(1, count("draw " + (BASE + 5)));
+        assertEquals(1 + side, count("draw " + (BASE + 6)));
     }
 
     private long count(String prefix) {
@@ -117,21 +166,29 @@ class TestCdProgramScreenDrawCost {
                 new int[64], scrollA, line -> 0, List.of(), 320, true);
     }
 
+    private record Band(int y, int height) { }
+
     private static final class RecordingGraphics extends GraphicsManager {
+        final List<Band> bands = new ArrayList<>();
+        int viewportY, viewportHeight = 224;
         final List<String> events = new ArrayList<>();
+        int projection = 320;
 
         @Override public boolean isHeadlessMode() { return false; }
-        @Override public int getProjectionWidth() { return 320; }
+        @Override public int getProjectionWidth() { return projection; }
         @Override public int getViewportX() { return 0; }
-        @Override public int getViewportY() { return 0; }
-        @Override public int getViewportWidth() { return 320; }
-        @Override public int getViewportHeight() { return 224; }
+        @Override public int getViewportY() { return viewportY; }
+        @Override public int getViewportWidth() { return projection; }
+        @Override public int getViewportHeight() { return viewportHeight; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
         @Override public void endPatternAtlasBatch() { events.add("atlas end"); }
         @Override public void cachePatternTexture(Pattern pattern, int id) { events.add("cache " + id); }
         @Override public void updatePatternTexture(Pattern pattern, int id) { events.add("update " + id); }
         @Override public void cachePaletteTexture(Palette palette, int line) { }
-        @Override public void enableScissor(int x, int y, int width, int height) { events.add("clip " + y + " " + height); }
+        @Override public void enableScissor(int x, int y, int width, int height) {
+            bands.add(new Band(y, height));
+            events.add("clip " + y + " " + height);
+        }
         @Override public void disableScissor() { }
         @Override public void beginPatternBatch() { events.add("open"); }
         @Override public void renderPatternWithId(int id, PatternDesc desc, int x, int y) { events.add("draw " + id); }

@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.title;
 
+import com.openggf.game.soniccd.device.CdStampGeometry;
 import com.openggf.game.soniccd.device.CdStampGraphics;
 import com.openggf.game.soniccd.device.CdStampRenderRequest;
 import com.openggf.game.soniccd.device.CdStampRenderState;
@@ -21,6 +22,9 @@ public final class CdTitleClouds {
     /** {@code InitGfxOperation} (scddisasm/src/Title Screen/Sub.asm:270-280): 32x32 stamps, 4096x4096 map, repeated; image registers. */
     private static final CdStampRenderRequest REQUEST = CdStampRenderRequest.fromRegisterWords(
             0b111, 0, STAMP_MAP / 4, IMAGE_HEIGHT / 8 - 1, IMAGE_WIDTH);
+
+    private static final int TRACE_BYTES = IMAGE_HEIGHT * 8, STAMP_EDGE = 32, MAP_STAMPS = 128;
+    private static final int POSITION_MASK = 0xFFFFFF;
 
     private final byte[] wordRam = new byte[CdStampGraphics.WORD_RAM_BYTES];
     private final int[] sine;
@@ -53,6 +57,45 @@ public final class CdTitleClouds {
         renders++;
         return Arrays.copyOfRange(wordRam, IMAGE_BUFFER, IMAGE_BUFFER + IMAGE_BYTES);
     }
+
+    /** The trace table of the last {@link #render}: what {@link #sample} needs to draw that image again. */
+    byte[] trace() { return Arrays.copyOfRange(wordRam, TRACE_TABLE, TRACE_TABLE + TRACE_BYTES); }
+
+    /**
+     * Tile columns of a rendered image's own projection, counted from its left edge; columns outside
+     * 0-31 continue it past the native picture. The stamp map repeats, so clouds cover any width.
+     * The caller reuses a column-major strip of 4bpp tiles. Sampling never advances the camera.
+     */
+    void sample(byte[] trace, int firstColumn, byte[] out) {
+        int width = out.length * 2 / IMAGE_HEIGHT;
+        Arrays.fill(out, (byte) 0);
+        if (trace == null) return; // The program has not filled this half yet.
+        for (int line = 0; line < IMAGE_HEIGHT; line++) {
+            int dx = (short) word(trace, line * 8 + 4), dy = (short) word(trace, line * 8 + 6);
+            int x = ((word(trace, line * 8) << 8) + firstColumn * 8 * dx) & POSITION_MASK;
+            int y = ((word(trace, line * 8 + 2) << 8) + firstColumn * 8 * dy) & POSITION_MASK;
+            for (int dot = 0; dot < width; dot++) {
+                int at = (dot >> 3) * (IMAGE_HEIGHT / 8) * 32 + line * 4 + ((dot & 7) >> 1);
+                out[at] |= (byte) (stampColour(x >>> 11, y >>> 11) << ((dot & 1) == 0 ? 4 : 0));
+                x = (x + dx) & POSITION_MASK;
+                y = (y + dy) & POSITION_MASK;
+            }
+        }
+    }
+
+    /** The repeated 4096-pixel map's colour at a position, as {@link CdStampGraphics} samples it. */
+    private int stampColour(int x, int y) {
+        int cell = ((y >>> 5) & (MAP_STAMPS - 1)) * MAP_STAMPS + ((x >>> 5) & (MAP_STAMPS - 1));
+        int entry = word(wordRam, STAMP_MAP + 2 * cell);
+        int number = CdStampGeometry.stampNumber(entry, STAMP_EDGE);
+        if (number == 0) return 0;
+        int nibble = (number << 8) + CdStampGeometry.artNibble(STAMP_EDGE, entry >>> 13, x & (STAMP_EDGE - 1),
+                y & (STAMP_EDGE - 1));
+        int pair = wordRam[nibble >>> 1] & 0xFF;
+        return (nibble & 1) == 0 ? pair >>> 4 : pair & 0x0F;
+    }
+
+    private static int word(byte[] bytes, int at) { return ((bytes[at] & 0xFF) << 8) | (bytes[at + 1] & 0xFF); }
 
     public int renders() { return renders; }
     public int cameraY() { return camY; }

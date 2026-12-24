@@ -32,9 +32,17 @@ For downloads, upgrade instructions and known limits, see the
 - Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
-- Smooth out the Sonic CD title and its music on Android. The renderer now
-  uploads the cloud tiles together and skips empty layers. On a Galaxy S21
-  Ultra the title went from about 29 to 60 frames per second.
+- Smooth out Sonic CD's title and special stages on Android. The renderer
+  uploads the moving clouds and the edges of the floor in batches, so the
+  music keeps up. On a Galaxy S21 Ultra the title went from about 29 to 60
+  frames per second.
+- Fill the black gaps along the horizon in Sonic CD's widescreen special
+  stages. The sky in the eighth stage now reaches both edges too.
+- Extend Sonic CD's title scenery on widescreen displays. The moving
+  clouds, coast and sea now reach both edges. The logo and menu stay in
+  the centre, and the 4:3 view keeps its original framing.
+- Remove thin dark lines across the sea on the Sonic CD title screen at
+  window heights such as 720 and 1440 pixels.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic

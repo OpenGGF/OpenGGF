@@ -81,7 +81,7 @@ Gameplay must still match desktop frame for frame on every supported version.
 | How much touches GLFW? | 14 source files. Key constants are inlined by the compiler and need nothing at run time | As above |
 | How much touches sound output and fonts? | OpenAL: 1 file. FreeType and HarfBuzz: 1 file. STB image and Vorbis: 4 files | As above |
 | Do the shaders work on OpenGL ES? | 21 of 30 compile as ES 3.0 with only a new header. The other 9 fail on 1D textures, uniform initialisers and one `texture2D` call | Compiled with `glslangValidator`; not drawn |
-| Is sound synthesis affordable? | The default `fast` FM core is far cheaper than the accurate one, which [cost about 6% of a desktop core](../validation/2026-08-29-nuked-opn2-port-performance.md) before a [later 45% cut](../research/audio/2026-11-11-nuked-run-clocking.md) | Desktop figures. Phones are several times slower |
+| Is sound synthesis affordable? | The default `fast` FM core is far cheaper than the accurate one, which [cost about 6% of a desktop core](../validation/2026-08-29-nuked-opn2-port-performance.md) before a [later 45% cut](../../archive/2026/research/audio/2026-11-11-nuked-run-clocking.md) | Desktop figures. Phones are several times slower |
 | Is the needed graphics level common? | 98.2% of handhelds support OpenGL ES 3.2, and 99.5% support 3.0 or later ([Google](https://developer.android.com/about/dashboards)) | Play Store devices |
 
 Not yet measured: frame time and garbage-collection pauses on a phone, heap use

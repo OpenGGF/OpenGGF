@@ -243,6 +243,9 @@ public final class CdSpecialStageScreen {
         }
     }
 
+    /** Special stage 8's Eggman backdrop is one screen wide and never scrolls ({@code CopyHScroll_SS8}: rts). */
+    boolean fixedScenery() { return stage == 7; }
+
     /** {@code CopyHScrollSects} (scddisasm/src/Special Stage/Main.asm:1528-1537): row-scroll stages refresh on every V-blank. */
     void copyHScrollSects() {
         if (!lineScroll) copyHScroll();
