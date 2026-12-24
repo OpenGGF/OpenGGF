@@ -81,6 +81,7 @@ public final class SpriteStudioText {
             case PALETTES_FULL -> UiMessages.text("editor.sprite_studio.refusal.palettes_full");
             case NOTHING_COPIED -> UiMessages.text("editor.sprite_studio.refusal.nothing_copied");
             case STEPS_FULL -> UiMessages.text("editor.sprite_studio.refusal.steps_full");
+            case NOT_POSSIBLE -> UiMessages.text("editor.sprite_studio.refusal.not_possible");
         };
     }
 }

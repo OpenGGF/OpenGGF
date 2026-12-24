@@ -573,7 +573,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public EditorProjectDocument document() { return editorProjects.document(); }
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
-			public void makeProject() { editorProjects.openMenu(); }
+			public void execute(com.openggf.editor.EditorCommand command) { levelEditorController.executeCommand(command); }
+			public void saveProject() { editorProjects.save(); }
+			public EditorProjectWorkspace.Adoption makeProject() {
+				var made = editorProjects.adoptLevelOnScreen();
+				if (made == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
+				return made;
+			}
 			public com.openggf.level.Palette levelPalette(int line) {
 				var level = levelEditorController.currentLevel();
 				return level == null || line >= level.getPaletteCount() ? null : level.getPalette(line);
@@ -613,7 +619,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					}
 					public void closed() { if (!contentImportShutdown && editorQuitView == null) editorProjects.restoreView(); }
 				});
-		this.contentImportWindow = new ContentImportWindowBridge(contentImportScreen::drop,
+		this.contentImportWindow = new ContentImportWindowBridge(files -> { if (!spriteStudio.drop(files)) contentImportScreen.drop(files); },
 				this::contentImportBlockedReason, message -> {
 					LOGGER.info(message);
 					levelEditorController.setStatus(message);
@@ -642,7 +648,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		});
         gameLoop.setNativeGameplayModePublisher(this::bindGameplayMode);
 		gameLoop.setEditorInputHandler(editorInputHandler);
-		gameLoop.setEditorProjectInputHandler(this::updateEditorProjectMenus);
+		var editorSounds = new com.openggf.editor.EditorSounds(audioManager::playSfx);
+		editorInputHandler.setSounds(editorSounds);
+		gameLoop.setEditorProjectInputHandler(input -> editorSounds.during(this::updateEditorProjectMenus, input));
 		gameLoop.setEditorProjectPlaytestSupplier(() -> editorProjectPlaytestActive);
 		gameLoop.setEditorPlaytestToggleHandler(this::toggleEditorPlaytestMode);
 		gameLoop.setEditorFreshStartHandler(this::startGameplayFromBeginning);

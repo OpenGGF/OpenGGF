@@ -22,6 +22,7 @@ import com.openggf.level.objects.ObjectPlacementEncoding;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
+import com.openggf.game.MenuFeedback;
 import com.openggf.game.session.EditorCursorState;
 
 import java.util.Objects;
@@ -260,6 +261,7 @@ public final class LevelEditorController {
         if (!objectPalette().selectedIsKeyed()
                 && !requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId())) {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }
         ObjectSpawn spawn = objectPalette().selectedIsKeyed()
@@ -271,12 +273,14 @@ public final class LevelEditorController {
             spawn = creationBrushSpawn(spawn);
             if (spawn.authoredProperties() == null) {
                 setStatus(UiMessages.text("editor.creation.choose"));
+                MenuFeedback.emit(MenuFeedback.Cue.ERROR);
                 return;
             }
         } else if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
         editGeneration++;
         if (projects != null) projects.tour().recordObjectPlaced();
         selectedObjectSpawn = spawn;
@@ -308,6 +312,7 @@ public final class LevelEditorController {
         history.execute(new PlaceRingSpawnCommand(requireLevel(), spawn, backingObject));
         selectedRingSpawn = spawn;
         selectedRingBackingObject = backingObject;
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
     }
 
     public void placeSpawnAtCursor() {
@@ -600,6 +605,7 @@ public final class LevelEditorController {
         int before = Byte.toUnsignedInt(attachedLevel.getMap().getValue(layer, x, y));
         if (before == blockIndex) {setStatus(UiMessages.text("editor.level_editor_controller.cell_already_uses_this_block_1ls1kah"));return;}
         history.execute(new PlaceBlockCommand(attachedLevel, layer, x, y, before, blockIndex));
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
         editGeneration++;
         if (projects != null) projects.tour().recordTerrainPainted();
     }
@@ -610,6 +616,7 @@ public final class LevelEditorController {
         editGeneration++;
         if (projects != null) {
             if (command instanceof PlaceBlockCommand || command instanceof com.openggf.editor.commands.StrokeCommand) {
+                MenuFeedback.emit(MenuFeedback.Cue.PLACE);
                 projects.tour().recordTerrainPainted();
             } else if (command instanceof PlaceObjectSpawnCommand) {
                 projects.tour().recordObjectPlaced();
@@ -776,6 +783,7 @@ public final class LevelEditorController {
     public void undo() {
         finishPendingEdits();
         if (history.undo()) {
+            MenuFeedback.emit(MenuFeedback.Cue.UNDO);
             refreshSelectionFromActiveTarget();
             reconcileSpawnSelection();
         }
@@ -784,6 +792,7 @@ public final class LevelEditorController {
     public void redo() {
         finishPendingEdits();
         if (history.redo()) {
+            MenuFeedback.emit(MenuFeedback.Cue.UNDO);
             refreshSelectionFromActiveTarget();
             reconcileSpawnSelection();
         }

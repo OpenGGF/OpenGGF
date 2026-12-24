@@ -8,6 +8,7 @@ import com.openggf.editor.hud.SpriteStudioCommands.Group;
 import com.openggf.editor.hud.SpriteStudioPictures.Icon;
 import com.openggf.editor.sprite.SpriteStudioAnimations;
 import com.openggf.editor.sprite.SpriteStudioBehaviours;
+import com.openggf.editor.sprite.SpriteStudioImport;
 import com.openggf.editor.sprite.SpriteStudioPalettes;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
@@ -54,6 +55,8 @@ final class SpriteStudioPages {
             case HELP -> help(all);
             case MENU -> menu(all);
             case WHEEL -> wheel(all);
+            case IMPORT -> bring(all);
+            case CONFIRM -> confirm(all);
             case STUDIO -> { }
         }
     }
@@ -304,11 +307,8 @@ final class SpriteStudioPages {
             y = sizeRow("new.width", r.x(), y, r.w(), UiMessages.text("editor.sprite_studio.width"), newWidth, by -> newWidth = eighths(newWidth, by));
             y = sizeRow("new.height", r.x(), y, r.w(), UiMessages.text("editor.sprite_studio.height"), newHeight, by -> newHeight = eighths(newHeight, by));
             y = action("new.start", r.x(), y + 2, r.w(), UiMessages.text("editor.sprite_studio.start_drawing"), Icon.PENCIL, true, () -> hud.start(kind, newWidth, newHeight));
-            for (var command : hud.pictureCommands()) {
-                y = action("new.picture." + command.label(), r.x(), y, r.w(), command.label(), Icon.PICTURE, false, command.run());
-                break;
-            }
-            return y;
+            var bring = hud.command("sprite.import");
+            return action("new.import", r.x(), y, r.w(), bring.label(), bring.icon(), false, bring.run());
         });
     }
 
@@ -318,6 +318,64 @@ final class SpriteStudioPages {
     }
 
     private static int eighths(int value, int by) { return Math.clamp(value + 8L * by, CreationDefinition.MIN_SIZE, CreationDefinition.MAX_SIZE); }
+
+    // ------------------------------------------------------------------ pictures and shared sprites
+
+    /** A picture or shared file as it will be, beside the choices about it. */
+    private void bring(Rect all) {
+        SpriteStudioImport picture = hud.picture;
+        if (picture == null && hud.sharedFile == null) return;
+        Rect r = sheet(all, 440, picture == null ? 220 : 250, UiMessages.text("editor.sprite_studio.import.title"));
+        var library = picture != null ? picture.result() : hud.sharedFile.library();
+        float side = Math.round(r.w() * (compact ? .42f : .46f)), x = r.x() + side + 7, w = r.w() - side - 7;
+        var window = new Rect(r.x(), r.y(), side, r.h() - (compact ? 0 : SpriteStudioUi.line() + 6));
+        ui.checker(window, 8);
+        ui.frame(window, LINE, 1);
+        List<CreationDefinition> sprites = library.creations();
+        int columns = Math.min(3, (int) Math.ceil(Math.sqrt(sprites.size()))), rows = Math.min(3, (sprites.size() + columns - 1) / columns);
+        float cw = window.w() / columns, ch = window.h() / rows;
+        if (ui.drawing()) for (int i = 0; i < Math.min(sprites.size(), columns * rows); i++) {
+            var sprite = sprites.get(i);
+            int frame = SpriteStudioAnimations.frameAt(sprite.animation(moving(sprite)), hud.tick);
+            ui.thumbnail(hud.importStrip(library, sprite), frame, new Rect(window.x() + i % columns * cw, window.y() + i / columns * ch, cw, ch).inset(5), 4);
+        }
+        var first = sprites.getFirst();
+        String facts = picture != null ? UiMessages.text("editor.sprite_studio.facts", Map.of("width", String.valueOf(first.width()), "height", String.valueOf(first.height()),
+                "count", first.frames().size())) : UiMessages.text("editor.sprite_studio.import.found", Map.of("count", sprites.size()));
+        if (!compact) ui.centred(facts, r.x(), window.bottom() + 5, side, TEXT_DIM);
+        var open = hud.session().creation();
+        ui.scroll("import", new Rect(x, r.y(), w - 3, r.h()), top -> {
+            float y = (float) top, width = w - 4;
+            ui.name(picture != null ? picture.name() : first.name(), x, y, width, Size.BODY, TEXT);
+            y += EditorHudCanvas.lineHeight(Size.BODY) + 5;
+            if (picture == null && !hud.sharedFile.author().isEmpty())
+                y = ui.wrapped(UiMessages.text("editor.sprite_studio.import.author", Map.of("name", hud.sharedFile.author())), x, y, width, TEXT_DIM) + 4;
+            if (picture != null) {
+                if (picture.hasBackground()) y = ui.toggle("import.clear", x, y, width, UiMessages.text("editor.sprite_studio.import.clear"), picture.clearing(), () -> picture.clearing(!picture.clearing()));
+                y = ui.toggle("import.sheet", x, y, width, UiMessages.text("editor.sprite_studio.import.sheet"), picture.sheet(), () -> picture.sheet(!picture.sheet()));
+                y = ui.toggle("import.dots", x, y, width, UiMessages.text("editor.sprite_studio.import.dots"), picture.dotted(), () -> picture.dotted(!picture.dotted()));
+                y = ui.stepper("import.size", x, y, width, UiMessages.text("editor.sprite_studio.import.size"),
+                        UiMessages.text("editor.sprite_studio.import.pixels", Map.of("width", String.valueOf(first.width()), "height", String.valueOf(first.height()))),
+                        -1, by -> picture.reduction(picture.reduction() - by));
+            }
+            y = action("import.add", x, y + 3, width, picture != null ? UiMessages.text("editor.sprite_studio.import.add") : UiMessages.text("editor.sprite_studio.import.add_all"), Icon.ADD, true, () -> hud.addImport(false));
+            if (picture != null && open != null)
+                y = action("import.into", x, y, width, UiMessages.text("editor.sprite_studio.import.into", Map.of("name", open.name())), Icon.PASTE, false, () -> hud.addImport(true));
+            return y;
+        });
+    }
+
+    /** One question with a safe answer, which has the focus. */
+    private void confirm(Rect all) {
+        SpriteStudioHud.Question question = hud.question;
+        if (question == null) return;
+        float width = Math.min(300, all.w() - 8), room = width - 14, line = SpriteStudioUi.line() + 2;
+        float half = (room - 6) / 2, button = Math.max(22, line * Math.max(SpriteStudioUi.rows(question.no(), half - 8), SpriteStudioUi.rows(question.yes(), half - 30)) + 8);
+        Rect r = sheet(all, width, SpriteStudioUi.rows(question.text(), room) * line + button + 48, question.title());
+        ui.wrapped(question.text(), r.x(), r.y() + 2, r.w(), TEXT);
+        ui.button("confirm.no", new Rect(r.x(), r.bottom() - button, half, button), question.no(), null, true, true).run(() -> hud.answer(false));
+        ui.button("confirm.yes", new Rect(r.right() - half, r.bottom() - button, half, button), question.yes(), Icon.DELETE, false, true).run(() -> hud.answer(true));
+    }
 
     // ------------------------------------------------------------------ canvas size
 
@@ -428,13 +486,11 @@ final class SpriteStudioPages {
 
     private void menu(Rect all) {
         Rect r = sheet(all, 624, 330, UiMessages.text("editor.sprite_studio.menu"));
-        record Entry(String caption, Command command, SpriteStudioWorkspaceCommand picture) { }
+        record Entry(String caption, Command command) { }
         var entries = new ArrayList<Entry>();
         for (Group group : new Group[] {Group.SPRITE, Group.PICTURE, Group.FRAMES, Group.VIEW, Group.TOOLS}) {
-            entries.add(new Entry(SpriteStudioCommands.name(group), null, null));
-            if (group == Group.SPRITE) for (var picture : hud.pictureCommands())
-                entries.add(new Entry(null, null, new SpriteStudioWorkspaceCommand(picture.label(), picture.run())));
-            for (Command command : hud.commands()) if (command.group() == group) entries.add(new Entry(null, command, null));
+            entries.add(new Entry(SpriteStudioCommands.name(group), null));
+            for (Command command : hud.commands()) if (command.group() == group) entries.add(new Entry(null, command));
         }
         int columns = compact ? 1 : 3;
         float gap = 8, w = (float) Math.floor((r.w() - (columns - 1) * gap - (compact ? 4 : 0)) / columns), row = Math.max(compact ? 16 : 14, SpriteStudioUi.line() + 5);
@@ -447,28 +503,25 @@ final class SpriteStudioPages {
                 if (column < columns - 1 && used >= perColumn - (entry.caption() != null ? 2 : 0)) { column++; used = 0; x += w + gap; y = (float) top; }
                 used++;
                 if (entry.caption() != null) { ui.text(entry.caption(), x + 2, y + (row - SpriteStudioUi.line()) / 2, w - 4, ACCENT); y += row; continue; }
-                boolean picture = entry.picture() != null;
                 Command command = entry.command();
-                String id = "menu." + (picture ? entry.picture().label() : command.id()), label = picture ? entry.picture().label() : command.label();
-                boolean enabled = picture || command.enabled().getAsBoolean(), on = !picture && command.on().getAsBoolean();
-                float cap = picture || command.key().isEmpty() ? 0 : EditorHudPainter.keycapWidth(command.key());
+                String id = "menu." + command.id(), label = command.label();
+                boolean enabled = command.enabled().getAsBoolean(), on = command.on().getAsBoolean();
+                float cap = EditorHudPainter.keycapWidth(command.key());
                 float height = Math.max(row, SpriteStudioUi.rows(label, w - cap - 26) * (SpriteStudioUi.line() + 2) + 3);
                 var line = new Rect(x, y, w, height);
                 if (ui.hot(id) || on) ui.pill(line, ui.hot(id) ? PANEL_HIGHLIGHT : ACCENT_DARK, 1);
                 boolean mirrored = ui.rightToLeft();
-                ui.icon(picture ? Icon.PICTURE : command.icon(), ui.snap(mirrored ? line.right() - 15 : x + 3), ui.snap(y + (height - 12) / 2), 12, enabled ? 1 : .35f);
+                ui.icon(command.icon(), ui.snap(mirrored ? line.right() - 15 : x + 3), ui.snap(y + (height - 12) / 2), 12, enabled ? 1 : .35f);
                 ui.wrapped(label, mirrored ? x + cap + 6 : x + 19, y + 3, w - cap - 26, enabled ? TEXT : TEXT_FAINT);
-                if (cap > 0 && ui.drawing()) EditorHudPainter.keycap(ui.canvas(), command.key(), mirrored ? x + 3 : line.right() - cap - 3, y + height / 2);
+                if (ui.drawing()) EditorHudPainter.keycap(ui.canvas(), command.key(), mirrored ? x + 3 : line.right() - cap - 3, y + height / 2);
                 if (ui.focused(id)) ui.focusFrame(line);
-                ui.add(id, line).enabled(enabled).run(() -> hud.fromSheet(picture ? entry.picture().run() : command.run()));
+                ui.add(id, line).enabled(enabled).run(() -> hud.fromSheet(command.run()));
                 y += height;
                 lowest = Math.max(lowest, y);
             }
             return lowest;
         });
     }
-
-    private record SpriteStudioWorkspaceCommand(String label, Runnable run) { }
 
     // ------------------------------------------------------------------ cheat sheet
 

@@ -8,8 +8,11 @@ import com.openggf.editor.hud.EditorHudLayout.Rect;
 import com.openggf.editor.hud.SpriteStudioCommands.Command;
 import com.openggf.editor.hud.SpriteStudioPictures.Strip;
 import com.openggf.editor.hud.SpriteStudioUi.Widget;
+import com.openggf.editor.share.SpriteFile;
 import com.openggf.editor.sprite.SpriteStudioAnimations;
 import com.openggf.editor.sprite.SpriteStudioBehaviours;
+import com.openggf.editor.sprite.SpriteStudioFiles;
+import com.openggf.editor.sprite.SpriteStudioImport;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
@@ -17,18 +20,25 @@ import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
 import com.openggf.game.MasterTitlePointer;
 import com.openggf.game.MenuFeedback;
+import com.openggf.game.MenuPathBrowser;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 
 import static com.openggf.editor.hud.EditorHudPad.Button.*;
 import static com.openggf.editor.hud.EditorHudTheme.*;
@@ -39,7 +49,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * turns mouse, keyboard and pad input into session edits; the pages only lay themselves out.
  */
 final class SpriteStudioHud {
-    enum Page { OFFER, GALLERY, NEW, STUDIO, SIZE, PALETTES, HELP, MENU, WHEEL }
+    enum Page { OFFER, GALLERY, NEW, STUDIO, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM }
     enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
     /** What the held button is doing. */
     private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD }
@@ -82,7 +92,14 @@ final class SpriteStudioHud {
     private String toast = "";
     private long toastUntil;
     private MenuTextEditor dialog;
-    private Consumer<String> dialogAccept;
+    private Predicate<String> dialogAccept;
+    private MenuPathBrowser browser;
+    /** What the import page shows: a picture with its choices, or the sprites of a shared file. */
+    SpriteStudioImport picture;
+    SpriteFile sharedFile;
+    /** A question about something that is hard to take back. */
+    record Question(String title, String text, String yes, String no, Runnable run) { }
+    Question question;
 
     SpriteStudioHud(SpriteStudioWorkspace workspace) { this.workspace = workspace; }
 
@@ -112,7 +129,6 @@ final class SpriteStudioHud {
     boolean controller() { return controller; }
     List<Command> commands() { return commands.all(); }
     Command command(String id) { return commands.find(id); }
-    List<SpriteStudioWorkspace.Command> pictureCommands() { return workspace.pictureCommands(); }
     int frames() { return session().creation().frames().size(); }
     boolean canPaste() { return session().canPaste(); }
     SpriteStudioUi ui() { return ui; }
@@ -129,6 +145,12 @@ final class SpriteStudioHud {
         return !ui.drawing() ? null : pictures.strip("starter:" + starter.id(), starter, SpriteStudioStarters.colors(SpriteStudioStarters.library(), starter));
     }
 
+    /** A picture or shared sprite on the import page, which is not part of the project yet. */
+    Strip importStrip(CreationLibrary library, CreationDefinition creation) {
+        return !ui.drawing() ? null : pictures.strip("import:" + creation.id(), creation, creation.usesCustomPalette()
+                ? library.palettes().get(creation.palette() - CreationDefinition.CUSTOM_PALETTE).colors() : session().colors(creation.palette()));
+    }
+
     /** The name a level line's colours get when the sprite takes its own copy. */
     String paletteName() { return limit(UiMessages.text("editor.sprite_studio.own_palette", Map.of("name", session().creation().name())), CreationDefinition.MAX_NAME); }
 
@@ -142,6 +164,7 @@ final class SpriteStudioHud {
     private void enter() {
         visit = workspace.visits();
         dialog = null;
+        browser = null;
         toast = "";
         blendOff();
         tab = Tab.DRAW;
@@ -156,6 +179,7 @@ final class SpriteStudioHud {
         blendOff();
         if (sheet(next)) {
             if (!sheet(page)) { under = page; returnFocus = ui.focus; }
+            toastUntil = 0;
         } else if (next == Page.STUDIO && session().creation() == null) next = Page.NEW;
         page = next;
         focusPage();
@@ -163,7 +187,7 @@ final class SpriteStudioHud {
 
     private static boolean sheet(Page page) {
         return switch (page) {
-            case SIZE, PALETTES, HELP, MENU, WHEEL -> true;
+            case SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM -> true;
             case OFFER, GALLERY, NEW, STUDIO -> false;
         };
     }
@@ -179,6 +203,8 @@ final class SpriteStudioHud {
             case PALETTES -> "palette.keep";
             case MENU -> "menu.sprite.place";
             case WHEEL -> "wheel." + session().tool();
+            case IMPORT -> "import.add";
+            case CONFIRM -> "confirm.no";
             case HELP -> null;
         };
         if (page == Page.STUDIO) homeCursor();
@@ -187,6 +213,9 @@ final class SpriteStudioHud {
     private void closeSheet() {
         page = under;
         ui.focus = returnFocus;
+        picture = null;
+        sharedFile = null;
+        question = null;
         if (page == Page.STUDIO && session().creation() == null) open(Page.NEW);
     }
 
@@ -251,7 +280,53 @@ final class SpriteStudioHud {
 
     void paste() { if (session().paste()) homeCursor(); }
     void place() { finishPendingEdits(); workspace.placeInLevel(); }
-    void makeProject() { workspace.makeProject(); }
+
+    void makeProject() {
+        String made = switch (workspace.makeProject()) {
+            case NONE -> null;
+            case COPIED -> UiMessages.text("editor.sprite_studio.toast.project");
+            case TRIMMED -> UiMessages.text("editor.sprite_studio.toast.trimmed_project");
+            case FRESH -> UiMessages.text("editor.sprite_studio.toast.fresh_project");
+        };
+        if (made == null) return;
+        enter();
+        say(made);
+        MenuFeedback.emit(MenuFeedback.Cue.START);
+    }
+
+    void saveProject() { finishPendingEdits(); workspace.host().saveProject(); }
+
+    void undo() { step(session().undoTarget(), workspace::undo); }
+    void redo() { step(session().redoTarget(), workspace::redo); }
+
+    /** Goes through the history; a sprite that stands in the level only leaves it when the creator says so. */
+    private void step(CreationLibrary target, Runnable run) {
+        var stranded = workspace.stranded(target);
+        Runnable now = () -> {
+            for (var creation : stranded) workspace.removeFromLevel(creation.id());
+            run.run();
+            MenuFeedback.emit(MenuFeedback.Cue.UNDO);
+        };
+        for (var creation : stranded.reversed()) {
+            Runnable next = now;
+            now = () -> askToDelete(creation, next);
+        }
+        now.run();
+    }
+
+    private void askToDelete(CreationDefinition creation, Runnable run) {
+        String name = creation.name();
+        question = new Question(UiMessages.text("editor.sprite_studio.delete.title", Map.of("name", name)),
+                UiMessages.text("editor.sprite_studio.delete.placed", Map.of("name", name, "count", workspace.placed(creation.id()))),
+                UiMessages.text("editor.sprite_studio.delete.yes"), UiMessages.text("editor.sprite_studio.delete.no"), run);
+        open(Page.CONFIRM);
+    }
+
+    void answer(boolean yes) {
+        Runnable run = question.run();
+        closeSheet();
+        if (yes) run.run();
+    }
 
     void sizes() {
         var creation = session().creation();
@@ -271,6 +346,12 @@ final class SpriteStudioHud {
     }
 
     void delete() {
+        var creation = session().creation();
+        if (workspace.placed(creation.id()) == 0) deleteNow();
+        else askToDelete(creation, () -> { workspace.removeFromLevel(creation.id()); deleteNow(); });
+    }
+
+    private void deleteNow() {
         String name = session().creation().name();
         session().delete();
         say(UiMessages.text("editor.sprite_studio.toast.deleted", Map.of("name", name)));
@@ -289,6 +370,7 @@ final class SpriteStudioHud {
 
     void start(CreationDefinition starter) {
         if (SpriteStudioStarters.create(session(), starter) == null) return;
+        MenuFeedback.emit(MenuFeedback.Cue.START);
         tab = Tab.DRAW;
         open(Page.STUDIO);
         say(UiMessages.text("editor.sprite_studio.toast.started"));
@@ -296,6 +378,7 @@ final class SpriteStudioHud {
 
     void start(SpriteStudioStarters.Kind kind, int width, int height) {
         if (SpriteStudioStarters.create(session(), kind, width, height) == null) return;
+        MenuFeedback.emit(MenuFeedback.Cue.START);
         tab = Tab.DRAW;
         session().tool(Tool.PENCIL);
         open(Page.STUDIO);
@@ -320,9 +403,71 @@ final class SpriteStudioHud {
     }
 
     private void ask(String title, String initial, int most, Consumer<String> accept) {
+        ask(title, initial, most, MenuTextEditor.Mode.TEXT, value -> { accept.accept(value); return true; });
+    }
+
+    /** {@code accept} returns false after rejecting a value, which keeps the dialog open. */
+    private void ask(String title, String initial, int most, MenuTextEditor.Mode mode, Predicate<String> accept) {
         finishPendingEdits();
-        dialog = new MenuTextEditor(title, initial, most);
+        dialog = new MenuTextEditor(title, initial, most, null, mode);
         dialogAccept = accept;
+    }
+
+    // ------------------------------------------------------------------ pictures in and out
+
+    void browse() {
+        finishPendingEdits();
+        browser = new MenuPathBrowser("", true, UiMessages.text("editor.sprite_studio.command.import"), UiMessages.text("editor.sprite_studio.import.choose"));
+    }
+
+    /** Opens a file on the import page, or says in plain words why it cannot. */
+    void open(Path file) {
+        picture = null;
+        sharedFile = null;
+        try {
+            if (SpriteStudioFiles.isSprite(file)) sharedFile = SpriteFile.read(file);
+            else picture = SpriteStudioFiles.picture(file);
+            open(Page.IMPORT);
+        } catch (IOException | IllegalArgumentException unusable) {
+            say(UiMessages.text("editor.sprite_studio.import.unusable"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+        }
+    }
+
+    /** Adds what the import page shows as new sprites, or puts a picture into the open one. */
+    void addImport(boolean intoOpen) {
+        var sprites = sharedFile;
+        var chosen = picture;
+        boolean added = sprites != null ? SpriteStudioFiles.add(session(), sprites)
+                : intoOpen ? chosen.addToOpen(session()) : chosen.addTo(session()) != null;
+        if (!added) return;
+        closeSheet();
+        tab = Tab.DRAW;
+        open(Page.STUDIO);
+        if (intoOpen && session().floating()) return;
+        MenuFeedback.emit(MenuFeedback.Cue.START);
+        say(sprites != null ? UiMessages.text("editor.sprite_studio.toast.sprites", Map.of("count", sprites.library().creations().size()))
+                : UiMessages.text("editor.sprite_studio.toast.imported"));
+    }
+
+    void save(SpriteStudioFiles.Kind kind) {
+        String title = switch (kind) {
+            case PICTURE -> UiMessages.text("editor.sprite_studio.command.save_picture");
+            case SHEET -> UiMessages.text("editor.sprite_studio.command.save_sheet");
+            case SPRITE -> UiMessages.text("editor.sprite_studio.command.share");
+        };
+        ask(title, SpriteStudioFiles.suggest(session().creation().name(), kind).toString(), 1024, MenuTextEditor.Mode.PATH, value -> {
+            try {
+                Path file = SpriteStudioFiles.save(session(), kind, Path.of(value));
+                say(UiMessages.text("editor.sprite_studio.toast.saved", Map.of("file", String.valueOf(file.getFileName()), "folder", String.valueOf(file.getParent().getFileName()))));
+                return true;
+            } catch (FileAlreadyExistsException taken) {
+                dialog.reject(UiMessages.text("editor.sprite_studio.save.taken"));
+            } catch (IOException | InvalidPathException unusable) {
+                dialog.reject(UiMessages.text("editor.sprite_studio.save.failed"));
+            }
+            return false;
+        });
     }
 
     // ------------------------------------------------------------------ input
@@ -336,13 +481,16 @@ final class SpriteStudioHud {
         else if (session != null && page == Page.OFFER) enter();
         else if (session != null && session.creation() == null && page != Page.NEW && !(sheet(page) && under == Page.NEW)) { page = Page.NEW; focusPage(); }
         device(input);
+        if (browser != null) { browse(input); return true; }
         if (dialog != null) { dialog(input); return true; }
+        Path dropped = workspace.takeDropped();
+        if (dropped != null && session != null) { if (sheet(page)) closeSheet(); open(dropped); return true; }
         if (layout == null) return true;
         build(null);
         Page before = page;
         boolean acted = pointer(input);
         // A press that changed the page leaves the rest of this tick's input to nobody.
-        if (!acted && page == before && workspace.active() && dialog == null) keys(input);
+        if (!acted && page == before && workspace.active() && dialog == null && browser == null) keys(input);
         if (workspace.active() && session() != null) {
             var refusal = session().consumeRefusal();
             if (refusal != null) { say(SpriteStudioText.refusal(refusal)); MenuFeedback.emit(MenuFeedback.Cue.ERROR); }
@@ -371,6 +519,18 @@ final class SpriteStudioHud {
         ui.focusShown = !pointer;
     }
 
+    private void browse(InputHandler input) {
+        float[] at = dialogOrigin();
+        if (pointer) browser.pointer((int) Math.floor(mouseX - at[0]), (int) Math.floor(mouseY - at[1]), true, input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT),
+                input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT), MouseWheel.of(input).notches());
+        browser.update(input);
+        String chosen = browser.selected();
+        if (chosen == null && !browser.cancelled()) return;
+        browser = null;
+        pad.consumeHeld();
+        if (chosen != null) open(Path.of(chosen));
+    }
+
     private void dialog(InputHandler input) {
         float[] at = dialogOrigin();
         int x = (int) Math.floor(mouseX - at[0]), y = (int) Math.floor(mouseY - at[1]);
@@ -381,8 +541,7 @@ final class SpriteStudioHud {
             case ACCEPTED -> {
                 String value = dialog.value().strip();
                 if (value.isEmpty()) { dialog.reject(UiMessages.text("editor.sprite_studio.needs_text")); return; }
-                dialog = null;
-                dialogAccept.accept(value);
+                if (dialogAccept.test(value)) dialog = null;
                 pad.consumeHeld();
             }
             case CANCELLED -> { dialog = null; pad.consumeHeld(); }
@@ -492,7 +651,7 @@ final class SpriteStudioHud {
         }
         if (MenuInput.textKeyPressed(input, GLFW_KEY_ESCAPE) || pad.pressed(EAST)) { back(); return; }
         String typed = MenuInput.consumeText(input);
-        if (page != Page.OFFER && page != Page.HELP && (typed.contains("?") || pad.pressed(VIEW))) { open(Page.HELP); return; }
+        if (page != Page.OFFER && page != Page.HELP && page != Page.CONFIRM && page != Page.IMPORT && (typed.contains("?") || pad.pressed(VIEW))) { open(Page.HELP); return; }
         if (page == Page.HELP && pad.pressed(VIEW)) { back(); return; }
         if (page == Page.WHEEL) { wheel(input); return; }
         if (page == Page.HELP) {
@@ -513,7 +672,7 @@ final class SpriteStudioHud {
         boolean drawing = page == Page.STUDIO || (page == Page.MENU || page == Page.HELP) && under == Page.STUDIO;
         for (Command command : commands.all()) {
             boolean here = drawing || page == Page.GALLERY && session().creation() != null && command.id().startsWith("sprite.")
-                    || !sheet(page) && command.id().equals("edit.undo") || !sheet(page) && command.id().equals("edit.redo");
+                    || !sheet(page) && (command.id().equals("edit.undo") || command.id().equals("edit.redo") || command.id().equals("sprite.import"));
             if (!here || !command.pressed(input) || !command.enabled().getAsBoolean()) continue;
             if (sheet(page)) fromSheet(command.run());
             else command.run().run();
@@ -664,6 +823,8 @@ final class SpriteStudioHud {
         if (session != null) {
             var alive = new HashSet<String>();
             for (var creation : session.shown().creations()) alive.add("sprite:" + creation.id());
+            if (picture != null) alive.add("import:" + picture.sprite().id());
+            if (sharedFile != null) for (var creation : sharedFile.library().creations()) alive.add("import:" + creation.id());
             pictures.retain(alive);
             if (session.creation() != null) pictures.refresh(session);
         }
@@ -671,11 +832,10 @@ final class SpriteStudioHud {
         toast(canvas);
         tip(canvas);
         EditorHudPainter.promptBar(canvas, layout.promptBar(), prompts(), controller, pad, 0, (int) tick);
-        if (dialog != null) {
-            canvas.rect(0, 0, layout.width(), layout.height(), SHADOW, .6f);
-            float[] at = dialogOrigin();
-            canvas.menuPage(at[0], at[1], font -> dialog.render(font, 320));
-        }
+        if (dialog == null && browser == null) return;
+        canvas.rect(0, 0, layout.width(), layout.height(), SHADOW, .6f);
+        float[] at = dialogOrigin();
+        canvas.menuPage(at[0], at[1], font -> { if (browser != null) browser.render(font, 320); else dialog.render(font, 320); });
     }
 
     private void toast(EditorHudCanvas canvas) {
@@ -693,7 +853,7 @@ final class SpriteStudioHud {
     /** Names the control under the pointer after a moment, and the focused one at once. */
     private void tip(EditorHudCanvas canvas) {
         Widget widget = pointer ? tick - hoverSince >= TIP_DELAY && held == Held.NONE ? ui.find(ui.hover) : null : ui.find(ui.focus);
-        if (widget == null || widget.tip.isEmpty() || dialog != null) return;
+        if (widget == null || widget.tip.isEmpty() || dialog != null || browser != null) return;
         float cap = widget.key.isEmpty() || controller ? 0 : EditorHudPainter.keycapWidth(widget.key) + 5;
         float w = Math.min(layout.width() - 8, SpriteStudioUi.width(widget.tip) + cap + 12), h = Math.max(16, SpriteStudioUi.line() + 8);
         Rect r = widget.rect;

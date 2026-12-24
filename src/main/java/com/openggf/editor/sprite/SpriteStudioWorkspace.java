@@ -1,11 +1,18 @@
 package com.openggf.editor.sprite;
 
+import com.openggf.editor.EditorCommand;
 import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.level.Palette;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -22,17 +29,16 @@ public final class SpriteStudioWorkspace {
         /** Makes this creation the brush for placing objects in the level. */
         void selectBrush(String creationId);
         void status(String message);
+        /** Runs a change to the level as a step of the level's own undo history. */
+        void execute(EditorCommand command);
         /** Called whenever a finished Sprite Studio edit is published to the project. */
         default void spriteEdited() { }
-        /** Offers to make a project from the level on screen; called after the studio has closed. */
-        default void makeProject() { }
+        /** Makes a project from the level on screen; after {@code NONE} the host has taken over. */
+        default Adoption makeProject() { return Adoption.NONE; }
+        /** Saves the project as the editor's own save command does. */
+        default void saveProject() { }
         /** One of the level's four palette lines, or null when there is no level to ask. */
         default Palette levelPalette(int line) { return null; }
-    }
-
-    /** A host command shown in the studio's menu, such as importing a picture. */
-    public record Command(String label, Runnable run) {
-        public Command { Objects.requireNonNull(label); Objects.requireNonNull(run); }
     }
 
     private final Host host;
@@ -40,7 +46,11 @@ public final class SpriteStudioWorkspace {
     private SpriteStudioSession session;
     private boolean active;
     private int visits;
-    private List<Command> pictureCommands = List.of();
+    /** Where deleted sprites stood in the level, so that undoing the deletion brings those back too. */
+    private final Map<String, List<ObjectSpawn>> stood = new HashMap<>();
+    /** What the project made of the last edit; it keeps a sprite that still stands in the level. */
+    private CreationLibrary completed;
+    private Path dropped;
 
     public SpriteStudioWorkspace(Host host) { this.host = Objects.requireNonNull(host, "host"); }
 
@@ -50,11 +60,6 @@ public final class SpriteStudioWorkspace {
     public int visits() { return visits; }
 
     public Host host() { return host; }
-
-    /** Commands that bring pictures in or take them out; the first also appears where a new sprite starts. */
-    public void setPictureCommands(List<Command> commands) { pictureCommands = List.copyOf(commands); }
-
-    public List<Command> pictureCommands() { return pictureCommands; }
 
     /** Opens the studio. Without a project it opens on an offer to make one. */
     public void activate() {
@@ -69,19 +74,21 @@ public final class SpriteStudioWorkspace {
         active = false;
     }
 
-    /** The session for the open project; a new one starts when the project or its library is replaced. */
+    /** The session for the open project. It carries on when something else changes the project's sprites. */
     public SpriteStudioSession session() {
         EditorProjectDocument open = host.document();
-        if (open == null) { session = null; document = null; return null; }
-        if (session == null || document != open || session.library() != open.creations()) {
+        if (open == null) { session = null; document = null; stood.clear(); return null; }
+        if (session == null || document != open) {
             document = open;
+            stood.clear();
             session = new SpriteStudioSession(open.creations(), this::publish, this::levelColors);
-        }
+        } else session.follow(open.creations(), open.creations() == completed);
         return session;
     }
 
     private void publish(CreationLibrary library) {
         document.setCreations(library);
+        completed = document.creations();
         host.spriteEdited();
     }
 
@@ -96,9 +103,47 @@ public final class SpriteStudioWorkspace {
         return words;
     }
 
-    public void makeProject() {
-        deactivate();
-        host.makeProject();
+    // ------------------------------------------------------------------ sprites that stand in the level
+
+    /** How many copies of a sprite stand in the level. */
+    public int placed(String id) { return document == null ? 0 : document.placedCreations(id); }
+
+    /** The sprites that stand in the level and would be gone with {@code target}, such as after an undo. */
+    public List<CreationDefinition> stranded(CreationLibrary target) {
+        return target == null ? List.of() : session.library().creations().stream()
+                .filter(creation -> target.find(creation.id()) == null && placed(creation.id()) > 0).toList();
+    }
+
+    /** Takes a sprite out of the level before it is deleted. */
+    public void removeFromLevel(String id) {
+        List<ObjectSpawn> standing = document.creationPlacements(id);
+        if (standing.isEmpty()) return;
+        host.execute(document.removePlacedCreations(id));
+        stood.put(id, standing);
+    }
+
+    public void undo() { session.undo(); returnToLevel(); }
+
+    public void redo() { session.redo(); returnToLevel(); }
+
+    private void returnToLevel() {
+        stood.entrySet().removeIf(entry -> {
+            if (session.library().find(entry.getKey()) == null) return false;
+            // The level's own undo may already have put them back.
+            if (placed(entry.getKey()) == 0) host.execute(document.returnPlacedCreations(entry.getValue()));
+            return true;
+        });
+    }
+
+    // ------------------------------------------------------------------ the way in and out
+
+    /** Makes a project from the level on screen and carries on with the first sprite. */
+    public Adoption makeProject() {
+        host.finishPendingEdits();
+        active = false;
+        Adoption made = host.makeProject();
+        if (made != Adoption.NONE) activate();
+        return made;
     }
 
     /** Leaves the studio with the open creation ready to place in the level. */
@@ -107,5 +152,19 @@ public final class SpriteStudioWorkspace {
         String id = session.creation().id();
         deactivate();
         host.selectBrush(id);
+    }
+
+    /** Takes a file dropped on the window while the studio is open; false when it is not for the studio. */
+    public boolean drop(List<Path> files) {
+        if (!active || host.document() == null || files.size() != 1 || !SpriteStudioFiles.readable(files.getFirst())) return false;
+        dropped = files.getFirst();
+        return true;
+    }
+
+    /** The dropped file, once. */
+    public Path takeDropped() {
+        Path file = dropped;
+        dropped = null;
+        return file;
     }
 }

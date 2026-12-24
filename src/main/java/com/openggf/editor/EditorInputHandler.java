@@ -51,6 +51,7 @@ public final class EditorInputHandler {
     }
 
     private FrontEnd frontEnd;
+    private EditorSounds sounds;
     private final MenuRepeat cursorRepeat = new MenuRepeat();
     private long inputFrame;
     private java.util.function.Consumer<Action> dispatchListener = action -> { };
@@ -151,6 +152,11 @@ public final class EditorInputHandler {
 
     public void update(InputHandler inputHandler) {
         Objects.requireNonNull(inputHandler, "inputHandler");
+        if (sounds == null) updateEditor(inputHandler);
+        else sounds.during(() -> updateEditor(inputHandler));
+    }
+
+    private void updateEditor(InputHandler inputHandler) {
         inputFrame++;
         if (frontEnd != null && frontEnd.update(inputHandler)) {
             finishActiveStroke();
@@ -332,6 +338,7 @@ public final class EditorInputHandler {
             case CLEAR_REGION -> controller.clearRegionSelection();
         }
         } catch (IllegalArgumentException | IllegalStateException failure) {
+            com.openggf.game.MenuFeedback.emit(com.openggf.game.MenuFeedback.Cue.ERROR);
             controller.setStatus(failure.getMessage()==null?failure.getClass().getSimpleName():failure.getMessage());
         }
     }
@@ -342,6 +349,8 @@ public final class EditorInputHandler {
     }
 
     public void setFrontEnd(FrontEnd frontEnd) { this.frontEnd = frontEnd; }
+
+    public void setSounds(EditorSounds value) { sounds = value; }
 
     /** Observes each action as it is dispatched, before it runs (tests check shortcuts reach their owner). */
     public void setDispatchListener(java.util.function.Consumer<Action> listener) {

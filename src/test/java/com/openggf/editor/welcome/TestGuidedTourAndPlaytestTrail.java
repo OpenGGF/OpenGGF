@@ -61,6 +61,7 @@ class TestGuidedTourAndPlaytestTrail {
             @Override public void finishPendingEdits() { }
             @Override public void selectBrush(String creationId) { controller.selectCreationBrush(creationId); }
             @Override public void status(String message) { lastStatus.set(message); }
+            @Override public void execute(EditorCommand command) { controller.executeCommand(command); }
             @Override public void spriteEdited() { workspace.tour().recordSpriteStudioEdited(); }
         });
 

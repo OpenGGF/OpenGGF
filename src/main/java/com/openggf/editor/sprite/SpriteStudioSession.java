@@ -32,7 +32,7 @@ public final class SpriteStudioSession {
     public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, MOVE, PICK, REPLACE, HITBOX }
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
     /** Why the last command did nothing, for the front end to say in words. */
-    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL }
+    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL, NOT_POSSIBLE }
     /** A rectangle of canvas pixels. A floating piece may hang over the edge. */
     public record Area(int x, int y, int width, int height) {
         public boolean contains(int px, int py) { return px >= x && py >= y && px < x + width && py < y + height; }
@@ -178,6 +178,40 @@ public final class SpriteStudioSession {
         clearSelection();
         commit(base.with(created), created.id(), 0);
         return created;
+    }
+
+    /** Adds finished sprites, such as those in a shared file, as one step and opens {@code id}. */
+    public void add(CreationLibrary merged, String id) {
+        settle();
+        role = Role.IDLE;
+        clearSelection();
+        commit(merged, Objects.requireNonNull(id), 0);
+    }
+
+    /** Says why these sprites cannot join the project's. */
+    public void refuseRoomFor(CreationLibrary incoming) {
+        refuse(shown.creations().size() + incoming.creations().size() > CreationLibrary.MAX_CREATIONS ? Refusal.SPRITES_FULL
+                : tiles(shown) + tiles(incoming) > CreationLibrary.MAX_TILES ? Refusal.PIXELS_FULL : Refusal.PALETTES_FULL);
+    }
+
+    /**
+     * Carries on from a library that changed outside the studio, such as sprites dropped on the window.
+     * Undo goes back to how it was before; {@code sameStep} is for a host that completed the last edit.
+     */
+    public void follow(CreationLibrary changed, boolean sameStep) {
+        if (changed == library) return;
+        var before = new Entry(library, creationId, frame);
+        boolean different = !changed.equals(library);
+        gesture = Gesture.NONE;
+        stroke = null;
+        hitboxPreview = null;
+        changeStart = null;
+        if (different) clearSelection();
+        library = changed;
+        if (different && !sameStep) push(before);
+        var open = creationId == null ? null : changed.find(creationId);
+        String id = open != null ? creationId : changed.creations().isEmpty() ? null : changed.creations().getLast().id();
+        show(changed, id, open == null ? 0 : Math.min(frame, open.frames().size() - 1));
     }
 
     public boolean duplicate(String name) {
@@ -1019,12 +1053,7 @@ public final class SpriteStudioSession {
         CreationLibrary draft = shown;
         changeStart = null;
         if (draft.equals(start.library())) { shown = library; return; }
-        try {
-            publisher.accept(draft);
-        } catch (RuntimeException refused) {
-            show(start.library(), start.creationId(), start.frame());
-            throw refused;
-        }
+        if (!publish(draft)) { show(start.library(), start.creationId(), start.frame()); return; }
         library = draft;
         push(start);
         touch();
@@ -1043,6 +1072,13 @@ public final class SpriteStudioSession {
     public boolean canUndo() { return !undo.isEmpty() || gesture != Gesture.NONE || floating != null; }
     public boolean canRedo() { return !redo.isEmpty(); }
 
+    /** The library the next undo goes back to; null when it only drops something still in hand. */
+    public CreationLibrary undoTarget() {
+        return changeStart != null || gesture != Gesture.NONE || floating != null || undo.isEmpty() ? null : undo.peek().library();
+    }
+
+    public CreationLibrary redoTarget() { return redo.isEmpty() ? null : redo.peek().library(); }
+
     /** Takes back the stroke or carried piece in progress, or else the last edit. */
     public void undo() {
         endChange();
@@ -1056,7 +1092,7 @@ public final class SpriteStudioSession {
     private void step(Deque<Entry> from, Deque<Entry> to) {
         if (from.isEmpty()) return;
         Entry next = from.peek();
-        publisher.accept(next.library());
+        if (!publish(next.library())) return;
         from.pop();
         to.push(new Entry(library, creationId, frame));
         library = next.library();
@@ -1070,10 +1106,19 @@ public final class SpriteStudioSession {
         redo.clear();
     }
 
-    /** Publishes first, so a host that refuses the library leaves the session and history unchanged. */
+    /** An edit the host cannot take leaves the picture, the project and the history as they were. */
+    private boolean publish(CreationLibrary next) {
+        try {
+            publisher.accept(next);
+            return true;
+        } catch (IllegalArgumentException refused) {
+            return refuse(Refusal.NOT_POSSIBLE);
+        }
+    }
+
     private void commit(CreationLibrary next, String id, int nextFrame) {
         if (changeStart == null) {
-            publisher.accept(next);
+            if (!publish(next)) { touch(); return; }
             push(new Entry(library, creationId, frame));
             library = next;
         }

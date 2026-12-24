@@ -5,12 +5,19 @@ import com.openggf.editor.hud.SpriteStudioHud.Tab;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 
@@ -206,16 +213,116 @@ class TestSpriteStudioHud {
     }
 
     @Test
-    void withoutAProjectTheStudioOffersToMakeOne() {
+    void withoutAProjectTheStudioMakesOneAndCarriesOnWithTheFirstSprite() {
         var empty = new SpriteStudioBench(null, 1280, 720);
         assertEquals(Page.OFFER, empty.hud.page);
         empty.key(GLFW_KEY_ENTER);
         assertTrue(empty.askedForProject);
-        assertFalse(empty.workspace.active());
-        empty.document = SpriteStudioProjects.open();
+        assertFalse(empty.workspace.active(), "nothing could be made here, so the host shows its own menu");
+        empty.offered = SpriteStudioProjects.open();
         empty.workspace.activate();
         empty.tick();
+        empty.click("offer.project");
+        assertTrue(empty.workspace.active());
         assertEquals(Page.NEW, empty.hud.page);
+        assertSame(empty.offered.creations(), empty.session().library());
+    }
+
+    /** Puts the open sprite in the level through the level's own history, as placing it there does. */
+    private void stand(int... places) {
+        var sprite = bench.session().creation();
+        for (int x : places) bench.document.level().addObjectSpawn(new ObjectSpawn(x, 64, 0, 0, 0, false, 64, x, "openggf", "openggf:creation",
+                new AuthoredObjectProperties.Creation(sprite.width(), sprite.height(), sprite.id())));
+        bench.document.setCreations(saved());
+        bench.tick();
+    }
+
+    @Test
+    void deletingASpriteThatStandsInTheLevelAsksFirstAndUndoBringsAllOfItBack() {
+        withSprites("crate", "snail");
+        bench.stroke(LEFT, 0, 0, 5, 0);
+        String id = bench.session().creation().id();
+        stand(40, 90, 140);
+        var before = saved();
+
+        bench.key(GLFW_KEY_DELETE, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(Page.CONFIRM, bench.hud.page);
+        assertTrue(bench.hud.question.text().contains("3"), bench.hud.question.text());
+        bench.key(GLFW_KEY_ENTER);
+        assertEquals(Page.STUDIO, bench.hud.page, "Enter chooses the safe answer");
+        assertEquals(before, saved());
+        assertEquals(3, bench.document.placedCreations(id));
+
+        bench.key(GLFW_KEY_DELETE, GLFW_KEY_LEFT_CONTROL);
+        bench.click("confirm.yes");
+        assertNull(saved().find(id));
+        assertEquals(0, bench.document.placedCreations(id));
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(before, saved());
+        assertEquals(3, bench.document.placedCreations(id), "and they stand where they stood");
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(0, bench.session().pixel(0, 0), "drawing from before the deletion can still be taken back");
+    }
+
+    @Test
+    void undoNeverTakesAPlacedSpriteAwayWithoutAsking() {
+        withSprites("crate");
+        String id = bench.session().creation().id();
+        stand(40);
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(Page.CONFIRM, bench.hud.page, "one step back is before the crate was made");
+        bench.click("confirm.no");
+        assertEquals(1, bench.document.placedCreations(id));
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        bench.click("confirm.yes");
+        assertTrue(saved().creations().isEmpty());
+        assertEquals(0, bench.document.placedCreations(id));
+        bench.key(GLFW_KEY_Y, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(1, bench.document.placedCreations(id));
+    }
+
+    @Test
+    void spritesThatArriveFromOutsideAreOneMoreUndoStep() throws Exception {
+        withSprites("crate");
+        bench.stroke(LEFT, 0, 0);
+        var drawn = saved();
+        bench.document.setCreations(com.openggf.editor.share.SpriteFile.mergeInto(drawn, SpriteStudioStarters.library()).library());
+        bench.tick();
+        assertNotEquals(drawn, bench.session().library(), "the studio shows them at once");
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(drawn, saved());
+        assertTrue(bench.session().canUndo(), "the drawing from before is still in the history");
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertNotEquals(drawn, saved());
+    }
+
+    @Test
+    void aDroppedPictureIsShownFirstAndBecomesASprite(@TempDir Path folder) throws Exception {
+        withSprites("crate");
+        int[] pixels = new int[24 * 16];
+        java.util.Arrays.fill(pixels, 0xFFFFFFFF);
+        for (int y = 4; y < 14; y++) for (int x = 5; x < 20; x++) pixels[y * 24 + x] = 0xFFCC2200;
+        Path file = folder.resolve("Red_Hat.png");
+        Files.write(file, PngCodec.encode(new PixelImage(24, 16, pixels)));
+        assertTrue(bench.workspace.drop(List.of(file)));
+        bench.tick();
+        assertEquals(Page.IMPORT, bench.hud.page);
+        assertEquals(1, saved().creations().size(), "looking at it changes nothing");
+        bench.click("import.add");
+        assertEquals(Page.STUDIO, bench.hud.page);
+        var hat = bench.session().creation();
+        assertEquals("Red Hat", hat.name());
+        assertEquals(List.of(16, 16), List.of(hat.width(), hat.height()), "the white around it is cleared and trimmed");
+        assertEquals(2, saved().creations().size());
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(1, saved().creations().size());
+
+        Files.writeString(folder.resolve("broken.png"), "not a picture");
+        assertTrue(bench.workspace.drop(List.of(folder.resolve("broken.png"))));
+        bench.tick();
+        assertEquals(Page.STUDIO, bench.hud.page);
+        assertFalse(bench.hud.toast().isEmpty(), "a file that is no picture is refused in words");
+        assertFalse(bench.workspace.drop(List.of(folder.resolve("song.ogg"))), "other files are not for the studio");
     }
 
     @Test

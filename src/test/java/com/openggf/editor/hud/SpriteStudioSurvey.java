@@ -42,13 +42,35 @@ class SpriteStudioSurvey {
         try (var context = PresentationOffscreenTestContext.openConfigured(1920, 1080, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
              var canvas = new EditorHudCanvas()) {
             canvas.init();
-            for (String language : List.of("en", "de", "ar")) {
+            for (String language : List.of("en", "de", "ar", "ja")) {
                 before.restore();
                 DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
                 for (int[] window : WINDOWS) if ((language + window[0]).contains(only)) pages(canvas, language, window[0], window[1]);
             }
+            if ("bars".contains(only)) bars(canvas, before);
         } finally { before.restore(); }
         assertEquals(List.of(), cut, "interface text was cut");
+    }
+
+    /** The level view's prompts, whose accented letters need capitals as good as the plain ones. */
+    private void bars(EditorHudCanvas canvas, UiLocaleState before) throws Exception {
+        canvas.begin(1280, 720, 2);
+        int y = 10;
+        for (String language : List.of("en", "de", "pl", "fr", "es", "it", "ru", "ja", "ar", "tr")) {
+            before.restore();
+            var prompts = new java.util.ArrayList<EditorHud.Prompt>();
+            if (language.equals("tr")) {
+                for (String word : List.of("İleri", "Işık", "Çiz", "Şekil", "Büyült", "ığüşöç İĞÜŞÖÇ")) prompts.add(new EditorHud.Prompt(null, "Esc", word));
+            } else {
+                com.openggf.i18n.UiMessages.selectLanguage(language);
+                for (String key : List.of("place_19ykfb", "paint_19rpry", "pick_1hb9d", "library_ua1q57", "edit_block_14meqdz", "back_187if", "tools_1c7yd7"))
+                    prompts.add(new EditorHud.Prompt(null, "Esc", com.openggf.i18n.UiMessages.text("editor.editor_hud." + key)));
+            }
+            EditorHudPainter.promptBar(canvas, new EditorHudLayout.Rect(0, y, 640, 14), prompts, false, null, 0);
+            y += 30;
+        }
+        canvas.end();
+        save("bars", 1280, 720);
     }
 
     private void pages(EditorHudCanvas canvas, String language, int width, int height) throws Exception {
@@ -94,7 +116,48 @@ class SpriteStudioSurvey {
         shot(canvas, prefix + "pad-help", bench, b -> { b.pad(com.openggf.control.PhysicalGamepad.BUTTON_B); b.pad(com.openggf.control.PhysicalGamepad.BUTTON_BACK); });
         shot(canvas, prefix + "toast", bench, b -> { b.pad(com.openggf.control.PhysicalGamepad.BUTTON_B); b.hud.delete(); b.tick(); });
         shot(canvas, prefix + "rename", bench, b -> { b.hud.rename(); b.tick(); });
+        bench.document.level().addObjectSpawn(new com.openggf.level.objects.ObjectSpawn(40, 64, 0, 0, 0, false, 64, 1, "openggf", "openggf:creation",
+                new com.openggf.level.objects.authored.AuthoredObjectProperties.Creation(32, 24, "snail")));
+        shot(canvas, prefix + "delete", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("snail"); b.tick(); b.hud.delete(); b.tick(); });
+        shot(canvas, prefix + "import-picture", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.hud.open(drawing(false)); b.ticks(2); });
+        shot(canvas, prefix + "import-sheet", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.hud.open(drawing(true)); b.ticks(2); });
+        shot(canvas, prefix + "import-shared", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.hud.open(shared()); b.ticks(12); });
+        shot(canvas, prefix + "save", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.hud.save(com.openggf.editor.sprite.SpriteStudioFiles.Kind.SPRITE); b.tick(); });
+        for (var made : new com.openggf.editor.project.EditorProjectWorkspace.Adoption[] {com.openggf.editor.project.EditorProjectWorkspace.Adoption.FRESH,
+                com.openggf.editor.project.EditorProjectWorkspace.Adoption.TRIMMED}) {
+            var fresh = new SpriteStudioBench(null, width, height);
+            fresh.offered = SpriteStudioProjects.open();
+            fresh.made = made;
+            shot(canvas, prefix + "made-" + made.name().toLowerCase(java.util.Locale.ROOT), fresh, b -> { b.click("offer.project"); b.ticks(4); });
+        }
         bench.hud.close();
+    }
+
+    /** A little balloon on white paper, enlarged four times, or three of them in a row. */
+    private Path drawing(boolean sheet) {
+        int each = 28, count = sheet ? 3 : 1, by = 4, w = each * count * by, h = each * by;
+        int[] pixels = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int px = x / by, py = y / by, cx = px % each - 14, cy = py - 11 + px / each;
+            boolean body = cx * cx + cy * cy <= 64, string = cx == 0 && cy > 8 && cy < 15;
+            pixels[y * w + x] = body ? cx * cx + cy * cy > 46 ? 0xFF5A1030 : cx < -2 && cy < -2 ? 0xFFFFB0A0 : 0xFFE03050 : string ? 0xFF404050 : 0xFFFFFFFF;
+        }
+        try {
+            Path file = target.resolve(sheet ? "Balloons.png" : "Red balloon.png");
+            Files.write(file, com.openggf.platform.image.PngCodec.encode(new com.openggf.platform.image.PixelImage(w, h, pixels)));
+            return file;
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+
+    private Path shared() {
+        var all = SpriteStudioStarters.library();
+        try {
+            Path file = target.resolve("shared" + com.openggf.editor.share.SpriteFile.EXTENSION);
+            Files.deleteIfExists(file);
+            com.openggf.editor.share.SpriteFile.write(file, new com.openggf.editor.share.SpriteFile("Mossy Mia", "Garden friends", new com.openggf.level.objects.creation.CreationLibrary(
+                    all.palettes(), List.of(all.find("frog"), all.find("snail"), all.find("thornbloom"), all.find("gem"), all.find("lift")))));
+            return file;
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 
     private void shot(EditorHudCanvas canvas, String name, SpriteStudioBench bench, Consumer<SpriteStudioBench> prepare) throws Exception {
@@ -105,6 +168,10 @@ class SpriteStudioSurvey {
         bench.hud.draw(canvas, bench.layout);
         canvas.end();
         for (String text : bench.hud.ui().cut) cut.add(name + ": " + text);
+        save(name, width, height);
+    }
+
+    private void save(String name, int width, int height) throws Exception {
         var pixels = BufferUtils.createByteBuffer(width * height * 4);
         glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         var picture = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);

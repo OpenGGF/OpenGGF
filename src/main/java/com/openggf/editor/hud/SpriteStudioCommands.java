@@ -4,6 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.editor.hud.EditorHud.Glyph;
 import com.openggf.editor.hud.SpriteStudioPictures.Icon;
+import com.openggf.editor.sprite.SpriteStudioFiles;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Mirror;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
@@ -92,9 +93,9 @@ final class SpriteStudioCommands {
                 ALWAYS, NEVER, () -> hud.color(1));
 
         add(list, "edit.undo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.undo"), Icon.UNDO, "Ctrl+Z", GLFW_KEY_Z, CTRL, Glyph.WEST, true,
-                () -> session().canUndo(), NEVER, () -> session().undo());
+                () -> session().canUndo(), NEVER, () -> hud.undo());
         add(list, "edit.redo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.redo"), Icon.REDO, "Ctrl+Y", GLFW_KEY_Y, CTRL, null, true,
-                () -> session().canRedo(), NEVER, () -> session().redo());
+                () -> session().canRedo(), NEVER, () -> hud.redo());
         add(list, "edit.cut", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.cut"), Icon.CUT, "Ctrl+X", GLFW_KEY_X, CTRL, null, false,
                 ALWAYS, NEVER, () -> session().cut());
         add(list, "edit.copy", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.copy"), Icon.COPY, "Ctrl+C", GLFW_KEY_C, CTRL, null, false,
@@ -145,6 +146,16 @@ final class SpriteStudioCommands {
                 ALWAYS, NEVER, () -> hud.delete());
         add(list, "sprite.new", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.new"), Icon.ADD, "Ctrl+N", GLFW_KEY_N, CTRL, null, false,
                 ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.NEW));
+        add(list, "sprite.import", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.import"), Icon.PICTURE, "Ctrl+O", GLFW_KEY_O, CTRL, null, false,
+                ALWAYS, NEVER, () -> hud.browse());
+        add(list, "sprite.save_picture", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.save_picture"), Icon.PICTURE, "Ctrl+E", GLFW_KEY_E, CTRL, null, false,
+                ALWAYS, NEVER, () -> hud.save(SpriteStudioFiles.Kind.PICTURE));
+        add(list, "sprite.save_sheet", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.save_sheet"), Icon.ANIMATE, "Ctrl+Shift+E", GLFW_KEY_E, CTRL | SHIFT, null, false,
+                ALWAYS, NEVER, () -> hud.save(SpriteStudioFiles.Kind.SHEET));
+        add(list, "sprite.share", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.share"), Icon.FORWARD, "Ctrl+Shift+S", GLFW_KEY_S, CTRL | SHIFT, null, false,
+                ALWAYS, NEVER, () -> hud.save(SpriteStudioFiles.Kind.SPRITE));
+        add(list, "sprite.save_project", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.save_project"), Icon.PASTE, "Ctrl+S", GLFW_KEY_S, CTRL, null, false,
+                ALWAYS, NEVER, () -> hud.saveProject());
         add(list, "sprite.all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.gallery"), Icon.GALLERY, "Ctrl+G", GLFW_KEY_G, CTRL, null, false,
                 ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.GALLERY));
 
