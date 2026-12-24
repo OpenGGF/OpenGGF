@@ -79,7 +79,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         hud.setPointerScale(pointerScale);
         if (stageplay != null) stageplay.setPointerScale(pointerScale);
         if (routes != null) routes.setPointerScale(pointerScale);
-        if (sprites != null) sprites.setPointerScale(pointerScale);
+        if (sprites != null) sprites.setLayout(layout, pointerScale);
         viewportOverridden = true;
         int[] game = layout.gameViewport();
         return new int[] {game[0], framebufferHeight - game[1] - game[3], game[2], game[3]};

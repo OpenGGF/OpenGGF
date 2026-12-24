@@ -1,0 +1,205 @@
+package com.openggf.editor.hud;
+
+import com.openggf.editor.sprite.SpriteStudioSession;
+import com.openggf.graphics.PngTextureLoader;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.platform.memory.MemoryUtil;
+
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static com.openggf.platform.gl.GL.*;
+
+/**
+ * The studio's textures: its icons, one filmstrip per sprite, and the canvas being drawn. Pixels
+ * are composed and uploaded only when a picture changes, so an idle canvas costs one quad.
+ */
+final class SpriteStudioPictures implements AutoCloseable {
+    enum Icon {
+        PENCIL, ERASER, FILL, LINE, RECTANGLE, RECTANGLE_FILLED, ELLIPSE, ELLIPSE_FILLED, SELECT, MOVE, PICK, REPLACE,
+        HITBOX, MIRROR_H, MIRROR_V, ONION, GRID, UNDO, REDO, HELP, MENU, PLAY, PAUSE, ADD, DUPLICATE, DELETE, LOOP,
+        PING_PONG, ONCE, GALLERY, RENAME, FLIP_H, FLIP_V, ROTATE, SIZE, COLORS, ANIMATE, BEHAVIOUR, PLACE, PICTURE,
+        COPY, PASTE, CUT, FIT, BACK, MINUS, PLUS, SWAP, RAMP, FORWARD
+    }
+
+    /** A sprite's frames side by side in one texture. */
+    record Strip(int texture, int width, int height, int frames) { }
+
+    static final int ICON = 12;
+    private static final int COLUMNS = 8, ATLAS = 128, LIVE = CreationDefinition.MAX_SIZE;
+    /** Mid tones behind clear pixels, so both dark outlines and white highlights stand out. */
+    static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
+    private static final int ONION_BEFORE = 0x4C9AFF, ONION_AFTER = 0xFF9A5B;
+
+    private record Cached(CreationDefinition creation, int[] words, Strip strip) { }
+
+    private final Map<String, Cached> strips = new HashMap<>();
+    private int icons, canvas, live;
+    private long shownRevision = -1;
+    private SpriteStudioSession shownSession;
+    private int[] shownWords = new int[0];
+    private final byte[] indices = new byte[LIVE * LIVE];
+    private ByteBuffer pixels;
+
+    /** The canvas picture on its checkerboard, with onion skins; the top left {@code width x height} of a square. */
+    int canvas() { return canvas; }
+    /** The same picture with clear pixels left clear, for thumbnails and the preview. */
+    int live() { return live; }
+
+    int icons() {
+        if (icons == 0) icons = EditorHudCanvas.upload(ATLAS, ATLAS, iconAtlas());
+        return icons;
+    }
+
+    static float iconU(Icon icon) { return icon.ordinal() % COLUMNS * ICON / (float) ATLAS; }
+    static float iconV(Icon icon) { return icon.ordinal() / COLUMNS * ICON / (float) ATLAS; }
+    static float iconSpan() { return ICON / (float) ATLAS; }
+
+    Strip strip(String key, CreationDefinition creation, int[] words) {
+        Cached cached = strips.get(key);
+        if (cached != null && cached.creation() == creation && Arrays.equals(cached.words(), words)) return cached.strip();
+        if (cached != null) PngTextureLoader.deleteTexture(cached.strip().texture());
+        int width = creation.width(), height = creation.height(), count = creation.frames().size();
+        byte[] rgba = new byte[width * count * height * 4];
+        for (int f = 0; f < count; f++) {
+            var frame = creation.frames().get(f);
+            for (int i = 0; i < width * height; i++) {
+                int value = frame.pixel(i);
+                if (value != 0) put(rgba, (i / width * width * count + f * width + i % width) * 4, CreationPalette.rgb(words[value]));
+            }
+        }
+        var strip = new Strip(EditorHudCanvas.upload(width * count, height, rgba), width, height, count);
+        strips.put(key, new Cached(creation, words.clone(), strip));
+        return strip;
+    }
+
+    /** Drops filmstrips of sprites that no longer exist. */
+    void retain(java.util.Set<String> keys) {
+        strips.entrySet().removeIf(entry -> {
+            if (keys.contains(entry.getKey())) return false;
+            PngTextureLoader.deleteTexture(entry.getValue().strip().texture());
+            return true;
+        });
+    }
+
+    /** Brings the canvas textures up to date with the session. */
+    void refresh(SpriteStudioSession session) {
+        var creation = session.creation();
+        int[] words = session.colors();
+        if (session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;
+        shownSession = session;
+        shownRevision = session.revision();
+        shownWords = words;
+        if (pixels == null) pixels = MemoryUtil.memAlloc(LIVE * LIVE * 4);
+        int width = creation.width(), height = creation.height(), frame = session.frame(), count = creation.frames().size();
+        session.copyPixels(indices);
+        var before = session.onionBefore() && count > 1 ? creation.frames().get(Math.floorMod(frame - 1, count)) : null;
+        var after = session.onionAfter() && count > 1 ? creation.frames().get((frame + 1) % count) : null;
+        pixels.clear();
+        for (int i = 0; i < width * height; i++) {
+            int rgb;
+            if (indices[i] != 0) rgb = CreationPalette.rgb(words[indices[i]]);
+            else {
+                rgb = ((i % width >> 2) + (i / width >> 2) & 1) == 0 ? CHECK_A : CHECK_B;
+                if (before != null && before.pixel(i) != 0) rgb = mix(rgb, mix(CreationPalette.rgb(words[before.pixel(i)]), ONION_BEFORE, 90), 105);
+                if (after != null && after.pixel(i) != 0) rgb = mix(rgb, mix(CreationPalette.rgb(words[after.pixel(i)]), ONION_AFTER, 90), 85);
+            }
+            put(pixels, rgb, 255);
+        }
+        canvas = write(canvas, width, height);
+        pixels.clear();
+        for (int i = 0; i < width * height; i++)
+            put(pixels, indices[i] == 0 ? 0 : CreationPalette.rgb(words[indices[i]]), indices[i] == 0 ? 0 : 255);
+        live = write(live, width, height);
+    }
+
+    private int write(int texture, int width, int height) {
+        if (texture == 0) texture = EditorHudCanvas.upload(LIVE, LIVE, new byte[LIVE * LIVE * 4]);
+        pixels.flip();
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return texture;
+    }
+
+    private static int mix(int a, int b, int amount) {
+        int red = (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * amount / 255;
+        int green = (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * amount / 255;
+        int blue = (a & 255) + ((b & 255) - (a & 255)) * amount / 255;
+        return red << 16 | green << 8 | blue;
+    }
+
+    private static void put(ByteBuffer target, int rgb, int alpha) {
+        target.put((byte) (rgb >> 16)).put((byte) (rgb >> 8)).put((byte) rgb).put((byte) alpha);
+    }
+
+    private static void put(byte[] rgba, int at, int rgb) {
+        rgba[at] = (byte) (rgb >> 16);
+        rgba[at + 1] = (byte) (rgb >> 8);
+        rgba[at + 2] = (byte) rgb;
+        rgba[at + 3] = (byte) 255;
+    }
+
+    /** Reads {@code icons.txt}: a name, then twelve rows of colour letters, for each {@link Icon}. */
+    private static byte[] iconAtlas() {
+        byte[] rgba = new byte[ATLAS * ATLAS * 4];
+        String path = "/sprite-studio/icons.txt";
+        try (InputStream in = SpriteStudioPictures.class.getResourceAsStream(path)) {
+            if (in == null) throw new FileNotFoundException(path);
+            List<String> lines = new ArrayList<>();
+            try (var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                for (String line = reader.readLine(); line != null; line = reader.readLine())
+                    if (!line.startsWith("#") && !line.isBlank()) lines.add(line.strip());
+            }
+            for (int at = 0; at < lines.size(); at += ICON + 1) {
+                Icon icon = Icon.valueOf(lines.get(at).toUpperCase(Locale.ROOT));
+                int left = icon.ordinal() % COLUMNS * ICON, top = icon.ordinal() / COLUMNS * ICON;
+                for (int y = 0; y < ICON; y++) for (int x = 0; x < ICON; x++) {
+                    char tone = lines.get(at + 1 + y).charAt(x);
+                    if (tone != '.') put(rgba, ((top + y) * ATLAS + left + x) * 4, tone(tone));
+                }
+            }
+        } catch (IOException missing) {
+            throw new UncheckedIOException("Missing studio icons", missing);
+        }
+        return rgba;
+    }
+
+    private static int tone(char tone) {
+        return switch (tone) {
+            case 'w' -> EditorHudTheme.TEXT;
+            case 's' -> 0xC4CDEB;
+            case 'd' -> EditorHudTheme.TEXT_DIM;
+            case 'g' -> EditorHudTheme.GOLD;
+            case 'b' -> EditorHudTheme.ACCENT;
+            case 'r' -> EditorHudTheme.WARN;
+            case 'n' -> EditorHudTheme.GOOD;
+            case 'k' -> EditorHudTheme.LINE;
+            case 'p' -> 0xFF9ECF;
+            default -> throw new IllegalArgumentException("Unknown icon colour: " + tone);
+        };
+    }
+
+    @Override public void close() {
+        retain(java.util.Set.of());
+        for (int texture : new int[] {icons, canvas, live}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
+        icons = canvas = live = 0;
+        shownSession = null;
+        if (pixels != null) MemoryUtil.memFree(pixels);
+        pixels = null;
+    }
+}
