@@ -85,9 +85,12 @@ final class AirPoses {
         untouched.removeAll(rebuilt);
         report.add(Fate.LEFT_OUT, untouched.size(), "untouched " + kind, "frames " + ranges(untouched)
                 + ". They match the original art, which a mod can't include");
-        if (poses.isEmpty()) return;
-
         int[] colours = characterColours();
+        if (poses.isEmpty()) {
+            reportPalette(colours, frames, name);
+            return;
+        }
+
         Map<Integer, Integer> slots = stockSlots(colours);
         var written = new TreeSet<Integer>();
         for (var pose : poses.entrySet()) {
@@ -103,10 +106,7 @@ final class AirPoses {
             written.add(pose.getKey());
         }
         report.add(Fate.CARRIED, written.size(), kind, "frames " + ranges(written));
-        if (written.size() < frames && recoloured(colours)) {
-            report.add(Fate.MISSING, 1, "palette", "`character_palette_" + character + ".png`. The other "
-                    + (frames - written.size()) + " " + name + " frames keep the game's own colours");
-        }
+        reportPalette(colours, frames - written.size(), name);
         report.add(Fate.MISSING, tooBig.size(), "oversized " + kind, "frames " + ranges(tooBig) + ". A pose can use "
                 + PlayableSkinValidation.MAX_POSE_TILES + " tiles");
         rebuilt.retainAll(written);
@@ -233,10 +233,12 @@ final class AirPoses {
         return colours;
     }
 
-    /** Whether the mod's palette changes how the original frames look in A.I.R. */
-    private boolean recoloured(int[] colours) {
-        for (int i = 1; i < 16; i++) if (AirColours.visiblyDifferent(colours[i], line[i])) return true;
-        return false;
+    /** The mod's palette also recolours the original frames in A.I.R., which only redrawn poses can do here. */
+    private void reportPalette(int[] colours, int originals, String name) {
+        boolean recoloured = false;
+        for (int i = 1; i < 16; i++) recoloured |= AirColours.visiblyDifferent(colours[i], line[i]);
+        if (recoloured && originals > 0) report.add(Fate.MISSING, 1, "palette", "`character_palette_" + character + ".png`. "
+                + originals + " " + name + " frames keep the game's own colours");
     }
 
     private static int colour(int pixel, int[] colours) {

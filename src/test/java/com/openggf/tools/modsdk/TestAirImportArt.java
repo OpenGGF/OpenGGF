@@ -121,6 +121,11 @@ class TestAirImportArt {
         Files.write(mod.resolve("sprites/icon.bmp"), TestAirImport.bmp(16, 16, icon));
         Files.write(mod.resolve("sprites/case.bmp"), TestAirImport.bmp(32, 32, body));
         Files.write(mod.resolve("sprites/blank.bmp"), TestAirImport.bmp(16, 16, new int[256]));
+        // Another sheet's palette starts at the end of the file, which only matters to a program that reads it.
+        byte[] cut = TestAirImport.bmp(8, 8, java.util.stream.IntStream.generate(() -> 200).limit(64).toArray());
+        java.nio.ByteBuffer.wrap(cut).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(14, cut.length);
+        Files.write(mod.resolve("sprites/cut.bmp"), cut);
+        Files.writeString(mod.resolve("sprites/other.json"), "{\"hud_cut\":{\"File\":\"cut.bmp\"}}");
         Files.writeString(mod.resolve("sprites/monitors.json"), "{" + Stream.of("s3_intact", "s3_broken", "icon_static", "icon_sonic",
                 "icon_robotnik", "icon_ring", "icon_speedshoes", "icon_fireshield", "icon_lightningshield", "icon_bubbleshield",
                 "icon_invincibility", "icon_super").map(name -> "\"monitor_" + name + "\":{\"File\":\"" + (name.equals("icon_super")
@@ -141,6 +146,24 @@ class TestAirImportArt {
     }
 
     @Test
+    void aRecolourOfUntouchedFramesIsReported() throws Exception {
+        var donor = PlayableSkinTool.requireDonorProvider(com.openggf.game.GameModuleRegistry.createStockModule(
+                com.openggf.game.GameId.fromCode("s3k")), "s3k");
+        Picture original = AirPoses.draw(PlayableSkinTool.loadSource(rom, "s3k", "sonic", donor).art(), 0x94);
+        Files.write(mod.resolve("sprites/copy.bmp"), TestAirImport.bmp(original.width(), original.height(), original.pixels()));
+        Files.write(mod.resolve("sprites/pose.bmp"), TestAirImport.bmp(8, 8, java.util.stream.IntStream.generate(() -> 2).limit(64).toArray()));
+        Files.writeString(mod.resolve("sprites/poses.json"), """
+                {"character_sonic_0x94":{"File":"copy.bmp","Center":"%d,%d"},
+                 "character_tails_0x90":{"File":"pose.bmp","Center":"4,4"}}""".formatted(-original.x(), -original.y()));
+        Files.createDirectories(mod.resolve("palettes"));
+        Files.write(mod.resolve("palettes/character_palette_sonic.png"), TestAirImport.png(32, 1, 0xFF20E020));
+
+        String console = importAir();
+        assertTrue(console.contains("Carried over: 1 Tails pose."), console);
+        assertTrue(console.contains("Missing: 1 palette."), console);
+    }
+
+    @Test
     void theReportNamesSlopeDrawingsAndColoursThatDoNotComeAcross() throws Exception {
         // A square looks the same after a quarter turn, so frame 17 passes as finished. The other two are absent.
         int[] square = new int[30 * 30];
@@ -156,7 +179,7 @@ class TestAirImportArt {
         String console = importAir(), notes = Files.readString(out.resolve("IMPORT.md"));
         assertTrue(console.contains("Missing: 1 Sonic slope drawing, 1 palette."), console);
         assertTrue(notes.contains("frames 17. At least half of the slope frames are unfinished"), notes);
-        assertTrue(notes.contains("`character_palette_sonic.png`. The other "), notes);
+        assertTrue(notes.contains(" Sonic frames keep the game's own colours"), notes);
         assertTrue(notes.contains("1 extra Tails pose"), notes);
     }
 

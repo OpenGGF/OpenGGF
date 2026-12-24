@@ -188,9 +188,14 @@ final class AirSprites {
             int packed = bytes[data + (height - 1 - y) * stride + x * bits / 8];
             int index = packed >> (8 - bits - x * bits % 8) & (1 << bits) - 1;
             // 0 and 16 are clear in the game. 255 is the background of A.I.R.'s own template sheets.
-            pixels[y * width + x] = index == 0 || index == 16 || index == 255 ? 0 : inColour ? COLOUR | in.getInt(palette + 4 * index) & 0xFFFFFF : index;
+            pixels[y * width + x] = index == 0 || index == 16 || index == 255 ? 0 : inColour ? COLOUR | bmpColour(in, palette + 4 * index) : index;
         }
         return new Sheet(width, height, pixels);
+    }
+
+    /** Black when the file ends before the colour. */
+    private static int bmpColour(ByteBuffer file, int at) {
+        return at < 0 || at > file.capacity() - 4 ? 0 : file.getInt(at) & 0xFFFFFF;
     }
 
     private void requireSize(int width, int height) throws IOException {

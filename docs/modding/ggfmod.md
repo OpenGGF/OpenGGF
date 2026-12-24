@@ -122,7 +122,7 @@ missing and what to check. Three results need a careful look:
 - **Slopes.** OpenGGF has separate walking and running frames for slopes. A.I.R.
   turns the flat ones instead, so the importer draws the slope frames you left
   unfinished by turning yours. If at least half are unfinished, it replaces them
-  all, and `IMPORT.md` lists any drawing of yours that this drops.
+  all. `IMPORT.md` lists the replaced frames.
 - **Original art.** Sprites that match the game's or A.I.R.'s own template are
   left out. A mod can't include them.
 
