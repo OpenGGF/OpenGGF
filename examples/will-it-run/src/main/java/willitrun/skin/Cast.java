@@ -143,7 +143,7 @@ final class Cast {
         actor("SSWV", f("s3k:mushmeanie", 1, 2, 3), f("s3k:mushmeanie", 1, 2, 3), 1.5, 0, "rocky");
         actor("SSWV", f("s2:grounder", 2, 3, 4), f("s2:grounder", 2, 3, 4), 1.35, 0, "pocky");
 
-        // Seen in the cast list, in mirrors of other players and on the floor of the first map. Frames face right.
+        // Seen in the cast list. Frames face right.
         actor("PLAY", flip("s3k:sonic", 1, 3, 5, 7), flip("s3k:sonic", 151, 152), f("s3k:sonic", 88, 88, 88, 88), f("s3k:sonic", 91, 91, 91, 91), 1.2, 0, null);
         actor("PLAY", flip("s2:sonic", 13, 15, 17, 19), flip("s2:sonic", 61, 62), 1.2, 0, null);
         actor("PLAY", flip("s1:sonic", 6, 8, 9, 11), flip("s1:sonic", 46, 47), 1.2, 0, null);
@@ -309,7 +309,12 @@ final class Cast {
             mess = true;
         }
         if (name.equals("PLAY") && at >= 0) {
-            Pic hurt = props.first("s3k:sonic:" + (at == 0 ? 141 : at < 4 ? 169 : 200), "s2:sonic:" + (at < 3 ? 78 : 87), "s1:sonic:" + (at < 3 ? 85 : 62));
+            // The first maps are strewn with dead marines. Sonic must not find himself there: they are fallen Egg Robos, or nothing.
+            if (mess || at == part.die.length() - 1) {
+                Pic robo = mess ? null : props.get("s3k:eggrobo:5@10,28+s3k:eggrobo:1");
+                return stand(robo == null ? Pic.blank(1, 1) : robo.toppled());
+            }
+            Pic hurt = props.first("s3k:sonic:" + (at == 0 ? 141 : 169), "s2:sonic:" + (at < 3 ? 78 : 87), "s1:sonic:" + (at < 3 ? 85 : 62));
             return stand(hurt.scaled(actor.scale));
         }
         if (at >= 0) return dying(actor, at, mess ? 6 : part.die.length(), mess);
