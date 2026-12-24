@@ -9,12 +9,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.editor.project.EditorCampaign;
 import com.openggf.editor.project.EditorCampaignExportService;
 import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
@@ -25,6 +28,9 @@ import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
+import com.openggf.platform.HexBytes;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.serialization.EngineMappers;
 import com.openggf.tools.modsdk.ModJarValidator;
 
@@ -37,7 +43,10 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +61,8 @@ import java.util.logging.Logger;
 /**
  * One-step level and campaign sharing: runs {@link LevelShareCheck}, renders a cover picture,
  * writes one data-only mod JAR with credits, engine version and optional remix project, installs
- * locally to the mods folder, reveals the output file, and reopens remixable shared JARs.
+ * locally to the mods folder without clobbering another creator's mod, reveals the output file,
+ * and reopens remixable shared JARs.
  */
 public final class LevelShareService {
     private static final Logger LOG = Logger.getLogger(LevelShareService.class.getName());
@@ -67,21 +77,64 @@ public final class LevelShareService {
             "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9");
     private static final ObjectMapper JSON = strictMapper();
 
+    /** Typed exception thrown when installing a shared JAR would overwrite a different creator's mod. */
+    public static final class InstallConflictException extends IOException {
+        private final Path existingJar;
+        private final String existingTitle;
+        private final String existingAuthor;
+
+        public InstallConflictException(Path existingJar, String existingTitle, String existingAuthor) {
+            super(UiMessages.text("share.error.install_conflict", Map.of(
+                    "existingTitle", existingTitle,
+                    "existingAuthor", existingAuthor)));
+            this.existingJar = existingJar;
+            this.existingTitle = existingTitle;
+            this.existingAuthor = existingAuthor;
+        }
+
+        public Path existingJar() { return existingJar; }
+        public String existingTitle() { return existingTitle; }
+        public String existingAuthor() { return existingAuthor; }
+    }
+
+    /** Typed exception thrown when remixing is disallowed or unavailable on a shared file. */
+    public static final class RemixRefusedException extends IOException {
+        private final boolean disallowedByAuthor;
+
+        public RemixRefusedException(boolean disallowedByAuthor, String message) {
+            super(message);
+            this.disallowedByAuthor = disallowedByAuthor;
+        }
+
+        public boolean disallowedByAuthor() { return disallowedByAuthor; }
+    }
+
     public record ShareRequest(
             String title,
             String author,
             String description,
             boolean allowRemix,
             Path outputJar,
-            ModInputLimits limits) {
+            ModInputLimits limits,
+            PixelImage coverOverride) {
         public ShareRequest(String title, String author, String description, boolean allowRemix, Path outputJar) {
-            this(title, author, description, allowRemix, outputJar, ModInputLimits.production());
+            this(title, author, description, allowRemix, outputJar, ModInputLimits.production(), null);
+        }
+
+        public ShareRequest(String title, String author, String description, boolean allowRemix,
+                            Path outputJar, ModInputLimits limits) {
+            this(title, author, description, allowRemix, outputJar, limits, null);
+        }
+
+        public ShareRequest(String title, String author, String description, boolean allowRemix,
+                            Path outputJar, PixelImage coverOverride) {
+            this(title, author, description, allowRemix, outputJar, ModInputLimits.production(), coverOverride);
         }
 
         public ShareRequest {
-            title = requireLine(title, 128, "Title");
-            author = requireLine(author, 128, "Author");
-            description = requireLine(description, 240, "Description");
+            title = requireLine(title, 128, UiMessages.text("share.error.title_required"));
+            author = requireLine(author, 128, UiMessages.text("share.error.author_required"));
+            description = optionalLine(description, 240, title);
             Objects.requireNonNull(outputJar, "outputJar");
             limits = limits == null ? ModInputLimits.production() : limits;
         }
@@ -112,7 +165,13 @@ public final class LevelShareService {
             int customTrackCount,
             int artOverrideCount,
             long jarBytes,
-            LevelShareCheck.Report checkReport) { }
+            LevelShareCheck.Report checkReport,
+            PixelImage coverImage) {
+        public ShareResult(Path outputJar, ShareInfo info, int levelCount, int customTrackCount,
+                           int artOverrideCount, long jarBytes, LevelShareCheck.Report checkReport) {
+            this(outputJar, info, levelCount, customTrackCount, artOverrideCount, jarBytes, checkReport, null);
+        }
+    }
 
     public record InstallResult(Path installedJar, String modId, boolean enabled) { }
 
@@ -150,14 +209,16 @@ public final class LevelShareService {
         List<LevelShareCheck.Issue> allIssues = new ArrayList<>();
         for (Path projectPath : orderedProjects) {
             if (Files.isSymbolicLink(projectPath) || !Files.isRegularFile(projectPath, LinkOption.NOFOLLOW_LINKS)) {
-                throw new IOException("Bundle level must be a regular saved .ogfproject file: " + projectPath);
+                allIssues.add(LevelShareCheck.unreadableBundleProject(
+                        projectPath.getFileName() == null ? projectPath.toString() : projectPath.getFileName().toString(),
+                        "not a regular file"));
+                continue;
             }
             EditorProjectDocument doc = projectStore.open(projectPath);
             Path root = doc.path().getParent();
             LevelShareCheck.Report report = LevelShareCheck.check(doc, root, host, request.limits());
             for (LevelShareCheck.Issue issue : report.issues()) {
-                allIssues.add(new LevelShareCheck.Issue(issue.severity(),
-                        doc.metadata().name() + ": " + issue.summary(), issue.nextStep()));
+                allIssues.add(LevelShareCheck.forBundleLevel(doc.metadata().name(), issue));
             }
             staged.add(new EditorCampaignExportService.StagedProject(doc, root));
         }
@@ -173,14 +234,16 @@ public final class LevelShareService {
                                         ShareRequest request, GameModule host,
                                         LevelShareCheck.Report report) throws IOException {
         String modId = sanitiseModId(request.title(), request.author());
-        String localKey = sanitiseLocalKey(request.title());
+        String localKey = sanitiseLocalKey(request.title(), request.author());
         List<String> levelTitles = staged.stream().map(s -> s.document().metadata().name()).toList();
         String engineVersion = readEngineVersion();
         String apiVersion = ModApiVersion.CURRENT.toString();
 
         EditorProjectDocument firstDoc = staged.getFirst().document();
-        byte[] coverPng = LevelCoverGenerator.renderPng(
-                firstDoc.level(), firstDoc.metadata().startX(), firstDoc.metadata().startY());
+        PixelImage coverImage = request.coverOverride() != null
+                ? request.coverOverride()
+                : LevelCoverGenerator.render(firstDoc.level(), firstDoc.metadata().startX(), firstDoc.metadata().startY());
+        byte[] coverPng = PngCodec.encode(coverImage);
 
         ShareInfo info = new ShareInfo(1, modId, request.title(), request.author(), request.description(),
                 host.getGameId(), engineVersion, apiVersion, COVER_ENTRY,
@@ -202,68 +265,124 @@ public final class LevelShareService {
                 request.description(), extras, true, request.limits());
         EditorCampaignExportService.Result exported = exporter.exportDocuments(staged, campaignRequest, host, options);
         return new ShareResult(exported.outputJar(), info, exported.levels(),
-                exported.customTracks(), exported.artOverrides(), exported.jarBytes(), report);
+                exported.customTracks(), exported.artOverrides(), exported.jarBytes(), report, coverImage);
     }
 
+    /**
+     * Embeds editable project copies and every attached media asset under {@code remix/}.
+     * When two acts in different folders reference the same relative path (for example
+     * {@code audio/theme.wav}) with different bytes, each distinct copy is stored under a unique
+     * act-prefixed path and that act's remixed {@link EditorProjectMedia} is rewritten to match.
+     */
     private void attachRemixEntries(List<EditorCampaignExportService.StagedProject> staged,
                                     Map<String, byte[]> extras, ModInputLimits limits) throws IOException {
         if (staged.size() == 1) {
             var only = staged.getFirst();
-            extras.put(REMIX_PROJECT_ENTRY, projectStore.encode(only.document()));
-            copyRemixMedia(only.document(), only.assetRoot(), REMIX_PREFIX, extras, limits);
+            EditorProjectDocument remixedDoc = stageRemixMediaAndRewrite(only.document(), only.assetRoot(),
+                    1, extras, limits);
+            extras.put(REMIX_PROJECT_ENTRY, projectStore.encode(remixedDoc));
             return;
         }
-        // Multi-act bundle: store each act under remix/act-N.ogfproject and point remix/project.ogfproject
-        // (Act 1 with updated relative campaign links) at all acts so opening the remix preserves the bundle.
         List<String> actFileNames = new ArrayList<>(staged.size());
         for (int i = 0; i < staged.size(); i++) {
             actFileNames.add(i == 0 ? "project.ogfproject" : "act-" + (i + 1) + ".ogfproject");
         }
-        var campaign = new com.openggf.editor.project.EditorCampaign(actFileNames);
+        var campaign = new EditorCampaign(actFileNames);
         for (int i = 0; i < staged.size(); i++) {
             var item = staged.get(i);
-            EditorProjectDocument doc = item.document();
+            EditorProjectDocument doc = stageRemixMediaAndRewrite(item.document(), item.assetRoot(),
+                    i + 1, extras, limits);
             if (i == 0) {
                 doc = doc.duplicate(doc.metadata().withCampaign(campaign));
             }
             extras.put(REMIX_PREFIX + actFileNames.get(i), projectStore.encode(doc));
-            copyRemixMedia(item.document(), item.assetRoot(), REMIX_PREFIX, extras, limits);
         }
     }
 
-    private static void copyRemixMedia(EditorProjectDocument document, Path assetRoot, String prefix,
-                                       Map<String, byte[]> extras, ModInputLimits limits) throws IOException {
-        if (document.media().isEmpty() || assetRoot == null) return;
+    private static EditorProjectDocument stageRemixMediaAndRewrite(
+            EditorProjectDocument document, Path assetRoot, int actNumber,
+            Map<String, byte[]> extras, ModInputLimits limits) throws IOException {
+        if (document.media().isEmpty() || assetRoot == null) {
+            return document;
+        }
+        boolean rewritten = false;
+        List<EditorProjectMedia.CustomTrack> updatedTracks = new ArrayList<>(document.media().tracks().size());
         for (var track : document.media().tracks()) {
-            stageRemixAsset(assetRoot, track.assetPath(), prefix, extras, limits);
+            String placedRel = stageRemixAsset(assetRoot, track.assetPath(), actNumber, extras, limits);
+            if (!placedRel.equals(track.assetPath())) {
+                rewritten = true;
+                updatedTracks.add(new EditorProjectMedia.CustomTrack(
+                        track.localName(), placedRel, track.loop(), track.loopStartFrame(),
+                        track.loopEndFrame(), track.gain(), track.tempoEffects(), track.overrideStockMusicId()));
+            } else {
+                updatedTracks.add(track);
+            }
         }
-        for (String artPath : document.media().artOverrides().values()) {
-            stageRemixAsset(assetRoot, artPath, prefix, extras, limits);
+        Map<String, String> updatedArt = new LinkedHashMap<>();
+        for (Map.Entry<String, String> art : document.media().artOverrides().entrySet()) {
+            String placedRel = stageRemixAsset(assetRoot, art.getValue(), actNumber, extras, limits);
+            if (!placedRel.equals(art.getValue())) {
+                rewritten = true;
+            }
+            updatedArt.put(art.getKey(), placedRel);
         }
+        if (!rewritten) {
+            return document;
+        }
+        EditorProjectDocument copy = document.duplicate(document.metadata());
+        copy.setMedia(new EditorProjectMedia(updatedTracks, updatedArt));
+        return copy;
     }
 
-    private static void stageRemixAsset(Path assetRoot, String relativePath, String prefix,
-                                        Map<String, byte[]> extras, ModInputLimits limits) throws IOException {
+    private static String stageRemixAsset(Path assetRoot, String relativePath, int actNumber,
+                                          Map<String, byte[]> extras, ModInputLimits limits) throws IOException {
         String normalized = ModAssetRoot.requireNormalizedEntry(relativePath);
-        String entry = prefix + normalized;
-        if (extras.containsKey(entry)) return;
         Path resolved = assetRoot.resolve(normalized).normalize();
         if (!resolved.startsWith(assetRoot) || Files.isSymbolicLink(resolved)
                 || !Files.isRegularFile(resolved, LinkOption.NOFOLLOW_LINKS)) {
-            return;
+            return normalized;
         }
         long size = Files.size(resolved);
         if (size > limits.maxAssetBytes()) {
             throw new IOException(EditorCampaignExportService.formatSizeExceeded(relativePath, size, limits.maxAssetBytes()));
         }
-        extras.put(entry, Files.readAllBytes(resolved));
+        byte[] bytes = Files.readAllBytes(resolved);
+
+        String candidateRel = normalized;
+        byte[] existing = extras.get(REMIX_PREFIX + candidateRel);
+        if (existing != null) {
+            if (Arrays.equals(existing, bytes)) {
+                return candidateRel;
+            }
+            // Different content at the same relative path: keep both under an act-scoped subfolder.
+            candidateRel = "act-" + actNumber + "/" + normalized;
+            for (int n = 2; ; n++) {
+                byte[] prior = extras.get(REMIX_PREFIX + candidateRel);
+                if (prior == null) break;
+                if (Arrays.equals(prior, bytes)) return candidateRel;
+                candidateRel = "act-" + actNumber + "-" + n + "/" + normalized;
+            }
+        }
+        extras.put(REMIX_PREFIX + candidateRel, bytes);
+        return candidateRel;
     }
 
     /**
      * Installs a validated data-only shared mod JAR into {@code modsDirectory} and enables it in
-     * {@code modstate.json} so the player can play it immediately from the normal menu.
+     * {@code modstate.json}. Refuses with {@link InstallConflictException} if an existing mod at
+     * that destination belongs to a different author or title.
      */
     public InstallResult installToMods(Path sharedJar, Path modsDirectory) throws IOException {
+        return installToMods(sharedJar, modsDirectory, false);
+    }
+
+    /**
+     * Installs a validated data-only shared mod JAR into {@code modsDirectory}.
+     * When {@code allowReplaceDifferent} is false, never silently replaces an existing mod whose
+     * title or author differs.
+     */
+    public InstallResult installToMods(Path sharedJar, Path modsDirectory, boolean allowReplaceDifferent)
+            throws IOException {
         Path source = Objects.requireNonNull(sharedJar, "sharedJar").toAbsolutePath().normalize();
         Path mods = Objects.requireNonNull(modsDirectory, "modsDirectory").toAbsolutePath().normalize();
         if (Files.isSymbolicLink(source) || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
@@ -274,12 +393,14 @@ public final class LevelShareService {
             throw new IOException("Shared mod failed validation: " + report.findings().getFirst().message());
         }
         ModManifest manifest;
+        Optional<ShareInfo> incomingInfo;
         try (PackedModAssetRoot assets = ModAssetRoot.jar(source.getParent(), source, ModInputLimits.production())) {
             if (assets.validatedEntryNames().stream().anyMatch(e -> e.endsWith(".class"))) {
                 throw new IOException("Only data-only shared levels can be installed directly from the editor.");
             }
             manifest = new ModManifestParser(ModInputLimits.production())
                     .parse(assets.readBounded("META-INF/openggf-mod.yaml", ModInputLimits.production().maxMetadataBytes()));
+            incomingInfo = inspectShareInfo(assets);
         } catch (ModManifestException invalid) {
             throw new IOException("Invalid mod manifest: " + invalid.getMessage(), invalid);
         }
@@ -289,6 +410,10 @@ public final class LevelShareService {
         if (!target.getParent().equals(mods)) {
             throw new IOException("Refusing unsafe mod destination: " + target);
         }
+        if (!allowReplaceDifferent && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
+        }
+
         Path temp = Files.createTempFile(mods, ".share-install-", ".jar");
         boolean installed = false;
         try {
@@ -331,6 +456,38 @@ public final class LevelShareService {
         return new InstallResult(target, manifest.id(), true);
     }
 
+    private void checkExistingTargetConflict(Path existingJar, ModManifest incomingManifest,
+                                             ShareInfo incomingInfo) throws IOException {
+        String incomingTitle = incomingInfo != null ? incomingInfo.title() : incomingManifest.name();
+        String incomingAuthor = incomingInfo != null ? incomingInfo.author()
+                : String.join(", ", incomingManifest.authors());
+        String existingTitle = existingJar.getFileName().toString();
+        String existingAuthor = "?";
+        try (PackedModAssetRoot existingAssets = ModAssetRoot.jar(
+                existingJar.getParent(), existingJar, ModInputLimits.production())) {
+            Optional<ShareInfo> existingInfo = inspectShareInfo(existingAssets);
+            if (existingInfo.isPresent()) {
+                existingTitle = existingInfo.get().title();
+                existingAuthor = existingInfo.get().author();
+                if (existingTitle.equals(incomingTitle) && existingAuthor.equals(incomingAuthor)) {
+                    return; // Re-sharing the same author's same level updates cleanly.
+                }
+            } else if (existingAssets.validatedEntryNames().contains("META-INF/openggf-mod.yaml")) {
+                ModManifest existingManifest = new ModManifestParser(ModInputLimits.production())
+                        .parse(existingAssets.readBounded("META-INF/openggf-mod.yaml",
+                                ModInputLimits.production().maxMetadataBytes()));
+                existingTitle = existingManifest.name();
+                existingAuthor = String.join(", ", existingManifest.authors());
+                if (existingTitle.equals(incomingTitle) && existingAuthor.equals(incomingAuthor)) {
+                    return;
+                }
+            }
+        } catch (IOException | ModManifestException unreadable) {
+            LOG.log(Level.FINE, "Existing mod JAR could not be inspected; refusing silent overwrite", unreadable);
+        }
+        throw new InstallConflictException(existingJar, existingTitle, existingAuthor);
+    }
+
     /** Inspects {@code share-info.json} inside a JAR if present, rejecting traversal or hostile entries. */
     public Optional<ShareInfo> inspectShareInfo(Path jarPath) throws IOException {
         Path source = Objects.requireNonNull(jarPath, "jarPath").toAbsolutePath().normalize();
@@ -349,10 +506,21 @@ public final class LevelShareService {
         return Optional.of(parseShareInfo(bytes));
     }
 
+    /** Reads the embedded {@code cover.png} inside a shared mod JAR if present. */
+    public Optional<PixelImage> readCover(PackedModAssetRoot assets) throws IOException {
+        Objects.requireNonNull(assets, "assets");
+        if (!assets.validatedEntryNames().contains(COVER_ENTRY)) {
+            return Optional.empty();
+        }
+        byte[] bytes = assets.readBounded(COVER_ENTRY, SpritePictures.MAX_PNG_BYTES);
+        SpritePictures.inspectHeader(bytes);
+        return Optional.of(PngCodec.decode(bytes));
+    }
+
     /**
      * Reopens a remixable shared mod JAR as an editable project.
-     * Refuses clearly when the author disabled remixing, and validates all ZIP entries against
-     * path traversal and size limits before reading.
+     * Refuses clearly with {@link RemixRefusedException} when the author disabled remixing, and
+     * validates all ZIP entries against path traversal and size limits before reading.
      */
     public RemixResult openRemix(Path jarPath, Path remixWorkspaceRoot) throws IOException {
         Path source = Objects.requireNonNull(jarPath, "jarPath").toAbsolutePath().normalize();
@@ -371,15 +539,16 @@ public final class LevelShareService {
         var limits = ModInputLimits.production();
         Optional<ShareInfo> maybeInfo = inspectShareInfo(assets);
         if (maybeInfo.isEmpty()) {
-            throw new IOException("This mod does not include remix information.");
+            throw new RemixRefusedException(false, UiMessages.text("share.error.remix_missing"));
         }
         ShareInfo info = maybeInfo.get();
         if (!info.remixAllowed() || info.remixProjectEntry() == null) {
-            throw new IOException("The author did not allow remixing '" + info.title() + "'.");
+            throw new RemixRefusedException(true,
+                    UiMessages.text("share.error.remix_disallowed", Map.of("title", info.title())));
         }
         String projectEntry = ModAssetRoot.requireNormalizedEntry(info.remixProjectEntry());
         if (!assets.validatedEntryNames().contains(projectEntry)) {
-            throw new IOException("Remix project file is missing from the shared package.");
+            throw new RemixRefusedException(false, UiMessages.text("share.error.remix_missing"));
         }
         byte[] projectBytes = assets.readBounded(projectEntry, limits.maxAssetBytes());
         EditorProjectDocument decoded = projectStore.decode(projectBytes);
@@ -400,7 +569,7 @@ public final class LevelShareService {
                                   ModInputLimits limits) throws IOException {
         Path base = workspaceRoot.toAbsolutePath().normalize();
         Files.createDirectories(base);
-        Path targetDir = Files.createTempDirectory(base, sanitiseFileName(modId) + "-remix-");
+        Path targetDir = Files.createTempDirectory(base, asciiSlug(modId) + "-remix-");
         long total = 0L;
         for (String name : assets.validatedEntryNames()) {
             if (!name.startsWith(REMIX_PREFIX)) continue;
@@ -414,7 +583,8 @@ public final class LevelShareService {
             byte[] bytes = assets.readBounded(name, limits.maxAssetBytes());
             total += bytes.length;
             if (total > limits.maxModValidationBytes()) {
-                throw new IOException("Remix contents exceed the package size limit");
+                throw new IOException(EditorCampaignExportService.formatSizeExceeded(
+                        UiMessages.text("share.error.exported_package"), total, limits.maxModValidationBytes()));
             }
             Files.createDirectories(dest.getParent());
             Files.write(dest, bytes, StandardOpenOption.CREATE_NEW);
@@ -464,38 +634,101 @@ public final class LevelShareService {
         }
     }
 
-    /** Builds a valid, deterministic manifest mod id from a level title (and author fallback). */
+    /**
+     * Builds a stable, non-colliding manifest mod id from title and author:
+     * {@code level-<ascii-slug>-<hash8>} when the title has ASCII letters/digits, or
+     * {@code level-<hash8>} for non-Latin titles (Japanese, Arabic, Russian, Thai, etc.).
+     * Two authors sharing the same title always receive distinct stable ids.
+     */
     public static String sanitiseModId(String title, String author) {
-        String base = slug(title);
-        if (base.isEmpty()) base = slug(author);
-        if (base.isEmpty()) base = "shared-level";
-        if (base.equals("openggf") || WINDOWS_RESERVED.contains(base)) {
-            base = "level-" + base;
+        String safeTitle = title == null ? "" : title.strip();
+        String safeAuthor = author == null ? "" : author.strip();
+        String hash = shortHash(safeTitle + "\n" + safeAuthor);
+        String slug = asciiSlug(safeTitle);
+        if (slug.equals("openggf") || WINDOWS_RESERVED.contains(slug)) {
+            slug = "";
         }
-        if (!base.startsWith("level-") && base.length() <= 57) {
-            base = "level-" + base;
+        String candidate;
+        if (slug.isEmpty()) {
+            candidate = "level-" + hash;
+        } else {
+            int maxSlug = 64 - "level-".length() - 1 - hash.length();
+            if (slug.length() > maxSlug) {
+                slug = slug.substring(0, maxSlug).replaceAll("-+$", "");
+            }
+            candidate = slug.isEmpty() ? "level-" + hash : "level-" + slug + "-" + hash;
         }
-        if (base.length() > 64) {
-            base = base.substring(0, 64).replaceAll("-+$", "");
-        }
-        return ModKeySyntax.requireManifestId(base.isEmpty() ? "level-shared" : base);
+        return ModKeySyntax.requireManifestId(candidate);
     }
 
     /** Builds a valid local key for {@code campaign.json}. */
     public static String sanitiseLocalKey(String title) {
-        String s = slug(title);
-        if (s.isEmpty()) s = "level";
-        if (s.length() > 48) s = s.substring(0, 48).replaceAll("-+$", "");
-        return ModKeySyntax.requireLocalName(s.isEmpty() ? "level" : s);
+        return sanitiseLocalKey(title, "");
     }
 
-    /** Sanitises a filename stem (no path separators, traversal, control chars, or Windows device names). */
-    public static String sanitiseFileName(String text) {
-        String s = slug(text);
-        if (s.isEmpty() || WINDOWS_RESERVED.contains(s)) {
-            s = "shared-" + (s.isEmpty() ? "level" : s);
+    /** Builds a valid, non-colliding local key for {@code campaign.json}. */
+    public static String sanitiseLocalKey(String title, String author) {
+        String slug = asciiSlug(title);
+        if (slug.isEmpty()) {
+            slug = "level-" + shortHash((title == null ? "" : title.strip()) + "\n" + (author == null ? "" : author.strip()));
         }
-        return s.length() > 64 ? s.substring(0, 64).replaceAll("-+$", "") : s;
+        if (slug.length() > 48) {
+            slug = slug.substring(0, 48).replaceAll("-+$", "");
+        }
+        return ModKeySyntax.requireLocalName(slug.isEmpty() ? "level" : slug);
+    }
+
+    /**
+     * Sanitises a file name stem while keeping letters and digits of any Unicode script
+     * (Japanese, Arabic, Cyrillic, Thai, Latin, etc.), stripping path separators, Windows-forbidden
+     * punctuation, control characters, trailing dots/spaces, and Windows device names.
+     */
+    public static String sanitiseFileName(String text) {
+        if (text == null) return "shared-level";
+        StringBuilder out = new StringBuilder();
+        boolean lastDash = true;
+        int codePoints = 0;
+        for (int i = 0; i < text.length() && codePoints < 64; ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isISOControl(cp) || isForbiddenFileChar(cp)) {
+                if (!lastDash && out.length() > 0) {
+                    out.append('-');
+                    lastDash = true;
+                    codePoints++;
+                }
+                continue;
+            }
+            // Vowel signs and other marks are part of the word in Hindi, Thai, Bengali and Arabic.
+            if (Character.isLetterOrDigit(cp) || out.length() > 0 && !lastDash && isMark(cp)) {
+                out.appendCodePoint(cp);
+                lastDash = false;
+                codePoints++;
+            } else if (cp == '_' || cp == '-' || Character.isWhitespace(cp)) {
+                if (!lastDash && out.length() > 0) {
+                    out.append('-');
+                    lastDash = true;
+                    codePoints++;
+                }
+            }
+        }
+        String stem = out.toString().replaceAll("^[.-]+|[.-]+$", "");
+        if (stem.isEmpty() || WINDOWS_RESERVED.contains(stem.toLowerCase(Locale.ROOT))) {
+            return stem.isEmpty() ? "shared-level" : "shared-" + stem;
+        }
+        return stem;
+    }
+
+    private static boolean isMark(int cp) {
+        return switch (Character.getType(cp)) {
+            case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean isForbiddenFileChar(int cp) {
+        return cp == '/' || cp == '\\' || cp == ':' || cp == '*' || cp == '?'
+                || cp == '"' || cp == '<' || cp == '>' || cp == '|' || cp == '\0';
     }
 
     private static Path sanitiseOutputJar(Path outputJar) throws IOException {
@@ -513,21 +746,43 @@ public final class LevelShareService {
         return normalized.resolveSibling(cleanStem + ".jar");
     }
 
-    private static String slug(String text) {
+    private static String asciiSlug(String text) {
         if (text == null) return "";
         return text.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-+|-+$", "");
     }
 
-    private static String requireLine(String value, int maxCodePoints, String field) {
+    private static String shortHash(String input) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexBytes.format(digest).substring(0, 8);
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static String requireLine(String value, int maxCodePoints, String missingMessage) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " is required");
+            throw new IllegalArgumentException(missingMessage);
         }
         String trimmed = value.strip();
         if (trimmed.codePointCount(0, trimmed.length()) > maxCodePoints
                 || trimmed.codePoints().anyMatch(Character::isISOControl)) {
-            throw new IllegalArgumentException(field + " must be one line of at most " + maxCodePoints + " characters");
+            throw new IllegalArgumentException(missingMessage);
+        }
+        return trimmed;
+    }
+
+    private static String optionalLine(String value, int maxCodePoints, String fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        String trimmed = value.strip();
+        if (trimmed.codePointCount(0, trimmed.length()) > maxCodePoints
+                || trimmed.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException(UiMessages.text("share.error.summary_length", Map.of("limit", maxCodePoints)));
         }
         return trimmed;
     }

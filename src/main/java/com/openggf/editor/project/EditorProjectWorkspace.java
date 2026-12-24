@@ -67,6 +67,9 @@ public final class EditorProjectWorkspace {
         default void cloneNativeLayout() throws IOException { }
         default void modInstalled(Path installedJar) { }
         default void focusWorld(int x, int y) { }
+        default void previewStockMusic(int engineId) { }
+        default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
+        default void stopMusicPreview() { }
     }
 
     private final Host host;
@@ -116,8 +119,25 @@ public final class EditorProjectWorkspace {
             @Override public void importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
                 EditorProjectWorkspace.this.importSpriteFile(spriteFile);
             }
+            @Override public void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview,
+                                                String suggestedName) throws IOException {
+                EditorProjectWorkspace.this.importPicture(preview, suggestedName);
+            }
             @Override public void status(String message) { host.status(message); }
             @Override public void modInstalled(Path installedJar) { host.modInstalled(installedJar); }
+            @Override public int[] currentViewCenter() {
+                EditorCursorState cursor = host.cursor();
+                return cursor == null ? null : new int[]{cursor.x(), cursor.y()};
+            }
+            @Override public void previewStockMusic(int engineId) { host.previewStockMusic(engineId); }
+            @Override public void previewCustomMusic(Path audioFile, boolean loop) throws IOException {
+                host.previewCustomMusic(audioFile, loop);
+            }
+            @Override public void stopMusicPreview() { host.stopMusicPreview(); }
+            @Override public void saveProjectFirst(Runnable afterSaved) {
+                if (document != null && document.path() == null) saveAsThen(afterSaved);
+                else afterSaved.run();
+            }
         });
     }
 
@@ -970,6 +990,11 @@ public final class EditorProjectWorkspace {
     }
     public void levelMusic() { shareFlow.openLevelMusic(); }
     public void spriteFiles() { shareFlow.openSpriteFiles(); }
+    public void openPngImportPreview(Path pngFile) { shareFlow.openPngImportPreview(pngFile); }
+    public void openSpriteImportPreview(com.openggf.editor.share.SpriteFile spriteFile, String sourceName) {
+        shareFlow.openSpriteFilePreview(spriteFile, sourceName);
+    }
+    public void openDroppedMusic(Path audioFile) { shareFlow.openDroppedMusic(audioFile); }
 
     /** Updates the level's selected music and attached project media as one undoable command. */
     public void applyMusicAndMedia(EditorProjectDocument expected,
