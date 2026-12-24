@@ -428,6 +428,7 @@ class AndroidModListTest(unittest.TestCase):
         excluded = android_mods.excluded_projects()
         self.assertEqual(android_mods.android_projects(), [p for p in projects if p not in excluded])
         self.assertIn("bossrush/boss-rush", android_mods.android_projects())
+        self.assertIn("racing/time-attack", android_mods.android_projects())
         self.assertNotIn("examples/will-it-run", android_mods.android_projects())
         for project in projects:
             android_mods.mod_id(project)

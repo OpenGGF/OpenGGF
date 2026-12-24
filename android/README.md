@@ -90,8 +90,10 @@ it on in **Mods**. The app runs only the code compiled into the APK. It never
 downloads or imports code.
 
 The exclusion file gives each left-out mod's reason. **Will It Run?** is left
-out because Android has no way to supply its Doom WAD. The plain `release`
-type still builds without mods.
+out because Android has no way to supply its Doom WAD. **Time Attack** offers
+solo runs only on Android: the app has no multiplayer, so the Mode row with its
+LAN, hosting and online room choices is hidden and online racing stays on
+desktop. The plain `release` type still builds without mods.
 
 ## Build with example mods
 

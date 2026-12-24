@@ -26,6 +26,30 @@ class TestTimeAttackMenuState {
     }
 
     @Test
+    void onlyAndroidRuntimesDropOnlineRacing() {
+        assertTrue(TimeAttackScene.onlineRacingSupported(), "this JVM keeps rooms, LAN and Browse");
+        assertTrue(TimeAttackScene.onlineRacingSupported(null), "an unknown runtime keeps online racing");
+        assertTrue(TimeAttackScene.onlineRacingSupported("Substrate VM"), "native images keep online racing");
+        assertTrue(TimeAttackScene.onlineRacingSupported("OpenJDK 64-Bit Server VM"));
+        assertFalse(TimeAttackScene.onlineRacingSupported("Dalvik"), "Android's runtime races solo");
+    }
+
+    @Test
+    void hostsWithoutMultiplayerOfferSoloRunsOnly(@TempDir Path root) {
+        TimeAttackMenuState state = new TimeAttackMenuState(List.of("s2"), "s2", new GhostStore(root),
+                TimeAttackMenuState.PoolChoices.none(), false);
+
+        assertEquals(List.of(TimeAttackMenuState.Row.GAME, TimeAttackMenuState.Row.ZONE,
+                TimeAttackMenuState.Row.TRACK, TimeAttackMenuState.Row.CHARACTER), state.visibleRows());
+        for (int step = 0; step < 8; step++) {
+            state.moveFocus(1);
+            assertNotEquals(TimeAttackMenuState.Row.MODE, state.focusedRow());
+            state.adjust(1);
+            assertEquals(TimeAttackMenuState.Mode.SOLO, state.mode());
+        }
+    }
+
+    @Test
     void unknownInitialGameFallsBackToFirstAvailable(@TempDir Path root) {
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s2", "s3k"), "s1", new GhostStore(root));
         assertEquals("s2", state.currentGameId());

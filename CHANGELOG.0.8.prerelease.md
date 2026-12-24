@@ -3251,7 +3251,8 @@ under the matching area heading; see the
   [`releaseMods`](android/README.md#signed-release-with-the-built-in-mods)
   build carries the same mods under the release ID and key; every mod starts
   switched off. **Will It Run?** stays desktop only: Android cannot supply
-  its Doom WAD.
+  its Doom WAD. **Time Attack** races solo on Android, without the Mode row;
+  LAN and online rooms stay on desktop.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
   the bundled Vorbis voice clips.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
