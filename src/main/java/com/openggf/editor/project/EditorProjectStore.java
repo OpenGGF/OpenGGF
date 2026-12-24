@@ -52,29 +52,65 @@ public final class EditorProjectStore {
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
+    /** Everything a project file holds, captured so a background thread can write or draw it. */
+    public record Snapshot(
+            EditorProjectMetadata metadata,
+            EditorProjectLevel level,
+            EditorProjectAssets assets,
+            com.openggf.game.internal.NativeProjectSource nativeSource,
+            EditorProjectMedia media,
+            com.openggf.level.objects.creation.CreationLibrary creations,
+            Path originalPath
+    ) {
+        public Snapshot {
+            Objects.requireNonNull(metadata, "metadata");
+            Objects.requireNonNull(level, "level");
+            Objects.requireNonNull(assets, "assets");
+            Objects.requireNonNull(media, "media");
+            Objects.requireNonNull(creations, "creations");
+        }
+    }
+
+    /** Captures an immutable snapshot on the calling thread without altering the document's save state. */
+    public static Snapshot captureSnapshot(EditorProjectDocument document) {
+        Objects.requireNonNull(document, "document");
+        return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
+                document.nativeSource(), document.media(), document.creations(), document.path());
+    }
+
     /** Encodes a complete bounded project envelope without writing to disk. */
     public byte[] encode(EditorProjectDocument document) throws IOException {
-        Objects.requireNonNull(document, "document");
-        EditorProjectMetadata metadata = document.metadata();
-        EditorProjectLevel level = document.snapshot();
-        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
-        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level),
-                document.assets(), document.nativeSource(),
-                document.media().isEmpty() ? null : EditorProjectMedia.toJson(document.media()),
-                document.creations().isEmpty() ? null
-                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(document.creations()));
+        return encode(captureSnapshot(document));
+    }
+
+    private byte[] encode(Snapshot snapshot) throws IOException {
+        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(snapshot.level().getObjects(), snapshot.creations());
+        Payload payload = new Payload(MetadataState.capture(snapshot.metadata()), EditorProjectState.capture(snapshot.level()),
+                snapshot.assets(), snapshot.nativeSource(),
+                snapshot.media().isEmpty() ? null : EditorProjectMedia.toJson(snapshot.media()),
+                snapshot.creations().isEmpty() ? null
+                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(snapshot.creations()));
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
         return bytes;
     }
 
+    /** Writes an immutable snapshot to {@code file} atomically without touching any document savepoint. */
+    public void saveSnapshot(Path file, Snapshot snapshot) throws IOException {
+        Path target = projectPath(file);
+        writeAtomic(target, Objects.requireNonNull(snapshot, "snapshot"));
+    }
+
     public void save(Path file, EditorProjectDocument document) throws IOException {
         Path target = projectPath(file);
-        Objects.requireNonNull(document, "document");
-        EditorProjectMetadata metadata = document.metadata();
-        EditorProjectLevel level = document.snapshot();
-        byte[] bytes = encode(document);
+        Snapshot snapshot = captureSnapshot(document);
+        writeAtomic(target, snapshot);
+        document.markSaved(target, snapshot.metadata(), snapshot.level());
+    }
+
+    private void writeAtomic(Path target, Snapshot snapshot) throws IOException {
+        byte[] bytes = encode(snapshot);
         Path parent = target.getParent();
         Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, "." + target.getFileName() + "-", ".tmp");
@@ -87,10 +123,15 @@ public final class EditorProjectStore {
             // Read back the actual staged bytes, not only the in-memory snapshot.
             decode(readBounded(temporary));
             publisher.publish(temporary, target);
-            document.markSaved(target, metadata, level);
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    /** Opens a project file as an unsaved working document (used when restoring recovery or an old version). */
+    public EditorProjectDocument openAsUnsaved(Path file) throws IOException {
+        Path source = projectPath(file);
+        return decode(readBounded(source));
     }
 
     public EditorProjectDocument open(Path file) throws IOException {

@@ -136,6 +136,8 @@ public final class EditorHud {
     private String lastStatus;
     // Pointer
     List<Hit> hits = List.of();
+    com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons tourButtons =
+            com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
     private double pointerUnits = Double.NaN;
     private double pointerX = Double.NaN;
     private double pointerY = Double.NaN;
@@ -165,6 +167,7 @@ public final class EditorHud {
         tick++;
         pad.sample(input.capturePhysicalInput().gamepads());
         controllerPrompts = MenuInput.controller(input);
+        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
         trackStatus();
         if (reader.isOpen()) { reader.update(input, pad); return true; }
         if (modal != Modal.NONE && (input.isKeyPressed(GLFW_KEY_F1) || pad.pressed(R3))) {
@@ -229,6 +232,16 @@ public final class EditorHud {
             if (pad.repeated(DPAD_UP)) controller.canvasView().zoomIn();
             if (pad.repeated(DPAD_DOWN)) controller.canvasView().zoomOut();
             return true;
+        }
+        if (click && controller.projects() != null && !Double.isNaN(pointerX) && !Double.isNaN(pointerY)) {
+            if (tourButtons.skip() != null && tourButtons.skip().contains(pointerX, pointerY)) {
+                controller.projects().tour().skipStep();
+                return true;
+            }
+            if (tourButtons.hide() != null && tourButtons.hide().contains(pointerX, pointerY)) {
+                controller.projects().tour().pause();
+                return true;
+            }
         }
         if (click || rightClick) {
             Hit hit = hitAt(Modal.NONE);
@@ -654,7 +667,23 @@ public final class EditorHud {
         }
         items.add(new MenuItem(UiMessages.text("editor.menu.main.group.more"), "", null));
         if (controller.projects() != null) {
-            items.add(new MenuItem(UiMessages.text("editor.menu.main.projects"), "", controller.projects()::openMenu));
+            var projects = controller.projects();
+            if (projects.document() != null) {
+                items.add(new MenuItem(UiMessages.text("editor.welcome.check.menu_label"), "", projects::openLevelCheck));
+            }
+            items.add(new MenuItem(
+                    UiMessages.text(projects.playtestTrail().isVisible()
+                            ? "editor.welcome.trail.toggle_on" : "editor.welcome.trail.toggle_off"),
+                    "", projects.playtestTrail()::toggleVisible));
+            items.add(new MenuItem(
+                    UiMessages.text(projects.tour().isPaused()
+                            ? "editor.welcome.tour.menu_resume" : "editor.welcome.tour.menu_replay"),
+                    "", () -> {
+                        if (projects.tour().isPaused()) projects.tour().resume();
+                        else projects.tour().replay();
+                    }));
+            items.add(new MenuItem(UiMessages.text("editor.welcome.hub.title"), "", projects::openHub));
+            items.add(new MenuItem(UiMessages.text("editor.menu.main.projects"), "", projects::openMenu));
         }
         items.add(new MenuItem(UiMessages.text("editor.menu.main.all_commands"), "", this::openCommandSheet));
         if (palette.exitAction() != null) {
