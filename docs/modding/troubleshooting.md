@@ -99,6 +99,7 @@ the remaining rows can be produced while validating one packed jar.
 | `AUDIO_MANIFEST_MISSING` / `AUDIO_MANIFEST_INVALID` | Add/fix strict `audio/audio-manifest.yaml` and its declared entries. |
 | `AUDIO_ASSET_MISSING` / `AUDIO_ASSET_INVALID` | Include a bounded WAV/Ogg with supported rate/channels/duration/PCM size. |
 | `AUDIO_LOOP_INVALID` | Express loop points in decoded source frames and keep start/end within the asset. |
+| `AUDIO_LAUNCH_MEMORY_EXCEEDED` | Your music and sounds need more memory than OpenGGF allows, so it would switch the mod off at launch. Loop a shorter recording or make some tracks mono. |
 | `AUDIO_OVERRIDE_ID_INVALID` | In `META-INF/openggf-mod.yaml`, match the number under `audioOverrides` to `baseGame`. Angel Island Act 1 uses `1` in `s3k`. Emerald Hill Act 1 uses `129` in `s2`. See the [music lesson](quickstarts/music-pack.md). |
 | `AUDIO_OVERRIDE_TRACK_MISSING` | The value beside the stock number must match a track ID in `audio/audio-manifest.yaml`. |
 | `AUDIO_OVERRIDE_CONFLICT` | Resolve the intentional later-wins conflict or accept the reported effective owner. |

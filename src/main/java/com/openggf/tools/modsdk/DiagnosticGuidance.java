@@ -28,6 +28,8 @@ final class DiagnosticGuidance {
                     "Include a valid audio/audio-manifest.yaml matching the declared tracks and rebuild.");
             case "AUDIO_LOOP_INVALID" -> guide("#asset-level-and-audio-findings",
                     "Keep loopStartFrame and loopEndFrame within the decoded source PCM frame count in audio/audio-manifest.yaml, then rebuild.");
+            case "AUDIO_LAUNCH_MEMORY_EXCEEDED" -> guide("#asset-level-and-audio-findings",
+                    "Loop a shorter recording or make some tracks mono, then rebuild.");
             case "AUDIO_OVERRIDE_ID_INVALID" -> guide("#asset-level-and-audio-findings",
                     "Update audioOverrides in META-INF/openggf-mod.yaml to use a valid decimal stock music id from ggfmod music-tracks --game <baseGame>, then rebuild.");
             case "AUDIO_OVERRIDE_TRACK_MISSING" -> guide("#asset-level-and-audio-findings",

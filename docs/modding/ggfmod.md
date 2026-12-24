@@ -6,6 +6,7 @@
 | --- | --- |
 | Make a new project | [`init`](#create-a-project) |
 | Choose a stock tune | [`music-tracks`](#pick-music-by-name) |
+| Start from a Sonic 3 A.I.R. mod you made | [`import-air`](#start-from-a-sonic-3-air-mod-you-made) |
 | Watch edits to music or a sprite, or change one pose | [`preview` and `skin`](#preview-edits-and-draw-one-playable-pose) |
 | Try a data pack in a particular act | [`run --zone`](#start-a-local-data-pack-in-a-particular-act) |
 | Check a catalogue and its signature | [`catalogue`](#check-and-sign-a-catalogue) |
@@ -88,6 +89,44 @@ This starter keeps all its runtime files under `src/main/resources`, so you
 can package that folder directly. Projects that compile code, convert a sheet
 or generate resources need the [normal build](getting-started.md#first-project).
 See the [music lesson](quickstarts/music-pack.md) for an edit to try.
+
+## Start from a Sonic 3 A.I.R. mod you made
+
+`import-air` copies the music and art OpenGGF has a place for into a new
+project. It does not make A.I.R. mods playable in OpenGGF. You finish the
+project, build it and test it like any other mod.
+
+```sh
+sh ggfmod import-air "My A.I.R. mod" --out my-mod --rom /path/to/s3k.gen
+sh ggfmod package --input my-mod/src/main/resources --out my-mod.jar --warnings error
+```
+
+Give it the mod's folder or a `.zip` holding one mod. It needs `--rom`, your
+Sonic 3 & Knuckles ROM, when the mod redraws characters or monitors. Add
+`--id` to choose the mod ID yourself.
+
+| In the A.I.R. mod | In the new project |
+| --- | --- |
+| Replacement music | Tracks with their loops and volume |
+| Redrawn Sonic, Tails or Knuckles frames | [Poses](quickstarts/playable-skin.md) in the game's own colours |
+| A full set of 12 redrawn monitor sprites | One `monitor` sheet |
+| Sound effects, Super Sonic, HUD, signposts, title cards, objects | Left out. A data pack has no slot for them |
+| ROM changes, level files, palettes | Left out |
+| Scripts | The import stops. OpenGGF can't run them |
+
+Read `IMPORT.md` in the new project first. It lists what came across, what is
+missing and what to check. Three results need a careful look:
+
+- **Colours.** A pose uses the game's own palette, so other colours change to the
+  nearest one. `IMPORT.md` says how much of the character is affected.
+- **Slopes.** OpenGGF has separate walking and running frames for slopes. A.I.R.
+  turns the flat ones instead, so the importer draws the slope frames you left
+  unfinished by turning yours. If at least half are unfinished, it replaces them
+  all. `IMPORT.md` lists the replaced frames.
+- **Original art.** Sprites that match the game's or A.I.R.'s own template are
+  left out. A mod can't include them.
+
+Only publish music and art you made or have permission to share.
 
 ## Preview edits and draw one playable pose
 
