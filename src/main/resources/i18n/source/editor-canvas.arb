@@ -569,5 +569,326 @@
   "editor.canvas.wheel.box_detail": "several at once",
   "@editor.canvas.wheel.box_detail": {
     "description": "Tool on the level editor's round tool menu: second line under Box select."
+  },
+  "editor.canvas.action.save_stamp": "Save selection as a stamp",
+  "@editor.canvas.action.save_stamp": {
+    "description": "One-line help under the level view. Menu command: keeps the selected terrain or objects to place again."
+  },
+  "editor.canvas.action.place_stamp": "Choose a stamp to place",
+  "@editor.canvas.action.place_stamp": {
+    "description": "One-line help under the level view. Menu command: opens the saved stamps."
+  },
+  "editor.canvas.stamp.save_title": "Save stamp",
+  "@editor.canvas.stamp.save_title": {
+    "description": "One-line help under the level view. Title of the form that names a new stamp."
+  },
+  "editor.canvas.stamp.rename_title": "Rename stamp",
+  "@editor.canvas.stamp.rename_title": {
+    "description": "One-line help under the level view. Title of the form that renames a stamp."
+  },
+  "editor.canvas.stamp.save": "Save",
+  "@editor.canvas.stamp.save": {
+    "description": "One-line help under the level view. Button that saves the new stamp."
+  },
+  "editor.canvas.stamp.rename": "Rename",
+  "@editor.canvas.stamp.rename": {
+    "description": "One-line help under the level view. Button and key label: gives a stamp another name."
+  },
+  "editor.canvas.stamp.name": "Name",
+  "@editor.canvas.stamp.name": {
+    "description": "One-line help under the level view. Label of a text field: a stamp's name, or the name to look for."
+  },
+  "editor.canvas.stamp.default_name": "Stamp {number}",
+  "@editor.canvas.stamp.default_name": {
+    "description": "One-line help under the level view. Name offered for a new stamp.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_saved": "{name} is in your stamps",
+  "@editor.canvas.status.stamp_saved": {
+    "description": "One-line help under the level view. A stamp was saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_deleted": "{name} deleted. Undo brings it back",
+  "@editor.canvas.status.stamp_deleted": {
+    "description": "One-line help under the level view. A stamp was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_ready": "{name} is in hand. Place it as often as you like",
+  "@editor.canvas.status.stamp_ready": {
+    "description": "One-line help under the level view. A stamp follows the cursor.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_placed": "{name} placed. Place another, or stop",
+  "@editor.canvas.status.stamp_placed": {
+    "description": "One-line help under the level view. A stamp was placed and another one follows the cursor.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.stamping": "{name} at X {x}  Y {y}",
+  "@editor.canvas.busy.stamping": {
+    "description": "One-line help under the level view. A stamp follows the cursor; the numbers are where it will land.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.error.nothing_to_stamp": "Select terrain with F6, or some objects, before saving a stamp",
+  "@editor.canvas.error.nothing_to_stamp": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamps_need_project": "Stamps are kept in a project. Choose Projects in the menu to make one",
+  "@editor.canvas.error.stamps_need_project": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.no_stamps": "No stamps yet. Select terrain with F6, or some objects, then press K",
+  "@editor.canvas.error.no_stamps": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamp_too_large": "A stamp holds up to {limit} x {limit} blocks. Select a smaller area",
+  "@editor.canvas.error.stamp_too_large": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_too_many": "A stamp holds up to {limit} objects and rings. Select fewer",
+  "@editor.canvas.error.stamp_too_many": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.too_many_stamps": "A project holds up to {limit} stamps. Delete one you no longer need",
+  "@editor.canvas.error.too_many_stamps": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_art_changed": "The tiles in {name} have changed since you saved it. Save that piece again",
+  "@editor.canvas.error.stamp_art_changed": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_needs_name": "Give the stamp a name",
+  "@editor.canvas.error.stamp_needs_name": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamp_name_taken": "You already have a stamp called {name}. Choose another name",
+  "@editor.canvas.error.stamp_name_taken": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.prompt.done": "Done",
+  "@editor.canvas.prompt.done": {
+    "description": "Short label beside a key or gamepad button in the level editor. Stops placing copies of a stamp."
+  },
+  "editor.canvas.prompt.favourite": "Favorite",
+  "@editor.canvas.prompt.favourite": {
+    "description": "Short label beside a key or gamepad button in the level editor. Marks the highlighted thing as a favorite, or takes the mark away."
+  },
+  "editor.canvas.prompt.clear_search": "Clear",
+  "@editor.canvas.prompt.clear_search": {
+    "description": "Short label beside a key or gamepad button in the level editor. Empties the search field."
+  },
+  "editor.canvas.wheel.save_stamp": "Stamp",
+  "@editor.canvas.wheel.save_stamp": {
+    "description": "Tool on the level editor's round tool menu: keep the selected things to place again."
+  },
+  "editor.canvas.wheel.save_stamp_detail": "save selection",
+  "@editor.canvas.wheel.save_stamp_detail": {
+    "description": "Tool on the level editor's round tool menu: second line under Stamp."
+  },
+  "editor.canvas.wheel.stamps_detail": "saved pieces",
+  "@editor.canvas.wheel.stamps_detail": {
+    "description": "Tool on the level editor's round tool menu: second line under Stamps."
+  },
+  "editor.canvas.library.stamps": "Stamps",
+  "@editor.canvas.library.stamps": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Title: pieces of a level kept to be placed again."
+  },
+  "editor.canvas.library.all": "All",
+  "@editor.canvas.library.all": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with every block or every object that can be placed."
+  },
+  "editor.canvas.library.everything": "Everything",
+  "@editor.canvas.library.everything": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with every object of the game, even those that cannot be placed here."
+  },
+  "editor.canvas.library.here": "In this level",
+  "@editor.canvas.library.here": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what the level already uses, most used first."
+  },
+  "editor.canvas.library.beside": "Goes beside {block}",
+  "@editor.canvas.library.beside": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with the blocks that sit next to the chosen block in this level.",
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.enemies": "Enemies",
+  "@editor.canvas.library.enemies": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with badniks and bosses."
+  },
+  "editor.canvas.library.areas": "Areas",
+  "@editor.canvas.library.areas": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with invisible areas the player walks into, such as camera or music areas."
+  },
+  "editor.canvas.library.recent": "Recent",
+  "@editor.canvas.library.recent": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what was placed last."
+  },
+  "editor.canvas.library.favourites": "Favorites",
+  "@editor.canvas.library.favourites": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what the creator marked with a star."
+  },
+  "editor.canvas.library.find": "Find",
+  "@editor.canvas.library.find": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Title and button of the search form."
+  },
+  "editor.canvas.library.find_by_name": "Find by name",
+  "@editor.canvas.library.find_by_name": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Text in the empty search field."
+  },
+  "editor.canvas.library.object_number": "Object {number}",
+  "@editor.canvas.library.object_number": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The object's number in the game, such as $26.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.make_favourite": "Add to favorites",
+  "@editor.canvas.library.make_favourite": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a grey star under the picture."
+  },
+  "editor.canvas.library.is_favourite": "Favorite",
+  "@editor.canvas.library.is_favourite": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a golden star under the picture."
+  },
+  "editor.canvas.library.stamp_blocks": "{width} x {height} blocks",
+  "@editor.canvas.library.stamp_blocks": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Size of a stamp's terrain.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.stamp_things": "{count, plural, one {1 object or ring} other {# objects and rings}}",
+  "@editor.canvas.library.stamp_things": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. How much a stamp places besides terrain.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.library.nothing_found": "Nothing is called {word}. Try a shorter word",
+  "@editor.canvas.library.nothing_found": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The search found nothing.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.nothing_here": "Nothing in this level yet",
+  "@editor.canvas.library.nothing_here": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.nothing_beside": "Choose a block that is in the level to see what goes beside it",
+  "@editor.canvas.library.nothing_beside": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.nothing_recent": "What you place shows up here",
+  "@editor.canvas.library.nothing_recent": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.no_favourites": "Press S on anything you use a lot to keep it here",
+  "@editor.canvas.library.no_favourites": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favorites page, for keyboard players."
+  },
+  "editor.canvas.library.no_favourites_pad": "Press the View button on anything you use a lot to keep it here",
+  "@editor.canvas.library.no_favourites_pad": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favorites page, for gamepad players. View is the small button left of the middle."
+  },
+  "editor.canvas.library.no_stamps_pad": "No stamps yet. Select part of the level, then choose Save stamp from the tools",
+  "@editor.canvas.library.no_stamps_pad": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty stamps page, for gamepad players."
+  },
+  "editor.canvas.library.find_by_number": "Find by number",
+  "@editor.canvas.library.find_by_number": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Text in the empty search field on the blocks page; blocks have numbers instead of names."
+  },
+  "editor.canvas.library.camera_area": "Keeps the camera inside limits while the player is in it",
+  "@editor.canvas.library.camera_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a camera area does."
+  },
+  "editor.canvas.library.music_area": "Changes the music when the player walks in",
+  "@editor.canvas.library.music_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a music area does."
+  },
+  "editor.canvas.library.warp_area": "Sends the player to the other half of its pair",
+  "@editor.canvas.library.warp_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a warp area does; warps come in linked pairs."
+  },
+  "editor.canvas.library.stageplay_area": "Starts a scene when the player walks in",
+  "@editor.canvas.library.stageplay_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a Stageplay area does; Stageplay is the engine's cutscene tool."
+  },
+  "editor.canvas.library.goal": "Goal sign",
+  "@editor.canvas.library.goal": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Name of the signpost OpenGGF adds to a level somebody makes. Passing it ends the act."
+  },
+  "editor.canvas.library.goal_about": "Ends the act when the player reaches it",
+  "@editor.canvas.library.goal_about": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What the goal sign does."
   }
 }

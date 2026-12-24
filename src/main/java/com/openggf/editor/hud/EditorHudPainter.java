@@ -46,8 +46,7 @@ final class EditorHudPainter implements AutoCloseable {
     // Free span of the top bar between the breadcrumb and the chips, for status messages.
     private float topBarFreeLeft;
     private float topBarFreeRight;
-    private long usageKey = Long.MIN_VALUE;
-    private int usage;
+    private final EditorLibraryPainter library = new EditorLibraryPainter(this, objectArt, atlas);
 
     void draw(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
         hits = new ArrayList<>();
@@ -60,13 +59,7 @@ final class EditorHudPainter implements AutoCloseable {
         Integer patternRaw = controller.selectedPatternRaw();
         atlas.refresh(level, patternRaw == null ? 0 : (patternRaw >>> 13) & 3);
         objectArt.refresh(level, controller.objectPaletteOrNull());
-        if (controller.objectPaletteOrNull() != null) {
-            var indices = new java.util.ArrayList<Integer>();
-            var entries = controller.objectPalette().entries();
-            for (int i = 0; i < entries.size(); i++)
-                if (hud.showInternalObjects || controller.isPlaceableObject(entries.get(i)) && (entries.get(i).objectKey() != null || objectArt.available(entries.get(i)))) indices.add(i);
-            hud.setObjectLibrary(indices);
-        }
+        library.refresh(hud, level);
         backdrop(c, layout);
         canvasFrame(c, layout.game(), hud.tick);
         if (layout.workbench() == null) placements(c, layout, controller);
@@ -82,7 +75,7 @@ final class EditorHudPainter implements AutoCloseable {
         else if (level != null) helpLine(c, layout, hud);
         promptBar(c, layout, hud);
         switch (hud.modal) {
-            case LIBRARY -> library(c, layout, hud, level);
+            case LIBRARY -> library.draw(c, layout, hud);
             case WHEEL -> wheel(c, layout, hud);
             case MENU -> menu(c, layout, hud);
             case PROPERTIES -> properties(c, layout, hud);
@@ -231,7 +224,7 @@ final class EditorHudPainter implements AutoCloseable {
         // Left: what the brush is; right: what is under the cursor.
         float sideW = x0 - 44;
         if (sideW > 60) {
-            c.text(kindTitle(kind), 10, dock.y() + 14, Size.SMALL, TEXT_FAINT, 1);
+            c.text(EditorLibrary.title(kind), 10, dock.y() + 14, Size.SMALL, TEXT_FAINT, 1);
             c.fittedText(name, 10, dock.y() + 25, sideW - 10, Size.BODY, TEXT, 1);
             c.fittedText(brushDetail(kind, controller), 10, dock.y() + 39, sideW - 10, Size.SMALL, TEXT_DIM, 1);
             float rx = x0 + barW + 40;
@@ -308,7 +301,7 @@ final class EditorHudPainter implements AutoCloseable {
         }
     }
 
-    private void thumbnail(EditorHudCanvas c, LibraryKind kind, int value, float x, float y, float size,
+    void thumbnail(EditorHudCanvas c, LibraryKind kind, int value, float x, float y, float size,
                            LevelEditorController controller) {
         EditorTileAtlas.Kind atlasKind = switch (kind) {
             case BLOCK -> EditorTileAtlas.Kind.BLOCK;
@@ -321,21 +314,28 @@ final class EditorHudPainter implements AutoCloseable {
             if (cell != null) c.image(cell.texture(), x, y, size, size, cell.u0(), cell.v0(), cell.u1(), cell.v1(), 1);
             return;
         }
+        if (objectPicture(c, value, x + 1, y + 1, size - 2, size - 2, controller)) return;
+        // Several of these on one bar would look the same, and only the highlighted slot shows its name.
+        Integer id = controller.objectPalette().entries().get(value).stockObjectId();
+        if (id == null) return;
+        String number = hex(id);
+        c.text(number, x + (size - EditorHudCanvas.textWidth(number, Size.SMALL)) / 2f, y + size / 2f - 4, Size.SMALL, TEXT_DIM, 1);
+    }
+
+    /** An object's own picture as large as the space allows, or a small sign and false for one that has none. */
+    boolean objectPicture(EditorHudCanvas c, int value, float x, float y, float w, float h, LevelEditorController controller) {
         EditorStockObjectPalette palette = controller.objectPaletteOrNull();
-        if (palette == null || value < 0 || value >= palette.entries().size()) return;
+        if (palette == null || value < 0 || value >= palette.entries().size()) return true;
         var entry = palette.entries().get(value);
-        boolean selected = value == (palette.selectedIsKeyed() ? -1 : palette.selectedObjectId());
+        boolean selected = value == palette.selectedIndex();
         var sprite = objectArt.sprite(palette.previewSpawn(entry, selected ? palette.selectedSubtype() : 0,
                 selected ? palette.renderFlags() : 0));
         if (sprite != null) {
-            float scale = Math.min(3, (size - 4) / Math.max(sprite.width(), sprite.height()));
-            float w = sprite.width() * scale, h = sprite.height() * scale;
-            c.image(sprite.texture(), x + (size - w) / 2, y + (size - h) / 2, w, h, 0, 0, 1, 1, 1);
-        } else {
-            c.pill(x + 2, y + 2, size - 4, size - 4, ACCENT_DARK, 1);
-            c.frame(x + 7, y + 7, size - 14, size - 14, 1, ACCENT, .7f);
-            c.text(entry.objectKey() == null ? "?" : "+", x + size / 2 - 3, y + size / 2 - 5, Size.BODY, TEXT, 1);
-        }
+            float scale = Math.min(3, Math.min(w / sprite.width(), h / sprite.height()));
+            float sw = sprite.width() * scale, sh = sprite.height() * scale;
+            c.image(sprite.texture(), x + (w - sw) / 2, y + (h - sh) / 2, sw, sh, 0, 0, 1, 1, 1);
+        } else EditorObjectIcons.object(c, entry.objectKey(), x, y, w, h);
+        return sprite != null;
     }
 
     private void placements(EditorHudCanvas c, EditorHudLayout layout, LevelEditorController controller) {
@@ -812,155 +812,6 @@ final class EditorHudPainter implements AutoCloseable {
         };
     }
 
-    // ------------------------------------------------------------------ library sheet
-
-    private void library(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud, MutableLevel level) {
-        dim(c, layout, .6f);
-        Rect sheet = layout.sheet();
-        c.panel(sheet.x(), sheet.y(), sheet.w(), sheet.h(), PANEL, .99f);
-        LibraryKind kind = hud.libraryKind;
-        int count = hud.libraryCount(kind);
-        String title = tag(kindTitle(kind));
-        c.text(title, sheet.x() + 12, sheet.y() + 8, Size.LARGE, TEXT, 1);
-        // The internal-object toggle is a prompt-bar action; the subtitle states which set is shown.
-        String countText = kind == LibraryKind.OBJECT
-                ? UiMessages.text(hud.showInternalObjects ? "editor.menu.library.objects_including_internal" : "editor.menu.library.placeable_objects", Map.of("count", Integer.toString(count)))
-                : UiMessages.text("editor.editor_hud_painter.in_this_level_s_library_1emeg0e", Map.of("value0", Integer.toString(count)));
-        c.text(countText, sheet.x() + 18 + EditorHudCanvas.textWidth(title, Size.LARGE), sheet.y() + 16,
-                Size.SMALL, TEXT_DIM, 1);
-        float detailW = Math.min(170, sheet.w() * .3f);
-        Rect detail = new Rect(sheet.right() - detailW - 10, sheet.y() + 36, detailW, sheet.h() - 46);
-        Rect grid = new Rect(sheet.x() + 10, sheet.y() + 36, detail.x() - sheet.x() - 26, sheet.h() - 46);
-        boolean objects = kind == LibraryKind.OBJECT;
-        float cellW = switch (kind) {
-            case BLOCK -> 52;
-            case CHUNK -> 40;
-            case PATTERN -> 32;
-            default -> 92;
-        };
-        float cellH = objects ? 72 : cellW;
-        int columns = Math.max(1, (int) (grid.w() / cellW));
-        int rows = Math.max(1, (int) (grid.h() / cellH));
-        hud.libraryColumns = columns;
-        hud.libraryVisibleRows = rows;
-        int totalRows = (count + columns - 1) / columns;
-        int cursorRow = hud.libraryCursor / columns;
-        float target = hud.libraryScroll;
-        if (cursorRow < target + 1) target = cursorRow - 1;
-        if (cursorRow > target + rows - 2) target = cursorRow - rows + 2;
-        target = Math.max(0, Math.min(Math.max(0, totalRows - rows), target));
-        hud.libraryScroll += (target - hud.libraryScroll) * .35f;
-        if (Math.abs(target - hud.libraryScroll) < .01f) hud.libraryScroll = target;
-        float offsetX = grid.x() + (grid.w() - columns * cellW) / 2f;
-        c.clip(grid);
-        int firstRow = Math.max(0, (int) Math.floor(hud.libraryScroll));
-        int lastRow = Math.min(totalRows - 1, (int) Math.ceil(hud.libraryScroll + rows));
-        float focusX = 0, focusY = 0;
-        boolean focusVisible = false;
-        int[] bar = hud.hotbar.slots(kind);
-        for (int row = firstRow; row <= lastRow; row++) {
-            for (int column = 0; column < columns; column++) {
-                int index = row * columns + column;
-                if (index >= count) break;
-                float x = offsetX + column * cellW, y = grid.y() + (row - hud.libraryScroll) * cellH;
-                if (index == hud.libraryCursor) { focusX = x; focusY = y; focusVisible = true; continue; }
-                libraryTile(c, kind, hud.libraryValue(kind, index), x + 2, y + 2, cellW - 4, cellH - 4, hud.controller(), contains(bar, hud.libraryValue(kind, index)));
-                hit(new Rect(x, y, cellW, cellH), grid, Modal.LIBRARY, EditorHud.HIT_LIBRARY, index);
-            }
-        }
-        if (focusVisible) {
-            c.unclip();
-            c.clip(grid.inset(-4));
-            float grow = 3;
-            c.rect(focusX - grow + 3, focusY - grow + 4, cellW + 2 * grow - 4, cellH + 2 * grow - 4, SHADOW, .5f);
-            libraryTile(c, kind, hud.libraryValue(kind, hud.libraryCursor), focusX - grow + 2, focusY - grow + 2, cellW + 2 * grow - 4,
-                    cellH + 2 * grow - 4, hud.controller(), contains(bar, hud.libraryValue(kind, hud.libraryCursor)));
-            float pulse = .75f + .25f * (float) Math.sin(hud.tick * .12);
-            c.frame(focusX - grow, focusY - grow, cellW + 2 * grow, cellH + 2 * grow, 2, GOLD, pulse);
-            hit(new Rect(focusX, focusY, cellW, cellH), grid, Modal.LIBRARY, EditorHud.HIT_LIBRARY, hud.libraryCursor);
-        }
-        c.unclip();
-        if (totalRows > rows) {
-            float trackX = grid.right() + 6;
-            c.rect(trackX, grid.y(), 3, grid.h(), LINE, .6f);
-            float thumbH = Math.max(12, grid.h() * rows / totalRows);
-            float thumbY = grid.y() + (grid.h() - thumbH) * (hud.libraryScroll / Math.max(1, totalRows - rows));
-            c.rect(trackX, thumbY, 3, thumbH, ACCENT, 1);
-        }
-        libraryDetail(c, detail, kind, hud, level);
-    }
-
-    private void libraryTile(EditorHudCanvas c, LibraryKind kind, int index, float x, float y, float w, float h,
-                             LevelEditorController controller, boolean onHotbar) {
-        c.rect(x, y, w, h, TILE, 1);
-        if (kind == LibraryKind.OBJECT) {
-            EditorStockObjectPalette.Entry entry = controller.objectPalette().entries().get(index);
-            thumbnail(c, kind, index, x + (w - 46) / 2, y + 2, 46, controller);
-            c.fittedText(EditorStockObjectPalette.displayName(entry.label()), x + 5, y + h - 13, w - 10, Size.SMALL, TEXT, 1);
-        } else {
-            thumbnail(c, kind, index, x + 1, y + 1, w - 2, controller);
-            String label = hex(index);
-            float lw = EditorHudCanvas.textWidth(label, Size.SMALL) + 3;
-            c.rect(x, y + h - 9, lw, 9, SHADOW, .6f);
-            c.text(label, x + 1, y + h - 8, Size.SMALL, TEXT, 1);
-        }
-        c.frame(x, y, w, h, 1, LINE, .8f);
-        if (onHotbar) c.rect(x + w - 6, y + 2, 4, 4, ACCENT, 1);
-    }
-
-    private void libraryDetail(EditorHudCanvas c, Rect detail, LibraryKind kind, EditorHud hud, MutableLevel level) {
-        c.rect(detail.x(), detail.y(), detail.w(), detail.h(), PANEL_RAISED, 1);
-        int index = hud.libraryValue(kind, hud.libraryCursor);
-        float preview = Math.min(detail.w() - 20, 132);
-        float px = detail.x() + (detail.w() - preview) / 2f, py = detail.y() + 10;
-        c.rect(px - 2, py - 2, preview + 4, preview + 4, SHADOW, .7f);
-        c.rect(px, py, preview, preview, TILE, 1);
-        thumbnail(c, kind, index, px, py, preview, hud.controller());
-        float y = py + preview + 10;
-        String name = entryName(kind, index, hud.controller());
-        c.text(com.openggf.game.MenuStyle.pageText(name, Math.max(1, (int) detail.w() - 20), Size.BODY.scale, (int) hud.tick), detail.x() + 10, y, Size.BODY, TEXT, 1);
-        y += 14;
-        if (level != null && kind != LibraryKind.OBJECT) {
-            int uses = usage(kind, index, level);
-            String usageText = (uses == 0 ? UiMessages.text("editor.editor_hud_painter.not_used_yet_4jkl3m") : (uses == 1 ? UiMessages.text("editor.editor_hud_painter.used_time_1vwvg2v", Map.of("value0", String.valueOf(uses))) : UiMessages.text("editor.editor_hud_painter.used_times_19et99o", Map.of("value0", String.valueOf(uses)))));
-            c.text(usageText, detail.x() + 10, y, Size.SMALL, TEXT_DIM, 1);
-            y += 11;
-        }
-        int[] bar = hud.hotbar.slots(kind);
-        int slot = -1;
-        for (int i = 0; i < bar.length; i++) if (bar[i] == index) slot = i;
-        c.text((slot >= 0 ? String.valueOf((String.valueOf((UiMessages.text("editor.editor_hud_painter.on_the_hotbar_slot_pl4grf", Map.of("value0", String.valueOf(((slot + 1) % 10)))))))) : ((UiMessages.text("editor.editor_hud_painter.replaces_the_highlighted_slot_1jctwnv")))),
-                detail.x() + 10, y, Size.SMALL, slot >= 0 ? ACCENT : TEXT_FAINT, 1);
-    }
-
-    private int usage(LibraryKind kind, int index, MutableLevel level) {
-        long key = (long) kind.ordinal() << 32 | index;
-        if (key == usageKey) return usage;
-        int uses = 0;
-        if (kind == LibraryKind.BLOCK) {
-            var map = level.getMap();
-            for (int layer = 0; layer < map.getLayerCount(); layer++)
-                for (int y = 0; y < map.getHeight(); y++)
-                    for (int x = 0; x < map.getWidth(); x++)
-                        if (Byte.toUnsignedInt(map.getValue(layer, x, y)) == index) uses++;
-        } else if (kind == LibraryKind.CHUNK) {
-            for (int i = 0; i < Math.min(256, level.getBlockCount()); i++) {
-                Block block = level.getBlock(i);
-                for (int y = 0; y < block.getGridSide(); y++)
-                    for (int x = 0; x < block.getGridSide(); x++)
-                        if (block.getChunkDesc(x, y).getChunkIndex() == index) uses++;
-            }
-        } else if (kind == LibraryKind.PATTERN) {
-            for (int i = 0; i < Math.min(1024, level.getChunkCount()); i++)
-                for (int y = 0; y < 2; y++)
-                    for (int x = 0; x < 2; x++)
-                        if (level.getChunk(i).getPatternDesc(x, y).getPatternIndex() == index) uses++;
-        }
-        usageKey = key;
-        usage = uses;
-        return uses;
-    }
-
     // ------------------------------------------------------------------ wheel
 
     private void wheel(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
@@ -971,7 +822,9 @@ final class EditorHudPainter implements AutoCloseable {
         int count = items.size();
         float tileW = 84, tileH = 30;
         float radiusY = Math.min(100, g.h() / 2f - tileH / 2f - 6);
-        float radiusX = Math.min(radiusY * 1.6f, g.w() / 2f - tileW / 2f - 6);
+        // More than eight tools need the room beside the level view to stay clear of each other.
+        float radiusX = count <= 8 ? Math.min(radiusY * 1.6f, g.w() / 2f - tileW / 2f - 6)
+                : Math.min(radiusY * 1.85f, layout.width() / 2f - tileW / 2f - 6);
         // Spokes from the hub to the highlighted tool.
         if (hud.wheelSlot >= 0) {
             double angle = hud.wheelSlot * 2 * Math.PI / count;
@@ -981,6 +834,9 @@ final class EditorHudPainter implements AutoCloseable {
                         3, 3, GOLD, .9f);
             }
         }
+        // One size for the whole ring: a single long name would otherwise look like a lesser tool.
+        Size size = Size.BODY;
+        for (var item : items) if (EditorHudCanvas.textWidth(item.label(), Size.BODY) > tileW - 6) size = Size.SMALL;
         for (int i = 0; i < count; i++) {
             double angle = i * 2 * Math.PI / count;
             float tx = cx + (float) Math.sin(angle) * radiusX - tileW / 2f;
@@ -989,9 +845,9 @@ final class EditorHudPainter implements AutoCloseable {
             float grow = selected ? 3 : 0;
             c.panel(tx - grow, ty - grow, tileW + 2 * grow, tileH + 2 * grow, selected ? ACCENT : PANEL_RAISED, 1);
             EditorHud.WheelItem item = items.get(i);
-            String label = com.openggf.game.MenuStyle.pageText(item.label(), (int) tileW - 8, Size.BODY.scale, (int) hud.tick);
-            c.text(label, tx + (tileW - EditorHudCanvas.textWidth(label, Size.BODY)) / 2f, ty + 5,
-                    Size.BODY, selected ? 0xFFFFFF : TEXT, 1);
+            String label = com.openggf.game.MenuStyle.pageText(item.label(), (int) tileW - 6, size.scale, (int) hud.tick);
+            c.text(label, tx + (tileW - EditorHudCanvas.textWidth(label, size)) / 2f, ty + (size == Size.BODY ? 5 : 6),
+                    size, selected ? 0xFFFFFF : TEXT, 1);
             String detail = com.openggf.game.MenuStyle.pageText(item.detail(), (int) tileW - 4, Size.SMALL.scale, (int) hud.tick);
             c.text(detail, tx + (tileW - EditorHudCanvas.textWidth(detail, Size.SMALL)) / 2f, ty + 18,
                     Size.SMALL, selected ? 0xDDE8FF : TEXT_DIM, 1);
@@ -1002,8 +858,8 @@ final class EditorHudPainter implements AutoCloseable {
         c.panel(cx - hubW / 2f, cy - hubH / 2f, hubW, hubH, PANEL, 1);
         c.text(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), cx - EditorHudCanvas.textWidth(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), Size.SMALL) / 2f, cy - 11, Size.SMALL, TEXT_FAINT, 1);
         if (hud.wheelSlot >= 0 && hud.wheelSlot < count) {
-            String name = com.openggf.game.MenuStyle.pageText(items.get(hud.wheelSlot).label(), (int) hubW - 8, Size.BODY.scale, (int) hud.tick);
-            c.text(name, cx - EditorHudCanvas.textWidth(name, Size.BODY) / 2f, cy + 1, Size.BODY, GOLD, 1);
+            String name = com.openggf.game.MenuStyle.pageText(items.get(hud.wheelSlot).label(), (int) hubW - 6, size.scale, (int) hud.tick);
+            c.text(name, cx - EditorHudCanvas.textWidth(name, size) / 2f, cy + 1, size, GOLD, 1);
         }
     }
 
@@ -1240,25 +1096,15 @@ final class EditorHudPainter implements AutoCloseable {
     // ------------------------------------------------------------------ helpers
 
     /** Records a pointer target, trimmed to the visible part of a scrolled list or grid. */
-    private void hit(Rect area, Rect visible, Modal modal, int kind, int index) {
+    void hit(Rect area, Rect visible, Modal modal, int kind, int index) {
         float left = Math.max(area.x(), visible.x()), top = Math.max(area.y(), visible.y());
         float right = Math.min(area.right(), visible.right()), bottom = Math.min(area.y() + area.h(), visible.y() + visible.h());
         if (right > left && bottom > top) hits.add(new Hit(new Rect(left, top, right - left, bottom - top), modal, kind, index));
     }
 
-    private static void dim(EditorHudCanvas c, EditorHudLayout layout, float alpha) {
+    static void dim(EditorHudCanvas c, EditorHudLayout layout, float alpha) {
         c.rect(0, EditorHudLayout.TOP_BAR, layout.width(), layout.height() - EditorHudLayout.TOP_BAR - EditorHudLayout.PROMPT_BAR,
                 SHADOW, alpha);
-    }
-
-    private static String kindTitle(LibraryKind kind) {
-        return switch (kind) {
-            case BLOCK -> UiMessages.text("editor.editor_hud_painter.blocks_wydtpi");
-            case CHUNK -> UiMessages.text("editor.editor_hud_painter.chunks_xdcbt2");
-            case PATTERN -> UiMessages.text("editor.editor_hud_painter.patterns_lobrb7");
-            case OBJECT -> UiMessages.text("editor.editor_hud_painter.objects_2z9is");
-            case NONE -> "";
-        };
     }
 
     static String entryName(LibraryKind kind, int value, LevelEditorController controller) {
@@ -1267,8 +1113,8 @@ final class EditorHudPainter implements AutoCloseable {
             case BLOCK -> UiMessages.text("editor.editor_hud_painter.block_qem7ee", Map.of("value0", String.valueOf(hex(value))));
             case CHUNK -> UiMessages.text("editor.editor_hud_painter.chunk_7hhbti", Map.of("value0", String.valueOf(hex(value))));
             case PATTERN -> UiMessages.text("editor.editor_hud_painter.pattern_1ia19oz", Map.of("value0", String.valueOf(hex(value))));
-            case OBJECT -> (controller.objectPaletteOrNull() == null || value >= controller.objectPaletteOrNull().entries().size() ? UiMessages.text("editor.editor_hud_painter.object_12ydt9b") : controller.objectPaletteOrNull().entries().get(value).label());
-            case NONE -> "";
+            case OBJECT -> (controller.objectPaletteOrNull() == null || value >= controller.objectPaletteOrNull().entries().size() ? UiMessages.text("editor.editor_hud_painter.object_12ydt9b") : com.openggf.editor.canvas.CanvasText.objectName(controller.objectPaletteOrNull().entries().get(value)));
+            case STAMP, NONE -> "";
         };
     }
 
@@ -1322,6 +1168,7 @@ final class EditorHudPainter implements AutoCloseable {
 
     @Override
     public void close() {
+        library.close();
         atlas.close();
         ghostAtlas.close();
         objectArt.close();

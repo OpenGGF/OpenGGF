@@ -27,6 +27,8 @@ public final class EditorProjectDocument {
     private EditorProjectAssets savedAssets;
     private com.openggf.level.objects.creation.CreationLibrary creations = com.openggf.level.objects.creation.CreationLibrary.EMPTY;
     private com.openggf.level.objects.creation.CreationLibrary savedCreations;
+    private com.openggf.editor.stamp.ProjectShelf shelf = com.openggf.editor.stamp.ProjectShelf.EMPTY;
+    private com.openggf.editor.stamp.ProjectShelf savedShelf;
     // Presentation-only readiness: ROM object pictures are never part of the canonical payload.
     private boolean objectPreviewLibraryMissing;
 
@@ -95,6 +97,9 @@ public final class EditorProjectDocument {
     public void setCreations(com.openggf.level.objects.creation.CreationLibrary value) {
         creations = Objects.requireNonNull(value, "creations");
     }
+    /** Stamps, favourites and recently used things. */
+    public com.openggf.editor.stamp.ProjectShelf shelf() { return shelf; }
+    public void setShelf(com.openggf.editor.stamp.ProjectShelf value) { shelf = Objects.requireNonNull(value, "shelf"); }
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
         assets = value;
@@ -105,6 +110,7 @@ public final class EditorProjectDocument {
         var candidate = restore(value, level, nativeSource);
         candidate.assets = assets;
         candidate.creations = creations;
+        candidate.shelf = shelf;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
     }
@@ -170,7 +176,9 @@ public final class EditorProjectDocument {
         candidate.assets = assets;
         candidate.savedAssets = savedAssets;
         candidate.creations = creations;
+        candidate.shelf = shelf;
         candidate.savedCreations = savedCreations;
+        candidate.savedShelf = savedShelf;
         candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
         return candidate;
     }
@@ -218,12 +226,13 @@ public final class EditorProjectDocument {
 
     public boolean isModified() {
         return savedLevel == null || !metadata.equals(savedMetadata) || !assets.equals(savedAssets)
-                || !creations.equals(savedCreations) || !savedLevel.contentEquals(level);
+                || !creations.equals(savedCreations) || !shelf.sameChoices(savedShelf) || !savedLevel.contentEquals(level);
     }
 
     void markSaved(Path file, EditorProjectMetadata persistedMetadata, EditorProjectLevel persistedLevel) {
         savedAssets = assets;
         savedCreations = creations;
+        savedShelf = shelf;
         savedMetadata = persistedMetadata;
         savedLevel = EditorProjectLevel.copyOf(persistedLevel);
         path = file.toAbsolutePath().normalize();

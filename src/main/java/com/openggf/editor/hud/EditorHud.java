@@ -39,7 +39,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * Q (tools), F1 (menu) and 1-0 (hotbar). All edits dispatch the existing controller actions.
  */
 public final class EditorHud {
-    public enum LibraryKind { BLOCK, CHUNK, PATTERN, OBJECT, NONE }
+    public enum LibraryKind { BLOCK, CHUNK, PATTERN, OBJECT, STAMP, NONE }
     enum Modal { NONE, LIBRARY, WHEEL, MENU, PROPERTIES, PALETTE, SETTINGS }
 
     /** Which control a prompt names; drawn as a pad glyph or a keyboard keycap. */
@@ -73,6 +73,11 @@ public final class EditorHud {
     static final int HIT_MENU = 2;
     static final int HIT_WHEEL = 3;
     static final int HIT_CELL = 4;
+    // On the library sheet: a kind of thing, a page of it, the search field and the favourite star.
+    static final int HIT_KIND = 5;
+    static final int HIT_FILTER = 6;
+    static final int HIT_SEARCH = 7;
+    static final int HIT_FAVOURITE = 8;
     private static final float CURSOR_SPEED = 7f;
     private static final float FAST_CURSOR_SPEED = 20f;
     /** Status messages stay readable for three seconds at 60 frames per second. */
@@ -89,35 +94,34 @@ public final class EditorHud {
     long tick;
     boolean controllerPrompts;
     // Library sheet
-    LibraryKind libraryKind = LibraryKind.NONE;
+    final EditorLibrary library;
     int libraryCursor;
-    boolean showInternalObjects;
-    java.util.List<Integer> objectLibrary;
     void setObjectLibrary(java.util.List<Integer> indices) {
-        boolean first = objectLibrary == null;
-        objectLibrary = java.util.List.copyOf(indices);
+        boolean first = !library.seeded();
+        library.offer(indices);
         if (first && controller.currentLevel() != null) {
             seedObjectHotbar(controller.currentLevel());
+            // Number 0 is where a new palette points, not something anyone chose.
+            int[] bar = hotbar.slots(LibraryKind.OBJECT);
+            if (currentBrush(LibraryKind.OBJECT) == 0 && bar[0] >= 0 && java.util.Arrays.stream(bar).noneMatch(value -> value == 0))
+                applyBrush(LibraryKind.OBJECT, bar[0]);
             hotbar.adopt(LibraryKind.OBJECT, currentBrush(LibraryKind.OBJECT));
         }
     }
     private void seedObjectHotbar(MutableLevel level) {
         if (controller.objectPaletteOrNull() == null) return;
-        int count = controller.objectPalette().entries().size();
-        int[] use = new int[count];
-        for (ObjectSpawn spawn : level.getObjects()) if (spawn.objectKey() == null) use[spawn.objectId()]++;
-        var indices = objectLibrary == null ? java.util.stream.IntStream.range(0, count).boxed().toList() : objectLibrary;
-        int[] ranked = indices.stream().sorted(java.util.Comparator.<Integer>comparingInt(id -> -use[id]).thenComparingInt(id -> id))
+        int[] use = EditorLibrary.objectUses(controller.objectPalette(), level);
+        var shown = new java.util.HashSet<>(library.seeded() ? library.placeable()
+                : java.util.stream.IntStream.range(0, use.length).boxed().toList());
+        var entries = controller.objectPalette().entries();
+        // Objects with a picture first, then those the level holds without one, then the rest.
+        int[] ranked = java.util.stream.IntStream.range(0, use.length).boxed()
+                .filter(id -> shown.contains(id) || use[id] > 0 && controller.isPlaceableObject(entries.get(id)))
+                .sorted(java.util.Comparator.<Integer>comparingInt(id -> use[id] == 0 ? 2 : shown.contains(id) ? 0 : 1)
+                        .thenComparingInt(id -> -use[id]).thenComparingInt(id -> id))
                 .limit(EditorHudHotbar.SLOTS).mapToInt(Integer::intValue).toArray();
         hotbar.seed(LibraryKind.OBJECT, ranked);
     }
-    int libraryValue(LibraryKind kind, int index) {
-        return kind == LibraryKind.OBJECT && objectLibrary != null && index >= 0 && index < objectLibrary.size()
-                ? objectLibrary.get(index) : index;
-    }
-    float libraryScroll;
-    int libraryColumns = 8;
-    int libraryVisibleRows = 4;
     // Wheel
     List<WheelItem> wheelItems = List.of();
     int wheelSlot = -1;
@@ -154,6 +158,7 @@ public final class EditorHud {
 
     public EditorHud(LevelEditorController controller) {
         this.controller = controller;
+        library = new EditorLibrary(this);
     }
 
     LevelEditorController controller() { return controller; }
@@ -192,7 +197,7 @@ public final class EditorHud {
         boolean click = input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
         boolean rightClick = input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT);
         return switch (modal) {
-            case LIBRARY -> { updateLibrary(input, click); yield true; }
+            case LIBRARY -> { library.update(input, pad, click); yield true; }
             case WHEEL -> { updateWheel(input, click); yield true; }
             case MENU -> { updateMenu(input, click); yield true; }
             case PROPERTIES -> { updateProperties(input); yield true; }
@@ -416,7 +421,7 @@ public final class EditorHud {
     }
 
     /** Leaves a sheet, wheel or menu; whatever closed it stays swallowed until released. */
-    private void closeModal() {
+    void closeModal() {
         modal = Modal.NONE;
         pad.consumeHeld();
     }
@@ -434,67 +439,39 @@ public final class EditorHud {
 
     // ------------------------------------------------------------------ library
 
+    /** Opens at what is being placed; rings need no brush, so there it offers objects. */
     void openLibrary() {
         LibraryKind kind = kind();
-        if (kind == LibraryKind.NONE) {
-            controller.setStatus(UiMessages.text("editor.editor_hud.rings_need_no_brush_south_places_a_ring_16isg0z"));
+        openLibrary(kind != LibraryKind.NONE ? kind : controller.objectPaletteOrNull() == null ? LibraryKind.BLOCK : LibraryKind.OBJECT);
+    }
+
+    void openStamps() {
+        finishPendingEdits();
+        if (controller.depth() != EditorHierarchyDepth.WORLD) {
+            controller.setStatus(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
             return;
         }
-        libraryKind = kind;
-        int current = currentBrush(kind);
-        if (kind == LibraryKind.OBJECT && objectLibrary != null) current = objectLibrary.indexOf(current);
-        libraryCursor = Math.max(0, Math.min(libraryCount(kind) - 1, current < 0 ? 0 : current));
+        openLibrary(LibraryKind.STAMP);
+    }
+
+    private void openLibrary(LibraryKind kind) {
+        library.open(kind);
         notePointer();
         modal = Modal.LIBRARY;
     }
 
-    private void updateLibrary(InputHandler input, boolean click) {
-        if (libraryKind == LibraryKind.OBJECT && (pad.pressed(WEST) || input.isKeyPressed(GLFW_KEY_X))) {
-            showInternalObjects = !showInternalObjects;
-            libraryCursor = 0;
-            libraryScroll = 0;
+    /** Takes an entry from the library in hand, changing tools where it needs another. */
+    void choose(LibraryKind kind, int value) {
+        closeModal();
+        if (kind == LibraryKind.STAMP) {
+            try { controller.shelf().place(library.stamp(value)); }
+            catch (IllegalStateException refused) { controller.setStatus(refused.getMessage()); }
             return;
         }
-        int count = libraryCount(libraryKind);
-        if (count == 0) { closeModal(); return; }
-        int dx = pad.navX(), dy = pad.navY();
-        if (MenuInput.left(input)) dx--;
-        if (MenuInput.right(input)) dx++;
-        if (MenuInput.up(input)) dy--;
-        if (MenuInput.down(input)) dy++;
-        dy -= MouseWheel.of(input).notches();
-        int page = libraryColumns * Math.max(1, libraryVisibleRows);
-        int move = dx + dy * libraryColumns;
-        if (pad.repeated(LB) || input.isKeyPressed(GLFW_KEY_PAGE_UP)) move -= page;
-        if (pad.repeated(RB) || input.isKeyPressed(GLFW_KEY_PAGE_DOWN)) move += page;
-        if (move != 0) libraryCursor = Math.max(0, Math.min(count - 1, libraryCursor + move));
-        Hit hit = hitAt(Modal.LIBRARY);
-        if (hit != null && hit.kind() == HIT_LIBRARY && pointerMoved()) libraryCursor = hit.index();
-        if (click && hit != null && hit.kind() == HIT_LIBRARY) libraryCursor = hit.index();
-        boolean choose = pad.pressed(SOUTH) || MenuInput.accept(input) || (click && hit != null && hit.kind() == HIT_LIBRARY);
-        if (choose) {
-            int value = libraryValue(libraryKind, libraryCursor);
-            hotbar.put(libraryKind, value);
-            applyBrush(libraryKind, value);
-            closeModal();
-            return;
-        }
-        if (pad.pressed(EAST) || pad.pressed(NORTH) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_TAB)
-                || (click && hit == null)) {
-            closeModal();
-        }
-    }
-
-    int libraryCount(LibraryKind kind) {
-        MutableLevel level = controller.currentLevel();
-        if (level == null) return 0;
-        return switch (kind) {
-            case BLOCK -> Math.min(256, level.getBlockCount());
-            case CHUNK -> Math.min(1024, level.getChunkCount());
-            case PATTERN -> Math.min(0x800, level.getPatternCount());
-            case OBJECT -> controller.objectPaletteOrNull() == null ? 0 : objectLibrary == null ? controller.objectPaletteOrNull().entries().size() : objectLibrary.size();
-            case NONE -> 0;
-        };
+        if (kind == LibraryKind.BLOCK && controller.isSpawnEditing()) setMode(EditorSpawnEditMode.TILES);
+        if (kind == LibraryKind.OBJECT && controller.spawnEditMode() != EditorSpawnEditMode.OBJECTS) setMode(EditorSpawnEditMode.OBJECTS);
+        hotbar.put(kind, value);
+        applyBrush(kind, value);
     }
 
     // ------------------------------------------------------------------ wheel
@@ -579,6 +556,7 @@ public final class EditorHud {
                     () -> act(Action.TOGGLE_COLLISION_PATH)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.erase_140o7a"), UiMessages.text("editor.editor_hud.empty_block_mq3pwa"), () -> act(Action.ERASE_SELECTION)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
+            items.add(stampItem(controller.regionSelection() != null));
             items.add(playtestItem());
         }
         return List.copyOf(items);
@@ -590,6 +568,13 @@ public final class EditorHud {
         items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.duplicate"), UiMessages.text("editor.canvas.wheel.and_place"), this::carryCopy));
         items.add(new WheelItem(UiMessages.text("editor.editor_hud.delete_xskn2j"), "", () -> act(Action.DELETE_SPAWN)));
         items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.box"), UiMessages.text("editor.canvas.wheel.box_detail"), () -> act(Action.BOX_SELECT)));
+        items.add(stampItem(!controller.placementSelection().isEmpty()));
+    }
+
+    /** With something selected it becomes a stamp; otherwise the stamps already made are offered. */
+    private WheelItem stampItem(boolean selected) {
+        return selected ? new WheelItem(UiMessages.text("editor.canvas.wheel.save_stamp"), UiMessages.text("editor.canvas.wheel.save_stamp_detail"), () -> act(Action.SAVE_STAMP))
+                : new WheelItem(UiMessages.text("editor.canvas.library.stamps"), UiMessages.text("editor.canvas.wheel.stamps_detail"), this::openStamps);
     }
 
     private void carryCopy() {
@@ -834,17 +819,12 @@ public final class EditorHud {
             case CHUNK -> controller.chunkBrushIndex() == null ? -1 : controller.chunkBrushIndex();
             case PATTERN -> controller.selectedPatternRaw() == null ? -1 : controller.selectedPatternRaw() & 0x7FF;
             case OBJECT -> objectIndex(controller.objectPaletteOrNull());
-            case NONE -> -1;
+            case STAMP, NONE -> -1;
         };
     }
 
     private static int objectIndex(EditorStockObjectPalette palette) {
-        if (palette == null) return -1;
-        String key = palette.selectedObjectKey();
-        if (key == null) return palette.selectedObjectId();
-        List<EditorStockObjectPalette.Entry> entries = palette.entries();
-        for (int i = 0; i < entries.size(); i++) if (key.equals(entries.get(i).objectKey())) return i;
-        return -1;
+        return palette == null ? -1 : palette.selectedIndex();
     }
 
     private void cycleBrush(int direction) {
@@ -866,7 +846,7 @@ public final class EditorHud {
                     if (entry.objectKey() != null) controller.objectPalette().setObjectKey(entry.objectKey());
                     else controller.objectPalette().setObjectId(entry.stockObjectId());
                 }
-                case NONE -> { }
+                case STAMP, NONE -> { }
             }
         } catch (IllegalArgumentException | IllegalStateException failure) {
             controller.setStatus(failure.getMessage());
@@ -968,7 +948,7 @@ public final class EditorHud {
         }
     }
 
-    private Hit hitAt(Modal modal) {
+    Hit hitAt(Modal modal) {
         if (Double.isNaN(pointerX)) return null;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hit = hits.get(i);
@@ -980,7 +960,7 @@ public final class EditorHud {
     private double lastPointerX = Double.NaN;
     private double lastPointerY = Double.NaN;
 
-    private boolean pointerMoved() {
+    boolean pointerMoved() {
         boolean moved = pointerX != lastPointerX || pointerY != lastPointerY;
         lastPointerX = pointerX;
         lastPointerY = pointerY;
@@ -992,11 +972,25 @@ public final class EditorHud {
         List<Prompt> prompts = new ArrayList<>(8);
         switch (modal) {
             case LIBRARY -> {
-                prompts.add(new Prompt(Glyph.DPAD, "Arrows", UiMessages.text("editor.editor_hud.browse_x1p0a2")));
-                prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.page_1h5f3")));
-                if (libraryKind == LibraryKind.OBJECT)
-                    prompts.add(new Prompt(Glyph.WEST, "X", showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects")));
-                prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.use_1tuv")));
+                boolean stamps = library.kind == LibraryKind.STAMP;
+                if (library.typing) {
+                    prompts.add(new Prompt(null, "Enter", UiMessages.text("editor.editor_hud.use_1tuv")));
+                    prompts.add(new Prompt(null, "Esc", UiMessages.text("editor.canvas.prompt.clear_search")));
+                    break;
+                }
+                boolean filled = library.count() > 0;
+                if (filled) prompts.add(new Prompt(Glyph.DPAD, "Arrows", UiMessages.text("editor.editor_hud.browse_x1p0a2")));
+                // With several pages the bumpers turn those, as the page strip shows.
+                if (filled && (!controllerPrompts || library.filters.size() < 2))
+                    prompts.add(new Prompt(Glyph.BUMPERS, "PgUp/PgDn", UiMessages.text("editor.editor_hud.page_1h5f3")));
+                if (library.kind == LibraryKind.OBJECT)
+                    prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects")));
+                if (filled && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite")));
+                if (filled && stamps) {
+                    prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename")));
+                    prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete")));
+                }
+                if (filled) prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text(stamps ? "editor.editor_hud.place_19ykfb" : "editor.editor_hud.use_1tuv")));
                 prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.close_12tjh4")));
             }
             case WHEEL -> {
@@ -1051,8 +1045,8 @@ public final class EditorHud {
             var item = menuItems.get(menuIndex);
             text.append(item.label()).append("\n").append(item.detail()).append("\n\n");
         }
-        if (modal == Modal.LIBRARY) text.append(EditorHudPainter.entryName(libraryKind,
-                libraryValue(libraryKind, libraryCursor), controller)).append("\n\n");
+        if (modal == Modal.LIBRARY) text.append(library.kind != LibraryKind.STAMP ? EditorHudPainter.entryName(library.kind, library.selected(), controller)
+                : library.count() == 0 ? library.empty(controllerPrompts) : library.stamp(library.selected()).name()).append("\n\n");
         if (modal == Modal.WHEEL && wheelSlot >= 0 && wheelSlot < wheelItems.size()) {
             var item = wheelItems.get(wheelSlot); text.append(item.label()).append("\n").append(item.detail()).append("\n\n");
         }

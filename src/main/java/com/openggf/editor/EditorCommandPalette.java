@@ -224,6 +224,8 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.COPY_REGION, "editor.editor_hud.copy_region_hskli7", g, "Ctrl+C", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.CUT_REGION, "editor.editor_hud.cut_region_bjfs1e", g, "Ctrl+X", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.PASTE_REGION, "editor.editor_hud.paste_region_preview_1jfjdux", g, "Ctrl+V", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.SAVE_STAMP, "editor.canvas.action.save_stamp", g, "K", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.PLACE_STAMP, "editor.canvas.action.place_stamp", g, "U", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.DELETE_REGION, "editor.editor_hud.delete_region_ac533d", g, "Del", Context.REGION_SELECTED));
         d.add(new Descriptor(EditorInputHandler.Action.FILL_REGION, "editor.menu.action.fill_region", g, "", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.FLOOD_FILL, "editor.editor_hud.flood_fill_at_cursor_17z3uvc", g, "", Context.ANY));

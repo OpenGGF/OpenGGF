@@ -7,6 +7,8 @@ import java.util.Map;
 import com.openggf.editor.canvas.CanvasHit;
 import com.openggf.editor.canvas.EditorCanvas;
 import com.openggf.editor.canvas.LevelMarks;
+import com.openggf.editor.stamp.Stamp;
+import com.openggf.editor.stamp.Stamps;
 import com.openggf.editor.canvas.RingTool;
 import com.openggf.editor.commands.PlaceBlockCommand;
 import com.openggf.editor.commands.DeleteObjectSpawnCommand;
@@ -50,6 +52,9 @@ public final class LevelEditorController {
     private final java.util.Set<Integer> clipboardChunks = new java.util.HashSet<>();
     private boolean selectingRegion;
     private boolean pastePreview;
+    /** What the paste preview shows: the clipboard, or a stamp. */
+    private com.openggf.editor.selection.EditorRegionOperations.Clipboard pasteSource;
+    private Stamp placingStamp;
     private int regionAnchorX, regionAnchorY;
 
     private final EditorHistory history = new EditorHistory();
@@ -172,6 +177,7 @@ public final class LevelEditorController {
         this.level = level;
         canvasView.reset();
         regionSelection = null; clipboard = null; selectingRegion = false; pastePreview = false;
+        pasteSource = null; placingStamp = null; shelf.forget();
         clipboardBlocks.clear(); clipboardChunks.clear();
         canvas.cancel(); placementSelection = PlacementSelection.EMPTY; placementClipboard = null;
         cameraNavigationRequested = true;
@@ -294,6 +300,7 @@ public final class LevelEditorController {
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
+        shelf.used(objectPalette().entries().get(objectPalette().selectedIndex()));
         selectPlacements(PlacementSelection.ofObject(spawn.layoutIndex()));
     }
 
@@ -343,6 +350,43 @@ public final class LevelEditorController {
     public PlacementSelection placementSelection() { return placementSelection; }
     public EditorPlacementOperations placementOperations() { return new EditorPlacementOperations(requireLevel(), requireSpawnFactory()); }
     /** The start, camera limits and water of the open project, or null when this level has no editable ones. */
+    private final com.openggf.editor.stamp.EditorShelf shelf = new com.openggf.editor.stamp.EditorShelf(this);
+    /** Stamps, favourites and recently used things. */
+    public com.openggf.editor.stamp.EditorShelf shelf() { return shelf; }
+
+    /** The selected terrain with everything on it, or the selected objects and rings. */
+    public Stamp selectionAsStamp(String name) {
+        finishPendingEdits();
+        if (copiesPlacements()) return Stamps.of(name, placementOperations().copy(placementSelection));
+        if (regionSelection == null && !selectingRegion) throw new IllegalStateException(UiMessages.text("editor.canvas.error.nothing_to_stamp"));
+        return Stamps.of(name, regionOperations().copy(activeLayer, requireRegion()));
+    }
+
+    /** Hangs a stamp from the cursor; every click places one more until it is put away. */
+    public void beginStamp(Stamp stamp) {
+        finishPendingEdits();
+        if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
+        if (stamp.area() == null) startPaste(Stamps.clip(stamp));
+        else {
+            pasteSource = Stamps.clipboard(stamp, requireLevel(), regionOperations());
+            if (isSpawnEditing()) setSpawnEditMode(EditorSpawnEditMode.TILES);
+            selectingRegion = false; regionSelection = null; pastePreview = true;
+        }
+        placingStamp = stamp;
+        setStatus(UiMessages.text("editor.canvas.status.stamp_ready", Map.of("name", stamp.name())));
+    }
+    /** The stamp the next click places, or null. */
+    public Stamp placingStamp() { return placingStamp; }
+
+    /** Puts down what hangs from the cursor. */
+    public void dropGesture() {
+        Stamp stamp = canvas.gesture() == EditorCanvas.Gesture.PASTE ? placingStamp : null;
+        canvas.drop();
+        if (stamp == null) return;
+        beginStamp(stamp);
+        setStatus(UiMessages.text("editor.canvas.status.stamp_placed", Map.of("name", stamp.name())));
+    }
+
     public LevelMarks levelMarks() { return projects == null ? null : projects.levelMarks(); }
     public void applyLevelMarks(LevelMarks marks) {
         projects.applyLevelMarks(marks);
@@ -403,6 +447,7 @@ public final class LevelEditorController {
 
     public void cancelGesture() {
         canvas.cancel();
+        placingStamp = null;
         setStatus(UiMessages.text("editor.canvas.status.cancelled"));
     }
 
@@ -528,8 +573,8 @@ public final class LevelEditorController {
 
     /** The name the object library shows, without its number. */
     public String objectName(ObjectSpawn object) {
-        if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(object.objectKey()))
-            return com.openggf.editor.render.EditorPlacementScene.gizmoLabel(object.objectKey());
+        String own = com.openggf.editor.canvas.CanvasText.ownName(object.objectKey());
+        if (own != null) return own;
         String label = object.objectKey() != null || objectPalette == null
                 ? String.valueOf(object.objectKey()) : objectPalette.entries().get(object.objectId() & 0xFF).label();
         return EditorStockObjectPalette.displayName(label);
@@ -712,8 +757,8 @@ public final class LevelEditorController {
     private int cellY() { return worldCursor.y() / requireLevel().getBlockPixelSize(); }
     public com.openggf.editor.selection.CellRectangle regionSelection() { return regionSelection; }
     public com.openggf.level.Level clipboardLibrary() {
-        if (clipboard == null) return null;
-        var library = clipboard.library();
+        if (pasteSource == null) return null;
+        var library = pasteSource.library();
         // Palette ownership is level-wide; a terrain clipboard shares current colors.
         for (int line = 0; line < level.getPaletteCount(); line++) for (int color = 0; color < 16; color++) {
             var rgb = level.getPalette(line).getColor(color);
@@ -737,7 +782,7 @@ public final class LevelEditorController {
         if (regionSelection != null) setStatus(UiMessages.text("editor.level_editor_controller.region_x_cells_selected_o0q3pr", Map.of("value0", String.valueOf(regionSelection.width()), "value1", String.valueOf(regionSelection.height()))));
     }
     public void toggleRegionCorner() { if (selectingRegion) finishRegionSelection(); else beginRegionAtCursor(); }
-    public void clearRegionSelection() { finishPendingEdits(); selectingRegion = false; regionSelection = null; pastePreview = false; selectPlacements(PlacementSelection.EMPTY); }
+    public void clearRegionSelection() { finishPendingEdits(); selectingRegion = false; regionSelection = null; pastePreview = false; placingStamp = null; selectPlacements(PlacementSelection.EMPTY); }
     /** Whether copy, cut and duplicate mean the selected placements rather than a terrain region. */
     private boolean copiesPlacements() { return regionSelection == null && !selectingRegion && !placementSelection.isEmpty(); }
     private com.openggf.editor.selection.CellRectangle requireRegion() {
@@ -780,11 +825,13 @@ public final class LevelEditorController {
     public void beginPastePreview() {
         finishPendingEdits();
         if (placementClipboard != null) {
+            placingStamp = null;
             startPaste(placementClipboard);
             return;
         }
         if (clipboard == null) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.copy_or_cut_a_region_first_i3xtw3"));
         if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
+        placingStamp = null; pasteSource = clipboard;
         selectingRegion = false; pastePreview = true; setStatus(UiMessages.text("editor.level_editor_controller.paste_preview_move_enter_south_to_place_escape_east_can_hb88zi"));
     }
     private void startPaste(EditorPlacementOperations.Clip clip) {
@@ -797,14 +844,21 @@ public final class LevelEditorController {
     }
     /** Invalid previews are visibly rejected and never mutate the level. */
     public com.openggf.editor.selection.EditorRegionOperations.Preview pastePreview() {
-        return pastePreview ? regionOperations().preview(clipboard, activeLayer, cellX(), cellY()) : null;
+        return pastePreview ? regionOperations().preview(pasteSource, activeLayer, cellX(), cellY()) : null;
     }
     public void commitPastePreview() {
         if (!pastePreview) return;
-        executeCommand(regionOperations().paste(clipboard, activeLayer, cellX(), cellY()));
+        Stamp stamp = placingStamp;
+        executeCommand(regionOperations().paste(pasteSource, activeLayer, cellX(), cellY()));
+        if (stamp != null) {
+            // Placing a stamp settles other work first, which puts this preview away; the next one follows at once.
+            pastePreview = true; placingStamp = stamp;
+            setStatus(UiMessages.text("editor.canvas.status.stamp_placed", Map.of("name", stamp.name())));
+            return;
+        }
         pastePreview = false; setStatus(UiMessages.text("editor.level_editor_controller.region_pasted_1noa7y5"));
     }
-    public void cancelPastePreview() { pastePreview = false; setStatus(UiMessages.text("editor.level_editor_controller.paste_cancelled_1chrv8k")); }
+    public void cancelPastePreview() { pastePreview = false; placingStamp = null; setStatus(UiMessages.text("editor.level_editor_controller.paste_cancelled_1chrv8k")); }
     public void fillRegion() {
         if (blockBrushIndex == null) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.choose_a_block_brush_first_tgr2kv"));
         executeCommand(regionOperations().rectangleFill(activeLayer, requireRegion(), blockBrushIndex)); setStatus(UiMessages.text("editor.level_editor_controller.region_filled_1j23pwu"));
@@ -822,11 +876,13 @@ public final class LevelEditorController {
         int before = Byte.toUnsignedInt(attachedLevel.getMap().getValue(layer, x, y));
         if (before == blockIndex) {setStatus(UiMessages.text("editor.level_editor_controller.cell_already_uses_this_block_1ls1kah"));return;}
         history.execute(new PlaceBlockCommand(attachedLevel, layer, x, y, before, blockIndex));
+        if (blockIndex != 0) shelf.usedBlock(blockIndex);
     }
 
     public void executeCommand(EditorCommand command) {
         finishPendingEdits();
         history.execute(command);
+        if (command instanceof com.openggf.editor.commands.StrokeCommand && blockBrushIndex != null) shelf.usedBlock(blockBrushIndex);
         refreshSelectionFromActiveTarget();
     }
 

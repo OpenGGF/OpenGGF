@@ -6,6 +6,7 @@ import com.openggf.control.InputActionMasks;
 import com.openggf.control.MenuRepeat;
 import com.openggf.editor.commands.StrokeCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.MutableLevel;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -48,6 +49,8 @@ public final class EditorInputHandler {
     public interface FrontEnd {
         boolean update(InputHandler input);
         void finishPendingEdits();
+        /** Shows the stamps to choose from; false when there is no page for them. */
+        default boolean showStamps() { return false; }
     }
 
     private FrontEnd frontEnd;
@@ -111,7 +114,9 @@ public final class EditorInputHandler {
         DUPLICATE_SELECTION,
         NEXT_RING_TOOL,
         RING_SPACING_UP,
-        RING_SPACING_DOWN
+        RING_SPACING_DOWN,
+        SAVE_STAMP,
+        PLACE_STAMP
     }
 
     /** Commands that change the view or the shape being drawn; a drag in progress carries on through them. */
@@ -237,6 +242,8 @@ public final class EditorInputHandler {
         boolean placing = controller.isSpawnEditing();
         if(inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION : Action.CYCLE_PATTERN_PALETTE);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_K)) handleAction(Action.SAVE_STAMP);
+        if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_U)) handleAction(Action.PLACE_STAMP);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_B)) handleAction(Action.BOX_SELECT);
         if (inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_A)) handleAction(controlDown ? Action.SELECT_ALL_PLACEMENTS : Action.ADD_TO_SELECTION);
         if (controlDown && inputHandler.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_D)) handleAction(Action.DUPLICATE_SELECTION);
@@ -331,12 +338,14 @@ public final class EditorInputHandler {
             case DESCEND -> controller.descend();
             case ASCEND -> controller.ascend();
             case APPLY_PRIMARY_ACTION -> {
-                if (controller.canvas().active()) controller.canvas().drop();
+                if (controller.canvas().active()) controller.dropGesture();
                 else if (controller.isPastePreviewActive()) controller.commitPastePreview();
                 else if (controller.drawsRingShapes()) controller.canvas().drawRings();
                 else controller.applyPrimaryAction();
             }
             case PERFORM_EYEDROP -> controller.performEyedrop();
+            case SAVE_STAMP -> controller.shelf().save();
+            case PLACE_STAMP -> placeStamp();
             case TOGGLE_LAYER -> controller.toggleActiveLayer();
             case SAVE -> saveAction.run();
             case EXPORT -> exportAction.run();
@@ -409,6 +418,15 @@ public final class EditorInputHandler {
     /** Observes each action as it is dispatched, before it runs (tests check shortcuts reach their owner). */
     public void setDispatchListener(java.util.function.Consumer<Action> listener) {
         dispatchListener = Objects.requireNonNull(listener, "listener");
+    }
+
+    /** The front end's page of stamps, or without one the stamp saved last. */
+    private void placeStamp() {
+        if (frontEnd != null && frontEnd.showStamps()) return;
+        var stamps = controller.shelf().contents().stamps();
+        if (stamps.isEmpty()) throw new IllegalStateException(UiMessages.text(controller.shelf().keepsStamps()
+                ? "editor.canvas.error.no_stamps" : "editor.canvas.error.stamps_need_project"));
+        controller.shelf().place(stamps.getLast());
     }
 
     public void finishActiveStroke() {

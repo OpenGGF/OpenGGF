@@ -19,27 +19,37 @@ public final class CanvasText {
     public static String number(int pixels) { return Integer.toString(pixels); }
 
     public static String ringTool(RingTool tool) {
-        return UiMessages.text(switch (tool) {
-            case ONE -> "editor.canvas.ring_tool.one";
-            case LINE -> "editor.canvas.ring_tool.line";
-            case ARC -> "editor.canvas.ring_tool.arc";
-            case CIRCLE -> "editor.canvas.ring_tool.circle";
-        });
+        return switch (tool) {
+            case ONE -> UiMessages.text("editor.canvas.ring_tool.one");
+            case LINE -> UiMessages.text("editor.canvas.ring_tool.line");
+            case ARC -> UiMessages.text("editor.canvas.ring_tool.arc");
+            case CIRCLE -> UiMessages.text("editor.canvas.ring_tool.circle");
+        };
     }
 
     public static String mark(CanvasHit hit) {
-        return UiMessages.text(switch (hit.kind()) {
-            case START -> "editor.canvas.mark.start";
-            case WATER -> "editor.canvas.mark.water";
-            default -> "editor.canvas.mark.camera_limit";
-        });
+        return switch (hit.kind()) {
+            case START -> UiMessages.text("editor.canvas.mark.start");
+            case WATER -> UiMessages.text("editor.canvas.mark.water");
+            default -> UiMessages.text("editor.canvas.mark.camera_limit");
+        };
     }
 
     public static String brushName(LevelEditorController controller) {
         var palette = controller.objectPalette();
-        return palette.selectedIsKeyed() && com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(palette.selectedObjectKey())
-                ? EditorPlacementScene.gizmoLabel(palette.selectedObjectKey())
-                : EditorStockObjectPalette.displayName(palette.selectedLabel());
+        return objectName(palette.entries().get(palette.selectedIndex()));
+    }
+
+    /** What a player would call an object, without its number. */
+    public static String objectName(EditorStockObjectPalette.Entry entry) {
+        String own = ownName(entry.objectKey());
+        return own != null ? own : EditorStockObjectPalette.displayName(entry.label());
+    }
+
+    /** Names for the objects OpenGGF adds to every game; null for any other. */
+    public static String ownName(String key) {
+        if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(key)) return EditorPlacementScene.gizmoLabel(key);
+        return "openggf:authored-goal".equals(key) ? UiMessages.text("editor.canvas.library.goal") : null;
     }
 
     /** One line saying what a thing is and, for marks, what dragging it does. */

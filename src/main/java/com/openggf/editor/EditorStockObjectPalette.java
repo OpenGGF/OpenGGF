@@ -61,6 +61,8 @@ public final class EditorStockObjectPalette {
     public void nextObject() { cursor = Math.floorMod(cursor + 1, entries.size()); }
     public void previousObject() { cursor = Math.floorMod(cursor - 1, entries.size()); }
     public int selectedObjectId() { return entries.get(cursor).stockObjectId() == null ? 0 : entries.get(cursor).stockObjectId(); }
+    /** Place of the brush in {@link #entries()}. */
+    public int selectedIndex() { return cursor; }
     public String selectedObjectKey() { return entries.get(cursor).objectKey(); }
     public boolean selectedIsKeyed() { return selectedObjectKey() != null; }
     public void setObjectId(int objectId) {
@@ -83,6 +85,13 @@ public final class EditorStockObjectPalette {
         if (spawn.objectKey() == null) setObjectId(spawn.objectId()); else setObjectKey(spawn.objectKey());
         subtype = spawn.subtype();
         renderFlags=spawn.renderFlags();respawnTracked=spawn.respawnTracked();
+    }
+    /** Whether the game's own registry declares this object a badnik or a boss in {@code zone}. */
+    public boolean isEnemy(Entry entry, int zone) {
+        if (entry.stockObjectId() == null) return false;
+        var role = com.openggf.level.objects.ObjectRegistryCatalog.entry(registry,
+                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, 0), entry.stockObjectId()).semantics().role();
+        return role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BADNIK || role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BOSS;
     }
     /** Query-only: previews never execute registry factories or gameplay initialization. */
     public com.openggf.level.metadata.ObjectPreview preview(ObjectSpawn spawn) {
@@ -111,6 +120,8 @@ public final class EditorStockObjectPalette {
         return new ObjectSpawn(x, y, spawn.objectId(), subtype, renderFlags, false, y, -1, spawn.ownerModId(), spawn.objectKey());
     }
     public record Entry(Integer stockObjectId, String objectKey, String label, String previewArtKey) {
+        /** Stable name for lists that outlive the palette: the object's key, or its number after a "#". */
+        public String id() { return objectKey != null ? objectKey : "#%02X".formatted(stockObjectId); }
         static Entry stock(int id, String name,String preview) { return new Entry(id, null, "%02X: %s".formatted(id, displayName(name)),preview); }
         static Entry keyed(String key,String preview) { return new Entry(null, key, displayName(key),preview); }
     }

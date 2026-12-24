@@ -41,7 +41,9 @@ final class EditorCanvasInfo {
             return new Line(Tone.HINT, pad ? UiMessages.text("editor.canvas.hint.many_selected_pad", count)
                     : UiMessages.text("editor.canvas.hint.many_selected", count));
         }
-        if (controller.isPastePreviewActive()) return new Line(Tone.HINT, UiMessages.text("editor.canvas.status.paste_ready"));
+        if (controller.isPastePreviewActive()) return new Line(controller.placingStamp() == null ? Tone.HINT : Tone.BUSY,
+                controller.placingStamp() == null ? UiMessages.text("editor.canvas.status.paste_ready")
+                        : UiMessages.text("editor.canvas.status.stamp_ready", Map.of("name", controller.placingStamp().name())));
         if (controller.isSelectingRegion()) return new Line(Tone.HINT, UiMessages.text("editor.canvas.status.draw_box"));
         var region = controller.regionSelection();
         if (region != null) return new Line(Tone.HINT, UiMessages.text("editor.canvas.hint.region",
@@ -66,7 +68,9 @@ final class EditorCanvasInfo {
         return switch (canvas.gesture()) {
             case MOVE -> UiMessages.text("editor.canvas.busy.moving", place(canvas));
             case DUPLICATE -> UiMessages.text("editor.canvas.busy.copying", place(canvas));
-            case PASTE -> UiMessages.text("editor.canvas.busy.pasting", place(canvas));
+            case PASTE -> controller.placingStamp() == null ? UiMessages.text("editor.canvas.busy.pasting", place(canvas))
+                    : UiMessages.text("editor.canvas.busy.stamping", Map.of("name", controller.placingStamp().name(),
+                            "x", CanvasText.number(canvas.landingX()), "y", CanvasText.number(canvas.landingY())));
             case SELECT -> UiMessages.text("editor.canvas.busy.selecting", Map.of("count", canvas.boxedCount()));
             case RESIZE -> UiMessages.text("editor.canvas.busy.resizing",
                     size(canvas.box()));
@@ -97,7 +101,10 @@ final class EditorCanvasInfo {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         boolean pad = hud.controllerPrompts;
-        if (canvas.active()) return busyPrompts(canvas);
+        if (canvas.active()) return busyPrompts(canvas, controller.placingStamp() != null);
+        if (controller.isPastePreviewActive()) return List.of(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75")),
+                new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.place_19ykfb")),
+                new Prompt(Glyph.EAST, "Esc", UiMessages.text(controller.placingStamp() == null ? "editor.editor_hud.cancel_x9d2fu" : "editor.canvas.prompt.done")));
         if (!controller.isSpawnEditing()) return null;
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS;
         Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"));
@@ -122,7 +129,7 @@ final class EditorCanvasInfo {
         return List.of(move, place, pick, second, new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96")), tools, menu);
     }
 
-    private static List<Prompt> busyPrompts(EditorCanvas canvas) {
+    private static List<Prompt> busyPrompts(EditorCanvas canvas, boolean stamping) {
         var prompts = new java.util.ArrayList<Prompt>(5);
         prompts.add(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75")));
         if (canvas.gesture() == EditorCanvas.Gesture.RINGS) {
@@ -134,7 +141,8 @@ final class EditorCanvasInfo {
             default -> UiMessages.text("editor.editor_hud.place_19ykfb");
         }));
         if (canvas.gesture() != EditorCanvas.Gesture.SELECT) prompts.add(new Prompt(Glyph.RT, "Ctrl", UiMessages.text("editor.canvas.prompt.no_grid")));
-        prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.editor_hud.cancel_x9d2fu")));
+        prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text(canvas.gesture() == EditorCanvas.Gesture.PASTE && stamping
+                ? "editor.canvas.prompt.done" : "editor.editor_hud.cancel_x9d2fu")));
         return prompts;
     }
 }

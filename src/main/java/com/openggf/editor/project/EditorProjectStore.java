@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.platform.HexBytes;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.stamp.ProjectShelf;
+import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import java.io.IOException;
@@ -57,7 +59,8 @@ public final class EditorProjectStore {
         Objects.requireNonNull(document, "document");
         EditorProjectMetadata metadata = document.metadata();
         EditorProjectLevel level = document.snapshot();
-        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), document.assets(), document.nativeSource());
+        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), document.assets(), document.nativeSource(),
+                document.shelf().equals(ProjectShelf.EMPTY) ? null : ProjectShelfJson.toJson(document.shelf()));
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
@@ -107,6 +110,8 @@ public final class EditorProjectStore {
             // Version-one flat projects predate the optional native source field.
             var decodedPayload = rawPayload.deepCopy();
             if (!decodedPayload.has("nativeSource")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("nativeSource");
+            // Stamps and favourites, absent until there are any.
+            if (!decodedPayload.has("shelf")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("shelf");
             Payload payload = mapper.treeToValue(decodedPayload, Payload.class);
             payload.level().validate();
             EditorProjectMetadata metadata = payload.metadata().metadata();
@@ -117,6 +122,7 @@ public final class EditorProjectStore {
             }
             var document = EditorProjectDocument.restore(metadata, level, payload.nativeSource());
             document.restoreAssets(payload.assets());
+            if (payload.shelf() != null && !payload.shelf().isNull()) document.setShelf(ProjectShelfJson.parse(payload.shelf()));
             document.requireObjectPreviewLibrary();
             return document;
         } catch (IllegalArgumentException | NullPointerException error) {
@@ -152,7 +158,8 @@ public final class EditorProjectStore {
 
     record Envelope(String format, int version, Payload payload, String checksum) {}
     record Payload(MetadataState metadata, EditorProjectState level, EditorProjectAssets assets,
-            com.openggf.game.internal.NativeProjectSource nativeSource) {}
+            com.openggf.game.internal.NativeProjectSource nativeSource,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode shelf) {}
     record MetadataState(String gameCode, String name, int sourceZone, int sourceAct, String sourceFingerprint,
             int startX, int startY, int minX, int maxX, int minY, int maxY, MusicState music, String objectZoneSet, JsonNode settings, java.util.List<String> campaign) {
         static MetadataState capture(EditorProjectMetadata value) {

@@ -198,7 +198,9 @@ public final class EditorPlacementScene {
             painter.image(sprite, sx, sy, w, h, alpha);
             if (selected || hovered || ghost) painter.rectangle(sx - 2, sy - 2, w + 4, h + 4, accent, ghost && !carried ? .65f : 1, false);
             if (hovered) labels.add(new Chip(controller.objectName(spawn), sx, sy - 18, accent, 1));
-        } else if (controller.isSpawnEditing() && x >= left && y >= top && x < left + width && y < top + height) {
+        } else if (controller.isSpawnEditing() && x >= left && y >= top && x < left + width && y < top + height
+                // The rings such an object stands for are drawn themselves.
+                && !controller.currentLevel().ringObjectPlacementMapping().containsKey(spawn)) {
             labels.add(new Chip(controller.objectName(spawn), x, y, selected || carried ? SELECTED : hovered ? HOVERED : 0xa8b3ce, leaving ? .3f : ghost && !carried ? .5f : .9f));
         }
     }

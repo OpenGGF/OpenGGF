@@ -30,6 +30,10 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     private EditorStockObjectPalette palette;
     private int[] colors;
     private ObjectSpriteSheet ringSheet;
+    private int generation;
+
+    /** Changes whenever other objects may have gained or lost their picture. */
+    public int generation() { return generation; }
 
     public void refresh(Level level, EditorStockObjectPalette palette) {
         // ImGui/HUD commands retain texture handles until their frame is submitted.
@@ -51,6 +55,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                                     p.heightTiles(), p.tileIndex(), p.hFlip(), p.vFlip(), p.paletteIndex())).toList())),
                     rings.getPaletteIndex(), 0);
         }
+        if (this.level != level || this.art != art || this.palette != palette) generation++;
         this.level = level;
         this.art = art;
         this.palette = palette;
