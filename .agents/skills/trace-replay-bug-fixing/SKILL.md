@@ -5,27 +5,16 @@ description: Diagnose or fix OpenGGF trace replay divergences, bootstrap mismatc
 
 # Trace replay bug fixing
 
-For ROM/BizHawk image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
-(`display.spriteScanlineLimit: true`) and force `DISPLAY_COLOR_PROFILE`
-(`display.colorProfile: RAW_RGB`) and `DISPLAY_COLOR_EXPANSION`
-(`display.colorExpansion: LIMITED`): normal play defaults scanline limits to
-`false`, defaults color expansion to `FULL`, and may have a saved non-raw
-color profile (`MD_ANALOG`/`NTSC_SOFT`). `RAW_RGB` + `LIMITED` matches
-BizHawk/GPGX digital RGB channel levels. `TraceCaptureTool` enables scanline
-limits for its capture scope and restores the caller's preference on completion
-or failure, but does not override saved color settings; for any engine capture
-or probe compared against BizHawk, force `display.colorProfile: RAW_RGB` and
-`display.colorExpansion: LIMITED` (and `display.spriteScanlineLimit: true`
-outside `TraceCaptureTool`) via an isolated capture configuration or pre-boot
-session override and restore caller preferences afterward. Physics/aux
-comparisons do not require these presentation settings.
-
-Find the earliest causal disagreement between the engine, recorder, and shipped
+Find the earliest causal disagreement between the engine, recorder and shipped
 ROM. A passing fixture proves only the fields and rows it actually compares.
+For [BizHawk pixel comparisons](../headless-rendering/SKILL.md#compare-pixels-with-bizhawk),
+use `RAW_RGB`, `LIMITED` and native scanline limits. These settings are
+unnecessary for physics and auxiliary state.
 
 ## Establish a trustworthy measurement
 
-Use JDK 25 and absolute ROM paths with the properties in root `AGENTS.md`.
+Use JDK 25 and check the queue’s verified media list against root `AGENTS.md`.
+Pass an absolute property when selecting a different dump.
 Before reporting suite numbers, read the
 [current measurement-hazard table](../../../docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output).
 Use the [condition finder](../../../docs/agent-workflow/briefing-trace-rounds.md#find-the-matching-failure-pattern)
@@ -49,17 +38,19 @@ ROM/CHD discovery):
   Sonic CD traces).
 - `-Ptrace-replay-r7`: deferred R7 S&K/Knuckles/Tails full-chain frontiers.
 - `--suite segment <relative-dir>` (`-Ptrace-segment -Dtrace.segment=<dir>`):
-  on-demand single-segment localizer (`TestTraceSegmentLocalizer`, replacing
-  hundreds of per-segment wrapper classes; instrumentation only, not parity
-  proof). Do not create new per-segment wrapper classes.
+  use `TestTraceSegmentLocalizer` for a cartridge member that can start
+  independently. A presentation bridge needs the continuous run. Use
+  `TestSonicCdStageTraceReplay` or `TestSonicCdRunChain` for CD. Avoid new
+  per-segment wrappers. A localised replay cannot establish run continuity.
 - `--suite trace-torture --forks 2 --fill-missing` runs both R6 and R7 chains,
   the standalone tests for all five variants and independent replays for
   cartridge members that still need gameplay comparisons. Errors and
   incomplete attempts survive a second replay. Check the Maven verdict
   alongside `tools/testing/summarize_trace_torture.py --reports
-  target/trace-reports --require-complete`. For a narrower diagnostic,
-  replace `--fill-missing` with `--filter REGEX`. The filter applies to
-  `TestTraceFleetTorture` only.
+  target/trace-reports --require-complete`. For a scoped diagnostic use
+  `--suite trace-torture --filter '^s1/' -Dtest=TestTraceFleetTorture`.
+  `--filter` alone leaves other classes in the suite. The standalone class
+  excludes run members, CD and fixtures covered by dedicated classes.
 
 `TraceData` defers parsing high-volume diagnostic-only aux events on `frame > 0`
 and lazily loads `[frame - 8, frame + 8]` on divergence/diagnostic access, so
@@ -116,12 +107,12 @@ A fix must hold for another BK2: no fixture-fitted constants, tolerances,
 zone/route/frame exceptions, or trace-to-engine state hydration. Bootstrap
 snapshots are comparison data too. A local reseeding probe must be removed before
 committing. Do not force a green result when the causal evidence is incomplete.
-The one sanctioned entry import is a run segment's carried run state (rings,
-emerald progress, used giant rings, shield, path bits) through
-`TraceSegmentCarriedStateImport`. It runs once at segment entry, from recorder
-observations. Extend that mechanism with a recorder-observed source; never add a
-second import or write anything after entry. See the
+For standalone segment entry, only `TraceSegmentCarriedStateImport` may
+restore the state authorised by the
 [carried-state design](../../../docs/architecture/designs/2026-11-03-segment-carried-run-state.md).
+A continuous run keeps the engine's state. On cold S3K start-table entry the
+PreLevel camera long may supply only a missing inherited X fraction. Keep the
+production value when the preceding level or recorded load supplies it.
 
 ## Hardware timing boundary
 
@@ -139,6 +130,11 @@ when touching timing authority. It permits bounded scheduling inputs:
   Queue readiness outside structural segments uses a separate dedicated
   initialization companion and the existing job identity/boundary checks.
   Interstitial `bk2_frame` stays provenance, never readiness input.
+- For S3K module holds and final direct children, check the structural and
+  job-matching rules in the contract and root `AGENTS.md`. A hold alone
+  carries no queue identity.
+- On a matching fresh CD stage load, only the observed count of routine-zero
+  interrupts may replace the initial estimate before first gameplay service.
 
 None may use physics/aux comparison values, key on a route/game/frame,
 or decide what work exists. S1 PLC, S2 DPLC, and S3K Kosinski timing are in contract

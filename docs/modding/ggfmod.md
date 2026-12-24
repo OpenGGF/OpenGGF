@@ -130,7 +130,7 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
-## Build and verify a catalogue
+## Check and sign a catalogue
 
 `catalogue check` validates data packs and review folders without a signing key.
 `catalogue build` signs a local directory. Use `--listings` for gallery metadata
