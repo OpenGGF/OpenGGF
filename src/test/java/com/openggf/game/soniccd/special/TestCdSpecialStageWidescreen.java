@@ -14,6 +14,7 @@ import java.util.HashSet;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestCdSpecialStageWidescreen {
@@ -32,10 +33,11 @@ class TestCdSpecialStageWidescreen {
             assertEquals(0, mismatches, "the centred 256 x 224 crop stays pixel-identical");
 
             // The far end of the floor starts below these lines, so only the fixed backdrop shows.
+            // Its tiles repeat every 32 pixels, and it once stopped at the native picture's edges.
             for (int y = 128; y < 131; y++) {
-                for (int x = 0; x < 400; x++) {
-                    assertEquals(wideFrame.argb(72 + Math.floorMod(x - 72, 256), y), wideFrame.argb(x, y),
-                            "the horizon reaches both edges at " + x + "," + y);
+                for (int x = 0; x < 48; x++) {
+                    assertNotEquals(0xFF000000, wideFrame.argb(x, y), "the horizon reaches the left edge");
+                    assertEquals(wideFrame.argb(x, y), wideFrame.argb(352 + x, y), "the horizon reaches the right edge");
                 }
             }
 
@@ -64,7 +66,8 @@ class TestCdSpecialStageWidescreen {
                 assertTrue(i < 180, "special-stage entry completes");
                 session.step(null);
             }
-            for (int i = 0; i < 75; i++) session.step(null);
+            // The title card crosses the horizon until about frame 280.
+            for (int i = 0; i < 300; i++) session.step(null);
             var provider = (CdSpecialStageProvider) session.loop().getActiveSpecialStageProvider();
             var adapter = new CdSpecialStageRewindAdapter(provider);
             var checkpoint = adapter.capture();

@@ -109,9 +109,25 @@ class TestCdProgramScreenDrawCost {
             for (int column = 0; column < 32; column++) planeB[row * 64 + column] = 3;
         }
         renderer.drawWideSpecialStage(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(),
-                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), () -> { });
+                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), false, () -> { });
 
         assertEquals(400 / 8 * 12, count("draw " + (BASE + 3)));
+    }
+
+    @Test
+    void aFixedOneScreenSceneryCarriesItsEdgeTilesOutwards() {
+        graphics.projection = 400;
+        int[] planeB = new int[64 * 32];
+        planeB[5 * 64] = 4;
+        planeB[5 * 64 + 1] = 5;
+        planeB[5 * 64 + 31] = 6;
+        renderer.drawWideSpecialStage(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(),
+                new int[64 * 32], planeB, new int[64], line -> 0, line -> 0, List.of(), 256, true), true, () -> { });
+
+        int side = (400 - 256) / 2 / 8;
+        assertEquals(1 + side, count("draw " + (BASE + 4)));
+        assertEquals(1, count("draw " + (BASE + 5)));
+        assertEquals(1 + side, count("draw " + (BASE + 6)));
     }
 
     private long count(String prefix) {

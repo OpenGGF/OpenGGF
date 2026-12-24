@@ -38,7 +38,8 @@ matching area heading; see the
   Tiles now go in one batch.
 
 - Draw the horizon behind Sonic CD's special stage floor out to the edges in
-  widescreen. A black strip showed on both sides of the original picture.
+  widescreen. A black strip showed on both sides of the original picture. Special
+  stage 8's sky, which is one screen wide, now carries on past its edges too.
 
 - Show a progress bar while Sonic CD checks its disc. After the title fades, a
   check that runs longer than a quarter of a second shows the game's name over a
