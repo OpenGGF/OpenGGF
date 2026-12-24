@@ -59,7 +59,7 @@ class TestEditorProjectWorkspace {
         Path corrupt = temporary.resolve("corrupt.ogfproject");
         Files.writeString(corrupt, "{not a project}");
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", corrupt.toString());
         workspace.menu().submit();
         assertNotNull(workspace.menu().error());
@@ -71,7 +71,7 @@ class TestEditorProjectWorkspace {
 
         host.failSelection = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", saved.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("host selection failed"));
@@ -245,6 +245,7 @@ class TestEditorProjectWorkspace {
         workspace.openMenu();
         var rows = workspace.menu().actionEntries();
         assertTrue(rows.size() >= 10, "an open project lists its commands: " + rows);
+        assertEquals(java.util.List.of("Save project", "Save project as", "Share level"), rows.stream().limit(3).map(row -> row.label()).toList());
         for (var row : rows) {
             assertFalse(row.note().isBlank(), row.label() + " names its consequence");
             assertNotEquals(row.label(), row.note());
@@ -264,7 +265,7 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         host.failPresentation = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", file.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("presentation failed"));
@@ -277,7 +278,7 @@ class TestEditorProjectWorkspace {
         host.failPresentation = false;
         host.failClose = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 9);
+        choose(workspace, fixture.input, "Close project");
         assertTrue(workspace.menu().error().contains("close failed"));
         assertSame(original, workspace.document(), "failed close must retain the current document");
         assertSame(original, host.shown);
