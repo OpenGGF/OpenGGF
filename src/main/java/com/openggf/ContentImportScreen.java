@@ -47,6 +47,12 @@ public final class ContentImportScreen implements AutoCloseable {
         }
         void importLevel(ModLevelDefinition level, GameId game);
         void modInstalled(Path installedPath);
+        default void importSprites(com.openggf.editor.share.SpriteFile spriteFile) {
+            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+        }
+        default void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview, Path source) {
+            throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+        }
         default boolean allowedToInstallMods() { return true; }
         default void closed() { }
     }
@@ -152,23 +158,32 @@ public final class ContentImportScreen implements AutoCloseable {
         }
         if (pending != null) return true;
         int previous = selected;
-        int count = candidate == null ? 1 : 3;
+        int count = candidate == null ? 1 : (candidate.canRemix() ? 4 : 3);
         if (MenuInput.up(input)) selected = Math.floorMod(selected - 1, count);
         if (MenuInput.down(input)) selected = (selected + 1) % count;
         var pointer = MenuInput.pointer(input, width, 224);
         if (pointer.inside()) selected = Math.clamp(selected - pointer.wheel(), 0, count - 1);
         boolean clicked = false;
+        int topBase = candidate != null && candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
         for (int i = 0; i < count; i++) {
-            int top = candidate == null ? browseTop() : actionTop() + i * rowHeight();
+            int top = candidate == null ? browseTop() : topBase + i * rowHeight();
             if (pointer.over(12, top, width - 24, candidate == null ? rowHeight() - 1 : rowHeight() - 3) && pointer.leftPressed()) {
                 selected = i; clicked = true;
             }
         }
         if (previous != selected) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
         if (MenuInput.accept(input) || clicked) {
-            if (candidate == null || selected == 1) browse();
-            else if (selected == 2) { close(); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); }
-            else confirm();
+            if (candidate == null) browse();
+            else if (candidate.canRemix()) {
+                if (selected == 0) confirm();
+                else if (selected == 1) confirmRemix();
+                else if (selected == 2) browse();
+                else { close(); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); }
+            } else {
+                if (selected == 1) browse();
+                else if (selected == 2) { close(); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); }
+                else confirm();
+            }
         }
         return true;
     }
@@ -241,6 +256,11 @@ public final class ContentImportScreen implements AutoCloseable {
             openNativeProject(accepted);
             return;
         }
+        if (accepted.kind() == ContentImportService.Kind.SPRITE
+                || accepted.kind() == ContentImportService.Kind.PICTURE) {
+            importShareContent(accepted);
+            return;
+        }
         open = false;
         try {
             switch (accepted.kind()) {
@@ -251,6 +271,42 @@ public final class ContentImportScreen implements AutoCloseable {
             host.closed();
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         } catch (RuntimeException failure) {
+            open = true; selected = 0; report(failure);
+        } finally { closeLease(accepted); }
+    }
+
+    private void importShareContent(PreparedImport accepted) {
+        open = false;
+        try {
+            if (accepted.kind() == ContentImportService.Kind.SPRITE) {
+                host.importSprites(accepted.spriteFile());
+            } else {
+                host.importPicture(accepted.picturePreview(), accepted.source());
+            }
+            host.closed();
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException
+                 | java.io.UncheckedIOException failure) {
+            open = true;
+            selected = 0;
+            report(failure);
+        } finally {
+            closeLease(accepted);
+        }
+    }
+
+    private void confirmRemix() {
+        PreparedImport accepted = candidate;
+        candidate = null;
+        open = false;
+        try {
+            Path remixDir = com.openggf.platform.PlatformRuntime.storage().runtimePath("projects/remixes");
+            var remix = accepted.openRemix(remixDir);
+            host.openProject(remix.document());
+            host.closed();
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        } catch (IOException | IllegalArgumentException | IllegalStateException
+                 | UnsupportedOperationException | java.io.UncheckedIOException failure) {
             open = true; selected = 0; report(failure);
         } finally { closeLease(accepted); }
     }
@@ -352,7 +408,8 @@ public final class ContentImportScreen implements AutoCloseable {
             MenuChrome.fill(font, center - 13, 116, 26, 2, MenuChrome.CYAN);
             MenuChrome.fill(font, center - 13, 110, 2, 8, MenuChrome.CYAN);
             MenuChrome.fill(font, center + 11, 110, 2, 8, MenuChrome.CYAN);
-            String[] kinds = {".OGFPROJECT", UiMessages.text("menu.contentimportscreen.level_json_zip"), UiMessages.text("menu.contentimportscreen.mod_jar")};
+            String[] kinds = {".OGFPROJECT", UiMessages.text("share.import.tag_sprite"),
+                    UiMessages.text("share.import.tag_png"), UiMessages.text("menu.contentimportscreen.mod_jar")};
             int total = -6;
             for (String kind : kinds) total += MenuChrome.tagWidth(kind) + 6;
             int x = (width - total) / 2;
@@ -368,7 +425,8 @@ public final class ContentImportScreen implements AutoCloseable {
     }
 
     private void renderCandidate(PixelFont font) {
-        int bottom = actionTop() - 6;
+        int topBase = candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
+        int bottom = topBase - 6;
         MenuChrome.descriptionBox(font, 12, 49, width - 24, Math.max(1, bottom - 49), List.of(), List.of());
         int y = 55;
         if (y + MenuChrome.labelLineHeight() <= bottom) {
@@ -379,6 +437,8 @@ public final class ContentImportScreen implements AutoCloseable {
             case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
             case LEVEL -> UiMessages.text("import.ui.level_export_caps");
             case MOD -> UiMessages.text("menu.contentimportscreen.mod_mutator");
+            case SPRITE -> UiMessages.text("share.import.sprite_caps");
+            case PICTURE -> UiMessages.text("share.import.picture_caps");
         };
         if (y + MenuChrome.compactLineHeight() + 4 <= bottom) {
             int x = 20 + MenuChrome.tag(font, 20, y, kind, MenuChrome.CYAN) + 4;
@@ -394,16 +454,24 @@ public final class ContentImportScreen implements AutoCloseable {
             MenuChrome.compact(font, line, 20, y, MenuChrome.TEXT);
             y += Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
         }
-        String[] actions = {actionLabel(), UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")};
+        String[] actions = candidate.canRemix()
+                ? new String[]{actionLabel(), UiMessages.text("share.import.action_remix"),
+                        UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")}
+                : new String[]{actionLabel(), UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")};
         for (int i = 0; i < actions.length; i++) {
-            MenuChrome.button(font, 12, actionTop() + i * rowHeight(), width - 24, rowHeight() - 3,
+            MenuChrome.button(font, 12, topBase + i * rowHeight(), width - 24, rowHeight() - 3,
                     MenuStyle.pageText(actions[i], width - 48, MenuStyle.COMPACT, ticks), i == selected, i == 0, ticks);
         }
     }
 
     private String actionLabel() {
-        return candidate.kind() == ContentImportService.Kind.MOD ? UiMessages.text("import.ui.install_disabled")
-                : candidate.kind() == ContentImportService.Kind.PROJECT ? UiMessages.text("import.ui.open_project_in_editor") : UiMessages.text("import.ui.import_level_into_editor");
+        return switch (candidate.kind()) {
+            case MOD -> UiMessages.text("import.ui.install_disabled");
+            case PROJECT -> UiMessages.text("import.ui.open_project_in_editor");
+            case LEVEL -> UiMessages.text("import.ui.import_level_into_editor");
+            case SPRITE -> UiMessages.text("share.import.action_sprites");
+            case PICTURE -> UiMessages.text("share.import.action_picture");
+        };
     }
 
     String fullDetails() {
@@ -415,6 +483,8 @@ public final class ContentImportScreen implements AutoCloseable {
                     case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
                     case LEVEL -> UiMessages.text("import.ui.level_export_caps");
                     case MOD -> UiMessages.text("import.ui.mod_mutator_package_caps");
+                    case SPRITE -> UiMessages.text("share.import.sprite_caps");
+                    case PICTURE -> UiMessages.text("share.import.picture_caps");
                 }, "source", candidate.source().toString(), "action", actionLabel()))
                 + (candidate.facts().isEmpty() ? "" : "\n" + UiMessages.text("import.details.identity", java.util.Map.of("identity", candidate.facts())))
                 + (selectedGame == null ? "" : "\n" + UiMessages.text("import.details.game", java.util.Map.of("game", gameLabel(selectedGame))))

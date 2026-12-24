@@ -58,16 +58,46 @@ public final class EditorProjectWorkspace {
         default boolean nativeLayoutModified() { return false; }
         default void saveNativeLayout() throws IOException { }
         default void cloneNativeLayout() throws IOException { }
+        default void modInstalled(Path installedJar) { }
     }
 
     private final Host host;
     private final EditorProjectStore store = new EditorProjectStore();
     private final EditorProjectMenu menu = new EditorProjectMenu();
+    private final com.openggf.editor.share.ShareMenuFlow shareFlow;
     private EditorProjectDocument document;
 
-    public EditorProjectWorkspace(Host host) { this.host = Objects.requireNonNull(host); }
+    public EditorProjectWorkspace(Host host) {
+        this.host = Objects.requireNonNull(host);
+        this.shareFlow = new com.openggf.editor.share.ShareMenuFlow(new com.openggf.editor.share.ShareMenuFlow.Host() {
+            @Override public EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return EditorProjectWorkspace.this.requireDocument(); }
+            @Override public GameModule currentModule() { return host.currentModule(); }
+            @Override public Path exportsDirectory() { return com.openggf.platform.PlatformRuntime.storage().runtimePath("exports/shared"); }
+            @Override public Path modsDirectory() { return com.openggf.platform.PlatformRuntime.storage().mods(); }
+            @Override public com.openggf.editor.share.SharePreferences preferences() {
+                return new com.openggf.editor.share.SharePreferences(
+                        com.openggf.platform.PlatformRuntime.storage().runtimePath("editor/share-preferences.json"));
+            }
+            @Override public void finishPendingEdits() { host.finishPendingEdits(); }
+            @Override public void saveDocument(EditorProjectDocument current) throws IOException {
+                store.save(Objects.requireNonNull(current.path(), "Project path"), current);
+            }
+            @Override public void applyMusicAndMedia(EditorProjectDocument current,
+                                                     FullLevelExporter.ExportMusic music,
+                                                     EditorProjectMedia media) {
+                EditorProjectWorkspace.this.applyMusicAndMedia(current, music, media);
+            }
+            @Override public void importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
+                EditorProjectWorkspace.this.importSpriteFile(spriteFile);
+            }
+            @Override public void status(String message) { host.status(message); }
+            @Override public void modInstalled(Path installedJar) { host.modInstalled(installedJar); }
+        });
+    }
     public EditorProjectDocument document() { return document; }
     public EditorProjectMenu menu() { return menu; }
+    public com.openggf.editor.share.ShareMenuFlow shareFlow() { return shareFlow; }
 
     public List<com.openggf.game.modzone.ModLevelSettingsProvider.StockScrollOption> backgroundOptions() {
         return host.currentModule().getModLevelSettingsProvider().stockScrollSources();
@@ -192,7 +222,11 @@ public final class EditorProjectWorkspace {
         return List.of(new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), this::openMenu),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), this::saveAs),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), this::properties),
+                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.music_command"), this::levelMusic),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), this::resize),
+                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.command"), this::shareLevel),
+                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.bundle_command"), this::shareBundle),
+                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.sprites_command"), this::spriteFiles),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), this::campaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), this::exportCampaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), this::importArtForm),
@@ -224,6 +258,16 @@ public final class EditorProjectWorkspace {
             actions.add(action(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), UiMessages.text("editor.menu.editor_project_workspace.order_the_levels_a_campaign_plays"), this::campaign));
             actions.add(action(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), UiMessages.text("editor.menu.editor_project_workspace.validate_and_package_the_campaign_as_a_mod_jar"), this::exportCampaign));
             actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
+            if (document.nativeSource() == null) {
+                actions.add(action(UiMessages.text("share.menu.command"),
+                        UiMessages.text("share.menu.command_note"), this::shareLevel));
+                actions.add(action(UiMessages.text("share.menu.bundle_command"),
+                        UiMessages.text("share.menu.bundle_note"), this::shareBundle));
+                actions.add(action(UiMessages.text("share.menu.music_command"),
+                        UiMessages.text("share.menu.music_note"), this::levelMusic));
+                actions.add(action(UiMessages.text("share.menu.sprites_command"),
+                        UiMessages.text("share.menu.sprites_note"), this::spriteFiles));
+            }
         }
         menu.showActions(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), actions);
         if (document != null) menu.setSubtitle((document.isModified() ? String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.unsaved_changes_8hklc1", Map.of("value0", String.valueOf(document.metadata().name()))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.saved_1xvuzx3", Map.of("value0", String.valueOf(document.metadata().name())))))))));
@@ -572,6 +616,73 @@ public final class EditorProjectWorkspace {
         }));
         menu.showActions(paths.get(index), actions);
     }
+    public void shareLevel() { shareFlow.openShareLevel(); }
+    public void shareBundle() {
+        var current = requireDocument();
+        if (current.path() == null) { saveAsThen(shareFlow::openShareBundle); return; }
+        shareFlow.openShareBundle();
+    }
+    public void levelMusic() { shareFlow.openLevelMusic(); }
+    public void spriteFiles() { shareFlow.openSpriteFiles(); }
+
+    /** Updates the level's selected music and attached project media as one undoable command. */
+    public void applyMusicAndMedia(EditorProjectDocument expected,
+                                   FullLevelExporter.ExportMusic music,
+                                   EditorProjectMedia media) {
+        var current = requireDocument();
+        if (current != expected) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
+        var previousMeta = current.metadata();
+        var nextMeta = previousMeta.withMusic(Objects.requireNonNull(music, "music"));
+        var previousMedia = current.media();
+        var nextMedia = Objects.requireNonNull(media, "media");
+        if (previousMeta.equals(nextMeta) && previousMedia.equals(nextMedia)) return;
+        host.finishPendingEdits();
+        host.execute(new EditorCommand() {
+            @Override public void apply() { current.setMedia(nextMedia); changeMetadata(current, nextMeta); }
+            @Override public void undo() { current.setMedia(previousMedia); changeMetadata(current, previousMeta); }
+        });
+    }
+
+    /** Merges an imported {@code .ogfsprite} file into the open project's creation library. */
+    public com.openggf.editor.share.SpriteFile.MergeResult importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
+        Objects.requireNonNull(spriteFile, "spriteFile");
+        if (document == null) throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+        var current = document;
+        var previous = current.creations();
+        var merged = com.openggf.editor.share.SpriteFile.mergeInto(previous, spriteFile.library());
+        host.finishPendingEdits();
+        host.execute(new EditorCommand() {
+            @Override public void apply() {
+                if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
+                current.setCreations(merged.library());
+            }
+            @Override public void undo() {
+                if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
+                current.setCreations(previous);
+            }
+        });
+        host.status(UiMessages.text("share.sprites.imported_status", Map.of("count", merged.addedIds().size())));
+        return merged;
+    }
+
+    /** Imports a quantised PNG preview into the open project as a new custom sprite. */
+    public com.openggf.editor.share.SpriteFile.MergeResult importPicture(
+            com.openggf.editor.share.SpritePictures.ImportPreview preview, String suggestedName) throws IOException {
+        Objects.requireNonNull(preview, "preview");
+        if (document == null) throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
+        String cleanName = (suggestedName == null || suggestedName.isBlank()) ? "Sprite" : suggestedName.strip();
+        if (cleanName.length() > com.openggf.level.objects.creation.CreationDefinition.MAX_NAME) {
+            cleanName = cleanName.substring(0, com.openggf.level.objects.creation.CreationDefinition.MAX_NAME);
+        }
+        String stem = com.openggf.editor.share.LevelShareService.sanitiseLocalKey(cleanName);
+        var creation = preview.toCreation(stem, cleanName,
+                com.openggf.level.objects.creation.CreationDefinition.CUSTOM_PALETTE,
+                new com.openggf.level.objects.creation.CreationBehaviour.Scenery(false));
+        var incoming = new com.openggf.level.objects.creation.CreationLibrary(
+                List.of(preview.palette()), List.of(creation));
+        return importSpriteFile(new com.openggf.editor.share.SpriteFile("", cleanName, incoming));
+    }
+
     public void exportCampaign() {
         host.finishPendingEdits();
         var current = requireDocument();

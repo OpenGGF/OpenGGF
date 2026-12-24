@@ -5,6 +5,9 @@ import com.openggf.StockMusicDomains;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.editor.project.NativeEditorProjectPackage;
+import com.openggf.editor.share.LevelShareService;
+import com.openggf.editor.share.SpriteFile;
+import com.openggf.editor.share.SpritePictures;
 import com.openggf.game.GameId;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.DirectoryAccess;
@@ -49,7 +52,7 @@ import java.util.function.Supplier;
  * Inspection never defines creator classes or enables mods.
  */
 public final class ContentImportService {
-    public enum Kind { PROJECT, LEVEL, MOD }
+    public enum Kind { PROJECT, LEVEL, MOD, SPRITE, PICTURE }
 
     private final Path modRoot;
     private final Supplier<Set<String>> reservedModIds;
@@ -94,6 +97,9 @@ public final class ContentImportService {
         if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Import source is not a regular file or level directory");
         String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
         if (name.endsWith(".ogfproject")) return PreparedImport.project(source, new EditorProjectStore().open(source));
+        if (name.endsWith(SpriteFile.EXTENSION)) return PreparedImport.sprite(source, SpriteFile.read(source));
+        if (name.endsWith(".png")) return PreparedImport.picture(source,
+                SpritePictures.importPng(source, SpritePictures.ImportOptions.defaults()));
         if (name.equals("level.json")) {
             Path directory = source.getParent();
             try (var assets = ModAssetRoot.directory(directory.getParent(), directory, limits, DirectoryAccess.DEVELOPMENT)) {
@@ -101,7 +107,7 @@ public final class ContentImportService {
             }
         }
         if (!name.endsWith(".jar") && !name.endsWith(".zip")) {
-            throw new IOException("Choose an .ogfproject, level directory, level.json, level ZIP, or mod/mutator JAR");
+            throw new IOException("Choose an .ogfproject, .ogfsprite, .png, level directory, level.json, level ZIP, or mod/mutator JAR");
         }
         PackedModAssetRoot assets = ModAssetRoot.jar(source.getParent(), source, limits);
         boolean retained = false;
@@ -174,7 +180,11 @@ public final class ContentImportService {
                 .map(ModFinding::message).toList();
         if (!errors.isEmpty()) throw new IOException(errors.getFirst());
         descriptor = descriptor.withFindings(findings);
-        return PreparedImport.mod(source, descriptor, assets);
+        Optional<LevelShareService.ShareInfo> shareInfo = Optional.empty();
+        if (names.contains(LevelShareService.SHARE_INFO_ENTRY)) {
+            shareInfo = new LevelShareService().inspectShareInfo(assets);
+        }
+        return PreparedImport.mod(source, descriptor, assets, shareInfo.orElse(null));
     }
 
     /** Installs the inspected immutable bytes under their manifest id. No enablement or trust is changed. */
@@ -318,6 +328,9 @@ public final class ContentImportService {
         private final NativeEditorProjectPackage nativeProject;
         private final ModLevelDefinition level;
         private final ModDescriptor descriptor;
+        private final SpriteFile spriteFile;
+        private final SpritePictures.ImportPreview picturePreview;
+        private final LevelShareService.ShareInfo shareInfo;
         private final PackedModAssetRoot assets;
         private PackedModAssetRoot enclosingAssets;
         private boolean closed;
@@ -325,22 +338,24 @@ public final class ContentImportService {
         private PreparedImport(Kind kind, Path source, String displayName, String facts, String detail, GameId game,
                                EditorProjectDocument project, NativeEditorProjectPackage nativeProject,
                                ModLevelDefinition level, ModDescriptor descriptor,
-                               PackedModAssetRoot assets) {
+                               SpriteFile spriteFile, SpritePictures.ImportPreview picturePreview,
+                               LevelShareService.ShareInfo shareInfo, PackedModAssetRoot assets) {
             this.kind = kind; this.source = source; this.displayName = displayName; this.facts = facts; this.detail = detail;
             this.suggestedGame = game; this.project = project; this.nativeProject = nativeProject;
-            this.level = level; this.descriptor = descriptor; this.assets = assets;
+            this.level = level; this.descriptor = descriptor; this.spriteFile = spriteFile;
+            this.picturePreview = picturePreview; this.shareInfo = shareInfo; this.assets = assets;
         }
 
         static PreparedImport project(Path source, EditorProjectDocument project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), "",
                     UiMessages.text("import.ui.project_detail"),
-                    project.metadata().gameId(), project, null, null, null, null);
+                    project.metadata().gameId(), project, null, null, null, null, null, null, null);
         }
 
         static PreparedImport nativeProject(Path source, NativeEditorProjectPackage project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), project.source().stage(),
                     UiMessages.text("import.ui.native_project_disc_required"),
-                    project.metadata().gameId(), null, project, null, null, null);
+                    project.metadata().gameId(), null, project, null, null, null, null, null, null);
         }
 
         static PreparedImport level(Path source, ModLevelDefinition level) {
@@ -348,14 +363,39 @@ public final class ContentImportService {
             return new PreparedImport(Kind.LEVEL, source, level.zoneName(),
                     UiMessages.text("import.ui.level_size", Map.of("width", level.width(), "height", level.height())),
                     UiMessages.text("import.ui.level_detail"),
-                    game, null, null, level, null, null);
+                    game, null, null, level, null, null, null, null, null);
         }
 
-        static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets) {
+        static PreparedImport sprite(Path source, SpriteFile spriteFile) {
+            String title = spriteFile.library().creations().size() == 1
+                    ? spriteFile.library().creations().getFirst().name()
+                    : (source.getFileName() == null ? "Sprites" : source.getFileName().toString());
+            return new PreparedImport(Kind.SPRITE, source, title,
+                    UiMessages.text("share.import.sprite_facts", Map.of("count", spriteFile.library().creations().size())),
+                    UiMessages.text("share.import.sprite_detail"),
+                    null, null, null, null, null, spriteFile, null, null, null);
+        }
+
+        static PreparedImport picture(Path source, SpritePictures.ImportPreview preview) {
+            String fileName = source.getFileName() == null ? "Picture" : source.getFileName().toString();
+            String title = fileName.toLowerCase(Locale.ROOT).endsWith(".png")
+                    ? fileName.substring(0, fileName.length() - 4) : fileName;
+            return new PreparedImport(Kind.PICTURE, source, title,
+                    UiMessages.text("share.import.picture_facts", Map.of(
+                            "width", preview.frameWidth(), "height", preview.frameHeight(),
+                            "frames", preview.frames().size())),
+                    UiMessages.text("share.import.picture_detail"),
+                    null, null, null, null, null, null, preview, null, null);
+        }
+
+        static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets,
+                                  LevelShareService.ShareInfo shareInfo) {
             // The button already says it installs disabled; this line says what comes next.
             String detail = UiMessages.text("import.ui.mod_next_step", Map.of("code", descriptor.containsCode() ? "yes" : "no"));
             return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
-                    descriptor.manifest().id() + " " + descriptor.manifest().version(), detail, null, null, null, null, descriptor, assets);
+                    descriptor.manifest().id() + " " + descriptor.manifest().version(), detail,
+                    shareInfo == null ? null : shareInfo.game(),
+                    null, null, null, descriptor, null, null, shareInfo, assets);
         }
 
         public Kind kind() { return kind; }
@@ -377,6 +417,16 @@ public final class ContentImportService {
         }
         public ModLevelDefinition level() { requireKind(Kind.LEVEL); return level; }
         public ModDescriptor modDescriptor() { requireKind(Kind.MOD); return descriptor; }
+        public SpriteFile spriteFile() { requireKind(Kind.SPRITE); return spriteFile; }
+        public SpritePictures.ImportPreview picturePreview() { requireKind(Kind.PICTURE); return picturePreview; }
+        public Optional<LevelShareService.ShareInfo> shareInfo() { return Optional.ofNullable(shareInfo); }
+        public boolean canRemix() {
+            return kind == Kind.MOD && shareInfo != null && shareInfo.remixAllowed() && shareInfo.remixProjectEntry() != null;
+        }
+        public LevelShareService.RemixResult openRemix(Path remixWorkspaceRoot) throws IOException {
+            requireKind(Kind.MOD);
+            return new LevelShareService().openRemix(assets, remixWorkspaceRoot);
+        }
         public List<ModFinding> findings() { return descriptor == null ? List.of() : descriptor.findings(); }
 
         private void requireKind(Kind expected) {
