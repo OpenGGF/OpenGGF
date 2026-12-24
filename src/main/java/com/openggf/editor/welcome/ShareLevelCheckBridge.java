@@ -2,19 +2,21 @@ package com.openggf.editor.welcome;
 
 import com.openggf.editor.project.EditorLevelCheck;
 import com.openggf.editor.project.EditorProjectDocument;
+import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.share.LevelShareCheck;
 import com.openggf.game.GameModule;
+import com.openggf.game.MusicReference;
 import com.openggf.level.objects.HostObjectKeyRegistry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
- * Small bridge that plugs {@link LevelShareCheck} into {@link EditorLevelCheck.Contributor} without
- * modifying the share lane's classes. Deduplicates overlapping start/key findings and attaches
- * world jump coordinates whenever a share issue maps to a concrete spot in the level.
+ * Adds the sharing checks to the one level check. Leaves out a problem the level check already found,
+ * and points to the place in the level where a problem has one.
  */
 public final class ShareLevelCheckBridge {
     private ShareLevelCheckBridge() { }
@@ -44,17 +46,15 @@ public final class ShareLevelCheckBridge {
                 f.code() == EditorLevelCheck.Code.UNAVAILABLE_OBJECT_KEY);
 
         for (LevelShareCheck.Issue issue : shareReport.issues()) {
-            String summary = issue.summary();
-            // Avoid double-reporting start clearance or external-object errors already caught with exact locations.
-            if (hasStartIssue && summary.toLowerCase(java.util.Locale.ROOT).contains("start")) continue;
-            if (hasKeyIssue && summary.contains("belongs to an external mod")) continue;
+            if (hasStartIssue && issue.code() == LevelShareCheck.IssueCode.INVALID_SPAWN) continue;
+            if (hasKeyIssue && issue.code() == LevelShareCheck.IssueCode.EXTERNAL_OBJECT) continue;
 
             boolean blocker = issue.severity() == LevelShareCheck.Severity.ERROR;
-            int[] loc = inferLocation(document, module, summary);
+            int[] loc = location(document, module, issue.code());
             findings.add(new EditorLevelCheck.Finding(
                     blocker ? EditorLevelCheck.Code.SHARE_BLOCKER : EditorLevelCheck.Code.SHARE_WARNING,
                     blocker ? EditorLevelCheck.Severity.BLOCKER : EditorLevelCheck.Severity.WARNING,
-                    summary,
+                    issue.summary(),
                     issue.nextStep(),
                     loc != null ? loc[0] : null,
                     loc != null ? loc[1] : null,
@@ -62,36 +62,31 @@ public final class ShareLevelCheckBridge {
         }
     }
 
-    private static int[] inferLocation(EditorProjectDocument document, GameModule module, String summary) {
-        String lower = summary.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("start") || lower.contains("spawn")) {
-            return new int[]{document.metadata().startX(), document.metadata().startY()};
-        }
-        if (lower.contains("external mod")) {
-            var hostKeys = HostObjectKeyRegistry.trusted(module.createObjectRegistry());
-            for (ObjectSpawn spawn : document.level().getObjects()) {
-                if (spawn.objectKey() != null && (hostKeys == null || !hostKeys.hasHostObjectKey(spawn.objectKey()))) {
-                    return new int[]{spawn.x(), spawn.y()};
-                }
+    private static int[] location(EditorProjectDocument document, GameModule module, LevelShareCheck.IssueCode code) {
+        return switch (code) {
+            case INVALID_SPAWN, EMPTY_LEVEL ->
+                    new int[]{document.metadata().startX(), document.metadata().startY()};
+            case EXTERNAL_OBJECT -> {
+                var hostKeys = HostObjectKeyRegistry.trusted(module.createObjectRegistry());
+                yield find(document, spawn -> spawn.objectKey() != null
+                        && (hostKeys == null || !hostKeys.hasHostObjectKey(spawn.objectKey())));
             }
-        }
-        if (lower.contains("stageplay")) {
-            for (ObjectSpawn spawn : document.level().getObjects()) {
-                if (spawn.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger) {
-                    return new int[]{spawn.x(), spawn.y()};
-                }
-            }
-        }
-        if (lower.contains("music zone")) {
-            for (ObjectSpawn spawn : document.level().getObjects()) {
-                if (spawn.authoredProperties() instanceof AuthoredObjectProperties.MusicZone) {
-                    return new int[]{spawn.x(), spawn.y()};
-                }
-            }
-        }
-        if (lower.contains("no objects or rings")) {
-            return new int[]{document.metadata().startX(), document.metadata().startY()};
-        }
+            case NON_BLOCKING_STAGEPLAY -> find(document, spawn ->
+                    spawn.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger trigger && !trigger.blocking());
+            case STAGEPLAY_UNSAVED -> find(document, spawn ->
+                    spawn.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger);
+            case MUSIC_ZONE_MISSING -> find(document, spawn ->
+                    spawn.authoredProperties() instanceof AuthoredObjectProperties.MusicZone zone
+                            && zone.music() instanceof MusicReference.Namespaced named
+                            && (!EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(named.owner())
+                                    || document.media().findTrack(named.localName()) == null));
+            default -> null;
+        };
+    }
+
+    private static int[] find(EditorProjectDocument document, Predicate<ObjectSpawn> wanted) {
+        for (ObjectSpawn spawn : document.level().getObjects())
+            if (wanted.test(spawn)) return new int[]{spawn.x(), spawn.y()};
         return null;
     }
 }

@@ -5,10 +5,13 @@ import com.openggf.StockMusicDomains;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.editor.project.NativeEditorProjectPackage;
+import com.openggf.editor.share.LevelShareCheck;
 import com.openggf.editor.share.LevelShareService;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.editor.share.SpriteFile;
 import com.openggf.editor.share.SpritePictures;
 import com.openggf.game.GameId;
+import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
@@ -54,6 +57,44 @@ import java.util.function.Supplier;
 public final class ContentImportService {
     public enum Kind { PROJECT, LEVEL, MOD, SPRITE, PICTURE, AUDIO }
 
+    /** Typed import failure carrying both diagnostic details for logs and a localized user message. */
+    public static final class ImportException extends IOException implements ShareUserMessages.LocalizableFailure {
+        public enum Kind {
+            WRONG_FILE, SYMLINK, DAMAGED_ARCHIVE, MISSING_MANIFEST, INVALID_MANIFEST,
+            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG
+        }
+
+        private final Kind kind;
+
+        public ImportException(Kind kind, String technicalMessage) {
+            super(technicalMessage);
+            this.kind = Objects.requireNonNull(kind, "kind");
+        }
+
+        public ImportException(Kind kind, String technicalMessage, Throwable cause) {
+            super(technicalMessage, cause);
+            this.kind = Objects.requireNonNull(kind, "kind");
+        }
+
+        public Kind kind() { return kind; }
+
+        @Override
+        public String userMessage(LocaleView messages) {
+            return switch (kind) {
+                case WRONG_FILE -> messages.text("share.error.import_wrong_file");
+                case SYMLINK -> messages.text("share.error.import_symlink");
+                case DAMAGED_ARCHIVE -> messages.text("share.error.import_damaged_archive");
+                case MISSING_MANIFEST -> messages.text("share.error.import_missing_manifest");
+                case INVALID_MANIFEST -> messages.text("share.error.import_invalid_manifest");
+                case ALREADY_INSTALLED -> messages.text("share.error.import_already_installed");
+                case MOD_LIMIT_REACHED -> messages.text("share.error.import_mod_limit");
+                case TOO_BIG -> messages.text("share.error.import_too_big");
+                case AUDIO_DAMAGED -> messages.text("share.error.audio_damaged");
+                case AUDIO_TOO_BIG -> messages.text("share.error.audio_too_big");
+            };
+        }
+    }
+
     private final Path modRoot;
     private final Supplier<Set<String>> reservedModIds;
     private final ModInputLimits limits;
@@ -83,18 +124,26 @@ public final class ContentImportService {
     /** Prepares owned content; callers close it after confirmation, cancellation, or failure. */
     public PreparedImport inspect(Path supplied) throws IOException {
         Path source = Objects.requireNonNull(supplied, "supplied").toAbsolutePath().normalize();
-        if (Files.isSymbolicLink(source)) throw new IOException("Drop a regular file or directory, not a symbolic link");
+        if (Files.isSymbolicLink(source)) throw new ImportException(ImportException.Kind.SYMLINK,
+                "Drop a regular file or directory, not a symbolic link");
+        if (Files.notExists(source, LinkOption.NOFOLLOW_LINKS)) {
+            throw new java.nio.file.NoSuchFileException(source.toString());
+        }
         if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
             try (var assets = ModAssetRoot.directory(source.getParent(), source, limits, DirectoryAccess.DEVELOPMENT)) {
                 if (Files.exists(source.resolve(NativeEditorProjectPackage.ENTRY), LinkOption.NOFOLLOW_LINKS)) {
                     if (Files.exists(source.resolve("level.json"), LinkOption.NOFOLLOW_LINKS))
-                        throw new IOException("Folder contains both a native project and an exported level");
+                        throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE,
+                                "Folder contains both a native project and an exported level");
                     return prepareNativeProject(source, assets);
                 }
                 return PreparedImport.level(source, ModLevelDefinitionParser.read(assets, new BakedLevelRef("level.json")));
             }
         }
-        if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Import source is not a regular file or level directory");
+        if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+            throw new ImportException(ImportException.Kind.WRONG_FILE,
+                    "Import source is not a regular file or level directory");
+        }
         String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
         if (name.endsWith(".ogfproject")) return PreparedImport.project(source, new EditorProjectStore().open(source));
         if (name.endsWith(SpriteFile.EXTENSION)) return PreparedImport.sprite(source, SpriteFile.read(source));
@@ -108,9 +157,10 @@ public final class ContentImportService {
             }
         }
         if (!name.endsWith(".jar") && !name.endsWith(".zip")) {
-            throw new IOException("Choose an .ogfproject, .ogfsprite, .png, .wav, .ogg, level directory, level.json, level ZIP, or mod/mutator JAR");
+            throw new ImportException(ImportException.Kind.WRONG_FILE,
+                    "Choose an .ogfproject, .ogfsprite, .png, .wav, .ogg, level directory, level.json, level ZIP, or mod/mutator JAR");
         }
-        PackedModAssetRoot assets = ModAssetRoot.jar(source.getParent(), source, limits);
+        PackedModAssetRoot assets = openPackedArchive(source.getParent(), source);
         boolean retained = false;
         try {
             List<String> names = assets.validatedEntryNames();
@@ -123,7 +173,8 @@ public final class ContentImportService {
             }
             if (names.contains(NativeEditorProjectPackage.ENTRY)) {
                 if (!names.equals(List.of(NativeEditorProjectPackage.ENTRY))) {
-                    throw new IOException("Native project ZIP must contain only " + NativeEditorProjectPackage.ENTRY
+                    throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE,
+                            "Native project ZIP must contain only " + NativeEditorProjectPackage.ENTRY
                             + " at its root");
                 }
                 return prepareNativeProject(source, assets);
@@ -131,7 +182,7 @@ public final class ContentImportService {
             List<String> levels = names.stream().filter(ContentImportService::isLevelEntry).toList();
             List<String> jars = names.stream().filter(ContentImportService::isWrappedJarEntry).toList();
             int choices = levels.size() + jars.size();
-            if (choices != 1) throw new IOException(choices == 0
+            if (choices != 1) throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE, choices == 0
                     ? "ZIP must contain one level.json at its root or in one folder, or one mod/mutator JAR"
                     : "ZIP contains several importable items; drop one level or mod package at a time");
             if (!levels.isEmpty()) return PreparedImport.level(source,
@@ -140,7 +191,7 @@ public final class ContentImportService {
             Path temporary = Files.createTempFile("openggf-import-", ".jar");
             try {
                 Files.write(temporary, assets.readBounded(jars.getFirst(), limits.maxAssetBytes()));
-                PackedModAssetRoot inner = ModAssetRoot.jar(temporary.getParent(), temporary, limits);
+                PackedModAssetRoot inner = openPackedArchive(temporary.getParent(), temporary);
                 try {
                     PreparedImport result = prepareMod(source, inner);
                     result.enclosingAssets = assets;
@@ -156,13 +207,31 @@ public final class ContentImportService {
         }
     }
 
+    private PackedModAssetRoot openPackedArchive(Path parent, Path archive) throws IOException {
+        try {
+            return ModAssetRoot.jar(parent, archive, limits);
+        } catch (java.nio.file.NoSuchFileException | java.nio.file.AccessDeniedException passthrough) {
+            throw passthrough;
+        } catch (IOException | IllegalArgumentException archiveError) {
+            String msg = archiveError.getMessage() == null ? "" : archiveError.getMessage().toLowerCase(Locale.ROOT);
+            ImportException.Kind kind = msg.contains("limit") || msg.contains("exceed") || msg.contains("size")
+                    ? ImportException.Kind.TOO_BIG : ImportException.Kind.DAMAGED_ARCHIVE;
+            throw new ImportException(kind, archiveError.getMessage(), archiveError);
+        }
+    }
+
     private PreparedImport prepareMod(Path source, PackedModAssetRoot assets) throws IOException {
         List<String> names = assets.validatedEntryNames();
-        if (!names.contains(DefaultModRepositoryScanner.MANIFEST_PATH)) throw new IOException("Mod JAR is missing its manifest META-INF/openggf-mod.yaml");
+        if (!names.contains(DefaultModRepositoryScanner.MANIFEST_PATH)) {
+            throw new ImportException(ImportException.Kind.MISSING_MANIFEST,
+                    "Mod JAR is missing its manifest META-INF/openggf-mod.yaml");
+        }
         final com.openggf.mods.ModManifest manifest;
         try { manifest = new ModManifestParser(limits).parse(assets.readBounded(
                 DefaultModRepositoryScanner.MANIFEST_PATH, limits.maxMetadataBytes())); }
-        catch (ModManifestException failure) { throw new IOException(failure.getMessage(), failure); }
+        catch (ModManifestException failure) {
+            throw new ImportException(ImportException.Kind.INVALID_MANIFEST, failure.getMessage(), failure);
+        }
         boolean code = names.stream().anyMatch(entry -> entry.endsWith(".class"));
         var descriptor = new ModDescriptor(source, manifest, assets.immutableSha256(), code, List.of());
         var validated = new ModCatalogValidator(source.getParent(), limits, StockMusicDomains::containsSupported)
@@ -179,7 +248,7 @@ public final class ContentImportService {
         }
         List<String> errors = findings.stream().filter(f -> f.severity() == ModFindingSeverity.ERROR)
                 .map(ModFinding::message).toList();
-        if (!errors.isEmpty()) throw new IOException(errors.getFirst());
+        if (!errors.isEmpty()) throw new ImportException(ImportException.Kind.INVALID_MANIFEST, errors.getFirst());
         descriptor = descriptor.withFindings(findings);
         Optional<LevelShareService.ShareInfo> shareInfo = Optional.empty();
         com.openggf.platform.image.PixelImage cover = null;
@@ -194,8 +263,9 @@ public final class ContentImportService {
     private PreparedImport prepareAudio(Path source, String lowerName) throws IOException {
         long size = Files.size(source);
         if (size > limits.maxAssetBytes()) {
-            throw new IOException(com.openggf.editor.project.EditorCampaignExportService.formatSizeExceeded(
-                    source.getFileName().toString(), size, limits.maxAssetBytes()));
+            throw new ImportException(ImportException.Kind.AUDIO_TOO_BIG,
+                    com.openggf.editor.project.EditorCampaignExportService.formatSizeExceeded(
+                            source.getFileName().toString(), size, limits.maxAssetBytes()));
         }
         byte[] bytes = Files.readAllBytes(source);
         String ext = lowerName.endsWith(".wav") ? ".wav" : ".ogg";
@@ -203,7 +273,14 @@ public final class ContentImportService {
                 new com.openggf.mods.TrackKey("project", "probe"),
                 "audio/probe" + ext,
                 true, 0L, java.util.OptionalLong.empty(), 1.0f, false);
-        com.openggf.mods.ModAudioAssetValidation.decodeAndValidate(probe, bytes, limits);
+        try {
+            com.openggf.mods.ModAudioAssetValidation.decodeAndValidate(probe, bytes, limits);
+        } catch (IOException | IllegalArgumentException badAudio) {
+            String msg = badAudio.getMessage() == null ? "" : badAudio.getMessage().toLowerCase(Locale.ROOT);
+            ImportException.Kind kind = msg.contains("limit") || msg.contains("exceed") || msg.contains("too long")
+                    ? ImportException.Kind.AUDIO_TOO_BIG : ImportException.Kind.AUDIO_DAMAGED;
+            throw new ImportException(kind, badAudio.getMessage(), badAudio);
+        }
         return PreparedImport.audio(source, size);
     }
 
@@ -212,32 +289,41 @@ public final class ContentImportService {
         Objects.requireNonNull(prepared, "prepared").requireKind(Kind.MOD);
         checkInterrupted();
         String id = prepared.modDescriptor().manifest().id();
-        if (reservedModIds.get().contains(id)) throw new IOException("A mod with id " + id + " is already installed or bundled");
+        if (reservedModIds.get().contains(id)) throw new ImportException(ImportException.Kind.ALREADY_INSTALLED,
+                "A mod with id " + id + " is already installed or bundled");
         requireNonSymlinkParents(modRoot);
         Files.createDirectories(modRoot);
         BasicFileAttributes rootIdentity = Files.readAttributes(modRoot, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-        if (!rootIdentity.isDirectory() || Files.isSymbolicLink(modRoot)) throw new IOException("Mod repository is not a regular directory");
+        if (!rootIdentity.isDirectory() || Files.isSymbolicLink(modRoot)) throw new ImportException(ImportException.Kind.SYMLINK,
+                "Mod repository is not a regular directory");
         var catalog = new DefaultModRepositoryScanner(limits).scan(modRoot);
         for (var entry : catalog) {
-            if (entry instanceof RepositoryScanFailure) throw new IOException(entry.findings().getFirst().message());
+            if (entry instanceof RepositoryScanFailure) throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE,
+                    entry.findings().getFirst().message());
             if (entry instanceof ModDescriptor existing && existing.manifest().id().equals(id)) {
-                throw new IOException("A mod with id " + id + " is already installed; existing files are preserved");
+                throw new ImportException(ImportException.Kind.ALREADY_INSTALLED,
+                        "A mod with id " + id + " is already installed; existing files are preserved");
             }
         }
-        if (catalog.size() >= limits.maxModJars()) throw new IOException("Mod repository has reached its JAR limit");
+        if (catalog.size() >= limits.maxModJars()) throw new ImportException(ImportException.Kind.MOD_LIMIT_REACHED,
+                "Mod repository has reached its JAR limit");
         long repositoryBytes = Files.size(prepared.assets.immutableContentPath());
         for (var entry : catalog) {
             BasicFileAttributes attributes = Files.readAttributes(entry.jarPath(), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
             if (attributes.isRegularFile()) repositoryBytes += attributes.size();
-            if (repositoryBytes > limits.maxRepositoryValidationBytes()) throw new IOException("Import would exceed the repository validation-byte limit");
+            if (repositoryBytes > limits.maxRepositoryValidationBytes()) throw new ImportException(ImportException.Kind.TOO_BIG,
+                    "Import would exceed the repository validation-byte limit");
         }
-        if (repositoryBytes > limits.maxRepositoryValidationBytes()) throw new IOException("Import would exceed the repository validation-byte limit");
+        if (repositoryBytes > limits.maxRepositoryValidationBytes()) throw new ImportException(ImportException.Kind.TOO_BIG,
+                "Import would exceed the repository validation-byte limit");
         ModState state = readPreferencesWithoutMutation();
         if (state.entries().stream().anyMatch(entry -> entry.id().equals(id))) {
-            throw new IOException("Saved preferences already exist for " + id + "; importing it could restore an old enablement choice");
+            throw new ImportException(ImportException.Kind.ALREADY_INSTALLED,
+                    "Saved preferences already exist for " + id + "; importing it could restore an old enablement choice");
         }
         Path target = modRoot.resolve(id + ".jar");
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Import destination already exists: " + target.getFileName());
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) throw new ImportException(ImportException.Kind.ALREADY_INSTALLED,
+                "Import destination already exists: " + target.getFileName());
         Path temporary = Files.createTempFile(modRoot, ".content-import-", ".tmp");
         boolean published = false;
         try {
@@ -427,12 +513,21 @@ public final class ContentImportService {
         static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets,
                                   LevelShareService.ShareInfo shareInfo,
                                   com.openggf.platform.image.PixelImage cover) {
+            if (shareInfo != null) {
+                String facts = UiMessages.text("share.import.shared_by", Map.of("author", shareInfo.author()));
+                String summary = shareInfo.description() != null && !shareInfo.description().isBlank()
+                        && !shareInfo.description().equals(shareInfo.title())
+                        ? shareInfo.description()
+                        : UiMessages.text("share.import.shared_for_game",
+                                Map.of("game", LevelShareCheck.localizedGameName(shareInfo.game())));
+                return new PreparedImport(Kind.MOD, source, shareInfo.title(), facts, summary,
+                        shareInfo.game(), null, null, null, descriptor, null, null, shareInfo, cover, assets);
+            }
             // The button already says it installs disabled; this line says what comes next.
             String detail = UiMessages.text("import.ui.mod_next_step", Map.of("code", descriptor.containsCode() ? "yes" : "no"));
             return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
                     descriptor.manifest().id() + " " + descriptor.manifest().version(), detail,
-                    shareInfo == null ? null : shareInfo.game(),
-                    null, null, null, descriptor, null, null, shareInfo, cover, assets);
+                    null, null, null, null, descriptor, null, null, null, cover, assets);
         }
 
         public com.openggf.platform.image.PixelImage previewImage() { return previewImage; }

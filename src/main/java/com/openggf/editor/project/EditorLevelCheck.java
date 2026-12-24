@@ -170,7 +170,7 @@ public final class EditorLevelCheck {
         }
 
         // 3. Goal presence, placement, and coarse reachability (skip NO_GOAL for native SCD stages).
-        List<ObjectSpawn> goals = findGoals(meta.gameId(), level);
+        List<ObjectSpawn> goals = findGoals(document);
         if (goals.isEmpty() && document.nativeSource() == null) {
             int suggestedX = Math.clamp(meta.maxX() + 160, 0, Math.max(0, mapWidthPx - 48));
             int suggestedY = Math.clamp(startY, 0, Math.max(0, mapHeightPx - 48));
@@ -246,12 +246,19 @@ public final class EditorLevelCheck {
         return spawn.objectKey() == null && spawn.objectId() == 0x0D && (game == GameId.S1 || game == GameId.S2);
     }
 
-    private static List<ObjectSpawn> findGoals(GameId game, Level level) {
+    private static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
         List<ObjectSpawn> result = new ArrayList<>();
-        for (ObjectSpawn spawn : level.getObjects()) {
-            if (isGoal(game, spawn)) result.add(spawn);
+        for (ObjectSpawn spawn : document.level().getObjects()) {
+            if (isGoal(document.metadata().gameId(), spawn) || finishesLevel(document, spawn)) result.add(spawn);
         }
         return result;
+    }
+
+    /** A creator's own sprite can end the level when it is beaten, collected or spoken to. */
+    private static boolean finishesLevel(EditorProjectDocument document, ObjectSpawn spawn) {
+        if (!(spawn.authoredProperties() instanceof AuthoredObjectProperties.Creation placed)) return false;
+        var sprite = document.creations().find(placed.creationId());
+        return sprite != null && sprite.behaviour().actions().finishesLevel();
     }
 
     private static boolean bodyOverlapsTerrain(Level level, int x, int y) {

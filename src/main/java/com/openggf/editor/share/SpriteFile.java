@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
@@ -61,6 +62,73 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         Objects.requireNonNull(library, "library");
         if (library.creations().isEmpty()) {
             throw new IllegalArgumentException("A sprite file must contain at least one sprite");
+        }
+    }
+
+    /** Typed sprite-file failure carrying a localized creator-facing explanation. */
+    public static final class SpriteFileException extends IOException implements ShareUserMessages.LocalizableFailure {
+        public enum Kind { TOO_BIG, DAMAGED, EMPTY, UNSUPPORTED_VERSION, SPRITES_FULL, TILES_FULL, PALETTES_FULL }
+
+        private final Kind kind;
+        private final int needed;
+        private final int used;
+        private final int max;
+        private final int free;
+        private final int over;
+
+        public SpriteFileException(Kind kind, String technicalMessage) {
+            this(kind, technicalMessage, null, 0, 0, 0, 0, 0);
+        }
+
+        public SpriteFileException(Kind kind, String technicalMessage, Throwable cause) {
+            this(kind, technicalMessage, cause, 0, 0, 0, 0, 0);
+        }
+
+        private SpriteFileException(Kind kind, String message, Throwable cause,
+                                    int needed, int used, int max, int free, int over) {
+            super(message, cause);
+            this.kind = Objects.requireNonNull(kind, "kind");
+            this.needed = needed;
+            this.used = used;
+            this.max = max;
+            this.free = free;
+            this.over = over;
+        }
+
+        static SpriteFileException spritesFull(int needed, int used, int max, int free) {
+            String msg = UiMessages.text("share.error.sprites_full",
+                    Map.of("needed", needed, "used", used, "max", max, "free", free));
+            return new SpriteFileException(Kind.SPRITES_FULL, msg, null, needed, used, max, free, 0);
+        }
+
+        static SpriteFileException tilesFull(int needed, int over, int max, int free) {
+            String msg = UiMessages.text("share.error.tiles_full",
+                    Map.of("needed", needed, "over", over, "max", max, "free", free));
+            return new SpriteFileException(Kind.TILES_FULL, msg, null, needed, 0, max, free, over);
+        }
+
+        static SpriteFileException palettesFull(int needed, int used, int max) {
+            String msg = UiMessages.text("share.error.palettes_full",
+                    Map.of("needed", needed, "used", used, "max", max));
+            return new SpriteFileException(Kind.PALETTES_FULL, msg, null, needed, used, max, 0, 0);
+        }
+
+        public Kind kind() { return kind; }
+
+        @Override
+        public String userMessage(LocaleView messages) {
+            return switch (kind) {
+                case TOO_BIG -> messages.text("share.error.sprite_too_big");
+                case DAMAGED -> messages.text("share.error.sprite_damaged");
+                case EMPTY -> messages.text("share.error.sprite_empty");
+                case UNSUPPORTED_VERSION -> messages.text("share.error.sprite_unsupported_version");
+                case SPRITES_FULL -> messages.text("share.error.sprites_full",
+                        Map.of("needed", needed, "used", used, "max", max, "free", free));
+                case TILES_FULL -> messages.text("share.error.tiles_full",
+                        Map.of("needed", needed, "over", over, "max", max, "free", free));
+                case PALETTES_FULL -> messages.text("share.error.palettes_full",
+                        Map.of("needed", needed, "used", used, "max", max));
+            };
         }
     }
 
@@ -120,7 +188,8 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         root.set("library", CreationLibraryJson.toJson(library));
         byte[] bytes = MAPPER.writeValueAsBytes(root);
         if (bytes.length > MAX_BYTES) {
-            throw new IOException("Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
+            throw new SpriteFileException(SpriteFileException.Kind.TOO_BIG,
+                    "Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
         }
         return bytes;
     }
@@ -161,19 +230,25 @@ public record SpriteFile(String author, String description, CreationLibrary libr
     /** Reads and validates a bounded {@code .ogfsprite} file from disk. */
     public static SpriteFile read(Path file) throws IOException {
         Path source = spritePath(file);
+        if (Files.notExists(source, LinkOption.NOFOLLOW_LINKS)) {
+            throw new java.nio.file.NoSuchFileException(source.toString());
+        }
         if (Files.isSymbolicLink(source) || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Sprite file must be a regular file: " + source.getFileName());
+            throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                    "Sprite file must be a regular file: " + source.getFileName());
         }
         long size = Files.size(source);
         if (size > MAX_BYTES) {
-            throw new IOException("Sprite file " + source.getFileName() + " is "
+            throw new SpriteFileException(SpriteFileException.Kind.TOO_BIG,
+                    "Sprite file " + source.getFileName() + " is "
                     + formatMiB(size) + ", which is " + formatMiB(size - MAX_BYTES)
                     + " over the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
         }
         try (InputStream input = Files.newInputStream(source, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
             byte[] bytes = input.readNBytes(MAX_BYTES + 1);
             if (bytes.length > MAX_BYTES) {
-                throw new IOException("Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
+                throw new SpriteFileException(SpriteFileException.Kind.TOO_BIG,
+                        "Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
             }
             return decode(bytes);
         }
@@ -183,7 +258,8 @@ public record SpriteFile(String author, String description, CreationLibrary libr
     public static SpriteFile decode(byte[] bytes) throws IOException {
         Objects.requireNonNull(bytes, "bytes");
         if (bytes.length > MAX_BYTES) {
-            throw new IOException("Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
+            throw new SpriteFileException(SpriteFileException.Kind.TOO_BIG,
+                    "Sprite file exceeds the " + (MAX_BYTES / (1024 * 1024)) + " MiB limit");
         }
         try {
             StandardCharsets.UTF_8.newDecoder()
@@ -191,38 +267,52 @@ public record SpriteFile(String author, String description, CreationLibrary libr
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(bytes));
         } catch (IOException badUtf8) {
-            throw new IOException("Sprite file is not valid UTF-8 text", badUtf8);
+            throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                    "Sprite file is not valid UTF-8 text", badUtf8);
         }
         try (JsonParser parser = MAPPER.createParser(bytes)) {
             JsonNode root = MAPPER.readTree(parser);
             if (root == null || !root.isObject() || parser.nextToken() != null) {
-                throw new IOException("Sprite file must contain exactly one JSON object");
+                throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                        "Sprite file must contain exactly one JSON object");
             }
             Set<String> expected = Set.of("format", "version", "author", "description", "library");
             if (root.size() != expected.size()) {
-                throw new IOException("Sprite file fields must be exactly " + new java.util.TreeSet<>(expected));
+                throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                        "Sprite file fields must be exactly " + new java.util.TreeSet<>(expected));
             }
             for (String field : expected) {
                 if (!root.hasNonNull(field)) {
-                    throw new IOException("Missing sprite file field: " + field);
+                    throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                            "Missing sprite file field: " + field);
                 }
             }
             if (!root.get("format").isTextual() || !FORMAT.equals(root.get("format").textValue())) {
-                throw new IOException("Unsupported sprite file format");
+                throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                        "Unsupported sprite file format");
             }
             JsonNode version = root.get("version");
             if (!version.isIntegralNumber() || !version.canConvertToInt() || version.intValue() != VERSION) {
-                throw new IOException("Unsupported sprite file version");
+                throw new SpriteFileException(SpriteFileException.Kind.UNSUPPORTED_VERSION,
+                        "Unsupported sprite file version");
             }
             JsonNode authorNode = root.get("author");
             JsonNode descriptionNode = root.get("description");
             if (!authorNode.isTextual() || !descriptionNode.isTextual()) {
-                throw new IOException("Sprite file author and description must be text");
+                throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                        "Sprite file author and description must be text");
             }
             CreationLibrary parsed = CreationLibraryJson.parse(root.get("library"));
+            if (parsed.creations().isEmpty()) {
+                throw new SpriteFileException(SpriteFileException.Kind.EMPTY,
+                        "Sprite file contains no sprites");
+            }
             return new SpriteFile(authorNode.textValue(), descriptionNode.textValue(), parsed);
-        } catch (IllegalArgumentException invalid) {
-            throw new IOException("Invalid sprite file: " + invalid.getMessage(), invalid);
+        } catch (SpriteFileException typed) {
+            throw typed;
+        } catch (IOException | IllegalArgumentException invalid) {
+            throw new SpriteFileException(SpriteFileException.Kind.DAMAGED,
+                    "Invalid sprite file: " + invalid.getMessage(), invalid);
         }
     }
 
@@ -235,28 +325,23 @@ public record SpriteFile(String author, String description, CreationLibrary libr
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(incoming, "incoming");
         if (incoming.creations().isEmpty()) {
-            throw new IOException("The sprite file contains no sprites to import");
+            throw new SpriteFileException(SpriteFileException.Kind.EMPTY,
+                    "The sprite file contains no sprites to import");
         }
 
         int neededCreations = incoming.creations().size();
         int availableCreations = CreationLibrary.MAX_CREATIONS - target.creations().size();
         if (neededCreations > availableCreations) {
-            throw new IOException(UiMessages.text("share.error.sprites_full", Map.of(
-                    "needed", neededCreations,
-                    "used", target.creations().size(),
-                    "max", CreationLibrary.MAX_CREATIONS,
-                    "free", availableCreations)));
+            throw SpriteFileException.spritesFull(neededCreations, target.creations().size(),
+                    CreationLibrary.MAX_CREATIONS, availableCreations);
         }
 
         int existingTiles = countTiles(target.creations());
         int incomingTiles = countTiles(incoming.creations());
         if (existingTiles + incomingTiles > CreationLibrary.MAX_TILES) {
             int over = (existingTiles + incomingTiles) - CreationLibrary.MAX_TILES;
-            throw new IOException(UiMessages.text("share.error.tiles_full", Map.of(
-                    "needed", incomingTiles,
-                    "over", over,
-                    "max", CreationLibrary.MAX_TILES,
-                    "free", CreationLibrary.MAX_TILES - existingTiles)));
+            throw SpriteFileException.tilesFull(incomingTiles, over,
+                    CreationLibrary.MAX_TILES, CreationLibrary.MAX_TILES - existingTiles);
         }
 
         List<CreationPalette> mergedPalettes = new ArrayList<>(target.palettes());
@@ -277,10 +362,8 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             } else {
                 if (mergedPalettes.size() >= CreationLibrary.MAX_PALETTES) {
                     int stillNeeded = countUnmatchedPalettes(incoming, mergedPalettes, paletteSlotRemap);
-                    throw new IOException(UiMessages.text("share.error.palettes_full", Map.of(
-                            "needed", stillNeeded,
-                            "used", target.palettes().size(),
-                            "max", CreationLibrary.MAX_PALETTES)));
+                    throw SpriteFileException.palettesFull(stillNeeded, target.palettes().size(),
+                            CreationLibrary.MAX_PALETTES);
                 }
                 int newIdx = mergedPalettes.size();
                 mergedPalettes.add(candidate);

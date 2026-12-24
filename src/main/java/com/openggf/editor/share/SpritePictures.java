@@ -1,5 +1,6 @@
 package com.openggf.editor.share;
 
+import com.openggf.i18n.LocaleView;
 import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationPalette;
@@ -58,6 +59,38 @@ public final class SpritePictures {
     private static final int KMEANS_ITERATIONS = 12;
 
     private SpritePictures() { }
+
+    /** Typed picture-import failure carrying a localized creator-facing explanation. */
+    public static final class PictureException extends IOException implements ShareUserMessages.LocalizableFailure {
+        public enum Kind { WRONG_FILE, TOO_BIG, INTERLACED, DAMAGED, TOO_MANY_FRAMES, FRAME_TOO_LARGE }
+
+        private final Kind kind;
+
+        public PictureException(Kind kind, String technicalMessage) {
+            super(technicalMessage);
+            this.kind = Objects.requireNonNull(kind, "kind");
+        }
+
+        public PictureException(Kind kind, String technicalMessage, Throwable cause) {
+            super(technicalMessage, cause);
+            this.kind = Objects.requireNonNull(kind, "kind");
+        }
+
+        public Kind kind() { return kind; }
+
+        @Override
+        public String userMessage(LocaleView messages) {
+            return switch (kind) {
+                case WRONG_FILE -> messages.text("share.error.png_wrong_file");
+                case TOO_BIG -> messages.text("share.error.png_too_big");
+                case INTERLACED -> messages.text("share.error.png_interlaced");
+                case DAMAGED -> messages.text("share.error.png_damaged");
+                case TOO_MANY_FRAMES -> messages.text("share.error.png_too_many_frames",
+                        Map.of("max", CreationDefinition.MAX_FRAMES));
+                case FRAME_TOO_LARGE -> messages.text("share.error.png_frame_too_large");
+            };
+        }
+    }
 
     /** How transparent pixels are distinguished from visible ink. */
     public sealed interface Transparency permits Transparency.Auto, Transparency.Alpha,
@@ -195,20 +228,20 @@ public final class SpritePictures {
     public static PngHeader inspectHeader(byte[] encoded) throws IOException {
         Objects.requireNonNull(encoded, "encoded");
         if (encoded.length > MAX_PNG_BYTES) {
-            throw new IOException("PNG file exceeds the " + (MAX_PNG_BYTES / (1024 * 1024))
+            throw new PictureException(PictureException.Kind.TOO_BIG, "PNG file exceeds the " + (MAX_PNG_BYTES / (1024 * 1024))
                     + " MiB limit (got " + formatMiB(encoded.length) + ")");
         }
         if (encoded.length < PNG_SIGNATURE.length + 25) {
-            throw new IOException("File is too short to be a valid PNG");
+            throw new PictureException(PictureException.Kind.DAMAGED, "File is too short to be a valid PNG");
         }
         for (int i = 0; i < PNG_SIGNATURE.length; i++) {
             if (encoded[i] != PNG_SIGNATURE[i]) {
-                throw new IOException("File is not a PNG image");
+                throw new PictureException(PictureException.Kind.WRONG_FILE, "File is not a PNG image");
             }
         }
         int ihdrLength = readInt(encoded, 8);
         if (ihdrLength != 13 || !"IHDR".equals(ascii(encoded, 12, 4))) {
-            throw new IOException("PNG header is missing or malformed");
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG header is missing or malformed");
         }
         verifyChunkCrc(encoded, 12, 13, "IHDR");
         int width = readInt(encoded, 16);
@@ -219,22 +252,22 @@ public final class SpritePictures {
         int filter = encoded[27] & 0xFF;
         int interlace = encoded[28] & 0xFF;
         if (width <= 0 || height <= 0) {
-            throw new IOException("PNG dimensions must be positive");
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG dimensions must be positive");
         }
         if (width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION) {
-            throw new IOException("PNG image " + width + "x" + height
+            throw new PictureException(PictureException.Kind.TOO_BIG, "PNG image " + width + "x" + height
                     + " exceeds the maximum " + MAX_SOURCE_DIMENSION + "x" + MAX_SOURCE_DIMENSION + " pixels");
         }
         long pixels = (long) width * (long) height;
         if (pixels > MAX_SOURCE_PIXELS) {
-            throw new IOException("PNG image has " + pixels + " pixels, exceeding the "
+            throw new PictureException(PictureException.Kind.TOO_BIG, "PNG image has " + pixels + " pixels, exceeding the "
                     + MAX_SOURCE_PIXELS + "-pixel limit");
         }
         if (compression != 0 || filter != 0) {
-            throw new IOException("Unsupported PNG compression or filter method");
+            throw new PictureException(PictureException.Kind.DAMAGED, "Unsupported PNG compression or filter method");
         }
         if (interlace != 0) {
-            throw new IOException("Interlaced PNGs are not supported; save as non-interlaced PNG");
+            throw new PictureException(PictureException.Kind.INTERLACED, "Interlaced PNGs are not supported; save as non-interlaced PNG");
         }
         // Walk every chunk header before allocating any pixel buffer to reject truncated or crafted files.
         boolean sawIdat = false;
@@ -243,21 +276,21 @@ public final class SpritePictures {
         int chunkCount = 0;
         while (cursor < encoded.length) {
             if (cursor + 12L > encoded.length) {
-                throw new IOException("PNG file is truncated mid-chunk");
+                throw new PictureException(PictureException.Kind.DAMAGED, "PNG file is truncated mid-chunk");
             }
             if (++chunkCount > 4096) {
-                throw new IOException("PNG contains too many chunks");
+                throw new PictureException(PictureException.Kind.DAMAGED, "PNG contains too many chunks");
             }
             int length = readInt(encoded, cursor);
             if (length < 0 || cursor + 12L + length > encoded.length) {
-                throw new IOException("PNG chunk length exceeds file bounds");
+                throw new PictureException(PictureException.Kind.DAMAGED, "PNG chunk length exceeds file bounds");
             }
             String type = ascii(encoded, cursor + 4, 4);
             if ("IDAT".equals(type)) {
                 sawIdat = true;
             } else if ("IEND".equals(type)) {
                 if (length != 0) {
-                    throw new IOException("PNG IEND chunk must be empty");
+                    throw new PictureException(PictureException.Kind.DAMAGED, "PNG IEND chunk must be empty");
                 }
                 verifyChunkCrc(encoded, cursor + 4, 0, "IEND");
                 sawIend = true;
@@ -266,10 +299,10 @@ public final class SpritePictures {
             cursor += 12 + length;
         }
         if (!sawIdat) {
-            throw new IOException("PNG contains no image data");
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG contains no image data");
         }
         if (!sawIend) {
-            throw new IOException("PNG file is truncated before IEND");
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG file is truncated before IEND");
         }
         return new PngHeader(width, height, bitDepth, colorType, encoded.length);
     }
@@ -284,7 +317,12 @@ public final class SpritePictures {
     public static ImportPreview importPng(byte[] encoded, ImportOptions options) throws IOException {
         Objects.requireNonNull(options, "options");
         inspectHeader(encoded);
-        PixelImage image = PngCodec.decode(encoded);
+        PixelImage image;
+        try {
+            image = PngCodec.decode(encoded);
+        } catch (IOException | IllegalArgumentException badPng) {
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG pixel decode failed: " + badPng.getMessage(), badPng);
+        }
         return importImage(image, options);
     }
 
@@ -296,13 +334,14 @@ public final class SpritePictures {
         int height = image.getHeight();
         if (width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION
                 || (long) width * height > MAX_SOURCE_PIXELS) {
-            throw new IOException("Image exceeds maximum pixel dimensions");
+            throw new PictureException(PictureException.Kind.TOO_BIG, "Image exceeds maximum pixel dimensions");
         }
 
         boolean[] opaque = buildOpaqueMask(image, options.transparency());
         DetectedSheet sheet = sliceSheet(width, height, opaque, options.sheetMode(), options.scale());
         if (sheet.cells().size() > CreationDefinition.MAX_FRAMES) {
-            throw new IOException("Detected " + sheet.cells().size() + " frames, which exceeds the maximum of "
+            throw new PictureException(PictureException.Kind.TOO_MANY_FRAMES,
+                    "Detected " + sheet.cells().size() + " frames, which exceeds the maximum of "
                     + CreationDefinition.MAX_FRAMES + " frames per sprite. Set a larger cell size or split the sheet.");
         }
 
@@ -312,7 +351,8 @@ public final class SpritePictures {
         int frameW = roundUp8(downW);
         int frameH = roundUp8(downH);
         if (frameW > CreationDefinition.MAX_SIZE || frameH > CreationDefinition.MAX_SIZE) {
-            throw new IOException("Frame size " + downW + "x" + downH + " (rounded to " + frameW + "x" + frameH
+            throw new PictureException(PictureException.Kind.FRAME_TOO_LARGE,
+                    "Frame size " + downW + "x" + downH + " (rounded to " + frameW + "x" + frameH
                     + ") exceeds the 128x128 sprite limit. Try 2x/3x/4x downscale or set a smaller sheet cell size.");
         }
 
@@ -1043,19 +1083,25 @@ public final class SpritePictures {
 
     private static byte[] readBoundedPng(Path file) throws IOException {
         Path normalized = Objects.requireNonNull(file, "file").toAbsolutePath().normalize();
+        if (Files.notExists(normalized, LinkOption.NOFOLLOW_LINKS)) {
+            throw new java.nio.file.NoSuchFileException(normalized.toString());
+        }
         if (Files.isSymbolicLink(normalized) || !Files.isRegularFile(normalized, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Picture must be a regular PNG file: " + normalized.getFileName());
+            throw new PictureException(PictureException.Kind.WRONG_FILE,
+                    "Picture must be a regular PNG file: " + normalized.getFileName());
         }
         long size = Files.size(normalized);
         if (size > MAX_PNG_BYTES) {
-            throw new IOException("PNG file " + normalized.getFileName() + " is " + formatMiB(size)
+            throw new PictureException(PictureException.Kind.TOO_BIG,
+                    "PNG file " + normalized.getFileName() + " is " + formatMiB(size)
                     + ", which is " + formatMiB(size - MAX_PNG_BYTES) + " over the "
                     + (MAX_PNG_BYTES / (1024 * 1024)) + " MiB limit");
         }
         try (InputStream input = Files.newInputStream(normalized, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
             byte[] bytes = input.readNBytes(MAX_PNG_BYTES + 1);
             if (bytes.length > MAX_PNG_BYTES) {
-                throw new IOException("PNG file exceeds the " + (MAX_PNG_BYTES / (1024 * 1024)) + " MiB limit");
+                throw new PictureException(PictureException.Kind.TOO_BIG,
+                        "PNG file exceeds the " + (MAX_PNG_BYTES / (1024 * 1024)) + " MiB limit");
             }
             return bytes;
         }
@@ -1122,7 +1168,7 @@ public final class SpritePictures {
         crc.update(data, typeOffset, 4 + bodyLength);
         int expected = readInt(data, typeOffset + 4 + bodyLength);
         if ((int) crc.getValue() != expected) {
-            throw new IOException("PNG " + name + " checksum is invalid");
+            throw new PictureException(PictureException.Kind.DAMAGED, "PNG " + name + " checksum is invalid");
         }
     }
 

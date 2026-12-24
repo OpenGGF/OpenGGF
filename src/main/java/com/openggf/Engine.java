@@ -179,6 +179,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final com.openggf.stageplay.editor.StageplayEditorSession stageplaySession;
 	private Path stageplayInitialAssetRoot;
 	private final EditorProjectMenuRenderer editorProjectMenuRenderer = new EditorProjectMenuRenderer();
+	private final EditorProjectMusicPlayer editorProjectMusic = new EditorProjectMusicPlayer();
 	private final ContentImportScreen contentImportScreen;
 	private final ContentImportScreenRenderer contentImportRenderer = new ContentImportScreenRenderer();
 	private final MediaCheckRenderer mediaCheckRenderer = new MediaCheckRenderer();
@@ -460,7 +461,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void showDocument(EditorProjectDocument document) throws IOException { showEditorProject(document); }
 			public void playtest(EditorProjectDocument document, boolean fromCursor) throws IOException { startEditorProjectPlaytest(document, fromCursor); }
-			public void closeDocument() { returnToMasterTitleScreen(); shownEditorProject = null; }
+			public void closeDocument() { editorProjectMusic.clearCache(); returnToMasterTitleScreen(); shownEditorProject = null; }
 			public void menuClosed(EditorProjectDocument document) {
 				if (editorQuitView != null) { restoreEditorQuitView(); return; }
 				if (editorProjectPlaytestActive) return;
@@ -512,12 +513,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) reloadExternalContentAtTitle();
 				else pendingExternalContentReload = true;
 			}
-			@Override public void previewStockMusic(int engineId) { EditorProjectMusicPlayer.previewStock(audioManager, engineId); }
+			@Override public void previewStockMusic(int engineId) {
+				editorProjectMusic.stopPreview(audioManager);
+				EditorProjectMusicPlayer.previewStock(audioManager, engineId);
+			}
 			@Override public void previewCustomMusic(Path audioFile, boolean loop) throws IOException {
 				var mod = editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module();
-				EditorProjectMusicPlayer.previewFile(audioManager, audioFile, loop, mod == null ? "s2" : mod.getGameId().code());
+				editorProjectMusic.requestPreview(audioManager, audioFile, loop, 0L, java.util.OptionalLong.empty(),
+						false, mod == null ? "s2" : mod.getGameId().code(), levelEditorController::setStatus, null);
 			}
-			@Override public void stopMusicPreview() { EditorProjectMusicPlayer.clearAudio(audioManager); }
+			@Override public boolean previewCustomMusic(Path audioFile, boolean loop, long loopStartFrame,
+					java.util.OptionalLong loopEndFrame, boolean joinPreview,
+					java.util.function.Consumer<String> onError, Runnable onReady) {
+				var mod = editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module();
+				return editorProjectMusic.requestPreview(audioManager, audioFile, loop, loopStartFrame,
+						loopEndFrame, joinPreview, mod == null ? "s2" : mod.getGameId().code(), onError, onReady);
+			}
+			@Override public java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
+				return editorProjectMusic.cachedTiming(audioFile, audioManager.outputSampleRate())
+						.map(t -> new com.openggf.editor.share.ShareMenuFlow.AudioTiming(t.sourceRate(), t.sourceFrames()));
+			}
+			@Override public void stopMusicPreview() { editorProjectMusic.stopPreview(audioManager); }
 		});
 		levelEditorController.setProjects(editorProjects);
 		levelEditorController.setModifiedStateSupplier(() -> editorProjects.document() != null
@@ -2225,6 +2241,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 */
 	void returnToMasterTitleScreen() {
 		clearEditorPlaytestMusic();
+		editorProjectMusic.clearCache();
 		touchPause = null;
 		touchPauseSettings = null;
 		resetForGameplayFromMasterTitle();
@@ -2517,7 +2534,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var restoredView = editorProjects.playtestTrail().consumeSavedEditorView();
 			if (restoredView != null) setEditorCanvasCamera(restoredView.cameraX(), restoredView.cameraY());
 		}
+		boolean switchedProject = shownEditorProject != document;
 		shownEditorProject = document;
+		if (switchedProject) {
+			editorProjectMusic.clearCache();
+		}
+		editorProjectMusic.prewarmProject(document, audioManager.outputSampleRate());
 		gameLoop.setGameMode(GameMode.EDITOR);
 		syncEditorState();
 		nativeEditorSession = null;
@@ -2550,12 +2572,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
 		EditorCursorState cursor = fromCursor ? currentCursor
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
-		var module = EditorProjectRuntimeModule.prepare(editorProjectBaseModule, document, cursor.x(), cursor.y());
+		var musicStart = editorProjectMusic.beginPlaytest(audioManager, document,
+				editorProjectBaseModule.getGameId().code());
+		editorPlaytestMusicActive = musicStart.hasCustomMusic();
+		boolean fallbackStockMusic = musicStart.hasCustomMusic() && !musicStart.customReadyNow();
 		try {
+		var module = EditorProjectRuntimeModule.prepare(editorProjectBaseModule, document,
+				cursor.x(), cursor.y(), fallbackStockMusic);
 		var gameplay = SessionManager.openGameplaySession(editorProjectRootModule, module, editorProjectDataSource, module.launchContext());
 		initializeGameplayRuntime(gameplay, false);
 		levelManager.setEditorSaveManager(null);
-		editorPlaytestMusicActive = EditorProjectMusicPlayer.installForPlaytest(audioManager, document, module.getGameId().code());
 		loadEditorHostedPlaytest(gameplay, module.launchZone(), module.launchAct(), true, reason -> {
 				editorProjects.tour().recordPlaytestReturned();
 				clearEditorPlaytestMusic();
@@ -2576,7 +2602,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void clearEditorPlaytestMusic() {
 		if (!editorPlaytestMusicActive) return;
 		editorPlaytestMusicActive = false;
-		EditorProjectMusicPlayer.clearAudio(audioManager);
+		editorProjectMusic.stopPlaytest(audioManager);
 	}
 
 	private void loadEditorHostedPlaytest(GameplayModeContext gameplay, int zone, int act, boolean queueFreshRuntimeArt,
@@ -4818,6 +4844,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		String stageplayExportStatus = stageplaySession.pollExport();
 		if (stageplayExportStatus != null) stageplay.setStatus(stageplayExportStatus);
+		editorProjectMusic.poll(audioManager, levelEditorController::setStatus);
 		if (quitAfterContentInstall && !contentImportScreen.installing()) requestApplicationExit();
 	}
 
@@ -5393,6 +5420,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		cleanupStep("editor canvas", editorCanvasRenderPass::close);
 		cleanupStep("editor project menu", editorProjectMenuRenderer::close);
 		cleanupStep("editor welcome safety", editorProjects::close);
+		cleanupStep("editor music cache", editorProjectMusic::clearCache);
 		cleanupStep("text input overlay", textInputOverlay::close);
 		cleanupStep("text input window", () -> { if (textInputWindow != null) textInputWindow.close(); });
 		cleanupStep("content import", contentImportScreen::close);

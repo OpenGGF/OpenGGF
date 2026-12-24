@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.RenderPriority;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.objects.*;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
@@ -248,6 +249,11 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         return direction < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
     @Override public boolean isHighPriority() { return behaviour() instanceof Scenery s && s.inFront(); }
+    /** The player draws in bucket 2: front scenery goes over them, everything else behind. */
+    @Override public int getPriorityBucket() {
+        if (shot) return RenderPriority.bucket(3);
+        return RenderPriority.bucket(behaviour() instanceof Scenery s ? s.inFront() ? 1 : 5 : 4);
+    }
     @Override public int getOnScreenHalfWidth() {
         var sprite = sprite();
         return (sprite == null ? spawn.authoredProperties().width() : sprite.width()) / 2;

@@ -460,6 +460,21 @@ class TestProjectSafetyAndHub {
         assertTrue(report.findings().stream().filter(f -> f.code() != EditorLevelCheck.Code.SHARE_BLOCKER
                 && f.code() != EditorLevelCheck.Code.SHARE_WARNING).allMatch(EditorLevelCheck.Finding::hasLocation));
 
+        // A sprite of the creator's own that ends the level counts as the goal.
+        var trophy = CreationDefinition.blank("trophy", "Trophy", 16, 16, 0, new CreationBehaviour.Pickup(
+                CreationBehaviour.Reward.RINGS, 1, CreationBehaviour.Actions.NONE.set(CreationBehaviour.Option.EFFECT, 8)));
+        broken.setCreations(CreationLibrary.EMPTY.with(trophy));
+        level.addObjectSpawn(new ObjectSpawn(300, 160, 0, 0, 0, true, 160, 100, "openggf", "openggf:creation",
+                new AuthoredObjectProperties.Creation(16, 16, "trophy")));
+        // A music zone whose track is gone is reported where the zone is.
+        level.addObjectSpawn(new ObjectSpawn(400, 120, 0, 0, 0, true, 120, 101, "openggf", "openggf:music-zone",
+                new AuthoredObjectProperties.MusicZone(32, 32, new com.openggf.game.MusicReference.Namespaced(
+                        EditorProjectMedia.PROJECT_MUSIC_OWNER, "gone"), false)));
+        var fixed = ShareLevelCheckBridge.unifiedCheck(broken, module).findings();
+        assertTrue(fixed.stream().noneMatch(f -> f.code() == EditorLevelCheck.Code.NO_GOAL), () -> "findings=" + fixed);
+        assertTrue(fixed.stream().anyMatch(f -> f.code() == EditorLevelCheck.Code.SHARE_BLOCKER
+                && Integer.valueOf(400).equals(f.jumpX())), () -> "findings=" + fixed);
+
         // Full-height solid wall between start and goal triggers GOAL_UNREACHABLE.
         EditorProjectDocument walled = samplePlayableDocument("Walled Stage", GameId.S2);
         for (int by = 0; by < walled.level().getMap().getHeight(); by++) {
