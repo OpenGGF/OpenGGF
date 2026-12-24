@@ -6,6 +6,7 @@ import com.openggf.io.ModInputLimits;
 import com.openggf.mods.scene.host.ModStorageFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -61,6 +62,10 @@ class TestModSettingsSchema {
                         + "\"padKey\":\"button\",\"padDefault\":\"A,0,4,1\"");
         assertInstanceOf(GroupedSettingsSchema.Binding.class,
                 read(bound).files().getFirst().groups().getFirst().rows().get(1).control());
+        for (int key : new int[]{GLFW.GLFW_KEY_SPACE, GLFW.GLFW_KEY_LAST})
+            read(bound.replace("K,-1,65,1", "K,-1," + key + ",1"));
+        for (int key : new int[]{GLFW.GLFW_KEY_SPACE - 1, GLFW.GLFW_KEY_LAST + 1})
+            assertThrows(IOException.class, () -> read(bound.replace("K,-1,65,1", "K,-1," + key + ",1")));
         for (String invalid : new String[]{"K,-1,65,1", "B,0,15,1", "A,0,6,1", "A,0,4,-1"})
             assertThrows(IOException.class, () -> read(bound.replace("A,0,4,1", invalid)), invalid);
         assertThrows(IOException.class, () -> read(bound.replace("\"button\"", "\"light\"")));

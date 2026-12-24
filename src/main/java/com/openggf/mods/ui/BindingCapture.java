@@ -4,10 +4,9 @@ import com.openggf.control.PhysicalBinding;
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
+import com.openggf.mods.scene.SceneKeys;
 import java.util.HashSet;
 import java.util.Set;
-
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /** Listen only after the opening press. A tap binds the east button, a hold cancels. */
 final class BindingCapture {
@@ -33,7 +32,7 @@ final class BindingCapture {
     boolean finished(PhysicalInput input) {
         if (input.droppedEvents() != 0) return true;
         for (var event : input.events()) {
-            if (event.kind() == PhysicalInputEvent.Kind.KEY && event.pressed() && event.code() == GLFW_KEY_ESCAPE)
+            if (event.kind() == PhysicalInputEvent.Kind.KEY && event.pressed() && event.code() == SceneKeys.ESCAPE)
                 return true;
             if (back != null) {
                 if (event.kind() == back.kind() && event.deviceId() == back.deviceId()

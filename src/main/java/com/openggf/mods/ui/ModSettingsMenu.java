@@ -16,6 +16,7 @@ import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.code.OwnedModSettings;
+import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.settings.GroupedSettingsDraft;
 import com.openggf.mods.settings.GroupedSettingsSchema;
 import com.openggf.mods.settings.GroupedSettingsSchema.*;
@@ -25,9 +26,6 @@ import java.util.List;
 import java.util.Map;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
 
 /** Group, row and binding editor for a single owner's versioned files. */
 public final class ModSettingsMenu implements ModSettingsHost.Editor {
@@ -131,8 +129,8 @@ public final class ModSettingsMenu implements ModSettingsHost.Editor {
             dialog = new MenuDetailsScreen(title(), String.join("\n", label(selected()), value(selected()), help()));
             MenuFeedback.emit(CONFIRM);
         } else if (page == Page.ROWS && !reset() && row().control() instanceof Binding
-                && (input.isPhysicalKeyPressed(GLFW_KEY_DELETE) || clearPad())) {
-            boolean pad = !input.isPhysicalKeyPressed(GLFW_KEY_DELETE);
+                && (input.isPhysicalKeyPressed(SceneKeys.DELETE) || clearPad())) {
+            boolean pad = !input.isPhysicalKeyPressed(SceneKeys.DELETE);
             draft.bind(row(), new PhysicalBinding(pad ? 'B' : 'K', pad ? 0 : -1, -1, 1));
             MenuFeedback.emit(CANCEL);
         } else if (page == Page.ROWS && !reset() && !(row().control() instanceof Binding)
@@ -152,7 +150,7 @@ public final class ModSettingsMenu implements ModSettingsHost.Editor {
     /** A held direction belongs to capture until released, even after the normal repeat delay. */
     private boolean directionHeld(PhysicalBinding binding) {
         return switch (binding.kind()) {
-            case 'K' -> (binding.code() == GLFW_KEY_UP || binding.code() == GLFW_KEY_DOWN)
+            case 'K' -> (binding.code() == SceneKeys.UP || binding.code() == SceneKeys.DOWN)
                     && physical.keyDown(binding.code());
             case 'B' -> (binding.code() == PhysicalGamepad.BUTTON_DPAD_UP || binding.code() == PhysicalGamepad.BUTTON_DPAD_DOWN)
                     && physical.buttonDown(binding.device(), binding.code());

@@ -9,6 +9,7 @@ import com.openggf.control.PhysicalBinding;
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
+import com.openggf.mods.scene.SceneKeys;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -18,12 +19,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_LAST;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
-
 /** Host-owned settings description. Nothing in a settings page calls into a mod. */
 public record GroupedSettingsSchema(List<File> files) implements SettingsDeclaration {
     public static final String PATH = "META-INF/openggf-settings.json";
+
+    // The saved keyboard format runs from Space through Menu, including keys outside SceneKeys.
+    private static final int MENU_KEY = 348;
 
     public GroupedSettingsSchema { files = List.copyOf(files); }
 
@@ -136,7 +137,7 @@ public record GroupedSettingsSchema(List<File> files) implements SettingsDeclara
         // Older cleared keyboard entries used device 0. Their negative code still means unbound.
         boolean valid = switch (binding.kind()) {
             case 'K' -> !pad && (binding.code() < 0 || binding.device() == -1 && binding.direction() == 1
-                    && binding.code() >= GLFW_KEY_SPACE && binding.code() <= GLFW_KEY_LAST);
+                    && binding.code() >= SceneKeys.SPACE && binding.code() <= MENU_KEY);
             case 'B' -> pad && (binding.code() < 0 || binding.device() >= 0 && binding.direction() == 1
                     && binding.code() <= PhysicalGamepad.BUTTON_DPAD_LEFT);
             case 'A' -> pad && binding.device() >= 0 && binding.code() >= 0
