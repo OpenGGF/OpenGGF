@@ -1706,7 +1706,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		var targetZone = SharedLevelLauncher.resolveTargetZone(module, startTarget);
 		if (startTarget != null && targetZone.isEmpty()) {
-			showSharedLevelLaunchError(gameCode, startTarget.owner());
+			showSharedLevelLaunchError(gameCode, startTarget instanceof ZoneKey.Mod modKey ? modKey.ownerModId() : null);
 			return;
 		}
 		applyRequiredDisplayAspect(module);
@@ -1743,8 +1743,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				| com.openggf.game.modzone.ModZoneRegistrationException failure) {
 			LOGGER.log(java.util.logging.Level.WARNING, "Shared level failed to open after launch", failure);
 			SessionManager.closeGameplaySession();
-			if (startTarget != null) {
-				showSharedLevelLaunchError(gameCode, startTarget.owner());
+			if (startTarget instanceof ZoneKey.Mod modKey) {
+				showSharedLevelLaunchError(gameCode, modKey.ownerModId());
 			} else {
 				showModLaunchError(gameCode);
 			}

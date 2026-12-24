@@ -894,7 +894,7 @@ class TestEngine {
     @Test
     void initializeGame_surfacesUnrecognizedOrCorruptRomOnMasterTitleScreen() throws Exception {
         try (BootstrapHarness harness = createBootstrapHarness(false, Optional.empty())) {
-            assertDoesNotThrow(harness.engine::initializeGame);
+            assertDoesNotThrow(() -> harness.engine.initializeGame());
 
             assertEquals(GameMode.MASTER_TITLE_SCREEN, harness.engine.getCurrentGameMode());
             assertNotNull(harness.engine.getMasterTitleScreen());

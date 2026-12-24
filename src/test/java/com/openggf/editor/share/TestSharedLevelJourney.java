@@ -62,7 +62,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Isolated
 class TestSharedLevelJourney {
     private static final GameplayCaptureSession.Settings CAPTURE_SETTINGS =
-            new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+            new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
     private static final Bk2FrameInput IDLE = new Bk2FrameInput(0, 0, 0, false, "");
     private static final Bk2FrameInput HOLD_RIGHT = new Bk2FrameInput(
             0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
@@ -366,11 +366,20 @@ class TestSharedLevelJourney {
                 solidTileCount = 2;
 
                 palettes = new Palette[]{new Palette(), new Palette(), new Palette(), new Palette()};
-                // Palette line 2: bright sky backdrop (color 0), grass (1), rich brown/tan checker (2, 3)
-                palettes[2].setColor(0, new Palette.Color((byte) 36, (byte) 109, (byte) 218));
-                palettes[2].setColor(1, new Palette.Color((byte) 36, (byte) 182, (byte) 36));
-                palettes[2].setColor(2, new Palette.Color((byte) 146, (byte) 73, (byte) 0));
-                palettes[2].setColor(3, new Palette.Color((byte) 182, (byte) 109, (byte) 36));
+                // Palette line 0 (Sonic/HUD in S2) & line 1 (Rings in S1/S2): valid 9-bit Mega Drive colours.
+                int[] pal0 = {0x0000, 0x0EEE, 0x0E42, 0x0C20, 0x0800, 0x06AE, 0x048C, 0x026A,
+                        0x000E, 0x000A, 0x00EE, 0x00AE, 0x006A, 0x0222, 0x00EE, 0x0EEE};
+                int[] pal1 = {0x0000, 0x0EEE, 0x00EE, 0x00AE, 0x006A, 0x0046, 0x00EE, 0x04EE,
+                        0x00AE, 0x006A, 0x00EE, 0x00AE, 0x006A, 0x00EE, 0x0EEE, 0x0222};
+                for (int i = 0; i < 16; i++) {
+                    palettes[0].getColor(i).fromSegaFormat(pal0[i]);
+                    palettes[1].getColor(i).fromSegaFormat(pal1[i]);
+                }
+                // Palette line 2: valid 9-bit Mega Drive sky (0), grass (1), brown/tan checker (2, 3)
+                palettes[2].getColor(0).fromSegaFormat(0x0C62);
+                palettes[2].getColor(1).fromSegaFormat(0x02A2);
+                palettes[2].getColor(2).fromSegaFormat(0x0048);
+                palettes[2].getColor(3).fromSegaFormat(0x026A);
 
                 objects = List.of();
                 rings = List.of(

@@ -326,7 +326,7 @@ class TestLevelShareAndBundle {
         IOException overErr = assertThrows(IOException.class, () -> shareService.shareLevel(doc,
                 new LevelShareService.ShareRequest("Limit Test", "Ada", "Too big", true, outputJar, tight), host));
         assertTrue(overErr.getMessage().contains("audio/big.wav"), overErr.getMessage());
-        assertTrue(overErr.getMessage().contains("over the"), overErr.getMessage());
+        assertTrue(overErr.getMessage().contains("more than the"), overErr.getMessage());
         assertArrayEquals(originalBytes, Files.readAllBytes(outputJar), "Failed share must leave the existing JAR untouched");
     }
 
@@ -1359,7 +1359,7 @@ class TestLevelShareAndBundle {
         var opened = shareService.openRemix(namedJar, remixRoot);
         assertEquals("Right Named Stage", opened.document().metadata().name(),
                 "openRemix must open the project named by share-info remixProjectEntry, not hardcoded project.ogfproject");
-        assertNotNull(opened.extractedDirectory());
+        assertNotNull(opened.extractedMediaRoot());
 
         // 2. Failed remix midway through extraction (file "remix/clash" collides with "remix/clash/nested.txt")
         // must delete its partial folder and leave nothing behind.

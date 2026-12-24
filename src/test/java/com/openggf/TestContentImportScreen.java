@@ -675,7 +675,7 @@ class TestContentImportScreen {
         Files.createDirectories(freshMods.resolve("modstate.json")); // directory blocks modstate.json read/write!
         var halfwaySvc = new ContentImportService(freshMods);
         try (var prepared = halfwaySvc.inspect(jarV2)) {
-            assertThrows(IOException.class, () -> halfwaySvc.installSharedLevel(prepared));
+            assertThrows(java.io.IOException.class, () -> halfwaySvc.installSharedLevel(prepared));
         }
         try (var leftover = Files.list(freshMods)) {
             List<String> names = leftover.map(p -> p.getFileName().toString()).toList();
@@ -794,7 +794,7 @@ class TestContentImportScreen {
         void runNext() { jobs.removeFirst().run(); }
     }
 
-    private static final class RecordingHost implements ContentImportScreen.Host {
+    private static class RecordingHost implements ContentImportScreen.Host {
         final List<Path> installed = new ArrayList<>();
         final List<String> played = new ArrayList<>();
         final List<Path> addedOnly = new ArrayList<>();

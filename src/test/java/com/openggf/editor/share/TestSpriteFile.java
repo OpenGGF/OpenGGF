@@ -100,7 +100,7 @@ class TestSpriteFile {
                 List.of(palette("Extra", 0x00E0, 0x0E00)),
                 List.of(creation("one", "One", CreationDefinition.CUSTOM_PALETTE)));
         IOException palErr = assertThrows(IOException.class, () -> SpriteFile.mergeInto(fullPalLib, extraPal));
-        assertTrue(palErr.getMessage().contains("8") && palErr.getMessage().contains("palette"), palErr.getMessage());
+        assertTrue(palErr.getMessage().contains("8") && palErr.getMessage().contains("colour set"), palErr.getMessage());
 
         // Fill all 64 creations.
         List<CreationDefinition> fullCreations = new ArrayList<>();

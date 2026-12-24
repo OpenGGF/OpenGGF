@@ -780,8 +780,16 @@ public final class EditorProjectMenu {
         return rect == null ? renderWidth - 12 : rect.x() - 9;
     }
     private int valueColumn() {
-        if (previewImage == null) return Math.round(width * .45f);
-        return Math.round(rowRight(width) * .50f);
+        int right = rowRight(width);
+        int defaultCol = previewImage == null ? Math.round(width * .45f) : Math.round(right * .50f);
+        if (fields.isEmpty()) return defaultCol;
+        int maxLabel = 0;
+        for (Field field : fields) {
+            maxLabel = Math.max(maxLabel, 22 + MenuChrome.compactWidth(field.label()) + 6);
+        }
+        int minCol = Math.round(right * .28f);
+        int maxCol = previewImage == null ? defaultCol : Math.round(right * .58f);
+        return Math.max(minCol, Math.min(maxCol, maxLabel));
     }
     private int valueWidth() {
         return Math.max(24, rowRight(width) - valueColumn() - 3);
