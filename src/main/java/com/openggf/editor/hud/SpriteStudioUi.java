@@ -22,7 +22,7 @@ import static com.openggf.editor.hud.EditorHudTheme.*;
  * One pass over a studio page. The same page code runs before input, when nothing is drawn, and
  * when drawing, so what a creator sees and what a click or focus move reaches cannot differ.
  */
-final class SpriteStudioUi {
+final class SpriteStudioUi implements SpriteStudioPainter {
     /** Something that can be clicked or focused. */
     static final class Widget {
         final String id;
@@ -75,9 +75,11 @@ final class SpriteStudioUi {
         rightToLeft = ULocale.forLocale(HostTextContext.current().locale()).isRightToLeft();
     }
 
-    boolean drawing() { return canvas != null; }
+    @Override public boolean drawing() { return canvas != null; }
+    @Override public int scale() { return scale; }
+    @Override public long tick() { return tick; }
     EditorHudCanvas canvas() { return canvas; }
-    SpriteStudioPictures pictures() { return pictures; }
+    @Override public SpriteStudioPictures pictures() { return pictures; }
 
     // ------------------------------------------------------------------ widgets
 
@@ -176,12 +178,13 @@ final class SpriteStudioUi {
 
     // ------------------------------------------------------------------ drawing
 
-    void rect(float x, float y, float w, float h, int rgb, float alpha) { if (canvas != null) canvas.rect(x, y, w, h, rgb, alpha); }
-    void frame(Rect r, int rgb, float alpha) { if (canvas != null) canvas.frame(r.x(), r.y(), r.w(), r.h(), 1, rgb, alpha); }
+    @Override public void rect(float x, float y, float w, float h, int rgb, float alpha) { if (canvas != null) canvas.rect(x, y, w, h, rgb, alpha); }
     void panel(Rect r, int rgb) { if (canvas != null) canvas.panel(r.x(), r.y(), r.w(), r.h(), rgb, 1); }
-    void pill(Rect r, int rgb, float alpha) { if (canvas != null) canvas.pill(r.x(), r.y(), r.w(), r.h(), rgb, alpha); }
+    @Override public void image(int texture, float x, float y, float w, float h, float u0, float vTop, float u1, float vBottom, float alpha) {
+        if (canvas != null) canvas.image(texture, x, y, w, h, u0, vTop, u1, vBottom, alpha);
+    }
 
-    void clip(Rect rect) {
+    @Override public void clip(Rect rect) {
         if (!clips.isEmpty()) {
             Rect outer = clips.peek();
             float x = Math.max(rect.x(), outer.x()), y = Math.max(rect.y(), outer.y());
@@ -191,7 +194,7 @@ final class SpriteStudioUi {
         if (canvas != null) canvas.clip(rect);
     }
 
-    void unclip() {
+    @Override public void unclip() {
         clips.pop();
         if (canvas == null) return;
         if (clips.isEmpty()) canvas.unclip();
@@ -293,8 +296,6 @@ final class SpriteStudioUi {
 
     static final int ICON_SIZE = SpriteStudioPictures.ICON;
 
-    float snap(float units) { return Math.round(units * scale) / (float) scale; }
-
     static float buttonHeight() { return Math.max(18, line() + 8); }
 
     static float buttonWidth(String label, Icon icon) { return width(label) + (icon == null ? 14 : 14 + ICON_SIZE + 3); }
@@ -387,14 +388,6 @@ final class SpriteStudioUi {
             rect(x + dx, y + i, 1, 1, TEXT, 1);
             if (i < 3) rect(x + dx, y + 6 - i, 1, 1, TEXT, 1);
         }
-    }
-
-    /** Picks a frame of a filmstrip and draws it, optionally facing left. */
-    void sprite(SpriteStudioPictures.Strip strip, int frame, float x, float y, float size, boolean mirrored, float alpha) {
-        if (canvas == null || strip == null) return;
-        float u0 = frame / (float) strip.frames(), u1 = (frame + 1) / (float) strip.frames();
-        canvas.image(strip.texture(), snap(x), snap(y), strip.width() * size, strip.height() * size,
-                mirrored ? u1 : u0, 0, mirrored ? u0 : u1, 1, alpha);
     }
 
     /** Draws one frame as large as whole screen pixels allow, centred in a box; returns whether it fits at all. */

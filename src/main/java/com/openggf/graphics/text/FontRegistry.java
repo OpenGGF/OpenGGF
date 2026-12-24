@@ -31,8 +31,15 @@ final class FontRegistry {
     private final Map<TextFace, NativeFace> natives = new EnumMap<>(TextFace.class);
     private final List<Entry> entries = new ArrayList<>();
     private final Map<String, List<HostFace>> chains = new ConcurrentHashMap<>();
+    private final boolean nativeLettering;
 
     FontRegistry(JsonNode manifest) {
+        this(manifest, 1);
+    }
+
+    /** {@code scale} multiplies the pixel sizes of the manifest's OpenType faces. */
+    FontRegistry(JsonNode manifest, double scale) {
+        boolean lettering = false;
         for (TextFace role : TextFace.values()) natives.put(role, new NativeFace(role));
         for (JsonNode node : manifest.path("faces")) {
             String id = node.path("id").asText();
@@ -42,7 +49,10 @@ final class FontRegistry {
             boolean fallback = node.path("fallback").asBoolean(true);
             Map<TextFace, HostFace> faces = new EnumMap<>(TextFace.class);
             switch (format) {
-                case "native" -> faces.putAll(natives);
+                case "native" -> {
+                    faces.putAll(natives);
+                    lettering = true;
+                }
                 case "bdf", "hex" -> {
                     String resource = node.path("resource").asText();
                     BitmapFace face = new BitmapFace(id,
@@ -58,33 +68,44 @@ final class FontRegistry {
                         JsonNode size = node.path("roles").path((role == TextFace.FIXED ? TextFace.COMPACT : role).name());
                         if (size.isMissingNode()) continue;
                         faces.put(role, new LazyOpenTypeFace(id + "/" + role.name().toLowerCase(java.util.Locale.ROOT),
-                                size.path("resource").asText(), size.path("pixels").asInt(), scripts));
+                                size.path("resource").asText(),
+                                Math.max(1, (int) Math.round(size.path("pixels").asInt() * scale)), scripts));
                     }
                 }
                 default -> throw new IllegalArgumentException("Unknown host font format " + format + " for " + id);
             }
             entries.add(new Entry(faces, List.copyOf(preferred), fallback));
         }
+        nativeLettering = lettering;
     }
 
     static FontRegistry bundled() {
-        try (InputStream in = FontRegistry.class.getClassLoader().getResourceAsStream(MANIFEST)) {
-            if (in == null) throw new IOException("missing resource " + MANIFEST);
-            return new FontRegistry(EngineMappers.json().readTree(in));
+        return read(MANIFEST, 1);
+    }
+
+    static FontRegistry read(String manifest, double scale) {
+        try (InputStream in = FontRegistry.class.getClassLoader().getResourceAsStream(manifest)) {
+            if (in == null) throw new IOException("missing resource " + manifest);
+            return new FontRegistry(EngineMappers.json().readTree(in), scale);
         } catch (IOException e) {
-            throw new UncheckedIOException("host font manifest is unreadable", e);
+            throw new UncheckedIOException("host font manifest " + manifest + " is unreadable", e);
         }
+    }
+
+    /** Whether the menu's own pixel lettering comes first; a window with its own fonts leaves it out. */
+    boolean nativeLettering() {
+        return nativeLettering;
     }
 
     NativeFace nativeFace(TextFace role) {
         return natives.get(role);
     }
 
-    /** Native lettering first, then language-preferred faces, then the general fallbacks. */
+    /** Native lettering first (when the manifest lists it), then language-preferred faces, then the general fallbacks. */
     List<HostFace> chain(TextFace role, TextLanguage language) {
         return chains.computeIfAbsent(role + "|" + language.locale().toLanguageTag(), key -> {
             LinkedHashMap<HostFace, Boolean> ordered = new LinkedHashMap<>();
-            ordered.put(natives.get(role), true);
+            if (nativeLettering) ordered.put(natives.get(role), true);
             preferred(role, language).forEach(face -> ordered.put(face, true));
             for (Entry entry : entries) {
                 HostFace face = entry.faces().get(role);

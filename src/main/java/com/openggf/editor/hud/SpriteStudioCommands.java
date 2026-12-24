@@ -9,6 +9,7 @@ import com.openggf.editor.sprite.SpriteStudioSession.Mirror;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.i18n.UiMessages;
+import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,14 +21,43 @@ import static com.openggf.platform.Keys.*;
  * Everything the studio can do with one press, written once: the shortcut that runs a command is the
  * one its tooltip, the menu and the cheat sheet show.
  */
-final class SpriteStudioCommands {
-    enum Group { TOOLS, PICTURE, FRAMES, SPRITE, VIEW }
-    private static final int CTRL = 1, SHIFT = 2;
+public final class SpriteStudioCommands {
+    public enum Group { TOOLS, PICTURE, FRAMES, SPRITE, VIEW }
+    /** The jobs a creator moves between. */
+    public enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
+    public static final int CTRL = 1, SHIFT = 2;
 
-    /** {@code pad} is the control that does the same while drawing with a gamepad, or null. */
-    record Command(String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,
+    /** What a front end does for the commands that are more than one edit in the session. */
+    public interface Front {
+        SpriteStudioSession session();
+        SpriteStudioView view();
+        Tab tab();
+        void tab(Tab next);
+        boolean playing();
+        void playing(boolean value);
+        /** Says something for a moment. */
+        void say(String text);
+        void tool(Tool tool);
+        void chooseColor(int index);
+        void showFrame(int frame);
+        void paste();
+        void place();
+        void rename();
+        void sizes();
+        void duplicate();
+        void delete();
+        void newSprite();
+        void gallery();
+        void help();
+    }
+
+    /**
+     * {@code code} is a GLFW key, or 0 for none, with {@link #CTRL} and {@link #SHIFT} in {@code mods};
+     * {@code pad} is the control that does the same while drawing with a gamepad, or null.
+     */
+    public record Command(String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,
                    boolean repeats, BooleanSupplier enabled, BooleanSupplier on, Runnable run) {
-        boolean pressed(InputHandler input) {
+        public boolean pressed(InputHandler input) {
             if (code == 0) return false;
             int held = (input.isControlDown() || input.isSuperDown() ? CTRL : 0) | (input.isShiftDown() ? SHIFT : 0);
             return held == mods && !input.isAltDown() && (repeats ? MenuInput.textKeyRepeated(input, code) : MenuInput.textKeyPressed(input, code));
@@ -35,23 +65,23 @@ final class SpriteStudioCommands {
     }
 
     private static final BooleanSupplier ALWAYS = () -> true, NEVER = () -> false;
-    private final SpriteStudioHud hud;
+    private final Front front;
     private List<Command> commands = List.of();
     private long language = -1;
 
-    SpriteStudioCommands(SpriteStudioHud hud) { this.hud = hud; }
+    public SpriteStudioCommands(Front front) { this.front = front; }
 
-    List<Command> all() {
+    public List<Command> all() {
         if (language != UiMessages.revision()) { language = UiMessages.revision(); commands = build(); }
         return commands;
     }
 
-    Command find(String id) {
+    public Command find(String id) {
         for (Command command : all()) if (command.id().equals(id)) return command;
         throw new IllegalArgumentException("Unknown studio command: " + id);
     }
 
-    static String name(Group group) {
+    public static String name(Group group) {
         return switch (group) {
             case TOOLS -> UiMessages.text("editor.sprite_studio.group.tools");
             case PICTURE -> UiMessages.text("editor.sprite_studio.group.picture");
@@ -61,7 +91,15 @@ final class SpriteStudioCommands {
         };
     }
 
-    private SpriteStudioSession session() { return hud.session(); }
+    private SpriteStudioSession session() { return front.session(); }
+    private int frames() { return session().creation().frames().size(); }
+    private void frame(int step) { front.showFrame(Math.floorMod(session().frame() + step, frames())); }
+    private void color(int step) { front.chooseColor(Math.floorMod(session().color() + step, CreationPalette.SIZE)); }
+
+    private void onion() {
+        boolean on = !(session().onionBefore() || session().onionAfter());
+        session().onion(on, on);
+    }
 
     private List<Command> build() {
         var list = new ArrayList<Command>();
@@ -87,9 +125,9 @@ final class SpriteStudioCommands {
         add(list, "option.mirror_v", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.mirror_v"), Icon.MIRROR_V, "Y", GLFW_KEY_Y, 0, null, false,
                 ALWAYS, () -> down(session().mirror()), () -> session().mirror(mirror(across(session().mirror()), !down(session().mirror()))));
         add(list, "color.previous", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.color_previous"), Icon.COLORS, "Q", GLFW_KEY_Q, 0, Glyph.LB, true,
-                ALWAYS, NEVER, () -> hud.color(-1));
+                ALWAYS, NEVER, () -> color(-1));
         add(list, "color.next", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.color_next"), Icon.COLORS, "W", GLFW_KEY_W, 0, Glyph.RB, true,
-                ALWAYS, NEVER, () -> hud.color(1));
+                ALWAYS, NEVER, () -> color(1));
 
         add(list, "edit.undo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.undo"), Icon.UNDO, "Ctrl+Z", GLFW_KEY_Z, CTRL, Glyph.WEST, true,
                 () -> session().canUndo(), NEVER, () -> session().undo());
@@ -98,9 +136,9 @@ final class SpriteStudioCommands {
         add(list, "edit.cut", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.cut"), Icon.CUT, "Ctrl+X", GLFW_KEY_X, CTRL, null, false,
                 ALWAYS, NEVER, () -> session().cut());
         add(list, "edit.copy", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.copy"), Icon.COPY, "Ctrl+C", GLFW_KEY_C, CTRL, null, false,
-                ALWAYS, NEVER, () -> { session().copy(); hud.say(UiMessages.text("editor.sprite_studio.toast.copied")); });
+                ALWAYS, NEVER, () -> { session().copy(); front.say(UiMessages.text("editor.sprite_studio.toast.copied")); });
         add(list, "edit.paste", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.paste"), Icon.PASTE, "Ctrl+V", GLFW_KEY_V, CTRL, null, false,
-                () -> hud.canPaste(), NEVER, () -> hud.paste());
+                () -> session().canPaste(), NEVER, front::paste);
         add(list, "edit.all", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.select_all"), Icon.SELECT, "Ctrl+A", GLFW_KEY_A, CTRL, null, false,
                 ALWAYS, NEVER, () -> session().selectAll());
         add(list, "edit.deselect", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.deselect"), Icon.SELECT, "Ctrl+D", GLFW_KEY_D, CTRL, null, false,
@@ -115,9 +153,9 @@ final class SpriteStudioCommands {
                 ALWAYS, NEVER, () -> session().rotate());
 
         add(list, "frame.previous", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_previous"), Icon.BACK, ",", GLFW_KEY_COMMA, 0, Glyph.LT, true,
-                () -> hud.frames() > 1, NEVER, () -> hud.frame(-1));
+                () -> frames() > 1, NEVER, () -> frame(-1));
         add(list, "frame.next", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_next"), Icon.FORWARD, ".", GLFW_KEY_PERIOD, 0, Glyph.RT, true,
-                () -> hud.frames() > 1, NEVER, () -> hud.frame(1));
+                () -> frames() > 1, NEVER, () -> frame(1));
         add(list, "frame.add", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_add"), Icon.ADD, "N", GLFW_KEY_N, 0, null, false,
                 ALWAYS, NEVER, () -> session().addFrame(false));
         add(list, "frame.duplicate", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_duplicate"), Icon.DUPLICATE, "D", GLFW_KEY_D, 0, null, false,
@@ -125,52 +163,52 @@ final class SpriteStudioCommands {
         add(list, "frame.earlier", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_earlier"), Icon.BACK, "Shift+,", GLFW_KEY_COMMA, SHIFT, null, true,
                 () -> session().frame() > 0, NEVER, () -> session().moveFrame(session().frame(), session().frame() - 1));
         add(list, "frame.later", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_later"), Icon.FORWARD, "Shift+.", GLFW_KEY_PERIOD, SHIFT, null, true,
-                () -> session().frame() < hud.frames() - 1, NEVER, () -> session().moveFrame(session().frame(), session().frame() + 1));
+                () -> session().frame() < frames() - 1, NEVER, () -> session().moveFrame(session().frame(), session().frame() + 1));
         add(list, "frame.delete", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.frame_delete"), Icon.DELETE, "Shift+Del", GLFW_KEY_DELETE, SHIFT, null, false,
-                () -> hud.frames() > 1, NEVER, () -> { if (session().deleteFrame()) hud.say(UiMessages.text("editor.sprite_studio.toast.frame_deleted")); });
+                () -> frames() > 1, NEVER, () -> { if (session().deleteFrame()) front.say(UiMessages.text("editor.sprite_studio.toast.frame_deleted")); });
         add(list, "frame.play", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.play"), Icon.PLAY, "P", GLFW_KEY_P, 0, null, false,
-                ALWAYS, () -> hud.playing, () -> hud.playing = !hud.playing);
+                ALWAYS, front::playing, () -> front.playing(!front.playing()));
         add(list, "frame.onion", Group.FRAMES, UiMessages.text("editor.sprite_studio.command.onion"), Icon.ONION, "S", GLFW_KEY_S, 0, null, false,
-                ALWAYS, () -> session().onionBefore() || session().onionAfter(), () -> hud.onion());
+                ALWAYS, () -> session().onionBefore() || session().onionAfter(), this::onion);
 
         add(list, "sprite.place", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.place"), Icon.PLACE, "Ctrl+Enter", GLFW_KEY_ENTER, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.place());
+                ALWAYS, NEVER, front::place);
         add(list, "sprite.rename", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.rename"), Icon.RENAME, "Ctrl+R", GLFW_KEY_R, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.rename());
+                ALWAYS, NEVER, front::rename);
         add(list, "sprite.size", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.size"), Icon.SIZE, "Z", GLFW_KEY_Z, 0, null, false,
-                ALWAYS, NEVER, () -> hud.sizes());
+                ALWAYS, NEVER, front::sizes);
         add(list, "sprite.duplicate", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.duplicate"), Icon.DUPLICATE, "Ctrl+J", GLFW_KEY_J, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.duplicate());
+                ALWAYS, NEVER, front::duplicate);
         add(list, "sprite.delete", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.delete"), Icon.DELETE, "Ctrl+Del", GLFW_KEY_DELETE, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.delete());
+                ALWAYS, NEVER, front::delete);
         add(list, "sprite.new", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.new"), Icon.ADD, "Ctrl+N", GLFW_KEY_N, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.NEW));
+                ALWAYS, NEVER, front::newSprite);
         add(list, "sprite.all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.gallery"), Icon.GALLERY, "Ctrl+G", GLFW_KEY_G, CTRL, null, false,
-                ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.GALLERY));
+                ALWAYS, NEVER, front::gallery);
 
         add(list, "tab.draw", Group.VIEW, UiMessages.text("editor.sprite_studio.tab.draw"), Icon.PENCIL, "Shift+1", GLFW_KEY_1, SHIFT, null, false,
-                ALWAYS, () -> hud.tab == SpriteStudioHud.Tab.DRAW, () -> hud.tab(SpriteStudioHud.Tab.DRAW));
+                ALWAYS, () -> front.tab() == Tab.DRAW, () -> front.tab(Tab.DRAW));
         add(list, "tab.animate", Group.VIEW, UiMessages.text("editor.sprite_studio.tab.animate"), Icon.ANIMATE, "Shift+2", GLFW_KEY_2, SHIFT, null, false,
-                ALWAYS, () -> hud.tab == SpriteStudioHud.Tab.ANIMATE, () -> hud.tab(SpriteStudioHud.Tab.ANIMATE));
+                ALWAYS, () -> front.tab() == Tab.ANIMATE, () -> front.tab(Tab.ANIMATE));
         add(list, "tab.colors", Group.VIEW, UiMessages.text("editor.sprite_studio.tab.colors"), Icon.COLORS, "Shift+3", GLFW_KEY_3, SHIFT, null, false,
-                ALWAYS, () -> hud.tab == SpriteStudioHud.Tab.COLORS, () -> hud.tab(SpriteStudioHud.Tab.COLORS));
+                ALWAYS, () -> front.tab() == Tab.COLORS, () -> front.tab(Tab.COLORS));
         add(list, "tab.behaviour", Group.VIEW, UiMessages.text("editor.sprite_studio.tab.behaviour"), Icon.BEHAVIOUR, "Shift+4", GLFW_KEY_4, SHIFT, null, false,
-                ALWAYS, () -> hud.tab == SpriteStudioHud.Tab.BEHAVIOUR, () -> hud.tab(SpriteStudioHud.Tab.BEHAVIOUR));
+                ALWAYS, () -> front.tab() == Tab.BEHAVIOUR, () -> front.tab(Tab.BEHAVIOUR));
         add(list, "view.in", Group.VIEW, UiMessages.text("editor.sprite_studio.command.zoom_in"), Icon.PLUS, "+", GLFW_KEY_EQUAL, 0, null, true,
-                ALWAYS, NEVER, () -> hud.view.zoom(1));
+                ALWAYS, NEVER, () -> front.view().zoom(1));
         add(list, "view.out", Group.VIEW, UiMessages.text("editor.sprite_studio.command.zoom_out"), Icon.MINUS, "-", GLFW_KEY_MINUS, 0, null, true,
-                ALWAYS, NEVER, () -> hud.view.zoom(-1));
+                ALWAYS, NEVER, () -> front.view().zoom(-1));
         add(list, "view.fit", Group.VIEW, UiMessages.text("editor.sprite_studio.command.fit"), Icon.FIT, "Home", GLFW_KEY_HOME, 0, null, false,
-                ALWAYS, NEVER, () -> hud.view.fit());
+                ALWAYS, NEVER, () -> front.view().fit());
         add(list, "view.grid", Group.VIEW, UiMessages.text("editor.sprite_studio.command.grid"), Icon.GRID, "K", GLFW_KEY_K, 0, null, false,
-                ALWAYS, () -> hud.view.grid, () -> hud.view.grid = !hud.view.grid);
+                ALWAYS, () -> front.view().grid, () -> front.view().grid = !front.view().grid);
         add(list, "view.help", Group.VIEW, UiMessages.text("editor.sprite_studio.command.help"), Icon.HELP, "?", GLFW_KEY_SLASH, SHIFT, Glyph.VIEW, false,
-                ALWAYS, NEVER, () -> hud.open(SpriteStudioHud.Page.HELP));
+                ALWAYS, NEVER, front::help);
         return List.copyOf(list);
     }
 
     private void tool(List<Command> list, String id, Tool tool, Icon icon, String key, int code) {
-        add(list, id, Group.TOOLS, SpriteStudioText.tool(tool), icon, key, code, 0, null, false, ALWAYS, () -> session().tool() == tool, () -> hud.tool(tool));
+        add(list, id, Group.TOOLS, SpriteStudioText.tool(tool), icon, key, code, 0, null, false, ALWAYS, () -> session().tool() == tool, () -> front.tool(tool));
     }
 
     private static void add(List<Command> list, String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,

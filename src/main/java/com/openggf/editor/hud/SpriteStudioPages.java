@@ -259,19 +259,6 @@ final class SpriteStudioPages {
         });
     }
 
-    private static String figure(Kind kind) {
-        return switch (kind) {
-            case ENEMY -> "snail";
-            case BLOCK -> "crate";
-            case PLATFORM -> "lift";
-            case SPRING -> "frog";
-            case PICKUP -> "gem";
-            case TALKER -> "robot";
-            case SCENERY -> "lantern";
-            case HAZARD -> "thornbloom";
-        };
-    }
-
     private void blank(Rect r) {
         ui.scroll("blank", r, start -> {
             float y = (float) start;
@@ -289,7 +276,7 @@ final class SpriteStudioPages {
                 var card = new Rect(r.x() + i % columns * (w + gap), y + i / columns * (h + gap), w, h);
                 ui.pill(card, on ? ACCENT_DARK : ui.hot(id) ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
                 if (on) ui.frame(card, ACCENT, 1);
-                var figure = SpriteStudioStarters.library().find(figure(each));
+                var figure = SpriteStudioStarters.figure(each);
                 var window = compact ? new Rect(card.x() + 2, card.y() + 2, w - 4, 24)
                         : new Rect(ui.rightToLeft() ? card.right() - 32 : card.x() + 3, card.y() + 2, 28, h - 4);
                 if (ui.drawing()) ui.thumbnail(hud.starterStrip(figure), 0, window, 1);
