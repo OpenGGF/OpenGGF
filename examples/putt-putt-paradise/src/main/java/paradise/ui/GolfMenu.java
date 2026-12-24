@@ -140,7 +140,13 @@ public final class GolfMenu implements TitleScreenProvider {
         pointerX = pointerY = Integer.MIN_VALUE;
         gamepadHint = false; dirLabel = confirmLabel = backLabel = "";
     }
-    @Override public void reset() { state = State.INACTIVE; editing = false; selected = null; exitAction = TitleScreenAction.OTHER; }
+    @Override public void reset() {
+        state = State.INACTIVE;
+        editing = false;
+        // GolfModule reads the chosen viewport when the level starts, after this
+        // title has closed. initialize() clears the selection on the next visit.
+        exitAction = TitleScreenAction.OTHER;
+    }
     @Override public State getState() { return state; }
     @Override public boolean isExiting() { return state == State.EXITING; }
     @Override public boolean isActive() { return state != State.INACTIVE; }

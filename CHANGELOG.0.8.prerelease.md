@@ -3230,6 +3230,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Give mods that ask for a wide view the full camera width, even with
+  Native drawing selected. This keeps Sonic Survivors' menus centred and
+  gives Infinite Sonic and Putt-Putt Paradise the playfield they request.
+  Returning to the main menu restores your drawing preference.
 - Start a [music pack](docs/modding/quickstarts/music-pack.md) for Angel Island
   with `ggfmod init island-song --id island-song --kind music --game s3k`.
   Use `ggfmod music-tracks` to pick another song by name. A bad track number

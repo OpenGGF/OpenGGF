@@ -42,6 +42,7 @@ import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
+import com.openggf.configuration.WidescreenDrawMode;
 import com.openggf.debug.DebugOption;
 import com.openggf.debug.DebugColor;
 import com.openggf.debug.DebugOverlayManager;
@@ -1476,7 +1477,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/**
 	 * Pins the aspect a resolved module requires as a session override. Returning to
-	 * the master title clears session overrides, restoring the player's aspect;
+	 * the master title clears session overrides, restoring the player's aspect and draw mode.
 	 * {@code resolveDisplayAspect} still forces native 4:3 in trace test mode.
 	 */
 	void applyRequiredDisplayAspect(GameModule module) {
@@ -1489,11 +1490,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (required == null) {
 			return;
 		}
-		String aspect = WidescreenAspect.parse(required).name();
-		if (aspect.equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
+		WidescreenAspect aspect = WidescreenAspect.parse(required);
+		// Native drawing adds scenery at the sides but keeps a 320-pixel camera.
+		// A module that requests a wider playfield also needs that space for its UI.
+		boolean widenCamera = aspect != WidescreenAspect.NATIVE_4_3
+				&& WidescreenDrawMode.parse(configService.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE))
+						== WidescreenDrawMode.NATIVE;
+		if (!widenCamera && aspect.name().equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
 			return;
 		}
-		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect);
+		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+		if (widenCamera) {
+			configService.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, WidescreenDrawMode.EDGE.name());
+		}
 		configService.resolveDisplayAspect();
 		applyResolvedDisplayDimensions();
 	}

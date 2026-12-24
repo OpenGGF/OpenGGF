@@ -743,6 +743,37 @@ class TestEngine {
     }
 
     @Test
+    void requiredWideCameraOverridesNativeDrawingOnlyForThatVisit() {
+        var stock = new Sonic2GameModule();
+        TestEnvironment.configureGameModuleFixture(stock);
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.resolveDisplayAspect();
+        GraphicsManager graphics = mock(GraphicsManager.class);
+        when(graphics.getFadeManager()).thenReturn(mock(FadeManager.class));
+        Engine engine = newTestEngine(config, graphics);
+        Camera camera = SessionManager.getCurrentGameplayMode().getCamera();
+        engine.applyResolvedDisplayDimensions();
+
+        engine.applyRequiredDisplayAspect(stock);
+        assertEquals(400, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+        assertEquals(320, camera.getWidth(), "stock games keep the player's native simulation");
+
+        var wide = new com.openggf.game.patch.DelegatingGameModule(stock, "test:wide") {
+            @Override public String requiredDisplayAspect() { return "WIDE_16_9"; }
+        };
+        engine.applyRequiredDisplayAspect(wide);
+        assertEquals(400, camera.getWidth(), "matching display aspect still needs a wide camera");
+        assertEquals("EDGE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+
+        engine.getGameLoop().returnToMasterTitle();
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertEquals("NATIVE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+        assertEquals("WIDE_16_9", config.getString(SonicConfiguration.DISPLAY_ASPECT));
+    }
+
+    @Test
     void aModuleRequiringSkippedIntrosPinsTheSkipUntilOverridesClear() throws Exception {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, false);
