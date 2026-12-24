@@ -303,6 +303,12 @@ These libraries use the Apache License 2.0 (`LICENSES/Apache-2.0.txt`).
 - [SnakeYAML](https://bitbucket.org/snakeyaml/snakeyaml) 2.5, copyright (c)
   2008, SnakeYAML, includes escaping utilities copyright (c) 2008 Google Inc.
 
+## Android data packs
+
+Android builds with **Online mods** use [Bouncy Castle](https://www.bouncycastle.org/)
+`bcprov-jdk15to18` 1.87 to verify catalogue signatures. The distribution
+notice is in [LICENSES/Bouncy-Castle.txt](LICENSES/Bouncy-Castle.txt).
+
 ## Java bytecode
 
 OpenGGF uses [ASM](https://asm.ow2.io/) 9.9.1 to read Java class files.
