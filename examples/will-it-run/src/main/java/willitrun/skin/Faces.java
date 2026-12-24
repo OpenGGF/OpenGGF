@@ -5,6 +5,8 @@ package willitrun.skin;
 final class Faces {
     /** The hole in the bar, from the point faces are placed by. */
     private static final int WIDTH = 34, HEIGHT = 31;
+    /** Below 40 health. */
+    private static final int TIRED = 3;
     private final Props props;
 
     Faces(Props props) { this.props = props; }
@@ -22,27 +24,23 @@ final class Faces {
     Cast.Placed face(String lump) {
         if (!lump.startsWith("STF") || lump.startsWith("STFB")) return null;
         int pain = lump.startsWith("STFDEAD") ? Scuffs.WORST : lump.replaceAll("\\D", "").charAt(0) - '0';
+        boolean dead = lump.startsWith("STFDEAD"), right = lump.startsWith("STFTR"), turned = right || lump.startsWith("STFTL");
+        boolean ouch = lump.startsWith("STFOUCH"), fierce = lump.startsWith("STFKILL"), grins = lump.startsWith("STFEVL");
+        String about = lump.startsWith("STFST") ? lump.substring(6) : "";
         Pic head;
-        if (lump.startsWith("STFDEAD")) head = head("s3k:sonic:169", "s2:sonic:87", "s1:sonic:62");
+        if (dead) head = head("s3k:sonic:169", "s2:sonic:87", "s1:sonic:62");
         else if (lump.startsWith("STFGOD")) head = gold(head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1"));
-        else if (lump.startsWith("STFOUCH")) head = head("s3k:sonic:213", "s2:sonic:78", "s1:sonic:85");
-        else if (lump.startsWith("STFEVL") || lump.startsWith("STFKILL")) head = head("s3k:sonic:182", "s2:sonic:5", "s1:sonic:5");
-        else head = looking(lump, pain);
+        // The games' own hurt pose: for every hit once he is weak, and for good near the end.
+        else if (pain >= Scuffs.WORST && !grins || pain == TIRED && (turned || ouch || fierce))
+            head = right ? head("!s3k:sonic:141", "!s2:sonic:78", "!s1:sonic:85") : head(about.equals("1") ? "s3k:sonic:140" : "s3k:sonic:141", "s2:sonic:78", "s1:sonic:85");
+        else if (ouch) head = head("s3k:sonic:213", "s2:sonic:78", "s1:sonic:85");
+        else if (grins || fierce) head = head("s3k:sonic:182", "s2:sonic:5", "s1:sonic:5");
+        else if (right) head = head("!s3k:sonic:87", "!s2:sonic:1", "!s1:sonic:1");
+        else if (turned) head = head("s3k:sonic:87", "s2:sonic:1", "s1:sonic:1");
+        else if (about.equals("1")) head = head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1");
+        else head = head((about.equals("0") ? "" : "!") + "s3k:sonic:" + (pain == TIRED ? 192 : 87), "s2:sonic:1", "s1:sonic:1");
         head = Scuffs.on(head, pain);
         return new Cast.Placed(head, -(WIDTH - head.width()) / 2, -(HEIGHT - head.height()));
-    }
-
-    /** Ahead, about, or round at whoever hit him; tired when it goes badly, and the games' own hurt pose at the end. */
-    private Pic looking(String lump, int pain) {
-        boolean right = lump.startsWith("STFTR"), turned = right || lump.startsWith("STFTL");
-        if (pain >= Scuffs.WORST) {
-            String s3k = !turned && lump.endsWith("1") ? "s3k:sonic:140" : "s3k:sonic:141";
-            return right ? head("!" + s3k, "!s2:sonic:78", "!s1:sonic:85") : head(s3k, "s2:sonic:78", "s1:sonic:85");
-        }
-        if (right) return head("!s3k:sonic:87", "!s2:sonic:1", "!s1:sonic:1");
-        if (turned) return head("s3k:sonic:87", "s2:sonic:1", "s1:sonic:1");
-        if (lump.endsWith("1")) return head("s3k:sonic:88", "s2:sonic:1", "s1:sonic:1");
-        return head((lump.endsWith("0") ? "" : "!") + "s3k:sonic:" + (pain == 3 ? 192 : 87), "s2:sonic:1", "s1:sonic:1");
     }
 
     /** The top of the figure, filling the hole. */

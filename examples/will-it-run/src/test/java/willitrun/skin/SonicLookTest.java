@@ -160,8 +160,10 @@ class SonicLookTest {
         }
         player.health = 100;
         assertArrayEquals(cleanView, picture(app));
-        // The last face is another drawing altogether, and like every picture it is made only once.
+        // At the end every face is the hurt pose, also the fierce one that a fight shows all the time.
         assertFalse(java.util.Arrays.equals(wad.skin().lump(wad.num("STFST30")), wad.skin().lump(wad.num("STFST40"))));
+        assertArrayEquals(wad.skin().lump(wad.num("STFST40")), wad.skin().lump(wad.num("STFKILL4")));
+        // Like every picture, a face is made only once.
         assertSame(wad.skin().lump(wad.num("STFST40")), wad.skin().lump(wad.num("STFST40")));
     }
 
