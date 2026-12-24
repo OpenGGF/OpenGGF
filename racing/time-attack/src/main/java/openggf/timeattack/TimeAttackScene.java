@@ -181,8 +181,9 @@ public final class TimeAttackScene implements ModScene {
                     onlineRacingSupported());
         }
         // A new player names themselves before anything else. Profiles from before names were
-        // asked for (an identity but no name) keep racing under their identity prefix.
-        if (state != null && settings.displayName().isEmpty()
+        // asked for (an identity but no name) keep racing under their identity prefix. Only
+        // other racers see the name, so a solo-only host (Android) never asks for it.
+        if (state != null && onlineRacingSupported() && settings.displayName().isEmpty()
                 && !Files.exists(identityDir.resolve(IDENTITY_KEY_FILE))) {
             namePrompt = TextEntry.name(t("menu.prompt.choose_name.title", "CHOOSE YOUR NAME"), "")
                     .withMessages(messages)
