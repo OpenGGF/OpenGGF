@@ -31,7 +31,7 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         IntConsumer adjust;
         IntConsumer drag;
         String tip = "", key = "";
-        boolean focusable = true, enabled = true;
+        boolean focusable = true, enabled = true, shows;
 
         Widget(String id, Rect rect) { this.id = id; this.rect = rect; }
 
@@ -43,6 +43,8 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         /** Called with the pointer's x in units while the button that pressed this stays down. */
         Widget drag(IntConsumer value) { drag = value; return this; }
         Widget tip(String text, String cap) { tip = text; key = cap; return this; }
+        /** Shows the game's own picture for as long as it is held down. */
+        Widget shows() { shows = true; return this; }
         Widget pointerOnly() { focusable = false; return this; }
         Widget enabled(boolean value) { enabled = value; return this; }
     }
@@ -274,7 +276,17 @@ final class SpriteStudioUi implements SpriteStudioPainter {
     boolean strict;
 
     private void checkWords(String text, float w) {
-        if (strict) for (String word : text.split(" ")) if (width(word) > w) cut.add(word);
+        if (strict) for (String word : text.split(" ")) if (width(word) > w && !breaksAnywhere(word)) cut.add(word);
+    }
+
+    static boolean wordsFit(String text, float w) {
+        for (String word : text.split(" ")) if (width(word) > w && !breaksAnywhere(word)) return false;
+        return true;
+    }
+
+    /** Chinese and Japanese are written without spaces and go on in the next line after any sign. */
+    private static boolean breaksAnywhere(String word) {
+        return word.codePoints().anyMatch(point -> switch (Character.UnicodeScript.of(point)) { case HAN, HIRAGANA, KATAKANA -> true; default -> false; });
     }
 
     static int rows(String text, float w) { return MenuStyle.wrap(text, Math.max(1, (int) w), Size.SMALL.scale).size(); }
@@ -347,9 +359,6 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         float valueX = stacked || rightToLeft ? x + 4 : r.right() - valueWidth - 4, labelX = !stacked && rightToLeft ? x + valueWidth + 8 : x + 6;
         if (!bare) wrapped(label, labelX, stacked ? y + 4 : Math.round(y + (height - labelHeight) / 2), labelWidth, TEXT);
         float boxY = stacked ? r.bottom() - box - 1 : y + (height - box) / 2;
-        Rect less = new Rect(valueX, boxY, 14, box), more = new Rect(valueX + valueWidth - 14, boxY, 14, box);
-        chevron(less, true, id + "<");
-        chevron(more, false, id + ">");
         float textY = Math.round(boxY + (box - lines * (line() + 2) + 2) / 2) - (fill >= 0 ? 1 : 0);
         wrappedCentred(value, valueX + 14, textY, valueWidth - 28, GOLD);
         if (fill >= 0) {
@@ -359,18 +368,28 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         }
         if (focused(id)) focusFrame(r);
         add(id, r).adjust(step).run(() -> step.accept(1));
+        chevrons(id, new Rect(valueX, boxY, valueWidth, box), step);
+        return r.bottom() + 2;
+    }
+
+    /** The two arrows at the ends of a box that step through its values. */
+    void chevrons(String id, Rect box, IntConsumer step) {
+        Rect less = new Rect(box.x(), box.y(), 14, box.h()), more = new Rect(box.right() - 14, box.y(), 14, box.h());
+        chevron(less, true, id + "<");
+        chevron(more, false, id + ">");
         add(id + "<", less).run(() -> step.accept(-1)).pointerOnly();
         add(id + ">", more).run(() -> step.accept(1)).pointerOnly();
-        return r.bottom() + 2;
     }
 
     /** A switch row; returns the y below it. */
     float toggle(String id, float x, float y, float w, String label, boolean on, Runnable flip) {
-        float labelHeight = rows(label, w - 38) * (line() + 2) - 2;
-        var r = new Rect(x, y, w, Math.max(18, labelHeight + 8));
+        // Beside the switch when the words fit there, over it when they do not.
+        boolean stacked = !wordsFit(label, w - 38) || w < 130 && rows(label, w - 38) > 2;
+        float labelWidth = stacked ? w - 10 : w - 38, labelHeight = rows(label, labelWidth) * (line() + 2) - 2;
+        var r = new Rect(x, y, w, stacked ? labelHeight + 21 : Math.max(18, labelHeight + 8));
         rowPlate(id, r);
-        wrapped(label, rightToLeft ? x + 32 : x + 6, Math.round(y + (r.h() - labelHeight) / 2), w - 38, TEXT);
-        float switchX = rightToLeft ? x + 5 : r.right() - 27, switchY = Math.round(y + (r.h() - 10) / 2);
+        wrapped(label, rightToLeft && !stacked ? x + 32 : x + 6, stacked ? y + 4 : Math.round(y + (r.h() - labelHeight) / 2), labelWidth, TEXT);
+        float switchX = rightToLeft ? x + 5 : r.right() - 27, switchY = stacked ? r.bottom() - 13 : Math.round(y + (r.h() - 10) / 2);
         pill(new Rect(switchX, switchY, 22, 10), on ? GOOD : LINE, 1);
         pill(new Rect(switchX + (on ? 12 : 1), switchY + 1, 9, 8), on ? TEXT : TEXT_DIM, 1);
         if (focused(id)) focusFrame(r);

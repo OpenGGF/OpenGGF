@@ -28,6 +28,7 @@ import com.openggf.level.objects.ObjectPlacementEncoding;
 import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
+import com.openggf.game.MenuFeedback;
 import com.openggf.game.session.EditorCursorState;
 
 import java.util.Objects;
@@ -94,6 +95,7 @@ public final class LevelEditorController {
     public void tickFlashSpot() { if (flashSpotFrames > 0) flashSpotFrames--; }
     private com.openggf.level.metadata.ObjectPropertyProvider propertyProvider;
     private java.util.function.BiPredicate<Integer, Integer> paletteEditable = (line, color) -> false;
+    private java.util.function.BiPredicate<Integer, Integer> palettePaintable = (line, color) -> true;
     private java.util.function.IntConsumer paletteRefresh = line -> { };
     public void setPaletteRefresh(java.util.function.IntConsumer refresh) { paletteRefresh = Objects.requireNonNull(refresh); }
     public boolean isPaletteCellEditable(int line, int color) { return paletteEditable.test(line, color); }
@@ -238,6 +240,8 @@ public final class LevelEditorController {
         propertyProvider = registry instanceof com.openggf.level.metadata.ObjectPropertyProvider provider ? provider : null;
         paletteEditable = registry instanceof com.openggf.level.metadata.EditorPalettePolicyProvider provider
                 ? provider::isPaletteCellEditable : (line, color) -> false;
+        palettePaintable = registry instanceof com.openggf.level.metadata.EditorPalettePolicyProvider provider
+                ? provider::isPaletteCellPaintable : (line, color) -> true;
         if(previous!=null) {
             if(previous.selectedIsKeyed()) {
                 try {if (previous.creationId() != null && "openggf:creation".equals(previous.selectedObjectKey())) objectPalette.selectCreation(previous.creationId()); else objectPalette.setObjectKey(previous.selectedObjectKey());}catch(IllegalArgumentException missing){setStatus(UiMessages.text("editor.level_editor_controller.object_brush_dependency_unavailable_15ftqrm"));}
@@ -297,6 +301,7 @@ public final class LevelEditorController {
         if (!objectPalette().selectedIsKeyed()
                 && !requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId())) {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }
         EditorCursorState at = placementPoint();
@@ -309,12 +314,14 @@ public final class LevelEditorController {
             spawn = creationBrushSpawn(spawn);
             if (spawn.authoredProperties() == null) {
                 setStatus(UiMessages.text("editor.creation.choose"));
+                MenuFeedback.emit(MenuFeedback.Cue.ERROR);
                 return;
             }
         } else if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
             spawn = com.openggf.editor.properties.EditorGizmoPlacements.initialize(
                     requireSpawnFactory().withProperties(spawn, spawn.subtype(), spawn.renderFlags(), true), requireLevel());
         history.execute(new PlaceObjectSpawnCommand(requireLevel(), spawn));
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
         editGeneration++;
         if (projects != null) projects.tour().recordObjectPlaced();
         shelf.used(objectPalette().entries().get(objectPalette().selectedIndex()));
@@ -346,6 +353,7 @@ public final class LevelEditorController {
         RingSpawn spawn = requireSpawnFactory().createRingSpawn(at.x(), at.y());
         ObjectSpawn backingObject = requireSpawnFactory().createRingBackingObject(spawn);
         history.execute(new PlaceRingSpawnCommand(requireLevel(), spawn, backingObject));
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
         selectPlacements(PlacementSelection.ofRing(spawn.placementId()));
     }
 
@@ -919,6 +927,7 @@ public final class LevelEditorController {
         int before = Byte.toUnsignedInt(attachedLevel.getMap().getValue(layer, x, y));
         if (before == blockIndex) {setStatus(UiMessages.text("editor.level_editor_controller.cell_already_uses_this_block_1ls1kah"));return;}
         history.execute(new PlaceBlockCommand(attachedLevel, layer, x, y, before, blockIndex));
+        MenuFeedback.emit(MenuFeedback.Cue.PLACE);
         editGeneration++;
         if (projects != null) projects.tour().recordTerrainPainted();
         if (blockIndex != 0) shelf.usedBlock(blockIndex);
@@ -930,6 +939,7 @@ public final class LevelEditorController {
         editGeneration++;
         if (projects != null) {
             if (command instanceof PlaceBlockCommand || command instanceof com.openggf.editor.commands.StrokeCommand) {
+                MenuFeedback.emit(MenuFeedback.Cue.PLACE);
                 projects.tour().recordTerrainPainted();
             } else if (command instanceof PlaceObjectSpawnCommand) {
                 projects.tour().recordObjectPlaced();
@@ -937,6 +947,18 @@ public final class LevelEditorController {
         }
         if (command instanceof com.openggf.editor.commands.StrokeCommand && blockBrushIndex != null) shelf.usedBlock(blockBrushIndex);
         refreshSelectionFromActiveTarget();
+    }
+
+    /** This level as the ground page changes it: with this editor's undo history, around what its clipboard holds. */
+    public com.openggf.editor.ground.GroundSession.Editor ground() {
+        return new com.openggf.editor.ground.GroundSession.Editor() {
+            @Override public void execute(EditorCommand command) { executeCommand(command); }
+            @Override public void undo() { LevelEditorController.this.undo(); }
+            @Override public void redo() { LevelEditorController.this.redo(); }
+            @Override public java.util.Set<Integer> heldBlocks() { return java.util.Set.copyOf(clipboardBlocks); }
+            @Override public java.util.Set<Integer> heldChunks() { return java.util.Set.copyOf(clipboardChunks); }
+            @Override public boolean usable(int line, int color) { return palettePaintable.test(line, color); }
+        };
     }
 
     public MutableLevel currentLevel() {
@@ -1097,6 +1119,7 @@ public final class LevelEditorController {
     public void undo() {
         finishPendingEdits();
         if (history.undo()) {
+            MenuFeedback.emit(MenuFeedback.Cue.UNDO);
             restorePlacedSprites();
             refreshSelectionFromActiveTarget();
             reconcileSpawnSelection();
@@ -1106,6 +1129,7 @@ public final class LevelEditorController {
     public void redo() {
         finishPendingEdits();
         if (history.redo()) {
+            MenuFeedback.emit(MenuFeedback.Cue.UNDO);
             restorePlacedSprites();
             refreshSelectionFromActiveTarget();
             reconcileSpawnSelection();

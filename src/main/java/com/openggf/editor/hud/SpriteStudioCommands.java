@@ -2,18 +2,29 @@ package com.openggf.editor.hud;
 
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.editor.ground.GroundSession;
+import com.openggf.editor.ground.GroundSession.Mode;
+import com.openggf.editor.ground.GroundSession.Reach;
+import com.openggf.editor.ground.GroundSession.Shaper;
 import com.openggf.editor.hud.EditorHud.Glyph;
 import com.openggf.editor.hud.SpriteStudioPictures.Icon;
+import com.openggf.editor.sprite.SpriteStudioCanvas;
+import com.openggf.editor.sprite.SpriteStudioLook;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Mirror;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.i18n.UiMessages;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import static com.openggf.platform.Keys.*;
 
@@ -25,6 +36,8 @@ public final class SpriteStudioCommands {
     public enum Group { TOOLS, PICTURE, FRAMES, SPRITE, VIEW }
     /** The jobs a creator moves between. */
     public enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
+    /** What a front end may have beyond drawing sprites. */
+    public enum Extra { LOOKS, IMPORT, SAVE_PICTURE, SAVE_SHEET, SHARE, SAVE_PROJECT }
     public static final int CTRL = 1, SHIFT = 2;
 
     /** What a front end does for the commands that are more than one edit in the session. */
@@ -49,6 +62,19 @@ public final class SpriteStudioCommands {
         void newSprite();
         void gallery();
         void help();
+
+        /** The look that is open, or null for the project's own sprites. */
+        default SpriteStudioLook look() { return null; }
+        /** The ground that is being painted, or null while sprites are. */
+        default GroundSession ground() { return null; }
+        default void groundMode(Mode mode) { ground().mode(mode); }
+        default boolean canUndo() { return session().canUndo(); }
+        default boolean canRedo() { return session().canRedo(); }
+        default void undo() { session().undo(); }
+        default void redo() { session().redo(); }
+        /** Whether this front end has a screen for it; the commands of the others are not {@link #offered}. */
+        default boolean has(Extra extra) { return false; }
+        default void run(Extra extra) { throw new UnsupportedOperationException(extra.name()); }
     }
 
     /**
@@ -64,6 +90,22 @@ public final class SpriteStudioCommands {
         }
     }
 
+    /** What a sprite has and a look does not: its behaviour, frames, size and touch area stay the game's own. */
+    private static final Set<String> ONLY_SPRITES = Set.of("tool.hitbox", "frame.add", "frame.duplicate", "frame.earlier", "frame.later", "frame.delete",
+            "sprite.place", "sprite.rename", "sprite.size", "sprite.duplicate", "sprite.delete", "sprite.new", "sprite.save_picture", "sprite.save_sheet",
+            "sprite.share", "tab.animate", "tab.behaviour");
+    private static final Set<String> ONLY_LOOKS = Set.of("look.restore", "look.restore_all");
+
+    /** What painting the ground offers: always, for its picture and for its shape. */
+    private static final Set<String> FOR_GROUND = Set.of("ground.picture", "ground.everywhere", "edit.undo", "edit.redo", "sprite.save_project",
+            "view.in", "view.out", "view.fit", "view.grid", "view.help");
+    private static final Set<String> ONLY_GROUND_PICTURE = Set.of("tool.pencil", "tool.eraser", "tool.fill", "tool.line", "tool.rectangle", "tool.ellipse", "tool.pick",
+            "option.brush_less", "option.brush_more", "option.filled", "color.previous", "color.next", "ground.guide");
+    private static final Set<String> ONLY_SHAPES = Set.of("ground.line", "ground.follow", "ground.remove", "ground.across", "ground.down", "ground.draws", "ground.passable", "ground.ball");
+
+    private static final Map<String, Extra> EXTRAS = Map.of("sprite.looks", Extra.LOOKS, "sprite.import", Extra.IMPORT, "sprite.save_picture", Extra.SAVE_PICTURE,
+            "sprite.save_sheet", Extra.SAVE_SHEET, "sprite.share", Extra.SHARE, "sprite.save_project", Extra.SAVE_PROJECT);
+
     private static final BooleanSupplier ALWAYS = () -> true, NEVER = () -> false;
     private final Front front;
     private List<Command> commands = List.of();
@@ -71,13 +113,27 @@ public final class SpriteStudioCommands {
 
     public SpriteStudioCommands(Front front) { this.front = front; }
 
-    public List<Command> all() {
+    /** The commands for what is open now, and for what the front end has. */
+    public List<Command> all() { return every().stream().filter(command -> offered(command.id())).toList(); }
+
+    private List<Command> every() {
         if (language != UiMessages.revision()) { language = UiMessages.revision(); commands = build(); }
         return commands;
     }
 
+    public boolean offered(String id) {
+        var ground = front.ground();
+        if (EXTRAS.containsKey(id) && !front.has(EXTRAS.get(id))) return false;
+        if (ground == null) return !id.startsWith("ground.") && !(front.look() == null ? ONLY_LOOKS : ONLY_SPRITES).contains(id);
+        if (FOR_GROUND.contains(id)) return true;
+        boolean shape = ground.mode() == Mode.SHAPE;
+        if (id.equals("ground.track")) return shape && ground.twoTracks();
+        if (id.equals("ground.shape")) return ground.shaped();
+        return shape ? ONLY_SHAPES.contains(id) : ONLY_GROUND_PICTURE.contains(id);
+    }
+
     public Command find(String id) {
-        for (Command command : all()) if (command.id().equals(id)) return command;
+        for (Command command : every()) if (command.id().equals(id)) return command;
         throw new IllegalArgumentException("Unknown studio command: " + id);
     }
 
@@ -92,13 +148,27 @@ public final class SpriteStudioCommands {
     }
 
     private SpriteStudioSession session() { return front.session(); }
+    /** What the tools draw on: the open sprite, or the ground. */
+    private SpriteStudioCanvas canvas() { return front.ground() != null ? front.ground() : session(); }
     private int frames() { return session().creation().frames().size(); }
     private void frame(int step) { front.showFrame(Math.floorMod(session().frame() + step, frames())); }
-    private void color(int step) { front.chooseColor(Math.floorMod(session().color() + step, CreationPalette.SIZE)); }
+
+    /** The next colour, or the next ready piece while the ground gets its shape. */
+    private void color(int step) {
+        var ground = front.ground();
+        if (ground == null) front.chooseColor(Math.floorMod(session().color() + step, CreationPalette.SIZE));
+        else if (ground.mode() == Mode.SHAPE) ground.stepPiece(step);
+        else ground.stepColor(step);
+    }
 
     private void onion() {
         boolean on = !(session().onionBefore() || session().onionAfter());
         session().onion(on, on);
+    }
+
+    private void restore(CreationLibrary original) {
+        session().change(original);
+        front.say(UiMessages.text("editor.sprite_studio.toast.restored"));
     }
 
     private List<Command> build() {
@@ -115,11 +185,11 @@ public final class SpriteStudioCommands {
         tool(list, "tool.replace", Tool.REPLACE, Icon.REPLACE, "C", GLFW_KEY_C);
         tool(list, "tool.hitbox", Tool.HITBOX, Icon.HITBOX, "H", GLFW_KEY_H);
         add(list, "option.brush_less", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.brush_less"), Icon.MINUS, "[", GLFW_KEY_LEFT_BRACKET, 0, null, true,
-                () -> session().brush() > 1, NEVER, () -> session().brush(session().brush() - 1));
+                () -> canvas().brush() > 1, NEVER, () -> canvas().brush(canvas().brush() - 1));
         add(list, "option.brush_more", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.brush_more"), Icon.PLUS, "]", GLFW_KEY_RIGHT_BRACKET, 0, null, true,
-                () -> session().brush() < SpriteStudioSession.MAX_BRUSH, NEVER, () -> session().brush(session().brush() + 1));
+                () -> canvas().brush() < SpriteStudioSession.MAX_BRUSH, NEVER, () -> canvas().brush(canvas().brush() + 1));
         add(list, "option.filled", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.filled"), Icon.RECTANGLE_FILLED, "J", GLFW_KEY_J, 0, null, false,
-                ALWAYS, () -> session().filled(), () -> session().filled(!session().filled()));
+                ALWAYS, () -> canvas().filled(), () -> canvas().filled(!canvas().filled()));
         add(list, "option.mirror_h", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.mirror_h"), Icon.MIRROR_H, "X", GLFW_KEY_X, 0, null, false,
                 ALWAYS, () -> across(session().mirror()), () -> session().mirror(mirror(!across(session().mirror()), down(session().mirror()))));
         add(list, "option.mirror_v", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.mirror_v"), Icon.MIRROR_V, "Y", GLFW_KEY_Y, 0, null, false,
@@ -129,10 +199,23 @@ public final class SpriteStudioCommands {
         add(list, "color.next", Group.TOOLS, UiMessages.text("editor.sprite_studio.command.color_next"), Icon.COLORS, "W", GLFW_KEY_W, 0, Glyph.RB, true,
                 ALWAYS, NEVER, () -> color(1));
 
+        ground(list, "ground.line", UiMessages.text("editor.sprite_studio.ground.line"), Icon.SURFACE, "B", GLFW_KEY_B, ground -> ground.shaper() == Shaper.LINE, ground -> ground.shaper(Shaper.LINE));
+        ground(list, "ground.follow", UiMessages.text("editor.sprite_studio.ground.follow"), Icon.PICTURE, "F", GLFW_KEY_F, ground -> ground.shaper() == Shaper.PICTURE, ground -> ground.shaper(Shaper.PICTURE));
+        ground(list, "ground.remove", UiMessages.text("editor.sprite_studio.ground.remove"), Icon.ERASER, "E", GLFW_KEY_E, ground -> ground.shaper() == Shaper.REMOVE, ground -> ground.shaper(Shaper.REMOVE));
+        ground(list, "ground.across", UiMessages.text("editor.sprite_studio.ground.across"), Icon.FLIP_H, "X", GLFW_KEY_X, GroundSession::across, GroundSession::turnAcross);
+        ground(list, "ground.down", UiMessages.text("editor.sprite_studio.ground.down"), Icon.FLIP_V, "Y", GLFW_KEY_Y, GroundSession::down, GroundSession::turnDown);
+        ground(list, "ground.everywhere", UiMessages.text("editor.sprite_studio.ground.change_all"), Icon.EVERYWHERE, "A", GLFW_KEY_A, ground -> ground.reach() == Reach.EVERYWHERE,
+                ground -> ground.reach(ground.reach() == Reach.HERE ? Reach.EVERYWHERE : Reach.HERE));
+        ground(list, "ground.draws", UiMessages.text("editor.sprite_studio.ground.draws"), Icon.PENCIL, "D", GLFW_KEY_D, GroundSession::drawsToo, ground -> ground.drawsToo(!ground.drawsToo()));
+        ground(list, "ground.passable", UiMessages.text("editor.sprite_studio.ground.passable"), Icon.JUMP, "J", GLFW_KEY_J, GroundSession::passable, ground -> ground.passable(!ground.passable()));
+        ground(list, "ground.track", UiMessages.text("editor.sprite_studio.ground.track"), Icon.LOOP, "T", GLFW_KEY_T, ground -> ground.tracks() != 3, ground -> ground.tracks(ground.tracks() % 3 + 1));
+        ground(list, "ground.ball", UiMessages.text("editor.sprite_studio.ground.ball"), Icon.BALL, "P", GLFW_KEY_P, GroundSession::ball, ground -> ground.ball(!ground.ball()));
+        ground(list, "ground.guide", UiMessages.text("editor.sprite_studio.ground.guide"), Icon.EYE, "S", GLFW_KEY_S, GroundSession::guide, ground -> ground.guide(!ground.guide()));
+
         add(list, "edit.undo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.undo"), Icon.UNDO, "Ctrl+Z", GLFW_KEY_Z, CTRL, Glyph.WEST, true,
-                () -> session().canUndo(), NEVER, () -> session().undo());
+                front::canUndo, NEVER, front::undo);
         add(list, "edit.redo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.redo"), Icon.REDO, "Ctrl+Y", GLFW_KEY_Y, CTRL, null, true,
-                () -> session().canRedo(), NEVER, () -> session().redo());
+                front::canRedo, NEVER, front::redo);
         add(list, "edit.cut", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.cut"), Icon.CUT, "Ctrl+X", GLFW_KEY_X, CTRL, null, false,
                 ALWAYS, NEVER, () -> session().cut());
         add(list, "edit.copy", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.copy"), Icon.COPY, "Ctrl+C", GLFW_KEY_C, CTRL, null, false,
@@ -183,6 +266,17 @@ public final class SpriteStudioCommands {
                 ALWAYS, NEVER, front::delete);
         add(list, "sprite.new", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.new"), Icon.ADD, "Ctrl+N", GLFW_KEY_N, CTRL, null, false,
                 ALWAYS, NEVER, front::newSprite);
+        add(list, "look.restore", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore"), Icon.ONCE, "Shift+A", GLFW_KEY_A, SHIFT, null, false,
+                () -> front.look().changed(session().creation(), session().frame()), NEVER,
+                () -> restore(front.look().restored(session().library(), session().creation().id(), session().frame())));
+        add(list, "look.restore_all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore_all"), Icon.LOOP, "Ctrl+Shift+A", GLFW_KEY_A, CTRL | SHIFT, null, false,
+                () -> front.look().changed(), NEVER, () -> restore(front.look().restored(session().library())));
+        extra(list, "sprite.looks", UiMessages.text("editor.sprite_studio.command.looks"), Icon.LOOK, "Ctrl+L", GLFW_KEY_L, CTRL);
+        extra(list, "sprite.import", UiMessages.text("editor.sprite_studio.command.import"), Icon.PICTURE, "Ctrl+O", GLFW_KEY_O, CTRL);
+        extra(list, "sprite.save_picture", UiMessages.text("editor.sprite_studio.command.save_picture"), Icon.PICTURE, "Ctrl+E", GLFW_KEY_E, CTRL);
+        extra(list, "sprite.save_sheet", UiMessages.text("editor.sprite_studio.command.save_sheet"), Icon.ANIMATE, "Ctrl+Shift+E", GLFW_KEY_E, CTRL | SHIFT);
+        extra(list, "sprite.share", UiMessages.text("editor.sprite_studio.command.share"), Icon.FORWARD, "Ctrl+Shift+S", GLFW_KEY_S, CTRL | SHIFT);
+        extra(list, "sprite.save_project", UiMessages.text("editor.sprite_studio.command.save_project"), Icon.PASTE, "Ctrl+S", GLFW_KEY_S, CTRL);
         add(list, "sprite.all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.gallery"), Icon.GALLERY, "Ctrl+G", GLFW_KEY_G, CTRL, null, false,
                 ALWAYS, NEVER, front::gallery);
 
@@ -194,6 +288,10 @@ public final class SpriteStudioCommands {
                 ALWAYS, () -> front.tab() == Tab.COLORS, () -> front.tab(Tab.COLORS));
         add(list, "tab.behaviour", Group.VIEW, UiMessages.text("editor.sprite_studio.tab.behaviour"), Icon.BEHAVIOUR, "Shift+4", GLFW_KEY_4, SHIFT, null, false,
                 ALWAYS, () -> front.tab() == Tab.BEHAVIOUR, () -> front.tab(Tab.BEHAVIOUR));
+        add(list, "ground.picture", Group.VIEW, UiMessages.text("editor.sprite_studio.ground.picture"), Icon.PENCIL, "Shift+1", GLFW_KEY_1, SHIFT, null, false,
+                ALWAYS, () -> front.ground().mode() == Mode.PICTURE, () -> front.groundMode(Mode.PICTURE));
+        add(list, "ground.shape", Group.VIEW, UiMessages.text("editor.sprite_studio.ground.shape"), Icon.SLOPE, "Shift+2", GLFW_KEY_2, SHIFT, null, false,
+                ALWAYS, () -> front.ground().mode() == Mode.SHAPE, () -> front.groundMode(Mode.SHAPE));
         add(list, "view.in", Group.VIEW, UiMessages.text("editor.sprite_studio.command.zoom_in"), Icon.PLUS, "+", GLFW_KEY_EQUAL, 0, null, true,
                 ALWAYS, NEVER, () -> front.view().zoom(1));
         add(list, "view.out", Group.VIEW, UiMessages.text("editor.sprite_studio.command.zoom_out"), Icon.MINUS, "-", GLFW_KEY_MINUS, 0, null, true,
@@ -208,7 +306,15 @@ public final class SpriteStudioCommands {
     }
 
     private void tool(List<Command> list, String id, Tool tool, Icon icon, String key, int code) {
-        add(list, id, Group.TOOLS, SpriteStudioText.tool(tool), icon, key, code, 0, null, false, ALWAYS, () -> session().tool() == tool, () -> front.tool(tool));
+        add(list, id, Group.TOOLS, SpriteStudioText.tool(tool), icon, key, code, 0, null, false, ALWAYS, () -> canvas().tool() == tool, () -> front.tool(tool));
+    }
+
+    private void extra(List<Command> list, String id, String label, Icon icon, String key, int code, int mods) {
+        add(list, id, Group.SPRITE, label, icon, key, code, mods, null, false, ALWAYS, NEVER, () -> front.run(EXTRAS.get(id)));
+    }
+
+    private void ground(List<Command> list, String id, String label, Icon icon, String key, int code, Predicate<GroundSession> on, Consumer<GroundSession> run) {
+        add(list, id, Group.TOOLS, label, icon, key, code, 0, null, false, ALWAYS, () -> on.test(front.ground()), () -> run.accept(front.ground()));
     }
 
     private static void add(List<Command> list, String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,

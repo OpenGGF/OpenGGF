@@ -714,8 +714,51 @@ public final class EditorProjectWorkspace {
         if (document != null) menu.setSubtitle((document.isModified() ? String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.unsaved_changes_8hklc1", Map.of("value0", String.valueOf(document.metadata().name()))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.saved_1xvuzx3", Map.of("value0", String.valueOf(document.metadata().name())))))))));
     }
 
+    /** What became of the level on screen when a project was asked for. */
+    public enum Adoption { NONE, COPIED, TRIMMED, FRESH }
+
+    /** Set while a project that must be playable at once is being made. */
+    private Adoption adoption;
+
+    /**
+     * Makes a project from the level on screen straight away, ready to be played. Objects that need the
+     * original stage around them are left out. A level that only works as its game built it, such as one
+     * with Sonic 1 loops, becomes a fresh one in its style.
+     */
+    public Adoption adoptLevelOnScreen() {
+        if (document != null || !host.nativeLayoutAvailable()) return Adoption.NONE;
+        adoption = Adoption.COPIED;
+        try {
+            io(host::cloneNativeLayout);
+            return document == null ? Adoption.NONE : adoption;
+        } finally { adoption = null; }
+    }
+
+    private EditorProjectDocument playableCopy(GameModule module, Level level, int zone, int act) throws IOException {
+        try {
+            var copy = copy(module, level, zone, act);
+            var family = copy.metadata().objectZoneSet();
+            if (module.getModZoneAdapter() instanceof com.openggf.game.modzone.ModZoneStockObjects stock && copy.leaveOut(
+                    spawn -> spawn.objectKey() == null && !stock.runsOutsideItsStage(family, spawn.objectId()))) adoption = Adoption.TRIMMED;
+            EditorProjectRuntimeModule.prepare(module, copy, copy.metadata().startX(), copy.metadata().startY());
+            return copy;
+        } catch (IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException needsItsOwnGame) {
+            adoption = Adoption.FRESH;
+            return EditorStarterTemplates.build(module, level, zone, act, host.sourceFingerprint(),
+                    EditorStarterTemplates.Template.FLAT_GROUND, adoptedName(module, zone, act));
+        }
+    }
+
+    private static String adoptedName(GameModule module, int zone, int act) {
+        return UiMessages.text("editor.project.zone_act", Map.of("zone", module.getZoneRegistry().getZoneName(zone), "act", act + 1));
+    }
+
     /** Explicitly copies a compatible loaded layout into a portable authored project. */
     public void adoptLoadedLevel(GameModule module, Level level, int zone, int act) throws IOException {
+        replaceDocument(adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act));
+    }
+
+    private EditorProjectDocument copy(GameModule module, Level level, int zone, int act) throws IOException {
         // First native entry uses complete ROM libraries; reopening authored data preserves its pixels.
         if (!(level instanceof com.openggf.game.internal.NativeProjectLevel) && !(level instanceof com.openggf.level.MutableLevel) && !(level instanceof EditorProjectLevel))
             level = com.openggf.level.LevelObjectArt.authoringLibrary(level, module.getObjectArtProvider());
@@ -725,13 +768,13 @@ public final class EditorProjectWorkspace {
         ModObjectZoneSet family = module.getGameId() == GameId.S3K
                 ? ModObjectZoneSet.valueOf((level instanceof Sonic3kLevel nativeLevel
                         ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(level.getZoneIndex())).name()) : null;
-        var metadata = new EditorProjectMetadata(module.getGameId(), UiMessages.text("editor.project.zone_act", Map.of("zone", zones.getZoneName(zone), "act", act + 1)),
+        var metadata = new EditorProjectMetadata(module.getGameId(), adoptedName(module, zone, act),
                 zone, act, host.sourceFingerprint(), start[0], start[1], level.getMinX(), level.getMaxX(),
                 level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family);
         var imported = EditorProjectDocument.cloneLevel(metadata, level);
         imported.setCreations(com.openggf.level.LevelCreations.library(level));
         imported.setLooks(com.openggf.level.LevelCreations.looks(level));
-        replaceDocument(imported);
+        return imported;
     }
 
     private void chooseGame() {
@@ -1155,17 +1198,29 @@ public final class EditorProjectWorkspace {
         Objects.requireNonNull(spriteFile, "spriteFile");
         if (document == null) throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
         var current = document;
+        host.finishPendingEdits();
         var previous = current.creations();
         var merged = com.openggf.editor.share.SpriteFile.mergeInto(previous, spriteFile.library());
-        host.finishPendingEdits();
         host.execute(new EditorCommand() {
+            private com.openggf.editor.share.SpriteFile.MergeResult added = merged;
             @Override public void apply() {
-                if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
-                current.setCreations(merged.library());
+                requireSame();
+                if (current.creations() != previous) {
+                    try { added = com.openggf.editor.share.SpriteFile.mergeInto(current.creations(), spriteFile.library()); }
+                    catch (IOException full) { throw new IllegalStateException(full.getMessage(), full); }
+                }
+                current.setCreations(added.library());
             }
+            // The Sprite Studio has its own history, so what was drawn since the import stays.
             @Override public void undo() {
+                requireSame();
+                var library = current.creations();
+                if (library == added.library()) library = previous;
+                else for (String id : added.addedIds()) library = library.without(id);
+                current.setCreations(library);
+            }
+            private void requireSame() {
                 if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
-                current.setCreations(previous);
             }
         });
         host.status(UiMessages.text("share.sprites.imported_status", Map.of("count", merged.addedIds().size())));

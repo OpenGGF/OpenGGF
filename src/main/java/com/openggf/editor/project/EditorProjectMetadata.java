@@ -81,7 +81,8 @@ public record EditorProjectMetadata(GameId gameId, String name, int sourceZone, 
 
     public void validateAgainst(Level level) {
         Objects.requireNonNull(level, "level");
-        if (startX < minX || startX > maxX || startY < minY || startY > maxY)
+        if (!FullLevelExporter.startInView(minX, maxX, minY, maxY, startX, startY)
+                || startX >= level.getMap().getWidth() * level.getBlockPixelSize() || startY >= level.getMap().getHeight() * level.getBlockPixelSize())
             throw new IllegalArgumentException("Project start must lie inside level bounds");
         validateAgainst(level, gameId == GameId.S1 ? 16 : 8);
     }

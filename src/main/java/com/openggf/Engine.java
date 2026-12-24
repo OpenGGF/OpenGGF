@@ -615,7 +615,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public EditorProjectDocument document() { return editorProjects.document(); }
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
-			public void makeProject() { editorProjects.openMenu(); }
+			public void execute(com.openggf.editor.EditorCommand command) { levelEditorController.executeCommand(command); }
+			public void saveProject() { editorProjects.save(); }
+			public com.openggf.level.objects.ObjectSpawn chosen() { return levelEditorController.selectedObjectSpawn(); }
+			public com.openggf.editor.EditorStockObjectPalette stockObjects() { return levelEditorController.objectPaletteOrNull(); }
+			public com.openggf.editor.ground.GroundSession.Editor ground() { return levelEditorController.ground(); }
+			public EditorProjectWorkspace.Adoption makeProject() {
+				var made = editorProjects.adoptLevelOnScreen();
+				if (made == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
+				return made;
+			}
 			public com.openggf.level.Palette levelPalette(int line) {
 				var level = levelEditorController.currentLevel();
 				return level == null || line >= level.getPaletteCount() ? null : level.getPalette(line);
@@ -665,7 +674,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					}
 					public void closed() { if (!contentImportShutdown && editorQuitView == null) editorProjects.restoreView(); }
 				});
-		this.contentImportWindow = new ContentImportWindowBridge(contentImportScreen::drop,
+		this.contentImportWindow = new ContentImportWindowBridge(files -> { if (!spriteStudio.drop(files)) contentImportScreen.drop(files); },
 				this::contentImportBlockedReason, message -> {
 					LOGGER.info(message);
 					levelEditorController.setStatus(message);
@@ -678,7 +687,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		editorPalette.setWorkspaceCommands(() -> java.util.List.of(
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.stageplay_workspace"), "F4", stageplay::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
-				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate)));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate),
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.command.looks"), spriteStudio::activateLooks),
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), () -> spriteStudio.paintGround(
+						levelEditorController.worldCursor().x(), levelEditorController.worldCursor().y(), levelEditorController.activeLayer()))));
 		editorPalette.setHostCommands(() -> {
 			var editorCommands = new ArrayList<>(editorProjects.fileCommands());
 			editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));
@@ -696,7 +708,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		});
         gameLoop.setNativeGameplayModePublisher(this::bindGameplayMode);
 		gameLoop.setEditorInputHandler(editorInputHandler);
-		gameLoop.setEditorProjectInputHandler(this::updateEditorProjectMenus);
+		var editorSounds = new com.openggf.editor.EditorSounds(audioManager::playSfx);
+		editorInputHandler.setSounds(editorSounds);
+		gameLoop.setEditorProjectInputHandler(input -> editorSounds.during(this::updateEditorProjectMenus, input));
 		gameLoop.setEditorProjectPlaytestSupplier(() -> editorProjectPlaytestActive);
 		gameLoop.setEditorPlaytestToggleHandler(this::toggleEditorPlaytestMode);
 		gameLoop.setEditorFreshStartHandler(this::startGameplayFromBeginning);

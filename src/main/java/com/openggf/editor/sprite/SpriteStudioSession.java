@@ -28,11 +28,11 @@ import java.util.function.IntFunction;
  * <p>Three things are previews: a stroke between {@link #press} and {@link #release}, a floating
  * piece until {@link #drop}, and everything between {@link #beginChange} and {@link #endChange}.
  */
-public final class SpriteStudioSession {
+public final class SpriteStudioSession implements SpriteStudioCanvas {
     public enum Tool { PENCIL, ERASER, FILL, LINE, RECTANGLE, ELLIPSE, SELECT, MOVE, PICK, REPLACE, HITBOX }
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
     /** Why the last command did nothing, for the front end to say in words. */
-    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL }
+    public enum Refusal { FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, STEPS_FULL, NOT_POSSIBLE }
     /** A rectangle of canvas pixels. A floating piece may hang over the edge. */
     public record Area(int x, int y, int width, int height) {
         public boolean contains(int px, int py) { return px >= x && py >= y && px < x + width && py < y + height; }
@@ -56,6 +56,8 @@ public final class SpriteStudioSession {
     private enum Gesture { NONE, DRAW, SHAPE, MARQUEE, CARRY, HITBOX }
 
     private final Consumer<CreationLibrary> publisher;
+    /** The look being edited, or null. All its poses share one set of colours, and they may fill several libraries. */
+    private final SpriteStudioLook look;
     private final IntFunction<int[]> levelColors;
     private final Deque<Entry> undo = new ArrayDeque<>();
     private final Deque<Entry> redo = new ArrayDeque<>();
@@ -100,9 +102,19 @@ public final class SpriteStudioSession {
 
     /** {@code levelColors} gives the sixteen Genesis colours of a level palette line 0..3. */
     public SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors) {
+        this(library, publisher, levelColors, null);
+    }
+
+    /** Edits what the studio has open. */
+    SpriteStudioSession(SpriteStudioSubject subject, IntFunction<int[]> levelColors) {
+        this(subject.library(), subject::publish, levelColors, subject instanceof SpriteStudioLook look ? look : null);
+    }
+
+    private SpriteStudioSession(CreationLibrary library, Consumer<CreationLibrary> publisher, IntFunction<int[]> levelColors, SpriteStudioLook look) {
         this.library = this.shown = Objects.requireNonNull(library, "library");
         this.publisher = Objects.requireNonNull(publisher, "publisher");
         this.levelColors = Objects.requireNonNull(levelColors, "levelColors");
+        this.look = look;
         if (!library.creations().isEmpty()) creationId = library.creations().getFirst().id();
     }
 
@@ -180,6 +192,40 @@ public final class SpriteStudioSession {
         return created;
     }
 
+    /** Adds finished sprites, such as those in a shared file, as one step and opens {@code id}. */
+    public void add(CreationLibrary merged, String id) {
+        settle();
+        role = Role.IDLE;
+        clearSelection();
+        commit(merged, Objects.requireNonNull(id), 0);
+    }
+
+    /** Says why these sprites cannot join the project's. */
+    public void refuseRoomFor(CreationLibrary incoming) {
+        refuse(shown.creations().size() + incoming.creations().size() > CreationLibrary.MAX_CREATIONS ? Refusal.SPRITES_FULL
+                : tiles(shown) + tiles(incoming) > CreationLibrary.MAX_TILES ? Refusal.PIXELS_FULL : Refusal.PALETTES_FULL);
+    }
+
+    /**
+     * Carries on from a library that changed outside the studio, such as sprites dropped on the window.
+     * Undo goes back to how it was before; {@code sameStep} is for a host that completed the last edit.
+     */
+    public void follow(CreationLibrary changed, boolean sameStep) {
+        if (changed == library) return;
+        var before = new Entry(library, creationId, frame);
+        boolean different = !changed.equals(library);
+        gesture = Gesture.NONE;
+        stroke = null;
+        hitboxPreview = null;
+        changeStart = null;
+        if (different) clearSelection();
+        library = changed;
+        if (different && !sameStep) push(before);
+        var open = creationId == null ? null : changed.find(creationId);
+        String id = open != null ? creationId : changed.creations().isEmpty() ? null : changed.creations().getLast().id();
+        show(changed, id, open == null ? 0 : Math.min(frame, open.frames().size() - 1));
+    }
+
     public boolean duplicate(String name) {
         settle();
         var open = creation();
@@ -198,6 +244,13 @@ public final class SpriteStudioSession {
         role = Role.IDLE;
         commit(next, next.isEmpty() || next.creations().isEmpty() ? null
                 : next.creations().get(Math.min(index, next.creations().size() - 1)).id(), 0);
+    }
+
+    /** Carries on with a library made from this one, such as with a pose put back, as one step. */
+    public void change(CreationLibrary next) {
+        settle();
+        clearSelection();
+        commit(next, creationId, frame);
     }
 
     /** Replaces the open creation with an edited copy, such as a new name, hitbox or behaviour. */
@@ -228,10 +281,12 @@ public final class SpriteStudioSession {
 
     // ------------------------------------------------------------------ settings
 
-    public Tool tool() { return tool; }
+    @Override public int width() { return creation() == null ? 1 : creation().width(); }
+    @Override public int height() { return creation() == null ? 1 : creation().height(); }
+    @Override public Tool tool() { return tool; }
 
     /** Chooses a tool. Drawing tools put a carried piece down first, so nothing is lost or in the way. */
-    public void tool(Tool value) {
+    @Override public void tool(Tool value) {
         Objects.requireNonNull(value);
         release();
         if (value != Tool.SELECT && value != Tool.MOVE && value != Tool.PICK) deselect();
@@ -246,11 +301,11 @@ public final class SpriteStudioSession {
         if (value < 0 || value >= CreationPalette.SIZE) throw new IllegalArgumentException("Colour must be 0..15");
         color = value;
     }
-    public int brush() { return brush; }
-    public void brush(int size) { brush = Math.clamp(size, 1, MAX_BRUSH); }
+    @Override public int brush() { return brush; }
+    @Override public void brush(int size) { brush = Math.clamp(size, 1, MAX_BRUSH); }
     /** Whether rectangles and ellipses are solid. */
-    public boolean filled() { return filled; }
-    public void filled(boolean value) { filled = value; }
+    @Override public boolean filled() { return filled; }
+    @Override public void filled(boolean value) { filled = value; }
     public boolean onionBefore() { return onionBefore; }
     public boolean onionAfter() { return onionAfter; }
     /** Shows the frames before and after faintly behind the picture. */
@@ -302,13 +357,13 @@ public final class SpriteStudioSession {
 
     // ------------------------------------------------------------------ strokes
 
-    public boolean stroking() { return gesture != Gesture.NONE; }
+    @Override public boolean stroking() { return gesture != Gesture.NONE; }
 
     /** Starts a stroke. {@code secondary} is the right button: it erases with drawing tools and picks with the rest. */
     public void press(int x, int y, boolean secondary) { press(x, y, secondary, false); }
 
     /** {@code wide} is Shift: fill every matching pixel, or keep a replacement to this frame. */
-    public void press(int x, int y, boolean secondary, boolean wide) {
+    @Override public void press(int x, int y, boolean secondary, boolean wide) {
         release();
         if (creation() == null) return;
         startX = lastX = x;
@@ -351,7 +406,7 @@ public final class SpriteStudioSession {
     public void drag(int x, int y, boolean secondary) { drag(x, y, secondary, false); }
 
     /** {@code constrain} is Shift: straight lines, even boxes and movement along one axis. */
-    public void drag(int x, int y, boolean secondary, boolean constrain) {
+    @Override public void drag(int x, int y, boolean secondary, boolean constrain) {
         if (gesture == Gesture.NONE) return;
         switch (gesture) {
             case DRAW -> {
@@ -379,7 +434,7 @@ public final class SpriteStudioSession {
     }
 
     /** Finishes the stroke in progress as one edit. */
-    public void release() {
+    @Override public void release() {
         Gesture finished = gesture;
         gesture = Gesture.NONE;
         switch (finished) {
@@ -474,7 +529,7 @@ public final class SpriteStudioSession {
     }
 
     /** Takes the colour under a pixel. */
-    public void pick(int x, int y) { if (creation() != null && inside(x, y)) color = pixel(x, y); }
+    @Override public void pick(int x, int y) { if (creation() != null && inside(x, y)) color = pixel(x, y); }
 
     /** Changes one colour into another in this frame, or in every frame of the sprite. */
     public void replaceColor(int from, int to, boolean everyFrame) {
@@ -903,8 +958,9 @@ public final class SpriteStudioSession {
         if (library.palettes().size() >= CreationLibrary.MAX_PALETTES) return refuse(Refusal.PALETTES_FULL);
         var palettes = new ArrayList<>(library.palettes());
         palettes.add(new CreationPalette(name, colors()));
-        commit(library.withPalettes(palettes).with(painted(library.find(creationId),
-                CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1, null)), creationId, frame);
+        int own = CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
+        commit(look != null ? new CreationLibrary(palettes, library.creations().stream().map(each -> painted(each, own, null)).toList())
+                : library.withPalettes(palettes).with(painted(library.find(creationId), own, null)), creationId, frame);
         return true;
     }
 
@@ -1021,12 +1077,7 @@ public final class SpriteStudioSession {
         CreationLibrary draft = shown;
         changeStart = null;
         if (draft.equals(start.library())) { shown = library; return; }
-        try {
-            publisher.accept(draft);
-        } catch (RuntimeException refused) {
-            show(start.library(), start.creationId(), start.frame());
-            throw refused;
-        }
+        if (!publish(draft)) { show(start.library(), start.creationId(), start.frame()); return; }
         library = draft;
         push(start);
         touch();
@@ -1045,6 +1096,13 @@ public final class SpriteStudioSession {
     public boolean canUndo() { return !undo.isEmpty() || gesture != Gesture.NONE || floating != null; }
     public boolean canRedo() { return !redo.isEmpty(); }
 
+    /** The library the next undo goes back to; null when it only drops something still in hand. */
+    public CreationLibrary undoTarget() {
+        return changeStart != null || gesture != Gesture.NONE || floating != null || undo.isEmpty() ? null : undo.peek().library();
+    }
+
+    public CreationLibrary redoTarget() { return redo.isEmpty() ? null : redo.peek().library(); }
+
     /** Takes back the stroke or carried piece in progress, or else the last edit. */
     public void undo() {
         endChange();
@@ -1058,9 +1116,11 @@ public final class SpriteStudioSession {
     private void step(Deque<Entry> from, Deque<Entry> to) {
         if (from.isEmpty()) return;
         Entry next = from.peek();
-        publisher.accept(next.library());
+        // The poses a step replaces may be others than the ones on show.
+        CreationLibrary replaced = look == null ? library : look.present(next.library());
+        if (!publish(next.library())) return;
         from.pop();
-        to.push(new Entry(library, creationId, frame));
+        to.push(replaced == library ? new Entry(library, creationId, frame) : new Entry(replaced, next.creationId(), next.frame()));
         library = next.library();
         clearSelection();
         show(next.library(), next.creationId(), next.frame());
@@ -1072,10 +1132,19 @@ public final class SpriteStudioSession {
         redo.clear();
     }
 
-    /** Publishes first, so a host that refuses the library leaves the session and history unchanged. */
+    /** An edit the host cannot take leaves the picture, the project and the history as they were. */
+    private boolean publish(CreationLibrary next) {
+        try {
+            publisher.accept(next);
+            return true;
+        } catch (IllegalArgumentException refused) {
+            return refuse(Refusal.NOT_POSSIBLE);
+        }
+    }
+
     private void commit(CreationLibrary next, String id, int nextFrame) {
         if (changeStart == null) {
-            publisher.accept(next);
+            if (!publish(next)) { touch(); return; }
             push(new Entry(library, creationId, frame));
             library = next;
         }
