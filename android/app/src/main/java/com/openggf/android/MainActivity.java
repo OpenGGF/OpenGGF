@@ -16,6 +16,8 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,6 +39,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private int height;
     private boolean crashed;
     private HostWindow.Insets insets = HostWindow.Insets.NONE;
+    private ProgressBar decodeSpinner;
+    // While resumed, a plain spinner covers long voice-clip decodes; it never takes touches.
+    private final Runnable decodeWatch = new Runnable() {
+        @Override public void run() {
+            if (decodeSpinner == null) return;
+            decodeSpinner.setVisibility(DecodeActivity.showSpinner() ? View.VISIBLE : View.GONE);
+            decodeSpinner.postDelayed(this, 200);
+        }
+    };
 
     void touchPulse() {
         game.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -60,7 +71,18 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             publish();
             return value;
         });
-        setContentView(game);
+        var root = new FrameLayout(this);
+        root.addView(game, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        decodeSpinner = new ProgressBar(this, null, android.R.attr.progressBarStyleLarge);
+        decodeSpinner.setIndeterminate(true);
+        decodeSpinner.setClickable(false);
+        decodeSpinner.setFocusable(false);
+        decodeSpinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        decodeSpinner.setVisibility(View.GONE);
+        root.addView(decodeSpinner, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        setContentView(root);
         getSystemService(DisplayManager.class).registerDisplayListener(this, session.ui);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -117,9 +139,14 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         session.gamepads.refresh();
         publish();
         session.postEvent(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
+        if (decodeSpinner != null) decodeSpinner.post(decodeWatch);
     }
 
     @Override protected void onPause() {
+        if (decodeSpinner != null) {
+            decodeSpinner.removeCallbacks(decodeWatch);
+            decodeSpinner.setVisibility(View.GONE);
+        }
         session.postEvent(events -> {
             session.gamepads.clear();
             events.lifecycle(HostWindow.Lifecycle.PAUSE);

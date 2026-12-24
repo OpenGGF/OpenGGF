@@ -352,11 +352,26 @@ class PackagingTest(unittest.TestCase):
                     static class Other {
                         static Class<?> caller() { return Boundary.caller(); }
                     }
+                    interface Api { Class<?> call(); }
+                    static class Handler implements java.lang.reflect.InvocationHandler {
+                        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+                            return Boundary.caller();
+                        }
+                    }
                     public static void main(String[] args) {
                         if (EngineCallerInspectionBootstrap.allowsExternalCode()) throw new AssertionError();
                         java.util.function.Supplier<Class<?>> reference = Boundary::caller;
-                        if (reference.get() != reference.getClass()) {
-                            throw new AssertionError("Stack walker lost the hidden method-reference caller");
+                        // The JVM hides lambda frames from stack traces, so the creator answers;
+                        // D8 lambdas on Android are ordinary classes and answer themselves.
+                        Class<?> viaReference = reference.get();
+                        if (viaReference != reference.getClass() && viaReference != CallerFixture.class) {
+                            throw new AssertionError("Method-reference caller left its creator: " + viaReference);
+                        }
+                        // A proxy frame is never the first caller: its handler's frame comes first.
+                        Api proxy = (Api) java.lang.reflect.Proxy.newProxyInstance(
+                                CallerFixture.class.getClassLoader(), new Class<?>[] {Api.class}, new Handler());
+                        for (int i = 0; i < 3; i++) {
+                            if (proxy.call() != Handler.class) throw new AssertionError("Proxy chain caller changed");
                         }
                         for (int i = 0; i < 100; i++) {
                             if (Allowed.caller() != Allowed.class || Other.caller() != Other.class) {

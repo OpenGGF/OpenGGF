@@ -204,9 +204,10 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
   preferences and controller bindings in the hub.
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
-- **Builds.** Desktop builds load code mods. The standard Android app has no mods or
-  Mod Manager. You can [build your own](../../android/README.md#build-with-example-mods)
-  with the example mods.
+- **Builds.** Desktop builds load code mods. The Android app comes with the
+  [built-in mods](../../android/README.md#signed-release-with-the-built-in-mods),
+  all switched off until you turn them on in **Mods**. **Will It Run?** stays
+  desktop only, because Android cannot add its Doom WAD.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -297,7 +298,8 @@ Time Attack comes with every desktop build, including the native packages. See
 
 - **[Android](../../android/README.md).** New in 0.8. The experimental app
   needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
-  and imports copies of your games. Mods, Time Attack and online racing
+  and imports copies of your games. It includes the built-in mods, switched
+  off at first. Time Attack races solo on Android; LAN and online racing
   need a desktop build.
 
 - **Operating systems.** Development builds need OpenGL 3.3 core or later on

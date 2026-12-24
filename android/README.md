@@ -89,6 +89,13 @@ the package may hold no WAD file. Every mod starts off until the player turns
 it on in **Mods**. The app runs only the code compiled into the APK. It never
 downloads or imports code.
 
+The first start with a voiced mod decodes its Vorbis clips, which can take
+several seconds; a spinner shows over the game while it runs. Decoded clips go
+to `vorbis-pcm` in the app's cache folder, keyed by each clip's SHA-256, the
+cache format, sample rate and channel count, and capped at 128 MB with the
+oldest removed first. Each entry carries a digest of its samples. A missing,
+short or damaged entry, a full disk or a cleared cache means a normal decode.
+
 The exclusion file gives each left-out mod's reason. **Will It Run?** is left
 out because Android has no way to supply its Doom WAD. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its

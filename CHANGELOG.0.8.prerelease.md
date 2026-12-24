@@ -3261,6 +3261,8 @@ under the matching area heading; see the
   Mod scenes have touch controls for A, B, C and Start. On narrower screens
   the pad and buttons stay above the key hints at the bottom of the scene,
   even when you swap sides. Android plays the bundled Vorbis voice clips.
+  A spinner appears when a clip takes a while to load. Android caches up to
+  128 MiB of decoded audio so clips load faster next time.
 - Build a [signed mod catalogue](docs/modding/formats/catalogue.md) with
   `ggfmod`. The creator kit includes submission checks and a review workflow
   for music packs, object reskins and editor campaigns.
