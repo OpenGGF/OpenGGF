@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity.s1;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.audio.driver.SmpsDriverServiceObserver.LifecycleKind;
@@ -23,7 +25,7 @@ import java.util.List;
 
 /** Runtime-probed, non-publishing S1 restore prerequisite diagnostic. */
 public final class S1RestoreDiagnosticTool {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private S1RestoreDiagnosticTool() { }
 
     public static void main(String[] args) throws Exception {

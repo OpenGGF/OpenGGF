@@ -1,10 +1,6 @@
 package com.openggf.graphics;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL33.glBindSampler;
+import static com.openggf.platform.gl.GL.*;
 
 /** A draw-local borrowed texture; never placed in a CPU presentation or rewind snapshot. */
 record Shadow15Backdrop(int texture, int originX, int originY, int width, int height) {
@@ -35,9 +31,6 @@ record Shadow15Backdrop(int texture, int originX, int originY, int width, int he
         glActiveTexture(GL_TEXTURE6);
         glBindTexture(GL_TEXTURE_2D, texture);
         if (glGetError() != GL_NO_ERROR) throw new IllegalStateException("Native shadow backdrop must be a 2D texture");
-        if (glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH) <= 0
-                || glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT) <= 0)
-            throw new IllegalStateException("Native shadow backdrop has no allocated color image");
         if (glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER) != GL_NEAREST
                 || glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER) != GL_NEAREST)
             throw new IllegalStateException("Native shadow backdrop must use nearest texture filtering");

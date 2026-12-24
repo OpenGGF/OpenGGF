@@ -8,6 +8,8 @@ import com.openggf.game.nativemenu.*;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.*;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,60 @@ class TestGameLoopNativeMenus {
     void closeOwnedRuntime() {
         Engine.clearGlobalInstance();
         SessionManager.clear();
+    }
+
+    @Test
+    @FullReset
+    void touchBackFromBlueSpheresReturnsToTheShelfAndResumesTheSameExtra() throws Exception {
+        var fixture = fixture(TitleScreenProvider.TitleScreenAction.OTHER, null);
+        var loop = fixture.loop;
+        var effects = SuspensionTestAccess.effects();
+        when(effects.capture().captureViewportThumbnail()).thenReturn(new RgbaImage(1, 1, new int[]{0xFFFFFFFF}));
+        when(effects.capture().thumbnailWidth()).thenReturn(1);
+        when(effects.capture().thumbnailHeight()).thenReturn(1);
+        loop.suspension.setEffects(effects.binding());
+        var extra = mock(NativeExtra.class);
+        var screen = mock(NativeMenuScreen.class);
+        when(screen.mode()).thenReturn(GameMode.BLUE_SPHERES);
+        when(extra.open(any())).thenReturn(screen);
+        loop.openNativeExtra(extra);
+
+        loop.touchMenus.backFromTouchScreen();
+        loop.suspension.afterScene(effects.capture());
+        loop.suspension.betweenFrames(effects.binding());
+
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, loop.getCurrentGameMode());
+        assertFalse(loop.resolveFadeManager().isActive());
+        when(effects.hub().currentScreen().consumeResumeRequest()).thenReturn(true);
+        loop.suspension.betweenFrames(effects.binding());
+        assertEquals(GameMode.BLUE_SPHERES, loop.getCurrentGameMode());
+        assertSame(screen, loop.getNativeMenuScreen());
+        assertFalse(loop.resolveFadeManager().isActive());
+        verify(screen, never()).reset();
+        verify(fixture.title, never()).initialize();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = GameMode.class, names = {"OPTIONS", "COMPETITION_MENU"})
+    void touchBackFromNativeTitleMenusRevealsTheCartridgeTitle(GameMode mode) throws Exception {
+        var screen = mock(NativeMenuScreen.class);
+        when(screen.mode()).thenReturn(mode);
+        var provider = mock(NativeTitleModeProvider.class);
+        when(provider.optionsScreen()).thenReturn(screen);
+        when(provider.competitionScreen(any())).thenReturn(screen);
+        var fixture = fixture(mode == GameMode.OPTIONS ? TitleScreenProvider.TitleScreenAction.OPTIONS
+                : TitleScreenProvider.TitleScreenAction.TWO_PLAYER, provider);
+        invoke(fixture.loop, "doExitTitleScreen");
+        assertEquals(mode, fixture.loop.getCurrentGameMode());
+
+        fixture.loop.touchMenus.backFromTouchScreen();
+        var fade = fixture.loop.resolveFadeManager();
+        for (int frame = 0; frame < 60 && fade.isActive(); frame++) fade.update();
+
+        assertEquals(GameMode.TITLE_SCREEN, fixture.loop.getCurrentGameMode());
+        verify(screen).reset();
+        verify(fixture.title).initialize();
+        assertFalse(fade.isActive(), () -> "Title hidden by " + fade.getState());
     }
 
     @Test

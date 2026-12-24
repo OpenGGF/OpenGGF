@@ -42,9 +42,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -208,9 +211,9 @@ class TestOrdinaryTitleScreenCommandEvidence {
             assertTrue(graphics.patterns().size() > rippleStart,
                     "S2 public draw must dispatch all background passes at " + width);
             assertPattern(graphics.patterns().get(0), PatternAtlasRange.RESULTS_SCREENS.base() + 1, 1);
-            assertEquals(16 + 160, graphics.scissors().size(),
-                    "S2 public draw scissor count at " + width);
-            assertEquals(16 + 160, graphics.scissorCaptures().size(),
+            assertEquals(16 + 60, graphics.scissors().size(),
+                    "16 ripple lines and 60 runs along the logo at native scale");
+            assertEquals(graphics.scissors().size(), graphics.scissorCaptures().size(),
                     "S2 public draw scissor restoration count at " + width);
             for (int eventIndex = 0; eventIndex < graphics.scissorEvents().size(); eventIndex++) {
                 ScissorEvent event = graphics.scissorEvents().get(eventIndex);
@@ -228,25 +231,51 @@ class TestOrdinaryTitleScreenCommandEvidence {
                 assertEquals(offsets[line], graphics.patterns().get(first).x(),
                         "S2 ripple offset at line " + line + " width " + width);
             }
-            int curvedStart = 16;
-            for (int column = 0; column < 160; column++) {
-                int mdX = column * 2;
-                int startY = logoOcclusionStart(mdX + 1);
-                assertEquals(new Scissor((width - 320) / 2 + mdX, 0, 2, 224 - startY),
-                        graphics.scissors().get(curvedStart + column),
-                        "S2 curved tuple at column " + column + " width " + width);
-                ScissorCapture capture = graphics.scissorCaptures().get(curvedStart + column);
-                assertTrue(capture.patternEnd() > capture.patternStart(),
-                        "curved scissor must correspond to emitted pattern commands");
-                assertTrue(graphics.patterns().subList(capture.patternStart(), capture.patternEnd()).stream()
-                                .allMatch(pattern -> pattern.x() <= (width - 320) / 2 + mdX
-                                        && (width - 320) / 2 + mdX < pattern.x() + 8),
-                        "curved scissor/pattern X correspondence at column " + column);
-            }
+            assertLogoCoverage(width, 0, 0, width, 224);
             int planeAStart = rippleStart + 16 * (columns + 2);
             assertEquals(width == 320 ? 0 : width == 400 ? 40 : 104,
                     graphics.patterns().get(planeAStart).x(), "S2 foreground offset at " + width);
+
+            for (int windowWidth : new int[] {857, 964, 1928, 1929}) {
+                graphics.clear();
+                graphics.setViewport(7, 13, windowWidth, 480);
+                manager.draw();
+                assertLogoCoverage(width, 7, 13, windowWidth, 480);
+            }
         }
+    }
+
+    /** Compare window pixels against all 160 original strips, including overlapping rounded edges. */
+    private void assertLogoCoverage(int width, int x, int y, int viewportWidth, int viewportHeight) {
+        record Band(int tileX, int height) { }
+        var expected = new HashMap<Band, BitSet>();
+        int offset = (width - 320) / 2;
+        float scaleX = (float) viewportWidth / width;
+        float scaleY = (float) viewportHeight / 224;
+        for (int column = 0; column < 320; column += 2) {
+            int left = x + (int) Math.floor((offset + column) * scaleX);
+            int height = (int) Math.ceil((224 - logoOcclusionStart(column + 1)) * scaleY);
+            Band band = new Band(offset + column / 8 * 8, height);
+            expected.computeIfAbsent(band, ignored -> new BitSet())
+                    .set(left, left + (int) Math.ceil(2 * scaleX));
+        }
+        var actual = new HashMap<Band, BitSet>();
+        var patterns = graphics.patterns();
+        var clips = graphics.scissorCaptures();
+        for (var clip : clips.subList(16, clips.size())) {
+            var tiles = patterns.subList(clip.patternStart(), clip.patternEnd());
+            assertFalse(tiles.isEmpty(), "each logo clip has tile commands");
+            Scissor rect = clip.rectangle();
+            assertEquals(y, rect.y());
+            // A projected tile edge need not match the actual Android raster.
+            // Check the full scissor given to each column before any clipping.
+            for (var tile : tiles) {
+                Band band = new Band(tile.x(), rect.height());
+                actual.computeIfAbsent(band, ignored -> new BitSet())
+                        .set(rect.x(), rect.x() + rect.width());
+            }
+        }
+        assertEquals(expected, actual, "S2 logo coverage at " + width + " projected to " + viewportWidth);
     }
 
     @Test

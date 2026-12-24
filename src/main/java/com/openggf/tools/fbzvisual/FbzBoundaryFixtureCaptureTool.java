@@ -1,5 +1,7 @@
 package com.openggf.tools.fbzvisual;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.ScreenshotCapture;
@@ -13,7 +15,7 @@ import java.util.Map;
  * or trace rows are read. Every rendered frame includes state and GPU textures.
  */
 public final class FbzBoundaryFixtureCaptureTool {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     private FbzBoundaryFixtureCaptureTool() { }
 
     public static void main(String[] args) throws Exception {

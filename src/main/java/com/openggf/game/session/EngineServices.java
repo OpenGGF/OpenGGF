@@ -1,5 +1,7 @@
 package com.openggf.game.session;
 
+import com.openggf.debug.PerformanceProfilerInternalAccess;
+
 import java.util.Objects;
 
 /**
@@ -22,6 +24,13 @@ public final class EngineServices {
             bindGraphicsPreferences(current);
         }
         return current;
+    }
+
+    /** A host can shut down after a failed bootstrap. Don't initialise services during cleanup. */
+    public static synchronized void releaseProfilerOwnerThread() {
+        if (current != null) {
+            PerformanceProfilerInternalAccess.releaseOwnerThread(current.profiler());
+        }
     }
 
     private static void bindGraphicsPreferences(EngineContext services) {

@@ -1,11 +1,12 @@
 package com.openggf.mods.code;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.ModKeySyntax;
@@ -61,7 +62,7 @@ public record ModCampaignDefinition(String name, GameId game, String localKey, L
         var constraints = StreamReadConstraints.builder().maxNestingDepth(limits.maxYamlDepth())
                 .maxDocumentLength(limits.maxDocumentCodePoints()).maxTokenCount(8192)
                 .maxStringLength(limits.maxStringChars()).maxNameLength(64).maxNumberLength(10).build();
-        var mapper = new ObjectMapper(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+        var mapper = EngineMappers.json(JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                 .streamReadConstraints(constraints).build());
         try (JsonParser parser = mapper.createParser(bytes)) {
             JsonNode root = mapper.readTree(parser);

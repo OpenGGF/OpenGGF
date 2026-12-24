@@ -21,7 +21,7 @@ import java.io.UncheckedIOException;
 import java.util.Locale;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * One Blue Spheres visit: the title and level-code menu, its stages and the

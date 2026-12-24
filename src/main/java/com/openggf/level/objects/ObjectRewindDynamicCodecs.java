@@ -37,18 +37,15 @@ public final class ObjectRewindDynamicCodecs {
     private static final Logger LOG = Logger.getLogger(ObjectRewindDynamicCodecs.class.getName());
     private static final ObjectSpawn EMPTY_PROBE_SPAWN = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
 
-    private static final ClassValue<RecreatePlan> RECREATE_PLANS = new ClassValue<>() {
-        @Override
-        protected RecreatePlan computeValue(Class<?> type) {
-            if (!AbstractObjectInstance.class.isAssignableFrom(type)
-                    || !RewindRecreatable.class.isAssignableFrom(type)) {
-                return RecreatePlan.NONE;
-            }
-            @SuppressWarnings("unchecked")
-            Class<? extends AbstractObjectInstance> cls = (Class<? extends AbstractObjectInstance>) type;
-            return RecreatePlan.forClass(cls);
+    private static final com.openggf.platform.ClassKeyCache<RecreatePlan> RECREATE_PLANS = new com.openggf.platform.ClassKeyCache<>(type -> {
+        if (!AbstractObjectInstance.class.isAssignableFrom(type)
+                || !RewindRecreatable.class.isAssignableFrom(type)) {
+            return RecreatePlan.NONE;
         }
-    };
+        @SuppressWarnings("unchecked")
+        Class<? extends AbstractObjectInstance> cls = (Class<? extends AbstractObjectInstance>) type;
+        return RecreatePlan.forClass(cls);
+    });
 
     private ObjectRewindDynamicCodecs() {
     }

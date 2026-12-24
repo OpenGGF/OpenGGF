@@ -319,9 +319,8 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
     @Override
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         final Object state = captureRewindState();
         int frozenWater = publishedWater;
@@ -343,13 +342,15 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
                 int y = view.cameraY() & 0xffff;
                 int by = y < 0x200 ? ((view.cameraX() & 0xffff) >= 0x280 ? 0x200 : y)
                         : (((((y - 0x200) << 16) >>> 2) * 3 + 0x2000000) >>> 16);
-                scratch.bgY = (by << 16) | (scratch.bgY & 0xffff);
+                if (!stopped) scratch.bgY = (by << 16) | (scratch.bgY & 0xffff);
             } else {
                 scratch.bgX += dx * 3072;
-                scratch.bgY += dy << 15;
+                if (!stopped) scratch.bgY += dy << 15;
             }
             scratch.waterDeform = frozenDeform;
-            scratch.buildLines(view.cameraX(), view.cameraY());
+            // While stopped, the native lines are still the ones built at the last scroll's camera.
+            scratch.buildLines(stopped ? scratch.lastCameraX + dx : view.cameraX(),
+                    stopped ? scratch.lastCameraY : view.cameraY());
             scratch.emit(words, view.cameraX());
             int[] raster = new int[view.height()];
             // Presentation-only extra raster holds the last native line; no extra native work.

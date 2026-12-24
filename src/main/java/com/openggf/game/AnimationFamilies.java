@@ -1,7 +1,8 @@
 package com.openggf.game;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,7 @@ public final class AnimationFamilies {
     public static Map<Integer, Binding> load(String resource) {
         try (var input = AnimationFamilies.class.getResourceAsStream(resource)) {
             if (input == null) throw new IllegalArgumentException("Missing animation family profile: " + resource);
-            return Map.copyOf(new ObjectMapper().readValue(input, new TypeReference<Map<Integer, Binding>>() { }));
+            return Map.copyOf(EngineMappers.json().readValue(input, new TypeReference<Map<Integer, Binding>>() { }));
         } catch (IOException e) {
             throw new IllegalStateException("Invalid animation family profile: " + resource, e);
         }

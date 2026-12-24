@@ -4,7 +4,7 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.TextFace;
@@ -40,6 +40,9 @@ public final class MenuDetailsScreen {
     private List<Button> buttons = List.of();
     private int width = 320, selected, scroll, bodyBottom, moreY, hintY, maxScroll, engineeringY;
     private boolean expanded, close;
+    private int laidWidth=-1;
+    private boolean laidExpanded;
+    private long laidText=-1, laidLanguage=-1;
     private InputHandler input;
     private int ticks;
 
@@ -97,7 +100,12 @@ public final class MenuDetailsScreen {
             actions.set(last, new Action(UiMessages.text("menu.details.back"), () -> close = true, content.actions().isEmpty()));
             languageRevision = UiMessages.revision();
         }
-        this.width=Math.max(320,width);layout();
+        this.width=Math.max(320,width);
+        // Long pages such as the licence texts wrap once per width, language or font change, not every frame.
+        long text=HostTextContext.revision(), language=UiMessages.revision();
+        if(this.width!=laidWidth||expanded!=laidExpanded||text!=laidText||language!=laidLanguage) {
+            layout();laidWidth=this.width;laidExpanded=expanded;laidText=text;laidLanguage=language;
+        }
         MenuChrome.page(font,this.width,MenuStyle.pageText(content.title().toUpperCase(UiMessages.locale()),this.width-24,1,ticks),null,null);
         for (var line:lines) {
             int y=line.y()-scroll;

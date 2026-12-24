@@ -27,6 +27,25 @@ Manifest format version `1` is independent of the engine Mod API version. The
 current unpublished candidate is Mod API `0.7.0`; maintained manifests use
 `>=0.7.0 <0.8.0`.
 
+For a [single playable pose](../quickstarts/playable-skin.md), use
+`playable:<character>:<frame>` under `artOverrides`. For example, a patch
+with `baseGame: s2` can replace frame 1 for the stock character `sonic`.
+
+```yaml
+artOverrides:
+  playable:sonic:1: art/pose-1.ggfs
+```
+
+This uses a single-frame GGFS sheet. The active game supplies the palette,
+animations and gameplay. A pack can combine these keys with object sheets.
+An exclusive claim for this pose is `"art:playable:sonic:1"`.
+
+To add settings beside the manifest, pick either
+[`META-INF/openggf-settings.yaml`](../settings.md) for options or
+[`META-INF/openggf-settings.json`](../guides/mod-scenes.md#add-a-page-to-settings)
+for grouped controls and bindings. Keep these declarations out of
+`openggf-mod.yaml`.
+
 `composition` describes optional application order and explicit incompatible or
 exclusive contributions. Omit it to preserve ordinary enablement order.
 

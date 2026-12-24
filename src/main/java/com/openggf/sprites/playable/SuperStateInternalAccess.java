@@ -1,6 +1,7 @@
 package com.openggf.sprites.playable;
 
 import com.openggf.game.internal.OrdinarySuperControl;
+import com.openggf.level.Palette;
 
 /** Trusted engine bridge for split native control and global palette owners. */
 public final class SuperStateInternalAccess {
@@ -72,6 +73,22 @@ public final class SuperStateInternalAccess {
      */
     public static void bindOwnPaletteContext(SuperStateController controller, com.openggf.graphics.RenderContext context) {
         if (controller != null) controller.bindOwnPaletteContext(context);
+    }
+
+    /** The stage supplies both the live row to cycle and its original colours on reversion. */
+    public record TeamWater(Palette current, Palette normal) {
+        public void restore(int index) {
+            current.mergeColorsFrom(normal, index, index);
+        }
+    }
+
+    public static void bindTeamWater(SuperStateController controller, Palette row) {
+        if (controller == null || controller.teamWater != null && controller.teamWater.current() == row) return;
+        controller.teamWater = row == null ? null : new TeamWater(row, row.deepCopy());
+    }
+
+    public static TeamWater teamWater(SuperStateController controller) {
+        return controller.teamWater;
     }
 
     /** Whether the body writes its own palette context rather than the level's palette line. */

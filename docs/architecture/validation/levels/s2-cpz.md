@@ -69,7 +69,7 @@ line 288 minus the displayed skyline Y, using the last completed table.
 With the same starting phase and counter modulo eight, all 8,624 offsets
 matched across the 539 published tables. A cold start has no prior scroll
 history. It still differs at 5,744 offsets on this route, as it did on
-`63380dd50c`. `TestSonic2NativeMenuLaunch` checks all eight wait alignments,
+`71b4e21fc6`. `TestSonic2NativeMenuLaunch` checks all eight wait alignments,
 including the clock on both sides of the pause and through the fade.
 
 The default fast load skips the cartridge's synchronous decode and setup

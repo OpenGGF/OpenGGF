@@ -1,7 +1,7 @@
 package com.openggf.graphics;
 
 import com.openggf.graphics.text.GlyphBitmap;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -9,8 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * On-demand GL pages for rasterized host-text glyphs (fallback bitmap fonts and shaped

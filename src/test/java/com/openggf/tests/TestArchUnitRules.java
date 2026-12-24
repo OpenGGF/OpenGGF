@@ -140,6 +140,27 @@ class TestArchUnitRules {
             "trace",
             "util");
     private static final Set<String> CORE_RUNTIME_TOP_LEVEL_DEPENDENCY_EDGES = Set.of(
+            // Cross-host services and portable primitives are a dependency-free leaf.
+            "audio -> platform",
+            "control -> platform",
+            "data -> platform",
+            "debug -> platform",
+            "editor -> platform",
+            "game -> platform",
+            "graphics -> platform",
+            "level -> platform",
+            "sprites -> platform",
+            "tools -> platform",
+            // Offscreen capture contexts share the desktop window's OpenGL version fallback.
+            "tools -> desktop",
+            "trace -> platform",
+            "util -> platform",
+            // Factory-only Jackson setup is shared across hosts, without engine callbacks.
+            "editor -> serialization",
+            "game -> serialization",
+            "graphics -> serialization",
+            "tools -> serialization",
+            "trace -> serialization",
             // Stock game IDs and media kinds are data shared with configuration and Stageplay.
             // The Stageplay owner rule verifies the catalogue has no engine dependencies.
             "editor -> catalog",
@@ -172,7 +193,6 @@ class TestArchUnitRules {
             // Live button labels share the stateless GLFW key-name codec. Control
             // consumes no configuration service; this leaf has no runtime dependencies.
             "control -> configuration",
-            "control -> util",
             "capture -> audio",
             "data -> configuration",
             "data -> game",
@@ -714,6 +734,32 @@ class TestArchUnitRules {
                     .because("package cycles make ownership boundaries and migration work hard to reason about; cycle:core-runtime freezes 16 existing top-level slices so new slices cannot join cycles");
 
     @ArchTest
+    static final ArchRule platform_depends_on_no_engine_packages =
+            noClasses().that().resideInAPackage("com.openggf.platform..")
+                    .should().dependOnClassesThat(
+                            JavaClass.Predicates.resideInAPackage("com.openggf..")
+                                    .and(JavaClass.Predicates.resideOutsideOfPackage("com.openggf.platform..")));
+
+    @ArchTest
+    static final ArchRule serialization_depends_on_no_engine_packages =
+            noClasses().that().resideInAPackage("com.openggf.serialization..")
+                    .should().dependOnClassesThat(
+                            JavaClass.Predicates.resideInAPackage("com.openggf..")
+                                    .and(JavaClass.Predicates.resideOutsideOfPackage("com.openggf.serialization..")));
+
+    @ArchTest
+    static final ArchRule desktop_composition_is_selected_through_platform_services =
+            noClasses().that().resideOutsideOfPackages("com.openggf.desktop..", "com.openggf.tools..")
+                    .should().dependOnClassesThat().resideInAPackage("com.openggf.desktop..");
+
+    @ArchTest
+    static final ArchRule desktop_tools_share_only_the_context_version_policy =
+            noClasses().that().resideInAPackage("com.openggf.tools..")
+                    .should().dependOnClassesThat(JavaClass.Predicates.resideInAPackage("com.openggf.desktop..")
+                            .and(DescribedPredicate.not(JavaClass.Predicates.equivalentTo(
+                                    com.openggf.desktop.DesktopGlProfile.class))));
+
+    @ArchTest
     static void core_runtime_cycle_cluster_does_not_gain_top_level_edges(JavaClasses classes) {
         Set<String> currentEdges = topLevelCoreRuntimeDependencyEdges(classes);
         Set<String> unexpectedEdges = new TreeSet<>(currentEdges);
@@ -842,13 +888,13 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.StageplayCutscene", Set.of("mods")),
             java.util.Map.entry("com.openggf.stageplay.StageplayCutsceneRun", Set.of("audio", "mods")),
             // Frozen input tracks: route rows through the recorded-input conversion (route, debug).
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayLiveWorld", Set.of("audio", "camera", "configuration", "control", "data", "debug", "game", "graphics", "level", "mods", "physics", "route", "sprites")),
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayOfflinePreview", Set.of("audio", "data", "game", "mods")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayLiveWorld", Set.of("platform", "audio", "camera", "configuration", "control", "data", "debug", "game", "graphics", "level", "mods", "physics", "route", "sprites")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayOfflinePreview", Set.of("platform", "audio", "data", "game", "mods")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayAudio", Set.of("audio", "data", "game", "io", "mods")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayGroundSurvey", Set.of("level", "physics", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.DirectedWorldPresenter", Set.of("camera", "game", "graphics", "level")),
             java.util.Map.entry("com.openggf.stageplay.runtime.TerrainRehearsal", Set.of("camera", "game", "level", "physics", "sprites")),
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayResources", Set.of("audio", "level", "mods", "io", "game", "sprites", "physics")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayResources", Set.of("platform", "audio", "level", "mods", "io", "game", "sprites", "physics")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayAssets", Set.of("io")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayDialogueRenderer", Set.of("mods")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayRenderer", Set.of("mods")),
@@ -858,15 +904,15 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayNativeCast", Set.of("data", "game", "graphics", "level", "mods", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayObjectCast", Set.of("game", "level")),
             // Prop pictures: PNG decode (io) into native directed-visual tiles (level).
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayPropArt", Set.of("io", "level")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayPropArt", Set.of("platform", "level")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayObjectTemplateBake", Set.of("audio", "camera", "configuration", "data", "game", "graphics", "level", "mods", "sprites")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayPreviewAssets", Set.of("io")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayRomTransport", Set.of("data")),
             java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldModule", Set.of("game", "level")),
-            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldPresentation", Set.of("graphics", "level", "util")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("audio", "data", "game", "i18n", "mods")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("data", "i18n")),
-            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("data", "i18n")),
+            java.util.Map.entry("com.openggf.stageplay.runtime.StageplayWorldPresentation", Set.of("platform", "graphics", "level", "util")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayEditorSession", Set.of("platform", "audio", "data", "game", "i18n", "mods")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayExportJob", Set.of("platform", "data", "i18n")),
+            java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteJob", Set.of("platform", "data", "i18n")),
             // Authoring-only route review wording; it reads host catalog text and no runtime service.
             java.util.Map.entry("com.openggf.stageplay.editor.StageplayRouteOverlay", Set.of("i18n")),
             java.util.Map.entry("com.openggf.stageplay.route.StageplayVisualSupport", Set.of("physics")),
@@ -1031,6 +1077,10 @@ class TestArchUnitRules {
                     violations.add(dependency.getDescription());
                 }
                 if ("stageplay".equals(originSlice)) {
+                    // Host-independent mapper construction and route fingerprint formatting.
+                    if (target.getName().equals("com.openggf.serialization.EngineMappers")
+                            || (origin.getName().equals("com.openggf.stageplay.route.StageplayRouteInputs")
+                            && target.getName().equals("com.openggf.platform.HexBytes"))) continue;
                     if (stageplayCoreType(origin.getName())) {
                         if (!stageplayCoreType(target.getName())) violations.add(dependency.getDescription());
                     } else if (!"stageplay".equals(targetSlice)

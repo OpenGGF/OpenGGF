@@ -1,6 +1,8 @@
 package com.openggf.stageplay.editor;
 
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayStore;
@@ -42,7 +44,7 @@ public final class StageplayRouteJob implements AutoCloseable {
         if(process!=null && process.isAlive()) throw new IOException("Previous route worker is still stopping");
         long token=++generation;
         update=new Update(token,Phase.PLANNING,UiMessages.text("editor.stageplay_route.job.planning"),null); snapshot=null;
-        task=Thread.ofVirtual().name("stageplay-route-job").start(() -> {
+        task=EngineThreads.start("stageplay-route-job", () -> {
             try {
                 var inputs=capture.capture(document,request,root);
                 if(cancelled(token)) return;
@@ -66,7 +68,7 @@ public final class StageplayRouteJob implements AutoCloseable {
         }
         long token=generation; var original=snapshot; var result=update.result();
         update=new Update(token,Phase.CHECKING,UiMessages.text("editor.stageplay_route.job.checking"),result);
-        task=Thread.ofVirtual().name("stageplay-route-freshness").start(() -> {
+        task=EngineThreads.start("stageplay-route-freshness", () -> {
             try {
                 var fresh=capture.capture(current,original.request(),root);
                 if(!fresh.fingerprint().equals(original.fingerprint())) throw new IOException("Stale route: ROM or project contents changed; plan again");
@@ -104,7 +106,7 @@ public final class StageplayRouteJob implements AutoCloseable {
         }
         var tail=new ArrayDeque<String>();
         var readerFailure=new java.util.concurrent.atomic.AtomicReference<Exception>();
-        Thread stderr=Thread.ofVirtual().name("stageplay-route-diagnostics").start(() -> {
+        Thread stderr=EngineThreads.start("stageplay-route-diagnostics", () -> {
             try(var input=new StageplayProcessInput(new InputStreamReader(child.getErrorStream(),StandardCharsets.UTF_8))) {
                 String line; while((line=input.readLine(4096))!=null) synchronized(tail) {
                     if(tail.size()==12) tail.removeFirst(); tail.addLast(line.substring(0,Math.min(512,line.length())));
@@ -112,7 +114,7 @@ public final class StageplayRouteJob implements AutoCloseable {
             } catch(Exception failure) { readerFailure.set(failure); child.destroyForcibly(); }
         });
         var response=new java.util.concurrent.CompletableFuture<String>();
-        Thread stdout=Thread.ofVirtual().name("stageplay-route-response").start(() -> {
+        Thread stdout=EngineThreads.start("stageplay-route-response", () -> {
             try(var input=new StageplayProcessInput(new InputStreamReader(child.getInputStream(),StandardCharsets.UTF_8))) {
                 String line=input.readLine(StageplayRouteProtocol.MAX_RESULT_CHARS);
                 if(input.readLine(0)!=null) throw new IOException("Trailing route response records");

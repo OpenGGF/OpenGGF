@@ -126,7 +126,17 @@ they do not certify all mods, drivers, routes or performance. The [feasibility r
 documents observed failures and coverage. No code-mod kind is rejected
 solely because the application is native.
 
-Qualification commands on the actual image are `--check-mods [owner-id]`,
+Use `--check-catalogue <directory> <public-key.der>` with the
+[local signed fixture](../../docs/modding/formats/catalogue.md) to exercise
+signature verification, preview decoding, data-only installation, boot
+scanning and removal in a disposable directory. This also checks that the
+HTTPS protocol is present without making a network request.
+To test a staging host, supply its HTTPS directory in place of the local
+path. This explicitly downloads **every listed package and preview** and
+checks each temporary install. Use a small test catalogue and an independent
+public key.
+
+Code-mod qualification commands on the actual image are `--check-mods [owner-id]`,
 `--check-engine owner-id` (normal boot, or a selected development directory), and
 `--check-gameplay slug output s1-rom s2-rom s3k-rom [--game s1|s2|s3k] [scene-command ...]`.
 They explicitly execute trusted local mods; use disposable working/save directories.

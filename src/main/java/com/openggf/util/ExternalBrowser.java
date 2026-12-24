@@ -20,8 +20,12 @@ public final class ExternalBrowser {
     @FunctionalInterface
     public interface Launcher { void start(List<String> command) throws IOException; }
 
-    public static final Launcher SYSTEM = command -> new ProcessBuilder(command)
-            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+    public static final Launcher SYSTEM = command -> {
+        if (!com.openggf.platform.PlatformRuntime.capabilities().externalProcesses()) {
+            throw new IOException("External browser unavailable");
+        }
+        new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+    };
 
     private ExternalBrowser() { }
 

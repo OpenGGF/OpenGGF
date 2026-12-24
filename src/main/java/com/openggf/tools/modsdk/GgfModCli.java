@@ -1,13 +1,21 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.StockMusicDomains;
 import com.openggf.catalog.StockGameCatalog;
-import java.io.PrintStream;
-import java.nio.file.Path;
-import java.nio.file.InvalidPathException;
+import com.openggf.serialization.EngineMappers;
+
 import java.io.IOException;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -32,6 +40,20 @@ public final class GgfModCli {
         Objects.requireNonNull(output, "output");
         Objects.requireNonNull(validator, "validator");
         if (args.length == 0) return usage(output);
+        // Catalogue input and signing failures have their own diagnostics. Unexpected
+        // faults must propagate instead of being reported as a rejected package.
+        if ("catalogue".equals(args[0])) return runCatalogue(args, output);
+        // Local creator tools report input and file errors. Surface unexpected engine faults.
+        try {
+            switch (args[0]) {
+                case "skin" -> { return PlayableSkinTool.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
+                case "preview" -> { return CreatorPreview.run(java.util.Arrays.copyOfRange(args, 1, args.length), output); }
+                case "music-tracks" -> { return musicTracks(args, output); }
+            }
+        } catch (IllegalArgumentException | IOException | UncheckedIOException | SecurityException error) {
+            output.println("ERROR CLI_INPUT_INVALID " + safeMessage(error));
+            return 1;
+        }
         try {
             return switch (args[0]) {
                 case "validate" -> validate(args, output, validator);
@@ -150,9 +172,13 @@ public final class GgfModCli {
     }
 
     private static void requireExactFlags(Map<String, String> flags, Set<String> allowed) {
+        requireExactFlags(flags, allowed, "selected conversion mode");
+    }
+
+    private static void requireExactFlags(Map<String, String> flags, Set<String> allowed, String command) {
         for (String flag : flags.keySet()) {
             if (!allowed.contains(flag)) {
-                throw new IllegalArgumentException("Invalid flag for selected conversion mode: " + flag);
+                throw new IllegalArgumentException("Invalid flag for " + command + ": " + flag);
             }
         }
     }
@@ -166,12 +192,21 @@ public final class GgfModCli {
 
     private static int init(String[] args, PrintStream output) throws IOException {
         if (args.length < 2) return usage(output);
-        Map<String,String> flags = flags(args, 2);
-        requireExactFlags(flags, Set.of("--id", "--package", "--kind"));
+        Map<String, String> flags = flags(args, 2);
+        requireExactFlags(flags, Set.of("--id", "--package", "--kind", "--game", "--track"), "init");
         String pkg = flags.getOrDefault("--package", "example.mod");
-        Path result = flags.containsKey("--kind")
-                ? new ProjectScaffolder().scaffold(Path.of(args[1]), required(flags, "--id"), pkg, flags.get("--kind"))
-                : new ProjectScaffolder().scaffold(Path.of(args[1]), required(flags, "--id"), pkg);
+        String game = flags.get("--game");
+        String track = flags.get("--track");
+        Path result;
+        if (flags.containsKey("--kind")) {
+            result = new ProjectScaffolder().scaffold(
+                    Path.of(args[1]), required(flags, "--id"), pkg, flags.get("--kind"), game, track);
+        } else {
+            if (game != null || track != null) {
+                throw new IllegalArgumentException("--game and --track are only supported with --kind music");
+            }
+            result = new ProjectScaffolder().scaffold(Path.of(args[1]), required(flags, "--id"), pkg);
+        }
         output.println("Created " + result);
         return 0;
     }
@@ -191,6 +226,59 @@ public final class GgfModCli {
         }
         printReport(report, format, strictWarnings, output);
         if ("text".equals(format)) output.println("Packaged " + out.toAbsolutePath().normalize());
+        return 0;
+    }
+
+    private static int runCatalogue(String[] args, PrintStream output) {
+        try {
+            return catalogue(args, output);
+        } catch (IllegalArgumentException | DateTimeParseException invalid) {
+            output.println("ERROR CLI_INPUT_INVALID " + safeMessage(invalid));
+        } catch (GeneralSecurityException failure) {
+            output.println("ERROR CATALOGUE_KEY Ed25519 operation failed. Check the DER key format ("
+                    + failure.getClass().getSimpleName() + ")");
+        } catch (IOException | UncheckedIOException | DirectoryIteratorException | SecurityException failure) {
+            output.println("ERROR CATALOGUE_REJECTED " + safeMessage(failure));
+        }
+        return 1;
+    }
+
+    private static List<String> withdrawals(Map<String, String> flags) throws IOException {
+        if (!flags.containsKey("--revoke-file"))
+            return flags.containsKey("--revoke") ? List.of(required(flags, "--revoke").split(",", -1)) : List.of();
+        if (flags.containsKey("--revoke")) throw new IllegalArgumentException("Choose one withdrawal source");
+        byte[] bytes = com.openggf.mods.catalogue.CatalogueFiles.read(path(flags, "--revoke-file"), 4096 * 66);
+        return new String(bytes, java.nio.charset.StandardCharsets.US_ASCII).lines().toList();
+    }
+
+    private static int catalogue(String[] args, PrintStream output) throws IOException, GeneralSecurityException {
+        if (args.length < 2) return usage(output);
+        Map<String, String> flags = flags(args, 2);
+        switch (args[1]) {
+            case "check" -> {
+                requireExactFlags(flags, Set.of("--input", "--listings", "--revoke", "--revoke-file"), "catalogue check");
+                var catalogue = CatalogueRepository.check(path(flags, "--input"), path(flags, "--listings"), withdrawals(flags));
+                output.println("Checked " + catalogue.releases().size() + " submissions without signing");
+            }
+            case "build" -> {
+                requireExactFlags(flags, Set.of("--input", "--out", "--signing-key", "--revision", "--expires",
+                        "--revoke", "--revoke-file", "--listings"), "catalogue build");
+                var catalogue = CatalogueRepository.build(path(flags, "--input"), path(flags, "--out"),
+                        path(flags, "--signing-key"), Long.parseLong(required(flags, "--revision")),
+                        Instant.parse(required(flags, "--expires")), withdrawals(flags),
+                        flags.containsKey("--listings") ? path(flags, "--listings") : null);
+                output.println("Signed catalogue revision " + catalogue.revision() + " with "
+                        + catalogue.releases().size() + " packages and " + catalogue.revokedSha256().size() + " revocations");
+            }
+            case "verify" -> {
+                requireExactFlags(flags, Set.of("--repo", "--public-key", "--state"), "catalogue verify");
+                var catalogue = CatalogueRepository.verify(path(flags, "--repo"), path(flags, "--public-key"),
+                        path(flags, "--state"));
+                output.println("Verified catalogue revision " + catalogue.revision() + " and "
+                        + catalogue.releases().size() + " temporary installs");
+            }
+            default -> { return usage(output); }
+        }
         return 0;
     }
 
@@ -229,7 +317,7 @@ public final class GgfModCli {
                     fields.put("guidance", DiagnosticGuidance.forCode(finding.code()));
                     return fields;
                 }).toList());
-                output.println(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(envelope));
+                output.println(EngineMappers.json().writeValueAsString(envelope));
             } catch (IOException failure) { throw new IllegalStateException(failure); }
         } else {
             List<String> lines = report.numberedLines();
@@ -277,13 +365,41 @@ public final class GgfModCli {
         return 0;
     }
 
+    private static int musicTracks(String[] args, PrintStream output) {
+        Map<String, String> flags = flags(args, 1);
+        requireExactFlags(flags, Set.of("--game"), "music-tracks");
+        boolean all = !flags.containsKey("--game");
+        for (String game : all ? StockGameCatalog.stockCodes() : List.of(required(flags, "--game"))) {
+            String prefix = all ? game + "\t" : "";
+            for (var track : StockMusicDomains.tracks(game)) {
+                output.println(prefix + track.id() + "\t" + track.key() + "\t" + track.label());
+            }
+        }
+        return 0;
+    }
+
     private static int runEngine(String[] args, PrintStream output) throws IOException, InterruptedException {
-        if (args.length != 2) return usage(output);
-        Process process = new ProcessBuilder(engineCommand(Path.of(args[1])))
+        if (args.length < 2) return usage(output);
+        Process process = new ProcessBuilder(runCommand(Path.of(args[1]), flags(args, 2)))
                 .inheritIO().start();
         int exit = process.waitFor();
         if (exit != 0) output.println("Engine exited with status " + exit);
         return normalizeProcessExit(exit);
+    }
+
+    static List<String> runCommand(Path buildOutput, Map<String, String> flags) throws IOException {
+        requireExactFlags(flags, Set.of("--zone", "--act"), "run");
+        if (flags.isEmpty()) return engineCommand(buildOutput);
+        String zone = required(flags, "--zone");
+        String act = required(flags, "--act");
+        if (!act.matches("[1-9][0-9]{0,3}")) throw new IllegalArgumentException("--act starts at 1");
+        try (var source = com.openggf.mods.DevelopmentModSource.snapshot(
+                buildOutput, com.openggf.io.ModInputLimits.production())) {
+            var start = source.startAct(zone, Integer.parseInt(act));
+            var command = new ArrayList<>(engineCommand(buildOutput));
+            command.add(1, start.jvmArgument());
+            return List.copyOf(command);
+        }
     }
 
     static int normalizeProcessExit(int exit){return exit==0?0:1;}
@@ -326,18 +442,28 @@ public final class GgfModCli {
     private static Path path(Map<String,String> flags, String name) { return Path.of(required(flags, name)); }
 
     private static int usage(PrintStream output) {
-        output.println("Usage: ggfmod validate <mod.jar> [--format text|json] [--warnings allow|error] | init <dir> --id <id> --package <java.pkg> [--kind music|reskin|object|character|zone|scene|standalone]");
+        output.println("Usage: ggfmod validate <mod.jar> [--format text|json] [--warnings allow|error] | init <dir> --id <id> [--package <java.pkg>] [--kind music|reskin|object|character|zone|scene|standalone] [--game "
+                + String.join("|", StockGameCatalog.stockCodes()) + "] [--track <id|key|label>]");
+        output.println("       ggfmod preview audio --project <dir> [--track <id> | --sfx <id>] [--once | --no-audio]");
+        output.println("       ggfmod preview sprite [--playable] (--project <dir> | --image <png> --sheet <yaml>) [--out <png>] [--once]");
+        output.println("       ggfmod skin poses --game <game> [--rom <file> --char <name>]");
+        output.println("       ggfmod skin template --game <game> --rom <file> --char <name> --frame <index> --out-dir <dir> [--id <mod-id>] [--include-reference]");
         output.println("       ggfmod convert art [--playable] --image <png> --sheet <yaml> --out <ggfs|ggfp>");
         output.println("       ggfmod convert level --from-export <dir> --out <dir>");
         output.println("       ggfmod convert level --from-tmx <map.tmx> --palette <GPAL>"
                 + " [--solid-tiles <profile-dir>] [--music <owner:localName>] --out <dir>");
         output.println("       ggfmod convert audio --owner <id> --manifest <yaml> --root <dir> --out <dir>");
-        output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output>");
+        output.println("       ggfmod package --input <classes/resources> --out <jar> [--format text|json] [--warnings allow|error] | run <build-output> [--zone <name> --act <number>]");
+        output.println("       ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]");
+        output.println("       ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der>"
+                + " --revision <number> --expires <UTC-instant> [--revoke <sha256,...> | --revoke-file <file>] [--listings <reviews>]");
+        output.println("       ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>");
         output.println("       ggfmod sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [comp= dplc= layout="
                 + " size= line= offset= pal=<addr>:<colours>:<line>] | char=<sonic|tails|knuckles>");
         output.println("       ggfmod head-inventory <rom> <s1|s2|s3k> <out-directory> (CPU-only players/animations)");
         output.println("       ggfmod object-head-inventory <rom> <s1|s2|s3k> <out-directory> (CPU-only native object art)");
         output.println("       ggfmod art-keys [--game " + String.join("|", StockGameCatalog.stockCodes()) + "|any]");
+        output.println("       ggfmod music-tracks [--game " + String.join("|", StockGameCatalog.stockCodes()) + "]");
         return 1;
     }
 }

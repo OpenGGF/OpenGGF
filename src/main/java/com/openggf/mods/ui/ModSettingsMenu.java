@@ -8,7 +8,7 @@ import com.openggf.control.PhysicalBinding;
 import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
-import com.openggf.game.EngineSettingsScreen;
+import com.openggf.game.ModSettingsHost;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuFeedback;
@@ -16,29 +16,30 @@ import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.code.OwnedModSettings;
-import com.openggf.mods.settings.ModSettingsDraft;
-import com.openggf.mods.settings.ModSettingsSchema.*;
+import com.openggf.mods.scene.SceneKeys;
+import com.openggf.mods.settings.GroupedSettingsDraft;
+import com.openggf.mods.settings.GroupedSettingsSchema;
+import com.openggf.mods.settings.GroupedSettingsSchema.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
 
-/** Settings > Mods. Only the owner list shares the engine tab strip. */
-public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
-    private enum Page { OWNERS, GROUPS, ROWS, OPTIONS }
+/** Group, row and binding editor for a single owner's versioned files. */
+public final class ModSettingsMenu implements ModSettingsHost.Editor {
+    private enum Page { GROUPS, ROWS, OPTIONS }
     private record Section(File file, Group group) { }
 
-    private final List<OwnedModSettings> owners;
+    private final OwnedModSettings owner;
+    private final PixelFont font;
+    private boolean closeRequested;
     private final int[] selection = new int[Page.values().length];
     private final int[] scroll = new int[Page.values().length];
-    private Page page = Page.OWNERS;
-    private List<Section> sections = List.of();
-    private ModSettingsDraft draft;
+    private Page page = Page.GROUPS;
+    private final List<Section> sections;
+    private GroupedSettingsDraft draft;
     private MenuDetailsScreen dialog;
     private BindingCapture capture;
     private PhysicalBinding capturedDirection;
@@ -47,13 +48,19 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     private int ticks;
     private int mouseX = Integer.MIN_VALUE, mouseY;
 
-    public static ModSettingsMenu create(List<OwnedModSettings> owners) {
-        return owners.isEmpty() ? null : new ModSettingsMenu(owners);
+    public ModSettingsMenu(OwnedModSettings owner, GroupedSettingsSchema schema, PixelFont font) {
+        this.owner = owner;
+        this.font = font;
+        sections = schema.files().stream()
+                .flatMap(file -> file.groups().stream().map(group -> new Section(file, group))).toList();
     }
 
-    private ModSettingsMenu(List<OwnedModSettings> owners) { this.owners = List.copyOf(owners); }
+    @Override public boolean consumeCloseRequested() {
+        boolean close = closeRequested;
+        closeRequested = false;
+        return close;
+    }
 
-    private OwnedModSettings owner() { return owners.get(selection[Page.OWNERS.ordinal()]); }
     private Section section() { return sections.get(selection[Page.GROUPS.ordinal()]); }
     private List<Row> rows() { return section().group().rows(); }
     private Row row() { return rows().get(selection[Page.ROWS.ordinal()]); }
@@ -61,7 +68,6 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     private int selected() { return selection[page.ordinal()]; }
     private int size() {
         return switch (page) {
-            case OWNERS -> owners.size();
             case GROUPS -> sections.size();
             case ROWS -> rows().size() + 1;
             case OPTIONS -> options().size();
@@ -69,10 +75,8 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     }
     private boolean reset() { return page == Page.ROWS && selected() == rows().size(); }
 
-    @Override public boolean insidePage() { return page != Page.OWNERS || dialog != null; }
-
     @Override
-    public Focus update(InputHandler input, MenuInput.Pointer pointer, int width, int top, boolean focused) {
+    public void update(InputHandler input, MenuInput.Pointer pointer, int width) {
         this.input = input;
         ticks++;
         boolean moved = pointer.x() != mouseX || pointer.y() != mouseY;
@@ -80,7 +84,7 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
         mouseY = pointer.y();
         if (dialog != null) {
             if (dialog.update(input, pointer)) dialog = null;
-            return Focus.UNCHANGED;
+            return;
         }
         if (page == Page.ROWS) {
             physical = input.capturePhysicalInput();
@@ -95,35 +99,29 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
                     capture = null;
                     ticks = 0;
                 }
-                return Focus.UNCHANGED;
+                return;
             }
         }
-        if (insidePage() && (MenuInput.back(input) || pointer.rightPressed())) {
+        if (MenuInput.back(input) || pointer.rightPressed()) {
             back();
-            return Focus.UNCHANGED;
+            return;
         }
         int index = selected();
         boolean click = false;
-        int first = first(top);
+        int first = first();
         if (pointer.inside() && pointer.wheel() != 0) {
             select(Math.clamp(index - pointer.wheel(), 0, size() - 1));
-            return Focus.ROWS;
+            return;
         }
         if (moved || pointer.leftPressed()) {
-            for (int i = 0; i < visible(top) && first + i < size(); i++) {
-                if (!pointer.over(8, listTop(top) + i * pitch(), width - 22, pitch())) continue;
+            for (int i = 0; i < visible() && first + i < size(); i++) {
+                if (!pointer.over(8, listTop() + i * pitch(), width - 22, pitch())) continue;
                 select(first + i);
                 click = pointer.leftPressed();
-                if (!click && !focused) return Focus.ROWS;
                 break;
             }
         }
-        if (!focused && !click) return Focus.UNCHANGED;
         if (!click && capturedDirection == null && MenuInput.up(input)) {
-            if (index == 0 && page == Page.OWNERS) {
-                MenuFeedback.emit(NAVIGATE);
-                return Focus.TABS;
-            }
             select(Math.floorMod(index - 1, size()));
         } else if (!click && capturedDirection == null && MenuInput.down(input)) {
             select((index + 1) % size());
@@ -131,8 +129,8 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
             dialog = new MenuDetailsScreen(title(), String.join("\n", label(selected()), value(selected()), help()));
             MenuFeedback.emit(CONFIRM);
         } else if (page == Page.ROWS && !reset() && row().control() instanceof Binding
-                && (input.isPhysicalKeyPressed(GLFW_KEY_DELETE) || clearPad())) {
-            boolean pad = !input.isPhysicalKeyPressed(GLFW_KEY_DELETE);
+                && (input.isPhysicalKeyPressed(SceneKeys.DELETE) || clearPad())) {
+            boolean pad = !input.isPhysicalKeyPressed(SceneKeys.DELETE);
             draft.bind(row(), new PhysicalBinding(pad ? 'B' : 'K', pad ? 0 : -1, -1, 1));
             MenuFeedback.emit(CANCEL);
         } else if (page == Page.ROWS && !reset() && !(row().control() instanceof Binding)
@@ -142,7 +140,6 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
         } else if (click || MenuInput.accept(input)) {
             activate(click ? mouseX : -1, width);
         }
-        return Focus.ROWS;
     }
 
     private boolean clearPad() {
@@ -153,7 +150,7 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     /** A held direction belongs to capture until released, even after the normal repeat delay. */
     private boolean directionHeld(PhysicalBinding binding) {
         return switch (binding.kind()) {
-            case 'K' -> (binding.code() == GLFW_KEY_UP || binding.code() == GLFW_KEY_DOWN)
+            case 'K' -> (binding.code() == SceneKeys.UP || binding.code() == SceneKeys.DOWN)
                     && physical.keyDown(binding.code());
             case 'B' -> (binding.code() == PhysicalGamepad.BUTTON_DPAD_UP || binding.code() == PhysicalGamepad.BUTTON_DPAD_DOWN)
                     && physical.buttonDown(binding.device(), binding.code());
@@ -174,15 +171,9 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     private void activate(int pointerX, int width) {
         ticks = 0;
         switch (page) {
-            case OWNERS -> {
-                sections = owner().schema().files().stream()
-                        .flatMap(file -> file.groups().stream().map(group -> new Section(file, group))).toList();
-                page = Page.GROUPS;
-                selection[page.ordinal()] = 0;
-            }
             case GROUPS -> {
                 try {
-                    draft = new ModSettingsDraft(owner().storage(), section().file());
+                    draft = new GroupedSettingsDraft(owner.storage(), section().file());
                 } catch (IllegalArgumentException invalid) {
                     dialog = new MenuDetailsScreen(title(), UiMessages.text("settings.mods.unreadable"));
                     MenuFeedback.emit(ERROR);
@@ -224,8 +215,7 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
     private void back() {
         ticks = 0;
         switch (page) {
-            case OWNERS -> throw new IllegalStateException("The parent owns Back on the tab strip");
-            case GROUPS -> page = Page.OWNERS;
+            case GROUPS -> closeRequested = true;
             case OPTIONS -> page = Page.ROWS;
             case ROWS -> {
                 if (!draft.dirty()) leaveRows();
@@ -260,20 +250,18 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
 
     private String title() {
         return switch (page) {
-            case OWNERS -> UiMessages.text("settings.category.mods");
-            case GROUPS -> owner().name();
-            case ROWS -> owner().text(section().group().label());
-            case OPTIONS -> owner().text(row().label());
+            case GROUPS -> owner.name();
+            case ROWS -> owner.text(section().group().label());
+            case OPTIONS -> owner.text(row().label());
         };
     }
 
     private String label(int index) {
         return switch (page) {
-            case OWNERS -> owners.get(index).name();
-            case GROUPS -> owner().text(sections.get(index).group().label());
+            case GROUPS -> owner.text(sections.get(index).group().label());
             case ROWS -> index == rows().size() ? UiMessages.text("settings.mods.reset")
-                    : owner().text(rows().get(index).label());
-            case OPTIONS -> owner().choice(row().key(), options().get(index));
+                    : owner.text(rows().get(index).label());
+            case OPTIONS -> owner.choice(row().key(), options().get(index));
         };
     }
 
@@ -283,8 +271,8 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
         String value = draft.value(item);
         return switch (item.control()) {
             case Toggle ignored -> UiMessages.text(Boolean.parseBoolean(value) ? "settings.value.on" : "settings.value.off");
-            case Slider slider -> value + owner().text(slider.unit());
-            case Choice ignored -> owner().choice(item.key(), value);
+            case Slider slider -> value + owner.text(slider.unit());
+            case Choice ignored -> owner.choice(item.key(), value);
             case Binding ignored -> bindingName(draft.binding(item, false)) + "  /  " + bindingName(draft.binding(item, true));
         };
     }
@@ -300,59 +288,50 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
 
     private String help() {
         return switch (page) {
-            case OWNERS -> owner().description();
             case GROUPS -> UiMessages.text("settings.mods.scope");
             case ROWS -> reset() ? UiMessages.text("settings.mods.reset_help")
-                    : !row().help().isEmpty() ? owner().text(row().help())
+                    : !row().help().isEmpty() ? owner.text(row().help())
                     : row().control() instanceof Binding ? UiMessages.text("settings.mods.binding_help")
                     : UiMessages.text("settings.screen.changes_stay_in_the_draft_until_saved");
-            case OPTIONS -> owner().text(row().help());
+            case OPTIONS -> owner.text(row().help());
         };
     }
 
-    private int listTop(int top) { return page == Page.OWNERS ? top : MenuChrome.HEADER_H + 6; }
+    private int listTop() { return MenuChrome.HEADER_H + 6; }
     private int pitch() { return Math.max(16, MenuChrome.compactLineHeight() + 6); }
     private int descriptionY() { return MenuChrome.FOOTER_Y - Math.max(38, 2 * MenuChrome.compactLineHeight() + 10); }
-    private int visible(int top) { return Math.max(1, (descriptionY() - 4 - listTop(top)) / pitch()); }
-    private int first(int top) {
-        int visible = visible(top);
+    private int visible() { return Math.max(1, (descriptionY() - 4 - listTop()) / pitch()); }
+    private int first() {
+        int visible = visible();
         // Hovering a row must not move it away from the pointer.
         int start = Math.clamp(scroll[page.ordinal()], selected() - visible + 1, selected());
         return scroll[page.ordinal()] = Math.clamp(start, 0, Math.max(0, size() - visible));
     }
 
     @Override
-    public void render(PixelFont font, int width, int top, boolean focused) {
+    public void render(int width) {
         if (dialog != null) { dialog.render(font, width); return; }
-        if (page == Page.OWNERS) drawPage(font, width, top, focused);
-        else {
-            font.beginMegaBatch();
-            try { drawPage(font, width, top, focused); }
-            finally { font.endMegaBatch(); }
-        }
+        font.beginMegaBatch();
+        try { drawPage(width); }
+        finally { font.endMegaBatch(); }
     }
 
-    private void drawPage(PixelFont font, int width, int top, boolean focused) {
-        if (page != Page.OWNERS) {
-            MenuChrome.background(font, width);
-            String count = (selected() + 1) + " / " + size();
-            int room = width - 30 - MenuChrome.chipWidth(count);
-            MenuChrome.header(font, width, MenuStyle.pageText(title(), room, 1, ticks), count);
-        }
-        int first = first(top), visible = visible(top);
-        int y = listTop(top);
+    private void drawPage(int width) {
+        MenuChrome.background(font, width);
+        String count = (selected() + 1) + " / " + size();
+        int room = width - 30 - MenuChrome.chipWidth(count);
+        MenuChrome.header(font, width, MenuStyle.pageText(title(), room, 1, ticks), count);
+        int first = first(), visible = visible();
+        int y = listTop();
         for (int i = first; i < Math.min(size(), first + visible); i++, y += pitch()) {
-            drawRow(font, width, i, y, focused && i == selected());
+            drawRow(font, width, i, y, i == selected());
         }
-        if (size() > visible) MenuChrome.scrollbar(font, width - 9, listTop(top), visible * pitch(),
+        if (size() > visible) MenuChrome.scrollbar(font, width - 9, listTop(), visible * pitch(),
                 first, visible, size());
 
         List<MenuChrome.Hint> hints = new ArrayList<>();
         String description = help();
-        if (!focused) {
-            description = UiMessages.text("settings.mods.intro");
-            hints.add(MenuChrome.leftRight(input, UiMessages.text("settings.screen.tab_caps")));
-        } else if (capture != null) {
+        if (capture != null) {
             description = UiMessages.text("settings.mods.capture", Map.of("button", padStyle().back()));
             hints.add(MenuChrome.hint("Esc", UiMessages.text("settings.screen.cancel_caps")));
             hints.add(MenuChrome.hint(padStyle().back(), UiMessages.text("settings.mods.hold_cancel")));
@@ -366,7 +345,7 @@ public final class ModSettingsMenu implements EngineSettingsScreen.ModTab {
             hints.add(MenuChrome.hint(MenuChrome.confirmKey(input), UiMessages.text("settings.screen.choose_caps")));
         }
         if (capture == null) {
-            if (focused) hints.add(MenuChrome.hint(MenuChrome.detailsKey(input), UiMessages.text("settings.screen.details_caps")));
+            hints.add(MenuChrome.hint(MenuChrome.detailsKey(input), UiMessages.text("settings.screen.details_caps")));
             hints.add(MenuChrome.hint(MenuChrome.backKey(input), page == Page.ROWS && draft.dirty()
                     ? UiMessages.text("settings.screen.save_or_discard_caps") : UiMessages.text("settings.screen.back_caps")));
         }

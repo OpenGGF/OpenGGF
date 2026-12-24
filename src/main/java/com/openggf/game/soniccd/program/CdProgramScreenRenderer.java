@@ -60,17 +60,108 @@ public final class CdProgramScreenRenderer {
     }
 
     public void draw(Frame frame) {
-        draw(frame, null);
+        draw(frame, PlaneFill.WHOLE_PLANE, null);
     }
 
-    /** Extends the scenery outside the stage's native H32 floor, HUD and sprite region. */
-    public void drawWideSpecialStage(Frame frame, Runnable drawFloorSides) {
-        draw(frame, drawFloorSides);
+    /** Map words for the cells on either side of a program's native picture; column 0 is the picture's left edge. */
+    @FunctionalInterface
+    public interface SideCells {
+        int word(int column, int row);
     }
 
-    private record PlaneRegion(int left, int right, int top, int bottom) { }
+    /** As {@link #draw(Frame)}, with {@code sides} filling a wider window out to both edges; null leaves them clear. */
+    public void draw(Frame frame, SideCells sides) {
+        draw(frame);
+        GraphicsManager gm = GameServices.graphics();
+        if (sides == null || gm.isHeadlessMode() || !frame.display()) return;
+        int origin = (Math.max(320, gm.getProjectionWidth()) - frame.width()) / 2;
+        if (origin <= 0) return;
+        int columns = (origin + 7) >> 3, right = frame.width() >> 3;
+        PatternDesc desc = new PatternDesc();
+        gm.beginPatternBatch();
+        for (int row = 0; row < 28; row++) {
+            for (int i = 0; i < columns; i++) {
+                sideCell(gm, desc, sides, -1 - i, row, origin);
+                sideCell(gm, desc, sides, right + i, row, origin);
+            }
+        }
+        gm.flushPatternBatch();
+        gm.flushScreenSpace();
+    }
 
-    private void draw(Frame frame, Runnable drawFloorSides) {
+    private static void sideCell(GraphicsManager gm, PatternDesc desc, SideCells sides, int column, int row, int origin) {
+        int word = sides.word(column, row);
+        if ((word & 0x7FF) == 0) return;
+        desc.set(word);
+        gm.renderPatternWithId(BASE + (word & 0x7FF), desc, origin + column * 8, row * 8);
+    }
+
+    /**
+     * Extends the scenery outside the stage's native H32 floor, HUD and sprite region.
+     * {@code fixedScenery} is for a backdrop that never scrolls and is drawn for one native screen only.
+     */
+    public void drawWideSpecialStage(Frame frame, boolean fixedScenery, Runnable drawFloorSides) {
+        draw(frame, fixedScenery ? PlaneFill.HOLD_SCREEN_EDGE : PlaneFill.WHOLE_PLANE, drawFloorSides);
+    }
+
+    /** The extra land (low) and clouds (high) outside the title's native picture. */
+    @FunctionalInterface
+    public interface TitleSides {
+        void draw(GraphicsManager graphics, Frame frame, int origin, boolean high);
+    }
+
+    /**
+     * The title's water already repeats across the plane. Extend its existing per-line draws
+     * instead of composing and uploading a second copy. The emblem stays clipped to H32.
+     * The planet and menu slides can extend past the native picture.
+     */
+    public void drawWideTitle(Frame frame, int waterTop, TitleSides sides) {
+        GraphicsManager gm = GameServices.graphics();
+        if (gm.isHeadlessMode()) return;
+        upload(gm, frame);
+        if (!frame.display()) return;
+        int projection = gm.getProjectionWidth();
+        int origin = (projection - frame.width()) / 2;
+        var sky = new PlaneRegion(0, frame.width(), 0, waterTop);
+        var water = new PlaneRegion(-origin, projection - origin, waterTop, 224);
+        var emblem = new PlaneRegion(0, frame.width(), 0, 224);
+        for (int priority = 0; priority < 2; priority++) {
+            boolean high = priority == 1;
+            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, origin, sky);
+            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, origin, water);
+            gm.disableScissor();
+            sides.draw(gm, frame, origin, high);
+            plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, origin, emblem);
+            sprites(gm, frame, high, origin, 0, projection);
+        }
+        gm.disableScissor();
+    }
+
+    /** Which plane column fills a screen position. */
+    private enum PlaneFill {
+        /** The 512-pixel plane, wrapping as the hardware does. */
+        WHOLE_PLANE,
+        /** The first 256 pixels, repeated. */
+        REPEAT_SCREEN,
+        /** The first 256 pixels, with the tile at each edge carried on outwards. */
+        HOLD_SCREEN_EDGE;
+
+        int column(int planeX) {
+            return switch (this) {
+                case WHOLE_PLANE -> (planeX & 0x1FF) >> 3;
+                case REPEAT_SCREEN -> (planeX & 0xFF) >> 3;
+                case HOLD_SCREEN_EDGE -> Math.clamp(planeX >> 3, 0, 31);
+            };
+        }
+    }
+
+    private record PlaneRegion(int left, int right, int top, int bottom, PlaneFill fill) {
+        PlaneRegion(int left, int right, int top, int bottom) {
+            this(left, right, top, bottom, PlaneFill.WHOLE_PLANE);
+        }
+    }
+
+    private void draw(Frame frame, PlaneFill sceneryFill, Runnable drawFloorSides) {
         GraphicsManager gm = GameServices.graphics();
         if (gm.isHeadlessMode()) return;
         upload(gm, frame);
@@ -78,34 +169,43 @@ public final class CdProgramScreenRenderer {
         int projection = Math.max(320, gm.getProjectionWidth());
         int offset = (projection - frame.width()) / 2;
         var nativeRegion = new PlaneRegion(0, frame.width(), 0, 224);
-        var background = drawFloorSides == null
-                ? nativeRegion : new PlaneRegion(-offset, projection - offset, 0, 224);
+        var scenery = new PlaneRegion(-offset, projection - offset, 0, 128, sceneryFill);
+        // The backdrop behind the floor is one fixed 256-pixel screen; the plane is empty beyond it.
+        var floorBackdrop = new PlaneRegion(-offset, projection - offset, 128, 224, PlaneFill.REPEAT_SCREEN);
         for (int priority = 0; priority < 2; priority++) {
             boolean high = priority == 1;
-            plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, background);
             if (drawFloorSides == null) {
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, nativeRegion);
                 plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset, nativeRegion);
             } else {
-                specialStageForeground(gm, frame, offset, background, high);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, scenery);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, floorBackdrop);
+                specialStageForeground(gm, frame, offset, scenery, high);
                 if (!high) {
                     gm.disableScissor();
                     drawFloorSides.run();
                 }
             }
-            sprites(gm, frame, high, offset);
+            sprites(gm, frame, high, offset, offset, frame.width());
         }
         gm.disableScissor();
     }
 
     private void upload(GraphicsManager gm, Frame frame) {
         BitSet dirty = frame.dirtyTiles();
-        for (int t = 0; t < TILES; t++) {
-            if (cached.get(t) && !dirty.get(t)) continue;
-            System.arraycopy(frame.tiles(), t * 32, tile, 0, 32);
-            scratch.fromSegaFormat(tile);
-            if (cached.get(t)) gm.updatePatternTexture(scratch, BASE + t);
-            else gm.cachePatternTexture(scratch, BASE + t);
-            cached.set(t);
+        // The title's clouds and the special stage floor change hundreds of tiles a frame.
+        gm.beginPatternAtlasBatch();
+        try {
+            for (int t = 0; t < TILES; t++) {
+                if (cached.get(t) && !dirty.get(t)) continue;
+                System.arraycopy(frame.tiles(), t * 32, tile, 0, 32);
+                scratch.fromSegaFormat(tile);
+                if (cached.get(t)) gm.updatePatternTexture(scratch, BASE + t);
+                else gm.cachePatternTexture(scratch, BASE + t);
+                cached.set(t);
+            }
+        } finally {
+            gm.endPatternAtlasBatch();
         }
         dirty.clear();
         for (int line = 0; line < 4; line++) {
@@ -131,7 +231,7 @@ public final class CdProgramScreenRenderer {
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
                 new PlaneRegion(0, frame.width(), 0, 24));
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
-                new PlaneRegion(wide.left(), wide.right(), 24, 128));
+                new PlaneRegion(wide.left(), wide.right(), 24, 128, wide.fill()));
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
                 new PlaneRegion(0, frame.width(), 128, 224));
     }
@@ -146,8 +246,7 @@ public final class CdProgramScreenRenderer {
             int value = scroll.applyAsInt(top) & 0x1FF;
             int bottom = top;
             while (bottom + 1 < region.bottom() && (scroll.applyAsInt(bottom + 1) & 0x1FF) == value) bottom++;
-            clip(gm, offset + region.left(), region.right() - region.left(), top, bottom);
-            gm.beginPatternBatch();
+            boolean drawn = false;
             for (int screenRow = (top + (v & 7)) >> 3; screenRow <= (bottom + (v & 7)) >> 3; screenRow++) {
                 // Screen line l shows plane line (l + vscroll) mod 256.
                 int row = (screenRow + (v >> 3)) & 31;
@@ -156,22 +255,30 @@ public final class CdProgramScreenRenderer {
                 // fills a wide tunnel beyond its first plane period; fixed programs keep width 320/256.
                 int firstX = region.left() - ((region.left() - value) & 7);
                 for (int screenX = firstX; screenX < region.right(); screenX += 8) {
-                    int column = ((screenX - value) & 0x1FF) >> 3;
+                    int column = region.fill().column(screenX - value);
                     int word = map[row * 64 + column];
                     if ((word & 0x7FF) == 0 || ((word & 0x8000) != 0) != high) continue;
+                    if (!drawn) {
+                        // The water scrolls every line, so skip the draw when a run has no tiles at this priority.
+                        clip(gm, offset + region.left(), region.right() - region.left(), top, bottom, v);
+                        gm.beginPatternBatch();
+                        drawn = true;
+                    }
                     desc.set(word);
                     gm.renderPatternWithId(BASE + (word & 0x7FF), desc, offset + screenX, screenY);
                 }
             }
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
+            if (drawn) {
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+            }
             top = bottom + 1;
         }
     }
 
     /** Sprites in reverse list order, so the first entry is drawn last and lands on top. */
-    private void sprites(GraphicsManager gm, Frame frame, boolean high, int offset) {
-        clip(gm, offset, frame.width(), 0, 223);
+    private void sprites(GraphicsManager gm, Frame frame, boolean high, int offset, int left, int width) {
+        clip(gm, left, width, 0, 223, 0);
         gm.beginPatternBatch();
         PatternDesc desc = new PatternDesc();
         List<Sprite> list = frame.sprites();
@@ -194,12 +301,26 @@ public final class CdProgramScreenRenderer {
     }
 
     /** Scissor to the program's active display lines [top, bottom], in the window's pixels. */
-    private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom) {
+    private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom, int vscroll) {
         int projection = Math.max(320, gm.getProjectionWidth());
-        float sx = (float) gm.getViewportWidth() / projection;
         float sy = (float) gm.getViewportHeight() / 224;
-        int x = gm.getViewportX() + Math.round(offset * sx);
-        int y = gm.getViewportY() + Math.round((223 - bottom) * sy);
-        gm.enableScissor(x, y, Math.round(width * sx), Math.max(1, Math.round((bottom - top + 1) * sy)));
+        int x = gm.getViewportX() + firstPixel(offset, gm.getViewportWidth(), projection);
+        int below = 223 - bottom;
+        // Where runs meet on a tile edge, each draws only its own tile. If that edge lands exactly on a pixel row's
+        // centre, the GPU decides which tile owns the row, so both runs must include it or it can stay unpainted.
+        boolean tileEdge = ((bottom + 1 + vscroll) & 7) == 0;
+        int y = gm.getViewportY() + (tileEdge ? firstPixel(below, gm.getViewportHeight(), 224) : Math.round(below * sy));
+        // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
+        int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
+        int edge = gm.getViewportY() + Math.round((224 - top) * sy);
+        gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
+    }
+
+    /**
+     * The first window pixel whose centre is at or past projection column {@code x}. The GPU gives a pixel centred
+     * exactly on a shared edge to the quad on its right; {@code Math.round} would give it to the left.
+     */
+    private static int firstPixel(int x, int viewport, int projection) {
+        return (int) Math.ceil((double) x * viewport / projection - 0.5);
     }
 }

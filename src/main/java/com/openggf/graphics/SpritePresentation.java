@@ -171,6 +171,22 @@ public final class SpritePresentation {
         public boolean rowClipped() {
             return rowStart > 0 || rowEnd < 8;
         }
+
+        // Dormant pose baking compares whole runs of these tiles. On ART, generated
+        // record equality dispatches every component through method-handle adapters.
+        @Override
+        public boolean equals(Object object) {
+            return this == object || object instanceof Tile other
+                    && layer == other.layer && patternId == other.patternId && palette == other.palette
+                    && hFlip == other.hFlip && vFlip == other.vFlip && priority == other.priority
+                    && Float.compare(x, other.x) == 0 && Float.compare(y, other.y) == 0
+                    && Float.compare(width, other.width) == 0 && Float.compare(height, other.height) == 0
+                    && priorityShader == other.priorityShader && occlusionMask == other.occlusionMask
+                    && ghost == other.ghost && Float.compare(ghostAlpha, other.ghostAlpha) == 0
+                    && rowStart == other.rowStart && rowEnd == other.rowEnd
+                    && Objects.equals(subject, other.subject) && ghostColour == other.ghostColour
+                    && pixelOperation == other.pixelOperation;
+        }
     }
 
     /** A version of a mutable virtual DPLC slot, packed as four immutable groups of sixteen pixels. */

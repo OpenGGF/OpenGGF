@@ -67,6 +67,20 @@ class BuildProjectTest(unittest.TestCase):
         self.assertEqual(self.testkit, kwargs["testkit"])
         self.assertTrue(kwargs["run"])
 
+    def test_direct_act_is_only_passed_to_dev_run(self):
+        self.settings()
+        with patch.object(launcher.subprocess, "run", side_effect=self.probe) as calls:
+            result, output = self.invoke("--run", "--zone", "Angel Island", "--act", "2")
+        self.assertEqual(0, result, output)
+        self.assertEqual(["--zone", "Angel Island", "--act", "2"], calls.call_args.args[0][-4:])
+        self.assertEqual(self.project / "target/play", calls.call_args.kwargs["cwd"])
+        self.assertTrue(all("--zone" not in call.args[0] for call in calls.call_args_list[:-1]))
+        for flags in (("--zone", "Angel Island"), ("--run", "--act", "1"),
+                      ("--run", "--zone", "Angel Island", "--act", "0")):
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, self.invoke(*flags)[0])
+            self.assertIn("Use --run with both --zone", error.getvalue())
+
     def test_run_writes_explicit_sonic_cd_disc_to_isolated_config(self):
         self.settings(scd="missing-local.chd")
         disc = Path(self.temp.name) / "Sonic CD (USA).chd"

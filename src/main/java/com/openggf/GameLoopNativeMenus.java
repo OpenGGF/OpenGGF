@@ -244,7 +244,8 @@ final class GameLoopNativeMenus {
         if (dataSelectEligible
                 && dataSelectProvider instanceof com.openggf.game.dataselect.DataSelectPresentationProvider) {
             boolean nativeS3kDataSelect = gameModule.getGameId() == GameId.S3K;
-            boolean donatedS3kDataSelect = crossGameEnabled && s3kConfiguredDonor;
+            boolean donatedS3kDataSelect = crossGameEnabled && (s3kConfiguredDonor
+                    || com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive());
             if (nativeS3kDataSelect || donatedS3kDataSelect) {
                 presentationId = GameId.S3K;
             } else {
@@ -360,6 +361,8 @@ final class GameLoopNativeMenus {
         loop.camera.setY((short) 0);
         loop.setGameMode(screen.mode());
     }
+
+    Object touchScreen() { return nativeMenus.screen(); }
 
     void updateNativeMenuMode() {
         var exit = nativeMenus.update(input.get(), loop.resolveFadeManager().isActive());

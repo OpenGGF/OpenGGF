@@ -5,6 +5,7 @@ import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.SpriteMappingFrame;
@@ -48,6 +49,13 @@ public final class CdPlayerArt {
     private static boolean miniPlayer(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         var stage = com.openggf.game.soniccd.player.CdPlayerStage.of(player);
         return stage != null && stage.miniPlayer(player);
+    }
+
+    /** LevelStart loads Sonic's line from palette entry 3 (Level/Main.asm:240-243). */
+    static Palette normalPalette(CdStageImage image, CdStageCatalogue.Entry entry) {
+        var palette = new Palette();
+        palette.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 3));
+        return palette;
     }
 
     static SpriteArtSet load(CdStageImage image, CdStageCatalogue.Entry entry) throws IOException {

@@ -148,6 +148,18 @@ public final class Sonic2CompetitionAssets {
         return bank;
     }
 
+    int cardAt(int x, int y) {
+        if (x < 0 || y < 0) return -1;
+        int column = x / 8;
+        int row = y / 8;
+        for (int i = 0; i < cards.size(); i++) {
+            var card = cards.get(i);
+            if (column >= card.x() && column < card.x() + panel.width()
+                    && row >= card.y() && row < card.y() + panel.height()) return i;
+        }
+        return -1;
+    }
+
     /** Native 2x2 selection layout; completed entries show the ROM cross and cannot hide it. */
     public TileMap selectMap(int selection, boolean[] completed) {
         Objects.checkIndex(selection, 4);

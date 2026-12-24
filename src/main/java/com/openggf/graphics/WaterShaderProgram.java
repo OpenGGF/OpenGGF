@@ -2,7 +2,7 @@ package com.openggf.graphics;
 
 import java.io.IOException;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Shader program for underwater distortion effects.
@@ -35,6 +35,7 @@ public class WaterShaderProgram extends ShaderProgram {
 
     @Override
     public void cacheUniformLocations() {
+        if (uniformsCached) return;
         // Cache base uniforms (Palette, IndexedColorTexture, PaletteLine)
         super.cacheUniformLocations();
 

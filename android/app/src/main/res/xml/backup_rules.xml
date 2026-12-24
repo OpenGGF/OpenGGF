@@ -1,0 +1,8 @@
+<full-backup-content>
+    <exclude domain="file" path="roms/" />
+    <exclude domain="file" path="saves/image-cache/" />
+    <exclude domain="file" path="mods/.catalogue/" />
+    <exclude domain="file" path="crash-reports/" />
+    <exclude domain="file" path="recordings/" />
+    <exclude domain="file" path="machine-state/" />
+</full-backup-content>

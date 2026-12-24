@@ -674,10 +674,23 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
                 com.openggf.level.LevelManager manager,
                 com.openggf.level.resources.KosinskiModuleQueue journal) {
             return dispatchGameVBlank(() -> {
-                dispatch.run();
-                if (owner == PlcLifecyclePhase.ORDINARY_LEVEL
-                        && service instanceof com.openggf.game.internal.WorldPlcPatternPublication publication) {
-                    publication.publishOrdinaryPatterns(manager, journal);
+                // Queued animation/module DMA and ordinary PLC writes share one
+                // physical publication. Keep their CPU order, flush the atlas last.
+                if (service instanceof com.openggf.game.internal.WorldPlcPatternPublication publication) {
+                    var objects = manager != null ? manager.getObjectManager() : null;
+                    var services = objects != null ? objects.getObjectServices() : null;
+                    var graphics = services != null ? services.graphicsManager() : null;
+                    if (graphics != null) graphics.beginPatternAtlasBatch();
+                    try {
+                        dispatch.run();
+                        if (owner == PlcLifecyclePhase.ORDINARY_LEVEL) {
+                            publication.publishOrdinaryPatterns(manager, journal);
+                        }
+                    } finally {
+                        if (graphics != null) graphics.endPatternAtlasBatch();
+                    }
+                } else {
+                    dispatch.run();
                 }
                 if (heldPatternPreparation != null) {
                     service.prepareAfterLoop(heldPatternPreparation);

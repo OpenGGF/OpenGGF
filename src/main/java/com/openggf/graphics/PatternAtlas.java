@@ -1,13 +1,10 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.debug.PerformanceProfiler;
 import com.openggf.level.Pattern;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,10 +15,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
-import static org.lwjgl.opengl.GL30.GL_R8;
-import static org.lwjgl.opengl.GL30.GL_RED;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Texture atlas for 8x8 indexed patterns.
@@ -34,8 +28,6 @@ public class PatternAtlas {
     public static final int TILE_SIZE = Pattern.PATTERN_WIDTH;
     private static final float UV_INSET_PIXELS = 0.01f;
     private static final int MAX_ATLASES = 2;
-    private static final VarHandle PIXEL_BYTES = MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.nativeOrder());
-    private static final long HIGH_PIXEL_BITS = 0xF0F0F0F0F0F0F0F0L;
     private static final int NATIVE_PATTERN_ID_MAX = 0x7FF;
     private static final int GOVERNED_RANGE_ALIGNMENT = 0x1000;
     // Max distinct dirty slots tracked exactly per page per batch. Below/at this count,
@@ -604,11 +596,11 @@ public class PatternAtlas {
 
     // Samples store nibbles while the ordinary upload preserves all eight bits.
     private static boolean pixelsFitSample(byte[] pixels) {
-        long bits = 0;
-        for (int offset = 0; offset < pixels.length; offset += Long.BYTES) {
-            bits |= (long) PIXEL_BYTES.get(pixels, offset);
+        int bits = 0;
+        for (byte pixel : pixels) {
+            bits |= pixel;
         }
-        return (bits & HIGH_PIXEL_BITS) == 0;
+        return (bits & 0xF0) == 0;
     }
 
     private void invalidateSampleMatch(Entry entry) {
@@ -620,6 +612,22 @@ public class PatternAtlas {
 
     boolean sampleWords(int patternId, long[] out) {
         return scenePatternSamples.copyWords(patternId, out);
+    }
+
+    /** Single palette index shared by every resident texel, or -1 if we cannot prove it. */
+    int solidColourIndex(int first, int count) {
+        if (count <= 0 || !sampleWords(first, sampleScratch)) return -1;
+        int index = (int) (sampleScratch[0] & 15);
+        long packed = index * 0x1111111111111111L;
+        for (int i = 0; i < count; i++) {
+            Entry entry = getEntry(first + i);
+            // A recorded sample may be headless, superseded through an alias,
+            // awaiting upload, or truncated from an eight-bit source.
+            if (entry == null || dirtyPages == null || dirtyPages[entry.atlasIndex()]
+                    || pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] != entry
+                    || !scenePatternSamples.matches(first + i, packed, packed, packed, packed)) return -1;
+        }
+        return index;
     }
 
     SpritePresentation.PatternVersion scenePatternSample(int patternId) {
@@ -1062,6 +1070,7 @@ public class PatternAtlas {
         // measure manually and credit render.atlas_upload via recordSectionTime,
         // which preserves the active section by shifting its start timestamp.
         long uploadStartNanos = System.nanoTime();
+        boolean uploadedAny = false;
         try {
             for (int i = 0; i < pages.size(); i++) {
                 if (i >= dirtyPages.length || !dirtyPages[i]) {
@@ -1073,10 +1082,11 @@ public class PatternAtlas {
                     // later flush after texture creation still syncs the mirror.
                     continue;
                 }
+                uploadedAny = true;
                 flushDirtyPage(i, textureId);
             }
         } finally {
-            if (profiler != null) {
+            if (profiler != null && uploadedAny) {
                 profiler.recordSectionTime("render.atlas_upload",
                         System.nanoTime() - uploadStartNanos);
             }
@@ -1311,22 +1321,31 @@ public class PatternAtlas {
             }
             ByteBuffer staging = ensureFullPageUploadBuffer();
             staging.flip();
+            boolean bufferOffsets = com.openggf.platform.gl.GL.driver().supportsPixelUnpackOffsets();
             try {
-                long bufferOffset = unpackStream.stage(staging);
+                long bufferOffset = bufferOffsets ? unpackStream.stage(staging) : 0;
+                ByteBuffer clientView = bufferOffsets ? null : staging.duplicate();
                 glBindTexture(GL_TEXTURE_2D, sessionTexture);
                 // Width is a whole number of 8-pixel tiles, so GL_UNPACK_ALIGNMENT
                 // (1 to 8) never pads the tightly packed GL_RED rows.
                 for (int i = 0; i < pendingCount; i++) {
                     int base = i * PENDING_FIELDS;
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
-                            pending[base + 2], pending[base + 3], GL_RED, GL_UNSIGNED_BYTE,
-                            bufferOffset + pending[base + 4]);
+                    int width = pending[base + 2], height = pending[base + 3];
+                    int offset = pending[base + 4];
+                    if (bufferOffsets) {
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
+                                width, height, GL_RED, GL_UNSIGNED_BYTE, bufferOffset + offset);
+                    } else {
+                        clientView.limit(offset + width * height).position(offset);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, pending[base], pending[base + 1],
+                                width, height, GL_RED, GL_UNSIGNED_BYTE, clientView);
+                    }
                 }
             } finally {
                 // Every other upload in the engine reads client memory.
                 pendingCount = 0;
                 glBindTexture(GL_TEXTURE_2D, 0);
-                PixelUnpackStream.unbind();
+                if (bufferOffsets) PixelUnpackStream.unbind();
             }
         }
     }

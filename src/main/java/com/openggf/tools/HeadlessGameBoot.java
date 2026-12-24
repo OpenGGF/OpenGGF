@@ -1,6 +1,6 @@
 package com.openggf.tools;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.desktop.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.GameLoop;
@@ -10,6 +10,7 @@ import com.openggf.audio.NullAudioBackend;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
 import com.openggf.data.RomIdentity;
@@ -18,8 +19,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRouting;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
@@ -175,7 +175,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
                                         com.openggf.configuration.SonicConfigurationService config,
                                         boolean s3kDonorActive, Runnable runRenderThreadTasks) {
         if (module == null || !config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
-                || !"s3k".equalsIgnoreCase(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))
+                || !java.util.Set.of("s3k", DonationPlan.CUSTOM).contains(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))
                 || !s3kDonorActive) {
             return;
         }
@@ -603,8 +603,19 @@ public final class HeadlessGameBoot implements AutoCloseable {
                         loop.setGameplayMode(gameplay);
                         GameModule current = gameplay.getWorldSession().resolvedGameModule();
                         GameModuleRegistry.setCurrent(current);
+                        // A saved roster can change the leader and the active host patch.
+                        // Resolve the custom rules against this session before constructing anyone.
+                        var config = services.configuration();
+                        if (config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                                && DonationPlan.CUSTOM.equals(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))) {
+                            try {
+                                services.crossGameFeatures().initialize(DonationPlan.CUSTOM);
+                            } catch (IOException failure) {
+                                throw new java.io.UncheckedIOException("Unable to load the saved team", failure);
+                            }
+                        }
                         GameplayTeamBootstrap.BootstrappedTeam launchTeam = GameplayTeamBootstrap.registerActiveTeam(
-                                current, gameplay.getSpriteManager(), services.configuration());
+                                current, gameplay.getSpriteManager(), config);
                         gameplay.getCamera().setFocusedSprite(launchTeam.mainSprite());
                         gameplay.getCamera().updatePosition(true);
                     }

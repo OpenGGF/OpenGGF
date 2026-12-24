@@ -1,9 +1,10 @@
 package com.openggf.configuration;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -205,7 +206,7 @@ public class SonicConfigurationService {
 			return;
 		}
 		try {
-			ObjectMapper jsonMapper = new ObjectMapper();
+			ObjectMapper jsonMapper = EngineMappers.json();
 			config = jsonMapper.readValue(legacy, MAP_TYPE);
 			loadedFromExistingFile = true;
 			migratedFromLegacyJson = true;
@@ -1012,6 +1013,11 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE, false);
 		putDefaultKey(SonicConfiguration.CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY, GLFW_KEY_APOSTROPHE);
 		putDefault(SonicConfiguration.CROSS_GAME_SOURCE, "s2");
+		putDefault(SonicConfiguration.CROSS_GAME_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_CD_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S1_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S2_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S3K_DONATIONS, "");
 		putDefault(SonicConfiguration.LAUNCH_CD_REWIND, "global");
 		putDefault(SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE, "off");
 		putDefault(SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, "global");
@@ -1079,7 +1085,7 @@ public class SonicConfigurationService {
 	}
 
 	private Map<String, Object> readYamlFlat(File file) throws IOException {
-		Map<String, Object> nested = new YAMLMapper().readValue(file, MAP_TYPE);
+		Map<String, Object> nested = EngineMappers.yaml().readValue(file, MAP_TYPE);
 		if (nested == null) {
 			throw com.fasterxml.jackson.databind.JsonMappingException.from(
 					(com.fasterxml.jackson.core.JsonParser) null, "Configuration must be a YAML mapping");
@@ -1105,7 +1111,7 @@ public class SonicConfigurationService {
 	 */
 	private static File findConfigNextToExecutable() {
 		try {
-			String cmd = ProcessHandle.current().info().command().orElse("");
+			String cmd = com.openggf.platform.PlatformRuntime.hostOrDesktop().executableCommand();
 			if (!cmd.isEmpty()) {
 				return resolveNativeConfigForExecutable(new File(cmd));
 			}
@@ -1184,10 +1190,8 @@ public class SonicConfigurationService {
 			if (configDirectoryOverride != null) {
 				return configDirectoryOverride.resolve(name).toFile();
 			}
-			String userDir = System.getProperty("user.dir");
-			if (userDir != null) {
-				return new File(userDir, name);
-			}
+			var storage = com.openggf.platform.PlatformRuntime.storage();
+			return name.equals("config.yaml") ? storage.configuration().toFile() : storage.userPath(f.toPath()).toFile();
 		}
 		return f;
 	}

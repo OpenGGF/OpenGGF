@@ -17,7 +17,7 @@ public final class MenuPointerRuntime {
         if (input == null || input.hasLogicalOverride() || !input.hasMouseInputSeen()) return MenuInput.Pointer.none();
         var graphics = EngineServices.current().graphics();
         if (graphics.isHeadlessMode()) return MenuInput.Pointer.none();
-        var point = LogicalMouse.map(glfwGetCurrentContext(), graphics,
+        var point = LogicalMouse.map(com.openggf.platform.PlatformRuntime.window(), graphics,
                 input.getMouseX(), input.getMouseY(), width, height);
         return point == null ? MenuInput.Pointer.none() : new MenuInput.Pointer(point[0], point[1], point[2] != 0,
                 input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT), input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT),

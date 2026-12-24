@@ -54,7 +54,7 @@ import com.openggf.audio.presentation.PresentationVoiceSnapshot;
 import com.openggf.audio.presentation.SmpsAssetKey;
 import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.output.AudioPresentationSink;
-import com.openggf.audio.output.OpenAlPcmSink;
+import com.openggf.audio.output.QueuedPcmSink;
 import com.openggf.configuration.FrameRateResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -417,7 +417,7 @@ public class AudioManager implements MusicRestoreSink {
     /** Whether live output can follow the producer clock without long-term speaker drift. */
     boolean isSpeakerRateRegulated() {
         AudioPresentationSink sink = presentationBinding.presentationSink;
-        if (sink instanceof OpenAlPcmSink speaker) return speaker.isRateRegulated();
+        if (sink instanceof QueuedPcmSink speaker) return speaker.isRateRegulated();
         return sink instanceof NoDeviceAudioSink
                 || (sink == null && (backend == null || backend instanceof NullAudioBackend));
     }
@@ -2199,6 +2199,14 @@ public class AudioManager implements MusicRestoreSink {
     }
 
     public boolean playSfx(int sfxId, float pitch) {
+        return playSfx(sfxId, pitch, null);
+    }
+
+    void playDonorForNativeRequest(int nativeId, String donorGameId, int donorId) {
+        playSfx(nativeId, 1.0f, new DonorSfxBinding(donorGameId, donorId));
+    }
+
+    private boolean playSfx(int sfxId, float pitch, DonorSfxBinding replacement) {
         mutatorSfxIntent(sfxId);
         if (suppressingRewindReplay()) {
             return false;
@@ -2209,11 +2217,19 @@ public class AudioManager implements MusicRestoreSink {
             presentationBinding.ensureShadowPresentation();
             if (presentationBinding.ordinaryRequestService() != null) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(sfxId), sfxId);
-                var command = commandForNativeRequest(source, sfxId, pitch);
+                // The native operand owns priority and timing. Only the payload
+                // uses the replacement bank's ID when the driver dispatches it.
+                var command = replacement == null ? commandForNativeRequest(source, sfxId, pitch)
+                        : new AudioCommand.PlaySfx(replacement.sfxId(), null,
+                                AudioCommand.SfxRoute.DONOR_SMPS, pitch, replacement.gameId());
                 if (LevelMusicAccess.allowsEntryRequest(this, command))
                     presentationBinding.ordinaryRequestService().submitSound(sfxId, command);
                 return true;
             }
+        }
+        if (replacement != null) {
+            playDonorSfx(replacement.gameId(), replacement.sfxId());
+            return true;
         }
         if (profile != null && profile.handleSystemCommand(sfxId, this)) {
             diagnosticInstallation.requestObserver().onRequested(
@@ -3633,13 +3649,13 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private void updateDevice() {
-            if (presentationSink instanceof OpenAlPcmSink openAlSink) {
+            if (presentationSink instanceof QueuedPcmSink openAlSink) {
                 openAlSink.updateDevice();
             }
         }
 
         private void pause() {
-            if (presentationSink instanceof OpenAlPcmSink openAlSink) {
+            if (presentationSink instanceof QueuedPcmSink openAlSink) {
                 openAlSink.pause();
             }
             if (shadowProducer != null) shadowProducer.pauseScenePcmSource();
@@ -3647,7 +3663,7 @@ public class AudioManager implements MusicRestoreSink {
 
         private void resume() {
             boolean resumeSpeaker = shadowProducer == null || shadowProducer.resumeScenePcmSource();
-            if (resumeSpeaker && presentationSink instanceof OpenAlPcmSink openAlSink) {
+            if (resumeSpeaker && presentationSink instanceof QueuedPcmSink openAlSink) {
                 openAlSink.resume();
             }
         }
@@ -4040,12 +4056,12 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private long consumedPresentationStereoFrames() {
-            return presentationSink instanceof OpenAlPcmSink sink
+            return presentationSink instanceof QueuedPcmSink sink
                     ? sink.consumedStereoFrames() : -1;
         }
 
         private long presentationUnderrunCount() {
-            return presentationSink instanceof OpenAlPcmSink sink ? sink.underrunCount() : 0;
+            return presentationSink instanceof QueuedPcmSink sink ? sink.underrunCount() : 0;
         }
 
         private void setNativeCompatiblePcmCapture(

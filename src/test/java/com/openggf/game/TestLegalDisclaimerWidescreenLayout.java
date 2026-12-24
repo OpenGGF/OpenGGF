@@ -67,6 +67,31 @@ class TestLegalDisclaimerWidescreenLayout {
         assertEquals("CONTINUE", font.texts.getLast().text());
     }
 
+    @Test
+    void waitingOnTheFirstPageShowsItsNumberThenContinueOnTheLastPage() throws Exception {
+        LegalDisclaimerScreen screen = new LegalDisclaimerScreen(new com.openggf.graphics.FadeManager());
+        RecordingFont font = new RecordingFont();
+        setField(screen, "renderer", new RecordingRenderer());
+        setField(screen, "font", font);
+        setField(screen, "wrappedBodyLines", Collections.nCopies(20, "BODY"));
+        Field state = LegalDisclaimerScreen.class.getDeclaredField("state");
+        state.setAccessible(true);
+        ((LegalDisclaimerState) state.get(screen)).onFadeInComplete();
+
+        InputHandler input = new InputHandler();
+        for (int i = 0; i < LegalDisclaimerState.READING_FRAMES; i++) {
+            screen.update(input);
+        }
+        screen.drawForTesting();
+        assertEquals("NEXT (1/2)", font.texts.getLast().text());
+
+        input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(
+                PlayerInputState.of(0, 0, 0, 0, false, true), PlayerInputState.neutral()));
+        screen.update(input);
+        screen.drawForTesting();
+        assertEquals("CONTINUE", font.texts.getLast().text());
+    }
+
     private static void setField(Object target, String name, Object value) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);

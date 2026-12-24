@@ -5,7 +5,7 @@ Status: design synthesized 2026-10-31; implementation on `feature/ai-presentatio
 
 ## Problem
 
-Gameplay runs fixed 60/50 Hz region services. The live-frame-pacing work locks one service to one
+Gameplay runs fixed 60/50 Hz region services. The live-frame-pacing work normally locks one service to one
 picture on ~60 Hz panels and draws tick-gated pictures elsewhere. On fixed 75/144/165 Hz panels
 without VRR a picture can only change at tick rate, so motion judders. Interpolation draws, at each
 refresh, a picture whose continuous positions (camera and scroll, players, objects) are blended
@@ -207,17 +207,46 @@ known relocation owners.
 
 ### Scheduling
 
-- **Cadence.** Interpolation is usable when the setting is on, the cap exceeds the region rate, and
-  the scene is not paused, capturing or stepping. While usable, nomination accepts a lock only at
-  interval 1; any other display runs `Exact` at interval 1. `Probing` never presents a blended
-  picture, and `Locked` never borrows a phase.
-- **Wake.** `min(nanosUntilTick, nanosUntilRender)` while usable, reviving the render deadline the
-  pacing design kept dormant. A picture is presented whenever `render` is due, even with no new
-  service.
-- **Alpha.** `observePhase` runs after all reserved services, immediately before the draw, and is
-  pure: services are identical with interpolation on or off. It returns `Unavailable` when a whole
-  tick is due, debt is pending, time was clipped, or the batch aborted; the runtime then draws
-  latest and wakes at once to service.
+- **Cadence.** Host-phase interpolation is usable when the setting is on, the cap exceeds the region
+  rate, the panel can show extra pictures, and the scene is not paused, capturing or stepping.
+  While usable, nomination accepts a lock only at interval 1. `Probing` and `Locked` do not use
+  host phase. Fractional Game Speed can still blend at the phase of the last admitted service.
+- **Wake.** A full-rate batch requires a picture even between render deadlines. While the
+  current pair can still blend, wake at the earlier of the tick and optional render deadlines.
+  An optional deadline can present a blend with no new service.
+- **Load.** `InterpolationLoadPolicy` sheds optional work first. During
+  [automatic recovery](2026-10-31-live-frame-pacing-design.md#automatic-recovery)
+  overdue services run without host interpolation and share a window picture.
+  The batch counts as late even when no wall time is discarded.
+  Draw and swap times are measured separately. The live window always swaps
+  at interval one, so a blocking swap can hold until the next vblank. An optional redraw starts
+  only when its draw plus one advertised refresh period ends before the next service is due;
+  a longer recent swap hold replaces that period. With an unknown refresh, the runtime leaves
+  out inter-service redraws because measured waits do not bound the next swap. A single service at least
+  half a period late, or one that discarded wall time, is also a miss. Three misses within one
+  second suspend host-phase interpolation: services then run with `interpolationActive == false`,
+  which drops history work, and the diagnostic status is `LOAD`, including while fractional
+  Game Speed draws its native phase. Restoration needs a two-second hold in which every service
+  left idle time longer than one measured draw; the idle time already excludes a blocking swap's
+  wait. A suspension within two seconds of a restoration doubles the next hold, up to 32
+  seconds; a clean probation resets it. Holds, probation and the miss window count eligible
+  time only: unfocused, paused, capture, stepping, probing, locked and boundary intervals break
+  the headroom streak and do not age it, while suspension and backoff persist across them. The
+  policy never writes configuration. It resets when interpolation is turned off, the region,
+  cap or panel class changes, or the output identity or advertised refresh changes at a fixed
+  cap. Screenshots, capture and stepping still draw their exact pictures.
+  `TestLiveFrameLoadShedding` holds same-load timelines, including blocking-swap and
+  host-transition cases.
+- **Alpha.** `observePhase` runs after service work, immediately before the draw. It observes the
+  clock without reserving services. When a whole tick is due or scheduling discarded wall time,
+  host phase is unavailable. Ordinary interpolation falls back to latest. Once latest has been
+  shown, optional redraws of that pair wait for the next service. If a tick became due during
+  work, its deadline is already past. Following a stall reset, the next tick is due one full
+  period after the reset.
+- **Fractional Game Speed.** The native tick remainder advances only with admitted services. Paced
+  zero-tick services keep the native pair. A window picture can use that remainder on its own or
+  add available host phase on a high-refresh `Exact` cadence. The required picture after a stall
+  reset uses just the native remainder. Discarded wall time never enters the Game Speed accumulator.
 - **VRR.** `DisplayOutput` makes no VRR claim today. When it can, a qualified VRR display selects
   tick-gated latest without changing these interfaces.
 

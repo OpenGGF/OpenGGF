@@ -1,4 +1,3 @@
-#version 410 core
 // World transforms and a separate screen-space join for the two native HUDs.
 uniform sampler2D World;
 uniform float Opacity;

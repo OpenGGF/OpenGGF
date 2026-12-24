@@ -1,5 +1,7 @@
 package com.openggf.io;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -584,7 +586,7 @@ final class DirectoryModAssetRoot extends AbstractModAssetRoot implements Snapsh
                     }
                 }
             }
-            return java.util.HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }

@@ -233,6 +233,12 @@ only while reverse presentation is active. On release, the consumed reverse
 cursor is committed so successive rewinds continue from the audio position where
 the previous rewind ended.
 
+`VirtualSynthesizer` saves which FM and PSG channels were last written by a
+sound effect. A restored note can sustain for several frames without another
+write. Restoring the channel owners with the notes lets the mixer use the
+current music and effects volumes immediately, even when one is muted. The
+volume settings themselves stay at the player's latest values.
+
 `LiveRewindManager` owns this lifecycle for ordinary live play. Visual Trace Test
 Mode has its own path in `TraceSessionLauncher`, so it must explicitly enter
 reverse audio presentation, call `GameServices.audio().update()` for each

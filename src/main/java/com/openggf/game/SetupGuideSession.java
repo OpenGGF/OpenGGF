@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
 
 import java.util.Objects;
 
@@ -14,10 +15,10 @@ import java.util.Objects;
  */
 public final class SetupGuideSession {
     /**
-     * Where the guide was left: its step, the style chosen so far (null before one), and the focused row. The
+     * Where the guide was left: its step, pending style and aspect (null until chosen), and focused row. The
      * step is held by name, not ordinal, so adding a step never shifts kept progress onto another page.
      */
-    public record Progress(MenuSetupGuide.Step step, SetupGuidePreset style, int focus) {
+    public record Progress(MenuSetupGuide.Step step, SetupGuidePreset style, int focus, WidescreenAspect aspect) {
         public Progress { Objects.requireNonNull(step, "step"); }
     }
 

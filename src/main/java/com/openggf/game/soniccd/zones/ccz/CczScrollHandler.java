@@ -468,9 +468,8 @@ public final class CczScrollHandler extends AbstractZoneScrollHandler implements
      */
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
-        // Capture the shared native scrollLock/dead gate, never read it while sampling.
-        if (!com.openggf.game.soniccd.zones.CdLevelScrollGate.runs())
-            return com.openggf.level.scroll.ScrollProjectionPhases.held(context);
+        // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         Object state = captureRewindState();
         byte[] frozenWobble = wobble().clone();
@@ -484,7 +483,7 @@ public final class CczScrollHandler extends AbstractZoneScrollHandler implements
             scratch.bgX += dx * 256 * 12;
             scratch.bg2X += dx * 256 * 24;
             scratch.bg3X += dx * 256 * 16;
-            scratch.bgY += (backgroundY(view.cameraY()) - backgroundY(context.cameraY())) << 16;
+            if (!stopped) scratch.bgY += (backgroundY(view.cameraY()) - backgroundY(context.cameraY())) << 16;
             int[] nativeLines = new int[ScrollEffectComposer.VISIBLE_LINES];
             scratch.publish(nativeLines, view.cameraX(), view.cameraY());
             // Native routines publish 224 lines. Outside that raster hold its final row;

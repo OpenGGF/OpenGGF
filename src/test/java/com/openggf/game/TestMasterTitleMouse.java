@@ -11,6 +11,9 @@ import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.control.TouchMenuPointer;
+import com.openggf.platform.HostWindow.TouchAction;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -110,6 +113,30 @@ class TestMasterTitleMouse {
         click(screen, dots[0], dots[1], GLFW_MOUSE_BUTTON_LEFT);
         assertEquals("s3k", screen.getSelectedGameId());
         assertFalse(screen.isGameSelected(), "pagination is status only");
+    }
+
+    @Test
+    void aHorizontalSwipePagesOneCardWithoutLaunchingAndVerticalDragsDoNothing() {
+        var screen = screen();
+        var pointer = new TouchMenuPointer();
+        InputHandlerInternalAccess.noteTouch(input);
+        int[] center = card(screen, 0);
+        pointer.touch(input, 1, TouchAction.DOWN, center[0], center[1], 1);
+        pointer.touch(input, 1, TouchAction.MOVE, center[0] - 65, center[1] + 3, 1);
+        screen.update(input);
+        input.update();
+        assertEquals("s2", screen.getSelectedGameId());
+        pointer.touch(input, 1, TouchAction.UP, center[0] - 120, center[1] + 10, 1);
+        screen.update(input);
+        input.update();
+        assertEquals("s3k", screen.getSelectedGameId());
+        settle(screen);
+        pointer.touch(input, 2, TouchAction.DOWN, center[0], center[1], 1);
+        pointer.touch(input, 2, TouchAction.UP, center[0] - 5, center[1] + 50, 1);
+        screen.update(input);
+        input.update();
+        assertEquals("s3k", screen.getSelectedGameId());
+        assertFalse(screen.isGameSelected());
     }
 
     @Test

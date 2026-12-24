@@ -15,6 +15,7 @@ import com.openggf.game.internal.VerticalRingPlacement;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.Direction;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpritePresentation;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectManager;
@@ -36,6 +37,8 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.RingSnapshot;
 
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -49,7 +52,7 @@ import java.util.function.ToIntFunction;
  */
 @ModApi
 public class RingManager implements RewindSnapshottable<RingSnapshot> {
-    private static final System.Logger LOG = System.getLogger(RingManager.class.getName());
+    private static final Logger LOG = Logger.getLogger(RingManager.class.getName());
     private static final int SLOTLESS_ATTRACTION_CAPACITY = 32;
     // ROM: AttractedRing_Move — base acceleration is $30 subpixels/frame²
     private static final int ATTRACT_ACCEL = 0x30;
@@ -66,6 +69,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     private final Camera verticalPlacementCamera;
     private NativeCompetitionRingStreaming nativeCompetitionStreaming;
     private final RingRenderer renderer;
+    private PlacedRingDraw placedDrawScratch;
     private final LostRingPool lostRings;
     /** The spilled ring's object ID ({@link com.openggf.game.internal.LostRingObjectId}, else Sonic 1's $37). */
     private final int lostRingObjectId;
@@ -921,9 +925,34 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     private void drawPlacedObject(RingSpawn ring, int frameCounter, int drawY) {
         if (renderer == null) return;
-        com.openggf.graphics.SpritePresentation.withLayer(renderer.graphics,
-                com.openggf.graphics.SpritePresentation.Layer.RINGS,
-                () -> drawPlacedArt(ring, frameCounter, drawY));
+        GraphicsManager graphics = renderer.graphics;
+        if (graphics == null || !SpritePresentation.isPreparing(graphics)) {
+            drawPlacedArt(ring, frameCounter, drawY);
+            return;
+        }
+        // withLayer invokes its producer synchronously. Borrow a callback for this
+        // invocation only, so a nested draw cannot overwrite the outer arguments.
+        var draw = placedDrawScratch != null ? placedDrawScratch : new PlacedRingDraw();
+        placedDrawScratch = null;
+        draw.ring = ring;
+        draw.frameCounter = frameCounter;
+        draw.y = drawY;
+        try {
+            SpritePresentation.withLayer(graphics, SpritePresentation.Layer.RINGS, draw);
+        } finally {
+            draw.ring = null;
+            placedDrawScratch = draw;
+        }
+    }
+
+    private final class PlacedRingDraw implements Runnable {
+        RingSpawn ring;
+        int frameCounter;
+        int y;
+
+        @Override public void run() {
+            drawPlacedArt(ring, frameCounter, y);
+        }
     }
 
     private void drawPlacedArt(RingSpawn ring, int frameCounter, int drawY) {
@@ -2641,7 +2670,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 // ROM). No spill entry ever runs without an SST slot.
                 if (slotIndex < 0) {
                     int truncated = toSpawn - spawned;
-                    LOG.log(System.Logger.Level.DEBUG, () -> "spawnLostRings: dynamic slot pool "
+                    LOG.log(Level.FINE, () -> "spawnLostRings: dynamic slot pool "
                             + "exhausted; " + truncated + " of " + toSpawn + " rings truncated");
                     break;
                 }

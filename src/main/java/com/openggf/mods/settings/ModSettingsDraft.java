@@ -1,138 +1,166 @@
 package com.openggf.mods.settings;
 
-import com.openggf.control.PhysicalBinding;
-import com.openggf.mods.ModStorage;
-import com.openggf.mods.settings.ModSettingsSchema.*;
+import com.openggf.mods.mutators.MutatorOption;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 
-/** One edit session. Preserve other groups and unknown metadata in the same owner file. */
+/**
+ * Editable draft of one mod owner's settings.
+ *
+ * <p>Cancel discards this object without touching storage; only {@link #apply} validates and
+ * persists the draft. Resetting to defaults stays in the draft until saved.</p>
+ */
 public final class ModSettingsDraft {
-    private final ModStorage storage;
-    private final File file;
-    private Optional<String> original;
-    private Map<String, String> start;
-    private final Map<String, String> values = new LinkedHashMap<>();
+    public record Change(String id, Object before, Object after) { }
 
-    public ModSettingsDraft(ModStorage storage, File file) {
-        this.storage = storage;
-        this.file = file;
-        original = read();
-        original.ifPresent(this::parse);
-        for (Group group : file.groups()) {
-            for (Row row : group.rows()) {
-                values.putIfAbsent(row.key(), row.initial());
-                String value = values.get(row.key());
-                switch (row.control()) {
-                    case Toggle ignored -> {
-                        if (!"true".equals(value) && !"false".equals(value)) throw invalid();
-                    }
-                    case Slider slider -> {
-                        int number = Integer.parseInt(value);
-                        if (number < slider.min() || number > slider.max()) throw invalid();
-                    }
-                    case Choice choice -> {
-                        if (!choice.options().contains(value)) throw invalid();
-                    }
-                    case Binding binding -> {
-                        values.putIfAbsent(binding.padKey(), binding.padInitial());
-                        ModSettingsSchema.checkBinding(value, false);
-                        ModSettingsSchema.checkBinding(values.get(binding.padKey()), true);
-                    }
-                }
+    private final ModSettingsSchema schema;
+    private ModSettingsValues initial;
+    private final Map<String, Object> values;
+    private ModSettingsStore.LoadStatus loadStatus;
+    private List<String> recoveredOptionIds;
+    private long revision;
+
+    public ModSettingsDraft(ModSettingsSchema schema, ModSettingsStore.LoadResult loaded) {
+        this.schema = Objects.requireNonNull(schema, "schema");
+        Objects.requireNonNull(loaded, "loaded");
+        this.initial = loaded.values();
+        this.values = new LinkedHashMap<>(loaded.values().asMap());
+        this.loadStatus = loaded.status();
+        this.recoveredOptionIds = loaded.recoveredOptionIds();
+    }
+
+    public ModSettingsSchema schema() { return schema; }
+
+    public long revision() { return revision; }
+
+    public ModSettingsStore.LoadStatus loadStatus() { return loadStatus; }
+
+    public List<String> recoveredOptionIds() { return recoveredOptionIds; }
+
+    public boolean needsRepair() {
+        return loadStatus == ModSettingsStore.LoadStatus.PARTIAL_RECOVERY
+                || loadStatus == ModSettingsStore.LoadStatus.RECOVERED_DEFAULTS;
+    }
+
+    public Object value(String id) {
+        schema.entry(id);
+        return values.get(id);
+    }
+
+    public ModSettingsValues currentValues() {
+        return new ModSettingsValues(schema, values);
+    }
+
+    public void set(String id, Object next) {
+        ModSettingsSchema.Entry entry = schema.entry(id);
+        entry.option().validate(next);
+        if (!Objects.equals(values.get(id), next)) {
+            values.put(id, next);
+            revision++;
+        }
+    }
+
+    public void step(String id, int direction) {
+        stepSlider(id, direction, 1);
+    }
+
+    /** Steps a switch, choice, or bounded slider (respecting the slider's min+step lattice). */
+    public void stepSlider(String id, int direction, int multiplier) {
+        if (direction == 0) return;
+        int sign = direction > 0 ? 1 : -1;
+        int mult = Math.max(1, multiplier);
+        ModSettingsSchema.Entry entry = schema.entry(id);
+        Object current = values.get(id);
+        Object next = switch (entry.option()) {
+            case MutatorOption.Checkbox ignored -> !(Boolean) current;
+            case MutatorOption.Choice choice -> {
+                int index = choice.tokens().indexOf(current);
+                yield choice.tokens().get(Math.floorMod(index + sign, choice.tokens().size()));
+            }
+            case MutatorOption.IntegerSlider slider -> {
+                long last = slider.minimum()
+                        + ((long) slider.maximum() - slider.minimum()) / slider.step() * slider.step();
+                long candidate = (long) (Integer) current + (long) sign * mult * slider.step();
+                yield (int) Math.clamp(candidate, (long) slider.minimum(), last);
+            }
+        };
+        set(id, next);
+    }
+
+    /** Moves a slider to the nearest valid min+step lattice value for a 0..1 fraction. */
+    public void setSliderFraction(String id, double fraction) {
+        ModSettingsSchema.Entry entry = schema.entry(id);
+        if (!(entry.option() instanceof MutatorOption.IntegerSlider slider)) return;
+        double clamped = Math.clamp(fraction, 0.0, 1.0);
+        long steps = ((long) slider.maximum() - slider.minimum()) / slider.step();
+        long chosen = Math.round(clamped * steps);
+        int value = (int) (slider.minimum() + chosen * slider.step());
+        set(id, value);
+    }
+
+    public void resetOption(String id) {
+        set(id, schema.entry(id).option().defaultValue());
+    }
+
+    public void resetToDefaults() {
+        for (ModSettingsSchema.Entry entry : schema.entries()) {
+            set(entry.id(), entry.option().defaultValue());
+        }
+    }
+
+    public boolean changed(String id) {
+        return !Objects.equals(value(id), initial.value(id));
+    }
+
+    public boolean nonDefault(String id) {
+        return !Objects.equals(value(id), schema.entry(id).option().defaultValue());
+    }
+
+    public boolean anyNonDefault() {
+        for (ModSettingsSchema.Entry entry : schema.entries()) {
+            if (nonDefault(entry.id())) return true;
+        }
+        return false;
+    }
+
+    public int changedCount() {
+        int count = 0;
+        for (ModSettingsSchema.Entry entry : schema.entries()) {
+            if (changed(entry.id())) count++;
+        }
+        return count;
+    }
+
+    public boolean dirty() { return changedCount() > 0; }
+
+    public boolean canSave() { return dirty() || needsRepair(); }
+
+    public List<Change> changes() {
+        List<Change> result = new ArrayList<>();
+        for (ModSettingsSchema.Entry entry : schema.entries()) {
+            String id = entry.id();
+            if (changed(id)) {
+                result.add(new Change(id, initial.value(id), values.get(id)));
             }
         }
-        start = Map.copyOf(values);
+        return List.copyOf(result);
     }
 
-    private Optional<String> read() {
-        Optional<String> text = storage.read(file.name());
-        // A present file with invalid UTF-8 or too many bytes is not an absent file.
-        if (text.isEmpty() && storage.list().contains(file.name())) throw invalid();
-        return text;
-    }
-
-    private void parse(String text) {
-        if (text.length() > 65_536) throw invalid();
-        var lines = text.lines().limit(129).toList();
-        if (lines.isEmpty() || lines.size() > 128 || !lines.getFirst().equals(file.header())) throw invalid();
-        String versionKey = file.header().substring(0, file.header().indexOf('='));
-        for (int i = 1; i < lines.size(); i++) {
-            String line = lines.get(i);
-            int split = line.indexOf('=');
-            if (split <= 0 || line.length() > 512) throw invalid();
-            String key = line.substring(0, split);
-            if (key.equals(versionKey) || values.putIfAbsent(key, line.substring(split + 1)) != null) throw invalid();
+    public ModSettingsStore.SaveResult apply(ModSettingsStore store) {
+        Objects.requireNonNull(store, "store");
+        if (!canSave()) return ModSettingsStore.SaveResult.saved();
+        ModSettingsValues snapshot = currentValues();
+        ModSettingsStore.SaveResult result = store.save(schema, snapshot);
+        if (result.successful()) {
+            initial = snapshot;
+            loadStatus = ModSettingsStore.LoadStatus.LOADED;
+            recoveredOptionIds = List.of();
+            revision++;
         }
-    }
-
-    private static IllegalArgumentException invalid() {
-        return new IllegalArgumentException("Unreadable or incompatible settings");
-    }
-
-    public boolean dirty() { return !start.equals(values); }
-    public boolean changed(Row row) {
-        return !start.get(row.key()).equals(value(row)) || row.control() instanceof Binding binding
-                && !start.get(binding.padKey()).equals(values.get(binding.padKey()));
-    }
-    public String value(Row row) { return values.get(row.key()); }
-    public PhysicalBinding binding(Row row, boolean gamepad) {
-        return PhysicalBinding.decode(values.get(gamepad ? ((Binding) row.control()).padKey() : row.key()));
-    }
-    public void bind(Row row, PhysicalBinding input) {
-        Binding binding = (Binding) row.control();
-        boolean pad = input.kind() != 'K';
-        ModSettingsSchema.checkBinding(input.encode(), pad);
-        values.put(pad ? binding.padKey() : row.key(), input.encode());
-    }
-
-    public void step(Row row, int direction) {
-        String value = value(row);
-        String next = switch (row.control()) {
-            case Toggle ignored -> Boolean.toString(!Boolean.parseBoolean(value));
-            case Slider slider -> Integer.toString(Math.clamp(Integer.parseInt(value) + (long) direction * slider.step(),
-                    slider.min(), slider.max()));
-            case Choice choice -> choice.options().get(Math.floorMod(
-                    choice.options().indexOf(value) + direction, choice.options().size()));
-            case Binding ignored -> throw new IllegalArgumentException("Capture a physical binding");
-        };
-        values.put(row.key(), next);
-    }
-
-    public void slide(Row row, double fraction) {
-        Slider slider = (Slider) row.control();
-        long span = (long) slider.max() - slider.min();
-        long steps = Math.round(fraction * span / slider.step());
-        int value = fraction >= 1 ? slider.max() : Math.clamp(slider.min() + steps * slider.step(),
-                slider.min(), slider.max());
-        values.put(row.key(), Integer.toString(value));
-    }
-
-    public void reset(Group group) {
-        for (Row row : group.rows()) {
-            values.put(row.key(), row.initial());
-            if (row.control() instanceof Binding binding) values.put(binding.padKey(), binding.padInitial());
-        }
-    }
-
-    /** Do not overwrite a newer save or emit a file the reader would reject. */
-    public boolean save() {
-        if (!dirty()) return true;
-        if (values.size() > 127) return false;
-        try {
-            if (!original.equals(read())) return false;
-        } catch (IllegalArgumentException invalid) {
-            return false;
-        }
-        var text = new StringBuilder(file.header()).append('\n');
-        values.forEach((key, value) -> text.append(key).append('=').append(value).append('\n'));
-        if (text.length() > 65_536) return false;
-        String saved = text.toString();
-        if (!storage.write(file.name(), saved)) return false;
-        original = Optional.of(saved);
-        start = Map.copyOf(values);
-        return true;
+        return result;
     }
 }

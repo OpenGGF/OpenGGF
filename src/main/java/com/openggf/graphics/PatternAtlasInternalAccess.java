@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-/** Engine access to level-load residency and diagnostics. */
+/** Engine access to atlas residency, solid mapping pieces and diagnostics. */
 public final class PatternAtlasInternalAccess {
     private PatternAtlasInternalAccess() { }
 
@@ -16,6 +16,12 @@ public final class PatternAtlasInternalAccess {
 
     public static boolean usesMultiplePages(PatternAtlas atlas) {
         return atlas != null && atlas.usesMultiplePages();
+    }
+
+    /** A solid mapping piece can use one atlas tile at the size of the whole piece. */
+    public static boolean trySolidPiece(GraphicsManager graphics, int first, int palette, int x, int y,
+                                        int columns, int rows) {
+        return graphics.trySolidPiece(first, palette, x, y, columns, rows);
     }
 
     public static String describeOccupancy(PatternAtlas atlas) {

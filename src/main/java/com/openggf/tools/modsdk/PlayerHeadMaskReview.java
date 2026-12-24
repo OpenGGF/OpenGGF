@@ -2,8 +2,8 @@ package com.openggf.tools.modsdk;
 
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.SpritePresentation;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.render.PlayerHeadProfile;

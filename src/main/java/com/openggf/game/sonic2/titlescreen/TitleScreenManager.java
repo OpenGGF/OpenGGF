@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 
@@ -59,8 +59,10 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Lines 192-207 (rows 24-25): Scroll + ripple effect</li>
  * </ul>
  */
-public class TitleScreenManager implements TitleScreenProvider,
+public class TitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return state == State.ACTIVE && introComplete; }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -157,8 +159,31 @@ public class TitleScreenManager implements TitleScreenProvider,
     private boolean spritesInitialized = false;
     private boolean titlePlcPending;
     private boolean competitionMenuReady;
+    private static final int CHOICES_X = 168;
+    private static final int CHOICES_Y = 204;
+    private final RowTap rowTap = new RowTap();
     private boolean japaneseGraphics;
     private int titleSelection;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (!showsChoices()) return Tap.IGNORED;
+        for (SpriteMappingPiece piece : nativeMenuPieces()) {
+            int left = xOffset() + CHOICES_X + piece.xOffset();
+            int top = CHOICES_Y + piece.yOffset();
+            if (x < left || x >= left + piece.widthTiles() * 8
+                    || y < top || y >= top + piece.heightTiles() * 8) continue;
+            int row;
+            if (competitionMenuReady && titleSelection == 2) row = 2;
+            else if (piece.yOffset() < 0) row = 0;
+            else row = competitionMenuReady ? 1 : 2;
+            if (rowTap.confirms(row, titleSelection)) return Tap.CONFIRM_WITH_START;
+            titleSelection = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
     private TitleScreenAction exitAction = TitleScreenAction.OTHER;
 
     /** Parent activates the retail three-selection menu only after competition is playable. */
@@ -363,6 +388,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     @Override
     public void initialize() {
+        rowTap.clear();
         japaneseGraphics = configuration().getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         clearCompetitionExitPalette();
@@ -561,6 +587,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     @Override
     public void initializeDirectTitle() {
+        rowTap.clear();
         initialize();
         beginIntroTextScreen();
     }
@@ -718,6 +745,7 @@ public class TitleScreenManager implements TitleScreenProvider,
 
     /** Obj0F_Main (s2.asm:27205-27235), both pad press bytes ORed before ordered tests. */
     private void updateMenuSelection(LogicalInputSnapshot input) {
+        int previousSelection = titleSelection;
         int pressed = input.player1().pressedMask() | input.player2().pressedMask();
         if ((pressed & AbstractPlayableSprite.INPUT_UP) != 0) {
             titleSelection = Math.floorMod(titleSelection - 1, 3);
@@ -734,6 +762,7 @@ public class TitleScreenManager implements TitleScreenProvider,
         if ((pressed & (AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_DOWN)) != 0) {
             GameServices.audio().playSfx(Sonic2Sfx.BLIP.id);
         }
+        if (titleSelection != previousSelection) rowTap.clear();
     }
 
     /**
@@ -1320,7 +1349,7 @@ public class TitleScreenManager implements TitleScreenProvider,
         // Native SAT ownership is first-piece-first; reverse for painter submission.
         for (int i = pieces.size() - 1; i >= 0; i--) {
             SpriteMappingPiece piece = pieces.get(i);
-            SpritePieceRenderer.renderPiece(piece, xOffset() + 168, 204, 0, -1, false, false,
+            SpritePieceRenderer.renderPiece(piece, xOffset() + CHOICES_X, CHOICES_Y, 0, -1, false, false,
                     (tile, hFlip, vFlip, palette, x, y) -> {
                         reusableDesc.set(tile | (palette << 13) | (hFlip ? 0x800 : 0)
                                 | (vFlip ? 0x1000 : 0) | (piece.priority() ? 0x8000 : 0));
@@ -1909,24 +1938,34 @@ public class TitleScreenManager implements TitleScreenProvider,
         int height = dataLoader.getPlaneAHeight();  // 28
         int ox = xOffset(); // logo is centred, so shift the occlusion with it
 
-        // mdX iterates the logo's own 320-wide space; the curve centre stays at
-        // the logo centre. Scissor/draw are shifted into projection space by ox.
-        for (int mdX = 0; mdX < SCREEN_WIDTH; mdX += LOGO_OCCLUSION_COLUMN_WIDTH) {
-            int mdW = Math.min(LOGO_OCCLUSION_COLUMN_WIDTH, SCREEN_WIDTH - mdX);
-            int startY = getLogoOcclusionStartPixel(mdX + (mdW >> 1));
-            if (startY >= SCREEN_HEIGHT) {
-                continue;
-            }
-
+        int projection = viewportWidth();
+        int vpX = gm.getViewportX();
+        int vpWidth = gm.getViewportWidth();
+        float scaleY = (float) gm.getViewportHeight() / SCREEN_HEIGHT;
+        int step = LOGO_OCCLUSION_COLUMN_WIDTH;
+        int limit = Math.min(SCREEN_WIDTH, width * 8);
+        for (int mdX = 0; mdX < limit; mdX += step) {
             int tx = mdX >> 3;
-            if (tx < 0 || tx >= width) {
-                continue;
-            }
+            int startY = getLogoOcclusionStartPixel(mdX + step / 2);
+            int[] clip = scissorXSpan(mdX + ox, step, projection, vpX, vpWidth);
+            if (clip == null || startY >= SCREEN_HEIGHT) continue;
 
-            if (!enableMdScissorRect(gm, mdX + ox, startY, mdW, SCREEN_HEIGHT - startY)) {
-                continue;
+            // Only strips of the same tile column redraw identical commands.
+            // Sharing a scissor across columns can expose pixels on a scaled
+            // Android surface. Join the projected clips so the rounded right
+            // edge stays where it was at fractional viewport scales.
+            int right = clip[0] + clip[1];
+            int tileEnd = (tx + 1) * 8;
+            while (mdX + step < tileEnd) {
+                int nextX = mdX + step;
+                if (getLogoOcclusionStartPixel(nextX + step / 2) != startY) break;
+                int[] next = scissorXSpan(nextX + ox, step, projection, vpX, vpWidth);
+                if (next == null || next[0] > right) break;
+                right = Math.max(right, next[0] + next[1]);
+                mdX = nextX;
             }
-
+            int clipHeight = Math.max(1, (int) Math.ceil((SCREEN_HEIGHT - startY) * scaleY));
+            gm.enableScissor(clip[0], gm.getViewportY(), right - clip[0], clipHeight);
             gm.beginPatternBatch();
             int startTileRow = Math.max(0, startY >> 3);
             renderPlaneAColumn(gm, map, width, height, tx, startTileRow);

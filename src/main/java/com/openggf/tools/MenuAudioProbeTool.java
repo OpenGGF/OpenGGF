@@ -1,6 +1,6 @@
 package com.openggf.tools;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.desktop.DesktopGlProfile;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.LWJGLAudioBackend;

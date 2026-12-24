@@ -1,7 +1,12 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.serialization.EngineMappers;
+import com.openggf.platform.LookupAccess;
+
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
@@ -14,7 +19,6 @@ import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.game.CanonicalAnimation;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.CrossGameDonorProvider;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
@@ -140,7 +144,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
                         java.lang.invoke.MethodHandles.Lookup lookup,
                         com.openggf.game.session.WorldSession world) {
                     Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(getClass());
-                    if (lookup == null || !lookup.hasFullPrivilegeAccess() || lookup.lookupClass() != caller
+                    if (lookup == null || !LookupAccess.hasFullPrivilege(lookup) || lookup.lookupClass() != caller
                             || caller != com.openggf.game.session.WorldSession.class
                             || com.openggf.game.rewind.NativeRewindAdapterPublication.nativeRoot(
                                     world.rootGameModule()) != Sonic3kGameModule.this)
@@ -571,6 +575,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         return physicsProvider;
     }
 
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S3K, POLICIES.rules(),
+                true, new Sonic3kCrossGameDonorProvider());
+    }
+
     private static final com.openggf.game.rules.GamePolicies POLICIES =
             new com.openggf.game.rules.GamePolicies(
                     com.openggf.game.rules.GameRules.SONIC_3K, com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES);
@@ -610,9 +620,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public SuperStateController createSuperStateController(
             AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) return moves.createSuperStateController(player);
         return new Sonic3kSuperStateController(player);
     }
 
@@ -663,6 +672,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));
+        }
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {
             return type.cast(Sonic3kNativeLettering.INSTANCE);
         }
@@ -1012,7 +1025,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         private static final java.util.Map<Integer, NativeFramePose> TAILS_POSES = loadTailsPoses();
         private static java.util.Map<Integer, NativeFramePose> loadTailsPoses() {
             try (var input = Sonic3kGameModule.class.getResourceAsStream("/animation-families/s3k-tails-poses.json")) {
-                return java.util.Map.copyOf(new com.fasterxml.jackson.databind.ObjectMapper().readValue(input,
+                return java.util.Map.copyOf(EngineMappers.json().readValue(input,
                         new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<Integer, NativeFramePose>>() { }));
             } catch (java.io.IOException e) { throw new IllegalStateException(e); }
         }

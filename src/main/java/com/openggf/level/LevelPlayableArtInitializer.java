@@ -8,6 +8,7 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CharacterDefinition;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
@@ -27,6 +28,7 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.managers.TailsTailsController;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
@@ -179,7 +181,8 @@ final class LevelPlayableArtInitializer {
             return;
         }
         try {
-            SpriteArtSet mainArt = loadPlayableArt(playable, artProvider);
+            SpriteArtSet stockMainArt = loadRawPlayableArt(playable, artProvider);
+            SpriteArtSet mainArt = applyPlayableArtOverlay(playable, playable.characterKey().persisted(), stockMainArt);
             Palette mainPalette = loadCharacterPalette(playable,
                     playable.characterKey().persisted(), artProvider);
             Palette mainWaterPalette = loadNativeDonorWater(playable,
@@ -206,7 +209,9 @@ final class LevelPlayableArtInitializer {
             }
             TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
             var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserveUncharged);
-            Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
+            boolean mainBankExpanded = stockMainArt != null && mainArt.bankSize() > stockMainArt.bankSize();
+            Integer mainShiftedBase = (!playable.characterKey().isBuiltin() || mainBankExpanded)
+                    ? budget.reserve(mainArt) : null;
             if (mainShiftedBase == null) budget.includeFixed(mainArt);
             boolean[] mayShare = new boolean[sidekicks.size()];
             for (int i = 0; i < mayShare.length; i++) mayShare[i] = followerMayShareArt(i, sidekicks.get(i));
@@ -239,12 +244,12 @@ final class LevelPlayableArtInitializer {
                     ? mainArt : shiftToBank(mainArt, mainShiftedBase);
             RenderContext mainCharacterContext = createCharacterPaletteContext(
                     playable, publishedMainArt, mainPalette, mainWaterPalette);
-            initializeMainPlayable(playable, publishedMainArt, crossGame, mainCharacterContext,
+            initializeMainPlayable(playable, publishedMainArt, artSource(playable), mainCharacterContext,
                     auxiliaries.getFirst());
             String mainName = resolveMainCharacterCode();
             for (int i = 0; i < sidekicks.size(); i++) {
                 initializeSidekick(sidekicks.get(i), sidekickNames.get(i), mainName,
-                        sidekickArts.get(i), crossGame,
+                        sidekickArts.get(i), artSource(sidekicks.get(i)),
                         sidekickBases.get(i),
                         sidekickPalettes.get(i), sidekickWaterPalettes.get(i), mainPalette, mainWaterPalette, mainCharacterContext,
                         auxiliaries.get(i + 1));
@@ -256,10 +261,14 @@ final class LevelPlayableArtInitializer {
         uploadTeamPalettes(playable);
     }
 
+    private CrossGameFeatureProvider artSource(AbstractPlayableSprite playable) {
+        return CrossGameFeatureInternalAccess.artFor(crossGameFeatures, playable);
+    }
+
     private boolean usesDonation(AbstractPlayableSprite playable) {
         return CrossGameFeatureProvider.isActive()
-                && (!playable.characterKey().isBuiltin() || com.openggf.game.CrossGameFeatureInternalAccess
-                        .suppliesCharacter(crossGameFeatures, playable.characterKey()))
+                && (!playable.characterKey().isBuiltin() && CrossGameFeatureInternalAccess.customTeam() == null
+                        || CrossGameFeatureInternalAccess.suppliesCharacter(artSource(playable), playable.characterKey()))
                 && !SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable);
     }
 
@@ -272,8 +281,38 @@ final class LevelPlayableArtInitializer {
                 throw new java.io.UncheckedIOException(failure);
             }
         }
-        return playable.characterKey().isBuiltin() && usesDonation(playable)
-                ? crossGameFeatures.loadUnderwaterCharacterPalette(character) : null;
+        if (!playable.characterKey().isBuiltin()) return null;
+        return usesDonation(playable) ? artSource(playable).loadUnderwaterCharacterPalette(character) : null;
+    }
+
+    /** Art precedes InitWater on a fresh load and survives an in-place act change. */
+    void bindTeamWater() {
+        if (CrossGameFeatureInternalAccess.customTeam() == null || levelManager.hasContributedZoneRuntime()
+                || levelManager.gameModule == null || spriteManager == null) return;
+        int zone = levelManager.getFeatureZoneId();
+        int act = levelManager.getFeatureActId();
+        var provider = levelManager.gameModule.getWaterDataProvider();
+        // The host decides whether this act has water (including seamless entrances).
+        // Only the palette lookup is per character, e.g. the Knuckles colour patch.
+        var stage = levelManager.waterSystem.getUnderwaterPalette(zone, act);
+        var main = SpriteManagerInternalAccess.builtInMainBody(spriteManager);
+        if (main != null && main.characterKey().isBuiltin() && !usesDonation(main)
+                && CrossGameFeatureInternalAccess.separateMoveArt(main)) {
+            SuperStateInternalAccess.bindTeamWater(main.getSuperStateController(),
+                    stage == null || stage.length == 0 ? null : stage[0]);
+        }
+        for (var body : SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager)) {
+            if (!body.characterKey().isBuiltin() || usesDonation(body)) continue;
+            var renderer = body.getSpriteRenderer();
+            var context = renderer == null ? null : renderer.getRenderContext();
+            if (context == null) continue;
+            var definition = activeRegistry().find(body.characterKey()).orElse(null);
+            var rows = stage != null && provider != null && definition != null ? provider.getUnderwaterPalette(
+                    levelManager.worldDataSource().rom().orElse(null), zone, act, definition.behavesLike()) : null;
+            var row = rows == null || rows.length == 0 || rows[0] == null ? null : rows[0].deepCopy();
+            context.setUnderwaterPalette(0, row);
+            SuperStateInternalAccess.bindTeamWater(body.getSuperStateController(), row);
+        }
     }
 
     private static boolean sameNativeWater(Palette first, Palette second) {
@@ -287,7 +326,7 @@ final class LevelPlayableArtInitializer {
                 || (configuredProvider == crossGameFeatures && !usesDonation(playable))) {
             return levelManager.game instanceof PlayerSpriteArtProvider provider ? provider : null;
         }
-        return configuredProvider;
+        return configuredProvider == crossGameFeatures ? artSource(playable) : configuredProvider;
     }
 
     private boolean hasOnlyBuiltinPlayables() {
@@ -323,11 +362,19 @@ final class LevelPlayableArtInitializer {
         TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
         var shared = new com.openggf.sprites.render.SharedPlayableArt(budget::reserveUncharged);
         AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, shared, levelManager.gameModule);
-        SpriteArtSet mainArt = loadBuiltinMainArt(playable, artProvider);
+        PlayerSpriteArtProvider mainProvider = artProviderFor(playable, artProvider);
+        if (mainProvider == null) return;
+        SpriteArtSet stockMainArt = loadBuiltinMainArt(playable, mainProvider);
+        SpriteArtSet mainArt = applyPlayableArtOverlay(playable, playable.characterKey().persisted(), stockMainArt);
+        Integer mainShiftedBase = null;
         PreparedAuxiliaryArt mainAuxiliary = null;
         LoadedAuxiliaryArt mainLoaded = null;
         if (validArt(mainArt)) {
-            budget.includeFixed(mainArt);
+            if (stockMainArt != null && mainArt.bankSize() > stockMainArt.bankSize()) {
+                mainShiftedBase = budget.reserve(mainArt);
+            } else {
+                budget.includeFixed(mainArt);
+            }
             mainLoaded = auxiliaryBanks.loadBuiltin(playable, mainArt);
             mainAuxiliary = auxiliaryBanks.place(playable, mainLoaded, -1, -1);
         }
@@ -338,36 +385,40 @@ final class LevelPlayableArtInitializer {
                 auxiliaryBanks, mainLoaded, mayShare);
         admitTeamArt(budget, shared, playable, team, mayShare, levelManager.gameModule);
 
-        initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
+        SpriteArtSet publishedMainArt = mainShiftedBase == null || !validArt(mainArt)
+                ? mainArt : shiftToBank(mainArt, mainShiftedBase);
+        initializeMainPlayableLegacy(playable, publishedMainArt, artSource(playable), mainAuxiliary);
         Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
         String mainName = resolveMainCharacterCode();
         for (PreparedBuiltinSidekick sidekick : sidekicks) {
-            initializeSidekickLegacy(sidekick, mainName, artProvider, crossGame, mainWaterPalette);
+            initializeSidekickLegacy(sidekick, mainName, mainProvider, artSource(sidekick.sprite()), mainWaterPalette);
         }
         uploadTeamPalettes(playable);
     }
 
     private void uploadTeamPalettes(AbstractPlayableSprite main) {
         if (main.characterKey().isBuiltin() && usesDonation(main)) {
-            RenderContext context = crossGameFeatures.getDonorRenderContext();
+            var donor = artSource(main);
+            RenderContext context = donor.getDonorRenderContext();
             if (context != null) {
                 // Standalone art requests select their requested character. Team
                 // initialization owns the completed binding: secondary loads must
                 // not leave the main renderer (or its auxiliaries) on that row.
                 String character = main.characterKey().persisted();
-                Palette palette = crossGameFeatures.loadCharacterPalette(character);
+                Palette palette = donor.loadCharacterPalette(character);
                 if (palette != null) context.setPalette(0, palette);
                 context.setUnderwaterPalette(0,
-                        crossGameFeatures.loadUnderwaterCharacterPalette(character));
+                        donor.loadUnderwaterCharacterPalette(character));
             }
         }
+        if (runtimeRefresh) bindTeamWater();
         RenderContext.uploadDonorPalettes(graphicsManager);
     }
 
     DynamicArtDecisionOwner createAbsentCharacterBankOwner(String character) {
         PlayerSpriteArtProvider artProvider;
         Game game = levelManager.game;
-        if (CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureProvider.isActive() && CrossGameFeatureInternalAccess.customTeam() == null) {
             artProvider = crossGameFeatures;
         } else if (game instanceof PlayerSpriteArtProvider p) {
             artProvider = p;
@@ -376,6 +427,9 @@ final class LevelPlayableArtInitializer {
         }
         try {
             SpriteArtSet artSet = artProvider.loadPlayerSpriteArt(character);
+            if (!CrossGameFeatureProvider.isActive()) {
+                artSet = applyPlayableArtOverlay(character, artSet);
+            }
             if (artSet == null || artSet.bankSize() <= 0 || artSet.dplcFrames().isEmpty()) {
                 return null;
             }
@@ -477,14 +531,16 @@ final class LevelPlayableArtInitializer {
         List<SpriteArtSet> sidekickSourceArts = new ArrayList<>(sidekicks.size());
         for (int i = 0; i < sidekicks.size(); i++) {
             String sidekickCharName = sidekickCharNames.get(i);
-            PlayerSpriteArtProvider provider = artProviderFor(sidekicks.get(i), artProvider);
+            AbstractPlayableSprite sidekickSprite = sidekicks.get(i);
+            PlayerSpriteArtProvider provider = artProviderFor(sidekickSprite, artProvider);
             sidekickProviders.add(provider);
             Map<String, SpriteArtSet> artCache = artCaches.computeIfAbsent(provider, ignored -> new HashMap<>());
             SpriteArtSet sourceArt = artCache.computeIfAbsent(
                     sidekickCharName.toLowerCase(Locale.ROOT),
                     key -> {
                         try {
-                            return provider == null ? null : provider.loadPlayerSpriteArt(key);
+                            SpriteArtSet loaded = provider == null ? null : provider.loadPlayerSpriteArt(key);
+                            return applyPlayableArtOverlay(sidekickSprite, key, loaded);
                         } catch (IOException e) {
                             LOGGER.log(SEVERE, "Failed to load art for sidekick character: " + key, e);
                             return null;
@@ -561,27 +617,16 @@ final class LevelPlayableArtInitializer {
             PlayerSpriteArtProvider artProvider, PlayerSpriteArtProvider mainArtProvider,
             String sidekickCharName, String mainCharName,
             Palette mainWaterPalette, Palette sidekickWaterPalette) {
-        boolean sameWater = sameNativeWater(mainWaterPalette, sidekickWaterPalette);
-        if (sidekickCharName.equalsIgnoreCase(mainCharName) && sameWater) {
+        boolean custom = CrossGameFeatureInternalAccess.customTeam() != null;
+        if (!custom && artProvider == mainArtProvider && sidekickCharName.equalsIgnoreCase(mainCharName)
+                && sameNativeWater(mainWaterPalette, sidekickWaterPalette)) {
             return null;
         }
         Palette sidekickPalette = artProvider.loadCharacterPalette(sidekickCharName);
-        if (sidekickPalette == null) {
-            return null;
-        }
-        Palette mainPalette = mainArtProvider == null ? null : mainArtProvider.loadCharacterPalette(mainCharName);
-        if (mainPalette != null && sidekickPalette.dataEquals(mainPalette) && sameWater) {
-            return null;
-        }
-        GameModule activeModule = levelManager.gameModule;
-        if (activeModule == null && GameServices.hasRuntime()) {
-            activeModule = GameServices.module();
-        }
-        GameId gameId = activeModule != null ? activeModule.getGameId() : null;
-        RenderContext ctx = RenderContext.createSidekickContext(gameId);
-        ctx.setPalette(0, sidekickPalette);
-        ctx.setUnderwaterPalette(0, sidekickWaterPalette);
-        return ctx;
+        if (sidekickPalette == null) return null;
+        Palette mainPalette = custom || mainArtProvider == null ? null : mainArtProvider.loadCharacterPalette(mainCharName);
+        return createSidekickPaletteContext(sidekickCharName, mainCharName, sidekickPalette, mainPalette,
+                mainWaterPalette, sidekickWaterPalette, null, 0);
     }
 
     private void initializeMainPlayable(AbstractPlayableSprite playable, SpriteArtSet artSet,
@@ -637,10 +682,10 @@ final class LevelPlayableArtInitializer {
 
     /**
      * A sidekick's Super palette cycle writes the context its body renders through; line 0 stays
-     * the main character's (null shares line 0, as a duplicate of the main character does).
+     * the main character's. A null context shares the main palette on ordinary teams.
      */
     private static void bindSuperPaletteContext(AbstractPlayableSprite sidekick, RenderContext ctx) {
-        com.openggf.sprites.playable.SuperStateInternalAccess.bindOwnPaletteContext(
+        SuperStateInternalAccess.bindOwnPaletteContext(
                 sidekick.getSuperStateController(), ctx);
     }
 
@@ -690,22 +735,15 @@ final class LevelPlayableArtInitializer {
             Palette sidekickPalette, Palette mainPalette,
             Palette mainWaterPalette, Palette sidekickWaterPalette,
             RenderContext mainCharacterContext, int paletteIndex) {
-        boolean sameName = sidekickCharName.equalsIgnoreCase(mainCharName);
-        boolean samePalette = mainPalette != null && sidekickPalette != null
-                && sidekickPalette.dataEquals(mainPalette);
-        boolean sameWater = sameNativeWater(mainWaterPalette, sidekickWaterPalette);
-        if (mainCharacterContext != null && (sameName || samePalette) && sameWater) {
+        if (sidekickPalette == null) return null;
+        // Identical colours can diverge when only one slot borrows a powered form.
+        if (CrossGameFeatureInternalAccess.customTeam() == null && sameNativeWater(mainWaterPalette, sidekickWaterPalette)
+                && (sidekickCharName.equalsIgnoreCase(mainCharName)
+                    || mainPalette != null && sidekickPalette.dataEquals(mainPalette))) {
+            if (mainCharacterContext == null) return null;
             Palette populated = mainCharacterContext.getPalette(paletteIndex);
-            if (populated != null && sidekickPalette != null
-                    && populated.dataEquals(sidekickPalette)) {
-                return mainCharacterContext;
-            }
+            if (populated != null && populated.dataEquals(sidekickPalette)) return mainCharacterContext;
         }
-        if (sameName && mainCharacterContext == null && sameWater) return null;
-        if (sidekickPalette == null) {
-            return null;
-        }
-        if (samePalette && mainCharacterContext == null && sameWater) return null;
         GameModule activeModule = levelManager.gameModule;
         if (activeModule == null && GameServices.hasRuntime()) {
             activeModule = GameServices.module();
@@ -719,6 +757,12 @@ final class LevelPlayableArtInitializer {
 
     private SpriteArtSet loadPlayableArt(AbstractPlayableSprite playable,
                                          PlayerSpriteArtProvider fallback) throws IOException {
+        SpriteArtSet raw = loadRawPlayableArt(playable, fallback);
+        return applyPlayableArtOverlay(playable, playable.characterKey().persisted(), raw);
+    }
+
+    private SpriteArtSet loadRawPlayableArt(AbstractPlayableSprite playable,
+                                            PlayerSpriteArtProvider fallback) throws IOException {
         CharacterDefinition definition = activeRegistry().find(playable.characterKey()).orElse(null);
         if (definition != null && !definition.key().isBuiltin()) {
             var art = definition.artSupplier().load(playable.characterKey().persisted());
@@ -797,6 +841,37 @@ final class LevelPlayableArtInitializer {
         return levelManager.playableCharacterRegistry();
     }
 
+    private com.openggf.game.PlayableArtOverlay activePlayableArtOverlay() {
+        GameModule module = levelManager.activeGameModule();
+        return module == null ? null : module.getGameService(com.openggf.game.PlayableArtOverlay.class);
+    }
+
+    private SpriteArtSet applyPlayableArtOverlay(AbstractPlayableSprite playable,
+                                                 String characterCode,
+                                                 SpriteArtSet stockArt) {
+        if (stockArt == null || !validArt(stockArt) || playable == null
+                || !playable.characterKey().isBuiltin() || usesDonation(playable)) {
+            return stockArt;
+        }
+        return applyPlayableArtOverlay(characterCode, stockArt);
+    }
+
+    private SpriteArtSet applyPlayableArtOverlay(String characterCode, SpriteArtSet stockArt) {
+        if (stockArt == null || !validArt(stockArt) || characterCode == null) {
+            return stockArt;
+        }
+        com.openggf.game.PlayableArtOverlay overlay = activePlayableArtOverlay();
+        if (overlay == null || !overlay.hasOverridesFor(characterCode)) {
+            return stockArt;
+        }
+        try {
+            return overlay.apply(characterCode, stockArt);
+        } catch (IllegalArgumentException invalid) {
+            LOGGER.warning("Skipping playable skin overlay for " + characterCode + ": " + invalid.getMessage());
+            return stockArt;
+        }
+    }
+
     private static boolean validArt(SpriteArtSet art) {
         return art != null && art.bankSize() > 0 && !art.mappingFrames().isEmpty()
                 && !art.dplcFrames().isEmpty()
@@ -809,6 +884,9 @@ final class LevelPlayableArtInitializer {
         // the mod palette its white came out near black. It keeps the context it was
         // given (host or donor), as a mod main character's dust does.
         if (sidekick.characterKey().isBuiltin()
+                && (CrossGameFeatureInternalAccess.customTeam() == null
+                        || CrossGameFeatureInternalAccess.chargeFor(GameServices.crossGameFeatures(), sidekick)
+                                == sidekick.currentCrossGameFeatures())
                 && sidekick.getSpindashDustController() != null
                 && sidekick.getSpindashDustController().getRenderer() != null) {
             sidekick.getSpindashDustController().getRenderer().setRenderContext(ctx);
@@ -831,23 +909,17 @@ final class LevelPlayableArtInitializer {
                 ? artSet.basePatternIndex() : host.getTailsTailVramBase();
     }
 
+    private CrossGameFeatureProvider dustSource(AbstractPlayableSprite playable) {
+        if (SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable)) return null;
+        if (CrossGameFeatureInternalAccess.customTeam() == null) return usesDonation(playable) ? artSource(playable) : null;
+        return CrossGameFeatureInternalAccess.chargeFor(crossGameFeatures, playable);
+    }
+
     private SpriteArtSet loadSpindashDustArt(AbstractPlayableSprite playable) throws IOException {
-        CrossGameFeatureProvider crossGame = crossGameFeatures;
-        SpindashDustArtProvider dustProv;
-        Game game = levelManager.game;
-        if (usesDonation(playable)) {
-            dustProv = crossGame;
-        } else if (game instanceof SpindashDustArtProvider d) {
-            dustProv = d;
-        } else {
-            return null;
-        }
-        String characterCode = !playable.characterKey().isBuiltin() ? "sonic"
-                    : SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable)
-                ? playable.characterKey().persisted() : playable.getCode().endsWith("_p2")
-                ? playable.getCode().substring(0, playable.getCode().length() - 3)
-                : playable.getCode();
-        return dustProv.loadSpindashDustArt(characterCode);
+        SpindashDustArtProvider dust = dustSource(playable);
+        if (dust == null && levelManager.game instanceof SpindashDustArtProvider nativeDust) dust = nativeDust;
+        String character = playable.characterKey().isBuiltin() ? playable.characterKey().persisted() : "sonic";
+        return dust == null ? null : dust.loadSpindashDustArt(character);
     }
 
     private void initSpindashDust(AbstractPlayableSprite playable,
@@ -862,9 +934,8 @@ final class LevelPlayableArtInitializer {
             PlayerSpriteRenderer dustRenderer = auxiliary.dustShared()
                     ? sharedFollowerArt.renderer(dustArt, graphicsManager)
                     : new PlayerSpriteRenderer(dustArt, graphicsManager);
-            if (usesDonation(playable)) {
-                dustRenderer.setRenderContext(crossGameFeatures.getDonorRenderContext());
-            }
+            var source = dustSource(playable);
+            if (source != null) dustRenderer.setRenderContext(source.getDonorRenderContext());
             cachePlayableBank(playable, dustRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.ATTACHED_EFFECT);
             playable.setSpindashDustController(new SpindashDustController(
                     playable, dustRenderer, fixedDustSlotFor(playable)));
@@ -899,7 +970,7 @@ final class LevelPlayableArtInitializer {
         if (!(playable instanceof Tails)) {
             return null;
         }
-        CrossGameFeatureProvider crossGame = crossGameFeatures;
+        CrossGameFeatureProvider crossGame = artSource(playable);
         if (gameModule == null) return null;
         boolean isS3k = usesDonation(playable)
                 ? crossGame.hasSeparateTailsTailArt()
@@ -944,7 +1015,7 @@ final class LevelPlayableArtInitializer {
                 ? sharedFollowerArt.renderer(tailsArt, graphicsManager)
                 : new PlayerSpriteRenderer(tailsArt, graphicsManager);
         if (usesDonation(playable)) {
-            tailsRenderer.setRenderContext(crossGameFeatures.getDonorRenderContext());
+            tailsRenderer.setRenderContext(artSource(playable).getDonorRenderContext());
         }
         cachePlayableBank(playable, tailsRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.APPENDAGE);
         playable.setTailsTailsController(new TailsTailsController(
@@ -996,8 +1067,9 @@ final class LevelPlayableArtInitializer {
                 instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
             shieldSources.add(source);
         }
-        com.openggf.sprites.render.ShieldOwnerBankSource donorBanks = crossGameFeatures == null
-                ? null : com.openggf.game.CrossGameShieldArt.ownerBanks(crossGameFeatures);
+        var shield = CrossGameFeatureInternalAccess.instaShieldSource(crossGameFeatures);
+        com.openggf.sprites.render.ShieldOwnerBankSource donorBanks = shield == null
+                ? null : com.openggf.game.CrossGameShieldArt.ownerBanks(shield);
         if (donorBanks != null && CrossGameFeatureProvider.isActive()) {
             shieldSources.add(donorBanks);
         }

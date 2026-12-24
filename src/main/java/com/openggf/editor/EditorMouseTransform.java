@@ -33,7 +33,7 @@ public final class EditorMouseTransform {
     public static int[] logicalPoint(InputHandler input,GraphicsManager graphics) {
         int width=graphics.getProjectionWidth(),height=Math.max(224,(int)graphics.getScreenHeight());
         if(graphics.isGlInitialized()) {
-            int[] point=com.openggf.graphics.LogicalMouse.map(org.lwjgl.glfw.GLFW.glfwGetCurrentContext(),
+            int[] point=com.openggf.graphics.LogicalMouse.map(com.openggf.platform.PlatformRuntime.window(),
                     graphics,input.getMouseX(),input.getMouseY(),width,height);
             if(point!=null)return point;
         }

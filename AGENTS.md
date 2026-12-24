@@ -97,7 +97,7 @@ unstaged.
 | S3&K locked-on | `-Ds3k.rom.path=` | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 | Sonic CD (USA) CHD v5 | `-Dsoniccd.disc.path=` | `C49A6447` | `2204960425E0F338D038CFC1AC98DE6CB003EEDE` |
 
-The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; opening the disc verifies it whole against the USA release. A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
+The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; tests, tools and replays verify the whole disc against the USA release on every open; only the player's own opens of an unchanged CHD reuse a recorded check (`CdPlayerDiscCheck`). A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
 
 Sonic CD's optional native probes use `-Dsoniccd.native.root` or the
 `native` directory beside a configured media root. Keep these recordings
@@ -219,4 +219,4 @@ Promote a probe that answered a recurring question or took over an hour to get r
 - [Skill/doc map](docs/agent-workflow/README.md#find-the-owning-reference): architecture, objects/bosses, disassembly, traces, captures/input, promos, PLC, zones, rendering, UI, mods, gaps/configuration.
 - ROM implementation: matching `s1-`, `s2-`, `s3k-` object/boss/disassembly/zone/PLC skills; Sonic CD: `scd-implement-object`, `scd-implement-boss`, `scddisasm-guide`.
 - Replay: `s1-trace-replay`, `trace-replay-bug-fixing`, `trace-green-fleet`; footage: `trace-capture`, `gameplay-capture`, `gameplay-highlights`, `promo-direction`.
-- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; creation: `stageplay-authoring`, `mod-authoring`.
+- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; Android phone: `android-device-control`; creation: `stageplay-authoring`, `mod-authoring`.

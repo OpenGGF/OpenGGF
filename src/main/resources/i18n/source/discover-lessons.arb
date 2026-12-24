@@ -1,0 +1,174 @@
+{
+  "@@locale": "en",
+  "menu.mods.discover.learn.badge_caps": "SOURCE",
+  "@menu.mods.discover.learn.badge_caps": {
+    "description": "Compact capital tag on a bundled Discover card showing that editable Creator Kit guidance is available in Details."
+  },
+  "menu.mods.discover.learn.section_caps": "EDIT IN CREATOR KIT",
+  "@menu.mods.discover.learn.section_caps": {
+    "description": "Section heading in Discover Details introducing offline instructions for opening and editing this bundled example from the matching Creator Kit."
+  },
+  "menu.mods.discover.learn.intro": "From the matching kit, copy the source to a new folder. Try Hello Scene for settings or Tide Circuit for two acts.",
+  "@menu.mods.discover.learn.intro": {
+    "description": "Short offline guidance at the start of the Edit in Creator Kit section in Discover Details."
+  },
+  "menu.mods.discover.learn.credits_field": "Credits: {credits}",
+  "@menu.mods.discover.learn.credits_field": {
+    "description": "Author and asset credits for a curated bundled example in Discover Details. Keep the label before the colon.",
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.licence_field": "Licence: {licence}",
+  "@menu.mods.discover.learn.licence_field": {
+    "description": "Licence notice for a curated bundled example in Discover Details. Keep the label before the colon.",
+    "placeholders": {
+      "licence": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.licence_mit": "MIT License (keep {path} with your copy)",
+  "@menu.mods.discover.learn.licence_mit": {
+    "description": "MIT licence reminder naming the exported LICENSE file path inside the Creator Kit. Keep path unchanged.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.kit_field": "Creator Kit: {identity}",
+  "@menu.mods.discover.learn.kit_field": {
+    "description": "Matching Creator Kit build identity in Discover Details. Keep the label before the colon.",
+    "placeholders": {
+      "identity": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.kit_match": "OpenGGF {version} (match engineVersion and sourceCommit in creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match": {
+    "description": "Matching Creator Kit identity when this build records a source commit. Keep engineVersion, sourceCommit and creator-kit.json unchanged.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.kit_match_dirty": "OpenGGF {version} (local build, use --allow-dirty from this checkout and check creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match_dirty": {
+    "description": "Matching Creator Kit identity when running a local dirty development build. Keep --allow-dirty unchanged.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.kit_match_release": "OpenGGF {version} (match engineVersion in creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match_release": {
+    "description": "Matching Creator Kit identity when only a release version is recorded. Keep engineVersion and creator-kit.json unchanged.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.path_field": "Kit path: {path}",
+  "@menu.mods.discover.learn.path_field": {
+    "description": "Exact exported example directory path inside the Creator Kit. Keep path unchanged.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.edit_file_field": "Edit file: {path}",
+  "@menu.mods.discover.learn.edit_file_field": {
+    "description": "Exact relative file path inside the copied example to edit first. Keep path unchanged.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.first_edit_field": "First edit: {instruction}",
+  "@menu.mods.discover.learn.first_edit_field": {
+    "description": "Suggested concrete first edit for the curated bundled example in Discover Details.",
+    "placeholders": {
+      "instruction": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.copy_field": "Copy first: {command}",
+  "@menu.mods.discover.learn.copy_field": {
+    "description": "Offline shell command to copy the example out of the Creator Kit before editing. Keep command unchanged.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.build_field": "Build: {command}",
+  "@menu.mods.discover.learn.build_field": {
+    "description": "Offline Creator Kit build command for the copied example. Keep command unchanged.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.test_field": "Test: {command}",
+  "@menu.mods.discover.learn.test_field": {
+    "description": "Offline Creator Kit test command for the copied example. Keep command unchanged.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.run_field": "Play: {command}",
+  "@menu.mods.discover.learn.run_field": {
+    "description": "Offline Creator Kit launch command for the copied example using the player's own ROM. Keep command unchanged.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.guide_field": "Guide: {path}",
+  "@menu.mods.discover.learn.guide_field": {
+    "description": "Offline handbook path inside the Creator Kit for further instructions. Keep path unchanged.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.learn.mica_and_talon.extra_credit": "Music \"Run Into the Sunshine\" by Raiscan (MIT).",
+  "@menu.mods.discover.learn.mica_and_talon.extra_credit": {
+    "description": "Additional composition credit shown for the bundled MICA and TALON example. Keep the title, author name and MIT licence."
+  },
+  "menu.mods.discover.learn.mica_and_talon.first_edit": "Set gain on sunshine-s2 to 0.85 or repaint a HUD detail with the existing colours.",
+  "@menu.mods.discover.learn.mica_and_talon.first_edit": {
+    "description": "Suggested approachable audio and art first edit for the bundled MICA and TALON example. Keep file paths, YAML keys, numbers and OpenSMPS-Deck unchanged."
+  },
+  "menu.mods.discover.learn.stageplay_demo.first_edit": "Replace the opening title caption with your own text.",
+  "@menu.mods.discover.learn.stageplay_demo.first_edit": {
+    "description": "Suggested approachable visual and story data edit for the bundled Stageplay Demo example. Keep the file path, soundId and F4 unchanged."
+  },
+  "menu.mods.discover.learn.emerald_remix.first_edit": "Change the last value of object 448 628 0x26 0x06 to 0x04 for a ring monitor.",
+  "@menu.mods.discover.learn.emerald_remix.first_edit": {
+    "description": "Suggested approachable level-recipe edit for the bundled Emerald Remix example. Keep the file path and recipe syntax unchanged."
+  },
+  "menu.mods.discover.learn.hello_scene.first_edit": "Change MUSIC_AIZ1 from 0x01 to 0x02 to play the second act's music. Try Settings > Mods to change the ring count.",
+  "@menu.mods.discover.learn.hello_scene.first_edit": {
+    "description": "Suggested approachable scene-code edit for the bundled Hello Scene example. Keep Java constant names, numbers and file path unchanged."
+  },
+  "menu.mods.discover.learn.flappy_tails.first_edit": "Change the first Angel Island backdrop offset in Zone.tour() from 220 to 180.",
+  "@menu.mods.discover.learn.flappy_tails.first_edit": {
+    "description": "Suggested first edit for the substantial bundled Flappy Tails example. Keep Java identifiers, numbers and paths unchanged."
+  }
+}

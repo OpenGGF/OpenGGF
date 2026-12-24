@@ -1,5 +1,7 @@
 package com.openggf.stageplay;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.*;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
@@ -133,7 +135,7 @@ public final class StageplayGround {
 
     public static final class Json {
         private Json() {}
-        private static final ObjectMapper MAPPER = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+        private static final ObjectMapper MAPPER = EngineMappers.json().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         private static JsonNode read(String value, int bound) throws IOException {
             if (value.length() > bound) throw new IOException("Ground JSON exceeds its bound");

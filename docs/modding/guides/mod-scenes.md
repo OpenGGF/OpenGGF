@@ -792,6 +792,10 @@ registered successfully. It uses the mod's display name and own save folder.
 Opening the page never calls your code. An invalid resource leaves the mod
 playable and reports `MOD_SETTINGS_INVALID` in its findings.
 
+For simple switches, sliders and choices, you can use the
+[YAML format](../settings.md) instead. Use one format per mod.
+Shipping both files disables the page with `MOD_SETTINGS_CONFLICT`.
+
 For example, this page controls the colour, brightness and input for a lamp.
 
 ```json

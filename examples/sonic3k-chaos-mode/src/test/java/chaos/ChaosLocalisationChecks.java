@@ -51,7 +51,8 @@ public final class ChaosLocalisationChecks {
     public static void packagedCatalogTranslatesAll27MutatorFamiliesLive() throws Exception {
         Path work = Files.createTempDirectory("chaos-i18n-check");
         try {
-            Path project = Path.of("examples/sonic3k-chaos-mode");
+            Path project = Files.isRegularFile(Path.of("src/main/resources/META-INF/openggf-mod.yaml"))
+                    ? Path.of(".") : Path.of("examples/sonic3k-chaos-mode");
             Path classes = Files.createDirectory(work.resolve("classes"));
             List<String> args = new ArrayList<>(List.of("--release", "25", "-cp",
                     System.getProperty("java.class.path"), "-d", classes.toString()));

@@ -459,13 +459,16 @@ final class LevelScrollPresentation {
     private LevelScrollPresentation withBackgroundSampledAt(int dx, int nativeWidth) {
         var output = phase.sample(new com.openggf.level.scroll.ScrollView(
                 registers.cameraX() + dx, registers.cameraY(), nativeWidth, horizontal.length));
-        if (output.horizontal().length != horizontal.length
-                || !sameSize(output.backgroundLines(), backgroundLines)
-                || !sameSize(output.backgroundColumns(), backgroundColumns)) return null;
-        int[] words = new int[horizontal.length];
+        // Projection accessors return defensive copies. Reuse one private raster
+        // for all rows when the widescreen camera is held against a bound.
+        int[] words = output.horizontal();
+        short[] lines = output.backgroundLines();
+        short[] columns = output.backgroundColumns();
+        if (words.length != horizontal.length || !sameSize(lines, backgroundLines)
+                || !sameSize(columns, backgroundColumns)) return null;
         for (int row = 0; row < words.length; row++) {
             short foreground = (short) ((short) (horizontal[row] >>> 16) - dx);
-            words[row] = (foreground << 16) | (output.horizontal()[row] & 0xffff);
+            words[row] = (foreground << 16) | (words[row] & 0xffff);
         }
         var view = new Registers(registers.cameraX() + dx, registers.cameraY(),
                 registers.cameraXWithShake() + dx, registers.foregroundY(), registers.backgroundY(),
@@ -475,7 +478,7 @@ final class LevelScrollPresentation {
                 registers.perLineForeground(), registers.reversePlanes(), registers.overrideForegroundY(),
                 registers.overriddenForegroundY(), registers.overrideBackgroundY(),
                 registers.overriddenBackgroundY(), registers.arenaMask());
-        return new LevelScrollPresentation(view, words, output.backgroundLines(), output.backgroundColumns(),
+        return new LevelScrollPresentation(view, words, lines, columns,
                 foregroundColumns, overrideColumns, phase, columnPhaseX, output.tilemapMode(),
                 columnProjection, columnsRemap,
                 // Background-linked sprites (FBZ clouds) are placed by the same sample.

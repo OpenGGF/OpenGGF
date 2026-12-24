@@ -66,10 +66,17 @@ public class PixelFontTextRenderer {
     }
 
     public void setProjectionMatrix(float[] projectionMatrix) {
-        this.projectionMatrix = Objects.requireNonNull(projectionMatrix, "projectionMatrix");
+        swapProjectionMatrix(Objects.requireNonNull(projectionMatrix, "projectionMatrix"));
+    }
+
+    /** Sets a temporary projection and returns the previous one, which may be unset. */
+    public float[] swapProjectionMatrix(float[] projectionMatrix) {
+        float[] previous = this.projectionMatrix;
+        this.projectionMatrix = projectionMatrix;
         if (renderer != null) {
-            renderer.setProjectionMatrix(this.projectionMatrix);
+            renderer.setProjectionMatrix(projectionMatrix);
         }
+        return previous;
     }
 
     /**

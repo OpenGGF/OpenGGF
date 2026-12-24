@@ -36,12 +36,16 @@ final class MovementDucking {
 
     // One full relay room. Bound churn even if the roster turns over during a long act.
     private static final int MAX_PLAYERS = 256;
-    private final LinkedHashMap<String, Map<Group, Envelope>> players = new LinkedHashMap<>(16, 0.75f, true);
+    private final LinkedHashMap<String, Map<Group, Envelope>> players = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Map<Group, Envelope>> eldest) {
+            return size() > MAX_PLAYERS;
+        }
+    };
 
     float trigger(String player, GameSound sound, long step) {
         var group = Group.of(sound);
         var groups = players.computeIfAbsent(player, ignored -> new EnumMap<>(Group.class));
-        if (players.size() > MAX_PLAYERS) players.pollFirstEntry();
         return groups.computeIfAbsent(group, Envelope::new).trigger(step);
     }
 

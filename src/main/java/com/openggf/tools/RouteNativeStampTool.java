@@ -1,7 +1,8 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.route.NativeFacts;
 import com.openggf.route.QualificationStamp;
 import com.openggf.route.ReplayScope;
@@ -35,7 +36,7 @@ public final class RouteNativeStampTool {
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("Usage: RouteNativeStampTool ROUTE.route.json result.json");
         Path manifest = Path.of(args[0]);
-        JsonNode result = new ObjectMapper().readTree(Files.readString(Path.of(args[1])));
+        JsonNode result = EngineMappers.json().readTree(Files.readString(Path.of(args[1])));
         RouteArtifact route = RouteFiles.read(manifest);
         if (result.path("format").asText().equals("openggf-native-goals/1")) {
             stampGoals(manifest,route,result);return;

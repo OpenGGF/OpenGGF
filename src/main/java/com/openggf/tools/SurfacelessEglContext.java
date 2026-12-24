@@ -1,6 +1,6 @@
 package com.openggf.tools;
 
-import com.openggf.graphics.DesktopGlProfile;
+import com.openggf.desktop.DesktopGlProfile;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Library;
 import org.lwjgl.system.MemoryStack;
@@ -40,6 +40,7 @@ final class SurfacelessEglContext implements AutoCloseable {
             EGL_ALPHA_SIZE = 0x3021, EGL_DEPTH_SIZE = 0x3025, EGL_STENCIL_SIZE = 0x3026;
     private static final int EGL_WIDTH = 0x3057, EGL_HEIGHT = 0x3056;
     private static final int EGL_OPENGL_API = 0x30A2;
+    private static final int EGL_OPENGL_ES_API = 0x30A0, EGL_OPENGL_ES3_BIT = 0x0040;
     private static final int EGL_CONTEXT_MAJOR_VERSION = 0x3098, EGL_CONTEXT_MINOR_VERSION = 0x30FB,
             EGL_CONTEXT_OPENGL_PROFILE_MASK = 0x30FD, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT = 0x1;
 
@@ -59,16 +60,20 @@ final class SurfacelessEglContext implements AutoCloseable {
 
     /** Creates and makes current a pbuffer-backed context, or throws without a display fallback. */
     static SurfacelessEglContext create(int width, int height, boolean coreProfile) {
+        return create(width, height, coreProfile, false);
+    }
+
+    static SurfacelessEglContext create(int width, int height, boolean coreProfile, boolean embedded) {
         SharedLibrary egl = Library.loadNative(SurfacelessEglContext.class, "org.lwjgl.egl", "libEGL.so.1");
         try {
-            return new SurfacelessEglContext(egl, width, height, coreProfile);
+            return new SurfacelessEglContext(egl, width, height, coreProfile, embedded);
         } catch (RuntimeException | Error failure) {
             egl.free();
             throw failure;
         }
     }
 
-    private SurfacelessEglContext(SharedLibrary egl, int width, int height, boolean coreProfile) {
+    private SurfacelessEglContext(SharedLibrary egl, int width, int height, boolean coreProfile, boolean embedded) {
         this.egl = egl;
         long getPlatformDisplay = function("eglGetPlatformDisplay");
         display = invokePPP(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL, getPlatformDisplay);
@@ -78,9 +83,10 @@ final class SurfacelessEglContext implements AutoCloseable {
             IntBuffer major = stack.mallocInt(1), minor = stack.mallocInt(1);
             if (invokePPPI(display, memAddress(major), memAddress(minor), function("eglInitialize")) == 0)
                 throw failure("eglInitialize");
-            if (invokeI(EGL_OPENGL_API, function("eglBindAPI")) == 0) throw failure("eglBindAPI(OpenGL)");
+            int api = embedded ? EGL_OPENGL_ES_API : EGL_OPENGL_API;
+            if (invokeI(api, function("eglBindAPI")) == 0) throw failure("eglBindAPI");
             IntBuffer configAttributes = stack.ints(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
-                    EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+                    EGL_RENDERABLE_TYPE, embedded ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
                     EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE);
             PointerBuffer config = stack.mallocPointer(1);
             IntBuffer count = stack.mallocInt(1);
@@ -91,7 +97,10 @@ final class SurfacelessEglContext implements AutoCloseable {
                     function("eglCreatePbufferSurface"));
             if (surfaceHandle == NULL) throw failure("eglCreatePbufferSurface");
             long createContext = function("eglCreateContext");
-            if (coreProfile) {
+            if (embedded) {
+                IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 0, EGL_NONE);
+                contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
+            } else if (coreProfile) {
                 // EGL may return exactly the requested version, even on a newer driver.
                 for (DesktopGlProfile profile : DesktopGlProfile.REQUEST_ORDER) {
                     IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, profile.major(),

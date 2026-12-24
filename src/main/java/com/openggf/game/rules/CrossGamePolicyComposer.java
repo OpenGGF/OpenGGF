@@ -8,12 +8,20 @@ import com.openggf.game.DonorCapabilities;
  * <p>It accepts whole host and donor policies plus the donor's capability
  * declaration, and never a category record, so a caller cannot build a mixture
  * the donation contract does not list (for example a donor's collision or camera
- * rules under a host game). Every rule group except the donated
- * {@link PlayerCapabilityRules} fields stays the host's object.
+ * rules under a host game). A preset changes capabilities. A custom team can
+ * additionally select two individual steering rules for the whole team.
  */
 public final class CrossGamePolicyComposer {
 
     private CrossGamePolicyComposer() {
+    }
+
+    /** Only the named choices cross this boundary. Even the source of a move supplies no collision or CPU rules. */
+    public static GamePolicies donateSelected(GamePolicies host, GamePolicies moves, GamePolicies charge,
+                                               GamePolicies shield, GamePolicies speed, GamePolicies steering) {
+        if (host == moves && host == charge && host == shield && host == speed && host == steering) return host;
+        return new GamePolicies(CrossGameRuleComposer.composeSelected(host.rules(), moves.rules(), charge.rules(),
+                shield.rules(), speed.rules(), steering.rules()), host.audio());
     }
 
     /**

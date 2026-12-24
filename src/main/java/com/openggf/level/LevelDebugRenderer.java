@@ -28,7 +28,7 @@ import com.openggf.sprites.Sprite;
 import com.openggf.sprites.SensorConfiguration;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Handles all debug overlay rendering previously inlined in LevelManager.
@@ -477,8 +477,8 @@ public class LevelDebugRenderer {
             return;
         }
 
-        boolean hFlip = Direction.LEFT.equals(sprite.getDirection());
-        SpritePieceRenderer.FrameBounds mappingBounds = renderer.getFrameBounds(sprite.getMappingFrame(), hFlip, false);
+        var mappingBounds = PlayerResidentBanks.displayedBounds(renderer, sprite.getMappingFrame(),
+                sprite.getRenderHFlip(), sprite.getRenderVFlip());
 
         int collisionCenterX = sprite.getCentreX();
         int collisionCenterY = sprite.getCentreY();

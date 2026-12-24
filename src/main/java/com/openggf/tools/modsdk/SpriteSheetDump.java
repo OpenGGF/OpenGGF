@@ -2,8 +2,8 @@ package com.openggf.tools.modsdk;
 
 import com.openggf.data.Rom;
 import com.openggf.game.GameId;
-import com.openggf.io.PixelImage;
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.mods.scene.RomSpriteRequest;
 import com.openggf.mods.scene.SceneRomArt;
 import com.openggf.mods.scene.SceneSprite;

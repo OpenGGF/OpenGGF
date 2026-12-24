@@ -1,16 +1,15 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 
 import java.nio.FloatBuffer;
+import java.util.Arrays;
+import java.util.List;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * OpenGL command for drawing primitives (rectangles, lines) using modern OpenGL.
@@ -65,8 +64,9 @@ public class GLCommand implements GLCommandable {
 	private static int vaoId = 0;
 	private static int vboId = 0;
 	private static FloatBuffer vertexBuffer;
+	private static int[] spareScreenRects;
 	private static final int VERTEX_SIZE = 6; // 2 floats position + 4 floats color
-	private static final int MAX_VERTICES = 64;
+	private static final int INITIAL_VERTICES = 64;
 
 	// Cached uniform locations
 	private static int cachedProjectionLoc = -1;
@@ -216,16 +216,24 @@ public class GLCommand implements GLCommandable {
 	public static GLCommand screenSpaceRect(GraphicsManager graphics, int logicalHeight,
 			int x, int y, int width, int height, int argb) {
 		requireScreenGraphics(graphics);
-		if (logicalHeight <= 0 || width <= 0 || height <= 0) {
-			throw new IllegalArgumentException("Screen rectangle dimensions must be positive");
-		}
+		int displayHeight = validateScreenRect(graphics, logicalHeight, y, width, height);
 		int right = Math.addExact(x, width), bottom = Math.addExact(y, height);
-		int displayHeight = screenDisplayHeight(graphics, logicalHeight);
-		Math.subtractExact(displayHeight, y);
-		Math.subtractExact(displayHeight, bottom);
 		return new GLCommand(CommandType.RECTI, 0, BlendType.ONE_MINUS_SRC_ALPHA,
 				((argb >>> 16) & 255) / 255f, ((argb >>> 8) & 255) / 255f, (argb & 255) / 255f,
 				(argb >>> 24) / 255f, x, y, right, bottom, graphics, displayHeight, logicalHeight);
+	}
+
+	// Validate during the submitting mod's callback. Execution still resolves the
+	// current display height because a prepared primitive can be replayed later.
+	private static int validateScreenRect(GraphicsManager graphics, int logicalHeight,
+			int top, int width, int height) {
+		if (logicalHeight <= 0 || width <= 0 || height <= 0) {
+			throw new IllegalArgumentException("Screen rectangle dimensions must be positive");
+		}
+		int displayHeight = screenDisplayHeight(graphics, logicalHeight);
+		Math.subtractExact(displayHeight, top);
+		Math.subtractExact(displayHeight, Math.addExact(top, height));
+		return displayHeight;
 	}
 
 	private static GraphicsManager requireScreenGraphics(GraphicsManager graphics) {
@@ -241,6 +249,95 @@ public class GLCommand implements GLCommandable {
 		int height = projection == null ? fallback : projection.getCurrentDisplayHeight();
 		if (height <= 0) throw new IllegalStateException("Invalid rendering projection height");
 		return height;
+	}
+
+	/** LevelOverlayCanvas can append only to the current queue's last command. */
+	static void queueScreenRect(GraphicsManager graphics, int logicalHeight,
+			int left, int top, int right, int bottom, int argb) {
+		requireScreenGraphics(graphics);
+		int width = Math.subtractExact(right, left), height = Math.subtractExact(bottom, top);
+		if (graphics.spritePresentationBuilder != null || PreparedLevelGraphics.hasActiveBuild()) {
+			// CPU sprite preparation needs individual immutable geometry. Level preparation
+			// must still go through the host's draw admission check.
+			graphics.registerCommand(screenSpaceRect(graphics, logicalHeight,
+					left, top, width, height, argb));
+			return;
+		}
+		validateScreenRect(graphics, logicalHeight, top, width, height);
+		List<GLCommandable> queue = graphics.activeCommandQueue();
+		if (queue != null && !queue.isEmpty() && queue.getLast() instanceof ScreenRectBatch batch
+				&& batch.logicalHeight == logicalHeight && batch.rectangles != null) {
+			batch.append(left, top, right, bottom, argb);
+			return;
+		}
+		ScreenRectBatch batch = new ScreenRectBatch(graphics, logicalHeight);
+		batch.append(left, top, right, bottom, argb);
+		graphics.registerCommand(batch);
+	}
+
+	private static final class ScreenRectBatch implements GLCommandable {
+		private static final int STRIDE = 5;
+		private final GraphicsManager graphics;
+		private final int logicalHeight;
+		// Keep the queued data compact. Expand into the shared native buffer only
+		// when the host has installed the projection for this pass.
+		private int[] rectangles;
+		private int used;
+
+		private ScreenRectBatch(GraphicsManager graphics, int logicalHeight) {
+			this.graphics = graphics;
+			this.logicalHeight = logicalHeight;
+			rectangles = spareScreenRects != null ? spareScreenRects : new int[16 * STRIDE];
+			spareScreenRects = null;
+		}
+
+		private void append(int left, int top, int right, int bottom, int argb) {
+			if (used == rectangles.length) rectangles = Arrays.copyOf(rectangles, used * 2);
+			rectangles[used++] = left;
+			rectangles[used++] = top;
+			rectangles[used++] = right;
+			rectangles[used++] = bottom;
+			rectangles[used++] = argb;
+		}
+
+		@Override public void execute(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
+			if (rectangles == null) return;
+			try {
+				if (isInGroup()) return;
+				int displayHeight = screenDisplayHeight(graphics, logicalHeight);
+				int count = Math.multiplyExact(used / STRIDE, 6);
+				ensureBuffers(Math.multiplyExact(count, VERTEX_SIZE));
+				vertexBuffer.clear();
+				for (int i = 0; i < used; i += STRIDE) {
+					float left = rectangles[i], top = displayHeight - rectangles[i + 1];
+					float right = rectangles[i + 2], bottom = displayHeight - rectangles[i + 3];
+					int argb = rectangles[i + 4];
+					float r = (argb >>> 16 & 255) / 255f, g = (argb >>> 8 & 255) / 255f;
+					float b = (argb & 255) / 255f, a = (argb >>> 24) / 255f;
+					putVertex(left, top, r, g, b, a);
+					putVertex(right, top, r, g, b, a);
+					putVertex(right, bottom, r, g, b, a);
+					putVertex(left, top, r, g, b, a);
+					putVertex(right, bottom, r, g, b, a);
+					putVertex(left, bottom, r, g, b, a);
+				}
+				vertexBuffer.flip();
+				glEnable(GL_BLEND);
+				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+				setupShaderAndUniforms(graphics, 0, 0);
+				drawVertices(GL_TRIANGLES, vertexBuffer, count);
+			} finally {
+				discard();
+			}
+		}
+
+		@Override public void discard() {
+			// Retain one array across frames, never a host, canvas or queued command.
+			if (rectangles != null && (spareScreenRects == null || spareScreenRects.length < rectangles.length)) {
+				spareScreenRects = rectangles;
+			}
+			rectangles = null;
+		}
 	}
 
 	// Accessor methods for GLCommandGroup batching
@@ -278,17 +375,24 @@ public class GLCommand implements GLCommandable {
 				x2 - offsetX, screenHeightPixels - y2 - offsetY, screenSpaceHeight);
 	}
 
-	private static void ensureBuffers() {
+	private static void ensureBuffers(int requiredFloats) {
 		if (vaoId == 0) {
 			vaoId = glGenVertexArrays();
 			vboId = glGenBuffers();
 		}
-		ensureNativeScratch();
+		ensureNativeScratch(requiredFloats);
 	}
 
 	static void ensureNativeScratch() {
-		if (vertexBuffer == null) {
-			vertexBuffer = MemoryUtil.memAllocFloat(MAX_VERTICES * VERTEX_SIZE);
+		ensureNativeScratch(INITIAL_VERTICES * VERTEX_SIZE);
+	}
+
+	private static void ensureNativeScratch(int required) {
+		if (vertexBuffer == null || vertexBuffer.capacity() < required) {
+			int capacity = vertexBuffer == null ? INITIAL_VERTICES * VERTEX_SIZE : vertexBuffer.capacity();
+			while (capacity < required) capacity = Math.multiplyExact(capacity, 2);
+			if (vertexBuffer != null) MemoryUtil.memFree(vertexBuffer);
+			vertexBuffer = MemoryUtil.memAllocFloat(capacity);
 		}
 	}
 
@@ -371,7 +475,7 @@ public class GLCommand implements GLCommandable {
 			glBlendFunc(GL_ONE, GL_ONE);
 		}
 
-		ensureBuffers();
+		ensureBuffers(INITIAL_VERTICES * VERTEX_SIZE);
 		if (screenSpaceHeight > 0) setupShaderAndUniforms(graphicsManager, cameraX, cameraY);
 		else setupShaderAndUniforms(cameraX, cameraY);
 
@@ -396,7 +500,7 @@ public class GLCommand implements GLCommandable {
 			putVertex(rx1, ry2, colour1, colour2, colour3, alpha);
 			vertexBuffer.flip();
 
-			drawVertices(GL_TRIANGLE_FAN, 4);
+			drawVertices(GL_TRIANGLE_FAN, vertexBuffer, 4);
 
 			// Restore additive blend equation after subtractive draw
 			if (blendMode == BlendType.SUBTRACTIVE) {
@@ -411,18 +515,18 @@ public class GLCommand implements GLCommandable {
 			putVertex(vx, vy, colour1, colour2, colour3, alpha);
 			vertexBuffer.flip();
 
-			drawVertices(GL_POINTS, 1);
+			drawVertices(GL_POINTS, vertexBuffer, 1);
 		}
 	}
 
-	private void putVertex(float x, float y, float r, float g, float b, float a) {
+	private static void putVertex(float x, float y, float r, float g, float b, float a) {
 		vertexBuffer.put(x).put(y).put(r).put(g).put(b).put(a);
 	}
 
-	private void drawVertices(int drawMode, int vertexCount) {
+	private static void drawVertices(int drawMode, FloatBuffer vertices, int vertexCount) {
 		glBindVertexArray(vaoId);
 		glBindBuffer(GL_ARRAY_BUFFER, vboId);
-		glBufferData(GL_ARRAY_BUFFER, vertexBuffer, GL_DYNAMIC_DRAW);
+		glBufferData(GL_ARRAY_BUFFER, vertices, GL_DYNAMIC_DRAW);
 
 		// Position attribute (location 0)
 		glVertexAttribPointer(0, 2, GL_FLOAT, false, VERTEX_SIZE * 4, 0L);
@@ -457,27 +561,9 @@ public class GLCommand implements GLCommandable {
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 		}
 
-		ensureBuffers();
+		ensureBuffers(INITIAL_VERTICES * VERTEX_SIZE);
 		setupShaderAndUniforms(cameraX, cameraY);
-
-		glBindVertexArray(vaoId);
-		glBindBuffer(GL_ARRAY_BUFFER, vboId);
-		glBufferData(GL_ARRAY_BUFFER, vertices, GL_DYNAMIC_DRAW);
-
-		// Position attribute (location 0)
-		glVertexAttribPointer(0, 2, GL_FLOAT, false, VERTEX_SIZE * 4, 0L);
-		glEnableVertexAttribArray(0);
-
-		// Color attribute (location 1)
-		glVertexAttribPointer(1, 4, GL_FLOAT, false, VERTEX_SIZE * 4, 2 * 4L);
-		glEnableVertexAttribArray(1);
-
-		glDrawArrays(drawMode, 0, vertexCount);
-
-		glDisableVertexAttribArray(0);
-		glDisableVertexAttribArray(1);
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindVertexArray(0);
+		drawVertices(drawMode, vertices, vertexCount);
 	}
 
 	/**
@@ -485,6 +571,7 @@ public class GLCommand implements GLCommandable {
 	 */
 	public static void cleanup() {
 		inGroup = false;
+		spareScreenRects = null;
 		if (vboId != 0) {
 			glDeleteBuffers(vboId);
 			vboId = 0;
@@ -505,6 +592,7 @@ public class GLCommand implements GLCommandable {
 	/** Resets native/static state without issuing GL calls. */
 	public static void cleanupHeadless() {
 		inGroup = false;
+		spareScreenRects = null;
 		vaoId = 0;
 		vboId = 0;
 		if (vertexBuffer != null) {

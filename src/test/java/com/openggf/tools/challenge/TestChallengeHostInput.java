@@ -4,9 +4,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 import com.openggf.control.GamepadStateSource;
+import com.openggf.tools.challenge.ChallengePresentation.Scene;
+import com.openggf.tools.challenge.ThreeOpeningsTool.StepAction;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class TestChallengeHostInput {
+    @Test
+    void lateFinalFrameClosesWithoutRequestingAnotherPadSample(@TempDir Path tmp) throws Exception {
+        Path input = tmp.resolve("short.pad");
+        Files.writeString(input, "1 RIGHT+A\n");
+        var program = ChallengeInputProgram.read(input);
+
+        assertEquals(StepAction.WAIT, ThreeOpeningsTool.nextStep(Scene.PLAY, false, program, 0, false));
+        assertEquals(StepAction.SUBMIT, ThreeOpeningsTool.nextStep(Scene.PLAY, false, program, 0, true));
+        assertEquals(StepAction.WAIT, ThreeOpeningsTool.nextStep(Scene.PLAY, true, program, 0, true));
+        assertEquals(StepAction.FINISH, ThreeOpeningsTool.nextStep(Scene.PLAY, false, program, 1, true));
+        assertEquals(StepAction.FINISH, ThreeOpeningsTool.nextStep(Scene.PAUSE, false, program, 1, false));
+        assertEquals(StepAction.SUBMIT, ThreeOpeningsTool.nextStep(Scene.PLAY, false, null, 1, true));
+    }
+
     @Test
     void nativeStartAndDistinctActionsAreNotHostPauseOrRestart() {
         boolean[] keys = new boolean[GLFW_KEY_LAST + 1];

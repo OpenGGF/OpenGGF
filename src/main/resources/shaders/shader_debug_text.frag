@@ -1,4 +1,3 @@
-#version 330 core
 
 uniform sampler2D GlyphAtlas;
 uniform vec2 TexelSize;        // 1.0 / atlas_size

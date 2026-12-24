@@ -15,4 +15,8 @@ public final class TitleContentImportAccess {
     }
 
     public static void openMods(MasterTitleScreen screen) { Objects.requireNonNull(screen).openModManager(); }
+
+    public static String reloadSelection(MasterTitleScreen screen) { return screen.modReloadSelection(); }
+
+    public static void reopenMods(MasterTitleScreen screen, String id) { screen.reopenModManager(id); }
 }

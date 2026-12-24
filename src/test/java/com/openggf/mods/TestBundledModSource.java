@@ -149,9 +149,31 @@ class TestBundledModSource {
         byte[] corrupted = jar.clone();
         corrupted[corrupted.length - 30] ^= 0x01;
         Files.write(cached, corrupted);
+        var original = assertInstanceOf(ModDescriptor.class, first.entries().getFirst());
+        assertEquals(sha, original.retainedSource().immutableSha256(), "loaded bytes stay independent of the cache");
         BundledModSource repaired = open(resources, Optional.empty(), cache);
         assertArrayEquals(jar, Files.readAllBytes(cached), "a tampered cache entry is re-extracted");
         assertEquals(Map.of("time-attack", sha), repaired.trustedSha256ById());
+    }
+
+    @Test void malformedArchiveIsRepairedOnlyWhenItsBytesDifferFromTheManifest() throws Exception {
+        byte[] jar = modJar("time-attack", "1.0.0", true);
+        byte[] malformed = new byte[jar.length];
+        Path cache = Files.createDirectories(temp.resolve("cache"));
+        Path cached = Files.write(cache.resolve(sha256(jar) + ".jar"), malformed);
+        var source = open(resources(Map.of(
+                BundledModManifest.RESOURCE, manifest(entry("time-attack", "1.0.0", "ta.jar", jar)),
+                BundledModManifest.EMBEDDED_PREFIX + "ta.jar", jar)), Optional.empty(), cache);
+        assertEquals(Map.of("time-attack", sha256(jar)), source.trustedSha256ById());
+        assertArrayEquals(jar, Files.readAllBytes(cached));
+
+        var invalid = open(resources(Map.of(
+                BundledModManifest.RESOURCE, manifest(entry("time-attack", "1.0.0", "ta.jar", malformed)),
+                BundledModManifest.EMBEDDED_PREFIX + "ta.jar", malformed)), Optional.empty(), cache);
+        assertTrue(invalid.trustedSha256ById().isEmpty());
+        assertEquals("BUNDLED_MOD_INVALID", assertInstanceOf(InvalidModEntry.class, invalid.entries().getFirst())
+                .findings().getFirst().code());
+        assertFalse(Files.exists(cache.resolve(sha256(malformed) + ".jar")));
     }
 
     @Test void embeddedJarThatDoesNotMatchTheManifestIsRejectedWithoutPoisoningTheCache() throws Exception {

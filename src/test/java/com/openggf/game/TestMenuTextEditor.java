@@ -462,12 +462,12 @@ class TestMenuTextEditor {
         for (boolean clearFirst : new boolean[] {true, false}) {
             Fixture f = new Fixture("prefix", 64);
             var session = com.openggf.control.InputHandlerInternalAccess.textInput(f.input);
-            session.preedit(com.openggf.control.Composition.fromCodepoints("日本語".codePoints().toArray(), new int[] {2, 1}, 0, 2));
+            session.preedit(com.openggf.platform.text.Composition.fromCodepoints("日本語".codePoints().toArray(), new int[] {2, 1}, 0, 2));
             f.frame(); f.frame();
             assertEquals("prefix", f.editor.value());
-            if (clearFirst) session.preedit(com.openggf.control.Composition.EMPTY);
+            if (clearFirst) session.preedit(com.openggf.platform.text.Composition.EMPTY);
             "日本語".codePoints().forEach(cp -> MenuInput.handleCharEvent(f.input, cp));
-            if (!clearFirst) session.preedit(com.openggf.control.Composition.EMPTY);
+            if (!clearFirst) session.preedit(com.openggf.platform.text.Composition.EMPTY);
             f.input.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
             f.frame();
             assertEquals("prefix日本語", f.editor.value());
@@ -482,11 +482,11 @@ class TestMenuTextEditor {
     void gamepadBackCancelsCompositionBeforeClosingAndNumericCommitStillFilters() {
         Fixture f = new Fixture("12", 64, MenuTextEditor.Mode.INTEGER);
         var session = com.openggf.control.InputHandlerInternalAccess.textInput(f.input);
-        session.preedit(com.openggf.control.Composition.fromCodepoints("三".codePoints().toArray(), new int[] {1}, 0, 1));
+        session.preedit(com.openggf.platform.text.Composition.fromCodepoints("三".codePoints().toArray(), new int[] {1}, 0, 1));
         f.padPress(GLFW_GAMEPAD_BUTTON_B);
         assertEquals(MenuTextEditor.Result.NONE, f.editor.consumeResult());
         assertEquals("12", f.editor.value());
-        session.preedit(com.openggf.control.Composition.EMPTY); session.endEvents(); f.frame();
+        session.preedit(com.openggf.platform.text.Composition.EMPTY); session.endEvents(); f.frame();
         f.type(GLFW_KEY_A, "3a4");
         assertEquals("1234", f.editor.value());
         f.padPress(GLFW_GAMEPAD_BUTTON_B);
@@ -497,7 +497,7 @@ class TestMenuTextEditor {
     void secondGamepadBackClosesTheEditorWhileNoOpNativeResetStillDrains() {
         Fixture f = new Fixture("kept", 64);
         var session = com.openggf.control.InputHandlerInternalAccess.textInput(f.input);
-        session.preedit(com.openggf.control.Composition.fromCodepoints("古い".codePoints().toArray(), new int[] {2}, 0, 2));
+        session.preedit(com.openggf.platform.text.Composition.fromCodepoints("古い".codePoints().toArray(), new int[] {2}, 0, 2));
         f.padPress(GLFW_GAMEPAD_BUTTON_B);
         assertEquals(MenuTextEditor.Result.NONE, f.editor.consumeResult());
         f.padPress(GLFW_GAMEPAD_BUTTON_B);
@@ -513,7 +513,7 @@ class TestMenuTextEditor {
         Fixture f = new Fixture("abc xyz", 64);
         f.press(GLFW_KEY_HOME); f.press(GLFW_KEY_RIGHT, 3);
         var session = com.openggf.control.InputHandlerInternalAccess.textInput(f.input);
-        session.preedit(com.openggf.control.Composition.fromCodepoints("سلام".codePoints().toArray(), new int[] {4}, 0, 4));
+        session.preedit(com.openggf.platform.text.Composition.fromCodepoints("سلام".codePoints().toArray(), new int[] {4}, 0, 4));
         List<com.openggf.graphics.text.ShapedLine> lines = new ArrayList<>();
         List<Integer> caretXs = new ArrayList<>();
         var font = org.mockito.Mockito.mock(com.openggf.graphics.MenuPixelFont.class, invocation -> {

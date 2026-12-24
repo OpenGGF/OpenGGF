@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.parity;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -29,7 +31,7 @@ public final class AudioParityJsonl {
     private static final JsonFactory FACTORY = JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .build();
-    private static final ObjectMapper JSON = new ObjectMapper(FACTORY);
+    private static final ObjectMapper JSON = EngineMappers.json(FACTORY);
     private static final Set<String> TICK_FIELDS = Set.of("type", "ordinal", "state", "events",
             "diagnostic", "raw_bus", "dispatches");
     private static final Set<String> STATE_FIELDS = Set.of("global", "tracks");

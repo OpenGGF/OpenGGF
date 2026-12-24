@@ -61,7 +61,7 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-Sonic CD is a disc, not a ROM. On the `develop` development line, set `roms.soniccd` to
+Sonic CD is a disc, not a ROM. On the `develop` and `next` development lines, set `roms.soniccd` to
 your USA disc image's `.cue` sheet (its 35 track files beside it) or a lossless `.chd` of it, or leave it blank
 and put the disc in a folder inside the ROM folder; Sonic CD then appears on the
 master title shelf. See
@@ -76,7 +76,12 @@ differences and later rerelease patches are separate from this revision choice.
 
 ## Install and Run
 
-Choose one option. Native release packages need no Java install.
+The [experimental Android app](../../../android/README.md) runs on Android 10
+or newer with OpenGL ES 3.0. The app imports a copy of each game into
+private storage. Use the desktop version for mods, Time Attack and online
+racing.
+
+For desktop, choose one of the two options below. Native packages need no Java install.
 
 ### Option A: Download a Release
 
@@ -161,14 +166,19 @@ controller button shown.
 The first time you reach the master title, the **setup guide** opens once. It
 asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
 `.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
-want to play (Stock 4:3; Balanced, a 16:9 picture whose gameplay stays the
-original's; Enhanced, Balanced plus smooth motion and rewind; or straight to
-multiplayer), then starts a game. If OpenGGF finds your existing settings,
+want to play, then starts a game. **Stock** uses the original 4:3 view.
+**Balanced** keeps the original gameplay with a 16:9 picture on desktop.
+**Enhanced** adds smooth motion and rewind. On Android, both offer a
+[choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
+with the closest fit for your screen highlighted. Desktop players can also
+go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
-Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
-for all three supported games. A missing game's card also opens its ROM browser.
-The browser has Home, Downloads and Last folder shortcuts and lists likely ROM
+If the shelf is empty, **Add your games** lets you locate one game
+or scan a folder for all four. A missing game's card also opens the
+file picker. Android imports a private copy and keeps the original. For Sonic CD
+it accepts a `.chd`, not a `.cue`.
+On desktop, the browser has Home, Downloads and Last folder shortcuts and lists likely ROM
 files first. Your files stay in their original locations.
 
 <details>
@@ -191,9 +201,14 @@ The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
-header Mods tab shows the full catalog. The Mods list labels each installed mod
-with its target game: S1, S2, S3K, S1/S2/S3K for all three, or Standalone. When
-audio is enabled, navigation, confirmation and errors use short host-owned cues
+header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
+to browse bundled examples by category when your build includes them.
+With a configured catalogue you can also
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
+New downloads start switched off.
+**Show in Mods** selects the example so you can enable it and choose **Apply**.
+A badge shows the target game for each mod. Shared mods are marked **ALL**.
+With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's
@@ -207,15 +222,15 @@ music** and its volume are under Settings → Sound.
 
 | Menu | Scope | What you set there |
 |---|---|---|
-| **Game Setup** (on the hub, or `Tab`) | One game | Players, aspect ratio, rewind, **Borrow from** (another game's sprites, spindash and sounds), debug tools and the Sonic 3 & Knuckles soundtrack |
+| **Game Setup** (on the hub, or `Tab`) | One game | [Team and borrowing](configuration.md#how-do-i-enable-cross-game-features), aspect ratio, rewind, debug tools and the Sonic 3 & Knuckles soundtrack |
 | **Settings** | Every game | Display, Sound, Controls, Gameplay, Files, Capture and, when available, Mods |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
 
-**Settings → Mods** appears when an enabled mod offers preferences. The hub's
-main **Mods** menu manages which mods are enabled. Save or discard a group of
-preferences separately from engine settings. They apply next time the mod
-starts. For example, [Sitar Hero](../../../examples/sitar-hero/README.md#controls)
-lets you remap both players with just a controller.
+**Settings → Mods** appears when an enabled mod offers preferences.
+Each mod saves separately from engine settings. Try [changing the ring
+count in Hello Scene](../../modding/settings.md) or [remapping both players
+in Sitar Hero](../../../examples/sitar-hero/README.md#controls). To enable
+or disable the mods themselves, use **Mods** and choose **Apply**.
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
@@ -228,6 +243,10 @@ to switch back.
 Engine settings, Game Setup and the mod manager keep drafts. The footer counts unsaved changes,
 and Back lists the old and new values before asking **Save**, **Discard** or
 **Keep editing**. Applied mod changes reload the mods at the title.
+
+To try editing a mod, open Details on a **SOURCE** card in Discover.
+The [example guide](../../modding/guides/discover-examples.md) shows how
+to make and test a copy from the Creator Kit.
 
 <details>
 <summary>Navigating Settings and its editors</summary>
@@ -258,7 +277,7 @@ defaults. A few settings you might want to change immediately:
 
 | Setting | What it does | Default |
 |---------|-------------|---------|
-| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, or `"s3k"`) | `"s2"` |
+| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, `"s3k"` or `"scd"`) | `"s2"` |
 | `roms.directory` | Folder scanned for ROM images, identified by size and header rather than name | `"."` |
 | `startup.masterTitleScreen` | Show game picker on launch | `true` |
 | `display.windowAutosize` | Derive the window size from the aspect preset | `true` |

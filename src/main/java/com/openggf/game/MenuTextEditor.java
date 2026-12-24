@@ -6,11 +6,11 @@ import static com.openggf.game.MenuFeedback.Cue.*;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TextInputSession;
-import com.openggf.control.Composition;
+import com.openggf.platform.text.Composition;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.MenuPixelFont;
-import com.openggf.util.Graphemes;
+import com.openggf.platform.text.Graphemes;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.LineMetrics;
@@ -67,8 +67,8 @@ public final class MenuTextEditor {
     private java.util.List<MenuChrome.FooterTarget> footerTargets = java.util.List.of();
     private int pointerX = Integer.MIN_VALUE, pointerY = Integer.MIN_VALUE;
     private Supplier<String> clipboardReader = () -> {
-        long window = glfwGetCurrentContext();
-        return window == 0 ? null : glfwGetClipboardString(window);
+        var window = com.openggf.platform.PlatformRuntime.window();
+        return window == null ? null : window.readClipboard();
     };
 
     /** Allows the address editor to paste a complete LAN invite with Ctrl/Cmd+V. */
@@ -454,6 +454,7 @@ public final class MenuTextEditor {
         hints.add(MenuChrome.hint(backHint, UiMessages.text("menu.text.back_caps")));
         footerTargets = MenuChrome.footerLayout(width, null, hints, ticks).targets();
         MenuChrome.footer(font, width, null, hints, controller, ticks);
+        TouchMenuFooter.pointerOwned();
     }
 
     private void renderTall(PixelFont font, int width) {

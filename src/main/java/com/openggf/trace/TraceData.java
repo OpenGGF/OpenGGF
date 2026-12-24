@@ -1,5 +1,7 @@
 package com.openggf.trace;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareWorkKind;
@@ -28,7 +30,7 @@ import java.util.Set;
  */
 public class TraceData {
 
-    private static final ObjectMapper AUX_MAPPER = new ObjectMapper();
+    private static final ObjectMapper AUX_MAPPER = EngineMappers.json();
     private static final int LAZY_DIAGNOSTIC_WINDOW_RADIUS = 8;
     private static final Map<String, Class<? extends TraceEvent>> DEFERRED_DIAGNOSTIC_EVENTS = Map.ofEntries(
             Map.entry("air_countdown_state", TraceEvent.AirCountdownState.class),

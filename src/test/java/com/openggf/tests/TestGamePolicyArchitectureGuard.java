@@ -207,7 +207,7 @@ class TestGamePolicyArchitectureGuard {
     @Test
     void ruleCompositionHelpersStayWithTheirOwners() throws IOException {
         Pattern derivation = Pattern.compile("\\bCrossGameRuleComposer\\s*\\.\\s*(withPlayerRules|withPlayerAndCameraRules)\\s*\\(");
-        Pattern donation = Pattern.compile("\\bCrossGameRuleComposer\\s*\\.\\s*compose\\s*\\(");
+        Pattern donation = Pattern.compile("\\bCrossGameRuleComposer\\s*\\.\\s*compose(?:Selected)?\\s*\\(");
         Set<String> derivationOwners = Set.of(
                 "com/openggf/game/sonic2/kis2/Kis2Rules.java",
                 "com/openggf/game/soniccd/player/SonicCdRules.java");

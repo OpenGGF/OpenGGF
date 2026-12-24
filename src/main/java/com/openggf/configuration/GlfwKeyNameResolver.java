@@ -1,21 +1,13 @@
 package com.openggf.configuration;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_WORLD_1;
 
 /**
  * Resolves human-readable key name strings (e.g. "Q", "SPACE", "LEFT_SHIFT")
- * to GLFW integer key codes and vice versa. Uses reflection on
- * {@code org.lwjgl.glfw.GLFW} to build the mappings, so new keys added in
- * future LWJGL versions are picked up automatically.
+ * to GLFW integer key codes and vice versa. The table uses the GLFW numeric vocabulary shared by window hosts.
  *
  * <p>Accepted input formats for {@link #resolve(String)}:
  * <ul>
@@ -41,34 +33,36 @@ public final class GlfwKeyNameResolver {
             Map<String, Integer> ntc = new HashMap<>();
             Map<Integer, String> ctn = new HashMap<>();
 
-            try {
-                Class<?> glfwClass = Class.forName("org.lwjgl.glfw.GLFW");
-                for (Field field : glfwClass.getDeclaredFields()) {
-                    if (field.getType() == int.class
-                            && Modifier.isPublic(field.getModifiers())
-                            && Modifier.isStatic(field.getModifiers())
-                            && Modifier.isFinal(field.getModifiers())
-                            && field.getName().startsWith(GLFW_KEY_PREFIX)) {
-                        int code = field.getInt(null);
-                        if (code < 0) {
-                            continue; // Skip GLFW_KEY_UNKNOWN (-1)
-                        }
-                        String shortName = field.getName().substring(GLFW_KEY_PREFIX.length());
-                        ntc.put(shortName, code);
-                        // First constant wins for reverse lookup (avoids aliases)
-                        ctn.putIfAbsent(code, shortName);
-                    }
-                }
-            } catch (ReflectiveOperationException e) {
-                Logger.getLogger(GlfwKeyNameResolver.class.getName())
-                        .log(Level.WARNING, "Failed to build GLFW key name map via reflection; "
-                                + "all key name lookups will return empty", e);
-            }
-
-            ntc.put("#", GLFW_KEY_WORLD_1);
+            add(ntc, ctn, 32, "SPACE");
+            add(ntc, ctn, 39, "APOSTROPHE");
+            add(ntc, ctn, 44, "COMMA", "MINUS", "PERIOD", "SLASH");
+            for (char digit = '0'; digit <= '9'; digit++) add(ntc, ctn, digit, String.valueOf(digit));
+            add(ntc, ctn, 59, "SEMICOLON");
+            add(ntc, ctn, 61, "EQUAL");
+            for (char letter = 'A'; letter <= 'Z'; letter++) add(ntc, ctn, letter, String.valueOf(letter));
+            add(ntc, ctn, 91, "LEFT_BRACKET", "BACKSLASH", "RIGHT_BRACKET");
+            add(ntc, ctn, 96, "GRAVE_ACCENT");
+            add(ntc, ctn, 161, "WORLD_1", "WORLD_2");
+            add(ntc, ctn, 256, "ESCAPE", "ENTER", "TAB", "BACKSPACE", "INSERT", "DELETE",
+                    "RIGHT", "LEFT", "DOWN", "UP", "PAGE_UP", "PAGE_DOWN", "HOME", "END");
+            add(ntc, ctn, 280, "CAPS_LOCK", "SCROLL_LOCK", "NUM_LOCK", "PRINT_SCREEN", "PAUSE");
+            for (int i = 1; i <= 25; i++) add(ntc, ctn, 289 + i, "F" + i);
+            for (int i = 0; i <= 9; i++) add(ntc, ctn, 320 + i, "KP_" + i);
+            add(ntc, ctn, 330, "KP_DECIMAL", "KP_DIVIDE", "KP_MULTIPLY", "KP_SUBTRACT", "KP_ADD", "KP_ENTER", "KP_EQUAL");
+            add(ntc, ctn, 340, "LEFT_SHIFT", "LEFT_CONTROL", "LEFT_ALT", "LEFT_SUPER",
+                    "RIGHT_SHIFT", "RIGHT_CONTROL", "RIGHT_ALT", "RIGHT_SUPER", "MENU");
+            ntc.put("#", ntc.get("WORLD_1"));
+            ntc.put("LAST", ntc.get("MENU"));
 
             NAME_TO_CODE = Map.copyOf(ntc);
             CODE_TO_NAME = Map.copyOf(ctn);
+        }
+    }
+
+    private static void add(Map<String, Integer> names, Map<Integer, String> codes, int first, String... keys) {
+        for (int i = 0; i < keys.length; i++) {
+            names.put(keys[i], first + i);
+            codes.put(first + i, keys[i]);
         }
     }
 

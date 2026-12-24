@@ -113,10 +113,10 @@ public final class ModSceneHost {
         keyboardLayout = new SceneKeyboardLayout(keyNames);
     }
 
-    /** Install the desktop window's GLFW clipboard and key names, on GLFW's main thread. */
-    public void installGlfwPlatform(long window) {
-        installClipboardPlatform(SceneClipboardPlatform.glfw(window));
-        installKeyNames(new GlfwSceneKeyNames());
+    /** Install the window's clipboard and key names on its owning thread. */
+    public void installWindow(com.openggf.platform.HostWindow window) {
+        installClipboardPlatform(SceneClipboardPlatform.forWindow(window));
+        installKeyNames(SceneKeyNames.forWindow(window));
     }
 
     /** Drain writes on the GLFW event thread after event polling, including while updates pause. */
@@ -728,7 +728,7 @@ public final class ModSceneHost {
                 }
             };
             Path root = services == null || services.storageRoot() == null
-                    ? Path.of("saves") : services.storageRoot();
+                    ? com.openggf.platform.PlatformRuntime.storage().saves() : services.storageRoot();
             this.storage = ModStorageFactory.forOwner(root, owner);
         }
 
@@ -967,7 +967,9 @@ public final class ModSceneHost {
                 return SceneMouse.none();
             }
             int wheel = MouseWheel.of(handler).notches();
-            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            // A touch can begin and end between ticks. Keep its latched click for one sample.
+            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                    || handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             boolean right = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             int[] p = handler.hasMouseInputSeen()
                     ? services.mouse().map(handler.getMouseX(), handler.getMouseY())

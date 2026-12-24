@@ -98,6 +98,19 @@ class TestMotionMutatorConsumers {
         assertEquals(y + player.getStandYRadius() - player.getRollYRadius(), player.getCentreY());
     }
 
+    @Test void expiredEntriesDoNotMaskActiveOrPendingOneShotMotion() {
+        var player = player("sonic");
+        source.active.add(new TransientMutatorPolicySource.Entry("fixture", ++source.ordinal,
+                new PlayerMotionPolicy(PlayerMotionPolicy.Mode.JUMP_SCALE, 150), 10, 0, false));
+        source.add(new PlayerMotionPolicy(PlayerMotionPolicy.Mode.JUMP_SCALE, 125), false);
+        source.add(new PlayerMotionPolicy(PlayerMotionPolicy.Mode.MOMENTUM_PULSE, 0), true);
+        assertEquals(125, runtime.jumpImpulse(player, 100));
+        player.setXSpeed((short) 400);
+        runtime.beforeMovement(player);
+        assertEquals(-400, player.getXSpeed());
+        assertEquals(List.of(3L), source.acknowledgements);
+    }
+
     @Test void tractionChangesActualCoastingAndDirectionalBrakingOnlyOnFreeGround() throws Exception {
         var player = player("sonic");
         source.policy(new PlayerMotionPolicy(PlayerMotionPolicy.Mode.TRACTION, 25));

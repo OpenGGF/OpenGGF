@@ -1,5 +1,7 @@
 package com.openggf.tools.audio.completerun;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
@@ -23,7 +25,7 @@ final class CompleteRunAudioJson {
             .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(100)
                     .maxStringLength(1_048_576).maxNumberLength(64).build())
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
-    private static final ObjectMapper WRITER = new ObjectMapper(FACTORY);
+    private static final ObjectMapper WRITER = EngineMappers.json(FACTORY);
 
     private CompleteRunAudioJson() { }
 

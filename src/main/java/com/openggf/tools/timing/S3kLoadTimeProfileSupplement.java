@@ -1,5 +1,7 @@
 package com.openggf.tools.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.util.DefaultIndenter;
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.core.util.Separators;
@@ -24,7 +26,7 @@ import java.util.Map;
  * Legacy, censored, unclassified and unrelated-source rows cannot become profile entries.
  */
 public final class S3kLoadTimeProfileSupplement {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = EngineMappers.json();
     /**
      * The checked-in FAST manifest's own layout (two-space indent, {@code ": "}, expanded
      * arrays), so a supplement is a pure append and never rewrites existing bytes.

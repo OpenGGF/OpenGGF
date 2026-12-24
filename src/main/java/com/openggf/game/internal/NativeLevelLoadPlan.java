@@ -27,9 +27,37 @@ public record NativeLevelLoadPlan(List<Section> sections, Supplier<Section> next
 
     /** A live object walk can discover its next callback only after the previous one commits. */
     public Iterator<Section> operations() {
-        return Stream.concat(sections.stream(),
-                Stream.concat(Stream.generate(nextOperation).takeWhile(Objects::nonNull), tail.stream()))
-                .iterator();
+        return new Iterator<>() {
+            private final Iterator<Section> headIt = sections.iterator();
+            private final Iterator<Section> tailIt = tail.iterator();
+            private boolean dynamicDone;
+            private Section nextDynamic;
+
+            @Override
+            public boolean hasNext() {
+                if (headIt.hasNext()) return true;
+                if (!dynamicDone) {
+                    if (nextDynamic == null) {
+                        nextDynamic = nextOperation.get();
+                        if (nextDynamic == null) dynamicDone = true;
+                    }
+                    if (!dynamicDone) return true;
+                }
+                return tailIt.hasNext();
+            }
+
+            @Override
+            public Section next() {
+                if (!hasNext()) throw new java.util.NoSuchElementException();
+                if (headIt.hasNext()) return headIt.next();
+                if (!dynamicDone) {
+                    Section result = nextDynamic;
+                    nextDynamic = null;
+                    return result;
+                }
+                return tailIt.next();
+            }
+        };
     }
 
     public NativeLevelLoadPlan(List<Section> sections) {

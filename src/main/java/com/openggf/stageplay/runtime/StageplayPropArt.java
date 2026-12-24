@@ -1,6 +1,6 @@
 package com.openggf.stageplay.runtime;
 
-import com.openggf.io.PngCodec;
+import com.openggf.platform.image.PngCodec;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternPackedInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;

@@ -1,14 +1,13 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
- * 1D texture that maps pattern index to atlas tile coordinates.
+ * One-row texture that maps pattern index to atlas tile coordinates.
  * Stores RGBA8 where R=tileX, G=tileY, B=atlas page.
  */
 public final class PatternLookupBuffer {
@@ -31,13 +30,13 @@ public final class PatternLookupBuffer {
         this.size = size;
         uploadedValid = false;
 
-        glBindTexture(GL_TEXTURE_1D, textureId);
-        glTexImage1D(GL_TEXTURE_1D, 0, GL_RGBA8, size, 0, GL_RGBA,
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size, 1, 0, GL_RGBA,
                 GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     public void upload(byte[] data, int size) {
@@ -61,9 +60,9 @@ public final class PatternLookupBuffer {
         uploadBuffer.clear();
         uploadBuffer.put(data);
         uploadBuffer.flip();
-        glBindTexture(GL_TEXTURE_1D, textureId);
-        glTexSubImage1D(GL_TEXTURE_1D, 0, 0, size, GL_RGBA, GL_UNSIGNED_BYTE, uploadBuffer);
-        glBindTexture(GL_TEXTURE_1D, 0);
+        glBindTexture(GL_TEXTURE_2D, textureId);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, uploadBuffer);
+        glBindTexture(GL_TEXTURE_2D, 0);
         if (uploadedData.length < length) {
             uploadedData = new byte[length];
         }

@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.fmv;
 
+import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
+
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
@@ -28,6 +30,7 @@ public final class CdOpeningProgram implements CdVideoProgram {
     private final CdFmvStreamer streamer;
     private final BooleanSupplier admitFirstBank;
     private final byte[] palOpening;
+    private CdOpeningBorder border;
     private final int[] palette = new int[0x40];          // palette (Variables :22): work line, display line, border
     private int frameCount;
     private int readRoutine;
@@ -80,10 +83,10 @@ public final class CdOpeningProgram implements CdVideoProgram {
         // and its 40 x 28 map at $A000, plane B from cell 0, row 0.
         byte[] art = assets.from("artBorderOpening", 0x1C00);
         screen.writeTiles(0x7D00 / TILE, art, 0, 0x1C00);
-        byte[] map = assets.bytes("mapBorderOpening");
-        for (int row = 0; row < 0x1C; row++) {
-            for (int column = 0; column < 0x28; column++) {
-                screen.setPlaneCell(CdProgramScreenState.Plane.B, column, row, word(map, 2 * (row * 0x28 + column)));
+        border = new CdOpeningBorder(assets.bytes("mapBorderOpening"));
+        for (int row = 0; row < CdOpeningBorder.ROWS; row++) {
+            for (int column = 0; column < CdOpeningBorder.COLUMNS; column++) {
+                screen.setPlaneCell(CdProgramScreenState.Plane.B, column, row, border.nativeWord(column, row));
             }
         }
         screen.setDisplay(true);                           // bset #6,vdpReg1+1 (:122-123)
@@ -306,6 +309,12 @@ public final class CdOpeningProgram implements CdVideoProgram {
 
     @Override
     public CdProgramScreenState screen() { return screen; }
+
+    /** The border's background, while plane B shows the border: Start scrolls it away until the first picture. */
+    @Override
+    public CdProgramScreenRenderer.SideCells sideCells() {
+        return screen.hScroll(CdProgramScreenState.Plane.B) == 0 ? border : null;
+    }
 
     public CdFmvStreamer streamer() { return streamer; }
 

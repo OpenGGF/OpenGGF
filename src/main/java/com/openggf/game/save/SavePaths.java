@@ -10,6 +10,6 @@ public final class SavePaths {
 
     public static Path root() {
         String configured = System.getProperty(ROOT_PROPERTY);
-        return configured == null || configured.isBlank() ? Path.of("saves") : Path.of(configured);
+        return configured == null || configured.isBlank() ? com.openggf.platform.PlatformRuntime.storage().saves() : com.openggf.platform.PlatformRuntime.storage().runtimePath(configured);
     }
 }

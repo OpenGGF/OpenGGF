@@ -24,8 +24,8 @@ import org.lwjgl.system.MemoryStack;
 
 import java.util.List;
 
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
 import static org.mockito.Mockito.*;
 
 @Isolated
@@ -101,6 +101,7 @@ class TestPlayerResidentBanksExternalPublication {
                 owner.observe(slope);
                 // Neither the new mapping nor its orientation can reach the screen before its tiles.
                 assertDrawnTile(graphics, renderer, slope, 3, 0);
+                assertEquals(8, renderer.getFrameBounds(1, false, false).minX(), "requested art bounds");
                 service(coordinator, PlcLifecyclePhase.PALETTE_FADE);
                 assertDrawnTile(graphics, renderer, 1, 3, 0);
                 var pending = lifecycle.capture();
@@ -161,6 +162,9 @@ class TestPlayerResidentBanksExternalPublication {
             assertEquals(0, Byte.toUnsignedInt(pixels.get((8 - xOffset) * 4)), "other pose");
         }
         assertEquals(colour, PlayerResidentBanks.capture(renderer).tiles()[0].getPixel(0, 0));
+        assertEquals(xOffset, PlayerResidentBanks.displayedBounds(
+                renderer, pose.frame(), pose.hFlip(), pose.vFlip()).minX(),
+                "bounds overlay follows the visible tile");
     }
 
     @Test
@@ -215,6 +219,9 @@ class TestPlayerResidentBanksExternalPublication {
         NativeStageSpriteDraw.draw(renderer, request.frame(), 0, 0, request.hFlip(), request.vFlip(),
                 (pattern, h, v, palette, dx, dy) -> emitted.add(new Tile(dx, dy, h, v)));
         assertEquals(List.of(new Tile(x, y, hFlip, vFlip)), emitted);
+        var bounds = PlayerResidentBanks.displayedBounds(renderer, request.frame(), request.hFlip(), request.vFlip());
+        assertEquals(x, bounds.minX());
+        assertEquals(y, bounds.minY());
     }
 
     @Test

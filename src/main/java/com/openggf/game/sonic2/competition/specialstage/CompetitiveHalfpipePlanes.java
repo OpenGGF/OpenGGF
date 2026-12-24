@@ -18,9 +18,7 @@ import com.openggf.util.FboHelper;
 
 import java.io.IOException;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /** Same native plane sources at normal and shadow DAC intensity, before output colour conversion. */
 final class CompetitiveHalfpipePlanes {
