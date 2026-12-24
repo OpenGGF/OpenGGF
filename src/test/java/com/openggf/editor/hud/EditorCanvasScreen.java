@@ -61,6 +61,12 @@ final class EditorCanvasScreen implements AutoCloseable {
     private final int[] priorViewport;
     private final boolean priorBatching;
 
+    private final com.openggf.i18n.UiLocaleState priorLanguage = com.openggf.i18n.UiLocaleState.capture();
+    private String language = "";
+    private String picture = "";
+    /** Texts that had to be shortened, by picture. */
+    final java.util.Map<String, java.util.Set<String>> shortened = new java.util.TreeMap<>();
+
     /** Starts a game on a level; discs come with their own data source and module. */
     interface Start { void into(HeadlessGameBoot boot) throws Exception; }
 
@@ -113,6 +119,16 @@ final class EditorCanvasScreen implements AutoCloseable {
         var editorGraphics = GameServices.graphics();
         editorGraphics.setProjectionMatrixBuffer(null);
         editorGraphics.bindRuntimeManagedReferences(SessionManager.getCurrentEditorMode().getCamera(), editorGraphics.getFadeManager());
+    }
+
+    /** The rest of the pictures in another language, with draft wording from {@code -Dopenggf.survey.drafts} where the catalog has none yet. */
+    void speak(String code) throws Exception {
+        String drafts = System.getProperty("openggf.survey.drafts", "");
+        priorLanguage.restore();
+        com.openggf.i18n.DraftTranslations.select(code, drafts.isEmpty() ? null : Path.of(drafts, code + ".json"));
+        language = code + "-";
+        EditorHudCanvas.shortened = text -> shortened.computeIfAbsent(picture, ignored -> new java.util.TreeSet<>()).add(text);
+        tick(2);
     }
 
     /** Same editor in a smaller window; the offscreen surface keeps the size it was booted with. */
@@ -220,7 +236,10 @@ final class EditorCanvasScreen implements AutoCloseable {
     void renderChrome() { hud.render(width, height, width, height); }
 
     void capture(String name) throws Exception {
+        name = language + name;
+        picture = name;
         tick(1);
+        picture = "";
         glFinish();
         var pixels = MemoryUtil.memAlloc(width * height * 4);
         try {
@@ -241,6 +260,8 @@ final class EditorCanvasScreen implements AutoCloseable {
     public void close() throws Exception {
         try { hud.close(); canvasPass.close(); }
         finally {
+            EditorHudCanvas.shortened = null;
+            priorLanguage.restore();
             Engine.clearGlobalInstance();
             var graphics = GameServices.graphics();
             graphics.setProjectionWidth(priorProjectionWidth);

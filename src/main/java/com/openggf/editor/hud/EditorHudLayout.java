@@ -177,7 +177,11 @@ public final class EditorHudLayout {
     public Rect helpLine() {
         if (bare) return new Rect(0, height - HELP_LINE - GAP, width, HELP_LINE);
         // Over the level it sits just above the name of the chosen brush.
-        if (nativeViewport != null) return new Rect(0, dock().y() - HELP_LINE - 4, width, HELP_LINE);
+        if (nativeViewport != null) {
+            // Both lines grow upward together with the language's lettering.
+            int extra = EditorHudCanvas.extraLine(EditorHudCanvas.Size.SMALL);
+            return new Rect(0, dock().y() - HELP_LINE - 4 - 2 * extra, width, HELP_LINE + extra);
+        }
         float bottom = height - PROMPT_BAR - dockHeight, room = Math.max(HELP_LINE, bottom - game.bottom());
         return new Rect(0, bottom - room / 2 - HELP_LINE / 2f, width, HELP_LINE);
     }

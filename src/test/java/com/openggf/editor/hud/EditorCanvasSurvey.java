@@ -32,6 +32,95 @@ final class EditorCanvasSurvey {
         }
     }
 
+    /** Gestures and library in long, dense and right-to-left languages: {@code -Dopenggf.survey.languages=de,ar}. */
+    @Test
+    void languages() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", ""));
+        assertTrue(rom.isAbsolute() && Files.isRegularFile(rom), "sonic2.rom.path");
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        var shortened = new java.util.TreeMap<String, java.util.Set<String>>();
+        for (String language : System.getProperty("openggf.survey.languages", "de,ru,ja,ar").split(",")) {
+            try (var screen = new EditorCanvasScreen(rom, 0, 0, 1280, 720, true, output)) {
+                screen.speak(language);
+                for (int[] window : new int[][] {{1280, 720}, {640, 448}}) {
+                    screen.resize(window[0], window[1]);
+                    gestures(screen, window[1] == 448 ? "small-" : "720p-");
+                    library(screen, window[1] == 448 ? "small-" : "720p-");
+                    sheets(screen, window[1] == 448 ? "small-" : "720p-");
+                }
+                shortened.putAll(screen.shortened);
+            }
+        }
+        shortened.remove("");
+        shortened.forEach((picture, texts) -> System.out.println("SHORTENED " + picture + ": " + texts));
+    }
+
+    /** The commands, an object's settings and the block and chunk views, whose words sit in fixed rows. */
+    private static void sheets(EditorCanvasScreen screen, String size) throws Exception {
+        var controller = screen.controller;
+        screen.padConnected(false);
+        screen.key(GLFW_KEY_ESCAPE);
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        screen.lookAt(960, 700);
+        screen.key(GLFW_KEY_F1);
+        screen.tick(30);
+        screen.capture(size + "sheet-menu");
+        screen.key(GLFW_KEY_ESCAPE);
+        controller.descend();
+        screen.tick(2);
+        screen.capture(size + "sheet-block");
+        controller.descend();
+        screen.tick(2);
+        screen.capture(size + "sheet-chunk");
+        controller.ascend();
+        controller.ascend();
+    }
+
+    /** What an edit looks like while it settles. */
+    @Test
+    void motion() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", ""));
+        assertTrue(rom.isAbsolute() && Files.isRegularFile(rom), "sonic2.rom.path");
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        try (var screen = new EditorCanvasScreen(rom, 0, 0, 1280, 720, true, output)) {
+            var controller = screen.controller;
+            controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+            controller.objectPalette().setObjectId(0x26);
+            screen.lookAt(700, 560);
+            screen.pointAt(704, 540);
+            // The clock runs while pictures are saved, so each moment is caught from a fresh edit.
+            for (int wait : new int[] {0, 45, 90, 200}) {
+                screen.mouseDown(0);
+                screen.input.handleMouseButton(0, GLFW_RELEASE);
+                screen.tick(1);
+                Thread.sleep(wait);
+                screen.capture("motion-pop-" + wait);
+                // Away from the brush, which would stand where the deleted thing was.
+                screen.pointAt(860, 640);
+                controller.deletePlacements();
+                screen.tick(1);
+                Thread.sleep(wait);
+                screen.capture("motion-puff-" + wait);
+                Thread.sleep(200);
+                screen.pointAt(704, 540);
+            }
+            controller.setSpawnEditMode(EditorSpawnEditMode.RINGS);
+            controller.setRingTool(RingTool.LINE);
+            for (int wait : new int[] {0, 45, 90, 200}) {
+                screen.pointAt(620, 540);
+                screen.mouseDown(0);
+                screen.pointAt(800, 500);
+                screen.input.handleMouseButton(0, GLFW_RELEASE);
+                screen.tick(1);
+                Thread.sleep(wait);
+                screen.capture("motion-rings-" + wait);
+                controller.undo();
+                screen.tick(1);
+                Thread.sleep(200);
+            }
+        }
+    }
+
     /** The creator's own sprites: their page, one in the level and one that only a stamp still knows. */
     @Test
     void ownSprites() throws Exception {
