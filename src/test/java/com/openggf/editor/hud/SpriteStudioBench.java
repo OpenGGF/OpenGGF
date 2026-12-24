@@ -40,7 +40,10 @@ final class SpriteStudioBench {
     final InputHandler input;
     final EditorHudLayout layout;
 
-    SpriteStudioBench(EditorProjectDocument open, int width, int height) {
+    SpriteStudioBench(EditorProjectDocument open, int width, int height) { this(open, width, height, key -> null); }
+
+    /** {@code keyboard} says what a key types, as a window would for the layout in use. */
+    SpriteStudioBench(EditorProjectDocument open, int width, int height, java.util.function.IntFunction<String> keyboard) {
         document = open;
         if (open != null) level.attachLevel(open.level());
         workspace = new SpriteStudioWorkspace(new SpriteStudioWorkspace.Host() {
@@ -50,6 +53,7 @@ final class SpriteStudioBench {
             public void status(String message) { }
             public void execute(EditorCommand command) { level.executeCommand(command); }
             public void saveProject() { saves++; }
+            public String keyName(int key) { return keyboard.apply(key); }
             public com.openggf.editor.ground.GroundSession.Editor ground() { return level.ground(); }
             public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }
             public com.openggf.level.objects.ObjectSpawn chosen() { return chosen; }

@@ -544,6 +544,10 @@
   "@editor.sprite_studio.prompt.canvas": {
     "description": "Button prompt: goes back to drawing on the picture"
   },
+  "editor.sprite_studio.prompt.put_down": "Put it down",
+  "@editor.sprite_studio.prompt.put_down": {
+    "description": "What Enter does while a cut out or pasted piece hangs above the picture"
+  },
   "editor.sprite_studio.prompt.tools": "Tools",
   "@editor.sprite_studio.prompt.tools": {
     "description": "Button prompt: opens the wheel of drawing tools"
@@ -682,6 +686,26 @@
   "@editor.sprite_studio.toast.started": {
     "description": "Shown for a moment after starting from a ready-made sprite"
   },
+  "editor.sprite_studio.toast.no_picture": "Open Draw or Animate to change the picture.",
+  "@editor.sprite_studio.toast.no_picture": {
+    "description": "Shown after pressing a drawing or frame key on the Behaviour tab, which does not show the picture; Draw and Animate are names of tabs"
+  },
+  "editor.sprite_studio.toast.shares_colors": "Every colour set is in use, so this sprite shares one with others.",
+  "@editor.sprite_studio.toast.shares_colors": {
+    "description": "Shown after making a new sprite when the project already has the most colour sets allowed"
+  },
+  "editor.sprite_studio.toast.closest_colors": "Some colours were not there, so the closest ones took their place.",
+  "@editor.sprite_studio.toast.closest_colors": {
+    "description": "Shown after pasting or importing a picture into a place that has other colours"
+  },
+  "editor.sprite_studio.toast.only_drawn": "Only what you drew yourself was copied. The game's own art stays where it is.",
+  "@editor.sprite_studio.toast.only_drawn": {
+    "description": "Shown after pasting a piece of a redrawn game character or object somewhere else, when part of it was the game's own picture"
+  },
+  "editor.sprite_studio.refusal.game_art": "The game's own art can't be copied to other places. What you draw on it can.",
+  "@editor.sprite_studio.refusal.game_art": {
+    "description": "Shown when pasting a piece of a game character or object somewhere else and nothing of it was drawn by the creator"
+  },
   "editor.sprite_studio.refusal.frames_full": "That is every frame a sprite can hold.",
   "@editor.sprite_studio.refusal.frames_full": {
     "description": "Shown when a sprite already has the most pictures allowed"
@@ -709,6 +733,10 @@
   "editor.sprite_studio.refusal.steps_full": "This animation is as long as it can be.",
   "@editor.sprite_studio.refusal.steps_full": {
     "description": "Shown when an animation already has the most steps allowed"
+  },
+  "editor.sprite_studio.refusal.last_step": "An animation needs at least one step.",
+  "@editor.sprite_studio.refusal.last_step": {
+    "description": "Shown when trying to remove the only step of an animation"
   },
   "editor.sprite_studio.kind.enemy": "Enemy",
   "@editor.sprite_studio.kind.enemy": {
@@ -980,13 +1008,23 @@
       }
     }
   },
-  "editor.sprite_studio.value.seconds": "{count} s",
+  "editor.sprite_studio.value.seconds": "{count, number,0.##} s",
   "@editor.sprite_studio.value.seconds": {
     "description": "A time in seconds",
     "placeholders": {
       "count": {
-        "type": "String",
-        "example": "4"
+        "type": "double",
+        "example": "0.25"
+      }
+    }
+  },
+  "editor.sprite_studio.value.hundredths": "{seconds, number,0.00}",
+  "@editor.sprite_studio.value.hundredths": {
+    "description": "A time in seconds with two decimals, for a small space where the unit does not fit",
+    "placeholders": {
+      "seconds": {
+        "type": "double",
+        "example": "0.25"
       }
     }
   },
@@ -1237,6 +1275,42 @@
   "editor.sprite_studio.delete.no": "Keep it",
   "@editor.sprite_studio.delete.no": {
     "description": "Answer that deletes nothing"
+  },
+  "editor.sprite_studio.shared.title": "Change these colours?",
+  "@editor.sprite_studio.shared.title": {
+    "description": "Question before changing colours that several sprites use"
+  },
+  "editor.sprite_studio.shared.text": "{count, plural, one {# other sprite uses these colours too. Which should change?} other {# other sprites use these colours too. Which should change?}}",
+  "@editor.sprite_studio.shared.text": {
+    "description": "Asked before changing colours that several sprites use; the answers are \"Only this sprite\" and \"All of them\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.shared.full": "{count, plural, one {# other sprite uses these colours too and would change with this one. Every colour set is in use, so this sprite cannot have its own.} other {# other sprites use these colours too and would change with this one. Every colour set is in use, so this sprite cannot have its own.}}",
+  "@editor.sprite_studio.shared.full": {
+    "description": "Asked before changing colours that several sprites use, when there is no room for another set; the answers are \"Leave them\" and \"All of them\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.shared.only": "Only this sprite",
+  "@editor.sprite_studio.shared.only": {
+    "description": "Answer that gives the open sprite its own colours and changes only those"
+  },
+  "editor.sprite_studio.shared.all": "All of them",
+  "@editor.sprite_studio.shared.all": {
+    "description": "Answer that changes the colours for every sprite that uses them"
+  },
+  "editor.sprite_studio.shared.leave": "Leave them",
+  "@editor.sprite_studio.shared.leave": {
+    "description": "Answer that changes no colours"
   },
   "editor.sprite_studio.toast.project": "Your project is ready. Pick your first sprite!",
   "@editor.sprite_studio.toast.project": {
@@ -1552,6 +1626,10 @@
   "@editor.sprite_studio.ground.refusal.nothing_there": {
     "description": "Shown when a place in the level has no piece to paint on"
   },
+  "editor.sprite_studio.ground.refusal.nothing_marked": "Mark an area with the Select tool first.",
+  "@editor.sprite_studio.ground.refusal.nothing_marked": {
+    "description": "Shown when copying, cutting or clearing part of the level before any part was marked; Select is the name of a tool"
+  },
   "editor.sprite_studio.behaviour.switch": "Works as a switch",
   "@editor.sprite_studio.behaviour.switch": {
     "description": "What a sprite does: pressing it turns coloured blocks on or off"
@@ -1611,7 +1689,7 @@
   },
   "editor.sprite_studio.delete.used": "{count, plural, one {{names} uses {name} and will go on without it.} other {{names} use {name} and will go on without it.}}",
   "@editor.sprite_studio.delete.used": {
-    "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} up to three that use it, separated by commas, and {count} how many there are",
+    "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} a ready-made list of those that use it, and {count} how many there are",
     "placeholders": {
       "count": {
         "type": "int",
@@ -1624,6 +1702,16 @@
       "name": {
         "type": "String",
         "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.more": "{count, plural, one {# more} other {# more}}",
+  "@editor.sprite_studio.delete.more": {
+    "description": "The end of a list of sprite names that is too long to show whole, as in \"Snail, Frog, Cannon and 2 more\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
       }
     }
   }
