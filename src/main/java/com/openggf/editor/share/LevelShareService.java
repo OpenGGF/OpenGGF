@@ -188,10 +188,19 @@ public final class LevelShareService {
             int artOverrideCount,
             long jarBytes,
             LevelShareCheck.Report checkReport,
-            PixelImage coverImage) {
+            PixelImage coverImage,
+            String localKey) {
         public ShareResult(Path outputJar, ShareInfo info, int levelCount, int customTrackCount,
                            int artOverrideCount, long jarBytes, LevelShareCheck.Report checkReport) {
-            this(outputJar, info, levelCount, customTrackCount, artOverrideCount, jarBytes, checkReport, null);
+            this(outputJar, info, levelCount, customTrackCount, artOverrideCount, jarBytes, checkReport, null,
+                    sanitiseLocalKey(info.title(), info.author()));
+        }
+
+        public ShareResult(Path outputJar, ShareInfo info, int levelCount, int customTrackCount,
+                           int artOverrideCount, long jarBytes, LevelShareCheck.Report checkReport,
+                           PixelImage coverImage) {
+            this(outputJar, info, levelCount, customTrackCount, artOverrideCount, jarBytes, checkReport, coverImage,
+                    sanitiseLocalKey(info.title(), info.author()));
         }
     }
 
@@ -266,7 +275,8 @@ public final class LevelShareService {
         EditorProjectDocument firstDoc = staged.getFirst().document();
         PixelImage coverImage = request.coverOverride() != null
                 ? request.coverOverride()
-                : LevelCoverGenerator.render(firstDoc.level(), firstDoc.metadata().startX(), firstDoc.metadata().startY());
+                : LevelCoverGenerator.render(firstDoc.level(), firstDoc.metadata().startX(),
+                        firstDoc.metadata().startY(), host);
         byte[] coverPng = PngCodec.encode(coverImage);
 
         ShareInfo info = new ShareInfo(1, modId, request.title(), request.author(), request.description(),
@@ -289,7 +299,7 @@ public final class LevelShareService {
                 request.description(), extras, true, request.limits());
         EditorCampaignExportService.Result exported = exporter.exportDocuments(staged, campaignRequest, host, options);
         return new ShareResult(exported.outputJar(), info, exported.levels(),
-                exported.customTracks(), exported.artOverrides(), exported.jarBytes(), report, coverImage);
+                exported.customTracks(), exported.artOverrides(), exported.jarBytes(), report, coverImage, localKey);
     }
 
     /**
@@ -337,7 +347,8 @@ public final class LevelShareService {
                 rewritten = true;
                 updatedTracks.add(new EditorProjectMedia.CustomTrack(
                         track.localName(), placedRel, track.loop(), track.loopStartFrame(),
-                        track.loopEndFrame(), track.gain(), track.tempoEffects(), track.overrideStockMusicId()));
+                        track.loopEndFrame(), track.gain(), track.tempoEffects(),
+                        track.overrideStockMusicId(), track.displayName()));
             } else {
                 updatedTracks.add(track);
             }

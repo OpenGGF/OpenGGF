@@ -61,14 +61,24 @@ public final class ContentImportScreen implements AutoCloseable {
             throw new ShareUserMessages.UserFacingException(UiMessages.text("share.import.needs_project"));
         }
         default boolean allowedToInstallMods() { return true; }
+        default boolean isGameMediaAvailable(GameId game) { return true; }
+        default void playSharedLevel(Path installedPath, String modId, String localKey, GameId game) {
+            modInstalled(installedPath);
+        }
+        default void sharedLevelAdded(Path installedPath) {
+            modInstalled(installedPath);
+        }
         default void closed() { }
     }
+
+    private enum InstallMode { REGULAR_MOD, SHARED_PLAY_NOW, SHARED_ADD_ONLY }
 
     @FunctionalInterface interface Inspection { PreparedImport inspect(Path path) throws Exception; }
     @FunctionalInterface interface Installation { Path install(PreparedImport candidate) throws IOException; }
 
     private final Inspection inspection;
     private final Installation installation;
+    private final Installation sharedLevelInstallation;
     private final Host host;
     private final Executor worker;
     private final EditorProjectMenu menu = new EditorProjectMenu();
@@ -87,13 +97,20 @@ public final class ContentImportScreen implements AutoCloseable {
     private boolean controller;
 
     public ContentImportScreen(ContentImportService service, Host host) {
-        this(Objects.requireNonNull(service, "service")::inspect, service::installMod, host,
+        this(Objects.requireNonNull(service, "service")::inspect, service::installMod,
+                service::installSharedLevel, host,
                 command -> EngineThreads.start("content-import-worker", command));
     }
 
     ContentImportScreen(Inspection inspection, Installation installation, Host host, Executor worker) {
+        this(inspection, installation, installation, host, worker);
+    }
+
+    ContentImportScreen(Inspection inspection, Installation installation, Installation sharedLevelInstallation,
+                        Host host, Executor worker) {
         this.inspection = Objects.requireNonNull(inspection, "inspection");
         this.installation = Objects.requireNonNull(installation, "installation");
+        this.sharedLevelInstallation = Objects.requireNonNull(sharedLevelInstallation, "sharedLevelInstallation");
         this.host = Objects.requireNonNull(host, "host");
         this.worker = Objects.requireNonNull(worker, "worker");
     }
@@ -117,25 +134,48 @@ public final class ContentImportScreen implements AutoCloseable {
         return candidate.previewImage();
     }
 
+    private boolean canPlaySharedLevelNow() {
+        return candidate != null && candidate.isSharedEditorLevel()
+                && candidate.suggestedGame().map(host::isGameMediaAvailable).orElse(true);
+    }
+
+    private int candidateActionCount() {
+        if (candidate == null) return 1;
+        if (candidate.isSharedEditorLevel()) {
+            int count = canPlaySharedLevelNow() ? 2 : 1;
+            if (candidate.canRemix()) count++;
+            return count + 1;
+        }
+        return candidate.canRemix() ? 4 : 3;
+    }
+
+    private boolean compactCandidateLayout() {
+        return candidate != null && (candidateActionCount() >= 4 || candidate.isSharedEditorLevel());
+    }
+
     private int candidateButtonPitch() {
-        if (candidate != null && candidate.canRemix()) {
-            return Math.max(15, MenuChrome.compactLineHeight() + 3);
+        if (compactCandidateLayout()) {
+            return Math.max(15, MenuChrome.compactLineHeight() + 2);
         }
         return rowHeight();
     }
 
     private int candidateButtonHeight() {
-        if (candidate != null && candidate.canRemix()) {
-            return candidateButtonPitch() - 2;
+        if (compactCandidateLayout()) {
+            return candidateButtonPitch() - 1;
         }
         return rowHeight() - 3;
     }
 
     private int candidateActionTop() {
-        if (candidate != null && candidate.canRemix()) {
-            return statusY() - 3 - 4 * candidateButtonPitch();
+        if (compactCandidateLayout()) {
+            return statusY() - 2 - candidateActionCount() * candidateButtonPitch();
         }
         return actionTop();
+    }
+
+    private int candidateCardTop() {
+        return Math.max(compactCandidateLayout() ? 45 : 49, 34 + MenuChrome.compactLineHeight() + 2);
     }
 
     PreviewBox previewBox(int renderWidth) {
@@ -143,10 +183,11 @@ public final class ContentImportScreen implements AutoCloseable {
         if (img == null) return null;
         int w = Math.max(320, renderWidth);
         int topBase = candidateActionTop();
-        int boxH = Math.max(24, (topBase - 4) - 47 - 8);
+        int cardTop = candidateCardTop();
+        int boxH = Math.max(24, (topBase - 2) - cardTop - 8);
         int boxW = Math.min(w >= 360 ? 96 : 76, Math.max(36, boxH * 4 / 3));
         int boxX = w - 16 - boxW;
-        int boxY = 51;
+        int boxY = cardTop + 4;
         double scale = Math.min((double) boxW / Math.max(1, img.getWidth()),
                 (double) boxH / Math.max(1, img.getHeight()));
         int fitW = Math.max(1, (int) Math.round(img.getWidth() * scale));
@@ -209,7 +250,7 @@ public final class ContentImportScreen implements AutoCloseable {
         }
         if (pending != null) return true;
         int previous = selected;
-        int count = candidate == null ? 1 : (candidate.canRemix() ? 4 : 3);
+        int count = candidateActionCount();
         if (MenuInput.up(input)) selected = Math.floorMod(selected - 1, count);
         if (MenuInput.down(input)) selected = (selected + 1) % count;
         var pointer = MenuInput.pointer(input, width, 224);
@@ -227,7 +268,9 @@ public final class ContentImportScreen implements AutoCloseable {
         if (previous != selected) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
         if (MenuInput.accept(input) || clicked) {
             if (candidate == null) browse();
-            else if (candidate.canRemix()) {
+            else if (candidate.isSharedEditorLevel()) {
+                activateSharedLevelAction(selected);
+            } else if (candidate.canRemix()) {
                 if (selected == 0) confirm();
                 else if (selected == 1) confirmRemix();
                 else if (selected == 2) browse();
@@ -239,6 +282,24 @@ public final class ContentImportScreen implements AutoCloseable {
             }
         }
         return true;
+    }
+
+    private void activateSharedLevelAction(int index) {
+        boolean playAvailable = canPlaySharedLevelNow();
+        boolean remixable = candidate.canRemix();
+        int idx = 0;
+        if (playAvailable) {
+            if (index == idx) { confirmSharedLevel(InstallMode.SHARED_PLAY_NOW); return; }
+            idx++;
+        }
+        if (index == idx) { confirmSharedLevel(InstallMode.SHARED_ADD_ONLY); return; }
+        idx++;
+        if (remixable) {
+            if (index == idx) { confirmRemix(); return; }
+            idx++;
+        }
+        close();
+        MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
     }
 
     private boolean publishInspection() {
@@ -262,6 +323,22 @@ public final class ContentImportScreen implements AutoCloseable {
         if (result == null) return false;
         installing = null;
         if (result.failure() != null) { report(result.failure()); return true; }
+        if (result.mode() != InstallMode.REGULAR_MOD) {
+            open = false;
+            try {
+                if (result.mode() == InstallMode.SHARED_PLAY_NOW) {
+                    host.playSharedLevel(result.path(), result.modId(), result.localKey(), result.game());
+                } else {
+                    host.sharedLevelAdded(result.path());
+                }
+                host.closed();
+                MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException failure) {
+                open = true;
+                report(failure);
+            }
+            return true;
+        }
         open = false;
         try { host.modInstalled(result.path()); host.closed(); MenuFeedback.emit(MenuFeedback.Cue.CONFIRM); }
         catch (RuntimeException failure) {
@@ -282,6 +359,25 @@ public final class ContentImportScreen implements AutoCloseable {
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
     }
 
+    private void confirmSharedLevel(InstallMode mode) {
+        if (!host.allowedToInstallMods()) {
+            report(new ShareUserMessages.UserFacingException(UiMessages.text("import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open")));
+            return;
+        }
+        PreparedImport accepted = candidate;
+        candidate = null;
+        selectedGame = null;
+        error = null;
+        var request = new PendingInstallation(accepted, sharedLevelInstallation, mode,
+                accepted.modDescriptor().manifest().id(), accepted.campaignLocalKey(),
+                accepted.suggestedGame().orElse(null));
+        installing = request;
+        try { worker.execute(request); }
+        catch (java.util.concurrent.RejectedExecutionException failure) {
+            installing = null; closeLease(accepted); report(failure);
+        }
+    }
+
     private void confirm() {
         if (candidate.kind() == ContentImportService.Kind.MOD && !host.allowedToInstallMods()) {
             report(new ShareUserMessages.UserFacingException(UiMessages.text("import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open")));
@@ -296,7 +392,8 @@ public final class ContentImportScreen implements AutoCloseable {
         PreparedImport accepted = candidate;
         candidate = null;
         if (accepted.kind() == ContentImportService.Kind.MOD) {
-            var request = new PendingInstallation(accepted, installation);
+            var request = new PendingInstallation(accepted, installation, InstallMode.REGULAR_MOD,
+                    accepted.modDescriptor().manifest().id(), null, null);
             installing = request;
             error = null;
             try { worker.execute(request); }
@@ -432,15 +529,22 @@ public final class ContentImportScreen implements AutoCloseable {
                         : UiMessages.text("import.ui.levels_projects_mods_and_mutators"));
         if (candidate != null) renderCandidate(font);
         else renderLanding(font);
+        boolean missingMedia = error == null && installing == null && pending == null
+                && candidate != null && candidate.isSharedEditorLevel() && !canPlaySharedLevelNow();
         String status = error != null ? UiMessages.text("menu.contentimportscreen.error") + singleLine(error)
-                : installing != null ? UiMessages.text("import.ui.installing_disabled_please_wait")
+                : installing != null ? UiMessages.text(installing.mode == InstallMode.REGULAR_MOD
+                        ? "import.ui.installing_disabled_please_wait" : "share.import.adding_please_wait")
                 : pending != null ? UiMessages.text("menu.contentimportscreen.inspecting_content")
+                : missingMedia ? UiMessages.text("share.import.missing_game_file",
+                        java.util.Map.of("game", selectedGame == null ? "" : gameLabel(selectedGame)))
                 : candidate != null ? UiMessages.text("menu.contentimportscreen.from") + singleLine(candidate.source().getFileName() == null
                         ? candidate.source().toString() : candidate.source().getFileName().toString())
                 : UiMessages.text("import.ui.drop_one_file_or_level_folder_onto_the_window");
         if (error != null) MenuChrome.icon(font, MenuChrome.Icon.WARNING, 9, statusY(), MenuChrome.RED);
-        MenuChrome.compact(font, MenuStyle.pageText(status, this.width - 30, MenuStyle.COMPACT, ticks), error != null ? 20 : 9, statusY(),
-                error != null ? MenuChrome.RED : MenuChrome.MUTED);
+        else if (missingMedia) MenuChrome.icon(font, MenuChrome.Icon.WARNING, 9, statusY(), MenuChrome.AMBER);
+        MenuChrome.compact(font, MenuStyle.pageText(status, this.width - 30, MenuStyle.COMPACT, ticks),
+                (error != null || missingMedia) ? 20 : 9, statusY(),
+                error != null ? MenuChrome.RED : missingMedia ? MenuChrome.AMBER : MenuChrome.MUTED);
         String vertical = controller ? directions : MenuChrome.ARROWS_UD;
         List<MenuChrome.Hint> hints = installing != null ? List.of(MenuChrome.hint(detailsHint, UiMessages.text("menu.path.details_caps")))
                 : pending != null ? List.of(MenuChrome.hint(detailsHint, UiMessages.text("menu.path.details_caps")), MenuChrome.hint(back, UiMessages.text("menu.onboarding.cancel_caps")))
@@ -493,35 +597,26 @@ public final class ContentImportScreen implements AutoCloseable {
         int topBase = candidateActionTop();
         int pitch = candidateButtonPitch();
         int btnHeight = candidateButtonHeight();
-        int cardTop = candidate.canRemix() ? 47 : 49;
-        int bottom = topBase - 4;
+        boolean compact = compactCandidateLayout();
+        int cardTop = candidateCardTop();
+        int bottom = topBase - 2;
         MenuChrome.descriptionBox(font, 12, cardTop, width - 24, Math.max(1, bottom - cardTop), List.of(), List.of());
         PreviewBox preview = previewBox(width);
         if (preview != null) {
             MenuChrome.panel(font, preview.x() - 2, preview.y() - 2, preview.width() + 4, preview.height() + 4);
         }
         int textMaxWidth = preview == null ? width - 40 : Math.max(80, preview.x() - 28);
-        boolean compact = candidate.canRemix();
         int lineH = MenuChrome.compactLineHeight();
         int y = compact ? cardTop + 2 : 55;
         if (y + MenuChrome.labelLineHeight() <= bottom) {
             MenuChrome.label(font, MenuStyle.pageText(singleLine(candidate.displayName()), textMaxWidth, 1f, ticks), 20, y, MenuChrome.WHITE);
             y += MenuChrome.labelLineHeight() + (compact ? 1 : 4);
         }
-        String kind = switch (candidate.kind()) {
-            case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
-            case LEVEL -> UiMessages.text("import.ui.level_export_caps");
-            case MOD -> UiMessages.text("menu.contentimportscreen.mod_mutator");
-            case SPRITE -> UiMessages.text("share.import.sprite_caps");
-            case PICTURE -> UiMessages.text("share.import.picture_caps");
-            case AUDIO -> UiMessages.text("share.import.audio_caps");
-        };
-        // Keep author and summary visible even in taller CJK/Arabic fonts on 224px screens.
-        int reserveForSummary = compact ? (candidate.facts().isEmpty() ? 0 : lineH + 2) + lineH : 0;
-        if (y + lineH + 4 + reserveForSummary <= bottom) {
+        String kind = candidateKindTag();
+        if (y + lineH + 2 <= bottom) {
             int x = 20 + MenuChrome.tag(font, 20, y, kind, MenuChrome.CYAN) + 4;
             if (selectedGame != null) MenuChrome.tag(font, x, y, gameLabel(selectedGame).toUpperCase(java.util.Locale.ROOT), MenuChrome.MUTED);
-            y += lineH + (compact ? 4 : 8);
+            y += lineH + (compact ? 3 : 8);
         }
         if (!candidate.facts().isEmpty() && y + lineH <= bottom) {
             MenuChrome.compact(font, MenuStyle.pageText(singleLine(candidate.facts()), textMaxWidth, MenuStyle.COMPACT, ticks), 20, y, MenuChrome.MUTED);
@@ -532,17 +627,50 @@ public final class ContentImportScreen implements AutoCloseable {
             MenuChrome.compact(font, line, 20, y, MenuChrome.TEXT);
             y += compact ? lineH + 1 : Math.max(MenuChrome.DESCRIPTION_PITCH, lineH);
         }
-        String[] actions = candidate.canRemix()
-                ? new String[]{actionLabel(), UiMessages.text("share.import.action_remix"),
-                        UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")}
-                : new String[]{actionLabel(), UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")};
+        String[] actions = candidateActionLabels();
         for (int i = 0; i < actions.length; i++) {
             MenuChrome.button(font, 12, topBase + i * pitch, width - 24, btnHeight,
                     MenuStyle.pageText(actions[i], width - 48, MenuStyle.COMPACT, ticks), i == selected, i == 0, ticks);
         }
     }
 
+    private String candidateKindTag() {
+        if (candidate.isSharedEditorLevel()) {
+            return candidate.campaignLevelCount() > 1
+                    ? UiMessages.text("share.import.levels_caps", java.util.Map.of("count", candidate.campaignLevelCount()))
+                    : UiMessages.text("share.import.level_caps");
+        }
+        return switch (candidate.kind()) {
+            case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
+            case LEVEL -> UiMessages.text("import.ui.level_export_caps");
+            case MOD -> UiMessages.text("menu.contentimportscreen.mod_mutator");
+            case SPRITE -> UiMessages.text("share.import.sprite_caps");
+            case PICTURE -> UiMessages.text("share.import.picture_caps");
+            case AUDIO -> UiMessages.text("share.import.audio_caps");
+        };
+    }
+
+    private String[] candidateActionLabels() {
+        if (candidate.isSharedEditorLevel()) {
+            java.util.ArrayList<String> list = new java.util.ArrayList<>(4);
+            if (canPlaySharedLevelNow()) list.add(UiMessages.text("share.import.play_now"));
+            list.add(UiMessages.text("share.result.add_to_mods"));
+            if (candidate.canRemix()) list.add(UiMessages.text("share.import.action_remix"));
+            list.add(UiMessages.text("import.ui.cancel"));
+            return list.toArray(String[]::new);
+        }
+        return candidate.canRemix()
+                ? new String[]{actionLabel(), UiMessages.text("share.import.action_remix"),
+                        UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")}
+                : new String[]{actionLabel(), UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")};
+    }
+
     private String actionLabel() {
+        if (candidate.isSharedEditorLevel()) {
+            return canPlaySharedLevelNow()
+                    ? UiMessages.text("share.import.play_now")
+                    : UiMessages.text("share.result.add_to_mods");
+        }
         return switch (candidate.kind()) {
             case MOD -> UiMessages.text("import.ui.install_disabled");
             case PROJECT -> UiMessages.text("import.ui.open_project_in_editor");
@@ -558,14 +686,8 @@ public final class ContentImportScreen implements AutoCloseable {
         if (pending != null) return UiMessages.text("import.details.checking_source", java.util.Map.of("path", lastPath));
         if (installing != null) return UiMessages.text("import.details.installing_source", java.util.Map.of("path", lastPath));
         if (candidate != null) return UiMessages.text("import.details.candidate", java.util.Map.of(
-                "name", candidate.displayName(), "type", switch (candidate.kind()) {
-                    case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
-                    case LEVEL -> UiMessages.text("import.ui.level_export_caps");
-                    case MOD -> UiMessages.text("import.ui.mod_mutator_package_caps");
-                    case SPRITE -> UiMessages.text("share.import.sprite_caps");
-                    case PICTURE -> UiMessages.text("share.import.picture_caps");
-                    case AUDIO -> UiMessages.text("share.import.audio_caps");
-                }, "source", candidate.source().toString(), "action", actionLabel()))
+                "name", candidate.displayName(), "type", candidateKindTag(),
+                "source", candidate.source().toString(), "action", actionLabel()))
                 + (candidate.facts().isEmpty() ? "" : "\n" + UiMessages.text("import.details.identity", java.util.Map.of("identity", candidate.facts())))
                 + (selectedGame == null ? "" : "\n" + UiMessages.text("import.details.game", java.util.Map.of("game", gameLabel(selectedGame))))
                 + "\n\n" + candidate.detail() + "\n" + candidate.findings().stream()
@@ -590,17 +712,24 @@ public final class ContentImportScreen implements AutoCloseable {
     }
 
     private record Finished(PreparedImport candidate, Exception failure) { }
-    private record Installed(Path path, Exception failure) { }
+    private record Installed(Path path, Exception failure, InstallMode mode,
+                             String modId, String localKey, GameId game) { }
 
     /** A confirmed installation owns its lease until publication finishes; Back cannot interrupt a file move. */
     private static final class PendingInstallation implements Runnable {
         private final PreparedImport prepared;
         private final Installation installation;
+        private final InstallMode mode;
+        private final String modId;
+        private final String localKey;
+        private final GameId game;
         private boolean detached;
         private Installed result;
 
-        PendingInstallation(PreparedImport prepared, Installation installation) {
+        PendingInstallation(PreparedImport prepared, Installation installation, InstallMode mode,
+                            String modId, String localKey, GameId game) {
             this.prepared = prepared; this.installation = installation;
+            this.mode = mode; this.modId = modId; this.localKey = localKey; this.game = game;
         }
 
         @Override public void run() {
@@ -609,7 +738,7 @@ public final class ContentImportScreen implements AutoCloseable {
             try { installed = installation.install(prepared); }
             catch (IOException | RuntimeException error) { failure = error; }
             finally { closeLease(prepared); }
-            var completed = new Installed(installed, failure);
+            var completed = new Installed(installed, failure, mode, modId, localKey, game);
             synchronized (this) {
                 if (!detached) { result = completed; return; }
             }
