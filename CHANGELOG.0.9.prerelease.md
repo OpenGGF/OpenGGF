@@ -32,6 +32,15 @@ matching area heading; see the
   listing each bundled library with its licence. The setup guide says the app keeps its
   own copy of each imported game, and the app shows the version the APK was released under.
 
+- Keep the Sonic CD title and special stages at full speed on Android. They sent
+  each changed cloud or floor tile to the graphics chip separately and dropped to
+  about 30 pictures a second on a Galaxy S21 Ultra, which made the music stutter.
+  Tiles now go in one batch.
+
+- Draw the horizon behind Sonic CD's special stage floor out to the edges in
+  widescreen. A black strip showed on both sides of the original picture. Special
+  stage 8's sky, which is one screen wide, now carries on past its edges too.
+
 - Show a progress bar while Sonic CD checks its disc. After the title fades, a
   check that runs longer than a quarter of a second shows the game's name over a
   meter that fills with the real share of the disc hashed, then the game starts at
