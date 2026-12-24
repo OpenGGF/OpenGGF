@@ -265,7 +265,7 @@ public final class GolfMenu implements TitleScreenProvider {
         if (vertical == 0 && horizontal == 0 && !accept
                 && updatePointer(MenuInput.pointer(input, logicalWidth.getAsInt(), 224))) return;
         if (!setup) {
-            if (vertical != 0 || horizontal != 0) selectedMode = Math.floorMod(selectedMode + (vertical != 0 ? vertical : horizontal), 4);
+            if (vertical != 0 || horizontal != 0) selectedMode = Math.floorMod(selectedMode + (vertical != 0 ? vertical : horizontal), modeCount());
             if (accept) { mode = Mode.values()[selectedMode]; setup = true; row = 0; setupScroll = 0; errorKey = ""; }
             return;
         }
@@ -301,7 +301,7 @@ public final class GolfMenu implements TitleScreenProvider {
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
         int panelWidth = Math.min(width - 24, 376), left = (width - panelWidth) / 2;
         var layout = panelLayout();
-        int total = setup ? fields().size() : Mode.values().length;
+        int total = setup ? fields().size() : modeCount();
         int firstIndex = 0;
         if (setup) {
             clampScroll(layout.visibleRows(), total);
@@ -490,7 +490,7 @@ public final class GolfMenu implements TitleScreenProvider {
         c.text(heading, left + 12, layout.panelTop() + 6, 1, GolfText.CREAM);
         c.rect(left + 7, highlightY(selectedMode, layout.listTop(), layout.rowPitch()), panelWidth - 14, layout.rowHeight(), 0xAC2638);
         int nudge = Math.round(GolfMotion.pulse(animationTick, 30));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < modeCount(); i++) {
             String label = c.fit(modeLabel(Mode.values()[i]), panelWidth - 36, 1);
             int textOffset = Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2);
             int y = layout.listTop() + i * layout.rowPitch() + textOffset;
@@ -571,5 +571,15 @@ public final class GolfMenu implements TitleScreenProvider {
         String fittedHelp = c.fit(help, panelWidth - 28, 1);
         int helpY = lettering.capitals() ? 198 - accented() : layout.panelTop() + layout.panelHeight() - c.textHeight(fittedHelp, 1) - 3;
         c.text(fittedHelp, left + 12, helpY, 1, errorKey.isEmpty() ? 0x90B9E7 : GolfText.GOLD);
+    }
+
+    /** Host and Join need a typed address and give no message when nobody answers, so Android shows only Practice and Local. */
+    private static int modeCount() {
+        return onlineModesShown(System.getProperty("java.vm.name")) ? Mode.values().length : 2;
+    }
+
+    /** Only a runtime positively identified as Android (ART reports the Dalvik VM name) hides online play. */
+    static boolean onlineModesShown(String vmName) {
+        return !"Dalvik".equals(vmName);
     }
 }

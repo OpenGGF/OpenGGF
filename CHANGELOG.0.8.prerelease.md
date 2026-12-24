@@ -3258,6 +3258,8 @@ under the matching area heading; see the
   switched off. Switch them on in **Mods** and choose **Apply**.
   **Will It Run?** needs a Doom WAD and stays on desktop. **Time Attack**
   offers solo races on Android. LAN and online rooms stay on desktop.
+  **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
+  Host and Join stay on desktop.
   Mod scenes have touch controls for A, B, C and Start. On narrower screens
   the pad and buttons stay above the key hints at the bottom of the scene,
   even when you swap sides. Android plays the bundled Vorbis voice clips.
