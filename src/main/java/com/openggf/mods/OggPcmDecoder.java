@@ -49,7 +49,7 @@ public final class OggPcmDecoder {
             Info info = api.info(handle);
             int rate = info.sampleRate();
             int channels = info.channels();
-            int frames = api.streamLength(handle);
+            int frames = OggFrameCount.correct(encoded, api.streamLength(handle));
             if (frames <= 0) throw new IOException("OGG stream has no decodable frames");
             long sampleCount = Math.multiplyExact((long) frames, channels);
             long pcmBytes = Math.multiplyExact(sampleCount, Short.BYTES);
