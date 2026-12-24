@@ -139,7 +139,7 @@ final class RomArt implements RomPictures {
         return switch (palette) {
             case "ghz" -> new int[] {0x23A0, 16, 0, 0x23C0, 48, 16};
             case "mz" -> new int[] {0x23A0, 16, 0, 0x2500, 48, 16};
-            case "ehz" -> new int[] {0x29E2, 32, 0};
+            case "ehz" -> new int[] {0x29E2, 16, 0, 0x2A22, 48, 16};
             case "aiz" -> new int[] {0x0A8A3C, 16, 0, 0x0A8B7C, 48, 16};
             case "hcz" -> new int[] {0x0A8A3C, 16, 0, 0x0A8D9C, 48, 16};
             case "lbz" -> new int[] {0x0A8A3C, 16, 0, 0x0A929C, 48, 16};
@@ -170,7 +170,7 @@ final class RomArt implements RomPictures {
 
     @Override public Pic sprite(String game, String key, int frame) {
         SceneRomArt rom = art.rom(game);
-        if (rom == null) return null;
+        if (rom == null || !key.equals("sonic") && !catalogue.get(game).containsKey(key)) return null;
         SceneSpriteSet set = sets.computeIfAbsent(game + ":" + key, k -> key.equals("sonic") ? rom.character("sonic") : load(rom, key));
         SceneSprite s = set.frame(frame);
         return new Pic(s.width(), s.height(), s.originX(), s.originY(), s.image().pixels());
@@ -178,7 +178,6 @@ final class RomArt implements RomPictures {
 
     private SceneSpriteSet load(SceneRomArt rom, String key) {
         String[] r = catalogue.get(rom.gameId()).get(key);
-        if (r == null) throw new IllegalArgumentException("No sprite " + rom.gameId() + ":" + key);
         RomSpriteRequest request = new RomSpriteRequest(hex(r[2]), Compression.valueOf(r[1]), hex(r[3]), hex(r[4]),
                 r[5].equals("-") ? -1 : hex(r[5]), DplcLayout.valueOf(r[6]), Integer.parseInt(r[7]), Integer.parseInt(r[8]));
         // The animals' mapping tables run into each other.

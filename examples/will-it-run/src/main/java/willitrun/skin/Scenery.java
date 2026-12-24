@@ -44,7 +44,7 @@ final class Scenery {
         if (name.endsWith("YEL") && name.startsWith("DOOR")) return key(width, "yellow");
         if (starts(name, "STEP", "DOORSTOP", "DOORTRAK", "SUPPORT", "PLAT1", "METAL1")) return cut(zone.trim()).tile(0, 0, width, HIGH);
         if (starts(name, "BIGDOOR", "DOOR", "SPCDOOR", "EXITDOOR", "TEKBRON", "WOODMET", "WOODVERT")) return door(width, height);
-        if (starts(name, "LITE")) return cut(zone.liquid()).tile(0, 0, width, HIGH);
+        if (starts(name, "LITE")) return light(width);
         return cut(zone.walls()[wallKind(name)]).tile(0, 0, width, HIGH);
     }
 
@@ -77,6 +77,17 @@ final class Scenery {
             for (int x = 0; x < width; x++)
                 if (x < 3 || y < 3 || x >= width - 3 || y >= height - 3 || (width > 64 && Math.abs(2 * x - width + 1) < 4))
                     out[y * width + x] = 0xff000000 | (out[y * width + x] >> 2 & 0x3f3f3f);
+        return new Pic(width, HIGH, 0, 0, out);
+    }
+
+    /** Upright tubes of light. */
+    private Pic light(int width) {
+        int[] out = cut(zone.trim()).tile(0, 0, width, HIGH).argb().clone();
+        for (int y = 0; y < HIGH; y++)
+            for (int x = 0; x < width; x++) {
+                int side = Math.abs(x % 16 * 2 - 15);
+                if (side < 11) out[y * width + x] = y % 64 < 3 ? 0xff402000 : side < 5 ? 0xffffffff : side < 9 ? 0xffffff80 : 0xffe0a000;
+            }
         return new Pic(width, HIGH, 0, 0, out);
     }
 

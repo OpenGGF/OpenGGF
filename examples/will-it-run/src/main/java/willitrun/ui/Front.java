@@ -75,6 +75,8 @@ public final class Front implements Ui {
     @Override public boolean wiping() { return melt.active(); }
 
     @Override public void levelStarted() {
+        // G_DoLoadLevel: starting a level from inside one, after dying for example, melts too.
+        if (drawnState == Defs.GS_LEVEL) drawnState = FORCE_MELT;
         map.stop();
         status.start();
         hud.start();

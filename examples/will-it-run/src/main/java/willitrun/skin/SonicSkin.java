@@ -68,7 +68,7 @@ final class SonicSkin implements Skin {
             return original.length < FLAT ? NONE : flat(name, original);
         } else if (lump <= patches || lump >= patchesEnd) {
             if (SCREENS.stream().noneMatch(name::startsWith)) return NONE;
-            Cast.Placed face = faces.face(name);
+            Cast.Placed face = faces.face(name) != null ? faces.face(name) : faces.key(name);
             if (face != null) return DoomPicture.encode(face.pic(), face.left(), face.top(), colours);
         }
         return DoomPicture.valid(original) ? DoomPicture.recolour(original, colours.fromWad) : NONE;

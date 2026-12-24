@@ -24,6 +24,9 @@ final class Chaser {
     private final Map<String, Drawing> drawings = new HashMap<>();
     private double travelled, lean;
     private int x, y, tic, diedAt = -1;
+    /** Rings that a hit has scattered, thrown as the games throw them, and the hurt that scattered them. */
+    private int thrownAt = -LOST, thrown, hurt;
+    private static final int LOST = 50, MOST_THROWN = 16;
 
     private record Drawing(int width, int height, int originX, int originY, short[] pixels) { }
 
@@ -44,7 +47,11 @@ final class Chaser {
         double size = SIZE * height / STATUS_VIEW;
         int middle = left + width / 2, floor = top + height - (int) (3 * size);
         int moved = now - tic;
-        if (moved < 0 || moved > 35) diedAt = -1;
+        if (moved < 0 || moved > 35) {
+            diedAt = -1;
+            thrownAt = -LOST;
+            hurt = Integer.MAX_VALUE;
+        }
         if (moved != 0) {
             double dx = (player.mo.x - x) / 65536.0, dy = (player.mo.y - y) / 65536.0, far = Math.hypot(dx, dy);
             // A teleporter is not a step.
@@ -80,12 +87,30 @@ final class Chaser {
         int hidden = player.powers[Defs.PW_INVISIBILITY];
         if ((hidden > 4 * 32 || (hidden & 8) != 0) && (now & 1) == 0) return;
 
+        if (player.damagecount > hurt && player.damagecount > 0) {
+            thrownAt = now;
+            thrown = Math.clamp(player.damagecount, 3, MOST_THROWN);
+        }
+        hurt = player.damagecount;
         middle += (int) (lean * size);
         int belly = floor - (int) (21 * size);
         String shield = shield(player.readyweapon, attacks, now);
         if (shield != null && !attacks) paint(to, view, shield, size, middle, belly, colormap, 0);
         paintOnFeet(to, view, figure, size, middle, floor, colormap, light);
         if (shield != null && attacks) paint(to, view, shield, 1.25 * size, middle, belly, colormap, 0);
+        rings(to, view, size, middle, belly, colormap, now);
+    }
+
+    /** Pairs to the left and right, each pair at another angle; gravity takes them below the view. */
+    private void rings(Screen to, Rect view, double size, int x, int y, byte[] colormap, int now) {
+        double t = (now - thrownAt) * 60 / 35.0;
+        if (now - thrownAt >= LOST || t < 0) return;
+        for (int i = 0; i < thrown; i++) {
+            double angle = Math.toRadians(101.25 + i / 2 * 22.5), speed = i < 8 ? 4 : 2;
+            double dx = Math.cos(angle) * speed * (i % 2 == 0 ? 1 : -1), dy = -Math.abs(Math.sin(angle)) * speed;
+            paint(to, view, "s3k:ring:" + (now / 2 + i) % 4 + "|s1:ring:" + (now / 2 + i) % 4 + "|s2:monitor:5", size,
+                    (int) (x + dx * t * size), (int) (y + (dy * t + 0.046875 * t * t) * size), colormap, 0);
+        }
     }
 
     private static String shield(int weapon, boolean attacks, int now) {

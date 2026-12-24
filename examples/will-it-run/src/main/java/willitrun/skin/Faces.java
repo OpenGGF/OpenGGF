@@ -9,6 +9,15 @@ final class Faces {
 
     Faces(Props props) { this.props = props; }
 
+    /** The key boxes hold emeralds; null for any other lump. */
+    Cast.Placed key(String lump) {
+        if (!lump.startsWith("STKEYS")) return null;
+        String[] emerald = new String[][] {{"s3k:emeralds:3", "s1:emeralds:2", "s2:starpole:2"}, {"s3k:emeralds:1", "s1:emeralds:5", "s2:starpole:3"},
+                {"s3k:emeralds:5", "s1:emeralds:3", "s2:starpole:2"}}[(lump.charAt(6) - '0') % 3];
+        Pic pic = props.first(emerald);
+        return new Cast.Placed(pic, pic.width() / 2 - 4, pic.height() / 2 - 3);
+    }
+
     /** For a lump such as STFST21: pain 2, looking to the side. Null when the name is no face. */
     Cast.Placed face(String lump) {
         if (!lump.startsWith("STF") || lump.startsWith("STFB")) return null;

@@ -232,7 +232,7 @@ final class Cast {
         for (String flame : s("FATB", "FBXP", "FIRE", "SPAW")) thing(flame, 1.2, "s3k:bossexplosion:2", "s2:bossexplosion:2", "s1:explosion:1");
         thing("APLS", 0.7, "s3k:sphere:6", "s1:orbinaut:1", "s2:shield:4");
         thing("ARBL", 0.7, "s3k:sphere:6", "s1:orbinaut:1", "s2:shield:4");
-        thing("BOSF", 1.2, "s1:bomb:0", "s2:nebula:4", "s3k:orbinaut:0");
+        for (String cube : s("BOSFA", "BOSFB")) thing(cube, 1.2, "s1:bomb:0", "s2:nebula:4", "s3k:orbinaut:0");
         thing("PLSS", 0.7, "s3k:sphere:4", "s1:orbinaut:0", "s2:shield:4");
         thing("BFS1", 1.4, "s3k:sphere:0+s3k:ring:4", "s1:shield:5", "s2:shield:0");
         thing("MISLA", 0.7, "s3k:sonic:150", "s2:sonic:65", "s1:sonic:50");
@@ -244,6 +244,8 @@ final class Cast {
         thing("BLUDB", 0.6, "s3k:explosion:2", "s2:explosion:2", "s1:explosion:3");
         thing("BLUDC", 0.6, "s3k:explosion:3", "s2:explosion:3", "s1:explosion:4");
     }
+
+    private static boolean shot(String name) { return List.of("BAL1", "BAL2", "BAL7", "MANF", "MISL", "BOSF").contains(name); }
 
     /** Sprites that hang in the air by their middle instead of standing on the floor. */
     private static boolean centred(String name) {
@@ -263,12 +265,11 @@ final class Cast {
             return pic == null ? null : centred(name) ? centre(pic) : stand(pic.scaled(1.3));
         }
         String key = things.containsKey(name + frame) ? name + frame : name;
-        if (name.equals("MISL") && frame > 'A') return centre(boom(frame - 'B'));
+        // A shot flies in its first one or two frames and bursts in the rest.
+        if (shot(name) && !things.containsKey(key)) return centre(boom(frame - (name.equals("MISL") ? 'B' : 'C')));
         if (!things.containsKey(key)) return null;
         Pic pic = props.first(things.get(key));
         if (pic == null) return null;
-        // A later frame of a shot is its burst.
-        if (centred(name) && !key.equals(name + frame) && frame > 'B') return centre(boom(frame - 'C'));
         pic = pic.scaled(thingScale.get(key)).trimmed();
         return centred(name) ? centre(pic) : stand(pic);
     }
