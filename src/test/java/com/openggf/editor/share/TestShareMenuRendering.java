@@ -99,14 +99,13 @@ class TestShareMenuRendering {
         EditorProjectDocument doc = sampleDocument(tempDir.resolve("emerald-project"));
         Path trackFile = doc.path().getParent().resolve("audio/coast.wav");
         PixelImage cover = LevelCoverGenerator.render(doc.level(), doc.metadata().startX(), doc.metadata().startY());
-        Path samplePng = writePaddedSpriteSheetPng(tempDir.resolve("hero-sheet.png"));
 
         // Build a real shared level JAR with cover, title, author, summary, remix, sprites, and looks.
         Path sharedJar = tempDir.resolve("Emerald-Coast.jar");
         var shareService = new LevelShareService();
         GameModule s2 = GameModuleRegistry.createStockModule(GameId.S2);
         var shareResult = shareService.shareLevel(doc,
-                new LevelShareService.ShareRequest("Emerald Coast", "Farrell", "Fast seaside sprint",
+                new LevelShareService.ShareRequest("Emerald Coast", "Sam", "Fast seaside sprint",
                         true, sharedJar, cover), s2);
         Path modsDir = Files.createDirectories(tempDir.resolve("friend-mods"));
         shareService.installToMods(sharedJar, modsDir);
@@ -158,14 +157,7 @@ class TestShareMenuRendering {
                             captureMenu(menuRenderer, trackOpts, fbW, fbH, logicalW, outDir,
                                     "track-options-" + res + "-" + lang.code + ".png");
 
-                            // 5. PNG import preview (26x24 padded -> clear single size copy + Auto)
-                            EditorProjectMenu pngPreview = new EditorProjectMenu();
-                            createFlow(pngPreview, doc).openPngImportPreview(samplePng);
-                            assertNotNull(pngPreview.previewImage());
-                            captureMenu(menuRenderer, pngPreview, fbW, fbH, logicalW, outDir,
-                                    "png-preview-" + res + "-" + lang.code + ".png");
-
-                            // 6. Level check failure
+                            // 5. Level check failure
                             EditorProjectMenu checkFail = new EditorProjectMenu();
                             var failReport = new LevelShareCheck.Report(List.of(
                                     new LevelShareCheck.Issue(LevelShareCheck.IssueCode.INVALID_SPAWN,
@@ -260,12 +252,14 @@ class TestShareMenuRendering {
         var host = new ModManagerScreenHost(screen);
         try {
             var input = new InputHandler();
-            // Focus Details button (RIGHT) and open it (ENTER)
-            input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_PRESS);
-            host.update(input);
-            input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_RELEASE);
-            input.update();
-            host.update(input);
+            // Pass Play, focus Details and open it (ENTER)
+            for (int press = 0; press < 2; press++) {
+                input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_PRESS);
+                host.update(input);
+                input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_RELEASE);
+                input.update();
+                host.update(input);
+            }
             input.handleKeyEvent(GLFW.GLFW_KEY_ENTER, GLFW.GLFW_PRESS);
             host.update(input);
             input.handleKeyEvent(GLFW.GLFW_KEY_ENTER, GLFW.GLFW_RELEASE);
@@ -361,7 +355,7 @@ class TestShareMenuRendering {
         var prefs = new SharePreferences(tempDir.resolve("prefs.json"));
         try {
             prefs.save(SharePreferences.Snapshot.EMPTY.remember("level:emerald-coast.ogfproject",
-                    new SharePreferences.Entry("Emerald Coast", "Farrell", "Fast seaside sprint", true)));
+                    new SharePreferences.Entry("Emerald Coast", "Sam", "Fast seaside sprint", true)));
         } catch (Exception ignored) {
             throw new IllegalStateException(ignored);
         }
@@ -375,7 +369,6 @@ class TestShareMenuRendering {
             @Override public void finishPendingEdits() { }
             @Override public void saveDocument(EditorProjectDocument d) { }
             @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
-            @Override public void importSpriteFile(SpriteFile s) { }
             @Override public void status(String message) { }
             @Override public boolean canPlayAsFriend() { return true; }
             @Override public int[] currentViewCenter() { return new int[]{160, 112}; }
@@ -453,22 +446,6 @@ class TestShareMenuRendering {
             m.put("share.music.hear_join", "Übergang hören");
             m.put("share.music.hear_join_hint", "Letzte 3s zum Start");
             m.put("share.music.confirm_submit", "Für dieses Level nutzen");
-            m.put("share.png.title", "Bild importieren");
-            m.put("share.png.subtitle", "{frames, plural, one {# Bild} other {# Bilder}}, {foundWidth, number, integer}x{foundHeight, number, integer}, {before, number, integer} zu {after, number, integer} Farben");
-            m.put("share.png.subtitle_padded", "{frames, plural, one {# Bild} other {# Bilder}}, {foundWidth, number, integer}x{foundHeight, number, integer} (Sprite {spriteWidth, number, integer}x{spriteHeight, number, integer}), {before, number, integer} zu {after, number, integer} Farben");
-            m.put("share.png.field_name", "Spritename");
-            m.put("share.png.field_cell", "Zelle");
-            m.put("share.png.field_scale", "Skalierung");
-            m.put("share.png.field_dither", "Dithering");
-            m.put("share.png.field_transparency", "Transparenz");
-            m.put("share.png.cell_auto", "Auto");
-            m.put("share.png.cell_single", "Ganzes Bild");
-            m.put("share.png.dither_off", "Aus");
-            m.put("share.png.dither_on", "Ein");
-            m.put("share.png.trans_auto", "Alpha");
-            m.put("share.png.trans_corner", "Ecke oben links");
-            m.put("share.png.submit", "Zum Projekt hinzufügen");
-            m.put("share.png.status_ready", "Vorschau bereit. Optionen anpassen oder hinzufügen.");
             m.put("share.check.title", "Level-Prüfung");
             m.put("share.check.subtitle", "{count, plural, one {# Problem vor dem Teilen beheben} other {# Probleme vor dem Teilen beheben}}");
             m.put("share.check.details", "Vollständige Prüfliste lesen");
@@ -543,22 +520,6 @@ class TestShareMenuRendering {
             m.put("share.music.hear_join", "つなぎ目を試聴");
             m.put("share.music.hear_join_hint", "末尾3秒から開始点へ");
             m.put("share.music.confirm_submit", "このレベルで使う");
-            m.put("share.png.title", "画像をインポート");
-            m.put("share.png.subtitle", "{frames, number, integer}フレーム、{foundWidth, number, integer}x{foundHeight, number, integer}、{before, number, integer}色→{after, number, integer}色");
-            m.put("share.png.subtitle_padded", "{frames, number, integer}フレーム、{foundWidth, number, integer}x{foundHeight, number, integer} (スプライト{spriteWidth, number, integer}x{spriteHeight, number, integer})、{before, number, integer}→{after, number, integer}色");
-            m.put("share.png.field_name", "名前");
-            m.put("share.png.field_cell", "セルサイズ");
-            m.put("share.png.field_scale", "縮小倍率");
-            m.put("share.png.field_dither", "ディザ");
-            m.put("share.png.field_transparency", "透過色");
-            m.put("share.png.cell_auto", "自動");
-            m.put("share.png.cell_single", "画像全体");
-            m.put("share.png.dither_off", "オフ");
-            m.put("share.png.dither_on", "オン");
-            m.put("share.png.trans_auto", "アルファ");
-            m.put("share.png.trans_corner", "左上の色");
-            m.put("share.png.submit", "プロジェクトに追加");
-            m.put("share.png.status_ready", "プレビュー準備完了。調整して追加できます。");
             m.put("share.check.title", "レベルチェック");
             m.put("share.check.subtitle", "共有前に{count, number, integer}件の問題を修正してください");
             m.put("share.check.details", "チェックリストを読む");
@@ -633,22 +594,6 @@ class TestShareMenuRendering {
             m.put("share.music.hear_join", "سماع الوصلة");
             m.put("share.music.hear_join_hint", "آخر 3 ثوانٍ نحو البداية");
             m.put("share.music.confirm_submit", "استخدام لهذه المرحلة");
-            m.put("share.png.title", "استيراد صورة");
-            m.put("share.png.subtitle", "{frames, number, integer} إطار، {foundWidth, number, integer}x{foundHeight, number, integer}، {before, number, integer} إلى {after, number, integer} لون");
-            m.put("share.png.subtitle_padded", "{frames, number, integer} إطار، {foundWidth, number, integer}x{foundHeight, number, integer} (سبرايت {spriteWidth, number, integer}x{spriteHeight, number, integer})، {before, number, integer} إلى {after, number, integer} لون");
-            m.put("share.png.field_name", "الاسم");
-            m.put("share.png.field_cell", "حجم الخلية");
-            m.put("share.png.field_scale", "التصغير");
-            m.put("share.png.field_dither", "التدرج");
-            m.put("share.png.field_transparency", "الشفافية");
-            m.put("share.png.cell_auto", "تلقائي");
-            m.put("share.png.cell_single", "الصورة كاملة");
-            m.put("share.png.dither_off", "إيقاف");
-            m.put("share.png.dither_on", "تشغيل");
-            m.put("share.png.trans_auto", "ألفا");
-            m.put("share.png.trans_corner", "لون الزاوية");
-            m.put("share.png.submit", "إضافة إلى المشروع");
-            m.put("share.png.status_ready", "المعاينة جاهزة. عدّل الخيارات أو أضف للمشروع.");
             m.put("share.check.title", "فحص المرحلة");
             m.put("share.check.subtitle", "أصلح {count, number, integer} مشكلة قبل المشاركة");
             m.put("share.check.details", "قراءة القائمة الكاملة");
@@ -668,38 +613,6 @@ class TestShareMenuRendering {
             m.put("share.import.action_remix", "فتح نسخة للريمكس");
         }
         return m;
-    }
-
-    private static Path writePaddedSpriteSheetPng(Path output) throws Exception {
-        // Two contiguous 26x24 hero sprites separated by a 3px transparent gutter (width 55 ->
-        // non-divisible, so AutoSheet detects exact 26x24 and pads cleanly to 32x24 tiles!).
-        int w = 55;
-        int h = 24;
-        int[] px = new int[w * h];
-        for (int frame = 0; frame < 2; frame++) {
-            int ox = frame * 29;
-            for (int y = 0; y < 24; y++) {
-                for (int x = 0; x < 26; x++) {
-                    double nx = (x - 12.5) / 13.0;
-                    double ny = (y - 11.5) / 12.0;
-                    double d2 = nx * nx + ny * ny;
-                    if (d2 <= 1.0) {
-                        int shade = Math.max(50, (int) Math.round(240 - d2 * 150));
-                        int r = frame == 0 ? shade / 4 : Math.min(255, shade);
-                        int g = Math.min(255, shade * 3 / 4 + x * 2);
-                        int b = Math.min(255, shade);
-                        px[y * w + (ox + x)] = 0xFF000000 | (r << 16) | (g << 8) | b;
-                    }
-                }
-            }
-            for (int ey = 8; ey <= 11; ey++) {
-                for (int ex = 15; ex <= 18; ex++) {
-                    px[ey * w + (ox + ex)] = ey < 10 ? 0xFFFFE040 : 0xFFFF9820;
-                }
-            }
-        }
-        PngCodec.write(output, new PixelImage(w, h, px));
-        return output;
     }
 
     private static EditorProjectDocument sampleDocument(Path projectDir) throws Exception {

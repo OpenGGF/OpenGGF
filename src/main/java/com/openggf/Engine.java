@@ -649,11 +649,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						editorProjects.importLevel(level, game);
 					}
 					@Override public void importSprites(com.openggf.editor.share.SpriteFile spriteFile, Path source) {
-						String name = source.getFileName() == null ? "sprites.ogfsprite" : source.getFileName().toString();
-						editorProjects.openSpriteImportPreview(spriteFile, name);
+						SharedLevelLauncher.openSpriteImportInStudio(editorProjects.document(), spriteStudio, source);
 					}
 					@Override public void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview, Path source) {
-						editorProjects.openPngImportPreview(source);
+						SharedLevelLauncher.openSpriteImportInStudio(editorProjects.document(), spriteStudio, source);
 					}
 					@Override public void importAudio(Path source) {
 						editorProjects.openDroppedMusic(source);
@@ -663,13 +662,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 								&& ModSubsystem.current().policy().mayImportMods();
 					}
 					@Override public boolean isGameMediaAvailable(GameId game) {
-						return isGameMediaConfigured(game);
+						return SharedLevelLauncher.isGameMediaConfigured(game, configService);
 					}
 					@Override public void sharedLevelAdded(Path installed) {
 						reloadExternalContentAtTitle();
 					}
 					@Override public void playSharedLevel(Path installed, String modId, String localKey, GameId game) {
-						launchSharedLevelFromTitle(modId, game);
+						SharedLevelLauncher.launchFromTitle(sharedTitleLaunchHost(), modId, game);
 					}
 					public void modInstalled(Path installed) {
 						reloadExternalContentAtTitle();
@@ -1669,10 +1668,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * exitMasterTitleScreen() after game selection.
 	 */
 	public void initializeGame() {
+		initializeGame(null);
+	}
+
+	/**
+	 * The one way to start a game: with the levels of the mod {@code levelMod}, or in the configured
+	 * startup mode when that is {@code null}.
+	 */
+	void initializeGame(String levelMod) {
 		GameModule rootModule;
 		GameDataSource dataSource;
-		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(
-				configService.getString(SonicConfiguration.DEFAULT_ROM));
+		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(gameCode);
 		if (hostedGame.isPresent()) {
 			try (var check = mediaCheckPresentation()) {
 				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
@@ -1698,6 +1705,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
+			return;
+		}
+		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
+			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
 		}
 		applyRequiredDisplayAspect(module);
@@ -1727,7 +1738,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			enterConfiguredStartupMode();
+			if (levelMod != null) startOwnLevels(levelMod, gameCode);
+			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);
 		}
@@ -1957,6 +1969,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void showModLaunchError(String selectedGameId) {
+		showModLaunchError(selectedGameId, null, null);
+	}
+
+	private void showSharedLevelLaunchError(String selectedGameId, String modId) {
+		MasterTitleScreen.ErrorAction switchOff = modId == null || modId.isBlank() ? null
+				: new MasterTitleScreen.ErrorAction(
+						com.openggf.i18n.UiMessages.text("share.launch.switch_off"),
+						com.openggf.i18n.UiMessages.text("share.launch.switch_off_caps"),
+						() -> {
+							SharedLevelLauncher.disableModInState(PlatformRuntime.storage().mods(), modId);
+							reloadExternalContentAtTitle();
+						});
+		showModLaunchError(selectedGameId, com.openggf.i18n.UiMessages.text("share.launch.failed_detail"), switchOff);
+	}
+
+	private void showModLaunchError(String selectedGameId, String detail, MasterTitleScreen.ErrorAction recoveryAction) {
 		gameplayMode = null;
 		gameLoop.setGameplayMode(null);
 		if (masterTitleScreen != null) {
@@ -1966,8 +1994,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (graphicsManager.isGlInitialized()) {
 			masterTitleScreen.initialize();
 		}
-		masterTitleScreen.showModLaunchError(selectedGameId);
+		masterTitleScreen.showModLaunchError(selectedGameId, detail, recoveryAction);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+		SharedLevelLauncher.ensureTitleVisibleAfterError(graphicsManager);
 	}
 
 	void showStandaloneLaunchError() {
@@ -2007,6 +2036,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		masterTitleScreen.showRomLoadError(configService.getString(SonicConfiguration.DEFAULT_ROM), detail);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+		SharedLevelLauncher.ensureTitleVisibleAfterError(graphicsManager);
 	}
 
 	/**
@@ -2602,76 +2632,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				names);
 	}
 
-	/** Returns true if the ROM or hosted disc for {@code game} is currently available. */
-	private boolean isGameMediaConfigured(GameId game) {
-		if (game == null || game == GameId.STANDALONE) return true;
-		if (com.openggf.game.launch.HostedMediaLaunch.hostedGame(game.code()).isPresent()) {
-			return GameModuleRegistry.hostedMedia(game).probe(configService).available();
-		}
-		return com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(configService)
-				.isAvailable(game.romGame().identity());
-	}
-
 	/** Play in the mod manager: starts the levels of the installed mod {@code modId}. */
 	private void playInstalledLevels(String modId) {
 		ModSubsystem.current().processCatalog().scanned().stream()
 				.filter(com.openggf.mods.ModDescriptor.class::isInstance)
 				.map(entry -> ((com.openggf.mods.ModDescriptor) entry).manifest()).filter(mod -> mod.id().equals(modId)).findFirst()
-				.ifPresent(mod -> launchSharedLevelFromTitle(modId, GameId.fromCode(mod.baseGame())));
-	}
-
-	/**
-	 * Reloads mods, boots the required game with its own Game Setup and starts the levels of {@code modId}.
-	 */
-	private void launchSharedLevelFromTitle(String modId, GameId game) {
-		String gameCode = game == null ? configService.getString(SonicConfiguration.DEFAULT_ROM) : game.code();
-		gameLoop.applyLaunchProfile(gameCode);
-		reloadExternalContentRuntimeOnly();
-		refreshLaunchSessionCachedConfig();
-		applyResolvedDisplayDimensions();
-		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameCode);
-		retireMasterTitleForLaunch();
-
-		GameModule rootModule;
-		GameDataSource dataSource;
-		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(gameCode);
-		if (hostedGame.isPresent()) {
-			try (var check = mediaCheckPresentation()) {
-				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
-						com.openggf.game.save.SavePaths.root(), check);
-				rootModule = opened.module();
-				dataSource = opened.source();
-			} catch (IOException e) {
-				showStartupRomError(e.getMessage(), e.getMessage());
-				return;
-			}
-		} else try {
-			Rom rom = romManager.getRom();
-			var detectedModule = romDetectionService.detectAndCreateModule(rom);
-			if (detectedModule.isEmpty()) {
-				showStartupRomError("ROM not recognized or corrupt. OpenGGF requires a supported Sonic 1, Sonic 2, or Sonic 3&K ROM.");
-				return;
-			}
-			rootModule = detectedModule.orElseThrow();
-			dataSource = StockGameDataSources.pinned(rom, rootModule);
-		} catch (IOException e) {
-			showStartupRomError("Failed to load ROM during shared level launch: " + e.getMessage());
-			return;
-		}
-
-		GameModule module = resolveInitialModuleForLaunch(rootModule);
-		if (module == null) return;
-		applyRequiredDisplayAspect(module);
-		if (!preparePresentationForLaunch(module)) return;
-		GameplayModeContext gameplay = SessionManager.openGameplaySession(rootModule, module, dataSource, null);
-		try {
-			initializeGameplayRuntime(gameplay, true);
-		} catch (TeamUnavailable unavailable) {
-			showTeamUnavailable(unavailable);
-			return;
-		}
-		graphicsManager.runPendingRenderThreadTasks();
-		startOwnLevels(modId, gameCode);
+				.ifPresent(mod -> SharedLevelLauncher.launchFromTitle(sharedTitleLaunchHost(), modId, GameId.fromCode(mod.baseGame())));
 	}
 
 	/**
@@ -2679,84 +2645,69 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * unless the level asks for one, and without touching a save slot.
 	 */
 	private void startOwnLevels(String modId, String gameCode) {
-		var zones = GameServices.module().getZoneRegistry();
-		var firstZone = java.util.stream.IntStream.range(0, zones.getZoneCount())
-				.filter(zone -> zones.zoneKey(zone) instanceof ZoneKey.Mod key && key.ownerModId().equals(modId)).findFirst();
-		if (firstZone.isEmpty()) {
-			gameLoop.returnToMasterTitle();
-			masterTitleScreen.showModLaunchError(gameCode);
-			return;
-		}
 		var setup = GameplayLaunchRequest.fromConfig(configService, gameCode);
 		try {
+			int zone = SharedLevelLauncher.firstZone(GameServices.module(), modId).orElseThrow();
 			launchGameplayFromDataSelect(new com.openggf.game.dataselect.DataSelectAction(
-					com.openggf.game.dataselect.DataSelectActionType.NO_SAVE_START, -1, firstZone.getAsInt(), 0,
+					com.openggf.game.dataselect.DataSelectActionType.NO_SAVE_START, -1, zone, 0,
 					new com.openggf.game.save.SelectedTeam(setup.mainCharacter(), setup.sidekicks())));
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);
 			return;
-		} catch (com.openggf.mods.code.ModRegistrationException unavailable) {
-			// The level asks for a character that another mod would have to bring.
-			LOGGER.warning(unavailable.getMessage());
+		} catch (com.openggf.mods.code.ModRegistrationException | com.openggf.game.modzone.ModZoneRegistrationException
+				| java.io.UncheckedIOException | IllegalStateException | IllegalArgumentException failure) {
+			LOGGER.log(java.util.logging.Level.WARNING, "The levels of " + modId + " could not be opened", failure);
 			gameLoop.returnToMasterTitle();
-			masterTitleScreen.showModLaunchError(gameCode);
+			showSharedLevelLaunchError(gameCode, modId);
 			return;
 		}
 		if (gameLoop.getCurrentGameMode() == GameMode.LEVEL) GameLoopPlcLifecycle.revealDataSelectLaunch(
 				graphicsManager.getFadeManager(), GameServices.levelOrNull(), 0);
 	}
 
-	/**
-	 * Starts the freshly installed shared mod JAR through the real mod-loader pipeline and returns
-	 * to the open editor project when the act ends or the player leaves.
-	 */
-	private void playSharedLevelFromEditor(String modId, String localKey) throws IOException {
-		EditorProjectDocument document = editorProjects.document();
-		if (document == null || editorProjectRootModule == null || editorProjectDataSource == null) {
-			throw new IOException("No open editor project");
-		}
-		editorInputHandler.finishPendingEdits();
-		EditorCursorState currentCursor = levelEditorController.worldCursor();
-		if (camera != null) {
-			editorProjects.playtestTrail().rememberEditorView(
-					Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
-		}
-		pendingExternalContentReload = true;
-		reloadExternalContentRuntimeOnly();
-		GameModule module = resolveInitialModuleForLaunch(editorProjectRootModule);
-		if (module == null) {
-			showEditorProject(document);
-			throw new IOException("Shared mod could not be loaded");
-		}
-		int zone = module.getZoneRegistry().resolveZoneKey(ZoneKey.mod(modId, localKey))
-				.orElseThrow(() -> new IOException("Shared level zone was not registered: " + modId + ":" + localKey));
-		try {
-			ModSubsystem subsystem = ModSubsystem.current();
-			if (subsystem.policy().mayUseInSession()) {
-				subsystem.beginNormalSession(audioManager.outputSampleRate(), module.getGameCode());
+	private SharedLevelLauncher.TitleHost sharedTitleLaunchHost() {
+		return new SharedLevelLauncher.TitleHost() {
+			@Override public SonicConfigurationService config() { return configService; }
+			@Override public void applyLaunchProfile(String gameCode) { gameLoop.applyLaunchProfile(gameCode); }
+			@Override public void reloadExternalContent() { reloadExternalContentRuntimeOnly(); }
+			@Override public void refreshLaunchConfig() { refreshLaunchSessionCachedConfig(); }
+			@Override public void applyDisplayDimensions() { applyResolvedDisplayDimensions(); }
+			@Override public void retireMasterTitle() { retireMasterTitleForLaunch(); }
+			@Override public void initializeGame(String levelMod) { Engine.this.initializeGame(levelMod); }
+			@Override public void showSharedLevelLaunchError(String gameCode, String modId) {
+				Engine.this.showSharedLevelLaunchError(gameCode, modId);
 			}
-			var gameplay = SessionManager.openGameplaySession(
-					editorProjectRootModule, module, editorProjectDataSource, null);
-			initializeGameplayRuntime(gameplay, false);
-			levelManager.setEditorSaveManager(null);
-			loadEditorHostedPlaytest(gameplay, zone, 0, true, reason -> {
-				ModSubsystem.current().returnToTitle();
-				editorProjects.tour().recordPlaytestReturned();
-				try {
-					showEditorProject(document);
-					levelEditorController.setStatus(playtestFinished(reason));
-				} catch (IOException | IllegalStateException failure) {
-					reportEditorProjectFailure(failure);
+		};
+	}
+
+	private void playSharedLevelFromEditor(String modId, String localKey) throws IOException {
+		pendingExternalContentReload = true;
+		SharedLevelLauncher.playFromEditor(new SharedLevelLauncher.EditorHost() {
+			@Override public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
+			@Override public void rememberEditorView() {
+				EditorCursorState currentCursor = levelEditorController.worldCursor();
+				if (camera != null) {
+					editorProjects.playtestTrail().rememberEditorView(
+							Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
 				}
-			});
-		} catch (IOException | IllegalStateException failure) {
-			ModSubsystem.current().returnToTitle();
-			gameLoop.stopEditorHostedRun();
-			editorProjectPlaytestActive = false;
-			try { showEditorProject(document); }
-			catch (IOException restoreFailure) { failure.addSuppressed(restoreFailure); }
-			throw failure;
-		}
+			}
+			@Override public void reloadExternalContent() { reloadExternalContentRuntimeOnly(); }
+			@Override public GameModule resolveLaunchModule(GameModule rootModule) { return resolveInitialModuleForLaunch(rootModule); }
+			@Override public int audioOutputSampleRate() { return audioManager.outputSampleRate(); }
+			@Override public void initializeGameplayRuntime(GameplayModeContext gameplay) { Engine.this.initializeGameplayRuntime(gameplay, false); }
+			@Override public void clearEditorSaveManager() { levelManager.setEditorSaveManager(null); }
+			@Override public void loadEditorHostedPlaytest(GameplayModeContext gameplay, int zone, int act,
+					java.util.function.Consumer<com.openggf.mods.run.RunEndReason> onFinished) throws IOException {
+				Engine.this.loadEditorHostedPlaytest(gameplay, zone, act, true, reason -> {
+					editorProjects.tour().recordPlaytestReturned();
+					onFinished.accept(reason);
+				});
+			}
+			@Override public void stopEditorHostedRun() { gameLoop.stopEditorHostedRun(); editorProjectPlaytestActive = false; }
+			@Override public void showEditorProject(EditorProjectDocument doc) throws IOException { Engine.this.showEditorProject(doc); }
+			@Override public void reportEditorStatus(com.openggf.mods.run.RunEndReason reason) { levelEditorController.setStatus(playtestFinished(reason)); }
+			@Override public void reportEditorFailure(Exception failure) { reportEditorProjectFailure(failure); }
+		}, editorProjects.document(), editorProjectRootModule, editorProjectDataSource, modId, localKey);
 	}
 
 	private void startEditorProjectPlaytest(EditorProjectDocument document, boolean fromCursor) throws IOException {
@@ -2868,7 +2819,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		camera.updatePosition(true);
 	}
 
-	private static final class TeamUnavailable extends RuntimeException {
+	static final class TeamUnavailable extends RuntimeException {
 		TeamUnavailable(IOException cause) { super(cause); }
 	}
 

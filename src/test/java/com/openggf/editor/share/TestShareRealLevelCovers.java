@@ -150,7 +150,7 @@ class TestShareRealLevelCovers {
         Path sharedJar = caseDir.resolve(LevelShareService.sanitiseFileName(title) + ".jar");
         var shareService = new LevelShareService();
         var shareResult = shareService.shareLevel(shareableDoc,
-                new LevelShareService.ShareRequest(title, "Farrell", summary, true, sharedJar, cover), host);
+                new LevelShareService.ShareRequest(title, "Sam", summary, true, sharedJar, cover), host);
         Path modsDir = Files.createDirectories(caseDir.resolve("mods"));
         shareService.installToMods(sharedJar, modsDir);
 
@@ -177,7 +177,6 @@ class TestShareRealLevelCovers {
                     @Override public void finishPendingEdits() { }
                     @Override public void saveDocument(EditorProjectDocument d) { }
                     @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
-                    @Override public void importSpriteFile(SpriteFile s) { }
                     @Override public void status(String message) { }
                     @Override public boolean canPlayAsFriend() { return true; }
                     @Override public Optional<ShareMenuFlow.AudioTiming> probeAudioTiming(Path f) { return Optional.empty(); }
@@ -232,11 +231,13 @@ class TestShareRealLevelCovers {
                 var modHost = new ModManagerScreenHost(modScreen);
                 try {
                     var input = new InputHandler();
-                    input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 1);
-                    modHost.update(input);
-                    input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 0);
-                    input.update();
-                    modHost.update(input);
+                    for (int press = 0; press < 2; press++) { // Past Play, to Details.
+                        input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 1);
+                        modHost.update(input);
+                        input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 0);
+                        input.update();
+                        modHost.update(input);
+                    }
                     input.handleKeyEvent(Keys.GLFW_KEY_ENTER, 1);
                     modHost.update(input);
                     input.handleKeyEvent(Keys.GLFW_KEY_ENTER, 0);

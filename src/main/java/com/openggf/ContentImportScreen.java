@@ -136,12 +136,16 @@ public final class ContentImportScreen implements AutoCloseable {
 
     private boolean canPlaySharedLevelNow() {
         return candidate != null && candidate.isSharedEditorLevel()
+                && candidate.sharedInstallStatus() != ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR
                 && candidate.suggestedGame().map(host::isGameMediaAvailable).orElse(true);
     }
 
     private int candidateActionCount() {
         if (candidate == null) return 1;
         if (candidate.isSharedEditorLevel()) {
+            if (candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR) {
+                return candidate.canRemix() ? 2 : 1;
+            }
             int count = canPlaySharedLevelNow() ? 2 : 1;
             if (candidate.canRemix()) count++;
             return count + 1;
@@ -285,8 +289,14 @@ public final class ContentImportScreen implements AutoCloseable {
     }
 
     private void activateSharedLevelAction(int index) {
-        boolean playAvailable = canPlaySharedLevelNow();
         boolean remixable = candidate.canRemix();
+        if (candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR) {
+            if (remixable && index == 0) { confirmRemix(); return; }
+            close();
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+            return;
+        }
+        boolean playAvailable = canPlaySharedLevelNow();
         int idx = 0;
         if (playAvailable) {
             if (index == idx) { confirmSharedLevel(InstallMode.SHARED_PLAY_NOW); return; }
@@ -333,7 +343,8 @@ public final class ContentImportScreen implements AutoCloseable {
                 }
                 host.closed();
                 MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-            } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException failure) {
+            } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException
+                     | com.openggf.game.modzone.ModZoneRegistrationException failure) {
                 open = true;
                 report(failure);
             }
@@ -529,22 +540,36 @@ public final class ContentImportScreen implements AutoCloseable {
                         : UiMessages.text("import.ui.levels_projects_mods_and_mutators"));
         if (candidate != null) renderCandidate(font);
         else renderLanding(font);
-        boolean missingMedia = error == null && installing == null && pending == null
+        boolean conflictNonEditor = error == null && installing == null && pending == null
+                && candidate != null && candidate.isSharedEditorLevel()
+                && candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR;
+        boolean missingMedia = !conflictNonEditor && error == null && installing == null && pending == null
                 && candidate != null && candidate.isSharedEditorLevel() && !canPlaySharedLevelNow();
+        boolean updateAvailable = !conflictNonEditor && error == null && installing == null && pending == null
+                && candidate != null && candidate.isSharedEditorLevel()
+                && candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.UPDATE_AVAILABLE;
+        boolean sameBytes = !conflictNonEditor && error == null && installing == null && pending == null
+                && candidate != null && candidate.isSharedEditorLevel()
+                && candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.SAME_BYTES;
+        boolean warnStatus = conflictNonEditor || missingMedia;
         String status = error != null ? UiMessages.text("menu.contentimportscreen.error") + singleLine(error)
                 : installing != null ? UiMessages.text(installing.mode == InstallMode.REGULAR_MOD
                         ? "import.ui.installing_disabled_please_wait" : "share.import.adding_please_wait")
                 : pending != null ? UiMessages.text("menu.contentimportscreen.inspecting_content")
-                : missingMedia ? UiMessages.text("share.import.missing_game_file",
+                : conflictNonEditor ? UiMessages.text("share.import.conflict_non_editor")
+                : missingMedia ? UiMessages.text(updateAvailable
+                                ? "share.import.missing_game_file_update" : "share.import.missing_game_file",
                         java.util.Map.of("game", selectedGame == null ? "" : gameLabel(selectedGame)))
+                : updateAvailable ? UiMessages.text("share.import.replaces_older")
+                : sameBytes ? UiMessages.text("share.import.already_in_mods")
                 : candidate != null ? UiMessages.text("menu.contentimportscreen.from") + singleLine(candidate.source().getFileName() == null
                         ? candidate.source().toString() : candidate.source().getFileName().toString())
                 : UiMessages.text("import.ui.drop_one_file_or_level_folder_onto_the_window");
         if (error != null) MenuChrome.icon(font, MenuChrome.Icon.WARNING, 9, statusY(), MenuChrome.RED);
-        else if (missingMedia) MenuChrome.icon(font, MenuChrome.Icon.WARNING, 9, statusY(), MenuChrome.AMBER);
+        else if (warnStatus) MenuChrome.icon(font, MenuChrome.Icon.WARNING, 9, statusY(), MenuChrome.AMBER);
         MenuChrome.compact(font, MenuStyle.pageText(status, this.width - 30, MenuStyle.COMPACT, ticks),
-                (error != null || missingMedia) ? 20 : 9, statusY(),
-                error != null ? MenuChrome.RED : missingMedia ? MenuChrome.AMBER : MenuChrome.MUTED);
+                (error != null || warnStatus) ? 20 : 9, statusY(),
+                error != null ? MenuChrome.RED : warnStatus ? MenuChrome.AMBER : MenuChrome.MUTED);
         String vertical = controller ? directions : MenuChrome.ARROWS_UD;
         List<MenuChrome.Hint> hints = installing != null ? List.of(MenuChrome.hint(detailsHint, UiMessages.text("menu.path.details_caps")))
                 : pending != null ? List.of(MenuChrome.hint(detailsHint, UiMessages.text("menu.path.details_caps")), MenuChrome.hint(back, UiMessages.text("menu.onboarding.cancel_caps")))
@@ -652,9 +677,20 @@ public final class ContentImportScreen implements AutoCloseable {
 
     private String[] candidateActionLabels() {
         if (candidate.isSharedEditorLevel()) {
+            var status = candidate.sharedInstallStatus();
             java.util.ArrayList<String> list = new java.util.ArrayList<>(4);
-            if (canPlaySharedLevelNow()) list.add(UiMessages.text("share.import.play_now"));
-            list.add(UiMessages.text("share.result.add_to_mods"));
+            if (status == ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR) {
+                if (candidate.canRemix()) list.add(UiMessages.text("share.import.action_remix"));
+                list.add(UiMessages.text("import.ui.cancel"));
+                return list.toArray(String[]::new);
+            }
+            boolean update = status == ContentImportService.SharedInstallStatus.UPDATE_AVAILABLE;
+            boolean sameBytes = status == ContentImportService.SharedInstallStatus.SAME_BYTES;
+            if (canPlaySharedLevelNow()) {
+                list.add(UiMessages.text(update ? "share.import.update_and_play" : "share.import.play_now"));
+            }
+            list.add(UiMessages.text(update ? "share.import.update_only"
+                    : sameBytes ? "share.import.already_in_mods" : "share.result.add_to_mods"));
             if (candidate.canRemix()) list.add(UiMessages.text("share.import.action_remix"));
             list.add(UiMessages.text("import.ui.cancel"));
             return list.toArray(String[]::new);
