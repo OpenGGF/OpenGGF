@@ -37,7 +37,7 @@ class GarageTest {
         assertEquals(0, g.collected(), "machine bonuses cannot buy upgrades");
     }
 
-    static final class Player implements RunHandle {
+    static class Player implements RunHandle {
         int rings, requests;
         boolean canBoost = true;
         ShieldType shield;

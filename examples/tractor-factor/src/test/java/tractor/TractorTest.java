@@ -1,6 +1,11 @@
 package tractor;
 
+import com.openggf.game.CharacterPresentation;
+import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunLevelStart;
+import com.openggf.mods.run.RunStep;
+import com.openggf.mods.scene.SceneAudio;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.scene.SceneSpriteSet;
@@ -9,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,6 +22,50 @@ import static org.junit.jupiter.api.Assertions.*;
 class TractorTest {
     private final Tractor tractor = new Tractor(new Driver(), new int[16]);
     private final Garage garage = new Garage(false, 0);
+
+    @Test void drivingOverlayFollowsTheFirstStepOfEachAttempt() {
+        var player = new GarageTest.Player() {
+            int retries;
+            @Override public void retry() { retries++; }
+            @Override public PlayerMotion playerMotion() { return GarageTest.motion(0, false); }
+            @Override public void setPlayerSprite(SceneSprite sprite) { }
+            @Override public void setSignpostFace(CharacterPresentation.SignFrame face) { }
+        };
+        var run = new TractorRun(tractor, false, new BarnBand(new SceneAudio() {
+            @Override public void playMusic(int id) { fail(); }
+            @Override public void playSfx(int id) { fail(); }
+            @Override public void fadeOutMusic() { fail(); }
+            @Override public void stopMusic() { fail(); }
+        }));
+        run.handle = player;
+        var spec = new Itinerary(List.of("s1")).current().spec();
+        var start = new RunLevelStart(spec, "", false, 0, 0, false);
+        var pose = new PlayerPose(80, 944, 0, false, false, 2, false);
+        var first = new RunStep(0, 0, false, pose, false, -1, false);
+        assertFalse(run.showOverlay());
+        run.onLevelReady(start);
+        assertFalse(run.showOverlay(), "title card");
+        run.paused = true;
+        assertTrue(run.showOverlay(), "focus loss must leave a visible resume menu");
+        run.paused = false;
+        run.afterStep(first);
+        assertTrue(run.showOverlay());
+
+        run.retry();
+        assertEquals(1, player.retries);
+        assertFalse(run.showOverlay(), "outgoing attempt");
+        run.afterStep(new RunStep(1, 0, false, pose, false, -1, false));
+        assertFalse(run.showOverlay(), "a final old pose cannot undo the retry");
+        run.onLevelReady(start);
+        assertFalse(run.showOverlay(), "reload");
+        run.afterStep(first);
+        assertTrue(run.showOverlay(), "first step after retry");
+
+        run.onLevelReady(new RunLevelStart(spec, "", false, 0, 0, true));
+        assertFalse(run.showOverlay(), "fast restart");
+        run.afterStep(first);
+        assertTrue(run.showOverlay(), "first step after a crash");
+    }
 
     @Test void allSixtyFourBuildsLookDifferentAndFitOnePalette() {
         var pictures = new HashSet<IntBuffer>();
