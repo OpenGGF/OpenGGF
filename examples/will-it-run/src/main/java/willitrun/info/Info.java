@@ -4,6 +4,7 @@ package willitrun.info;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /** The states, things, sprite names, sounds and songs from {@code willitrun/info.bin}. One set per game. */
 public final class Info {
@@ -58,6 +59,36 @@ public final class Info {
         for (int i = 0; i < music.length; i++) music[i] = text(in);
         if (in.hasRemaining()) throw new IllegalArgumentException("info.bin has trailing data");
     }
+
+    /**
+     * Applies the Frame sections of a DEHACKED lump, which change states. Freedoom's IWADs carry one: it brightens some
+     * firing frames and shortens the super shotgun's flash.
+     */
+    public void patchStates(String dehacked) {
+        State state = null;
+        for (String line : dehacked.lines().map(String::strip).toList()) {
+            int equals = line.indexOf('=');
+            if (line.startsWith("#")) continue;
+            if (equals < 0) {
+                state = line.matches("(?i)frame \\d{1,3}\\b.*") ? state(Integer.parseInt(line.split("\\s+")[1])) : null;
+                continue;
+            }
+            String value = line.substring(equals + 1).strip();
+            if (state == null || !value.matches("-?\\d{1,9}")) continue;
+            int number = Integer.parseInt(value);
+            switch (line.substring(0, equals).strip().toLowerCase(Locale.ROOT)) {
+                case "sprite number" -> state.sprite = number;
+                case "sprite subnumber" -> state.frame = number;
+                case "duration" -> state.tics = number;
+                case "next frame" -> state.next = number;
+                case "unknown 1" -> state.misc1 = number;
+                case "unknown 2" -> state.misc2 = number;
+                default -> { }
+            }
+        }
+    }
+
+    private State state(int number) { return number < states.length ? states[number] : null; }
 
     private static String text(ByteBuffer in) {
         byte[] b = new byte[in.get() & 255];

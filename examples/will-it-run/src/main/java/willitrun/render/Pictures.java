@@ -14,13 +14,15 @@ public final class Pictures implements Video {
     private final Doom doom;
     private final Wad wad;
     /** By page, then gamma level. */
-    private final int[][][] colours;
+    private int[][][] colours;
 
     public Pictures(Doom doom) {
         this.doom = doom;
         wad = doom.wad;
-        colours = new int[wad.size(wad.num("PLAYPAL")) / 768][doom.tables.gamma.length][];
+        reload();
     }
+
+    @Override public void reload() { colours = new int[wad.size(wad.num("PLAYPAL")) / 768][doom.tables.gamma.length][]; }
 
     @Override public void patch(Screen to, int x, int y, int lump) { draw(to, x, y, wad.lump(lump), false); }
     @Override public void patchFlipped(Screen to, int x, int y, int lump) { draw(to, x, y, wad.lump(lump), true); }
