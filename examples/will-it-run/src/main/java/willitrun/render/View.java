@@ -72,7 +72,7 @@ public final class View implements Renderer {
         tables = doom.tables;
         textures = doom.materials instanceof Textures t ? t : new Textures(doom);
         frames = new SpriteFrames(doom);
-        canvas = new Canvas(textures.colormaps);
+        canvas = new Canvas();
         skyFlat = textures.skyFlat();
         planes = new Planes(this, textures);
         sprites = new Sprites(this, textures, frames);
@@ -203,7 +203,7 @@ public final class View implements Renderer {
         fixedLight = player.fixedcolormap != 0 ? player.fixedcolormap * 256 : -1;
         java.util.Arrays.fill(fixedLights, fixedLight);
 
-        canvas.target(to, left, top, height);
+        canvas.target(to, left, top, height, textures.colormaps());
         planes.clear();
         sprites.clear(level.sectors.length);
         walls.draw(level);

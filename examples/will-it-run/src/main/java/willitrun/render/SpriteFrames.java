@@ -10,28 +10,16 @@ final class SpriteFrames {
     private static final int SIDES = 8, MAX_FRAMES = 29;
 
     private final int first;
-    /** By sprite, then {@code frame * 8 + side}: lump number counted from the first sprite, or -1. */
+    /** By sprite, then {@code frame * 8 + side}: lump number. */
     private final int[][] pictures;
     private final boolean[][] flipped;
     /** By sprite, then frame: false when one picture serves all sides. */
     private final boolean[][] turns;
-    /** By picture, in fixed point. */
-    final int[] width, left, top;
 
     SpriteFrames(Doom doom) {
         Wad wad = doom.wad;
         first = wad.num("S_START") + 1;
         int count = wad.num("S_END") - first;
-        width = new int[count];
-        left = new int[count];
-        top = new int[count];
-        for (int i = 0; i < count; i++) {
-            byte[] lump = wad.lump(first + i);
-            if (lump.length < 8) continue;
-            width[i] = Wad.i16(lump, 0) << 16;
-            left[i] = Wad.i16(lump, 4) << 16;
-            top[i] = Wad.i16(lump, 6) << 16;
-        }
         int sprites = doom.info.sprites.length;
         pictures = new int[sprites][];
         flipped = new boolean[sprites][];
@@ -55,7 +43,7 @@ final class SpriteFrames {
                 frames = Math.max(frames, frame + 1);
                 turn[frame] = side > 0;
                 for (int s = side > 0 ? side - 1 : 0; s < (side > 0 ? side : SIDES); s++) {
-                    found[frame * SIDES + s] = i;
+                    found[frame * SIDES + s] = first + i;
                     flip[frame * SIDES + s] = at > 4;
                 }
             }
@@ -72,10 +60,9 @@ final class SpriteFrames {
     boolean turns(int sprite, int frame) { return turns[sprite][frame]; }
     int picture(int sprite, int frame, int side) { return pictures[sprite][frame * SIDES + side]; }
     boolean flipped(int sprite, int frame, int side) { return flipped[sprite][frame * SIDES + side]; }
-    int lump(int picture) { return first + picture; }
 
     /** Loads every picture of a sprite. */
     void prepare(int sprite, Textures textures) {
-        for (int picture : pictures[sprite]) textures.patch(first + picture);
+        for (int lump : pictures[sprite]) textures.patch(lump);
     }
 }

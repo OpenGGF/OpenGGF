@@ -9,7 +9,7 @@ final class Canvas {
     private static final int FUZZ_STEPS = 50;
 
     /** The light tables; a "light" anywhere in this package is a position in this array. */
-    private final byte[] maps;
+    private byte[] maps;
     private final byte[] translations = new byte[3 * 256];
     /** +1 reads the pixel below, -1 the one above. */
     private final int[] fuzzRows = {
@@ -20,15 +20,15 @@ final class Canvas {
     private byte[] pixels;
     private int stride, origin, height, centerY;
 
-    Canvas(byte[] colormaps) {
-        maps = colormaps;
+    Canvas() {
         // The player's green ramp becomes grey, brown or red.
         for (int table = 0; table < 3; table++)
             for (int i = 0; i < 256; i++)
                 translations[table * 256 + i] = (byte) (i >> 4 == 7 ? 0x60 - 0x20 * table + (i & 15) : i);
     }
 
-    void target(Screen to, int left, int top, int viewHeight) {
+    void target(Screen to, int left, int top, int viewHeight, byte[] colormaps) {
+        maps = colormaps;
         pixels = to.pixels;
         stride = to.width;
         origin = top * stride + left;

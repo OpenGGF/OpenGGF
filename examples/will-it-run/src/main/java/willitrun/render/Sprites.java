@@ -21,7 +21,8 @@ final class Sprites {
 
     /** vissprite_t: one thing's picture, placed on the screen. */
     private static final class Shown {
-        int x1, x2, x, y, z, top, firstColumn, scale, columnStep, middle, picture, light, colours;
+        int x1, x2, x, y, z, top, firstColumn, scale, columnStep, middle, light, colours;
+        byte[] picture;
     }
 
     private final View view;
@@ -74,11 +75,11 @@ final class Sprites {
         if (!frames.has(thing.sprite, frameNumber)) return;
         int side = frames.turns(thing.sprite, frameNumber)
                 ? view.tables.pointToAngle(view.x, view.y, x, y) - thing.angle + Fixed.ANG45 / 2 * 9 >>> 29 : 0;
-        int picture = frames.picture(thing.sprite, frameNumber, side);
-        long left = (long) across - frames.left[picture];
+        byte[] picture = textures.patch(frames.picture(thing.sprite, frameNumber, side));
+        long left = (long) across - (Wad.i16(picture, 4) << 16);
         long x1 = column(left, scale);
         if (x1 > view.width) return;
-        long x2 = column(left + frames.width[picture], scale) - 1;
+        long x2 = column(left + (Wad.i16(picture, 0) << 16), scale) - 1;
         if (x2 < 0) return;
 
         if (count == shown.length) {
@@ -91,7 +92,7 @@ final class Sprites {
         s.x = x;
         s.y = y;
         s.z = view.blend(thing.prevZ, thing.z);
-        s.top = s.z + frames.top[picture];
+        s.top = s.z + (Wad.i16(picture, 6) << 16);
         s.middle = s.top - view.z;
         s.scale = scale;
         s.colours = (thing.flags & Defs.MF_TRANSLATION) >>> Defs.MF_TRANSSHIFT;
@@ -106,12 +107,12 @@ final class Sprites {
     private long column(long across, int scale) { return (view.centerX << 16) + (across * scale >> 16) >> 16; }
 
     /** Clips a picture to the view's sides and chooses its first column. */
-    private void fit(Shown s, int x1, int x2, int picture, boolean flipped, int step) {
+    private void fit(Shown s, int x1, int x2, byte[] picture, boolean flipped, int step) {
         s.x1 = Math.max(x1, 0);
         s.x2 = Math.min(x2, view.width - 1);
         s.picture = picture;
         s.columnStep = flipped ? -step : step;
-        s.firstColumn = (flipped ? frames.width[picture] - 1 : 0) + s.columnStep * (s.x1 - x1);
+        s.firstColumn = (flipped ? (Wad.i16(picture, 0) << 16) - 1 : 0) + s.columnStep * (s.x1 - x1);
     }
 
     /** R_DrawMasked: sprites far to near, then the see-through walls no sprite needed, then the weapon. */
@@ -162,13 +163,13 @@ final class Sprites {
     private void drawWeapon(Player player, PspDef layer, int[] lights) {
         int sprite = layer.state.sprite, frameNumber = layer.state.frame & Info.FF_FRAMEMASK;
         if (!frames.has(sprite, frameNumber)) return;
-        int picture = frames.picture(sprite, frameNumber, 0);
-        int left = layer.sx - (160 << 16) - frames.left[picture];
+        byte[] picture = textures.patch(frames.picture(sprite, frameNumber, 0));
+        int left = layer.sx - (160 << 16) - (Wad.i16(picture, 4) << 16);
         int x1 = (int) column(left, view.flatScale);
-        int x2 = (int) column(left + frames.width[picture], view.flatScale) - 1;
+        int x2 = (int) column(left + (Wad.i16(picture, 0) << 16), view.flatScale) - 1;
         if (x1 > view.width || x2 < 0) return;
         Shown s = weapon;
-        s.middle = view.weaponMiddle - (layer.sy - frames.top[picture]);
+        s.middle = view.weaponMiddle - (layer.sy - (Wad.i16(picture, 6) << 16));
         s.scale = view.flatScale;
         s.colours = 0;
         fit(s, x1, x2, picture, frames.flipped(sprite, frameNumber, 0), view.flatStep);
@@ -182,7 +183,7 @@ final class Sprites {
 
     /** R_DrawVisSprite. The clips name lists in {@link Walls#clips}. */
     private void draw(Shown s, int topClip, int bottomClip) {
-        byte[] picture = textures.patch(frames.lump(s.picture));
+        byte[] picture = s.picture;
         int screenTop = (view.centerY << 16) - Fixed.mul(s.middle, s.scale);
         int step = Math.abs(s.columnStep), column = s.firstColumn;
         for (int x = s.x1; x <= s.x2; x++, column += s.columnStep)
