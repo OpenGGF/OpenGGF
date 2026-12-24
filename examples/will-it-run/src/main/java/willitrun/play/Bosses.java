@@ -88,6 +88,15 @@ final class Bosses {
             if (t instanceof Mobj m && !m.removed && m.type == MT_BOSSTARGET) brainTargets.add(m);
     }
 
+    int saveState() { return nextBrainTarget << 1 | (easyTurn ? 1 : 0); }
+
+    /** The targets are found again in the same order, because the things are back in theirs. */
+    void restoreState(int state) {
+        findBrainTargets();
+        nextBrainTarget = state >> 1;
+        easyTurn = (state & 1) != 0;
+    }
+
     /** A_BrainPain. */
     void brainPain() { loud(Sfx.sfx_bospn); }
 

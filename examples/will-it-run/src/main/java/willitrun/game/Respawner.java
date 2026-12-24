@@ -3,6 +3,7 @@
 package willitrun.game;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import willitrun.Doom;
 import willitrun.core.Fixed;
@@ -29,7 +30,7 @@ final class Respawner {
     void levelLoading() { bodyCount = 0; }
 
     void levelLoaded() {
-        java.util.Arrays.fill(starts, null);
+        Arrays.fill(starts, null);
         deathmatchStarts.clear();
         for (MapThing t : doom.game.level.things) {
             if (t.type >= 1 && t.type <= Defs.MAXPLAYERS) starts[t.type - 1] = t;
