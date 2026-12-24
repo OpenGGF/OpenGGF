@@ -42,7 +42,15 @@ public final class CreationLibraryJson {
                 palettes.add(new CreationPalette(text(palette, "name"), words));
             }
             var creations = new ArrayList<CreationDefinition>();
-            for (JsonNode creation : array(node, "creations", CreationLibrary.MAX_CREATIONS)) creations.add(creation(creation));
+            long tiles = 0;
+            for (JsonNode creation : array(node, "creations", CreationLibrary.MAX_CREATIONS)) {
+                int width = integer(creation, "width"), height = integer(creation, "height");
+                if (width < 8 || height < 8 || width > 128 || height > 128 || (width | height) % 8 != 0)
+                    throw new IOException("Invalid sprite size");
+                tiles += (long) width * height / 64 * array(creation, "frames", CreationDefinition.MAX_FRAMES).size();
+                if (tiles > CreationLibrary.MAX_TILES) throw new IOException("Too many sprite tiles");
+                creations.add(creation(creation));
+            }
             return new CreationLibrary(palettes, creations);
         } catch (IllegalArgumentException | NullPointerException invalid) {
             throw new IOException("Invalid creations: " + invalid.getMessage(), invalid);
@@ -156,6 +164,8 @@ public final class CreationLibraryJson {
     }
 
     private static CreationDefinition.Frame unpack(String text, int length) throws IOException {
+        if (text.length() != ((length / 2 + 2) / 3) * 4)
+            throw new IOException("Creation frame has the wrong encoded size");
         byte[] packed = Base64.getDecoder().decode(text);
         if (length % 2 != 0 || packed.length != length / 2) throw new IOException("Creation frame has the wrong size");
         byte[] pixels = new byte[length];

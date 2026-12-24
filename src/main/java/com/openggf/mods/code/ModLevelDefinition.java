@@ -41,9 +41,10 @@ public final class ModLevelDefinition {
                                    com.openggf.level.objects.authored.AuthoredObjectProperties authoredProperties) implements ObjectEntry {
         public KeyedObjectSpawn {
             Objects.requireNonNull(objectKey, "objectKey");
+            int divisor = authoredProperties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation ? 2 : 1;
             if (authoredProperties != null && (!objectKey.equals(authoredProperties.objectKey())
-                    || (long) x + authoredProperties.width() > 0x10000L
-                    || (long) y + authoredProperties.height() > 0x1000L))
+                    || (long) x + authoredProperties.width() / divisor > 0x10000L
+                    || (long) y + authoredProperties.height() / divisor > 0x1000L))
                 throw new IllegalArgumentException("Authored properties do not match keyed object identity or geometry");
         }
         public KeyedObjectSpawn(int placementId, int x, int y, String objectKey, int subtype,
@@ -121,6 +122,23 @@ public final class ModLevelDefinition {
                        byte[][] paletteLines, int patternCount, int chunkCount, int blockCount,
                        int solidProfileCount, ModZoneHostMetadata hostMetadata,
                        List<ModPaletteClaim> paletteClaims, com.openggf.game.modzone.ModLevelSettings settings) {
+        this(formatVersion, zoneName, zoneIndex, levelIndex, blockGridSide, width, height, bounds, start, music, objects, rings, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, patternCount, chunkCount, blockCount, solidProfileCount, hostMetadata, paletteClaims, settings, com.openggf.level.objects.creation.CreationLibrary.EMPTY);
+    }
+
+    private final com.openggf.level.objects.creation.CreationLibrary creations;
+    com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
+
+    ModLevelDefinition(int formatVersion, String zoneName, int zoneIndex, int levelIndex,
+                       int blockGridSide, int width, int height, Bounds bounds, Start start,
+                       Music music, List<ObjectEntry> objects, List<RingEntry> rings,
+                       byte[] patterns, byte[] chunks, byte[] blocks, byte[] foregroundMap,
+                       byte[] backgroundMap, byte[] solidHeights, byte[] solidWidths,
+                       byte[] solidAngles, int[] primaryCollision, int[] secondaryCollision,
+                       byte[][] paletteLines, int patternCount, int chunkCount, int blockCount,
+                       int solidProfileCount, ModZoneHostMetadata hostMetadata,
+                       List<ModPaletteClaim> paletteClaims, com.openggf.game.modzone.ModLevelSettings settings,
+                       com.openggf.level.objects.creation.CreationLibrary creations) {
+        this.creations = java.util.Objects.requireNonNull(creations);
         this.settings = Objects.requireNonNull(settings, "settings");
         this.formatVersion = formatVersion;
         this.zoneName = Objects.requireNonNull(zoneName, "zoneName");

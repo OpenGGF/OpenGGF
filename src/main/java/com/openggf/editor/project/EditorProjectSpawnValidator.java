@@ -22,6 +22,8 @@ public final class EditorProjectSpawnValidator {
     }
 
     private static void validateBody(Level level, int x, int y) {
+        if (level instanceof com.openggf.level.AbstractLevel base)
+            com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), com.openggf.level.LevelCreations.library(base));
         // A compact standing body catches an embedded spawn without treating contact beneath the feet as penetration.
         for (int dx : new int[]{-8, 0, 8}) for (int dy : new int[]{-16, 0, 16}) {
             if (insideTerrain(level, x + dx, y + dy))

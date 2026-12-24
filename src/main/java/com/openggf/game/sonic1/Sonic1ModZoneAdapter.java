@@ -67,7 +67,9 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter {
                 .boundaries(data.minX(),data.maxX(),data.minY(),data.maxY())
                 .spawns(objects,data.rings(),module.getAdditiveLevelRingSpriteSheet()).build();
         decoded.setPalette(0,module.getAdditiveLevelCharacterPalette());
-        return Sonic1Level.fromAuthoredLevel(decoded,mapping);
+        var loaded = Sonic1Level.fromAuthoredLevel(decoded,mapping);
+        com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(data));
+        return loaded;
     }
 
     @Override public ModZoneRuntimeProfile runtimeProfile(String owner, ModZoneLevelData data) {

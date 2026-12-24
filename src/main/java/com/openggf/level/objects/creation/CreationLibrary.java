@@ -33,7 +33,10 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
 
     /** The creation with this id, or null. */
     public CreationDefinition find(String id) {
-        for (CreationDefinition creation : creations) if (creation.id().equals(id)) return creation;
+        for (int i = 0; i < creations.size(); i++) {
+            var sprite = creations.get(i);
+            if (sprite.id().equals(id)) return sprite;
+        }
         return null;
     }
 

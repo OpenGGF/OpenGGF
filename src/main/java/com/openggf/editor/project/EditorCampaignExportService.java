@@ -85,6 +85,7 @@ public final class EditorCampaignExportService {
                             instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.MusicZone music
                             && music.music() instanceof com.openggf.game.MusicReference.Namespaced)
                         || document.level().getObjects().stream().anyMatch(object -> object.objectKey() != null
+                            && !com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(object.objectKey())
                             && (hostKeys == null || !hostKeys.hasHostObjectKey(object.objectKey()))))
                     throw new IOException("Data-only campaign export supports stock music and host-owned objects; external keyed assets need their owning mod package");
                 String id = "act-" + (index + 1);

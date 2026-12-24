@@ -480,6 +480,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
+            return type.cast(com.openggf.game.sonic1.objects.badniks.Sonic1DestructionConfig.S1_DESTRUCTION_CONFIG);
         if (type == UntrackedEntriesSpawnWhileLive.class) return type.cast(UNTRACKED_COPIES);
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.

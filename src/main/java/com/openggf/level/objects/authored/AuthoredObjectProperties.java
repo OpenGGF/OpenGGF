@@ -13,6 +13,7 @@ public sealed interface AuthoredObjectProperties {
 
     default String objectKey() {
         return switch (this) {
+            case Creation ignored -> "openggf:creation";
             case CameraZone ignored -> "openggf:camera-zone";
             case MusicZone ignored -> "openggf:music-zone";
             case Warp ignored -> "openggf:warp";
@@ -21,6 +22,14 @@ public sealed interface AuthoredObjectProperties {
     }
 
     @ModApi enum ReleaseCondition { NONE, CROSS_X, CROSS_Y }
+    @ModApi record Creation(int width, int height, String creationId) implements AuthoredObjectProperties {
+        public Creation {
+            if (width < 8 || height < 8 || width > 128 || height > 128 || (width | height) % 8 != 0)
+                throw new IllegalArgumentException("Sprite sizes must be multiples of eight from 8 to 128");
+            com.openggf.level.objects.creation.CreationDefinition.requireId(creationId);
+        }
+    }
+
     @ModApi enum Trigger { PROXIMITY, BUTTON }
 
     /** NONE releases on leaving the region; CROSS conditions latch until crossing the positive axis threshold. */

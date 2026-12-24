@@ -1,0 +1,43 @@
+package com.openggf.game.presentation;
+
+import com.openggf.game.MenuChrome;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PixelFontTextRenderer;
+import com.openggf.level.AbstractLevel;
+import com.openggf.level.LevelManager;
+import com.openggf.level.objects.creation.CreationInstance;
+
+/** One non-modal speaker, selected from the current rewindable population. */
+public final class CreationDialogue {
+    private CreationDialogue() { }
+
+    public static void render(LevelManager manager, PixelFontTextRenderer text, GraphicsManager graphics,
+                              int viewportWidth, float[] projection) {
+        if (manager == null || !(manager.getCurrentLevel() instanceof AbstractLevel level)
+                || com.openggf.level.LevelCreations.library(level).isEmpty() || manager.getObjectManager() == null) return;
+        for (var instance : manager.getObjectManager().getActiveObjects()) {
+            if (!(instance instanceof CreationInstance actor) || actor.isDestroyed()) continue;
+            String message = actor.message();
+            if (message == null || message.isBlank()) continue;
+            int width = Math.min(360, viewportWidth - 20);
+            var lines = ((MenuPixelFont) text.font()).wrap(message, width - 20, 1);
+            int pitch = Math.max(text.lineHeight() + 2, MenuChrome.DESCRIPTION_PITCH);
+            int count = Math.min(lines.size(), Math.max(1, 84 / pitch));
+            int height = count * pitch + 10;
+            int x = (viewportWidth - width) / 2, y = 198 - height;
+            TransportHud.rect(graphics, x, y, width, height, MenuChrome.EDGE, 255);
+            TransportHud.rect(graphics, x+1, y+1, width-2, height-2, MenuChrome.NAVY, 255);
+            graphics.flushScreenSpace();
+            text.setProjectionMatrix(projection);
+            text.beginBatch();
+            try {
+                int duration = Math.max(180, message.length() * 6);
+                int first = (lines.size() - count + 1) * (duration - actor.talkRemaining()) / duration;
+                for (int i = 0; i < count; i++)
+                    text.drawShadowedText(lines.get(first+i), x+8, y+6+i*pitch, TransportHud.color(MenuChrome.TEXT), 1);
+            } finally { text.endBatch(); }
+            return;
+        }
+    }
+}

@@ -3867,6 +3867,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			renderDisplayShaderNotification();
 		}
 
+		if (getCurrentGameMode() == GameMode.LEVEL)
+			com.openggf.game.presentation.CreationDialogue.render(levelManager, traceHudTextRenderer, graphicsManager, (int) projectionWidth, getProjectionMatrixBuffer());
 		// Trace Test Mode HUD and live rewind HUD: drawn after the fade pass so
 		// counters and TRACE COMPLETE remain readable during fade-to-black teardown.
 		TraceSessionLauncher traceSession = TraceSessionLauncher.active();
@@ -3889,8 +3891,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				postFadeRecorder.recordPostFadeDiagnostic("UserRecordingHud");
 			}
 			gameLoop.renderUserRecordingHud(traceHudTextRenderer);
-		}
-		if (gameLoop != null) {
 			traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 			if (postFadeRecorder != null) {
 				postFadeRecorder.recordPostFadeDiagnostic("HostedRunOverlay");

@@ -777,6 +777,7 @@ CF-ANNOTATION TYPE com.openggf.level.objects.art.ObjectArtBundle visible @com.op
 CF-ANNOTATION TYPE com.openggf.level.objects.art.ObjectArtBundle$Builder visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$Creation visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger visible @com.openggf.game.ModApi
@@ -2362,6 +2363,7 @@ CONSTRUCTOR com.openggf.level.objects.TouchResponseTable public  <init>(com.open
 CONSTRUCTOR com.openggf.level.objects.art.ObjectArtBundle public  <init>(java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>,java.util.Map<java.lang.String,com.openggf.sprites.animation.SpriteAnimationSet>,java.util.Map<java.lang.String,java.lang.Integer>,com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[])
 CONSTRUCTOR com.openggf.level.objects.art.ObjectArtBundle$Builder public  <init>()
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public  <init>(int,int,int,int,int,int,com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition,int)
+CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  <init>(int,int,java.lang.String)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  <init>(int,int,com.openggf.game.MusicReference,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger public  <init>(int,int,java.lang.String,com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Warp public  <init>(int,int,java.lang.String,boolean)
@@ -4984,6 +4986,7 @@ INTERFACE com.openggf.level.objects.PlayerBoundShieldRewindRecreatable com.openg
 INTERFACE com.openggf.level.objects.ShieldObjectInstance com.openggf.game.PowerUpObject
 INTERFACE com.openggf.level.objects.ShieldObjectInstance com.openggf.level.objects.PlayerBoundShieldRewindRecreatable
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone com.openggf.level.objects.authored.AuthoredObjectProperties
+INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$Creation com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$Warp com.openggf.level.objects.authored.AuthoredObjectProperties
@@ -12079,6 +12082,12 @@ METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone pu
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  int hashCode()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  int height()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  int width()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  java.lang.String creationId()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  int hashCode()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  java.lang.String toString()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  boolean once()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  com.openggf.game.MusicReference music()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  int height()
@@ -16637,6 +16646,7 @@ NESTED com.openggf.level.objects.TerrainSurface com.openggf.level.objects.Terrai
 NESTED com.openggf.level.objects.TouchResponseProvider com.openggf.level.objects.TouchResponseProvider$TouchRegion
 NESTED com.openggf.level.objects.art.ObjectArtBundle com.openggf.level.objects.art.ObjectArtBundle$Builder
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone
+NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Creation
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
@@ -17001,6 +17011,7 @@ PERMITS com.openggf.io.ModAssetRoot com.openggf.io.PackedModAssetRoot
 PERMITS com.openggf.io.ModAssetRoot com.openggf.io.SnapshotModAssetRoot
 PERMITS com.openggf.io.PackedModAssetRoot com.openggf.io.JarModAssetRoot
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone
+PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Creation
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Warp
@@ -18765,6 +18776,9 @@ RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Cam
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone releaseAt int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone releaseCondition com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone width int
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation creationId java.lang.String
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation height int
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation width int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone height int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone music com.openggf.game.MusicReference
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone once boolean
@@ -21195,6 +21209,7 @@ TYPE record public,static,final com.openggf.level.objects.PlayableSheetReader$Pl
 TYPE record public,static,final com.openggf.level.objects.ShieldProjectileMotion$Velocity SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.TouchResponseProvider$TouchRegion SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone SUPER java.lang.Record
+TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Creation SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Warp SUPER java.lang.Record
@@ -22187,6 +22202,7 @@ TYPE-ANNOTATION com.openggf.level.objects.art.ObjectArtBundle @com.openggf.game.
 TYPE-ANNOTATION com.openggf.level.objects.art.ObjectArtBundle$Builder @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$Creation @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger @com.openggf.game.ModApi

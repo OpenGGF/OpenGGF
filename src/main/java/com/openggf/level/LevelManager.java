@@ -304,6 +304,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void writeCurrentLevel(Level level) {
+        if (this.level != level && this.level instanceof AbstractLevel previous) previous.releaseCreationArt();
         this.level = level;
         worldSession.setCurrentLevel(level);
         // BEGIN HCZ1_DIRECT_FF_TARGET_INSTALL: report the original write, never infer load success.
@@ -2115,6 +2116,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS)));
             return;
         }
+        // Reserve private rows before any pass computes palette texture coordinates.
+        if (level instanceof AbstractLevel base && !base.creations().isEmpty() && graphicsManager.isGlInitialized())
+            base.creationArt().prepare(graphicsManager);
         levelRenderer.drawWithRenderOptions(spriteManager, renderOptions);
     }
 

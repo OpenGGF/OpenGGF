@@ -46,6 +46,7 @@ public final class Sonic2ModZoneAdapter implements ModZoneAdapter, ModZoneDataSe
                 .spawns(level.objects(), level.rings(), gameModule.getAdditiveLevelRingSpriteSheet())
                 .build();
         loaded.setPalette(0, gameModule.getAdditiveLevelCharacterPalette());
+        com.openggf.level.LevelCreations.install(loaded, com.openggf.game.modzone.ModZoneCreations.library(level));
         return loaded;
     }
 

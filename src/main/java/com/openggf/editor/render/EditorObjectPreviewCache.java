@@ -21,7 +21,8 @@ import static com.openggf.platform.gl.GL.*;
  */
 public final class EditorObjectPreviewCache implements AutoCloseable {
     public record Sprite(int texture, int width, int height, int originX, int originY) { }
-    private record Key(Resolved pose, boolean hFlip, boolean vFlip) { }
+    private com.openggf.level.objects.creation.CreationLibrary library;
+    private record Key(Object pose, boolean hFlip, boolean vFlip) { }
     private static final int LIMIT = 512;
     private final Map<Key, Sprite> sprites = new LinkedHashMap<>(32, .75f, true);
     private final java.util.List<Integer> retired = new java.util.ArrayList<>();
@@ -42,7 +43,8 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                 var rgb = level.getPalette(line).getColor(color);
                 next[line * 16 + color] = 0xff000000 | (rgb.r & 255) << 16 | (rgb.g & 255) << 8 | rgb.b & 255;
             }
-        if (this.level != level || this.art != art || !java.util.Arrays.equals(colors, next)) {
+        var current = level instanceof com.openggf.level.AbstractLevel base ? com.openggf.level.LevelCreations.library(base) : null;
+        if (library != current || this.level != level || this.art != art || !java.util.Arrays.equals(colors, next)) {
             close();
             var rings = level == null ? null : level.getRingSpriteSheet();
             ringSheet = rings == null || rings.getFrameCount() == 0 ? null : new ObjectSpriteSheet(rings.getPatterns(),
@@ -51,6 +53,7 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
                                     p.heightTiles(), p.tileIndex(), p.hFlip(), p.vFlip(), p.paletteIndex())).toList())),
                     rings.getPaletteIndex(), 0);
         }
+        library = current;
         this.level = level;
         this.art = art;
         this.palette = palette;
@@ -83,7 +86,25 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
     public Sprite ring() {
         return ringSheet == null ? null : sprite(new Resolved(ObjectPreview.frame("ring", 0), java.util.List.of(ringSheet)), 0);
     }
-    public Sprite sprite(ObjectSpawn spawn) { return sprite(resolve(spawn), spawn.renderFlags()); }
+    public Sprite sprite(ObjectSpawn spawn) {
+        if (library != null && spawn.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation placement) {
+            var sprite = library.find(placement.creationId());
+            if (sprite == null) return null;
+            var key = new Key(sprite.id(), (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0);
+            if (sprites.containsKey(key)) return sprites.get(key);
+            var frame = sprite.frames().get(sprite.animation(com.openggf.level.objects.creation.CreationDefinition.Role.IDLE).steps().getFirst().frame());
+            int[] pixels = new int[frame.length()];
+            for (int i = 0; i < pixels.length; i++) {
+                int color = frame.pixel(i);
+                if (color != 0) pixels[i] = sprite.usesCustomPalette()
+                        ? 0xff000000 | com.openggf.level.objects.creation.CreationPalette.rgb(library.palettes().get(sprite.palette() - 4).color(color))
+                        : colors[sprite.palette() * 16 + color];
+            }
+            return upload(key, new Picture(sprite.width(), sprite.height(), sprite.width()/2, sprite.height()/2, pixels));
+        }
+        return sprite(resolve(spawn), spawn.renderFlags());
+    }
+    private record Picture(int width, int height, int originX, int originY, int[] argb) {}
     private Sprite sprite(Resolved resolved, int flags) {
         if (resolved == null) return null;
         var key = new Key(resolved, (flags & 1) != 0, (flags & 2) != 0);
@@ -109,6 +130,9 @@ public final class EditorObjectPreviewCache implements AutoCloseable {
         var pixels = SpriteMappingRasterizer.rasterize(new com.openggf.level.render.SpriteMappingFrame(pieces),
                 tiles.toArray(com.openggf.level.Pattern[]::new), colors, 0, 0);
         if (pixels.width() > 2048 || pixels.height() > 2048) return null;
+        return upload(key, new Picture(pixels.width(), pixels.height(), pixels.originX(), pixels.originY(), pixels.argb()));
+    }
+    private Sprite upload(Key key, Picture pixels) {
         boolean opaque = false;
         var rgba = MemoryUtil.memAlloc(pixels.width() * pixels.height() * 4);
         try {

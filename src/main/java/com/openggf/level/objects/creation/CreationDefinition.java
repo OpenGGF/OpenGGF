@@ -82,7 +82,7 @@ public record CreationDefinition(String id, String name, int width, int height, 
         if (!roles.contains(Role.IDLE)) throw new IllegalArgumentException("A creation needs an idle animation");
         Objects.requireNonNull(hitbox, "hitbox");
         if (hitbox.x() < 0 || hitbox.y() < 0 || hitbox.width() < 1 || hitbox.height() < 1
-                || hitbox.x() + hitbox.width() > width || hitbox.y() + hitbox.height() > height)
+                || (long) hitbox.x() + hitbox.width() > width || (long) hitbox.y() + hitbox.height() > height)
             throw new IllegalArgumentException("The hitbox must lie inside the picture");
         Objects.requireNonNull(behaviour, "behaviour");
     }
@@ -99,7 +99,8 @@ public record CreationDefinition(String id, String name, int width, int height, 
 
     public Animation animation(Role role) {
         Animation idle = null;
-        for (Animation animation : animations) {
+        for (int i = 0; i < animations.size(); i++) {
+            Animation animation = animations.get(i);
             if (animation.role() == role) return animation;
             if (animation.role() == Role.IDLE) idle = animation;
         }
@@ -108,7 +109,7 @@ public record CreationDefinition(String id, String name, int width, int height, 
 
     public boolean usesCustomPalette() { return palette >= CUSTOM_PALETTE; }
 
-    static String requireId(String id) {
+    public static String requireId(String id) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9-]{0,63}"))
             throw new IllegalArgumentException("A creation id has 1..64 lower-case letters, digits or hyphens");
         return id;

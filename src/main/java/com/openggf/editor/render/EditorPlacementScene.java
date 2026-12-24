@@ -36,7 +36,8 @@ public final class EditorPlacementScene {
                 && !controller.isPastePreviewActive()) {
             var cursor = controller.worldCursor();
             var brush = controller.objectPalette().brushPreview(cursor.x(), cursor.y());
-            if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(brush.objectKey())
+            if ("openggf:creation".equals(brush.objectKey())) brush = controller.creationBrushSpawn(brush);
+            else if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(brush.objectKey())
                     && cursor.x() < controller.currentLevel().getMap().getWidth() * controller.currentLevel().getBlockPixelSize()
                     && cursor.y() < controller.currentLevel().getMap().getHeight() * controller.currentLevel().getBlockPixelSize())
                 brush = com.openggf.editor.properties.EditorGizmoPlacements.initialize(brush, controller.currentLevel());
@@ -67,7 +68,7 @@ public final class EditorPlacementScene {
                 && Math.abs((short) (controller.worldCursor().x() - spawn.x())) <= 12
                 && Math.abs((short) (controller.worldCursor().y() - spawn.y())) <= 12;
         int accent = selected ? 0xffd36b : 0x70c8f0;
-        if (properties != null) {
+        if (properties != null && !(properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation)) {
             float w = properties.width() * unit, h = properties.height() * unit;
             if (x + w < left || y + h < top || x > left + width || y > top + height) return;
             painter.rectangle(x, y, w, h, accent, ghost ? .08f : .13f, true);

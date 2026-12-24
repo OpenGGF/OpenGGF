@@ -1900,7 +1900,7 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         if(spawn.objectKey()!=null) {
             if(!hasHostObjectKey(spawn.objectKey())) throw new IllegalArgumentException("No host factory registered for "+spawn.objectKey());
             return com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey())
-                    ? com.openggf.level.objects.authored.AuthoredGizmos.create(spawn) : new S3kAuthoredGoalInstance(spawn);
+                    ? com.openggf.level.objects.authored.AuthoredGizmos.instantiate(spawn) : new S3kAuthoredGoalInstance(spawn);
         }
         ensureLoaded();
         S3kObjectCreationContext context = currentCreationContext();

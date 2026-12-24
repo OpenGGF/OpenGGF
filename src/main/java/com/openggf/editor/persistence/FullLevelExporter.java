@@ -127,6 +127,7 @@ public final class FullLevelExporter {
         }
         java.util.List<ObjectSpawn> objects = exportedObjects(level);
         com.openggf.level.objects.authored.AuthoredGizmos.validatePlacements(objects);
+        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(objects, com.openggf.level.LevelCreations.library(level));
         com.openggf.level.objects.authored.AuthoredGizmos.validateBounds(objects,
                 level.getMap().getWidth() * level.getBlockPixelSize(), level.getMap().getHeight() * level.getBlockPixelSize());
         if (objects.size() > 65_535 || level.getRings().size() > 65_535)
@@ -175,14 +176,14 @@ public final class FullLevelExporter {
             for(int i=0;i<level.getPaletteCount();i++)
                 lines[i]=Arrays.copyOfRange(paletteBytes,12+i*32,12+(i+1)*32);
         }
-        ModZoneLevelData data=new ModZoneLevelData(s3k?2:1,request.zoneIndex(),level.getChunksPerBlockSide(),
+        ModZoneLevelData data=com.openggf.game.modzone.ModZoneCreations.create(s3k?2:1,request.zoneIndex(),level.getChunksPerBlockSide(),
                 level.getMap().getWidth(),level.getMap().getHeight(),level.getMinX(),level.getMaxX(),level.getMinY(),level.getMaxY(),
                 raw(patterns(level),12),raw(chunks(level),12),raw(blocks(level),12),raw(map(level,0),16),
                 level.getMap().getLayerCount()>1?raw(map(level,1),16):null,
                 raw(profiles(level,true),12),raw(profiles(level,false),12),raw(angles(level),12),primary,secondary,
                 lines,s3k?Optional.of(new ModZoneHostMetadata(request.objectZoneSet())):Optional.empty(),
                 s3k?paletteClaims(level):List.of(),canonicalObjects(level),level.getRings(),
-                level.getPatternCount(),count,level.getBlockCount(),request.settings());
+                level.getPatternCount(),count,level.getBlockCount(),request.settings(),com.openggf.level.LevelCreations.library(level));
         if(request.gameId()!=null) {
             ModZoneAdapter adapter = com.openggf.game.GameModuleRegistry
                     .createStockModule(request.gameId()).getModZoneAdapter();
@@ -234,6 +235,13 @@ public final class FullLevelExporter {
                     }
                 }
             }
+        for (var sprite : com.openggf.level.LevelCreations.library(level).creations()) {
+            if (sprite.usesCustomPalette() || sprite.palette() == 0) continue;
+            for (var frame : sprite.frames()) for (int i = 0; i < frame.length(); i++) {
+                int color = frame.pixel(i);
+                if (color != 0) used[sprite.palette()][color] = true;
+            }
+        }
         List<ModPaletteClaim> claims=new ArrayList<>();
         for(int line=1;line<4;line++) for(int color=0;color<16;color++) if(used[line][color]) {
             if(line>=level.getPaletteCount()) throw new IllegalArgumentException("Missing reachable palette line "+line);
@@ -266,6 +274,7 @@ public final class FullLevelExporter {
 
     private ObjectNode metadata(MutableLevel level, ExportRequest r) {
         ObjectNode root = JSON.createObjectNode();
+        if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(com.openggf.level.LevelCreations.library(level)));
         if (!r.settings().equals(ModLevelSettings.DEFAULT))
             root.set("settings", ModLevelSettingsJson.toJson(r.settings()));
         root.put("formatVersion", r.gameId()==GameId.S3K ? 2 : 1); root.put("zoneName", r.zoneName());

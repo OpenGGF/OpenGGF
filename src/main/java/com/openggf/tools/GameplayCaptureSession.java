@@ -801,6 +801,9 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
         if (liveRewindHudText == null) liveRewindHudText = com.openggf.graphics.PixelFontTextRenderer.compactMenu();
         liveRewindHudText.setProjectionMatrix(com.openggf.mods.scene.host.SceneSurface.projection(width, HEIGHT));
+        if (loop.getCurrentGameMode() == GameMode.LEVEL)
+            com.openggf.game.presentation.CreationDialogue.render(GameServices.level(), liveRewindHudText, graphics,
+                    width, com.openggf.mods.scene.host.SceneSurface.projection(width, HEIGHT));
         loop.renderLiveRewindHud(liveRewindHudText);
     }
 
