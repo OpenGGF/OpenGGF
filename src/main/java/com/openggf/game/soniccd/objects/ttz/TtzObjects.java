@@ -33,11 +33,11 @@ public final class TtzObjects implements CdObjectRegistration {
         registrar.object(ObjElevatorSwitch.ID, "Elevator switch", p -> p == CdStagePayload.R41A,
                 (spawn, r) -> new ObjElevatorSwitch(spawn));
         registrar.object(0x2A, "Geyser", (spawn, r) -> new ObjGeyser(spawn));
-        registrar.object(0x2C, "Amenbo", (spawn, r) -> new ObjAmenbo(spawn));
-        registrar.object(0x2B, "Tonbo", (spawn, r) -> new ObjTonbo(spawn));
+        registrar.badnik(0x2C, "Amenbo", (spawn, r) -> new ObjAmenbo(spawn));
+        registrar.badnik(0x2B, "Tonbo", (spawn, r) -> new ObjTonbo(spawn));
         registrar.object(0x2F, "Animal", (spawn, r) -> new TtzAnimal(spawn));
-        registrar.object(0x2D, "Taga-Taga", (spawn, r) -> new ObjTagaTaga(spawn));
-        registrar.object(0x2E, "Yago", (spawn, r) -> new ObjYago(spawn));
+        registrar.badnik(0x2D, "Taga-Taga", (spawn, r) -> new ObjTagaTaga(spawn));
+        registrar.badnik(0x2E, "Yago", (spawn, r) -> new ObjYago(spawn));
         registrar.object(0x32, "Fall spikes", (spawn, r) -> new ObjFallSpikes(spawn));
         registrar.object(0x33, "Crush blocks", (spawn, r) -> new ObjCrushBlocks(spawn));
         registrar.object(0x35, "Fan", (spawn, r) -> new ObjFan(spawn));

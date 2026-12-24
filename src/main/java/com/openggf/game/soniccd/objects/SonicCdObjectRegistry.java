@@ -1,12 +1,17 @@
 package com.openggf.game.soniccd.objects;
 
 import com.openggf.game.soniccd.CdZone;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.level.metadata.ObjectPreview;
+import com.openggf.level.metadata.ObjectPreviewProvider;
 import com.openggf.level.objects.AbstractObjectRegistry;
 import com.openggf.level.objects.MutatorPlacementClassifier;
 import com.openggf.level.objects.ObjectFactory;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectRegistryCatalog;
 import com.openggf.level.objects.ObjectSpawn;
 
 import java.util.EnumMap;
@@ -20,7 +25,7 @@ import java.util.Map;
  * stage-scoped: in the zone's stages its predicate rejects, the ID falls through to shared and common.
  * An ID without a factory spawns the shared placeholder, as in the other modules.
  */
-public final class SonicCdObjectRegistry extends AbstractObjectRegistry implements MutatorPlacementClassifier {
+public final class SonicCdObjectRegistry extends AbstractObjectRegistry implements MutatorPlacementClassifier, ObjectPreviewProvider {
     private final Map<Integer, ObjectFactory> common = new HashMap<>();
     private final Map<CdZone, Map<Integer, ObjectFactory>> zones = new EnumMap<>(CdZone.class);
     /** The stages a zone's stage-scoped registration applies in (absent: every stage of the zone). */
@@ -30,6 +35,8 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
     private final Map<CdZone, Map<Integer, ObjectFactory>> bosses = new EnumMap<>(CdZone.class);
     private final Map<Integer, String> names = new HashMap<>();
     private final Map<ObjectFactory, String> factoryNames = new java.util.IdentityHashMap<>();
+    private final Map<ObjectFactory, ObjectRegistryCatalog.Role> factoryRoles = new java.util.IdentityHashMap<>();
+    private final CdObjectPreviews previews = new CdObjectPreviews();
     /** Common routines placed by the stage's ObjectIndex (catalogue ID column -> factory). */
     private final Map<String, ObjectFactory> stageMapped = new java.util.LinkedHashMap<>();
     /** Shared routines (several zones, not all) placed by the stage's ObjectIndex (shared catalogue ID column). */
@@ -114,11 +121,29 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
 
             @Override public void badnik(int objectId, String name, ObjectFactory factory) {
                 object(objectId, name, factory);
+                factoryRoles.put(factory, ObjectRegistryCatalog.Role.BADNIK);
+            }
+
+            @Override public void badnik(int objectId, String name,
+                                         java.util.function.Predicate<com.openggf.game.soniccd.CdStagePayload> indexedIn,
+                                         ObjectFactory factory) {
+                object(objectId, name, indexedIn, factory);
+                factoryRoles.put(factory, ObjectRegistryCatalog.Role.BADNIK);
+            }
+
+            @Override public void boss(int objectId, String name, ObjectFactory factory) {
+                object(objectId, name, factory);
+                factoryRoles.put(factory, ObjectRegistryCatalog.Role.BOSS);
             }
 
             @Override public void stageObject(String idColumn, String name, ObjectFactory factory) {
                 mapped.put(idColumn, factory);
                 factoryNames.put(factory, name);
+            }
+
+            @Override public void stageBadnik(String idColumn, String name, ObjectFactory factory) {
+                stageObject(idColumn, name, factory);
+                factoryRoles.put(factory, ObjectRegistryCatalog.Role.BADNIK);
             }
         };
     }
@@ -206,13 +231,53 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
         return CdObjectWindowing.INSTANCE;
     }
 
+    private static CdObjectArtProvider art() {
+        var levels = com.openggf.game.GameServices.levelOrNull();
+        return levels != null && levels.getGameModule() != null
+                && levels.getGameModule().getObjectArtProvider() instanceof CdObjectArtProvider art ? art : null;
+    }
+
+    /** The loaded stage. The editor works on a plain copy of it, and the art it draws with still knows the original. */
+    private CdLevel stage() {
+        var level = currentLevel();
+        if (level instanceof CdLevel stage) return stage;
+        var art = level == null ? null : art();
+        var stage = art == null ? null : art.stage();
+        return stage != null && stage.getZoneIndex() == level.getZoneIndex() ? stage : null;
+    }
+
+    /**
+     * The routine the loaded stage runs at this ID. IDs mean different objects in different stages, so a stage that
+     * indexes ObjNull there says so instead of borrowing another zone's name.
+     */
     @Override
     public String getPrimaryName(int objectId) {
         ensureLoaded();
-        if (currentLevel() instanceof CdLevel level) {
-            ObjectFactory factory = stageFactory(level.payload(), objectId);
-            if (factory != null && factoryNames.containsKey(factory)) return factoryNames.get(factory);
-        }
-        return names.getOrDefault(objectId, String.format("CD object $%02X", objectId));
+        CdLevel stage = stage();
+        if (stage == null) return names.getOrDefault(objectId, String.format("CD object $%02X", objectId));
+        ObjectFactory factory = stageFactory(stage.payload(), objectId);
+        if (factory == null) factory = common.get(objectId);
+        return factory == null ? CdUnhostedObjects.name(stage.payload(), objectId) : factoryNames.getOrDefault(factory, names.get(objectId));
+    }
+
+    /** Badniks and bosses as the stage's fragments declare them; the context's stage when no other one is loaded. */
+    @Override
+    protected ObjectRegistryCatalog.Semantics catalogSemantics(int objectId, ObjectRegistryCatalog.Context context) {
+        ensureLoaded();
+        CdLevel stage = stage();
+        var payload = stage != null && stage.getZoneIndex() == context.zone() ? stage.payload()
+                : SonicCdZoneRegistry.payload(context.zone(), context.act());
+        ObjectFactory factory = stageFactory(payload, objectId);
+        var role = factoryRoles.get(factory == null ? common.get(objectId) : factory);
+        return role == null ? ObjectRegistryCatalog.Semantics.NONE
+                : new ObjectRegistryCatalog.Semantics(role, ObjectRegistryCatalog.PositionRule.UNVERIFIED, java.util.List.of());
+    }
+
+    /** What a placement looks like in the loaded stage, or in an act built from the common art. */
+    @Override
+    public ObjectPreview objectPreview(ObjectSpawn spawn) {
+        if (spawn.objectKey() != null) return editorPreviewArtKey(spawn.objectKey())
+                .map(key -> ObjectPreview.frame(key, 0)).orElseGet(ObjectPreview::empty);
+        return previews.preview(stage(), art(), getPrimaryName(spawn.objectId()), spawn);
     }
 }
