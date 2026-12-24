@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.platform.HexBytes;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.stamp.ProjectShelf;
+import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import java.io.IOException;
@@ -61,6 +63,7 @@ public final class EditorProjectStore {
             EditorProjectMedia media,
             com.openggf.level.objects.creation.CreationLibrary creations,
             com.openggf.level.objects.creation.LookSet looks,
+            ProjectShelf shelf,
             Path originalPath
     ) {
         public Snapshot {
@@ -69,6 +72,8 @@ public final class EditorProjectStore {
             Objects.requireNonNull(assets, "assets");
             Objects.requireNonNull(media, "media");
             Objects.requireNonNull(creations, "creations");
+            Objects.requireNonNull(looks, "looks");
+            Objects.requireNonNull(shelf, "shelf");
         }
     }
 
@@ -76,7 +81,7 @@ public final class EditorProjectStore {
     public static Snapshot captureSnapshot(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
         return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
-                document.nativeSource(), document.media(), document.creations(), document.looks(), document.path());
+                document.nativeSource(), document.media(), document.creations(), document.looks(), document.shelf(), document.path());
     }
 
     /** Encodes a complete bounded project envelope without writing to disk. */
@@ -91,7 +96,8 @@ public final class EditorProjectStore {
                 snapshot.media().isEmpty() ? null : EditorProjectMedia.toJson(snapshot.media()),
                 snapshot.creations().isEmpty() ? null
                         : com.openggf.level.objects.creation.CreationLibraryJson.toJson(snapshot.creations()),
-                snapshot.looks().entries().isEmpty() ? null : com.openggf.level.objects.creation.LookJson.write(snapshot.looks()));
+                snapshot.looks().entries().isEmpty() ? null : com.openggf.level.objects.creation.LookJson.write(snapshot.looks()),
+                snapshot.shelf().equals(ProjectShelf.EMPTY) ? null : ProjectShelfJson.toJson(snapshot.shelf()));
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
@@ -167,6 +173,8 @@ public final class EditorProjectStore {
             if (!decodedPayload.has("looks")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("looks");
             if (!decodedPayload.has("creations")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("creations");
             if (!decodedPayload.has("media")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("media");
+            // Stamps and favourites, absent until there are any.
+            if (!decodedPayload.has("shelf")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("shelf");
             Payload payload = mapper.treeToValue(decodedPayload, Payload.class);
             payload.level().validate();
             EditorProjectMedia media = EditorProjectMedia.parse(payload.media());
@@ -182,6 +190,7 @@ public final class EditorProjectStore {
             com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
             document.restoreAssets(payload.assets());
             document.setMedia(media);
+            if (payload.shelf() != null && !payload.shelf().isNull()) document.setShelf(ProjectShelfJson.parse(payload.shelf()));
             document.requireObjectPreviewLibrary();
             return document;
         } catch (IllegalArgumentException | NullPointerException error) {
@@ -219,7 +228,8 @@ public final class EditorProjectStore {
     record Payload(MetadataState metadata, EditorProjectState level, EditorProjectAssets assets,
             com.openggf.game.internal.NativeProjectSource nativeSource, JsonNode media,
             @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode creations,
-            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode looks) {}
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode looks,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode shelf) {}
     record MetadataState(String gameCode, String name, int sourceZone, int sourceAct, String sourceFingerprint,
             int startX, int startY, int minX, int maxX, int minY, int maxY, MusicState music, String objectZoneSet, JsonNode settings, java.util.List<String> campaign) {
         static MetadataState capture(EditorProjectMetadata value) {

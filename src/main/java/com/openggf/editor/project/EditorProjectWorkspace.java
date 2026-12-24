@@ -192,6 +192,30 @@ public final class EditorProjectWorkspace {
         host.status(UiMessages.text("editor.editor_project_workspace.level_settings_updated_playtest_to_preview_the_runtime_1kftc2p"));
     }
 
+    /** Where the player starts, how far the camera goes and the water surface, for the level view. */
+    public com.openggf.editor.canvas.LevelMarks levelMarks() {
+        if (document == null) return null;
+        var m = document.metadata();
+        var level = document.level();
+        return new com.openggf.editor.canvas.LevelMarks(m.startX(), m.startY(), m.minX(), m.maxX(), m.minY(), m.maxY(),
+                m.settings().waterHeight(), level.getMap().getWidth() * level.getBlockPixelSize(),
+                level.getMap().getHeight() * level.getBlockPixelSize());
+    }
+
+    /** One undo step for marks dragged in the level view. */
+    public void applyLevelMarks(com.openggf.editor.canvas.LevelMarks marks) {
+        var current = requireDocument();
+        var before = current.metadata();
+        var moved = before.withBounds(marks.minX(), marks.maxX(), marks.minY(), marks.maxY()).withStart(marks.startX(), marks.startY());
+        var after = java.util.Objects.equals(marks.water(), before.settings().waterHeight()) ? moved
+                : moved.withSettings(before.settings().withWaterHeight(marks.water()));
+        if (after.equals(before)) return;
+        host.execute(new EditorCommand() {
+            @Override public void apply() { changeMetadata(current, after); }
+            @Override public void undo() { changeMetadata(current, before); }
+        });
+    }
+
     public record SettingRow(String label, String value) { }
     public List<SettingRow> settingsRows() {
         var settings = requireDocument().metadata().settings();

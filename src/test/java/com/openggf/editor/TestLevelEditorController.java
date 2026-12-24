@@ -616,7 +616,18 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.DELETE_REGION,
                         EditorInputHandler.Action.FILL_REGION,
                         EditorInputHandler.Action.FLOOD_FILL,
-                        EditorInputHandler.Action.CLEAR_REGION
+                        EditorInputHandler.Action.CLEAR_REGION,
+                        EditorInputHandler.Action.PICK_ANYTHING,
+                        EditorInputHandler.Action.GRAB_SELECTION,
+                        EditorInputHandler.Action.BOX_SELECT,
+                        EditorInputHandler.Action.ADD_TO_SELECTION,
+                        EditorInputHandler.Action.SELECT_ALL_PLACEMENTS,
+                        EditorInputHandler.Action.DUPLICATE_SELECTION,
+                        EditorInputHandler.Action.NEXT_RING_TOOL,
+                        EditorInputHandler.Action.RING_SPACING_UP,
+                        EditorInputHandler.Action.RING_SPACING_DOWN,
+                        EditorInputHandler.Action.SAVE_STAMP,
+                        EditorInputHandler.Action.PLACE_STAMP
                 },
                 EditorInputHandler.Action.values());
     }

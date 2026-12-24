@@ -1,0 +1,82 @@
+package com.openggf.editor.stamp;
+
+import com.openggf.editor.selection.CellRectangle;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.rings.RingSpawn;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * A piece of a level kept to be placed again: terrain blocks with the definitions they were made
+ * of, objects and rings. Everything stays at the coordinates it was copied from. {@code area} is
+ * null when the stamp holds placements only, and so are the terrain lists empty.
+ *
+ * @param blocks block numbers of {@code area}, row by row
+ * @param blockStates what each of those numbers meant when the stamp was saved
+ * @param chunkStates the same for the chunks inside the blocks
+ * @param artwork fingerprint of the tiles the terrain draws, or null without terrain
+ * @param groups rings that belong to one native object, by that object
+ */
+public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<Integer, List<Integer>> blockStates,
+                    Map<Integer, List<Integer>> chunkStates, String artwork, List<ObjectSpawn> objects, List<RingSpawn> rings,
+                    Map<ObjectSpawn, List<RingSpawn>> groups) {
+    public static final int MAX_NAME = 32, MAX_SIDE = 16, MAX_PLACEMENTS = 512;
+
+    public Stamp {
+        name = Objects.requireNonNull(name, "name").strip();
+        if (name.isEmpty() || name.length() > MAX_NAME) throw new IllegalArgumentException("Stamp name length");
+        blocks = List.copyOf(blocks);
+        blockStates = frozen(blockStates);
+        chunkStates = frozen(chunkStates);
+        objects = List.copyOf(objects);
+        rings = List.copyOf(rings);
+        groups = frozen(groups);
+        if (objects.size() + rings.size() > MAX_PLACEMENTS) throw new IllegalArgumentException("Stamp has too many placements");
+        if (area == null) {
+            if (!blocks.isEmpty() || !blockStates.isEmpty() || !chunkStates.isEmpty() || artwork != null || objects.isEmpty() && rings.isEmpty())
+                throw new IllegalArgumentException("Stamp without an area holds placements only");
+        } else {
+            if (area.width() > MAX_SIDE || area.height() > MAX_SIDE) throw new IllegalArgumentException("Stamp area is too large");
+            if (blocks.size() != area.width() * area.height() || !blockStates.keySet().equals(Set.copyOf(blocks)))
+                throw new IllegalArgumentException("Stamp terrain does not match its area");
+            Objects.requireNonNull(artwork, "artwork");
+        }
+        var grouped = new HashSet<RingSpawn>();
+        for (var group : groups.entrySet()) {
+            if (!objects.contains(group.getKey()) || !rings.containsAll(group.getValue()))
+                throw new IllegalArgumentException("Stamp ring group is incomplete");
+            for (RingSpawn ring : group.getValue()) if (!grouped.add(ring)) throw new IllegalArgumentException("Stamp ring belongs to two groups");
+        }
+    }
+
+    private static <K, V> Map<K, List<V>> frozen(Map<K, List<V>> source) {
+        var copy = new LinkedHashMap<K, List<V>>();
+        source.forEach((key, value) -> copy.put(Objects.requireNonNull(key), List.copyOf(value)));
+        return Collections.unmodifiableMap(copy);
+    }
+
+    public Stamp named(String newName) {
+        return new Stamp(newName, area, blocks, blockStates, chunkStates, artwork, objects, rings, groups);
+    }
+
+    /** Pictures are looked up by stamp every frame; its name tells stamps apart without reading all the terrain. */
+    @Override public int hashCode() { return name.hashCode(); }
+
+    /** Things placed besides terrain; a native ring row counts as its rings. */
+    public int placements() { return objects.size() + rings.size() - groups.size(); }
+
+    /** Objects a player would see, without the hidden records behind ring rows. */
+    public List<ObjectSpawn> visibleObjects() {
+        if (groups.isEmpty()) return objects;
+        var visible = new ArrayList<>(objects);
+        visible.removeAll(groups.keySet());
+        return visible;
+    }
+}
