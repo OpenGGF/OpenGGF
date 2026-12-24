@@ -143,8 +143,28 @@ public final class TouchControls implements GamepadStateSource {
             Disc pad = new Disc(movement.x(padRadius, margin),
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
             Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
+            if (context.startButton()) {
+                buttons = new SceneButtons(new Disc(0, 0, 0), new Disc(0, 0, 0),
+                        startDisc(secondary, top, smallRadius, gap, List.of(pause, rewind, jump, pad)));
+            }
             return new Layout(scale, width, height, pad, jump, pause, rewind, buttons,
                     movement.left, movement.right, padTop, bottom, movement.bottom, padding);
+        }
+
+        /** Beside pause and rewind, else under them: the first spot clear of every other control. */
+        private static Disc startDisc(Side side, int top, int radius, int gap, List<Disc> others) {
+            int step = 2 * radius + gap;
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) {
+                    Disc candidate = new Disc(side.x(radius, column * step), top + radius + row * step, radius);
+                    if (candidate.y() + radius <= side.bottom && others.stream().noneMatch(other -> other.radius() > 0
+                            && Math.hypot(candidate.x() - other.x(), candidate.y() - other.y())
+                                    < candidate.radius() + other.radius() + gap)) {
+                        return candidate;
+                    }
+                }
+            }
+            return new Disc(0, 0, 0);
         }
 
         private record Side(int left, int right, int bottom, boolean rightHand) {
@@ -165,7 +185,8 @@ public final class TouchControls implements GamepadStateSource {
         }
 
         public boolean inPadZone(double x, double y) {
-            if (jump.contains(x, y, hitPadding) || rewind.contains(x, y, hitPadding) || secondaryAt(x, y)) return false;
+            if (jump.contains(x, y, hitPadding) || rewind.contains(x, y, hitPadding) || secondaryAt(x, y)
+                    || scene != null && scene.buttonAt(x, y, hitPadding) != 0) return false;
             return pad.contains(x, y, 0) || (pad.radius() > 0 && x >= left && x < padRight
                     && y >= Math.max(height * .48, padTop) && y < bottom);
         }
