@@ -195,6 +195,7 @@ class Sonic2PatternAnimator implements AnimatedPatternManager, RewindSnapshottab
         for (int i = 0; i < count; i++) {
             PatternAnimatorSnapshot.ScriptCounter counter = counters[i];
             scripts.get(i).restoreCounters(counter.timer(), counter.frameIndex());
+            scripts.get(i).reapplyFrame(level, GameServices.graphics());
         }
         byte[] extra = snapshot.extra();
         if (extra != null && extra.length >= Integer.BYTES) {

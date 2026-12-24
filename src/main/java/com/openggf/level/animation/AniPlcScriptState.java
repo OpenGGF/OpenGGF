@@ -168,6 +168,12 @@ public class AniPlcScriptState {
         this.frameIndex = frameIndex;
     }
 
+    /** Puts the frame that belongs to the restored counters back into the level: they only name the next one. */
+    public void reapplyFrame(Level level, GraphicsManager graphicsManager) {
+        if (frameTileIds.length == 0 || artPatterns.length == 0) return;
+        applyFrame(level, graphicsManager, frameTileIds[Math.clamp(frameIndex - 1, 0, frameTileIds.length - 1)]);
+    }
+
     public void applyFrame(Level level, GraphicsManager graphicsManager, int tileId) {
         int maxPatterns = level.getPatternCount();
         boolean canUpdateTextures = graphicsManager.isGlInitialized();
