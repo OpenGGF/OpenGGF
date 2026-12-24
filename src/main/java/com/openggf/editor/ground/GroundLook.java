@@ -11,10 +11,14 @@ final class GroundLook {
     /** Grass may stand this much higher than the surface. */
     static final int ABOVE = 4;
     static final int DEEP = 48;
+    /** The height of a stretch that repeats, which is that of a cell of the level. */
+    private static final int BAND = 16, ALIKE = 8;
     private static final int REACH = 256, HIGH = 80, LONG = 64, SHORT = 16, DRAWN = 8, TOP = 3;
 
     private final int[][] columns;
     private final int left, depth;
+    /** Where a stretch begins that can go on for any height, or -1. */
+    private int band = -1;
 
     private GroundLook(int[][] columns, int left, int depth) { this.columns = columns; this.left = left; this.depth = depth; }
 
@@ -63,8 +67,25 @@ final class GroundLook {
             while (blades <= ABOVE && look.grass(column[ABOVE - blades])) blades++;
             for (int d = blades; d <= ABOVE; d++) column[ABOVE - d] = 0;
         }
+        look.findBand();
         return look;
     }
+
+    /** Finds the stretch that looks most like the one a cell further down; it has to be alike for the most part. */
+    private void findBand() {
+        int least = columns.length * ALIKE / 2;
+        for (int start = ABOVE; start + BAND + ALIKE <= depth; start += 4) {
+            int off = 0;
+            for (int x = left; x < left + columns.length; x++) for (int d = start; d < start + ALIKE; d++) if (at(x, d) != at(x, d + BAND)) off++;
+            if (off < least) { least = off; band = start; }
+        }
+    }
+
+    /** From this depth on, ground that was put on top of older ground is filled evenly; -1 when nothing in the drawing repeats. */
+    int band() { return band; }
+
+    /** The even filling between new ground and old, measured from the old surface, where it runs into the old picture at {@link #band}. */
+    int filling(int worldX, int belowOld) { return at(worldX, band + Math.floorMod(belowOld - band, BAND)); }
 
     /** Whether the top of the ground has this colour. */
     boolean grass(int value) {

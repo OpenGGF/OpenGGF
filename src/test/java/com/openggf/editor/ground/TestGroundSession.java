@@ -169,6 +169,8 @@ class TestGroundSession {
         ground.shaper(Shaper.LINE);
         stroke(40, 112, 60, 120, 100, 120);
         assertEquals(8, ground.profile(5, 7).column(8), "the ground has a dip");
+        // The switch also changes the chosen cell, so one out of the way is chosen first.
+        stroke(180, 112);
         ground.piece(GroundShape.GENTLE);
         ground.passable(false);
         stroke(100, 108);
@@ -181,6 +183,29 @@ class TestGroundSession {
         assertTrue(ground.pixel(left * 16 + 8, (row + 1) * 16 + 2) != 0, "the gap is painted too");
         ground.undo();
         assertEquals(8, ground.profile(5, 7).column(8), "one step brings the dip back");
+    }
+
+    @Test
+    void grassGoesOnEvenlyUnderAHill() {
+        open(GameId.S2);
+        int stone = SOIL + 1;
+        ground.mode(Mode.SHAPE);
+        ground.piece(GroundShape.FLAT);
+        ground.color(SOIL);
+        for (int row = 7; row < 11; row++) stroke(8, row * 16 + 8, 200, row * 16 + 8);
+        ground.mode(Mode.PICTURE);
+        ground.tool(Tool.RECTANGLE);
+        ground.filled(true);
+        ground.color(stone);
+        stroke(0, 138, 207, 175);
+        ground.mode(Mode.SHAPE);
+        ground.piece(GroundShape.HILL);
+        stroke(100, 104);
+        int top = 0;
+        while (ground.pixel(100, top) == 0) top++;
+        assertTrue(top < 96, "the hill is drawn at " + top);
+        for (int y = top; y < 138; y++) assertEquals(SOIL, ground.pixel(100, y), "at " + y);
+        assertEquals(stone, ground.pixel(100, 138), "the stone below stays where it was");
     }
 
     @Test

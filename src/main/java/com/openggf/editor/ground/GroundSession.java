@@ -772,16 +772,23 @@ public final class GroundSession implements SpriteStudioCanvas {
             // How far below the surface the column's first solid pixel is.
             int depth = 0;
             while (depth < GroundLook.DEEP && solid(worldX, top + first - 1 - depth)) depth++;
+            int surface = top + first - depth, old = surface;
+            while (old - surface <= RISE && !solidBefore(worldX, old)) old++;
+            int band = look == null || old == surface || old - surface > RISE ? -1 : look.band();
             // The old surface disappears under the new ground, together with the grass on it.
-            int until = first + BLEND;
-            for (int y = 0; y <= CELL; y++) if (solidBefore(worldX, top + y) && !solidBefore(worldX, top + y - 1)) until = Math.max(until, y + BLEND);
-            for (int y = first; (y < CELL || y < until) && solid(worldX, top + y); y++) ground(worldX, top + y, depth + y - first);
+            int until = band < 0 ? first + BLEND : old + band - top;
+            if (band < 0) for (int y = 0; y <= CELL; y++) if (solidBefore(worldX, top + y) && !solidBefore(worldX, top + y - 1)) until = Math.max(until, y + BLEND);
+            for (int y = first; (band < 0 && y < CELL || y < until) && solid(worldX, top + y); y++) {
+                int below = depth + y - first;
+                ground(worldX, top + y, band < 0 || below < band ? look == null ? color : look.at(worldX, below) : look.filling(worldX, top + y - old));
+            }
             if (depth == 0 && look != null) for (int above = 1; above <= GroundLook.ABOVE; above++)
-                if (value(worldX, top + first - above) == 0) ground(worldX, top + first - above, -above);
+                if (value(worldX, top + first - above) == 0) ground(worldX, top + first - above, look.at(worldX, -above));
         }));
     }
 
-    private static final int BLEND = 16;
+    /** How far the drawing of new ground reaches into old, and how much higher than the old it can be and still run into it. */
+    private static final int BLEND = 16, RISE = 128;
 
     private boolean blade(int value) { return look == null ? value != 0 : look.grass(value); }
 
@@ -797,8 +804,7 @@ public final class GroundSession implements SpriteStudioCanvas {
 
     private void clear(int worldX, int worldY) { if (value(worldX, worldY) != 0) paint(worldX, worldY, 0, false); }
 
-    private void ground(int worldX, int worldY, int depth) {
-        int value = look == null ? color : look.at(worldX, depth);
+    private void ground(int worldX, int worldY, int value) {
         // The games' own art may use colours that a creator's may not.
         if (value != 0 && !usable(value)) value = Math.max(0, value / COLORS * COLORS + closest(value, value / COLORS));
         if (value % COLORS != 0) paint(worldX, worldY, value, false);

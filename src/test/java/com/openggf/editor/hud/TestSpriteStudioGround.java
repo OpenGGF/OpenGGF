@@ -45,7 +45,7 @@ class TestSpriteStudioGround {
         bench.stroke(LEFT, 224, 150);
         int hill = solid(ground);
         assertTrue(hill > before + 1000, "the hill is solid");
-        assertNotEquals(0, ground.pixel(224, 135), "and is drawn");
+        assertNotEquals(0, ground.pixel(224, 140), "and is drawn");
         assertTrue(ground.chosen() && !ground.passable(9, 9));
         bench.click("panel.passable");
         assertTrue(ground.passable(ground.chosenColumn(), ground.chosenRow()));

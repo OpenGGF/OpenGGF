@@ -65,9 +65,9 @@ class TestPaintedGroundInPlay {
         try (var session = new GameplayCaptureSession(SETTINGS)) {
             session.applyMod(jar);
             session.boot(rom.toPath(), 0, 0, SETTINGS);
-            session.step(IDLE);
+            for (int i = 0; i < 40; i++) session.step(IDLE); // Lets the first level finish fading in before it is left.
             GameServices.level().loadZoneAndAct(GameServices.level().getGameModule().getZoneRegistry().resolveZoneKey(ZoneKey.mod("hill-test", "hill")).orElseThrow(),
-                    0, LevelLoadMode.PREVIEW_CAPTURE);
+                    0, LevelLoadMode.FULL);
             for (int i = 0; i < 60; i++) session.step(IDLE);
             var sonic = session.player();
             var walk = new GroundWalk(hill);
@@ -75,7 +75,7 @@ class TestPaintedGroundInPlay {
             for (int i = 0; i < 400 && sonic.getCentreX() < hill + GroundShape.HILL.columns() * 16 + 12; i++) {
                 session.step(RIGHT);
                 walk.note(sonic);
-                if (!seen && sonic.getCentreX() > hill + 60) { seen = true; picture(session, game); }
+                if (!seen && sonic.getCentreX() > hill + 60) { seen = true; look(session, game); }
             }
             walk.check(game + " shared level");
         }
@@ -100,10 +100,14 @@ class TestPaintedGroundInPlay {
         return ground.originX() + ground.pieceColumn(x) * 16;
     }
 
-    private static void picture(GameplayCaptureSession session, GameId game) throws Exception {
+    /** The hill is not only there to stand on: the ground under Sonic is drawn in its colours. */
+    private static void look(GameplayCaptureSession session, GameId game) throws Exception {
+        var image = session.render();
+        var colors = new java.util.HashSet<Integer>();
+        for (int y = image.height() * 3 / 4; y < image.height(); y++) colors.add(image.pixels()[y * image.width() + image.width() / 2] & 0xFFFFFF);
+        assertTrue(colors.size() > 1, game + " draws the ground in " + colors);
         String target = System.getProperty("openggf.survey.dir");
         if (target == null) return;
-        var image = session.render();
         Files.createDirectories(Path.of(target));
         PngCodec.write(Path.of(target, game.code() + "-shared.png"), new PixelImage(image.width(), image.height(), image.pixels()));
     }
