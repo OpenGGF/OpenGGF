@@ -70,10 +70,12 @@ public record ModContributionReport(List<Target> targets) {
         if (plan.startupScene()!=null) result.add("startup-scene");
         if (plan.requiredDisplayAspect()!=null) result.add("display-width");
         if (plan.preparedZones().stream().anyMatch(PreparedModZone::gameStart)) result.add("game-start");
-        plan.objectArt().keySet().stream().filter(key -> !key.startsWith(plan.ownerModId()+":"))
+        // Replacements inside a level pack's own zones compete with nobody.
+        boolean everywhere = descriptor == null || !descriptor.manifest().overridesOnlyItsOwnZones();
+        if (everywhere) plan.objectArt().keySet().stream().filter(key -> !key.startsWith(plan.ownerModId()+":"))
                 .forEach(key -> result.add("art:"+key));
-        plan.playableArt().keySet().forEach(key -> result.add("art:" + key.canonicalKey()));
-        if (descriptor!=null) descriptor.manifest().audioOverrides().keySet().forEach(key -> result.add("audio:"+key));
+        if (everywhere) plan.playableArt().keySet().forEach(key -> result.add("art:" + key.canonicalKey()));
+        if (descriptor!=null && everywhere) descriptor.manifest().audioOverrides().keySet().forEach(key -> result.add("audio:"+key));
         plan.zones().forEach(zone -> result.add("zone:"+plan.ownerModId()+":"+zone.localKey()));
         plan.objectFactories().keySet().forEach(key -> result.add("object:"+key));
         plan.characters().keySet().forEach(key -> result.add("character:"+key.persisted()));

@@ -107,7 +107,9 @@ takes. **More settings** has the rest:
 - **Throwing.** An enemy can throw a plain ball or another of your sprites, straight
   ahead, at the player, in an arc or in a ring.
 - **Bosses.** Mark an enemy as a boss, give it more hits, and let it speed up at half
-  health.
+  health. The screen stays at the fight until every boss there is beaten. A boss that
+  falls out of the level comes back once to where the fight began; if it falls out
+  again, it counts as beaten.
 - **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
   shield, invincibility, speed shoes or a life. It can also make another sprite
   appear, flip a switch or finish the level.
