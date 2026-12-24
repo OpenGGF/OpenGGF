@@ -113,7 +113,15 @@ public final class EditorHudLayout {
         if (!workbench && dockHeight == DOCK) gameY = Math.max((TOP_BAR + 2) * scale,
                 Math.min(gameY, (height - PROMPT_BAR - dockHeight - HELP_LINE) * scale - gameH));
         return new EditorHudLayout(scale, dockHeight, width, height, stage, bench,
-                new int[] {gameX, gameY, gameW, gameH, gameScale});
+                inWindow(gameX, gameY, gameW, gameH, gameScale, framebufferWidth, framebufferHeight));
+    }
+
+    /** Graphics drivers refuse a picture that starts outside the window, so one too large for it is made to fit. */
+    private static int[] inWindow(int x, int y, int w, int h, int scale, int windowW, int windowH) {
+        float fit = Math.min(1, Math.min(windowW / (float) w, windowH / (float) h));
+        w = Math.max(1, (int) (w * fit));
+        h = Math.max(1, (int) (h * fit));
+        return new int[] {Math.max(0, Math.min(x, windowW - w)), Math.max(0, Math.min(y, windowH - h)), w, h, scale};
     }
 
     /** Width the floating hotbar's panel keeps free around its slots. */

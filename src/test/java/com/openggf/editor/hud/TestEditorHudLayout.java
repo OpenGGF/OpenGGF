@@ -66,6 +66,11 @@ class TestEditorHudLayout {
             assertTrue(layout.workbench().x() >= 0 && layout.workbench().right() <= layout.width(), shape);
             assertTrue(layout.workbench().w() >= Math.min(200, layout.stage().w()), shape);
             assertTrue(layout.workbenchCoversGame(), "The workbench is in use, so it wins: " + shape);
+            for (var pages : List.of(layout, EditorHudLayout.of(window[0], window[1], 320, 224, false))) {
+                int[] view = pages.gameViewport();
+                assertTrue(view[0] >= 0 && view[1] >= 0 && view[0] + view[2] <= window[0] && view[1] + view[3] <= window[1],
+                        "Drivers refuse a picture that starts outside the window: " + shape + " " + java.util.Arrays.toString(view));
+            }
         }
         assertFalse(EditorHudLayout.of(640, 448, 320, 224, true).workbenchCoversGame());
         assertFalse(EditorHudLayout.of(1600, 900, 426, 224, true).workbenchCoversGame());

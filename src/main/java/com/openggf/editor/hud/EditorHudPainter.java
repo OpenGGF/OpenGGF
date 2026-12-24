@@ -1213,7 +1213,7 @@ final class EditorHudPainter implements AutoCloseable {
         int line = hud.paletteCell / 16, color = hud.paletteCell % 16;
         for (int row = 0; row < 4; row++) {
             float cy = y + 34 + row * swatch;
-            c.text(Integer.toString(row), x + 14, cy + 8, Size.SMALL, row == line ? GOLD : TEXT_FAINT, 1);
+            c.text(Integer.toString(row), x + 14, cy + (swatch - 9) / 2, Size.SMALL, row == line ? GOLD : TEXT_FAINT, 1);
             for (int i = 0; i < 16; i++) {
                 c.rect(x + gridX + i * swatch, cy, swatch - 2, swatch - 2, rgb(level, row, i), 1);
                 hits.add(new Hit(new Rect(x + gridX + i * swatch, cy, swatch, swatch), Modal.PALETTE, EditorHud.HIT_SWATCH, row * 16 + i));

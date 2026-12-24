@@ -130,6 +130,8 @@ final class EditorLibraryPainter implements AutoCloseable {
         float room = box.right() - x - 6;
         // The end of a long word is what is being typed.
         while (!blank && !text.isEmpty() && EditorHudCanvas.textWidth(text, Size.SMALL) > room) text = text.substring(text.offsetByCodePoints(0, 1));
+        // A box too narrow for the hint shows it in parts.
+        if (blank) text = MenuStyle.pageText(text, (int) room, Size.SMALL.scale, (int) hud.tick);
         c.middleText(EditorHudCanvas.fit(text, room, Size.SMALL), x, centre, Size.SMALL, blank ? TEXT_DIM : TEXT, 1);
         if (library.typing && hud.tick % 40 < 26) c.rect(x + EditorHudCanvas.textWidth(text, Size.SMALL) + 1, centre - 5, 1, 10, GOLD, 1);
         painter.hit(box, box, Modal.LIBRARY, EditorHud.HIT_SEARCH, 0);
