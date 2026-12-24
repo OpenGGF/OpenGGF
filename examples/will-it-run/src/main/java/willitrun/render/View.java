@@ -4,6 +4,7 @@ package willitrun.render;
 
 import willitrun.Doom;
 import willitrun.api.Renderer;
+import willitrun.api.Skin;
 import willitrun.core.Fixed;
 import willitrun.core.Screen;
 import willitrun.core.Tables;
@@ -214,6 +215,9 @@ public final class View implements Renderer {
         walls.draw(level);
         planes.draw();
         sprites.draw(player);
+        Skin skin = doom.wad.skin();
+        if (skin != null) skin.overView(to, left, top, width, height, player, fixedLight >= 0 ? fixedLight
+                : scaleLight[light(eye.subsector.sector.lightlevel)][SCALE_LIGHTS - 1], doom.game.leveltime);
     }
 
     /** R_PointToDist: distance from the eye. */
