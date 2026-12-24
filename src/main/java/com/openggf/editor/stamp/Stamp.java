@@ -1,12 +1,15 @@
 package com.openggf.editor.stamp;
 
 import com.openggf.editor.selection.CellRectangle;
+import com.openggf.level.Chunk;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.rings.RingSpawn;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * A piece of a level kept to be placed again: terrain blocks with the definitions they were made
@@ -23,13 +27,13 @@ import java.util.Set;
  * @param blocks block numbers of {@code area}, row by row
  * @param blockStates what each of those numbers meant when the stamp was saved
  * @param chunkStates the same for the chunks inside the blocks
- * @param artwork fingerprint of the tiles the terrain draws, or null without terrain
+ * @param artwork a fingerprint of each tile the chunks draw, by tile number
  * @param groups rings that belong to one native object, by that object
  * @param sprites the drawings of the creator's own sprites among the objects, as they were when the
  *                stamp was saved; used once the project no longer has them
  */
 public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<Integer, List<Integer>> blockStates,
-                    Map<Integer, List<Integer>> chunkStates, String artwork, List<ObjectSpawn> objects, List<RingSpawn> rings,
+                    Map<Integer, List<Integer>> chunkStates, Map<Integer, String> artwork, List<ObjectSpawn> objects, List<RingSpawn> rings,
                     Map<ObjectSpawn, List<RingSpawn>> groups, CreationLibrary sprites) {
     public static final int MAX_NAME = 32, MAX_SIDE = 16, MAX_PLACEMENTS = 512;
 
@@ -39,6 +43,7 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
         blocks = List.copyOf(blocks);
         blockStates = frozen(blockStates);
         chunkStates = frozen(chunkStates);
+        artwork = Collections.unmodifiableMap(new LinkedHashMap<>(artwork));
         objects = List.copyOf(objects);
         rings = List.copyOf(rings);
         groups = frozen(groups);
@@ -46,13 +51,13 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
                 && sprites.find(placed.creationId()) == null) throw new IllegalArgumentException("Stamp sprite has no drawing: " + placed.creationId());
         if (objects.size() + rings.size() > MAX_PLACEMENTS) throw new IllegalArgumentException("Stamp has too many placements");
         if (area == null) {
-            if (!blocks.isEmpty() || !blockStates.isEmpty() || !chunkStates.isEmpty() || artwork != null || objects.isEmpty() && rings.isEmpty())
+            if (!blocks.isEmpty() || !blockStates.isEmpty() || !chunkStates.isEmpty() || !artwork.isEmpty() || objects.isEmpty() && rings.isEmpty())
                 throw new IllegalArgumentException("Stamp without an area holds placements only");
         } else {
             if (area.width() > MAX_SIDE || area.height() > MAX_SIDE) throw new IllegalArgumentException("Stamp area is too large");
             if (blocks.size() != area.width() * area.height() || !blockStates.keySet().equals(Set.copyOf(blocks)))
                 throw new IllegalArgumentException("Stamp terrain does not match its area");
-            Objects.requireNonNull(artwork, "artwork");
+            if (!artwork.keySet().equals(tiles(chunkStates.values()))) throw new IllegalArgumentException("Stamp tiles do not match its terrain");
         }
         var grouped = new HashSet<RingSpawn>();
         for (var group : groups.entrySet()) {
@@ -60,6 +65,13 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
                 throw new IllegalArgumentException("Stamp ring group is incomplete");
             for (RingSpawn ring : group.getValue()) if (!grouped.add(ring)) throw new IllegalArgumentException("Stamp ring belongs to two groups");
         }
+    }
+
+    /** The numbers of the tiles that chunks draw. */
+    static Set<Integer> tiles(Collection<List<Integer>> chunks) {
+        var used = new TreeSet<Integer>();
+        for (var state : chunks) for (int i = 0; i < Chunk.PATTERNS_PER_CHUNK; i++) used.add(new PatternDesc(state.get(i)).getPatternIndex());
+        return used;
     }
 
     private static <K, V> Map<K, List<V>> frozen(Map<K, List<V>> source) {

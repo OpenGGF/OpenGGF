@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -74,13 +76,28 @@ public final class SpriteStudioFiles {
             case PICTURE -> SpritePictures.exportFramePng(file, session.picture(), sprite.width(), sprite.height(), colors);
             case SHEET -> SpritePictures.exportSheetPng(file, sprite.frames(), sprite.width(), sprite.height(), colors,
                     Math.min(SHEET_COLUMNS, sprite.frames().size()), SHEET_GAP);
-            // A shared sprite takes its colours along, since another level's lines hold others.
-            case SPRITE -> SpriteFile.write(file, new SpriteFile(author(), sprite.name(), new CreationLibrary(
-                    List.of(session.ownPalette() == null ? colors : session.ownPalette()),
-                    List.of(new CreationDefinition(sprite.id(), sprite.name(), sprite.width(), sprite.height(), CreationDefinition.CUSTOM_PALETTE,
-                            sprite.frames(), sprite.animations(), sprite.hitbox(), sprite.behaviour())))));
+            case SPRITE -> SpriteFile.write(file, new SpriteFile(author(), sprite.name(), shared(session)));
         }
         return file;
+    }
+
+    /** The open sprite, then what it throws, makes or leaves. All take their colours along, since another level's lines hold others. */
+    private static CreationLibrary shared(SpriteStudioSession session) {
+        var library = session.library();
+        var sprites = library.withLinked(List.of(session.creation().id()));
+        var palettes = new ArrayList<CreationPalette>();
+        var rows = new HashMap<Integer, Integer>();
+        // There is always room for the project's own sets. A level line that finds none left stays a level line.
+        for (var sprite : sprites) if (sprite.usesCustomPalette()) rows.computeIfAbsent(sprite.palette(), palette -> {
+            palettes.add(library.palettes().get(palette - CreationDefinition.CUSTOM_PALETTE));
+            return CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
+        });
+        for (var sprite : sprites) if (!sprite.usesCustomPalette() && palettes.size() < CreationLibrary.MAX_PALETTES)
+            rows.computeIfAbsent(sprite.palette(), line -> {
+                palettes.add(new CreationPalette(sprite.name(), session.colors(line)));
+                return CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
+            });
+        return new CreationLibrary(palettes, sprites.stream().map(sprite -> sprite.withPalette(rows.getOrDefault(sprite.palette(), sprite.palette()))).toList());
     }
 
     private static String author() {

@@ -697,9 +697,9 @@
       }
     }
   },
-  "editor.canvas.error.stamp_art_changed": "The tiles in {name} have changed since you saved it. Save that piece again",
-  "@editor.canvas.error.stamp_art_changed": {
-    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+  "editor.canvas.error.stamp_tiles_gone": "This level no longer has the tiles of {name}. Undo that change, or save the piece again",
+  "@editor.canvas.error.stamp_tiles_gone": {
+    "description": "Shown when a stamp cannot be placed because its tiles were replaced; a stamp is a piece of a level kept to be placed again.",
     "placeholders": {
       "name": {
         "type": "String"

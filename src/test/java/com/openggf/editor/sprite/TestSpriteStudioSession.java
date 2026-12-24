@@ -365,6 +365,112 @@ class TestSpriteStudioSession {
     }
 
     @Test
+    void everyToolCanBeGivenUpWhileItsButtonIsHeld() {
+        blank(16, 16);
+        studio.color(3);
+        studio.filled(true);
+        stroke(Tool.RECTANGLE, 2, 2, 9, 9);
+        studio.color(5);
+        CreationDefinition before = studio.creation();
+        for (Tool tool : Tool.values()) {
+            // Marking something and then carrying it are two different things to give up.
+            for (int time = 0; time < 2; time++) {
+                studio.tool(tool);
+                if (time == 1) stroke(Tool.SELECT, 3, 3, 6, 6);
+                studio.tool(tool);
+                studio.press(4, 4, false);
+                studio.drag(12, 11, false);
+                studio.cancel();
+                studio.drag(14, 3, false);
+                studio.release();
+                assertFalse(studio.floating(), tool + " left a piece in hand");
+                assertEquals(before, studio.creation(), tool + " left a mark");
+                studio.deselect();
+            }
+        }
+        studio.undo();
+        assertEquals(0, studio.pixel(4, 4), "there is nothing in between to take back");
+    }
+
+    @Test
+    void aNewSpriteHasColoursOfItsOwnWhileThereIsRoom() {
+        for (int i = 0; i < CreationLibrary.MAX_PALETTES; i++) {
+            SpriteStudioStarters.create(studio, SpriteStudioStarters.Kind.BLOCK, 16, 16);
+            assertNull(studio.consumeRefusal());
+            assertEquals(i + 1, studio.library().palettes().size());
+            assertEquals(List.of(), studio.sharers());
+        }
+        String last = studio.creation().id();
+        int[] others = studio.colors(studio.library().creations().getFirst().palette());
+        assertTrue(studio.editColor(1, 0, "Black"));
+        assertArrayEquals(others, studio.colors(studio.library().creations().getFirst().palette()), "one recoloured sprite is one recoloured sprite");
+
+        // Nothing is free: it shares a set, says so, and can still be drawn.
+        SpriteStudioStarters.create(studio, SpriteStudioStarters.Kind.SPRING, 16, 16);
+        Refusal said = studio.consumeRefusal();
+        assertEquals(Refusal.COLORS_SHARED, said);
+        assertTrue(said.done());
+        assertEquals(CreationLibrary.MAX_PALETTES, studio.library().palettes().size());
+        assertFalse(studio.sharers().isEmpty());
+        assertFalse(studio.canSeparate());
+
+        int[] pink = new int[16];
+        pink[1] = SpriteStudioPalettes.word(7, 2, 5);
+        byte[] art = new byte[64];
+        java.util.Arrays.fill(art, (byte) 1);
+        studio.create("Picture", 8, 8, List.of(new Frame(art)), new CreationPalette("Pink", pink), new CreationBehaviour.Scenery(false));
+        assertEquals(Refusal.COLORS_MATCHED, studio.consumeRefusal(), "its colours became the closest there are");
+        assertNotEquals(0, studio.pixel(3, 3));
+
+        // A set that nobody uses any more is free again.
+        studio.open(last);
+        studio.delete();
+        SpriteStudioStarters.create(studio, SpriteStudioStarters.Kind.SPRING, 16, 16);
+        assertNull(studio.consumeRefusal());
+        assertEquals(List.of(), studio.sharers());
+    }
+
+    @Test
+    void sharedColoursChangeForOneSpriteOrForAll() {
+        starter("gem");
+        String gem = studio.creation().id();
+        int[] old = studio.colors();
+        studio.duplicate("Second");
+        String second = studio.creation().id();
+        assertEquals(List.of(gem), studio.sharers().stream().map(CreationDefinition::id).toList());
+        var before = studio.library();
+        assertTrue(studio.canSeparate());
+        studio.changeSeparately("Second colours", () -> studio.editColor(1, 0, "unused"));
+        assertEquals(0, studio.colors()[1]);
+        assertEquals("Second colours", studio.ownPalette().name());
+        assertEquals(List.of(), studio.sharers());
+        studio.open(gem);
+        assertArrayEquals(old, studio.colors());
+        studio.undo();
+        assertEquals(before, studio.library(), "taking its own colours and changing one is one step");
+
+        studio.open(second);
+        studio.changeTogether();
+        assertEquals(List.of(), studio.sharers(), "asked once");
+        studio.editColor(1, 0, "unused");
+        studio.open(gem);
+        assertEquals(0, studio.colors()[1]);
+        assertEquals(List.of(), studio.sharers());
+        studio.duplicate("Third");
+        assertEquals(2, studio.sharers().size(), "but nobody has spoken about the third one yet");
+    }
+
+    @Test
+    void anAnimationKeepsItsLastStep() {
+        blank(8, 8);
+        studio.addFrame(false);
+        assertTrue(studio.removeStep(0));
+        assertFalse(studio.removeStep(0));
+        assertEquals(Refusal.LAST_STEP, studio.consumeRefusal());
+        assertEquals(1, studio.animation().steps().size());
+    }
+
+    @Test
     void framesKeepTheirPlaceInAnimations() {
         blank(8, 8);
         for (int i = 1; i <= 3; i++) {

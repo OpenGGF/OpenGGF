@@ -120,6 +120,20 @@
   "@editor.look.other": {
     "description": "Poses outside the named animation groups."
   },
+  "editor.look.numbered": "{name} {number}",
+  "@editor.look.numbered": {
+    "description": "One of several sets of poses or pictures with the same name, such as \"Walking 2\"",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Walking"
+      },
+      "number": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
   "editor.look.size": "Keep the original frame count and canvas size.",
   "@editor.look.size": {
     "description": "Explains why a look cannot change animation structure."

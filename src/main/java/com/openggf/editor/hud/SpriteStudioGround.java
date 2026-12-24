@@ -104,7 +104,7 @@ final class SpriteStudioGround {
                 new Prompt(Glyph.WEST, "", UiMessages.text("editor.sprite_studio.command.undo")),
                 new Prompt(Glyph.BUMPERS, "", shape ? UiMessages.text("editor.sprite_studio.ground.next_piece") : UiMessages.text("editor.sprite_studio.prompt.color")), panel, back, help);
         if (!pointer) return List.of(new Prompt(null, "Enter", doing), panel, back, help);
-        boolean erases = session.tool() != Tool.ERASER && session.tool() != Tool.FILL && session.tool() != Tool.PICK;
+        boolean erases = session.tool() != Tool.ERASER && session.tool() != Tool.FILL && session.tool() != Tool.PICK && session.tool() != Tool.SELECT;
         return List.of(new Prompt(null, UiMessages.text("editor.sprite_studio.help.right"), shape ? UiMessages.text("editor.sprite_studio.ground.remove")
                         : erases ? UiMessages.text("editor.sprite_studio.tool.eraser") : UiMessages.text("editor.sprite_studio.tool.pick")),
                 new Prompt(null, UiMessages.text("editor.sprite_studio.help.wheel"), UiMessages.text("editor.sprite_studio.help.zoom")), back, help);
@@ -117,7 +117,7 @@ final class SpriteStudioGround {
         ui.rect(r.right() - 1, r.y(), 1, r.h(), LINE, 1);
         float left = r.x() + (r.w() - 1 - 2 * cell) / 2, y = r.y() + 2;
         String[] ids = shape ? new String[] {"ground.line", "ground.follow", "ground.remove", null, "", "", "ground.across", "ground.down", "", "", "ground.ball", "view.grid", "view.fit", null}
-                : new String[] {"tool.pencil", "tool.eraser", "tool.fill", "tool.line", "tool.rectangle", "tool.ellipse", "tool.pick", "option.filled", "", "", "ground.guide", "view.grid", "view.fit", null};
+                : new String[] {"tool.pencil", "tool.eraser", "tool.fill", "tool.line", "tool.rectangle", "tool.ellipse", "tool.pick", "tool.select", "", "", "option.filled", "ground.guide", "view.grid", "view.fit"};
         for (int i = 0; i < ids.length; i++) {
             if (ids[i] != null && ids[i].isEmpty()) { if (i % 2 == 0) y += hud.screen.divider(r, y); continue; }
             Icon icon = ids[i] == null || !ground.filled() ? null : ids[i].equals("tool.rectangle") ? Icon.RECTANGLE_FILLED : ids[i].equals("tool.ellipse") ? Icon.ELLIPSE_FILLED : null;
@@ -234,7 +234,11 @@ final class SpriteStudioGround {
         // The line keeps its place, so nothing below jumps while the pointer moves.
         String own = UiMessages.text("editor.sprite_studio.ground.own_colors");
         if (line >= 0 && ground.color() != 0 && ground.color() / COLORS != line) ui.wrapped(own, x, y + 2, w, GOLD);
-        return y + SpriteStudioUi.rows(own, w) * (SpriteStudioUi.line() + 2) + 5;
+        y += SpriteStudioUi.rows(own, w) * (SpriteStudioUi.line() + 2) + 5;
+        String[] edits = {"edit.cut", "edit.copy", "edit.paste", "edit.clear"};
+        float each = (float) Math.floor((w + 2) / edits.length), height = compact ? 15 : 20;
+        for (int i = 0; i < edits.length; i++) hud.screen.command(edits[i], new Rect(x + i * each, y, each - 2, height), null);
+        return y + height + 5;
     }
 
     private void pick(int value) {
@@ -326,6 +330,7 @@ final class SpriteStudioGround {
         if (view.grid) grid(left, top, right, bottom, x, y, w, h);
         if (ground.shaped() && (shape || ground.guide())) outline(left, top, right, bottom, shape);
         if (ground.reach() == Reach.EVERYWHERE) others(left, top, right, bottom, shape ? CELL : TILE);
+        if (ground.carriedArea() != null) view.ants(ui, ground.carriedArea());
         if (shape && ground.chosen() && !ground.stroking()) chosen();
         if (hud.pointed()) { if (shape) aim(); else brush(); }
         if (shape && ball != null) ball();
@@ -419,7 +424,7 @@ final class SpriteStudioGround {
     private void brush() {
         var view = hud.view;
         Tool tool = ground.tool();
-        boolean brushes = tool != Tool.FILL && tool != Tool.PICK;
+        boolean brushes = tool != Tool.FILL && tool != Tool.PICK && tool != Tool.SELECT;
         int size = brushes ? ground.brush() : 1, from = brushes ? -(size - 1) / 2 : 0;
         float x = view.x(hud.cellX + from), y = view.y(hud.cellY + from), span = size * view.cell(), tile = TILE * view.cell();
         ui.frame(new Rect(view.x(hud.cellX / TILE * TILE), view.y(hud.cellY / TILE * TILE), tile, tile), TEXT, .4f);

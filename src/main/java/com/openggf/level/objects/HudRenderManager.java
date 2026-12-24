@@ -135,6 +135,11 @@ public class HudRenderManager {
     private boolean characterLifeIcon;
 
     void setCharacterLifeIcon(boolean enabled) { characterLifeIcon = enabled; }
+    /** The palette line that shows a shared line as this level recolours its main character, or null. */
+    private java.util.function.IntUnaryOperator levelLookLine;
+    private final PatternDesc lookNumberDesc = new PatternDesc();
+
+    void setLevelLookLine(java.util.function.IntUnaryOperator line) { levelLookLine = line; }
     /** Heroes mode: the palette line the life icon's face draws on (the leader's), or null. */
     private java.util.function.IntUnaryOperator lifeIconPaletteLine;
 
@@ -640,16 +645,16 @@ public class HudRenderManager {
         if (nativeLivesNumbers != null && profile == HudProfile.stock() && hostProfile == null
                 && hostLives < 0 && !bonusStageHudLayout) {
             int tens = nativeLivesNumbers.tensPattern(lives, livesNumbersPatternIndex, hexDigitsPatternIndex);
-            if (tens >= 0) renderSafe(tens, livesNumberPatternDesc, right - 8, y);
+            if (tens >= 0) renderSafe(tens, livesNumberDesc(), right - 8, y);
             int units = nativeLivesNumbers.unitsPattern(lives, livesNumbersPatternIndex);
-            renderSafe(units, livesNumberPatternDesc, right, y);
+            renderSafe(units, livesNumberDesc(), right, y);
             return;
         }
         int digitCount = numberToDigits(saturateNumeric(lives, maxDigits), numericDigits);
         int firstDigitX = right - (digitCount - 1) * 8;
         for (int i = 0; i < digitCount; i++) {
             int digit = numericDigits[i];
-            renderSafe(livesNumbersPatternIndex + digit, livesNumberPatternDesc, firstDigitX + i * 8, y);
+            renderSafe(livesNumbersPatternIndex + digit, livesNumberDesc(), firstDigitX + i * 8, y);
         }
     }
 
@@ -726,19 +731,31 @@ public class HudRenderManager {
         // table. Carry its high priority on labels and lives as on the digits.
         if (hostLives >= 0) descIndex |= 0x8000;
         staticPieceDesc.set(descIndex);
-        if ((characterLifeIcon || lifeIconPaletteLine != null) && staticHudArt != null
+        if ((characterLifeIcon || lifeIconPaletteLine != null || levelLookLine != null) && staticHudArt != null
                 && staticHudArt.livesFrame() != null) {
             int first = staticHudPatternIndex + staticHudArt.livesFrame().pieces().getFirst().tileIndex();
             if (patternId >= first && patternId < first + 4) {
                 int line = characterLifeIcon
-                        ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex) : paletteIndex;
+                        ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex) : lookLine(paletteIndex);
                 staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(line) : line);
+            } else if (patternId >= first) {
+                // The name follows too where it shares the character's line, as in Sonic 1.
+                staticPieceDesc.setPaletteIndex(lookLine(paletteIndex));
             }
         }
         // renderPatternWithId consumes the desc immediately (batch copies
         // floats; PatternRenderCommand.init copies fields), so the reusable
         // desc can be passed without a copy.
         renderSafe(patternId, staticPieceDesc, drawX, drawY);
+    }
+
+    private int lookLine(int line) { return levelLookLine == null ? line : levelLookLine.applyAsInt(line); }
+
+    private PatternDesc livesNumberDesc() {
+        if (levelLookLine == null) return livesNumberPatternDesc;
+        lookNumberDesc.set(livesNumberPatternDesc.get());
+        lookNumberDesc.setPaletteIndex(lookLine(livesNumberPatternDesc.getPaletteIndex()));
+        return lookNumberDesc;
     }
 
     private SpriteMappingFrame selectTimeFrame(boolean shouldFlashTimer, boolean flashCycle) {

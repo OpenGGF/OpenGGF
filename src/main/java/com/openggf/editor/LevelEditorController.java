@@ -957,6 +957,8 @@ public final class LevelEditorController {
         if (!pastePreview) return;
         Stamp stamp = placingStamp;
         int known = sprites().creations().size();
+        // What it is made of may have been changed while it was in hand.
+        if (stamp != null) pasteSource = Stamps.clipboard(stamp, requireLevel(), regionOperations());
         executeCommand(withDrawings(regionOperations().paste(pasteSource, activeLayer, cellX(), cellY())));
         if (stamp != null) {
             // Placing a stamp settles other work first, which puts this preview away; the next one follows at once.
@@ -1006,16 +1008,31 @@ public final class LevelEditorController {
         refreshSelectionFromActiveTarget();
     }
 
-    /** This level as the ground page changes it: with this editor's undo history, around what its clipboard holds. */
+    /** This level as the ground page changes it: with this editor's undo history, around what its clipboard and stamps hold. */
     public com.openggf.editor.ground.GroundSession.Editor ground() {
         return new com.openggf.editor.ground.GroundSession.Editor() {
             @Override public void execute(EditorCommand command) { executeCommand(command); }
             @Override public void undo() { LevelEditorController.this.undo(); }
             @Override public void redo() { LevelEditorController.this.redo(); }
             @Override public java.util.Set<Integer> heldBlocks() { return java.util.Set.copyOf(clipboardBlocks); }
-            @Override public java.util.Set<Integer> heldChunks() { return java.util.Set.copyOf(clipboardChunks); }
+            @Override public java.util.Set<Integer> keptBlocks() { return LevelEditorController.this.keptBlocks(); }
+            /** Stamps too: only a change made everywhere may alter what they were saved from. */
+            @Override public java.util.Set<Integer> heldChunks() {
+                var held = new java.util.HashSet<>(clipboardChunks);
+                shelf.contents().stamps().forEach(stamp -> held.addAll(stamp.chunkStates().keySet()));
+                if (chunkBrushRaw != null) held.add(chunkBrushRaw & CHUNK_INDEX_MASK);
+                return held;
+            }
             @Override public boolean usable(int line, int color) { return palettePaintable.test(line, color); }
         };
+    }
+
+    /** Blocks that stand nowhere yet but that the library or the brush names: their slots are not free. */
+    private java.util.Set<Integer> keptBlocks() {
+        var kept = new java.util.HashSet<>(shelf.contents().favouriteBlocks());
+        kept.addAll(shelf.contents().recentBlocks());
+        if (blockBrushIndex != null) kept.add(blockBrushIndex);
+        return kept;
     }
 
     public MutableLevel currentLevel() {
@@ -1713,8 +1730,9 @@ public final class LevelEditorController {
     }
 
     private int findUnreferencedBlockSlot(MutableLevel level, int sourceBlockIndex) {
+        var kept = keptBlocks();
         for (int blockIndex = 0; blockIndex < Math.min(256,level.getBlockCount()); blockIndex++) {
-            if (blockIndex != sourceBlockIndex && !clipboardBlocks.contains(blockIndex) && !level.isBlockReferencedInMap(blockIndex)) {
+            if (blockIndex != sourceBlockIndex && !clipboardBlocks.contains(blockIndex) && !kept.contains(blockIndex) && !level.isBlockReferencedInMap(blockIndex)) {
                 return blockIndex;
             }
         }

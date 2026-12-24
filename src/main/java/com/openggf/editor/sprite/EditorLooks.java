@@ -65,8 +65,7 @@ public final class EditorLooks {
     private static void add(List<Subject> result, EditorProjectDocument doc, String key, String name, boolean character) {
         var subject = new Subject(key, name, 0, character);
         int count = chapters(doc, subject).size();
-        for (int i = 0; i < count; i++) result.add(new Subject(key,
-                count == 1 ? name : name + " " + (i + 1), i, character));
+        for (int i = 0; i < count; i++) result.add(new Subject(key, name, i, character));
     }
 
     public static Chapter open(EditorProjectDocument doc, Subject subject) {
@@ -299,6 +298,11 @@ public final class EditorLooks {
         if (id == module.resolveAnimationId(CanonicalAnimation.TAILS_SWIM)) return UiMessages.text("editor.look.tails_swim");
         if (id == module.resolveAnimationId(CanonicalAnimation.BLINK)) return UiMessages.text("editor.look.blink");
         if (id == module.resolveAnimationId(CanonicalAnimation.GET_UP)) return UiMessages.text("editor.look.get_up");
-        return UiMessages.text("editor.look.other") + " " + id;
+        return numbered(UiMessages.text("editor.look.other"), id);
+    }
+
+    /** One of several sets of poses with the same name. */
+    static String numbered(String name, int number) {
+        return UiMessages.text("editor.look.numbered", Map.of("name", name, "number", number));
     }
 }

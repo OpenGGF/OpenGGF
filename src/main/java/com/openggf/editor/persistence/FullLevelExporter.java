@@ -9,12 +9,16 @@ import com.openggf.game.ModKeySyntax;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.*;
 import com.openggf.game.common.CommonObjectPlacementEncoding;
+import com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import com.openggf.level.*;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationPalette;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -208,7 +212,7 @@ public final class FullLevelExporter {
                 raw(profiles(level,true),12),raw(profiles(level,false),12),raw(angles(level),12),primary,secondary,
                 lines,s3k?Optional.of(new ModZoneHostMetadata(request.objectZoneSet())):Optional.empty(),
                 s3k?paletteClaims(level):List.of(),canonicalObjects(level),level.getRings(),
-                level.getPatternCount(),count,level.getBlockCount(),request.settings(),com.openggf.level.LevelCreations.library(level), com.openggf.level.LevelCreations.looks(level));
+                level.getPatternCount(),count,level.getBlockCount(),request.settings(),creationsInPlay(level,request.gameId()), com.openggf.level.LevelCreations.looks(level));
         if(request.gameId()!=null) {
             ModZoneAdapter adapter = com.openggf.game.GameModuleRegistry
                     .createStockModule(request.gameId()).getModZoneAdapter();
@@ -239,7 +243,10 @@ public final class FullLevelExporter {
         return exportedObjects(level).stream().map(spawn -> codec.move(spawn,spawn.x(),spawn.y())).toList();
     }
 
-    /** Claims only colors reachable from the authored layouts; unused ROM library art has no owner. */
+    /**
+     * Claims the colours the authored ground and sprites are drawn with, and every other colour the level
+     * has where the game leaves the choice to the level: rings, badniks and other stock things share those lines.
+     */
     private static List<ModPaletteClaim> paletteClaims(MutableLevel level) {
         boolean[][] used=new boolean[4][16];
         for(int layer=0;layer<level.getMap().getLayerCount();layer++)
@@ -261,12 +268,16 @@ public final class FullLevelExporter {
                     }
                 }
             }
-        for (var sprite : com.openggf.level.LevelCreations.library(level).creations()) {
+        for (var sprite : creationsInPlay(level,GameId.S3K).creations()) {
             if (sprite.usesCustomPalette() || sprite.palette() == 0) continue;
-            for (var frame : sprite.frames()) for (int i = 0; i < frame.length(); i++) {
-                int color = frame.pixel(i);
-                if (color != 0) used[sprite.palette()][color] = true;
-            }
+            int colors = usedColors(sprite);
+            for (int color = 1; color < 16; color++)
+                used[sprite.palette()][color] |= (colors >> color & 1) != 0 && Sonic3kEditorPalettePolicy.isEditable(sprite.palette(), color);
+        }
+        for(int line=1;line<Math.min(4,level.getPaletteCount());line++) for(int color=1;color<16;color++) {
+            Palette.Color c=level.getPalette(line).getColor(color);
+            // A colour that nobody claims is black already.
+            used[line][color]|=(c.r|c.g|c.b)!=0 && Sonic3kEditorPalettePolicy.isEditable(line,color);
         }
         List<ModPaletteClaim> claims=new ArrayList<>();
         for(int line=1;line<4;line++) for(int color=0;color<16;color++) if(used[line][color]) {
@@ -276,6 +287,50 @@ public final class FullLevelExporter {
             claims.add(new ModPaletteClaim(line,color,(b<<9)|(g<<5)|(r<<1)));
         }
         return List.copyOf(claims);
+    }
+
+    /**
+     * The level's sprites as an exported level has them. Sonic 3 & Knuckles keeps some colours of the second line
+     * for its score, so a sprite drawn with one of them takes a copy of the line along and looks as it was drawn.
+     */
+    private static CreationLibrary creationsInPlay(MutableLevel level, GameId game) {
+        var library = com.openggf.level.LevelCreations.library(level);
+        if (game != GameId.S3K || library.creations().stream().noneMatch(FullLevelExporter::sharesScoreColors)) return library;
+        var palettes = new ArrayList<>(library.palettes());
+        var used = library.usedPalettes();
+        var sprites = new ArrayList<CreationDefinition>();
+        for (var sprite : library.creations()) {
+            if (!sharesScoreColors(sprite)) continue;
+            int[] words = new int[CreationPalette.SIZE];
+            for (int color = 1; color < words.length; color++) {
+                Palette.Color c = level.getPalette(sprite.palette()).getColor(color);
+                words[color] = CreationPalette.nearest(Byte.toUnsignedInt(c.r) << 16 | Byte.toUnsignedInt(c.g) << 8 | Byte.toUnsignedInt(c.b));
+            }
+            int palette = CreationLibrary.takePalette(palettes, used, new CreationPalette("Level line " + (sprite.palette() + 1), words));
+            // With every set in use it stays in the level's line, and the level check says what that means.
+            if (palette >= 0) sprites.add(sprite.withPalette(palette));
+        }
+        return library.withPalettes(palettes).with(sprites);
+    }
+
+    /** Sprites that show the score's colours in play because the project has no colour set left for them. */
+    public static List<CreationDefinition> inScoreColors(MutableLevel level, GameId game) {
+        return game != GameId.S3K ? List.of() : creationsInPlay(level, game).creations().stream().filter(FullLevelExporter::sharesScoreColors).toList();
+    }
+
+    private static boolean sharesScoreColors(CreationDefinition sprite) {
+        if (sprite.usesCustomPalette() || sprite.palette() == 0) return false;
+        int colors = usedColors(sprite);
+        for (int color = 1; color < 16; color++)
+            if ((colors >> color & 1) != 0 && !Sonic3kEditorPalettePolicy.isEditable(sprite.palette(), color)) return true;
+        return false;
+    }
+
+    /** One bit for each colour that a sprite's pictures use. */
+    private static int usedColors(CreationDefinition sprite) {
+        int used = 0;
+        for (var frame : sprite.frames()) for (int i = 0; i < frame.length(); i++) used |= 1 << frame.pixel(i);
+        return used;
     }
 
     private static void requireGenesisColor(byte component) {
@@ -304,7 +359,7 @@ public final class FullLevelExporter {
         ObjectNode root = JSON.createObjectNode();
         var looks = com.openggf.level.LevelCreations.looks(level);
         if (!looks.entries().isEmpty()) root.set("looks", com.openggf.level.objects.creation.LookJson.write(looks));
-        if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(com.openggf.level.LevelCreations.library(level)));
+        if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(creationsInPlay(level,r.gameId())));
         if (!r.settings().equals(ModLevelSettings.DEFAULT))
             root.set("settings", ModLevelSettingsJson.toJson(r.settings()));
         root.put("formatVersion", r.gameId()==GameId.S3K ? 2 : 1); root.put("zoneName", r.zoneName());

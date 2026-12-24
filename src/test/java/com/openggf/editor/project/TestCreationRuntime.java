@@ -445,6 +445,7 @@ class TestCreationRuntime {
             for(int i=0;i<6;i++) place(doc,"light-6",340+24*i,100);
             assertTrue(EditorLevelCheck.check(doc,host).findings().stream().noneMatch(f ->
                     f.code()==EditorLevelCheck.Code.RING_SHORTAGE || f.code()==EditorLevelCheck.Code.ENEMY_SHORTAGE));
+            checkStockColors(doc,host);
             var file=directory.resolve("goals.ogfproject");
             new EditorProjectStore().save(file,doc);
             new EditorCampaignExportService().export(List.of(file),
@@ -483,6 +484,44 @@ class TestCreationRuntime {
                 com.openggf.level.objects.HudProfileAccess.setScreenLeftAnchorEnabled(hud,false);
             }
         }
+    }
+
+    /** The things of the game itself keep their colours, and the level check names them when the creator changed one. */
+    private static void checkStockColors(EditorProjectDocument project, GameModule host) {
+        var doc=project.duplicate(project.metadata());
+        assertEquals(List.of(),stockColors(doc,host));
+        int[] palettes=new int[64];
+        for(int i=16;i<64;i++) {
+            var color=doc.level().getPalette(i/16).getColor(i%16);
+            palettes[i]=color.r;
+            color.r=(byte)~color.r;
+        }
+        assertEquals(List.of(),stockColors(doc,host),"nothing of the game stands in the level yet");
+        // Many things are drawn with the player's colours alone. Take the first that is not.
+        var palette=new com.openggf.editor.EditorStockObjectPalette(host.createObjectRegistry());
+        var sheets=com.openggf.level.LevelObjectArt.sheets(doc.level());
+        int[] used=null;
+        for(int id=1;id<256 && used==null;id++) {
+            var spawn=new ObjectSpawn(300,136,id,0,0,false,136,doc.level().getObjects().size());
+            var parts=palette.preview(spawn).parts();
+            if(parts.size()!=1 || !sheets.containsKey(parts.getFirst().artKey())) continue;
+            int[] colors=com.openggf.level.LevelObjectArt.changedColors(doc.level(),sheets.get(parts.getFirst().artKey()),parts.getFirst().paletteLine());
+            assertEquals(0,colors[0]);
+            if((colors[1]|colors[2]|colors[3])==0) continue;
+            used=colors;
+            doc.level().addObjectSpawn(spawn);
+        }
+        assertNotNull(used);
+        var found=stockColors(doc,host);
+        assertEquals(1,found.size());
+        assertEquals(300,found.getFirst().jumpX());
+        // Any other colour is the creator's to change.
+        for(int i=16;i<64;i++) if((used[i/16]>>i%16&1)!=0) doc.level().getPalette(i/16).getColor(i%16).r=(byte)palettes[i];
+        assertEquals(List.of(),stockColors(doc,host));
+    }
+
+    private static List<EditorLevelCheck.Finding> stockColors(EditorProjectDocument doc, GameModule host) {
+        return EditorLevelCheck.check(doc,host).findings().stream().filter(f -> f.code()==EditorLevelCheck.Code.STOCK_COLORS_CHANGED).toList();
     }
 
     private static void sampleWeather(com.openggf.level.LevelManager manager, ModLevelSettings rules, GameId game) {
@@ -613,6 +652,7 @@ class TestCreationRuntime {
             }
             manager.setLevel(new Course());
             checkMotion(player);
+            checkBlocks(player);
         }
     }
 
@@ -697,6 +737,139 @@ class TestCreationRuntime {
         place(player, chase, 33);
         advance(chase, player, 16);
         assertEquals(126, chase.getY());
+    }
+
+    /** A 128 pixel floor in the open air with its top at 92, so that a 16 pixel sprite stands on it at 84. */
+    private static void checkBlocks(AbstractPlayableSprite player) {
+        GameServices.camera().setX((short) 0);
+        GameServices.camera().setY((short) 0);
+        com.openggf.level.objects.AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        NativePositionOps.writeXPosResetSubpixel(player, 24);
+        NativePositionOps.writeYPosResetSubpixel(player, 24);
+        var objects = GameServices.level().getObjectManager();
+        var floor = block("floor", 128, 16, new Solid(false), 200, 100);
+
+        record Kind(String name, CreationBehaviour behaviour, boolean wall) { }
+        for (var kind : List.of(new Kind("solid", new Solid(false), true),
+                new Kind("lift", new Platform(0, 0, 64, false, false), true),
+                new Kind("crumble", new Platform(0, 0, 64, false, true), true),
+                new Kind("button", new Scenery(false, Actions.NONE.set(DEVICE, 1)), true),
+                new Kind("shown", new Solid(false, Actions.NONE.set(GATE, 5)), true),
+                new Kind("not shown", new Solid(false, Actions.NONE.set(GATE, 1)), false),
+                new Kind("only a top", new Solid(true), false))) {
+            var crate = block("crate", 16, 16, kind.behaviour(), 240, 84);
+            crate.update(0, player);
+            var walker = sprite("walker", 16, 16, new Enemy(Movement.WALK, 256, 200, true, 1), 200, 84);
+            int least = 999, most = 0;
+            for (int i = 0; i < 240; i++) {
+                walker.update(i, player);
+                assertEquals(84, walker.getY(), kind.name());
+                least = Math.min(least, walker.getX());
+                most = Math.max(most, walker.getX());
+            }
+            assertEquals(136, least, "turned at the end of the floor: " + kind.name());
+            assertEquals(kind.wall() ? 224 : 264, most, kind.name());
+            objects.removeDynamicObject(crate);
+        }
+
+        var roof = block("roof", 128, 16, new Solid(false), 200, 40);
+        var hopper = sprite("hopper", 16, 16, new Enemy(Movement.HOP, 128, 200, false, 1), 180, 84);
+        int highest = 999, landings = 0;
+        for (int i = 0, before = 84; i < 90; i++, before = hopper.getY()) {
+            hopper.update(i, player);
+            highest = Math.min(highest, hopper.getY());
+            if (before < 84 && hopper.getY() == 84) landings++;
+        }
+        assertEquals(56, highest, "bumped its head");
+        assertTrue(landings > 1, "and came down on the floor");
+        objects.removeDynamicObject(roof);
+
+        var pillar = block("pillar", 16, 64, new Solid(false), 190, 50);
+        NativePositionOps.writeXPosResetSubpixel(player, 230);
+        NativePositionOps.writeYPosResetSubpixel(player, 50);
+        var chaser = sprite("chaser", 16, 16, new Enemy(Movement.CHASE, 256, 200, false, 1), 150, 50);
+        advance(chaser, player, 60);
+        assertEquals(174, chaser.getX(), "stopped at the pillar");
+        objects.removeDynamicObject(pillar);
+
+        var target = block("crate", 16, 16, new Solid(false), 240, 84);
+        for (boolean bounces : new boolean[]{false, true}) {
+            var shot = thrown(player, bounces);
+            int most = 0;
+            for (int i = 0; i < 60 && !shot.isDestroyed(); i++) {
+                shot.update(i, player);
+                most = Math.max(most, shot.getX());
+            }
+            assertEquals(!bounces, shot.isDestroyed());
+            assertTrue(most > 200 && most <= 231, "met the crate: " + most);
+            if (bounces) assertTrue(shot.getX() < 200, "came back: " + shot.getX());
+        }
+        objects.removeDynamicObject(target);
+        objects.removeDynamicObject(floor);
+        NativePositionOps.writeXPosResetSubpixel(player, 24);
+        checkRide(player);
+    }
+
+    /** A lift takes the walker on it along, and a rewound level goes on in exactly the same way. */
+    private static void checkRide(AbstractPlayableSprite player) {
+        var objects = GameServices.level().getObjectManager();
+        var lift = block("lift", 64, 16, new Platform(80, -24, 128, false, false), 100, 100);
+        block("crate", 16, 16, new Solid(false), 214, 60);
+        var walker = sprite("walker", 16, 16, new Enemy(Movement.WALK, 0, 8, true, 1), 100, 84);
+        objects.addDynamicObject(walker);
+        for (int i = 0; i < 64; i++) {
+            lift.update(i, player);
+            walker.update(i, player);
+            assertEquals(lift.getX(), walker.getX(), 1);
+            assertEquals(lift.getY() - 16, walker.getY(), 1);
+        }
+        assertEquals(180, lift.getX());
+        objects.removeDynamicObject(walker);
+        walker = sprite("runner", 16, 16, new Enemy(Movement.WALK, 200, 60, true, 1), 184, 60);
+        objects.addDynamicObject(walker);
+        var rewind = objects.rewindSnapshottable();
+        moves(player, 10);
+        var before = rewind.capture();
+        var first = moves(player, 150);
+        rewind.restore(before);
+        assertEquals(first, moves(player, 150));
+        assertTrue(new java.util.HashSet<>(first).size() > 60, "it did move");
+    }
+
+    private static List<String> moves(AbstractPlayableSprite player, int frames) {
+        var places = new ArrayList<String>();
+        for (int i = 0; i < frames; i++) {
+            var actors = GameServices.level().getObjectManager().activeObjectsOfType(CreationInstance.class).stream()
+                    .filter(a -> List.of("lift", "crate", "runner").contains(((Creation) a.getSpawn().authoredProperties()).creationId()))
+                    .sorted(java.util.Comparator.comparingInt(CreationInstance::getSlotIndex)).toList();
+            assertEquals(3, actors.size());
+            for (var actor : actors) actor.update(i, player);
+            places.add(actors.stream().map(a -> a.getX() + "," + a.getY()).toList().toString());
+        }
+        return places;
+    }
+
+    private static CreationInstance thrown(AbstractPlayableSprite player, boolean bounces) {
+        var objects = GameServices.level().getObjectManager();
+        var actions = Actions.NONE.set(ATTACK, 1).set(SECONDS, 1).set(BOUNCE, bounces ? 1 : 0);
+        var thrower = sprite("thrower", 16, 16, new Enemy(Movement.STILL, 0, 0, false, 1, actions), 150, 84);
+        var before = objects.activeObjectsOfType(CreationInstance.class);
+        advance(thrower, player, 70);
+        return objects.activeObjectsOfType(CreationInstance.class).stream().filter(a -> !before.contains(a)).findFirst().orElseThrow();
+    }
+
+    private static CreationInstance block(String id, int width, int height, CreationBehaviour behaviour, int x, int y) {
+        var block = sprite(id, width, height, behaviour, x, y);
+        GameServices.level().getObjectManager().addDynamicObject(block);
+        return block;
+    }
+
+    private static CreationInstance sprite(String id, int width, int height, CreationBehaviour behaviour, int x, int y) {
+        var level = (AbstractLevel) GameServices.level().getCurrentLevel();
+        LevelCreations.install(level, LevelCreations.library(level).with(CreationDefinition.blank(id, id, width, height, 0, behaviour)));
+        var sprite = new CreationInstance(new ObjectSpawn(x, y, 0, 0, 0, false, y, -1, "openggf", "openggf:creation", new Creation(width, height, id)));
+        sprite.setServices(GameServices.level().getObjectManager().getObjectServices());
+        return sprite;
     }
 
     private static void measure(GameplayCaptureSession session, int x, int y) {

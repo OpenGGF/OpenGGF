@@ -17,6 +17,7 @@ import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.platform.PlatformRuntime;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +69,13 @@ public final class SpriteStudioCommands {
         /** The ground that is being painted, or null while sprites are. */
         default GroundSession ground() { return null; }
         default void groundMode(Mode mode) { ground().mode(mode); }
+        /** Pastes onto the ground, which is far larger than what is in sight. */
+        default void pasteOnGround() { ground().paste(view().middleX(), view().middleY()); }
+        /** What a key types without Shift in the keyboard layout in use, or null when that is not known. */
+        default String keyName(int key) {
+            var window = PlatformRuntime.window();
+            return window == null || !window.namesKeys() ? null : window.keyName(key);
+        }
         default boolean canUndo() { return session().canUndo(); }
         default boolean canRedo() { return session().canRedo(); }
         default void undo() { session().undo(); }
@@ -100,7 +108,7 @@ public final class SpriteStudioCommands {
     private static final Set<String> FOR_GROUND = Set.of("ground.picture", "ground.everywhere", "edit.undo", "edit.redo", "sprite.save_project",
             "view.in", "view.out", "view.fit", "view.grid", "view.help");
     private static final Set<String> ONLY_GROUND_PICTURE = Set.of("tool.pencil", "tool.eraser", "tool.fill", "tool.line", "tool.rectangle", "tool.ellipse", "tool.pick",
-            "option.brush_less", "option.brush_more", "option.filled", "color.previous", "color.next", "ground.guide");
+            "tool.select", "edit.cut", "edit.copy", "edit.paste", "edit.clear", "edit.deselect", "option.brush_less", "option.brush_more", "option.filled", "color.previous", "color.next", "ground.guide");
     private static final Set<String> ONLY_SHAPES = Set.of("ground.line", "ground.follow", "ground.remove", "ground.across", "ground.down", "ground.draws", "ground.passable", "ground.ball");
 
     private static final Map<String, Extra> EXTRAS = Map.of("sprite.looks", Extra.LOOKS, "sprite.import", Extra.IMPORT, "sprite.save_picture", Extra.SAVE_PICTURE,
@@ -109,15 +117,20 @@ public final class SpriteStudioCommands {
     private static final BooleanSupplier ALWAYS = () -> true, NEVER = () -> false;
     private final Front front;
     private List<Command> commands = List.of();
-    private long language = -1;
+    private long language = -1, layout;
+    private final SpriteStudioKeys keys;
 
-    public SpriteStudioCommands(Front front) { this.front = front; }
+    public SpriteStudioCommands(Front front) { this.front = front; keys = new SpriteStudioKeys(front::keyName); }
+
+    /** The key that has the letter of a US key on it. */
+    public int key(int code) { keys.revision(); return keys.code(code); }
 
     /** The commands for what is open now, and for what the front end has. */
     public List<Command> all() { return every().stream().filter(command -> offered(command.id())).toList(); }
 
     private List<Command> every() {
-        if (language != UiMessages.revision()) { language = UiMessages.revision(); commands = build(); }
+        long keyboard = keys.revision();
+        if (language != UiMessages.revision() || layout != keyboard) { language = UiMessages.revision(); layout = keyboard; commands = build(); }
         return commands;
     }
 
@@ -144,6 +157,18 @@ public final class SpriteStudioCommands {
             case FRAMES -> UiMessages.text("editor.sprite_studio.group.frames");
             case SPRITE -> UiMessages.text("editor.sprite_studio.group.sprite");
             case VIEW -> UiMessages.text("editor.sprite_studio.group.view");
+        };
+    }
+
+    /** Whether a command changes the picture, which the Behaviour tab does not show. Nothing may change out of sight. */
+    public boolean outOfSight(Command command) { return outOfSight(command.id(), command.group()); }
+
+    private boolean outOfSight(String id, Group group) {
+        return front.ground() == null && front.tab() == Tab.BEHAVIOUR && switch (group) {
+            case TOOLS, FRAMES -> true;
+            case PICTURE -> !id.equals("edit.undo") && !id.equals("edit.redo");
+            case VIEW -> id.startsWith("view.") && !id.equals("view.help");
+            case SPRITE -> false;
         };
     }
 
@@ -217,17 +242,17 @@ public final class SpriteStudioCommands {
         add(list, "edit.redo", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.redo"), Icon.REDO, "Ctrl+Y", GLFW_KEY_Y, CTRL, null, true,
                 front::canRedo, NEVER, front::redo);
         add(list, "edit.cut", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.cut"), Icon.CUT, "Ctrl+X", GLFW_KEY_X, CTRL, null, false,
-                ALWAYS, NEVER, () -> session().cut());
+                ALWAYS, NEVER, () -> canvas().cut());
         add(list, "edit.copy", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.copy"), Icon.COPY, "Ctrl+C", GLFW_KEY_C, CTRL, null, false,
-                ALWAYS, NEVER, () -> { session().copy(); front.say(UiMessages.text("editor.sprite_studio.toast.copied")); });
+                ALWAYS, NEVER, () -> { if (canvas().copy()) front.say(UiMessages.text("editor.sprite_studio.toast.copied")); });
         add(list, "edit.paste", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.paste"), Icon.PASTE, "Ctrl+V", GLFW_KEY_V, CTRL, null, false,
-                () -> session().canPaste(), NEVER, front::paste);
+                ALWAYS, NEVER, () -> { if (front.ground() != null) front.pasteOnGround(); else front.paste(); });
         add(list, "edit.all", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.select_all"), Icon.SELECT, "Ctrl+A", GLFW_KEY_A, CTRL, null, false,
                 ALWAYS, NEVER, () -> session().selectAll());
         add(list, "edit.deselect", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.deselect"), Icon.SELECT, "Ctrl+D", GLFW_KEY_D, CTRL, null, false,
-                () -> session().carriedArea() != null, NEVER, () -> session().deselect());
+                () -> canvas().carriedArea() != null, NEVER, () -> canvas().deselect());
         add(list, "edit.clear", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.clear"), Icon.ERASER, "Del", GLFW_KEY_DELETE, 0, null, false,
-                ALWAYS, NEVER, () -> session().erase());
+                ALWAYS, NEVER, () -> canvas().erase());
         add(list, "edit.flip_h", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.flip_h"), Icon.FLIP_H, "Shift+X", GLFW_KEY_X, SHIFT, null, false,
                 ALWAYS, NEVER, () -> session().flip(true));
         add(list, "edit.flip_v", Group.PICTURE, UiMessages.text("editor.sprite_studio.command.flip_v"), Icon.FLIP_V, "Shift+Y", GLFW_KEY_Y, SHIFT, null, false,
@@ -317,9 +342,9 @@ public final class SpriteStudioCommands {
         add(list, id, Group.TOOLS, label, icon, key, code, 0, null, false, ALWAYS, () -> on.test(front.ground()), () -> run.accept(front.ground()));
     }
 
-    private static void add(List<Command> list, String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,
+    private void add(List<Command> list, String id, Group group, String label, Icon icon, String key, int code, int mods, Glyph pad,
                             boolean repeats, BooleanSupplier enabled, BooleanSupplier on, Runnable run) {
-        list.add(new Command(id, group, label, icon, key, code, mods, pad, repeats, enabled, on, run));
+        list.add(new Command(id, group, label, icon, keys.shown(code, key), keys.code(code), mods, pad, repeats, () -> !outOfSight(id, group) && enabled.getAsBoolean(), on, run));
     }
 
     private static boolean across(Mirror mirror) { return mirror == Mirror.HORIZONTAL || mirror == Mirror.BOTH; }

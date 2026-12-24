@@ -53,10 +53,12 @@ public final class ProjectShelfJson {
         CellRectangle area = stamp.area();
         if (area != null) {
             ObjectNode terrain = node.putObject("terrain").put("x", area.x()).put("y", area.y()).put("width", area.width())
-                    .put("height", area.height()).put("artwork", stamp.artwork());
+                    .put("height", area.height());
             stamp.blocks().forEach(terrain.putArray("blocks")::add);
             definitions(terrain.putArray("blockStates"), stamp.blockStates());
             definitions(terrain.putArray("chunkStates"), stamp.chunkStates());
+            ArrayNode artwork = terrain.putArray("artwork");
+            stamp.artwork().forEach((tile, picture) -> artwork.addObject().put("tile", tile).put("picture", picture));
         }
         ArrayNode objects = node.putArray("objects");
         for (ObjectSpawn object : stamp.objects()) {
@@ -112,17 +114,20 @@ public final class ProjectShelfJson {
                 throw new IOException("Invalid ring group in a stamp");
         }
         CellRectangle area = null;
-        String artwork = null;
         List<Integer> blocks = List.of();
         Map<Integer, List<Integer>> blockStates = Map.of(), chunkStates = Map.of();
+        var artwork = new LinkedHashMap<Integer, String>();
         if (node.has("terrain")) {
             JsonNode terrain = node.get("terrain");
             only(terrain, "x", "y", "width", "height", "artwork", "blocks", "blockStates", "chunkStates");
             area = new CellRectangle(whole(terrain, "x", 0xFFFF), whole(terrain, "y", 0xFFFF), whole(terrain, "width", Stamp.MAX_SIDE), whole(terrain, "height", Stamp.MAX_SIDE));
-            artwork = text(terrain, "artwork");
             blocks = repeatable(terrain, "blocks", Stamp.MAX_SIDE * Stamp.MAX_SIDE, 255);
             blockStates = definitions(terrain, "blockStates", 256);
             chunkStates = definitions(terrain, "chunkStates", 1024);
+            for (JsonNode entry : array(terrain, "artwork", 2048)) {
+                only(entry, "tile", "picture");
+                if (artwork.put(whole(entry, "tile", 2047), text(entry, "picture")) != null) throw new IOException("Duplicate tile in a stamp");
+            }
         }
         return new Stamp(text(node, "name"), area, blocks, blockStates, chunkStates, artwork,
                 List.copyOf(objects.values()), List.copyOf(rings.values()), groups,
