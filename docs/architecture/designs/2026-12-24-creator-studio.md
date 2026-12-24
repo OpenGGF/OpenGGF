@@ -51,6 +51,51 @@ semantics, defeat with the host game's explosion and animal/points path, movemen
 steps on `SensorManager`/terrain probes. State is captured for rewind. Creations are original
 objects, so they have no ROM parity claim, and stock objects do not change.
 
+## New looks for things the game already has
+
+A **look** redraws a character or a stock object: "Change how it looks" in the inspector, or
+"Characters" in the Sprite Studio gallery.
+
+1. A look opens in the ordinary `SpriteStudioSession` as an ordinary `CreationLibrary`, read from the
+   player's ROM: one creation per animation ("Walking", "Rolling"), whose frames are the stock
+   poses in play order, plus "Other poses" for the rest. A pose belongs to the first group that
+   shows it. That library is never saved.
+2. `EditorLooks` (runtime lane) owns the conversion both ways. On each finished edit it compares
+   with the stock poses and keeps **only the changed pixels**, with the pose they belong to and
+   a hash of the stock pose. Projects, level exports, campaigns and shared files store that and
+   nothing else, so no ROM art leaves the player's machine. A changed pose is put together from
+   the player's own ROM when the level loads.
+3. A look belongs to the project and applies while its level or campaign is played. Every act of
+   a campaign gets the same one. It never changes the stock game, and it is a data-only feature:
+   no creator code and no trust prompt.
+4. The drawing area may grow beyond the stock pose. Collision, animation timing, frame count and
+   the tile limits of the owning renderer stay native, and the studio refuses what does not fit
+   in plain words. Behaviour, frames, resizing and touch area are hidden for a look.
+5. A character keeps the level's own palette line by default. A look may instead carry its own
+   sixteen colours through the private palette rows (`AppearancePalettes`), which follow fades
+   and water.
+6. "Show the original" and "Put the original back" work per pose and for the whole look, and are
+   undoable.
+
+The studio asks `SpriteStudioWorkspace` what is open through one small type, so the desktop editor
+behaves the same: a title, which pages apply, the library to edit and where finished edits go.
+
+## Painting the ground
+
+Terrain painting uses the studio's drawing tools on level tiles instead of a sprite.
+
+1. Paint from the level view: point at terrain, "Paint this", and the block under the pointer
+   opens with its neighbours around it. The picture edited is what is on screen, including flips
+   and palette lines; each 8x8 tile keeps its own line.
+2. A tile is usually used in many places. The studio says how many, and offers "everywhere" or
+   "only here". Only here makes copies through the existing derive commands. Animated tiles are
+   marked and left alone.
+3. The same page has a "Shape" view that draws the solid surface over the picture: drag column
+   heights, or pick a ready slope. The angle follows from the shape, can be set by hand, and both
+   collision paths are reachable where the game has two.
+4. Edits are level edits: they use the level's undo history through `MutableLevel` setters and
+   the existing commands, and are stored with the project's tiles as imported art already is.
+
 ## Lanes
 
 | Lane | Owns |
@@ -85,7 +130,9 @@ objects, so they have no ROM parity claim, and stock objects do not change.
 - **Generating Java or scripts for behaviours.** It makes every shared level a code mod with a
   trust prompt.
 - **Storing creations as object-art overrides.** Overrides replace stock art by key; they cannot
-  add an object or carry behaviour. L7 uses overrides for the reskin case only.
+  add an object or carry behaviour.
+- **Baking looks into `artOverrides` sheets.** A sheet replaces every frame, so a small change
+  would copy ROM art into the shared file.
 - **Reusing the level's undo history.** Undoing in the studio would revert terrain edits made
   before it opened.
 - **A UI toolkit in the engine.** The desktop editor owns ImGui; the engine keeps its own HUD.
