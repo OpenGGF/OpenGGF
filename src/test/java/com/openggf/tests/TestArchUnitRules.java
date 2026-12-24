@@ -829,10 +829,29 @@ class TestArchUnitRules {
                     "com.openggf.io.ModAssetRoot", "com.openggf.mods.code.ModCampaignDefinition").contains(target);
             case "com.openggf.editor.project.EditorCampaignResources" -> Set.of(
                     "com.openggf.io.DirectoryAccess", "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits").contains(target);
+            case "com.openggf.editor.project.EditorProjectMedia" ->
+                    target.equals("com.openggf.io.ModAssetRoot");
             case "com.openggf.editor.project.EditorCampaignExportService" -> Set.of(
-                    "com.openggf.io.ModInputLimits", "com.openggf.mods.ModApiVersion", "com.openggf.mods.SemanticVersion",
+                    "com.openggf.io.DirectoryAccess", "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.mods.ModApiVersion", "com.openggf.mods.ModAudioAssetValidation",
+                    "com.openggf.mods.ModAudioManifest", "com.openggf.mods.ModAudioManifestParser",
+                    "com.openggf.mods.ModAudioTrack", "com.openggf.mods.SemanticVersion", "com.openggf.mods.TrackKey",
                     "com.openggf.mods.code.ModCampaignDefinition", "com.openggf.mods.code.ModLevelExportStagingValidator",
                     "com.openggf.tools.modsdk.JarPackager").contains(target);
+            case "com.openggf.editor.share.LevelShareCheck" -> Set.of(
+                    "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.mods.ModAudioAssetValidation", "com.openggf.mods.ModAudioTrack",
+                    "com.openggf.mods.TrackKey", "com.openggf.mods.code.ModLevelExportStagingValidator").contains(target);
+            case "com.openggf.editor.share.LevelShareService" -> Set.of(
+                    "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.io.PackedModAssetRoot", "com.openggf.mods.ModApiVersion",
+                    "com.openggf.mods.ModManifest", "com.openggf.mods.ModManifestException",
+                    "com.openggf.mods.ModManifestParser", "com.openggf.mods.ModState",
+                    "com.openggf.mods.ModState$Entry", "com.openggf.mods.ModStateSaveResult",
+                    "com.openggf.mods.ModStateSaveResult$Failed", "com.openggf.mods.ModStateStore",
+                    "com.openggf.mods.ModStateStore$LoadResult", "com.openggf.mods.SemanticVersion",
+                    "com.openggf.tools.modsdk.ModJarValidator", "com.openggf.tools.modsdk.ModJarValidator$Finding",
+                    "com.openggf.tools.modsdk.ModJarValidator$Report").contains(target);
             // Screenplay import/export uses only the pure compiler and decompiler.
             case "com.openggf.editor.stageplay.StageplayWorkspace" -> Set.of(
                     "com.openggf.tools.StageplayScriptCompiler",
