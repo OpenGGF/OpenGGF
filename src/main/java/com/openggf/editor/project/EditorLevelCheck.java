@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredGizmos;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +40,15 @@ public final class EditorLevelCheck {
         GOAL_UNREACHABLE,
         MISSING_OBJECT_ART,
         UNAVAILABLE_OBJECT_KEY,
-        INCOMPLETE_WARP_PAIR
+        INCOMPLETE_WARP_PAIR,
+        SHARE_BLOCKER,
+        SHARE_WARNING
+    }
+
+    /** Small extension point so the share lane can contribute its packaging/media checks to one unified list. */
+    @FunctionalInterface
+    public interface Contributor {
+        void contribute(EditorProjectDocument document, Path assetRoot, GameModule module, List<Finding> findings);
     }
 
     public record Finding(
@@ -48,8 +57,14 @@ public final class EditorLevelCheck {
             String title,
             String guidance,
             Integer jumpX,
-            Integer jumpY
+            Integer jumpY,
+            boolean affectsSharing
     ) {
+        public Finding(Code code, Severity severity, String title, String guidance, Integer jumpX, Integer jumpY) {
+            this(code, severity, title, guidance, jumpX, jumpY,
+                    severity == Severity.BLOCKER || code == Code.SHARE_BLOCKER || code == Code.SHARE_WARNING);
+        }
+
         public Finding {
             Objects.requireNonNull(code, "code");
             Objects.requireNonNull(severity, "severity");
@@ -76,6 +91,11 @@ public final class EditorLevelCheck {
         public long warningCount() {
             return findings.stream().filter(f -> f.severity() == Severity.WARNING).count();
         }
+
+        /** Filters to findings that block or warn when sharing/packaging a level. */
+        public Report forSharing() {
+            return new Report(findings.stream().filter(Finding::affectsSharing).toList());
+        }
     }
 
     private static final Set<String> BUILTIN_KEYS = Set.of(
@@ -96,7 +116,16 @@ public final class EditorLevelCheck {
 
     /** Checks the document, optionally using the active {@link GameModule} to inspect object keys and art. */
     public static Report check(EditorProjectDocument document, GameModule module) {
+        return check(document, module, List.of());
+    }
+
+    /**
+     * Runs the unified level check (playability + any additional {@link Contributor}s such as the
+     * share lane's packaging and media checks) and returns one ordered list of findings.
+     */
+    public static Report check(EditorProjectDocument document, GameModule module, List<Contributor> contributors) {
         Objects.requireNonNull(document, "document");
+        Objects.requireNonNull(contributors, "contributors");
         EditorProjectMetadata meta = document.metadata();
         Level level = document.level();
         List<Finding> findings = new ArrayList<>();
@@ -200,6 +229,14 @@ public final class EditorLevelCheck {
 
         // 5. Missing or unavailable object art / keys.
         checkObjects(document, module, findings);
+
+        // 6. Optional contributors (e.g., share packaging & custom media checks).
+        Path assetRoot = document.assetDirectory();
+        for (Contributor contributor : contributors) {
+            if (contributor != null) {
+                contributor.contribute(document, assetRoot, module, findings);
+            }
+        }
 
         return new Report(findings);
     }

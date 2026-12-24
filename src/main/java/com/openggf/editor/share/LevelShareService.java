@@ -186,7 +186,7 @@ public final class LevelShareService {
         Objects.requireNonNull(document, "document");
         Objects.requireNonNull(request, "request");
         Objects.requireNonNull(host, "host");
-        Path assetRoot = document.path() == null ? null : document.path().getParent();
+        Path assetRoot = document.assetDirectory();
         LevelShareCheck.Report report = LevelShareCheck.check(document, assetRoot, host, request.limits());
         if (!report.canShare()) {
             LevelShareCheck.Issue first = report.errors().getFirst();

@@ -68,9 +68,9 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
         var resources = document.level().getObjects().stream().map(com.openggf.level.objects.ObjectSpawn::authoredProperties)
                 .filter(properties -> properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)
                 .map(properties -> ((com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)properties).resource()).distinct().toList();
-        if (!resources.isEmpty() && document.path() == null) throw new IOException("Save the project to resolve Stageplay resources");
+        if (!resources.isEmpty() && document.assetDirectory() == null) throw new IOException("Save the project to resolve Stageplay resources");
         var scenes = resources.isEmpty() ? null : com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(
-                document.path().getParent(), metadata.gameId().code(), resources);
+                document.assetDirectory(), metadata.gameId().code(), resources);
         return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes);
     }
 

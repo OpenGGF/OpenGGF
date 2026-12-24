@@ -1,9 +1,11 @@
 package com.openggf.editor.welcome;
 
 import com.openggf.control.ControllerPromptStyle;
+import com.openggf.control.InputHandler;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.hud.EditorHud;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
@@ -14,7 +16,6 @@ import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.level.Level;
 import com.openggf.level.objects.creation.CreationBehaviour;
-import com.openggf.level.objects.creation.CreationDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,13 +23,18 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
-/** Verifies Guided Tour progression driven by real editor actions and bounded Playtest Trail recording. */
+/**
+ * Verifies Guided Tour progression driven by real editor actions (with step 8 finishing only on
+ * actual share/export, not opening Level Check), Back/Skip/Pause/Restart controls across keyboard
+ * and menu, first-template celebration, and bounded Playtest Trail recording.
+ */
 class TestGuidedTourAndPlaytestTrail {
     @TempDir Path temp;
 
     @Test
-    void tourAdvancesThroughAllEightStepsFromRealEditorActionsAndPersistsPauseResume() throws Exception {
+    void tourAdvancesThroughAllEightStepsBackSkipRestartAndCelebratesFirstTemplateClear() throws Exception {
         Path projectsDir = temp.resolve("projects");
         LevelEditorController controller = new LevelEditorController();
         GameModule module = new Sonic2GameModule();
@@ -52,7 +58,10 @@ class TestGuidedTourAndPlaytestTrail {
             @Override public void menuClosed(EditorProjectDocument document) { }
             @Override public void execute(EditorCommand command) { controller.executeCommand(command); }
             @Override public void status(String message) { lastStatus.set(message); }
-            @Override public void focusWorld(int x, int y) { controller.setWorldCursor(new EditorCursorState(x, y)); }
+            @Override public void focusWorld(int x, int y) {
+                controller.setWorldCursor(new EditorCursorState(x, y));
+                controller.flashWorldSpot(x, y);
+            }
         }, projectsDir);
         controller.setProjects(workspace);
 
@@ -66,11 +75,13 @@ class TestGuidedTourAndPlaytestTrail {
 
         try {
             EditorProjectDocument doc = TestProjectSafetyAndHub.samplePlayableDocument("Tour Stage", GameId.S2);
+            doc.markStartedFromTemplate();
             workspace.openProject(doc);
             EditorGuidedTour tour = workspace.tour();
             tour.replay();
             assertTrue(tour.isActive());
             assertEquals(EditorGuidedTour.Step.MOVE_VIEW, tour.currentStep());
+            assertFalse(tour.canGoBack());
 
             // Device-aware copy adapts between keyboard, Xbox and PlayStation controllers.
             String kbText = tour.instruction(EditorGuidedTour.Step.PAINT_GROUND, false, null);
@@ -82,9 +93,25 @@ class TestGuidedTourAndPlaytestTrail {
 
             // Step 1: Move the view (>= 32 px).
             controller.setWorldCursor(new EditorCursorState(64, 128));
-            assertEquals(EditorGuidedTour.Step.MOVE_VIEW, tour.currentStep());
             controller.moveWorldCursor(48, 0);
             assertEquals(EditorGuidedTour.Step.PAINT_GROUND, tour.currentStep());
+            assertTrue(tour.canGoBack());
+
+            // Keyboard Alt+Left goes back a step; Alt+Right skips forward through EditorHud!
+            EditorHud hud = new EditorHud(controller);
+            InputHandler input = new InputHandler();
+            input.handleKeyEvent(GLFW_KEY_LEFT_ALT, GLFW_PRESS);
+            input.handleKeyEvent(GLFW_KEY_LEFT, GLFW_PRESS);
+            assertTrue(hud.update(input, a -> { }));
+            assertEquals(EditorGuidedTour.Step.MOVE_VIEW, tour.currentStep());
+            input.handleKeyEvent(GLFW_KEY_LEFT, GLFW_RELEASE);
+            input.update();
+            input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
+            assertTrue(hud.update(input, a -> { }));
+            assertEquals(EditorGuidedTour.Step.PAINT_GROUND, tour.currentStep());
+            input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
+            input.handleKeyEvent(GLFW_KEY_LEFT_ALT, GLFW_RELEASE);
+            input.update();
 
             // Pause and reload from disk to prove resumability.
             tour.pause();
@@ -119,9 +146,14 @@ class TestGuidedTourAndPlaytestTrail {
             workspace.playtest(true);
             assertEquals(EditorGuidedTour.Step.RETURN_TO_EDITOR, tour.currentStep());
 
-            // Step 6: Return to editor.
+            // Step 6: Return to editor + first template clear celebration (fires once!).
             tour.recordPlaytestReturned();
             assertEquals(EditorGuidedTour.Step.SAVE_PROJECT, tour.currentStep());
+            workspace.handlePlaytestCompleted(doc);
+            assertTrue(tour.isCelebrationVisible());
+            tour.dismissCelebration();
+            workspace.handlePlaytestCompleted(doc);
+            assertFalse(tour.isCelebrationVisible(), "First-clear celebration should fire only once");
 
             // Step 7: Save project.
             Path saveFile = projectsDir.resolve("tour-stage.ogfproject");
@@ -131,11 +163,22 @@ class TestGuidedTourAndPlaytestTrail {
             assertNull(workspace.menu().error());
             assertEquals(EditorGuidedTour.Step.SHARE_LEVEL, tour.currentStep());
 
-            // Step 8: Run Level Check / share.
+            // Opening Level Check MUST NOT complete step 8 (only real share/export finishes it!).
             workspace.openLevelCheck();
+            assertEquals(EditorGuidedTour.Step.SHARE_LEVEL, tour.currentStep());
+            assertFalse(tour.isCompleted());
+            workspace.menu().close();
+
+            // Real share/export completes step 8!
+            workspace.recordLevelShared();
             assertTrue(tour.isCompleted());
             assertFalse(tour.isActive());
             assertNotNull(lastStatus.get());
+
+            // Restart works cleanly even after completion.
+            tour.replay();
+            assertTrue(tour.isActive());
+            assertEquals(EditorGuidedTour.Step.MOVE_VIEW, tour.currentStep());
         } finally {
             workspace.close();
         }
@@ -148,7 +191,6 @@ class TestGuidedTourAndPlaytestTrail {
         trail.rememberEditorView(320, 112, 400, 200);
         trail.beginRun();
 
-        // Walk, jump, get hurt, die, and reach goal.
         trail.record(100, 200, false, 0, false, false, false);
         trail.record(108, 200, false, 0, false, false, false);
         trail.record(112, 194, true, -0x680, false, false, false); // JUMP
@@ -162,19 +204,16 @@ class TestGuidedTourAndPlaytestTrail {
                 PlaytestTrail.Event.JUMP, PlaytestTrail.Event.HURT,
                 PlaytestTrail.Event.DEATH, PlaytestTrail.Event.GOAL), events);
 
-        // Toggle visibility cleanly without losing recorded samples.
         trail.toggleVisible();
         assertFalse(trail.isVisible());
         assertFalse(trail.isEmpty());
 
-        // Restore pre-playtest editor view once.
         var view = trail.consumeSavedEditorView();
         assertNotNull(view);
         assertEquals(320, view.cameraX());
         assertEquals(112, view.cameraY());
         assertNull(trail.consumeSavedEditorView());
 
-        // Strictly bounded memory even on long runs.
         trail.beginRun();
         for (int i = 0; i < PlaytestTrail.MAX_SAMPLES + 1500; i++) {
             trail.record(i * 4, 200, false, 0, false, false, false);

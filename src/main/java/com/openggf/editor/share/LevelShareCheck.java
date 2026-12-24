@@ -117,7 +117,7 @@ public final class LevelShareCheck {
 
     /** Checks a single project document before sharing. */
     public static Report check(EditorProjectDocument document, GameModule host) {
-        return check(document, document.path() == null ? null : document.path().getParent(),
+        return check(document, document.assetDirectory(),
                 host, ModInputLimits.production(), UiMessages.current());
     }
 
