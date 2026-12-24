@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +45,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static com.openggf.editor.hud.EditorHudPad.Button.*;
 import static com.openggf.editor.hud.EditorHudTheme.*;
@@ -394,16 +396,23 @@ final class SpriteStudioHud {
         };
         for (var creation : stranded.reversed()) {
             Runnable next = now;
-            now = () -> askToDelete(creation, next);
+            now = () -> askToDelete(creation, List.of(), next);
         }
         now.run();
     }
 
-    private void askToDelete(CreationDefinition creation, Runnable run) {
+    private void askToDelete(CreationDefinition creation, List<CreationDefinition> users, Runnable run) {
         String name = creation.name();
-        question = new Question(UiMessages.text("editor.sprite_studio.delete.title", Map.of("name", name)),
-                UiMessages.text("editor.sprite_studio.delete.placed", Map.of("name", name, "count", workspace.placed(creation.id()))),
-                UiMessages.text("editor.sprite_studio.delete.yes"), UiMessages.text("editor.sprite_studio.delete.no"), run);
+        int placed = workspace.placed(creation.id());
+        var text = new ArrayList<String>();
+        if (!users.isEmpty()) {
+            // A long list says no more than its beginning.
+            String names = users.stream().limit(3).map(CreationDefinition::name).collect(Collectors.joining(", ")) + (users.size() > 3 ? " ..." : "");
+            text.add(UiMessages.text("editor.sprite_studio.delete.used", Map.of("names", names, "name", name, "count", users.size())));
+        }
+        if (placed > 0) text.add(UiMessages.text("editor.sprite_studio.delete.placed", Map.of("name", name, "count", placed)));
+        question = new Question(UiMessages.text("editor.sprite_studio.delete.title", Map.of("name", name)), String.join(" ", text),
+                placed > 0 ? UiMessages.text("editor.sprite_studio.delete.yes") : UiMessages.text("editor.sprite_studio.command.delete"), UiMessages.text("editor.sprite_studio.delete.no"), run);
         open(Page.CONFIRM);
     }
 
@@ -432,8 +441,9 @@ final class SpriteStudioHud {
 
     void delete() {
         var creation = session().creation();
-        if (workspace.placed(creation.id()) == 0) deleteNow();
-        else askToDelete(creation, () -> { workspace.removeFromLevel(creation.id()); deleteNow(); });
+        var users = session().library().usersOf(creation.id());
+        if (workspace.placed(creation.id()) == 0 && users.isEmpty()) deleteNow();
+        else askToDelete(creation, users, () -> { workspace.removeFromLevel(creation.id()); deleteNow(); });
     }
 
     private void deleteNow() {
@@ -494,6 +504,17 @@ final class SpriteStudioHud {
         tab = Tab.DRAW;
         session().tool(Tool.PENCIL);
         open(Page.STUDIO);
+    }
+
+    /** Whether the rarer settings of a behaviour are on show. */
+    boolean moreSettings;
+
+    /** What a sprite throws or sends out, for the stage that acts it out; null when it sends nothing yet. */
+    SpriteStudioScene.Sent sent(CreationDefinition creation) {
+        var actions = creation.behaviour().actions();
+        var target = session().library().find(actions.target());
+        if (target != null) return new SpriteStudioScene.Sent(target, strip(target));
+        return SpriteStudioBehaviours.of(creation.behaviour()) == SpriteStudioBehaviours.Choice.MAKER ? null : SpriteStudioScene.ball(ui);
     }
 
     void choose(SpriteStudioBehaviours.Choice choice) {

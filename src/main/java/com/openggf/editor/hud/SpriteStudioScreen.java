@@ -11,6 +11,7 @@ import com.openggf.editor.hud.SpriteStudioUi.Widget;
 import com.openggf.editor.sprite.SpriteStudioAnimations;
 import com.openggf.editor.sprite.SpriteStudioBehaviours;
 import com.openggf.editor.sprite.SpriteStudioBehaviours.Choice;
+import com.openggf.editor.sprite.SpriteStudioBehaviours.Family;
 import com.openggf.editor.sprite.SpriteStudioPalettes;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
@@ -25,6 +26,7 @@ import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 
 import static com.openggf.editor.hud.EditorHudTheme.*;
 
@@ -589,8 +591,9 @@ final class SpriteStudioScreen {
 
     // ------------------------------------------------------------------ behaviour
 
-    private static String player(Choice choice) {
-        return switch (choice) {
+    /** Who acts out a choice on its card: one of the ready sprites, or a figure made for it. */
+    private static CreationDefinition player(Choice choice) {
+        String name = switch (choice) {
             case WALK -> "snail";
             case HOP -> "jelly";
             case FLY -> "cloud";
@@ -602,7 +605,18 @@ final class SpriteStudioScreen {
             case CRUMBLE -> "cracked";
             case PICKUP -> "gem";
             case TALKER -> "robot";
-            case SWITCH, MAKER, SCENERY -> "flag";
+            case SCENERY -> "flag";
+            case SWITCH -> "cast-button";
+            case MAKER -> "cast-cannon";
+        };
+        return (choice == Choice.SWITCH || choice == Choice.MAKER ? SpriteStudioStarters.cast() : SpriteStudioStarters.library()).find(name);
+    }
+
+    private static String family(Family family) {
+        return switch (family) {
+            case ENEMIES -> UiMessages.text("editor.sprite_studio.behaviours.enemies");
+            case BLOCKS -> UiMessages.text("editor.sprite_studio.behaviours.blocks");
+            case OTHERS -> UiMessages.text("editor.sprite_studio.behaviours.others");
         };
     }
 
@@ -618,26 +632,63 @@ final class SpriteStudioScreen {
         var stage = new Rect(x, r.y() + pad, w, compact ? 56 : 104);
         Choice now = SpriteStudioBehaviours.of(creation.behaviour());
         ui.frame(new Rect(stage.x() - 1, stage.y() - 1, stage.w() + 2, stage.h() + 2), LINE, 1);
-        SpriteStudioScene.act(ui, stage, creation, strip(), now, hud.tick, false);
+        SpriteStudioScene.act(ui, stage, creation, strip(), now, hud.tick, false, hud.sent(creation));
         float y = stage.bottom() + 5;
         ui.scroll("settings", new Rect(x, y, w, r.bottom() - y - 3), top -> settings(x, (float) top, w));
     }
 
     private float settings(float x, float y, float w) {
         CreationBehaviour behaviour = creation.behaviour();
+        var library = session.library();
+        Choice now = SpriteStudioBehaviours.of(behaviour);
+        // Rarer settings that are in use stay on show, so that nothing works in secret.
+        boolean kept = SpriteStudioBehaviours.usesMore(behaviour);
+        var settings = SpriteStudioBehaviours.settings(creation, library, kept || hud.moreSettings);
         int index = 0;
-        for (var setting : SpriteStudioBehaviours.settings(behaviour)) {
+        for (var setting : settings) {
             String id = "setting." + index++;
             switch (setting.control()) {
                 case TOGGLE -> y = ui.toggle(id, x, y, w, setting.label(), setting.on(), () -> session.behaviour(setting.step().apply(1)));
                 case TEXT -> y = message(id, x, y, w, setting);
+                case SPRITE -> y = partner(id, x, y, w, setting);
                 default -> y = ui.stepper(id, x, y, w, setting.label(), setting.value(), setting.control() == SpriteStudioBehaviours.Control.NUMBER ? setting.fill() : -1,
                         by -> session.behaviour(setting.step().apply(by)));
             }
         }
-        if (behaviour instanceof CreationBehaviour.Scenery) return y;
+        if (!kept && SpriteStudioBehaviours.settings(creation, library, !hud.moreSettings).size() != settings.size())
+            y = button("panel.more", x, y + 2, w, hud.moreSettings ? UiMessages.text("editor.sprite_studio.fewer_settings") : UiMessages.text("editor.sprite_studio.more_settings"),
+                    hud.moreSettings ? Icon.MINUS : Icon.PLUS, () -> hud.moreSettings = !hud.moreSettings);
+        // Decorations and makers do not touch the player.
+        if (now == Choice.SCENERY || now == Choice.MAKER) return y;
         y = button("panel.hitbox", x, y + 2, w, UiMessages.text("editor.sprite_studio.edit_hitbox"), Icon.HITBOX, () -> { hud.tab(Tab.DRAW); hud.tool(Tool.HITBOX); });
         return y;
+    }
+
+    /** Another sprite of the project to throw, send out or make appear, by its picture and name. */
+    private float partner(String id, float x, float y, float w, SpriteStudioBehaviours.Setting setting) {
+        IntConsumer step = by -> session.behaviour(setting.step().apply(by));
+        var chosen = session.library().find(setting.sprite());
+        boolean ball = chosen == null && creation.behaviour() instanceof CreationBehaviour.Enemy && creation.behaviour().actions().has(CreationBehaviour.Option.ATTACK);
+        float line = SpriteStudioUi.line() + 2, words = SpriteStudioUi.rows(setting.label(), w - 12) * line, picture = 24, names = w - picture - 48;
+        float box = Math.max(picture + 4, SpriteStudioUi.rows(setting.value(), names) * line + 4);
+        var row = new Rect(x, y, w, words + box + 8);
+        ui.rowPlate(id, row);
+        ui.wrapped(setting.label(), x + 6, y + 4, w - 12, TEXT);
+        float top = row.bottom() - box - 2;
+        ui.add(id, row).adjust(step).run(() -> step.accept(1));
+        ui.chevrons(id, new Rect(x + 4, top, w - 8, box), step);
+        var frame = new Rect(x + 21, Math.round(top + (box - picture) / 2), picture, picture);
+        ui.checker(frame, 4);
+        if (ui.drawing()) {
+            var shown = ball ? SpriteStudioScene.ball(ui) : chosen == null ? null : new SpriteStudioScene.Sent(chosen, hud.strip(chosen));
+            if (shown != null) ui.thumbnail(shown.strip(), SpriteStudioAnimations.frameAt(shown.sprite().animation(Role.IDLE), hud.tick), frame, 2);
+        }
+        ui.wrapped(setting.value(), frame.right() + 5, Math.round(top + (box - SpriteStudioUi.rows(setting.value(), names) * line) / 2) + 1, names, chosen == null && !ball ? TEXT_DIM : GOLD);
+        if (ui.focused(id)) ui.focusFrame(row);
+        y = row.bottom() + 2;
+        if (chosen != null || ball) return y;
+        return ui.wrapped(SpriteStudioBehaviours.partners(creation, session.library()).isEmpty() ? UiMessages.text("editor.sprite_studio.hint.no_partner")
+                : UiMessages.text("editor.sprite_studio.hint.partner"), x + 6, y + 2, w - 12, TEXT) + 4;
     }
 
     private float message(String id, float x, float y, float w, SpriteStudioBehaviours.Setting setting) {
@@ -654,34 +705,43 @@ final class SpriteStudioScreen {
     }
 
     private void cards(Rect r) {
-        Choice[] choices = Choice.values();
-        int columns = compact ? 3 : 4, lines = 1;
-        float gap = compact ? 3 : 6, w = (float) Math.floor((r.w() - (columns - 1) * gap) / columns);
-        for (Choice choice : choices) lines = Math.max(lines, SpriteStudioUi.rows(SpriteStudioText.behaviour(choice), w - 6));
-        float words = lines * (SpriteStudioUi.line() + 2) + 4;
-        int down = (choices.length + columns - 1) / columns;
-        float h = Math.max(words + (compact ? 48 : 50), (float) Math.floor((r.h() - (down - 1) * gap) / down)), pitch = h + gap;
+        int columns = compact ? 3 : 5, lines = 1, down = 0;
+        float gap = compact ? 3 : 5, w = (float) Math.floor((r.w() - (columns - 1) * gap) / columns), line = SpriteStudioUi.line() + 2, heading = line + 4;
+        for (Choice choice : Choice.values()) lines = Math.max(lines, SpriteStudioUi.rows(SpriteStudioText.behaviour(choice), w - 6));
+        for (Family family : Family.values()) down += (family.choices.size() + columns - 1) / columns;
+        float words = lines * line + 4;
+        // All the choices at once where the window is tall enough for them.
+        float h = Math.max(words + 48, Math.min(118, (float) Math.floor((r.h() - Family.values().length * heading) / down - gap)));
         Choice now = SpriteStudioBehaviours.of(creation.behaviour());
         ui.scroll("cards", r, top -> {
-            for (int i = 0; i < choices.length; i++) {
-                Choice choice = choices[i];
-                String id = "choice." + choice;
-                boolean chosen = choice == now, hot = ui.hot(id);
-                var card = new Rect(r.x() + i % columns * (w + gap), (float) top + i / columns * pitch, w, h);
-                ui.pill(card, chosen ? ACCENT_DARK : hot ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
-                var stage = new Rect(card.x() + 2, card.y() + 2, w - 4, h - words - 2);
-                if (ui.drawing()) {
-                    var figure = SpriteStudioStarters.library().find(player(choice));
-                    SpriteStudioScene.act(ui, stage, figure, hud.starterStrip(figure), choice, hud.tick, !hot && !chosen);
-                }
-                String label = SpriteStudioText.behaviour(choice);
-                float height = SpriteStudioUi.rows(label, w - 6) * (SpriteStudioUi.line() + 2) - 2;
-                ui.wrappedCentred(label, card.x() + 3, Math.round(stage.bottom() + 1 + (words - height) / 2), w - 6, chosen || hot ? TEXT : TEXT_DIM);
-                if (chosen) ui.frame(card, ACCENT, 1);
-                if (ui.focused(id)) ui.focusFrame(card);
-                ui.add(id, card).run(() -> hud.choose(choice));
+            float y = (float) top;
+            for (Family family : Family.values()) {
+                String title = family(family);
+                ui.name(title, ui.rightToLeft() ? r.right() - Math.min(r.w(), SpriteStudioUi.width(title)) : r.x(), y + 1, r.w(), Size.SMALL, TEXT_DIM);
+                y += heading;
+                for (int i = 0; i < family.choices.size(); i++)
+                    card(family.choices.get(i), new Rect(r.x() + i % columns * (w + gap), y + i / columns * (h + gap), w, h), words, now);
+                y += (family.choices.size() + columns - 1) / columns * (h + gap);
             }
-            return top + down * pitch - gap;
+            return y - gap;
         });
+    }
+
+    private void card(Choice choice, Rect card, float words, Choice now) {
+        String id = "choice." + choice, label = SpriteStudioText.behaviour(choice);
+        boolean chosen = choice == now, hot = ui.hot(id);
+        float w = card.w();
+        ui.pill(card, chosen ? ACCENT_DARK : hot ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
+        var stage = new Rect(card.x() + 2, card.y() + 2, w - 4, card.h() - words - 2);
+        if (ui.drawing()) {
+            var figure = player(choice);
+            boolean made = choice == Choice.SWITCH || choice == Choice.MAKER;
+            SpriteStudioScene.act(ui, stage, figure, made ? SpriteStudioScene.cast(ui, figure) : hud.starterStrip(figure), choice, hud.tick, !hot && !chosen, SpriteStudioScene.ball(ui));
+        }
+        float height = SpriteStudioUi.rows(label, w - 6) * (SpriteStudioUi.line() + 2) - 2;
+        ui.wrappedCentred(label, card.x() + 3, Math.round(stage.bottom() + 1 + (words - height) / 2), w - 6, chosen || hot ? TEXT : TEXT_DIM);
+        if (chosen) ui.frame(card, ACCENT, 1);
+        if (ui.focused(id)) ui.focusFrame(card);
+        ui.add(id, card).run(() -> hud.choose(choice));
     }
 }

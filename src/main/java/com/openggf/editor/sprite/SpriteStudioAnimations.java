@@ -29,7 +29,7 @@ public final class SpriteStudioAnimations {
             case CreationBehaviour.Pickup ignored -> List.of(Role.IDLE);
             case CreationBehaviour.Talker ignored -> List.of(Role.IDLE, Role.ACTION);
             case CreationBehaviour.Solid ignored -> List.of(Role.IDLE);
-            case CreationBehaviour.Scenery ignored -> List.of(Role.IDLE);
+            case CreationBehaviour.Scenery scenery -> scenery.actions().has(CreationBehaviour.Option.DEVICE) ? List.of(Role.IDLE, Role.ACTION) : List.of(Role.IDLE);
             case CreationBehaviour.Hazard ignored -> List.of(Role.IDLE);
         };
     }

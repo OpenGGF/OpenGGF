@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class TestSpriteStudioSession {
     private final List<CreationLibrary> published = new ArrayList<>();
@@ -391,13 +392,49 @@ class TestSpriteStudioSession {
         for (var choice : SpriteStudioBehaviours.Choice.values()) {
             CreationBehaviour start = SpriteStudioBehaviours.start(choice);
             assertEquals(choice, SpriteStudioBehaviours.of(start));
-            for (var setting : SpriteStudioBehaviours.settings(start)) {
+            var sprite = SpriteStudioStarters.library().find("snail");
+            sprite = new CreationDefinition(sprite.id(), sprite.name(), sprite.width(), sprite.height(), sprite.palette(), sprite.frames(), sprite.animations(), sprite.hitbox(), start);
+            for (var setting : SpriteStudioBehaviours.settings(sprite, SpriteStudioStarters.library().with(sprite), true)) {
                 if (setting.control() == SpriteStudioBehaviours.Control.TEXT) continue;
                 CreationBehaviour more = setting.step().apply(1), less = setting.step().apply(-1);
                 assertTrue(!more.equals(start) || !less.equals(start), choice + ": " + setting.label() + " does nothing");
                 assertEquals(choice, SpriteStudioBehaviours.of(more), "a setting must not turn it into something else");
             }
         }
+    }
+
+    @Test
+    void aRoundPathAlwaysHasRoomToGoRound() {
+        var library = SpriteStudioStarters.library();
+        var lift = library.find("lift");
+        lift = new CreationDefinition(lift.id(), lift.name(), lift.width(), lift.height(), lift.palette(), lift.frames(), lift.animations(), lift.hitbox(),
+                new CreationBehaviour.Platform(64, 0, 120, true, false));
+        for (var setting : SpriteStudioBehaviours.settings(lift, library.with(lift), false))
+            if (setting.step().apply(1) instanceof CreationBehaviour.Platform next && next.actions().has(CreationBehaviour.Option.PATH)) {
+                assertEquals(64, next.travelX());
+                assertEquals(64, next.travelY(), "a circle is as high as it is wide");
+                return;
+            }
+        fail("a lift has a path to choose");
+    }
+
+    @Test
+    void deletingASpriteFreesTheOnesThatSendItOut() {
+        blank(16, 16);
+        String cloud = studio.creation().id();
+        blank(8, 8);
+        String drop = studio.creation().id();
+        studio.open(cloud);
+        studio.behaviour(new CreationBehaviour.Scenery(false, new CreationBehaviour.Actions(
+                java.util.Map.of(CreationBehaviour.Option.DEVICE, 2, CreationBehaviour.Option.AIM, 5), drop, "")));
+        assertTrue(SpriteStudioBehaviours.partners(studio.library().find(drop), studio.library()).isEmpty(), "sending each other out would never end");
+        studio.open(drop);
+        studio.delete();
+        var left = studio.library().find(cloud).behaviour().actions();
+        assertEquals("", left.target());
+        assertEquals(5, left.get(CreationBehaviour.Option.AIM), "everything else stays as it was set");
+        studio.undo();
+        assertEquals(drop, studio.library().find(cloud).behaviour().actions().target(), "one step brings both back");
     }
 
     @Test

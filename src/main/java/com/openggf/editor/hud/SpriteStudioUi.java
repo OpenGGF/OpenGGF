@@ -353,9 +353,6 @@ final class SpriteStudioUi {
         float valueX = stacked || rightToLeft ? x + 4 : r.right() - valueWidth - 4, labelX = !stacked && rightToLeft ? x + valueWidth + 8 : x + 6;
         if (!bare) wrapped(label, labelX, stacked ? y + 4 : Math.round(y + (height - labelHeight) / 2), labelWidth, TEXT);
         float boxY = stacked ? r.bottom() - box - 1 : y + (height - box) / 2;
-        Rect less = new Rect(valueX, boxY, 14, box), more = new Rect(valueX + valueWidth - 14, boxY, 14, box);
-        chevron(less, true, id + "<");
-        chevron(more, false, id + ">");
         float textY = Math.round(boxY + (box - lines * (line() + 2) + 2) / 2) - (fill >= 0 ? 1 : 0);
         wrappedCentred(value, valueX + 14, textY, valueWidth - 28, GOLD);
         if (fill >= 0) {
@@ -365,9 +362,17 @@ final class SpriteStudioUi {
         }
         if (focused(id)) focusFrame(r);
         add(id, r).adjust(step).run(() -> step.accept(1));
+        chevrons(id, new Rect(valueX, boxY, valueWidth, box), step);
+        return r.bottom() + 2;
+    }
+
+    /** The two arrows at the ends of a box that step through its values. */
+    void chevrons(String id, Rect box, IntConsumer step) {
+        Rect less = new Rect(box.x(), box.y(), 14, box.h()), more = new Rect(box.right() - 14, box.y(), 14, box.h());
+        chevron(less, true, id + "<");
+        chevron(more, false, id + ">");
         add(id + "<", less).run(() -> step.accept(-1)).pointerOnly();
         add(id + ">", more).run(() -> step.accept(1)).pointerOnly();
-        return r.bottom() + 2;
     }
 
     /** A switch row; returns the y below it. */

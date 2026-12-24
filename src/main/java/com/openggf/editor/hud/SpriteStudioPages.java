@@ -159,7 +159,7 @@ final class SpriteStudioPages {
         float x = panel.x() + 8, width = side - 16, y = panel.y() + 9;
         var stage = new Rect(x, y, width, 92);
         ui.frame(new Rect(x - 1, y - 1, width + 2, 94), LINE, 1);
-        if (ui.drawing() && look == null) SpriteStudioScene.act(ui, stage, open, hud.strip(open), SpriteStudioBehaviours.of(open.behaviour()), hud.tick, false);
+        if (ui.drawing() && look == null) SpriteStudioScene.act(ui, stage, open, hud.strip(open), SpriteStudioBehaviours.of(open.behaviour()), hud.tick, false, hud.sent(open));
         if (look != null) SpriteStudioScene.show(ui, stage, open, hud.strip(open), SpriteStudioAnimations.frameAt(open.animation(Role.IDLE), hud.tick), false);
         y = stage.bottom() + 6;
         ui.name(hud.name(open), x, y, width, Size.BODY, TEXT);

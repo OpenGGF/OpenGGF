@@ -1551,5 +1551,71 @@
   "editor.sprite_studio.ground.refusal.nothing_there": "You can't paint on this spot.",
   "@editor.sprite_studio.ground.refusal.nothing_there": {
     "description": "Shown when a place in the level has no piece to paint on"
+  },
+  "editor.sprite_studio.behaviour.switch": "Works as a switch",
+  "@editor.sprite_studio.behaviour.switch": {
+    "description": "What a sprite does: pressing it turns coloured blocks on or off"
+  },
+  "editor.sprite_studio.behaviour.maker": "Sends out sprites",
+  "@editor.sprite_studio.behaviour.maker": {
+    "description": "What a sprite does: sends out copies of another sprite again and again, such as a cannon or a cloud"
+  },
+  "editor.sprite_studio.behaviours.enemies": "Enemies and dangers",
+  "@editor.sprite_studio.behaviours.enemies": {
+    "description": "Heading over the choices for what a sprite does: things that hurt the player"
+  },
+  "editor.sprite_studio.behaviours.blocks": "Blocks and gadgets",
+  "@editor.sprite_studio.behaviours.blocks": {
+    "description": "Heading over the choices for what a sprite does: things to stand on, bounce on or press"
+  },
+  "editor.sprite_studio.behaviours.others": "Finds, friends and more",
+  "@editor.sprite_studio.behaviours.others": {
+    "description": "Heading over the choices for what a sprite does: things to collect, characters who talk, decorations and the like"
+  },
+  "editor.sprite_studio.setting.throws": "What it throws",
+  "@editor.sprite_studio.setting.throws": {
+    "description": "Which other sprite an enemy throws"
+  },
+  "editor.sprite_studio.setting.sends": "What it sends out",
+  "@editor.sprite_studio.setting.sends": {
+    "description": "Which other sprite this one sends out"
+  },
+  "editor.sprite_studio.setting.appears": "What appears",
+  "@editor.sprite_studio.setting.appears": {
+    "description": "Which other sprite appears after the enemy is beaten, the item collected or the talk over"
+  },
+  "editor.sprite_studio.hint.partner": "Choose the sprite with the arrows.",
+  "@editor.sprite_studio.hint.partner": {
+    "description": "Shown while no other sprite has been chosen to be sent out or to appear"
+  },
+  "editor.sprite_studio.hint.no_partner": "Make another sprite first. Then you can choose it here.",
+  "@editor.sprite_studio.hint.no_partner": {
+    "description": "Shown when the project has no other sprite that could be sent out or appear"
+  },
+  "editor.sprite_studio.more_settings": "More settings",
+  "@editor.sprite_studio.more_settings": {
+    "description": "Button that shows the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.fewer_settings": "Fewer settings",
+  "@editor.sprite_studio.fewer_settings": {
+    "description": "Button that hides the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.delete.used": "{count, plural, one {{names} uses {name} and will go on without it.} other {{names} use {name} and will go on without it.}}",
+  "@editor.sprite_studio.delete.used": {
+    "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} up to three that use it, separated by commas, and {count} how many there are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "names": {
+        "type": "String",
+        "example": "Grumble, Puff"
+      },
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
   }
 }

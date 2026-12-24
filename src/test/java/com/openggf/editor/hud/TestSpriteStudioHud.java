@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -262,6 +263,42 @@ class TestSpriteStudioHud {
         assertEquals(3, bench.document.placedCreations(id), "and they stand where they stood");
         bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
         assertEquals(0, bench.session().pixel(0, 0), "drawing from before the deletion can still be taken back");
+    }
+
+    @Test
+    void aMakerSendsOutAnotherSpriteAndDeletingThatOneNamesTheMaker() {
+        withSprites("snail", "cloud");
+        String snail = saved().creations().getFirst().id(), cloud = bench.session().creation().id();
+        bench.click("tab.behaviour");
+        bench.click("choice.MAKER");
+        assertNull(bench.hud.sent(bench.session().creation()), "nothing comes out before a sprite is chosen");
+        assertNull(bench.hud.ui().find("panel.hitbox"), "a maker never touches the player");
+        bench.click("setting.1>");
+        assertEquals(snail, saved().find(cloud).behaviour().actions().target());
+
+        bench.session().open(snail);
+        bench.key(GLFW_KEY_DELETE, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(Page.CONFIRM, bench.hud.page);
+        assertTrue(bench.hud.question.text().contains(saved().find(cloud).name()), bench.hud.question.text());
+        bench.click("confirm.yes");
+        assertNull(saved().find(snail));
+        assertEquals("", saved().find(cloud).behaviour().actions().target());
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(snail, saved().find(cloud).behaviour().actions().target());
+    }
+
+    @Test
+    void rarerSettingsHideBehindOneButtonUnlessTheyAreInUse() {
+        withSprites("crate");
+        bench.click("tab.behaviour");
+        assertNull(bench.hud.ui().find("setting.1"));
+        bench.click("panel.more");
+        bench.click("setting.1>");
+        assertEquals(1, saved().creations().getFirst().behaviour().actions().get(CreationBehaviour.Option.GATE));
+        bench.hud.moreSettings = false;
+        bench.tick();
+        assertNotNull(bench.hud.ui().find("setting.1"), "a block that is only there sometimes says so");
+        assertNull(bench.hud.ui().find("panel.more"));
     }
 
     @Test
