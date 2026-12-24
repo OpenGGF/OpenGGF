@@ -108,13 +108,15 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Two more built-in mods have Android limits:
+Three more built-in mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
   **Start**; otherwise the start fails and the mod is switched off.
 - **Typing of the Hedgehog** needs a physical or Bluetooth keyboard. The
   on-screen keyboard covers most of the game.
+- **Sitar Hero**'s menus work by touch, but playing a song needs a controller
+  or a keyboard. The touch buttons cannot be bound to its frets or drums.
 
 ## Build with example mods
 
