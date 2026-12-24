@@ -1,0 +1,240 @@
+{
+  "@@locale": "ru",
+  "@@name": "Русский",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Will It Run?",
+  "mod.description": "Doom внутри OpenGGF, из вашего собственного файла WAD.",
+  "nowad.title": "WAD с Doom не найден",
+  "nowad.what": "Will It Run? — это только движок. Сама игра — файл WAD, который вы добавляете сами, как и ROM с Соником.",
+  "nowad.where": "Положите любой из этих файлов в эту папку или в папку mods внутри неё:",
+  "nowad.free": "Freedoom — бесплатная игра, которая здесь работает: {site}",
+  "choose.title": "Выберите игру",
+  "controls.move": "Ходьба",
+  "controls.turn": "Поворот",
+  "controls.fire": "Огонь",
+  "controls.use": "Открыть",
+  "controls.run": "Бег",
+  "controls.weapon": "Оружие",
+  "controls.map": "Карта",
+  "controls.menu": "Меню",
+  "controls.mouse": "Мышь",
+  "controls.dpad": "Крестовина",
+  "controls.stick": "Стик",
+  "controls.sidestep": "Удерживайте {button} и нажимайте влево или вправо, чтобы идти боком.",
+  "controls.hold": "Удерживайте Escape в любой момент, чтобы вернуться в OpenGGF.",
+  "loading": "Загрузка...",
+  "failed.title": "Не получилось",
+  "failed.read": "Не удалось прочитать {file}.",
+  "failed.wad": "{file} — неполный WAD с Doom. Скопируйте его заново или попробуйте другой.",
+  "failed.game": "{file} остановил игру. Возможно, файл повреждён.",
+  "action.play": "Играть",
+  "action.choose": "Выбрать",
+  "action.back": "Назад",
+  "action.again": "Искать снова",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "b14e01b3b65d49276da4adfea87c20f3db7f347bf3faf737216bf3c16c517252",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "87a8c6b14fb3f27157dddc2f660568460d6f4157ed59c82c3f0c7c57cdb579b6",
+      "reviewed": false
+    }
+  },
+  "@nowad.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ff50c6eb5348bd5f247a11f57af5882195cbe70c6afd32a74cd557c2253f84ef",
+      "reviewed": false
+    }
+  },
+  "@nowad.what": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ba7c4d66c7943f2a1619c2db9dfe16ca4dec655c5d5effe06a5227ac33a6a678",
+      "reviewed": false
+    }
+  },
+  "@nowad.where": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "e3a85b6d94a0537454dca2ed7045f6df1b20ecc1073c5509ae7ae7f4904f944a",
+      "reviewed": false
+    }
+  },
+  "@nowad.free": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5906104e1758b245aeb638983111e730dd60fde721cf65ddd5240f39c588f4c5",
+      "reviewed": false
+    }
+  },
+  "@choose.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "093d100f4b5b04fd831dc1a4baed9018e612b3a177492ffb8d696776e43a1b9a",
+      "reviewed": false
+    }
+  },
+  "@controls.move": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f1c60adffed22efb72899018f0da0c6ead0ed9230c2600ec20833e6b32a7d9ec",
+      "reviewed": false
+    }
+  },
+  "@controls.turn": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "2364b3898bb5aed2f199c1ec949abe41f5744e7c178284c80f1b8371602b7f4c",
+      "reviewed": false
+    }
+  },
+  "@controls.fire": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9706770b1f4661eb17570ed7b3b72caf2c7685b20354940058b90989c403c70f",
+      "reviewed": false
+    }
+  },
+  "@controls.use": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "8d815206ddc5d0c26116f66f227a30265b539d1c48cb20e710c21e19f741195b",
+      "reviewed": false
+    }
+  },
+  "@controls.run": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ab12e6ddbbe7c4439f10f47db1964ce368dca288c75309188b2de5e75cd8c3b5",
+      "reviewed": false
+    }
+  },
+  "@controls.weapon": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "0bb12e9275fe7bfd426357cb3e5df33302aae4f8034e0156b6893ba1771f96be",
+      "reviewed": false
+    }
+  },
+  "@controls.map": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "cbd766e81012de710655ac0d1a318df8f4f4e2a61acafc67dd3c6decb7a59c97",
+      "reviewed": false
+    }
+  },
+  "@controls.menu": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9e6898f01773baabef74e2fa9c669cb8a943f69748a584caab4c3c5666066c8c",
+      "reviewed": false
+    }
+  },
+  "@controls.mouse": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "117d7a6a94f89ca5004b37fabb5492658bbd00bd8b27433a9a8bc30bddbff004",
+      "reviewed": false
+    }
+  },
+  "@controls.dpad": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "542a45ba718c7d97ff29970eb57dffc456ddb668f18a938a775e822c6eb00a31",
+      "reviewed": false
+    }
+  },
+  "@controls.stick": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "81dca9f365d7b2d461b58aea62455ddec2f8c24c87a9c61876bd70dfe8fcf2ea",
+      "reviewed": false
+    }
+  },
+  "@controls.sidestep": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "920f13110108a5a218d0bc561b7ea6052ad5286be57079f72b5000beda3e4719",
+      "reviewed": false
+    }
+  },
+  "@controls.hold": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c384273d464523da46e032f1797b8e810954f9f8fd912d5c5d60e68c4ba0001c",
+      "reviewed": false
+    }
+  },
+  "@loading": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "703ebc366098265e68b132bd5b7d1f724e2531729355f05d0305ddfdfd3aec09",
+      "reviewed": false
+    }
+  },
+  "@failed.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5ddf8344d4c039b6cd99563d407c7832f0445af967a86da9c7014566818efd48",
+      "reviewed": false
+    }
+  },
+  "@failed.read": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "b8ddaa20bc8f293fe8f0cc2fd5dddf0f323a1e824e92fd3dfd04a134195e2155",
+      "reviewed": false
+    }
+  },
+  "@failed.wad": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "62842077c6f14e76dfa4646583b5bff98e17ee416a927b479a19e2637f43dc88",
+      "reviewed": false
+    }
+  },
+  "@failed.game": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "3b8f74574de054294f36ccd45c5ccb31e9a4ef2095e3a8f3126f877bd41cfede",
+      "reviewed": false
+    }
+  },
+  "@action.play": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70fe162c6ea02fdeeda6044e4ef9d6defbd0a40db9136bd4febd921958f23aff",
+      "reviewed": false
+    }
+  },
+  "@action.choose": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "82faa8e900104d4e8e8bf558fb33fe4581c4738aa4b7390181def355a9cae760",
+      "reviewed": false
+    }
+  },
+  "@action.back": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ff3b94b1a2987476b489472a915b05e1033005fa4a271382ae8177afc4cbbf37",
+      "reviewed": false
+    }
+  },
+  "@action.again": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9a02de99d19e5726acb9e11be041c047df4299846b201ee94a0f7b7e49c37908",
+      "reviewed": false
+    }
+  }
+}
