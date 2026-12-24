@@ -445,50 +445,94 @@ public final class LevelShareService {
         if (!target.getParent().equals(mods)) {
             throw new IOException("Refusing unsafe mod destination: " + target);
         }
-        if (!allowReplaceDifferent && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            if (!isReplaceableSharedEditorJar(target)) {
+                checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
+                throw new InstallConflictException(target, target.getFileName().toString(), "?");
+            }
+            if (!allowReplaceDifferent) {
+                checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
+            }
         }
+
+        // Validate modstate.json BEFORE writing or replacing any JAR so a half-way failure leaves nothing behind.
+        ModStateStore stateStore = new ModStateStore(mods);
+        ModState current = loadStrictModState(stateStore);
 
         Path temp = Files.createTempFile(mods, ".share-install-", ".jar");
-        boolean installed = false;
+        Path backup = null;
+        boolean targetReplaced = false;
+        boolean committed = false;
         try {
             Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
-            try {
-                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException fallback) {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                backup = Files.createTempFile(mods, ".share-backup-", ".jar");
+                Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
             }
-            installed = true;
-        } finally {
-            if (!installed) {
-                Files.deleteIfExists(temp);
-            }
-        }
+            moveReplacing(temp, target);
+            targetReplaced = true;
 
-        // Enable this data-only mod in modstate.json without granting code trust.
-        ModStateStore stateStore = new ModStateStore(mods);
-        ModState current = stateStore.load().state();
-        List<ModState.Entry> entries = new ArrayList<>(current.entries().size() + 1);
-        int maxOrder = -1;
-        boolean updated = false;
-        for (ModState.Entry entry : current.entries()) {
-            maxOrder = Math.max(maxOrder, entry.order());
-            if (entry.id().equals(manifest.id())) {
-                entries.add(new ModState.Entry(manifest.id(), true, entry.order(), false, null));
-                updated = true;
-            } else {
-                entries.add(entry);
+            // Enable this data-only mod in modstate.json without granting code trust.
+            List<ModState.Entry> entries = new ArrayList<>(current.entries().size() + 1);
+            int maxOrder = -1;
+            boolean updated = false;
+            for (ModState.Entry entry : current.entries()) {
+                maxOrder = Math.max(maxOrder, entry.order());
+                if (entry.id().equals(manifest.id())) {
+                    entries.add(new ModState.Entry(manifest.id(), true, entry.order(), false, null));
+                    updated = true;
+                } else {
+                    entries.add(entry);
+                }
             }
-        }
-        if (!updated) {
-            entries.add(new ModState.Entry(manifest.id(), true, maxOrder + 1, false, null));
-        }
-        ModStateSaveResult saveResult = stateStore.save(new ModState(ModState.CURRENT_FORMAT_VERSION, entries));
-        if (saveResult instanceof ModStateSaveResult.Failed failed) {
-            throw new IOException("Installed " + target.getFileName()
-                    + " but could not enable it in modstate.json: " + failed.message());
+            if (!updated) {
+                entries.add(new ModState.Entry(manifest.id(), true, maxOrder + 1, false, null));
+            }
+            ModStateSaveResult saveResult = stateStore.save(new ModState(ModState.CURRENT_FORMAT_VERSION, entries));
+            if (saveResult instanceof ModStateSaveResult.Failed failed) {
+                throw new IOException("Installed " + target.getFileName()
+                        + " but could not enable it in modstate.json: " + failed.message());
+            }
+            committed = true;
+        } finally {
+            if (!committed && targetReplaced) {
+                try {
+                    if (backup != null && Files.exists(backup, LinkOption.NOFOLLOW_LINKS)) {
+                        moveReplacing(backup, target);
+                    } else {
+                        Files.deleteIfExists(target);
+                    }
+                } catch (IOException rollbackFailure) {
+                    LOG.log(Level.WARNING, "Failed to roll back mod install target: " + target, rollbackFailure);
+                }
+            }
+            try { Files.deleteIfExists(temp); } catch (IOException ignored) { }
+            if (backup != null) {
+                try { Files.deleteIfExists(backup); } catch (IOException ignored) { }
+            }
         }
         return new InstallResult(target, manifest.id(), true);
+    }
+
+    private static ModState loadStrictModState(ModStateStore stateStore) throws IOException {
+        Path statePath = stateStore.statePath();
+        if (Files.exists(statePath, LinkOption.NOFOLLOW_LINKS)
+                && (Files.isSymbolicLink(statePath) || !Files.isRegularFile(statePath, LinkOption.NOFOLLOW_LINKS))) {
+            throw new IOException("Cannot read modstate.json: expected a regular file");
+        }
+        var loaded = stateStore.load();
+        if (loaded.message().isPresent()) {
+            throw new IOException("Could not read modstate.json: " + loaded.message().get());
+        }
+        return loaded.state();
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException fallback) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     private void checkExistingTargetConflict(Path existingJar, ModManifest incomingManifest,
@@ -521,6 +565,37 @@ public final class LevelShareService {
             LOG.log(Level.FINE, "Existing mod JAR could not be inspected; refusing silent overwrite", unreadable);
         }
         throw new InstallConflictException(existingJar, existingTitle, existingAuthor);
+    }
+
+    /**
+     * Returns true only when {@code jarPath} is a validated data-only editor-shared JAR (no
+     * {@code .class} entries, no code entrypoint, and a valid {@code share-info.json}).
+     */
+    public boolean isReplaceableSharedEditorJar(Path jarPath) {
+        if (jarPath == null || Files.isSymbolicLink(jarPath) || !Files.isRegularFile(jarPath, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try (PackedModAssetRoot assets = ModAssetRoot.jar(
+                jarPath.toAbsolutePath().normalize().getParent(),
+                jarPath.toAbsolutePath().normalize(),
+                ModInputLimits.production())) {
+            if (assets.validatedEntryNames().stream().anyMatch(e -> e.endsWith(".class"))) {
+                return false;
+            }
+            if (!assets.validatedEntryNames().contains("META-INF/openggf-mod.yaml")) {
+                return false;
+            }
+            ModManifest manifest = new ModManifestParser(ModInputLimits.production())
+                    .parse(assets.readBounded("META-INF/openggf-mod.yaml",
+                            ModInputLimits.production().maxMetadataBytes()));
+            if (manifest.entrypoint() != null) {
+                return false;
+            }
+            return inspectShareInfo(assets).isPresent();
+        } catch (IOException | ModManifestException unreadable) {
+            LOG.log(Level.FINE, "Existing mod JAR is not a replaceable editor level", unreadable);
+            return false;
+        }
     }
 
     /** Inspects {@code share-info.json} inside a JAR if present, rejecting traversal or hostile entries. */
@@ -594,10 +669,42 @@ public final class LevelShareService {
                 .toList();
         Path extractedRoot = null;
         if (!remixEntries.isEmpty() && remixWorkspaceRoot != null) {
-            extractedRoot = extractRemixTree(assets, info.modId(), remixWorkspaceRoot, limits);
-            decoded = projectStore.open(extractedRoot.resolve("project.ogfproject"));
+            boolean opened = false;
+            try {
+                extractedRoot = extractRemixTree(assets, info.modId(), remixWorkspaceRoot, limits);
+                Path projectPath = resolveExtractedProjectPath(extractedRoot, projectEntry, projectBytes);
+                decoded = projectStore.open(projectPath);
+                opened = true;
+            } finally {
+                if (!opened && extractedRoot != null) {
+                    deleteTreeQuietly(extractedRoot);
+                }
+            }
         }
         return new RemixResult(decoded, info, extractedRoot);
+    }
+
+    private Path resolveExtractedProjectPath(Path extractedRoot, String projectEntry, byte[] projectBytes)
+            throws IOException {
+        if (projectEntry.startsWith(REMIX_PREFIX)) {
+            String relative = projectEntry.substring(REMIX_PREFIX.length());
+            String safeRel = ModAssetRoot.requireNormalizedEntry(relative);
+            Path resolved = extractedRoot.resolve(safeRel).normalize();
+            if (!resolved.startsWith(extractedRoot)) {
+                throw new IOException("Unsafe remix project path: " + projectEntry);
+            }
+            return resolved;
+        }
+        Path fileName = Path.of(projectEntry).getFileName();
+        String safeName = fileName == null ? "project.ogfproject" : ModAssetRoot.requireNormalizedEntry(fileName.toString());
+        Path resolved = extractedRoot.resolve(safeName).normalize();
+        if (!resolved.startsWith(extractedRoot)) {
+            throw new IOException("Unsafe remix project path: " + projectEntry);
+        }
+        if (!Files.exists(resolved, LinkOption.NOFOLLOW_LINKS)) {
+            Files.write(resolved, projectBytes, StandardOpenOption.CREATE_NEW);
+        }
+        return resolved;
     }
 
     private Path extractRemixTree(PackedModAssetRoot assets, String modId, Path workspaceRoot,
@@ -605,26 +712,46 @@ public final class LevelShareService {
         Path base = workspaceRoot.toAbsolutePath().normalize();
         Files.createDirectories(base);
         Path targetDir = Files.createTempDirectory(base, asciiSlug(modId) + "-remix-");
-        long total = 0L;
-        for (String name : assets.validatedEntryNames()) {
-            if (!name.startsWith(REMIX_PREFIX)) continue;
-            String relative = name.substring(REMIX_PREFIX.length());
-            if (relative.isEmpty()) continue;
-            String safeRel = ModAssetRoot.requireNormalizedEntry(relative);
-            Path dest = targetDir.resolve(safeRel).normalize();
-            if (!dest.startsWith(targetDir)) {
-                throw new IOException("Unsafe remix entry path: " + name);
+        boolean succeeded = false;
+        try {
+            long total = 0L;
+            for (String name : assets.validatedEntryNames()) {
+                if (!name.startsWith(REMIX_PREFIX)) continue;
+                String relative = name.substring(REMIX_PREFIX.length());
+                if (relative.isEmpty()) continue;
+                String safeRel = ModAssetRoot.requireNormalizedEntry(relative);
+                Path dest = targetDir.resolve(safeRel).normalize();
+                if (!dest.startsWith(targetDir)) {
+                    throw new IOException("Unsafe remix entry path: " + name);
+                }
+                byte[] bytes = assets.readBounded(name, limits.maxAssetBytes());
+                total += bytes.length;
+                if (total > limits.maxModValidationBytes()) {
+                    throw new IOException(EditorCampaignExportService.formatSizeExceeded(
+                            UiMessages.text("share.error.exported_package"), total, limits.maxModValidationBytes()));
+                }
+                Files.createDirectories(dest.getParent());
+                Files.write(dest, bytes, StandardOpenOption.CREATE_NEW);
             }
-            byte[] bytes = assets.readBounded(name, limits.maxAssetBytes());
-            total += bytes.length;
-            if (total > limits.maxModValidationBytes()) {
-                throw new IOException(EditorCampaignExportService.formatSizeExceeded(
-                        UiMessages.text("share.error.exported_package"), total, limits.maxModValidationBytes()));
+            succeeded = true;
+            return targetDir;
+        } finally {
+            if (!succeeded) {
+                deleteTreeQuietly(targetDir);
             }
-            Files.createDirectories(dest.getParent());
-            Files.write(dest, bytes, StandardOpenOption.CREATE_NEW);
         }
-        return targetDir;
+    }
+
+    private static void deleteTreeQuietly(Path root) {
+        if (root == null || !Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return;
+        try (var stream = Files.walk(root)) {
+            List<Path> paths = stream.sorted(java.util.Comparator.reverseOrder()).toList();
+            for (Path p : paths) {
+                Files.deleteIfExists(p);
+            }
+        } catch (IOException cleanupFailure) {
+            LOG.log(Level.FINE, "Could not clean up partial remix folder: " + root, cleanupFailure);
+        }
     }
 
     /** Returns true if the current platform can open a file manager to reveal a shared file. */
