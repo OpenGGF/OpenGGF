@@ -43,7 +43,7 @@ final class EditorCanvasScreen implements AutoCloseable {
     private int width, height;
     private final Path output;
     private final HeadlessGameBoot boot;
-    private final Engine engine;
+    final Engine engine;
     final LevelEditorController controller;
     final EditorInputHandler editor;
     final EditorHudRuntime hud = new EditorHudRuntime();
@@ -57,7 +57,14 @@ final class EditorCanvasScreen implements AutoCloseable {
     private final int[] priorViewport;
     private final boolean priorBatching;
 
+    /** Starts a game on a level; discs come with their own data source and module. */
+    interface Start { void into(HeadlessGameBoot boot) throws Exception; }
+
     EditorCanvasScreen(Path rom, int zone, int act, int width, int height, boolean project, Path output) throws Exception {
+        this(boot -> boot.boot(rom, zone, act), zone, act, width, height, project, output);
+    }
+
+    EditorCanvasScreen(Start start, int zone, int act, int width, int height, boolean project, Path output) throws Exception {
         this.width = width;
         this.height = height;
         this.output = output;
@@ -68,7 +75,7 @@ final class EditorCanvasScreen implements AutoCloseable {
         priorBatching = graphics.isBatchingEnabled();
         boot = new HeadlessGameBoot(width, height, LOGICAL_WIDTH, LOGICAL_HEIGHT, LOGICAL_WIDTH, LOGICAL_HEIGHT);
         boot.setBootToTitle(true);
-        boot.boot(rom, zone, act);
+        start.into(boot);
         GameServices.level().loadZoneAndAct(zone, act, LevelLoadMode.PREVIEW_CAPTURE);
         GameServices.configuration().setConfigValue(SonicConfiguration.EDITOR_ENABLED, true);
         engine = new Engine(EngineServices.current());
@@ -79,6 +86,7 @@ final class EditorCanvasScreen implements AutoCloseable {
         editor.setFrontEnd(new EditorInputHandler.FrontEnd() {
             public boolean update(InputHandler in) { return hud.update(in); }
             public void finishPendingEdits() { hud.finishPendingEdits(); }
+            public boolean showStamps() { return hud.showStamps(); }
         });
         EditorCommandPalette.forController(controller).setHostActions(() -> { }, () -> { });
         hud.init(new EditorWindowChrome.Host() {
@@ -169,7 +177,9 @@ final class EditorCanvasScreen implements AutoCloseable {
         var mode = SessionManager.getCurrentEditorMode();
         var camera = mode.getCamera();
         canvasPass.renderWorld(graphics, mode.getLevelManager(), camera, controller.canvasView().zoom(), LOGICAL_WIDTH, LOGICAL_HEIGHT, () -> {
-            mode.getLevelManager().drawWithRenderOptions(null,
+            // Same choice as Engine.drawEditor: the zoomed-out view is composed from native tiles.
+            if (controller.canvasView().zoom() < 1) mode.getLevelManager().drawCinematicWorld(mode.getSpriteManager());
+            else mode.getLevelManager().drawWithRenderOptions(null,
                     new LevelManager.LevelRenderOptions(false, false, false, false, false, false, false));
             new EditorOverlayRenderer(controller, graphics).renderWorldSpaceOverlay();
             graphics.flushWithCamera(camera.getXCopy(), camera.getYCopy(), (short) LOGICAL_WIDTH, (short) LOGICAL_HEIGHT);
