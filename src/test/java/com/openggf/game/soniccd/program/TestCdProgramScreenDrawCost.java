@@ -15,7 +15,9 @@ import org.junit.jupiter.api.parallel.Isolated;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -173,6 +175,25 @@ class TestCdProgramScreenDrawCost {
         }
     }
 
+    @Test
+    void everyPixelRowIsPaintedOnceWhicheverTileTheGpuGivesATiedRowTo() {
+        // 16:9 and 21:9 pictures on 1080p, 1440p, 4K and phone screens, then heights whose tile edges never tie.
+        for (int height : new int[]{815, 1018, 1075, 1086, 1358, 1434, 2150, 720, 1080, 1440}) {
+            for (int vscroll : new int[]{0, 3}) {
+                graphics.viewportHeight = height;
+                graphics.rows.clear();
+                renderer.draw(new CdProgramScreenRenderer.Frame(new byte[0x800 * 32], new BitSet(), plane(32),
+                        new int[64 * 32], new int[64], line -> line, line -> 0, List.of(), 320, true, vscroll, 0));
+                for (boolean upperTileWins : new boolean[]{true, false}) {
+                    int[] painted = new int[height];
+                    for (TileRow tile : graphics.rows) tile.paint(painted, height, upperTileWins);
+                    for (int row = 0; row < height; row++)
+                        assertEquals(1, painted[row], "height " + height + ", vscroll " + vscroll + ", row " + row);
+                }
+            }
+        }
+    }
+
     private long count(String prefix) {
         return graphics.events.stream().filter(event -> event.startsWith(prefix)).count();
     }
@@ -191,9 +212,22 @@ class TestCdProgramScreenDrawCost {
 
     private record Span(int left, int right) { }
 
+    /** One row of tiles at native line {@code top}, drawn through a scissor of {@code height} rows from {@code y} up. */
+    private record TileRow(int y, int height, int top) {
+        void paint(int[] painted, int viewport, boolean upperTileWins) {
+            for (int row = y; row < y + height; row++) {
+                // A row's centre, from the bottom, against the tile's edges; all in 1/448ths of a pixel.
+                int centre = (2 * row + 1) * 224, low = 2 * (216 - top) * viewport, high = 2 * (224 - top) * viewport;
+                if (centre > low && centre < high || centre == (upperTileWins ? low : high)) painted[row]++;
+            }
+        }
+    }
+
     private static final class RecordingGraphics extends GraphicsManager {
         final List<Span> spans = new ArrayList<>();
-        int viewportX, viewportWidth;
+        final Set<TileRow> rows = new LinkedHashSet<>();
+        int viewportX, viewportWidth, viewportHeight = 224;
+        private int clipY, clipHeight;
         final List<String> events = new ArrayList<>();
         int projection = 320;
 
@@ -202,7 +236,7 @@ class TestCdProgramScreenDrawCost {
         @Override public int getViewportX() { return viewportX; }
         @Override public int getViewportY() { return 0; }
         @Override public int getViewportWidth() { return viewportWidth > 0 ? viewportWidth : projection; }
-        @Override public int getViewportHeight() { return 224; }
+        @Override public int getViewportHeight() { return viewportHeight; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
         @Override public void endPatternAtlasBatch() { events.add("atlas end"); }
         @Override public void cachePatternTexture(Pattern pattern, int id) { events.add("cache " + id); }
@@ -210,11 +244,16 @@ class TestCdProgramScreenDrawCost {
         @Override public void cachePaletteTexture(Palette palette, int line) { }
         @Override public void enableScissor(int x, int y, int width, int height) {
             spans.add(new Span(x, x + width));
+            clipY = y - getViewportY();
+            clipHeight = height;
             events.add("clip " + y + " " + height);
         }
         @Override public void disableScissor() { }
         @Override public void beginPatternBatch() { events.add("open"); }
-        @Override public void renderPatternWithId(int id, PatternDesc desc, int x, int y) { events.add("draw " + id); }
+        @Override public void renderPatternWithId(int id, PatternDesc desc, int x, int y) {
+            rows.add(new TileRow(clipY, clipHeight, y));
+            events.add("draw " + id);
+        }
         @Override public void flushPatternBatch() { events.add("flush"); }
         @Override public void flushScreenSpace() { }
     }
