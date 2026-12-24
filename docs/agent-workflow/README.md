@@ -198,6 +198,7 @@ never preserved.
   whole-zone delivery: `s3k-zone-bring-up`.
 - Offscreen engine rendering for tests, captures and tools: `headless-rendering`.
 - Menus, dialogs and in-game overlays: `ui-design-language`.
+- Installing, driving and checking the app on an Android phone: `android-device-control`.
 - Stageplay cutscene/animatic authoring: `stageplay-authoring`; [CLI reference](../guide/creating/stageplay-authoring.md).
 - Headless tests: [headless testing](../guide/contributing/headless-testing.md).
 - Current gaps: [general](../status/known-discrepancies.md),

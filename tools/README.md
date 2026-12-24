@@ -202,6 +202,11 @@ a navigation index. Nothing in the list was dropped.
   catalog/asset shapes. Origin: mod framework readiness, 2026-10-07; see
   [probe limits and acceptance](../docs/modding/tools/scalability.md).
 
+- [Copy a Creator Kit example](modding/copy_example.py) reads the unpacked
+  kit's inventory and copies one project to a fresh working directory with
+  its licence. It checks the exported file hashes and leaves out personal
+  settings and previous builds. See [Discover examples](../docs/modding/guides/discover-examples.md).
+
 - [Mod API consumption audit](modding/ModApiConsumptionAudit.java) compares the
   matching creator kit and signature pin, then lists pinned members rejected by
   the strict creator contract. The header gives the JDK 25 commands. Review
@@ -283,6 +288,7 @@ of the 2026-11-29 frame-deadline probe kit.
 | `RuntimeInputPlan` | Compile v5 controller inputs, structural loop admission and dedicated hardware readiness into a comparison-free plan for the complete runtime benchmark (2026-10-12 task). | `java -cp "$OPENGGF_RUNTIME_CLASSPATH" com.openggf.tools.RuntimeInputPlan TRACE_DIR ZONE ACT START COUNT PLAN_JSON` |
 | `RuntimeEngineBenchmarkTool` | Run the normal paced Engine window/render/audio/filled-rewind workload; reports total-process CPU and presentation intervals. External process sampling supplies RSS/peak and DRM residency. Optional final CSV is qualification-only; `--load GAME ZONE ACT ROM_ROOT REPORT_JSON` measures a separate LIVE fresh load through its first gameplay presentation. | `java --enable-native-access=ALL-UNNAMED -Xmx3g -cp "$OPENGGF_RUNTIME_CLASSPATH" com.openggf.tools.RuntimeEngineBenchmarkTool PLAN_JSON ROM_ROOT REPORT_JSON MEASURE_FROM MEASURE_TO` |
 | `tools/performance/sample_runtime.py` | Sample an owned runtime process outside its marked measurement window and within filled history; append steady RSS/peak and deduplicated resident GPU counters to the runtime report. | `python3 tools/performance/sample_runtime.py --pid PID --log LOG --report REPORT_JSON` |
+| [Android device control](android/device.py) | Installed versions, screenshots, touch and keyboard input, memory and recorded crashes for OpenGGF on a connected phone. Refuses while the phone is locked or another app is in front. From the 0.8 beta check on a Galaxy S21 Ultra (2026-12-24). Skill: `android-device-control`. | `python3 tools/android/device.py --serial DEVICE status` |
 | [Android presentation timing](android/surface_timing.py) | Check displayed frame rate and where intervals first exceeded 25 ms. Use `--input DUMP --window-ns START END` with the device's monotonic timestamps. Repeat `--input` in time order for overlapping dumps of that layer in a single launch. | `python3 tools/android/surface_timing.py --serial DEVICE --stages` |
 | `BenchmarkCompareTool` | Renders a Markdown comparison from two or more benchmark reports; the first is the baseline. Pure post-processing, so it can run under any JVM. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.BenchmarkCompareTool" "-Dexec.args=--out target/bench/comparison.md target/bench/a.json target/bench/b.json"` |
 | `InputLogAuthorTool` | Compiles a short controller script (`60 R; 1 D+R; repeat 3 { 1 A ; 1 - }`) into a BizHawk `Input Log.txt` or minimal `.bk2`, then re-parses it with `Bk2MovieLoader` so the file is proven loadable. Skill: `bk2-input-authoring`. | `mvn exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" "-Dexec.args=--inline '60 R; 1 A' --out target/capture/run.txt"` |

@@ -267,6 +267,7 @@ public class MasterTitleScreen {
     private final TitleHubNavigation navigation = new TitleHubNavigation();
     private InputHandler menuInput;
     private EngineSettingsScreen settingsScreen;
+    private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;
     private Runnable editorProjectsOpenHandler;
@@ -1314,7 +1315,8 @@ public class MasterTitleScreen {
     }
 
     private void openSettings() {
-        settingsScreen = new EngineSettingsScreen(configService, font);
+        settingsScreen = new EngineSettingsScreen(configService, font, EngineSettingsScreen.Scope.MAIN,
+                modSettingsHostSupplier.get());
         markPausedGame(settingsScreen);
         settingsScreen.setHeroesAvailability(() -> HeroesModeAvailability.unavailableReason(heroesSidekicksAvailable()));
         playConfirmSound();
@@ -2783,8 +2785,8 @@ public class MasterTitleScreen {
     }
 
     /**
-     * Programmatic selection used by {@link com.openggf.TraceSessionLauncher}
-     * to force a game without user input. Must be called while state is
+     * Programmatic selection for trace playback and development mods.
+     * Select the cartridge or hosted game card. Must be called while state is
      * {@code ACTIVE}. Seeds the internal "selected" state so
      * {@link #isGameSelected()} returns true on the next tick.
      */
@@ -2794,7 +2796,7 @@ public class MasterTitleScreen {
         if (index < 0) throw new IllegalArgumentException("Stock entry is not present: " + entry.gameId);
         setSelectedIndex(index, false);
         if (!isEntryAvailable(selectedEntry())) {
-            throw new IllegalStateException("Selected ROM is unavailable: " + entry.gameId);
+            throw new IllegalStateException("Selected game media is unavailable: " + entry.gameId);
         }
         confirmLaunch(new MasterTitleEntry.Launch(selectedEntry(), MasterTitleEntry.Action.NEW_GAME), true);
     }
@@ -2923,7 +2925,9 @@ public class MasterTitleScreen {
 
     private int indexOfStock(GameEntry game) {
         for (int i = 0; i < entries.size(); i++) {
-            if (entries.get(i) instanceof MasterTitleEntry.Stock stock && stock.game() == game) return i;
+            MasterTitleEntry entry = entries.get(i);
+            if ((entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
+                    && entry.gameId().equals(game.gameId)) return i;
         }
         return -1;
     }
@@ -3029,6 +3033,10 @@ public class MasterTitleScreen {
 
     TitleHubNavigation.Zone hubZoneForTest() {
         return navigation.zone();
+    }
+
+    TitleHubNavigation.Tab focusedTabForTest() {
+        return navigation.tab();
     }
 
     public void setRomAvailableForTest(GameEntry entry, boolean available) {
@@ -3249,6 +3257,11 @@ public class MasterTitleScreen {
 
     public void setModManagerApplyHandler(Runnable handler) {
         modManagerApplyHandler = Objects.requireNonNull(handler, "handler");
+    }
+
+    /** Supplies host-owned settings for enabled mods inside {@link EngineSettingsScreen}. */
+    public void setModSettingsHostSupplier(java.util.function.Supplier<ModSettingsHost> supplier) {
+        modSettingsHostSupplier = Objects.requireNonNull(supplier, "supplier");
     }
 
     public void setEnabledModsByGame(Map<GameEntry, List<String>> namesByGame) {

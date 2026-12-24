@@ -122,7 +122,8 @@ act from the same ROM.
 ### Controls
 
 Menus take arrows/Enter/Escape, a gamepad's D-pad/A/B/Start, or the mouse (wheel scrolls,
-left-click chooses, right-click goes back). Tab opens settings from the selection screens.
+left-click chooses, right-click goes back). Tab or the controller's View / Back button opens
+Settings from the selection screens.
 On a career setlist, I (gamepad X) or the **Part & level** button changes instrument and
 difficulty for that gig.
 
@@ -135,7 +136,9 @@ difficulty for that gig.
 | Star Power | Left Shift | Right Alt | Back / View |
 | Pause | Escape | Escape | Start / Menu |
 
-Gamepad profiles default to device 0 for player 1 and device 1 for player 2.
+Player 1 starts on the first pad and player 2 on the second. The table uses
+Xbox button names. You can set up either player with one pad. The pad that
+supplies a binding is the one that plays that action.
 
 Hold the matching frets and strum as a gem reaches the line, and hold sustain tails.
 White-centred gems can be hammered on after a successful chain. Lower frets may stay held
@@ -158,14 +161,34 @@ duel your own success controls your mix; peer fumbles are quieter. Peer feedback
 is presentation data only: it never judges your notes or changes your score. Old,
 duplicate and delayed cue packets cannot replay a fumble into another round.
 
-**Settings** remaps keyboard and pad controls per player and per instrument (Enter/A
-captures a binding, Tab switches device, Delete clears it). It also has input and display
-offsets, lefty flip, reduced flashes (stage lights hold still, hit bursts stay dim and the
-highway never flashes) and highway speed. Tap calibration plays the ROM's
-own drums: tap the selected player's configured drum kick binding on the beat at least eight times.
-Keyboard, pad buttons and signed axes use the same rising-edge reducer as play, preserving the
-original event timestamps. Held and repeated input does not add taps. Enter applies the median as
-your input offset.
+From the OpenGGF hub, open **Settings → Mods → Sitar Hero**. Choose a player
+and **Frets**, **Bongos** or **Options**. All five frets have their own row.
+Strings share the fret profile. Bongos have four pads and a kick pedal.
+Back offers to save or discard the current group. Restore defaults affects
+only that group.
+
+You can also use **Settings** on Sitar Hero's title screen. **Edit player**
+and **Switch instrument profile** select the controls to edit. Both menus use
+the same files and listen to either device.
+
+| To | On a controller | On a keyboard |
+|---|---|---|
+| Choose an action | D-pad, then A | Arrows, then Enter |
+| Assign the next input | Press a button, pull a trigger or move a stick | Press a key |
+| Cancel while listening | Hold B. A quick tap assigns B. | Escape |
+| Clear one binding while browsing | LB clears the pad | Delete clears the key |
+| Finish editing | B | Escape |
+
+Changing the pad keeps the keyboard shortcut and vice versa. Each player
+has separate input and display offsets, lefty flip, reduced flashes and
+highway speed. Player 1's crowd sound setting applies to both.
+
+**Tap calibration** lives inside Sitar Hero so you can hear the ROM's drums.
+Tap the selected player's kick on the beat at least eight times. Press Start
+or Enter to apply the median as your input offset. If you use Start as your
+kick, press X to save. If B is your kick, press Y to cancel. The prompts show
+the current buttons. The measurement uses the original input timestamps,
+so holding a button adds no extra taps.
 
 Pausing freezes the song and score. If audio or input is interrupted, the game pauses
 with a notice. If the speaker output fails, the attempt stays frozen: restore output and
@@ -349,13 +372,11 @@ at every rank's level), and `CrowdView` draws the stars.
 
 ## Testing and captures
 
-The engine's test suite builds this mod from source and exercises it: `TestSitarHero*`
-in `src/test/java/com/openggf/mods/code/`, plus the mod's own `*Checks` classes under
-`src/test/java/`. For example, with your absolute ROM paths:
+The engine test `TestSitarHeroSettings` packages the mod and drives both
+settings menus with simulated controller input. It runs without ROMs.
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestSitarHero*" \
-  "-Dsonic1.rom.path=/abs/s1.gen" "-Dsonic2.rom.path=/abs/s2.gen" "-Ds3k.rom.path=/abs/s3k.gen" test
+python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSitarHeroSettings test
 ```
 
 For pictures, compile the engine's test classes and write their classpath once:

@@ -743,6 +743,8 @@ public final class CdTitleProgram {
     }
     public Phase phase() { return phase; }
     public boolean displayEnabled() { return displayEnabled; }
+    /** True from .PrepareMenu, which writes the first option marker, until the program exits. */
+    public boolean menuOpen() { return menuOptions[0] != 0 && phase != Phase.DONE; }
     public boolean done() { return phase == Phase.DONE; }
     /** The exit code {@code d1} the program returns to IPX, or -1 while it runs. */
     public int exitCode() { return exitCode; }

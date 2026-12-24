@@ -75,6 +75,13 @@ class SurfaceTimingTest(unittest.TestCase):
         self.assertEqual(2, result["samples"])
         self.assertEqual(16, result["gap_max_ms"])
 
+    def test_reads_layer_names_wrapped_by_android_15(self):
+        view = "SurfaceView[com.openggf.android/com.openggf.android.MainActivity]@0"
+        self.assertEqual(f"{view}(BLAST)#122358", select_layer([
+            f"RequestedLayerState{{Background for {view}#122359 parentId=122357 z=-2147483648}}",
+            f"RequestedLayerState{{{view}#122357 parentId=122356 relativeParentId=122352 z=-2}}",
+            f"RequestedLayerState{{{view}(BLAST)#122358 parentId=122357}}"], "com.openggf.android"))
+
     def test_ignores_background_and_refuses_ambiguous_or_empty_histories(self):
         view = "SurfaceView[com.openggf.android.dev/com.openggf.android.MainActivity]"
         layers = ["Background for " + view, view, view + "(BLAST)#0"]

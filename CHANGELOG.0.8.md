@@ -32,6 +32,9 @@ For downloads, upgrade instructions and known limits, see the
 - Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Smooth out the Sonic CD title and its music on Android. The renderer now
+  uploads the cloud tiles together and skips empty layers. On a Galaxy S21
+  Ultra the title went from about 29 to 60 frames per second.
 - Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 - **Rewind playback:** Batched multi-step backward rewinds into a single target restore,
   skipped redundant segment-boundary rollback/trailing captures and restores, cached dynamic
@@ -156,6 +159,8 @@ For downloads, upgrade instructions and known limits, see the
   Settings or the arrows and reset buttons in Game Setup. Native menus show
   a gold check and Back. Tap a Data Select slot, title choice, level row or
   Sonic 2 Competition card to select it, then tap it again to confirm.
+  On the Sonic CD title menu, tap an arrow to change the option and the
+  option itself to choose it.
   In Blue Spheres, Back returns to the game shelf. In Options and the
   Competition menu, it returns to the game's title screen.
   Mystic Cave now opens in
@@ -3213,6 +3218,23 @@ For downloads, upgrade instructions and known limits, see the
   covers the import changes. The development entries below describe the API
   as it was when each change landed.
 
+- Start a [music pack](docs/modding/quickstarts/music-pack.md) for Angel Island
+  with `ggfmod init island-song --id island-song --kind music --game s3k`.
+  Use `ggfmod music-tracks` to pick another song by name. A bad track number
+  now points to the field in the mod manifest.
+- [Preview music and sprite edits](docs/modding/quickstarts/preview.md)
+  with `ggfmod preview`. Save to reload. If an edit fails, the last working
+  preview stays available. Use `ggfmod run --zone` with `--act` to start
+  a local data pack in a chosen act.
+- [Redraw one playable pose](docs/modding/quickstarts/playable-skin.md)
+  without writing Java. Make a blank template from your cartridge ROM,
+  add `--id` to generate the manifest and package just the new art.
+- In **Mods → Discover**, look for **SOURCE** on bundled examples.
+  The [lesson](docs/modding/guides/discover-examples.md) gives you the
+  credits, matching kit, a file to change and the command to build it.
+
+- **Locate ROM** opens Android's file picker on mobile. Only the game
+  you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
   all 22 example mods. Switch them on in **Mods** and choose **Apply**.
   Mod scenes have touch controls for A, B, C and Start, and Android plays
@@ -3421,6 +3443,17 @@ For downloads, upgrade instructions and known limits, see the
   boost for one step and react to broken spikes. Scenes can mix
   short generated sound effects.
 
+- **Settings → Mods** appears when an enabled mod supplies a settings page.
+  Mod authors can group switches, sliders, choices and bindings in
+  [a settings file](docs/modding/guides/mod-scenes.md#add-a-page-to-settings).
+  For simpler options, try [Hello Scene's YAML controls](docs/modding/settings.md).
+  Change the ring count, colours and jump height from the hub. A mod that
+  declares both formats gets a warning and keeps its existing saves.
+  Sitar Hero shares both players' settings with the hub. You can remap every
+  fret, pad and action with a controller alone. Press a key or use a pad to
+  change that binding while keeping the other. Tap B to assign it or hold
+  it to cancel. You can also save tap calibration with a controller in
+  Sitar Hero.
 - **Sitar Hero** now speaks Sonic 2's screen language when Sonic 2 is the running game. Menus
   use the level-select font, the wordmark, song cards and callouts use title-card letters on
   the card's blue band, and a song shows the stock HUD's SCORE and TIME (the song's clock)

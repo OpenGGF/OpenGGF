@@ -99,13 +99,19 @@ public final class CdProgramScreenRenderer {
 
     private void upload(GraphicsManager gm, Frame frame) {
         BitSet dirty = frame.dirtyTiles();
-        for (int t = 0; t < TILES; t++) {
-            if (cached.get(t) && !dirty.get(t)) continue;
-            System.arraycopy(frame.tiles(), t * 32, tile, 0, 32);
-            scratch.fromSegaFormat(tile);
-            if (cached.get(t)) gm.updatePatternTexture(scratch, BASE + t);
-            else gm.cachePatternTexture(scratch, BASE + t);
-            cached.set(t);
+        // The title's clouds and the special stage floor change hundreds of tiles a frame.
+        gm.beginPatternAtlasBatch();
+        try {
+            for (int t = 0; t < TILES; t++) {
+                if (cached.get(t) && !dirty.get(t)) continue;
+                System.arraycopy(frame.tiles(), t * 32, tile, 0, 32);
+                scratch.fromSegaFormat(tile);
+                if (cached.get(t)) gm.updatePatternTexture(scratch, BASE + t);
+                else gm.cachePatternTexture(scratch, BASE + t);
+                cached.set(t);
+            }
+        } finally {
+            gm.endPatternAtlasBatch();
         }
         dirty.clear();
         for (int line = 0; line < 4; line++) {
@@ -146,8 +152,7 @@ public final class CdProgramScreenRenderer {
             int value = scroll.applyAsInt(top) & 0x1FF;
             int bottom = top;
             while (bottom + 1 < region.bottom() && (scroll.applyAsInt(bottom + 1) & 0x1FF) == value) bottom++;
-            clip(gm, offset + region.left(), region.right() - region.left(), top, bottom);
-            gm.beginPatternBatch();
+            boolean drawn = false;
             for (int screenRow = (top + (v & 7)) >> 3; screenRow <= (bottom + (v & 7)) >> 3; screenRow++) {
                 // Screen line l shows plane line (l + vscroll) mod 256.
                 int row = (screenRow + (v >> 3)) & 31;
@@ -159,12 +164,20 @@ public final class CdProgramScreenRenderer {
                     int column = ((screenX - value) & 0x1FF) >> 3;
                     int word = map[row * 64 + column];
                     if ((word & 0x7FF) == 0 || ((word & 0x8000) != 0) != high) continue;
+                    if (!drawn) {
+                        // The water scrolls every line, so skip the draw when a run has no tiles at this priority.
+                        clip(gm, offset + region.left(), region.right() - region.left(), top, bottom);
+                        gm.beginPatternBatch();
+                        drawn = true;
+                    }
                     desc.set(word);
                     gm.renderPatternWithId(BASE + (word & 0x7FF), desc, offset + screenX, screenY);
                 }
             }
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
+            if (drawn) {
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+            }
             top = bottom + 1;
         }
     }

@@ -1,6 +1,7 @@
 # Music packs
 
-**[Replace your first tune in Emerald Hill](quickstarts/music-pack.md)**.
+**[Replace your first tune in Emerald Hill](quickstarts/emerald-hill-music.md)** or
+[change the music in Angel Island](quickstarts/music-pack.md).
 Come back here for the folder layout, limits or another game.
 
 A music pack leaves the game files alone. It tells OpenGGF which tune to play

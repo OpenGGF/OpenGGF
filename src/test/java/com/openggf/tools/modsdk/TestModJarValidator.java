@@ -103,6 +103,25 @@ class TestModJarValidator {
     }
 
     @Test
+    void missingAudioNamesAllReferencesOnceAndStillDecodesPresentFiles() throws Exception {
+        var entries = validEntries();
+        String yaml = new String(audioManifestWithSfx(), StandardCharsets.UTF_8)
+                .replace("audio/hit.wav", "audio/test.wav")
+                + "  - id: broken\n    assetPath: audio/broken.wav\n    gain: 1.0\n";
+        entries.put("audio/audio-manifest.yaml", yaml.getBytes(StandardCharsets.UTF_8));
+        entries.put("audio/broken.wav", new byte[] {1, 2, 3});
+        var findings = new ModJarValidator().validate(jar(entries)).findings().stream()
+                .filter(f -> f.code().startsWith("AUDIO_")).toList();
+        assertEquals(2, findings.size(), findings::toString);
+        var absent = findings.stream().filter(f -> f.code().equals("AUDIO_ASSET_MISSING")).findFirst().orElseThrow();
+        assertEquals("audio/test.wav", absent.location());
+        assertTrue(absent.message().contains("example:test"), absent::message);
+        assertTrue(absent.message().contains("example:hit"), absent::message);
+        assertTrue(findings.stream().anyMatch(f -> f.code().equals("AUDIO_ASSET_INVALID")
+                && f.location().equals("audio/broken.wav")), findings::toString);
+    }
+
+    @Test
     void reportsAudioManifestAssetDecodeAndLoopRules() throws Exception {
         Map<String, byte[]> malformedManifest = validEntries();
         malformedManifest.put("audio/audio-manifest.yaml", "formatVersion: nope\n".getBytes(StandardCharsets.UTF_8));

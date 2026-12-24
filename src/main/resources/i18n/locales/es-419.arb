@@ -1300,5 +1300,165 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "settings.mods.intro": "Elige un mod para cambiar su configuración.",
+  "@settings.mods.intro": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "74573ae8ccc06f87dfe455c645c1ae2a3b2a873d5bfa7213638984ad0f9a6d76"
+    }
+  },
+  "settings.mods.binding_help": "Presiona una tecla o usa el control para cambiar esa asignación. La otra se conserva.",
+  "@settings.mods.binding_help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "bae03e0a048a5f3926a64ab7790616be5b164b1472acfca2ddc87cd37e5190f5"
+    }
+  },
+  "settings.mods.capture": "Presiona una tecla o un botón, aprieta un gatillo o mueve una palanca. Toca {button} para asignarlo.",
+  "@settings.mods.capture": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "552f8f3002b20516420f6d840565bb29e59fb539014979fe2834303c5266e8ab"
+    }
+  },
+  "settings.mods.pad": "Control {number} · {button}",
+  "@settings.mods.pad": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false,
+      "sourceHash": "ee51b27153cbbaae4b29824b2612b3d6bc9d4de1f490e196b6fa62ac77d83959"
+    }
+  },
+  "menu.mods.discover.learn.intro": "Desde el kit correspondiente, copia la fuente a una carpeta nueva. Prueba Hello Scene para la configuración o Tide Circuit para dos actos.",
+  "@menu.mods.discover.learn.intro": {
+    "x-openggf": {
+      "sourceHash": "46285aa441304c1df1a36cfdadac9baa521e96b243e48f0adfd58f87102ebdd0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.learn.kit_match": "OpenGGF {version} (revisa que engineVersion y sourceCommit coincidan en creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match": {
+    "x-openggf": {
+      "sourceHash": "7dee740392f8afc288ff80f9c345f825070651fbc2a8f3bd44f2deaa025738d9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.learn.kit_match_dirty": "OpenGGF {version} (compilación local, usa --allow-dirty desde esta copia y revisa creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match_dirty": {
+    "x-openggf": {
+      "sourceHash": "3995c5d885e2179f26d612cc93110d1113cd4d40090e10348a4cfc1c55e149bc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.learn.kit_match_release": "OpenGGF {version} (revisa que engineVersion coincida en creator-kit.json)",
+  "@menu.mods.discover.learn.kit_match_release": {
+    "x-openggf": {
+      "sourceHash": "215b74ae174f352d500e9572101eda4a82e930f14c972d6f3984617cb9dc18b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.learn.stageplay_demo.first_edit": "Reemplaza el subtítulo inicial con tu propio texto.",
+  "@menu.mods.discover.learn.stageplay_demo.first_edit": {
+    "x-openggf": {
+      "sourceHash": "5fe3e7c39c7b432ce686868ae21f4ad8b9136360c1c19bb3345e9ac735c47bc6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.learn.hello_scene.first_edit": "Cambia MUSIC_AIZ1 de 0x01 a 0x02 para escuchar la música del segundo acto. Prueba Configuración > Mods para cambiar el número de anillos.",
+  "@menu.mods.discover.learn.hello_scene.first_edit": {
+    "x-openggf": {
+      "sourceHash": "1d09fb10606a98c8623b5001757caf6d6d603d4ebbd1e5886fdf8668d2a581e6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.tab_summary": "Configuración declarada por tus mods activos.",
+  "@settings.mods.tab_summary": {
+    "x-openggf": {
+      "sourceHash": "75496dfdd79656a6317ab0cd7adef49e598eab6f3393b0ef172f47395ae24072",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.tab_note": "Cada mod guarda su configuración por separado.",
+  "@settings.mods.tab_note": {
+    "x-openggf": {
+      "sourceHash": "953c6adcd633958c214cfde208927be753a751b59b8420c03505cd264898039b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.option_count": "{count, plural, one {# configuración} other {# configuraciones}}",
+  "@settings.mods.option_count": {
+    "x-openggf": {
+      "sourceHash": "c16b4e6b9c73d88994da2b1140051d0be6671f364399ce3c85eb2823dca4aa44",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.badge_caps": "CONFIGURACIÓN DEL MOD",
+  "@settings.mods.badge_caps": {
+    "x-openggf": {
+      "sourceHash": "0c8ac0c8d35fe3bf2fe07421bba6b9037dd3235492ebb75097c6d3831ca83eb4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.reset_prompt_title": "¿RESTABLECER CONFIGURACIÓN DEL MOD?",
+  "@settings.mods.reset_prompt_title": {
+    "x-openggf": {
+      "sourceHash": "711ec4c47d192bd9b0635ea1c5281f10f519b69665fe1511ca529c59261aa602",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.reset_all_help": "Restaura toda la configuración de este mod a sus valores predeterminados.",
+  "@settings.mods.reset_all_help": {
+    "x-openggf": {
+      "sourceHash": "05df08468566e5b86283b8ec377d4b318ec6cc7cf648df5a6a65436d664a2888",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.recovered_all_notice": "No se pudo leer la configuración guardada; se muestran los predeterminados. Guarda para reparar.",
+  "@settings.mods.recovered_all_notice": {
+    "x-openggf": {
+      "sourceHash": "071a3aaf6da626bb4e9a064873976f6c495499885883dfba14b21ac865a8cafe",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.save_repair_help": "Escribe una configuración válida para reparar el archivo guardado.",
+  "@settings.mods.save_repair_help": {
+    "x-openggf": {
+      "sourceHash": "8b401c3d5310e9669b22a745535921f48e0ef16e88e7271c36f5ae3ac78de2a5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.details_key": "Clave de configuración",
+  "@settings.mods.details_key": {
+    "x-openggf": {
+      "sourceHash": "5bbf7ad2f28fc86f433da2149c15dffc27e03816488c5884afe567cc6c375fdd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "settings.mods.details_count": "Configuración",
+  "@settings.mods.details_count": {
+    "x-openggf": {
+      "sourceHash": "058e157c0976ffcd568521fe9657d9b95392ac46ff3c5af311248cdfad70d0a4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
   }
 }

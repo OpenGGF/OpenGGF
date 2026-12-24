@@ -138,8 +138,9 @@ public final class SitarScene implements ModScene, DebuggableScene {
     /** Whether footers show their key-help line; the tool-only {@code nohelp} turns it off for footage. */
     boolean keyHelp = true;
     boolean settingsDrums;
-    boolean settingsPad;
-    boolean capturingBinding;
+    // Presentation only. A capture always accepts either device, independently of these hints.
+    int promptDevice = PhysicalInputEvent.KEYBOARD_DEVICE;
+    BindingCapture capture;
     boolean calibratePending;
     boolean mouseAccepted;
     final long[] navigationRepeat = {-1, -1, -1, -1};
@@ -317,6 +318,11 @@ public final class SitarScene implements ModScene, DebuggableScene {
 
     @Override public void update(SceneContext ctx) {
         if (ctx.ticks() % 60 == 0 && !pendingSaves.isEmpty()) flushSaves();
+        if (screen != Screen.PLAY) {
+            for (var event : ctx.physicalInput().events()) {
+                if (PhysicalBinding.capture(event) != null) promptDevice = event.deviceId();
+            }
+        }
         Screen before = screen;
         int beforeSelected = selected, beforeLine = storyLine;
         boolean beforeSecond = choosingSecond, backInput = back();
@@ -411,7 +417,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             } else {
                 menuMove(songs.size());
                 Role before = role; Difficulty level = difficulty;
-                if (context.keyPressed(SceneKeys.TAB)) role = Role.values()[(role.ordinal() + 1) % Role.values().length];
+                if (context.keyPressed(SceneKeys.TAB) || padPressed(PhysicalGamepad.BUTTON_BACK)) role = Role.values()[(role.ordinal() + 1) % Role.values().length];
                 int direction = left() ? -1 : right() ? 1 : 0;
                 if (direction != 0) difficulty = Difficulty.values()[Math.floorMod(difficulty.ordinal() + direction, Difficulty.values().length)];
                 if (role != before || difficulty != level) house.cue(Cue.MOVE);
@@ -449,7 +455,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             }
             return;
         }
-        if (context.keyPressed(SceneKeys.TAB)) { settingsReturn = screen; screen = Screen.SETTINGS; selected = 0; return; }
+        if (context.keyPressed(SceneKeys.TAB) || padPressed(PhysicalGamepad.BUTTON_BACK)) { settingsReturn = screen; screen = Screen.SETTINGS; selected = 0; return; }
         if (screen == Screen.TOURS || screen == Screen.WORLDS || screen == Screen.STORY) { careerMenu(); return; }
         if (screen == Screen.RESULTS) {
             menuMove(4); mouseRows(4, 18, resultsMenuTop, resultsMenuWidth, resultsMenuPitch);
@@ -1007,25 +1013,46 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 if (calibration.size() > 24) calibration.remove(0);
             }
         }
-        if (context.keyPressed(SceneKeys.ENTER) && calibration.size() >= 8) {
+        if ((context.keyPressed(calibrationKey()) || padPressed(calibrationButton(true))) && calibration.size() >= 8) {
             List<Long> sorted = calibration.stream().sorted().toList();
             long median = sorted.get(sorted.size() / 2);
             activeSettings().inputOffsetMs((int) (median * 1000 / prepared.sampleRate()));
             boolean written = saveSettings();
             stop(); screen = Screen.SETTINGS; selected = 10;
             setNotice(written ? "notice.calibration_saved" : "notice.calibration_unsaved");
-        } else if (back() || player.finished()) { stop(); screen = Screen.SETTINGS; selected = 13; }
+        } else if (context.keyPressed(SceneKeys.ESCAPE) || context.mouse().rightPressed()
+                || padPressed(calibrationButton(false)) || player.finished()) {
+            stop(); screen = Screen.SETTINGS; selected = 13;
+        }
     }
+
+    int calibrationKey() {
+        return activeSettings().binding(true, false, 4).code() == SceneKeys.ENTER ? SceneKeys.SPACE : SceneKeys.ENTER;
+    }
+
+    /** A kick may itself be Start or B. Keep both calibration actions on distinct buttons. */
+    int calibrationButton(boolean save) {
+        var kick = activeSettings().binding(true, true, 4);
+        int button = save ? PhysicalGamepad.BUTTON_START : PhysicalGamepad.BUTTON_B;
+        return kick.kind() == 'B' && kick.code() == button
+                ? (save ? PhysicalGamepad.BUTTON_X : PhysicalGamepad.BUTTON_Y) : button;
+    }
+
+    boolean showPad() { return promptDevice != PhysicalInputEvent.KEYBOARD_DEVICE; }
 
     private void settings() {
         ControlSettings settings = activeSettings();
-        if (capturingBinding) {
-            if (context.keyPressed(SceneKeys.ESCAPE)) { capturingBinding = false; house.cue(Cue.BACK); return; }
-            for (PhysicalInputEvent event : context.physicalInput().events()) {
-                PhysicalBinding binding = PhysicalBinding.capture(event, settingsPad);
-                if (binding != null) {
-                    settings.bind(settingsDrums, settingsPad, selected, binding); capturingBinding = false;
-                    saveSettings(); house.cue(Cue.CONFIRM); return;
+        if (capture != null) {
+            if (context.mouse().rightPressed() || capture.finished(context.physicalInput())) {
+                PhysicalBinding binding = capture.result();
+                capture = null;
+                // A direction just assigned must be released before it can scroll the list.
+                java.util.Arrays.fill(navigationRepeat, Long.MAX_VALUE);
+                if (binding == null) house.cue(Cue.BACK);
+                else {
+                    promptDevice = binding.device();
+                    settings.bind(settingsDrums, binding.kind() != 'K', selected, binding);
+                    house.cue(saveSettings() ? Cue.CONFIRM : Cue.DENIED);
                 }
             }
             return;
@@ -1035,7 +1062,6 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (settingsDrums && selected >= 5 && selected <= 7) selected = selected < previous ? 4 : 8;
         // The crowd is one setting for the machine, kept with player 1's.
         if (settingsSecond && selected == 18) selected = selected < previous ? 17 : 19;
-        if (context.keyPressed(SceneKeys.TAB)) { settingsPad = !settingsPad; house.cue(Cue.MOVE); }
         var rows = settingsRows();
         int vis = Math.max(4, Math.min(8, settingsVisible));
         int pitch = Math.max(16, settingsRowPitch);
@@ -1051,31 +1077,37 @@ public final class SitarScene implements ModScene, DebuggableScene {
         if (selected == 10 && direction != 0) settings.inputOffsetMs(settings.inputOffsetMs() + direction * 5);
         if (selected == 11 && direction != 0) settings.displayOffsetMs(settings.displayOffsetMs() + direction * 5);
         if (selected == 12 && direction != 0) settings.lefty(!settings.lefty());
-        if (selected == 15 && direction != 0) settingsSecond = !settingsSecond;
+        if (selected == 15 && direction != 0) switchPlayer();
         if (selected == 16 && direction != 0) settings.reducedFlashes(!settings.reducedFlashes());
         if (selected == 17 && direction != 0) settings.scrollSpeed(settings.scrollSpeed() + direction * 10);
         if (selected == 18 && direction != 0) settings.crowd(!settings.crowd());
         if (direction != 0 && (selected >= 10 && selected <= 12 || selected >= 15 && selected <= 18)) house.cue(Cue.MOVE);
         if (accept()) {
             house.cue(Cue.CONFIRM);
-            if (selected < 10) capturingBinding = true;
+            if (selected < 10) capture = new BindingCapture(context.physicalInput());
             else if (selected == 12) settings.lefty(!settings.lefty());
             else if (selected == 13) { load(true); return; }
             else if (selected == 14) { settingsDrums = !settingsDrums; }
-            else if (selected == 15) settingsSecond = !settingsSecond;
+            else if (selected == 15) switchPlayer();
             else if (selected == 16) settings.reducedFlashes(!settings.reducedFlashes());
             else if (selected == 18) settings.crowd(!settings.crowd());
             else if (selected == 19) settings.defaults();
         }
-        if (context.keyPressed(SceneKeys.DELETE) && selected < 10) {
-            settings.bind(settingsDrums, settingsPad, selected, new PhysicalBinding(settingsPad ? 'B' : 'K', 0, -1, 1));
-            house.cue(Cue.BACK);
+        if (selected < 10 && (context.keyPressed(SceneKeys.DELETE) || padPressed(PhysicalGamepad.BUTTON_LEFT_BUMPER))) {
+            boolean pad = !context.keyPressed(SceneKeys.DELETE);
+            settings.bind(settingsDrums, pad, selected, new PhysicalBinding(pad ? 'B' : 'K', pad ? 0 : -1, -1, 1));
+            house.cue(saveSettings() ? Cue.BACK : Cue.DENIED);
         }
         if (back()) {
             saveSettings();
             screen = settingsReturn; selected = 0;
         }
     }
+    private void switchPlayer() {
+        saveSettings();
+        settingsSecond = !settingsSecond;
+    }
+
     List<Integer> settingsRows() {
         var rows = new ArrayList<Integer>();
         for (int i = 0; i < 20; i++) if ((!settingsDrums || i < 5 || i > 7) && (!settingsSecond || i != 18)) rows.add(i);

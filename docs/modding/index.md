@@ -12,7 +12,10 @@ You can stop after any one of them.
 
 | I want to… | What I'll use | What I need to play |
 | --- | --- | --- |
-| [Hear my own tune in Emerald Hill](quickstarts/music-pack.md) | A WAV or Ogg Vorbis file and a text editor | Sonic 2 |
+| [Hear my own tune in Emerald Hill](quickstarts/emerald-hill-music.md) | A WAV or Ogg Vorbis file and a text editor | Sonic 2 |
+| [Change the opening music in Angel Island](quickstarts/music-pack.md) | A WAV or Ogg Vorbis recording | Sonic 3 & Knuckles |
+| [Preview music and sprite changes](quickstarts/preview.md) | Your project files | No ROM |
+| [Redraw one playable pose](quickstarts/playable-skin.md) | A PNG editor and a pose template | A supported cartridge game |
 | [Redraw the signpost](quickstarts/reskin.md) | A PNG editor | Sonic 2 |
 | [Add an enemy near the start](quickstarts/object.md) | A few lines of Java | Sonic 2 |
 | [Make a character jump higher](quickstarts/character.md) | A movement setting | Sonic 2 |
@@ -39,6 +42,9 @@ then the enemy. You'll learn to replace a file, convert art and finally change b
 
 ## Experimental projects
 
+[Edit a mod you found in Discover](guides/discover-examples.md). Open a card
+with a **SOURCE** badge to find the project, then copy it from your kit.
+
 [Find an example by the feature you want](guides/example-projects.md), from a pause
 menu to a racing ghost or a whole campaign. For the smaller projects built by the
 engine's test suite, see the [nine maintained samples](samples/index.md).
@@ -50,8 +56,9 @@ engine's test suite, see the [nine maintained samples](samples/index.md).
 - **Which file or command do I need?** [Formats, guides and API reference](reference.md)
   and [`ggfmod` commands](ggfmod.md).
 - **Something went wrong.** [Find the symptom and try a fix](troubleshooting.md).
+- **How do I add switches, choices and sliders?** [Give players mod settings](settings.md).
+- **How do I check a catalogue?** [Build and verify a signed catalogue](formats/catalogue.md).
 - **Ready to share?** [Test the mod](testing.md) and [check the package and credits](getting-started.md#verify-and-share).
-- **Publishing data packs?** [Build and verify a signed catalogue](formats/catalogue.md).
 
 ## Native builds vs. the JVM jar
 

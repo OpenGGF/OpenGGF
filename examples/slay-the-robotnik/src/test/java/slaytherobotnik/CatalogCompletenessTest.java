@@ -23,7 +23,8 @@ import slaytherobotnik.ui.SmallFont;
 
 /** Verifies every game content key resolves against the mod's ARB catalogs and non-ASCII text wraps cleanly. */
 class CatalogCompletenessTest {
-    private static final Path I18N_ROOT = Path.of("examples/slay-the-robotnik/src/main/resources/i18n");
+    private static final Path I18N_ROOT = Files.isRegularFile(Path.of("src/main/resources/META-INF/openggf-mod.yaml"))
+            ? Path.of("src/main/resources/i18n") : Path.of("examples/slay-the-robotnik/src/main/resources/i18n");
     private static final List<String> ALL_LOCALES = List.of(
             "en", "ar", "bn", "de", "es", "es-419", "fr", "hi", "id", "it",
             "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "ur", "zh-Hans", "zh-Hant");

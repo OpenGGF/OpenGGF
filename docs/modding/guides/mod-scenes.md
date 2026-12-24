@@ -752,6 +752,84 @@ the same owner-atomic asset pipeline as standalone audio. No numeric mod IDs or 
 file/network access are needed. These clips accompany the existing driver effects;
 they do not replace base-game SFX IDs. Queue/cooldown policy belongs to the scene.
 
+### Add a page to Settings
+
+You can offer controls and preferences before the player starts your mod.
+Add `META-INF/openggf-settings.json` to the packaged resources. The hub shows
+**Settings → Mods** when at least one enabled mod with a valid page has
+registered successfully. It uses the mod's display name and own save folder.
+Opening the page never calls your code. An invalid resource leaves the mod
+playable and reports `MOD_SETTINGS_INVALID` in its findings.
+
+For simple switches, sliders and choices, you can use the
+[YAML format](../settings.md) instead. Use one format per mod.
+Shipping both files disables the page with `MOD_SETTINGS_CONFLICT`.
+
+For example, this page controls the colour, brightness and input for a lamp.
+
+```json
+{
+  "formatVersion": 1,
+  "files": [{
+    "name": "settings.txt",
+    "groups": [{
+      "label": "Lamp",
+      "rows": [
+        {"type": "toggle", "key": "lit", "label": "Light up", "default": true},
+        {"type": "slider", "key": "brightness", "label": "Brightness", "default": 80,
+         "min": 0, "max": 100, "step": 5, "unit": "%"},
+        {"type": "choice", "key": "colour", "label": "Colour", "default": "gold",
+         "options": ["gold", "green"]},
+        {"type": "binding", "key": "flashKey", "label": "Flash", "default": "K,-1,32,1",
+         "padKey": "flashPad", "padDefault": "B,0,0,1"}
+      ]
+    }]
+  }]
+}
+```
+
+Read `ctx.storage().read("settings.txt")` on entry. Use your defaults if
+there is no file or a key is absent. Saving a group writes the whole file
+as UTF-8 text. With the example above, changing the colour to green gives
+
+```text
+formatVersion=1
+lit=true
+brightness=80
+colour=green
+flashKey=K,-1,32,1
+flashPad=B,0,0,1
+```
+
+- A file can be `settings.txt` or `settings-<id>.txt`. Use 1–48 lower-case
+  letters, digits, underscores or hyphens for the ID. An optional `header`
+  such as `"lamp=1"` replaces the first line. Keep that version check in
+  your own reader. The hub preserves unknown keys and refuses to overwrite
+  a different version, invalid value or file changed since editing began.
+- Use a distinct key for each value, including the header and each pad
+  alternative. Keys and choice tokens take 1–64 ASCII letters, digits,
+  dots, underscores or hyphens. Each choice has up to 32 distinct tokens.
+  Sliders use integer bounds and a positive step. Optional `unit` text
+  follows the number. Every row can have a `help` string.
+- Use literal captions or a message ID starting with `@` in `label`,
+  `help` and `unit`. Choice tokens use `settings.choice.<key>.<token>`
+  in your [translation catalog](../../guide/contributing/translations.md#translate-a-mod)
+  when present. Only the token goes into the save.
+- Each binding has a keyboard key and a pad alternative. Use
+  `com.openggf.control.PhysicalBinding.decode` for both. The four fields
+  are kind (`K` key, `B` button, `A` axis), device (−1 for the keyboard,
+  0–15 for pads), code (−1 to clear) and direction (1 or −1 for opposite
+  stick directions). Triggers use 1. The example binds Space and pad 1's
+  south button. Listen through `ctx.physicalInput()` to honour both.
+- The resource is limited to 128 KiB, eight files, 16 groups per file,
+  64 rows per group and 127 keys per file in addition to the header.
+  A save can contain up to 65,536 characters, 128 lines including the
+  header and 512 characters per line. Keep progress in separate files.
+
+[Sitar Hero's page](../../../examples/sitar-hero/src/main/resources/META-INF/openggf-settings.json)
+shows how to group two players' bindings and keep a mod's existing save format.
+Its tap calibration runs in the scene because it needs the song and its timing.
+
 ## 6. Testing a scene
 
 Scenes can run in tests without a graphics window. Start with the

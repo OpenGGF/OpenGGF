@@ -1,18 +1,26 @@
 package com.openggf.mods;
 
+import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.mods.settings.SettingsDeclaration;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import com.openggf.io.SnapshotModAssetRoot;
 
 /**
  * Valid manifest metadata and immutable-content identity for one packed mod. {@code messages}
- * is the mod's {@code i18n/} catalog once validation has read it, and empty before.
+ * is the mod's {@code i18n/} catalog once validated. {@code settings} is absent for mods
+ * without a valid settings declaration.
  */
 public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                             boolean containsCode, List<ModFinding> findings,
-                            SnapshotModAssetRoot retainedSource, ModMessageCatalog messages)
-        implements ModCatalogEntry {
+                            SnapshotModAssetRoot retainedSource, ModMessageCatalog messages,
+                            SettingsDeclaration settings) implements ModCatalogEntry {
+    public ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
+                         boolean containsCode, List<ModFinding> findings,
+                         SnapshotModAssetRoot retainedSource, ModMessageCatalog messages) {
+        this(jarPath, manifest, sha256, containsCode, findings, retainedSource, messages, null);
+    }
     public ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                          boolean containsCode, List<ModFinding> findings) {
         this(jarPath,manifest,sha256,containsCode,findings,null);
@@ -37,7 +45,7 @@ public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
 
     /** The same descriptor with new findings, keeping its retained source and catalog. */
     public ModDescriptor withFindings(List<ModFinding> replacement) {
-        return new ModDescriptor(jarPath, manifest, sha256, containsCode, replacement, retainedSource, messages);
+        return new ModDescriptor(jarPath, manifest, sha256, containsCode, replacement, retainedSource, messages, settings);
     }
 
     /** The mod's display name in the player's language ({@code mod.name}), else the manifest's. */

@@ -151,6 +151,114 @@ class TestModDiscoverScreen {
         assertFalse(screen.restartRequired());
     }
 
+    @Test void curatedBundledListingShowsCreatorKitGuidanceWhilePreservingLaunchAndDraft() {
+        var mica = mod("mica-and-talon", "MICA and TALON", "any", "Original character example.");
+        var timeAttack = mod("time-attack", "Time Attack", "any", "Race against ghosts.");
+        open(List.of(mica, timeAttack), Set.of(mica, timeAttack), true);
+        var initialDraft = screen.pendingState();
+        click("Discover");
+
+        // MICA and TALON sorts first and carries the SOURCE tag; launch subtitle remains intact.
+        var shelf = render();
+        assertTrue(shelf.containsAll(List.of("MICA and TALON", "SOURCE",
+                "Once enabled, choose a player in Game Setup.")));
+
+        // Moving to an unlisted bundled mod (Time Attack) drops the SOURCE tag.
+        press(Key.DOWN);
+        var unlistedShelf = render();
+        assertTrue(unlistedShelf.contains("Time Attack"));
+        assertFalse(unlistedShelf.contains("SOURCE"));
+        press(Key.ACCEPT);
+        assertFalse(String.join(" ", render()).contains("EDIT IN CREATOR KIT"));
+        press(Key.BACK, Key.UP);
+
+        // Open Details on MICA and TALON, jump via Details key, and scroll through every Creator Kit field.
+        press(Key.ACCEPT);
+        var topDetails = String.join(" ", render());
+        assertTrue(topDetails.contains("EDIT IN CREATOR KIT"));
+        assertTrue(topDetails.contains("Show in Mods"));
+
+        StringBuilder allPages = new StringBuilder(topDetails);
+        press(Key.DETAILS); // Jump directly to the Creator Kit section heading.
+        allPages.append('\n').append(String.join(" ", render()));
+        for (int step = 0; step < 30; step++) {
+            wheel(-2);
+            allPages.append('\n').append(String.join(" ", render()));
+        }
+        String complete = allPages.toString().replace("/ ", "/");
+        assertTrue(complete.contains("Raiscan"), "Extra music credit must be shown");
+        assertTrue(complete.contains("MIT License"), "Licence notice must be preserved");
+        assertTrue(complete.contains("examples/mica-and-talon/LICENSE"));
+        assertTrue(complete.contains("creator-kit.json"), "Matching Creator Kit identity guidance must be shown");
+        assertTrue(complete.contains("audio-manifest.yaml"), "Easy audio edit file must be named");
+        assertTrue(complete.contains("s2-hud.png"), "Easy art edit file must be named");
+        assertTrue(complete.contains("build_project.py"), "Offline build command must be shown");
+        assertTrue(complete.contains("--testkit"), "Offline test command must be shown");
+        assertTrue(complete.contains("discover-examples.md"), "Offline guide path must be shown");
+
+        // Show in Mods hands off cleanly without mutating the draft or writing modstate.json.
+        click("Show in Mods");
+        assertTrue(render().contains("MOD MANAGER"));
+        assertEquals(0, screen.selectedIndex());
+        assertEquals(initialDraft, screen.pendingState());
+        assertFalse(screen.consumeActivationRequested());
+        assertFalse(Files.exists(root.resolve("modstate.json")));
+    }
+
+    @Test void substantialCuratedExampleRetainsLocateRomAndRejectsOnlineOrLocalImpostors() {
+        var flappy = mod("flappy-tails", "Flappy Tails", "s3k", "Tails flaps through five zones.");
+        var localCuratedId = new ModDescriptor(Path.of("mods/local-hello-scene.jar"),
+                mod("hello-scene", "Local Hello", "s3k", "User-installed impostor.").manifest(),
+                "c".repeat(64), true, List.of());
+        open(List.of(localCuratedId, flappy), Set.of(flappy), true);
+        screen.setCartridgeAvailability(Map.of("s3k", false));
+        click("Discover");
+        assertTrue(render().containsAll(List.of("1 / 1", "Flappy Tails", "SOURCE")));
+        assertFalse(render().contains("Local Hello"));
+        press(Key.ACCEPT);
+        assertTrue(render().containsAll(List.of("S3K ROM missing", "Locate ROM", "Show in Mods")));
+        StringBuilder flappyDetails = new StringBuilder(String.join(" ", render()));
+        for (int step = 0; step < 25; step++) {
+            press(Key.DOWN);
+            flappyDetails.append('\n').append(String.join(" ", render()));
+        }
+        String text = flappyDetails.toString().replace("/ ", "/");
+        assertTrue(text.contains("Zone.java"));
+        assertTrue(text.contains("flappy-tails/README.md"));
+        assertTrue(text.contains("--s3k"));
+        click("Locate ROM");
+        assertEquals("s3k", screen.consumeLocateRomRequest());
+
+        // A non-manager row cannot claim the matching Creator Kit sources by ID alone.
+        var unownedListing = new ModDiscoverScreen.Listing(-1, flappy.manifest(),
+                new ModManagerScreen.RowView("flappy-tails", "Flappy Tails", "S3K", false, true, false,
+                        List.of("BUNDLED")));
+        var localListing = new ModDiscoverScreen.Listing(0, flappy.manifest(),
+                new ModManagerScreen.RowView("flappy-tails", "Flappy Tails", "S3K", false, true, false, List.of()));
+        var sink = ModManagerScreenHost.textSink(new PixelFont() {
+            @Override public void beginMegaBatch() { }
+            @Override public void endMegaBatch() { }
+            @Override public int measureWidth(String value, float scale) { return MenuPixelFont.textWidth(value, scale); }
+            @Override public void drawText(String value, int x, int y, float scale, float r, float g, float b, float a) {
+                assertTrue(x >= 0 && x + measureWidth(value, scale) <= 320, value);
+                assertTrue(y >= 0 && y + MenuPixelFont.glyphLineHeight(scale) <= 224, value);
+                drawn.add(new Ink(value, x, y));
+            }
+        });
+        for (var impostor : List.of(unownedListing, localListing)) {
+            var direct = new ModDiscoverScreen(List.of(impostor), null);
+            drawn.clear();
+            direct.render(sink, Map.of("s3k", true), ModManagerScreen.MenuInput.NEUTRAL, 0);
+            assertFalse(drawn.stream().map(Ink::value).toList().contains("SOURCE"));
+            direct.update(ModManagerScreen.MenuInput.NEUTRAL, 0, 0, true, false, false, Map.of("s3k", true));
+            drawn.clear();
+            direct.render(sink, Map.of("s3k", true), ModManagerScreen.MenuInput.NEUTRAL, 0);
+            String rendered = drawn.stream().map(Ink::value).collect(Collectors.joining(" "));
+            assertFalse(rendered.contains("EDIT IN CREATOR KIT"));
+            assertFalse(rendered.contains("build_project.py"));
+        }
+    }
+
     private static ModDescriptor mod(String id, String name, String game, String description) {
         boolean code = "any".equals(game);
         var manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"), List.of("Alice", "Bob"),
@@ -201,7 +309,9 @@ class TestModDiscoverScreen {
     }
 
     private enum Key implements ModManagerScreen.MenuInput {
-        RIGHT, LEFT, DETAILS, ACCEPT, BACK;
+        UP, DOWN, RIGHT, LEFT, DETAILS, ACCEPT, BACK;
+        @Override public boolean menuUp() { return this == UP; }
+        @Override public boolean menuDown() { return this == DOWN; }
         @Override public boolean menuRight() { return this == RIGHT; }
         @Override public boolean menuLeft() { return this == LEFT; }
         @Override public boolean menuDetails() { return this == DETAILS; }

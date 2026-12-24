@@ -196,10 +196,14 @@ public final class ModRuntime implements AutoCloseable {
         Map<String, String> rejectedClaims = new java.util.TreeMap<>();
         currentPlans.forEach((owner, plan) -> {
             Set<String> published = ModContributionReport.contributions(plan, descriptors.get(owner));
-            for (String claim : new java.util.TreeSet<>(descriptors.get(owner).manifest().composition().exclusiveContributions()))
-                if (!published.contains(claim) || claim.startsWith("art:")
-                        && !com.openggf.mods.StockArtOverrideCatalog.contains(plan.baseGameId(), claim.substring(4)))
+            for (String claim : new java.util.TreeSet<>(descriptors.get(owner).manifest().composition().exclusiveContributions())) {
+                String artKey = claim.startsWith("art:") ? claim.substring(4) : null;
+                boolean unknownArt = artKey != null
+                        && !com.openggf.mods.StockArtOverrideCatalog.contains(plan.baseGameId(), artKey)
+                        && !com.openggf.game.PlayableSkinValidation.isValidKey(plan.baseGameId(), artKey);
+                if (!published.contains(claim) || unknownArt)
                     rejectedClaims.put(owner, "Unused exclusive contribution claim or unknown target: " + claim);
+            }
         });
         // Multiple successful contributions retain the ordinary arbitration policy.
         // Author-declared exclusivity alone does not prove an unsafe combination.
@@ -276,6 +280,15 @@ public final class ModRuntime implements AutoCloseable {
     /** Master-title entries from the latest registration pass, in owner order. */
     public synchronized List<OwnedTitleEntry> titleEntries() {
         return titleEntries;
+    }
+
+    /** Read the latest successful transactions each time Settings opens, including runtime disables. */
+    public synchronized List<OwnedModSettings> settingsPages() {
+        return registrationPlans.keySet().stream()
+                .filter(owner -> descriptors.get(owner).settings() != null)
+                .map(owner -> new OwnedModSettings(descriptors.get(owner),
+                        com.openggf.mods.scene.host.ModStorageFactory.forOwner(storageRoot, owner)))
+                .toList();
     }
 
     public synchronized Map<String, ModRegistrationPlan> registrationPlans() {

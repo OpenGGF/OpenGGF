@@ -95,6 +95,7 @@ public final class ModClassLoaderFactory {
                         && descriptor.manifest().entrypoint() != null;
                 boolean retainData = !descriptor.manifest().artOverrides().isEmpty()
                         || descriptor.manifest().campaign() != null
+                        || descriptor.settings() != null
                         || descriptor.retainedSource()!=null;
                 if (!loadCode && !retainData) {
                     availableOwners.add(owner);

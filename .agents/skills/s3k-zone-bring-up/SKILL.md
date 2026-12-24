@@ -130,7 +130,7 @@ and deferred obligations. Reconcile the plan's current summary, next actions,
 discrepancies and matrix with final evidence. Preserve reusable tools and lessons
 in existing catalogues, including rejected approaches whose evidence matters.
 
-Refresh the highlights from verified final captures, keeping originals and the
-chapter source map. Complete the authorized integration/push/cleanup flow and
-report the delivered routes, remaining gaps, observed checks, commits and media
-links. A polished reel is a work summary, not uninterrupted end-to-end evidence.
+When highlights are in scope, refresh them from verified final captures and
+keep the originals and chapter source map. Distinguish edited highlights from
+continuous route evidence. Follow the authorised delivery flow in root
+`AGENTS.md`. Report delivered routes, gaps, checks, commits and any media links.

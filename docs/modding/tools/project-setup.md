@@ -23,7 +23,7 @@ Only run code you trust. A separate folder keeps settings apart but doesn't rest
 what Java code can do.
 
 For an isolated set of saves, supply the media to the build script. This example
-uses the [music project](../quickstarts/music-pack.md).
+uses the [music project](../quickstarts/emerald-hill-music.md).
 
 ```sh
 python3 tools/build_project.py ../my-music --run --s2 "/absolute/path/own-sonic2.gen"

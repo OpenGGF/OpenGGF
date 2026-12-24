@@ -35,6 +35,7 @@ import com.openggf.capture.*;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.FrameRateResolver;
 import com.openggf.configuration.KeyChord;
+import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
 import com.openggf.catalog.StockGameCatalog;
@@ -1058,7 +1059,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			case NONE -> { }
 			case SETTINGS -> {
 				touchPulse();
-				touchPauseSettings = new EngineSettingsScreen(configService, menuOverlayTextRenderer.font());
+				touchPauseSettings = new EngineSettingsScreen(configService, menuOverlayTextRenderer.font(),
+						EngineSettingsScreen.Scope.MAIN, modSettingsHost());
+				// Touch resume continues the existing frame loop without reapplying the hub launch profile.
+				touchPauseSettings.setPausedGame(key -> SettingTiming.of(key) == SettingTiming.NOW
+						|| key == SonicConfiguration.LIVE_REWIND_ENABLED);
 			}
 			case LEAVE, RESUME -> {
 				touchPulse();
@@ -2644,6 +2649,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				?ExternalContentMode.STARTUP_DETERMINISTIC:ExternalContentMode.NORMAL;
 	}
 
+	private com.openggf.game.ModSettingsHost modSettingsHost() {
+		if (modRuntime == null || !ModSubsystem.current().policy().mayUseInSession()) {
+			return com.openggf.game.ModSettingsHost.EMPTY;
+		}
+		return com.openggf.mods.settings.ModSettingsCatalog.fromRegistered(modRuntime.settingsPages());
+	}
+
 	/** The bundled mod whose Extras entry the setup guide's Race online opens (Time Attack rooms). */
 	private static final String MULTIPLAYER_MOD_ID = "time-attack";
 	/** One per run, so the setup guide opens on its own at most once however often the hub is rebuilt. */
@@ -2674,6 +2686,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (ModSubsystem.current().policy().mayImportMods())
 			TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
+		screen.setModSettingsHostSupplier(this::modSettingsHost);
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
 		if (modsAtBoot) {
@@ -2856,6 +2869,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (ModSceneLauncher.openStartupScene(gameLoop, configService, window, graphicsManager,
 				(int) projectionWidth, (int) realHeight)) {
 			return;
+		}
+		if (!configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
+				&& ModSubsystem.current().developmentBaseGame().isPresent()) {
+			var start = com.openggf.mods.DevelopmentAct.configured(GameServices.module());
+			if (start.isPresent()) {
+				var act = start.orElseThrow();
+				gameLoop.startLevelFromTitleScreenImmediate(act.zoneIndex(), act.actIndex());
+				return;
+			}
 		}
 		boolean titleScreenOnStartup = configService.getBoolean(SonicConfiguration.TITLE_SCREEN_ON_STARTUP);
 		boolean levelSelectOnStartup = configService.getBoolean(SonicConfiguration.LEVEL_SELECT_ON_STARTUP);

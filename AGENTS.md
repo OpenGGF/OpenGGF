@@ -1,15 +1,23 @@
 # OpenGGF agent guidance
 
-This is the sole project instruction file: Codex reads it, and Claude Code
-loads it because the project has no `CLAUDE.md`. Never add one; it would
-replace this file for Claude Code. Edit skills only under `.agents/skills/` and
-keep the staged Claude Code mirror (`.claude/skills/`) in sync. See the
-[skill mirror check](.githooks/validate-policy.sh) and
+Use `AGENTS.md` for both Codex and Claude Code. Keep it as the sole project
+instruction file. The [policy hook](.githooks/validate-policy.sh) rejects
+`CLAUDE.md` and checks the staged skill trees byte for byte, including
+references and metadata.
+
+Edit skills only in `.agents/skills/`. Run `python3 tools/git/sync_skills.py --check`
+to inspect working-tree differences. Preserve any independent changes before
+running `python3 tools/git/sync_skills.py`, which replaces `.claude/skills/`.
+Stage both trees together. See the
 [staging checklist](docs/agent-workflow/documentation-obligation-checklist.md#7-skills--agentsskills----trailer-skills).
 
 ## Project and scope
 
-OpenGGF is an alpha Java 25 reimplementation of Sonic 1, 2 and 3&K for research and preservation. Runtime assets come from user-supplied ROMs; it has no Sega affiliation. The editor is experimental, and the Mod API ships in 0.7 as an unpublished candidate.
+OpenGGF is an alpha Java 25 reimplementation of Sonic 1, Sonic 2,
+Knuckles in Sonic 2 and Sonic 3 & Knuckles for research and preservation.
+[Sonic CD is in development preview](docs/guide/playing/game-status.md#sonic-cd-development-preview).
+Players supply their own ROMs and disc images. The editor is experimental
+and this release publishes Mod API 0.8.0. The project has no Sega affiliation.
 
 Accuracy means reproducing the shipped ROMs, never tuning to make a fixture pass. Explain differences with the disassembly. Prioritise S3K playable routes and keep AIZ → HCZ stable; pick later work by route blockers and trace frontiers. Cleanup must serve the task or remove an active risk.
 
@@ -27,32 +35,33 @@ Carry authorised work through verification and delivery. User instructions overr
 
 ## Build and verification
 
-Use `tools/testing/maven_queue.py` (which schedules work through `agent-run` on
-Linux, strips display variables for `surfaceless-egl`, and auto-discovers
-verified ROMs/CHD). See the [testing guide](tools/testing/README.md#build-only-maven-execution-and-queued-tests).
+Run Maven tests through [the queue](tools/testing/README.md#build-only-maven-execution-and-queued-tests).
+It locks the worktree's build, budgets CPU and memory via `agent-run` on Linux
+when available, and strips display variables by default. Build-only and
+`exec:java` commands can use the same queue. They need explicit media and
+GL setup when applicable.
 
 ```bash
-mvn -Dmse=off compile
+python3 tools/testing/maven_queue.py -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
 python3 tools/testing/maven_queue.py --suite main --forks 2
 python3 tools/testing/maven_queue.py --suite guards
 python3 tools/testing/maven_queue.py --suite i18n
 python3 tools/testing/maven_queue.py --suite all --forks 2 --no-roms
 python3 tools/testing/maven_queue.py --suite trace
-python3 tools/testing/maven_queue.py --suite trace-torture --forks 2
-python3 tools/testing/maven_queue.py --suite segment --segment <relative-trace-dir>
+python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
+python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
 python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
 ```
 
-- Run test-running Maven commands through `tools/testing/maven_queue.py` so `agent-run` budgets CPU/RAM and worktree locks protect `target/`.
-- Maven output belongs in the current worktree's `target/` directory. Do not share or copy build trees.
-- Choose checks from the change: bounded impact gets focused `-Dtest=...`; shared or uncertain changes get `--suite all --forks 2` (compiles once, then runs Main Suite, `-Pguards`, and `i18n` checks/gap warnings). Add `--no-roms` to mirror ROM-free PR CI locally.
-- Hosted PR CI (`ci.yml`) compiles once and runs the non-ROM Main Suite under `surfaceless-egl`, `-Pguards`, Python tooling checks, and `tools/i18n/catalogs.py check` + non-blocking `warn-gaps --ci-annotations`.
-- **Keep the test suite lean:** write behavioral regression tests against real production owners rather than per-object getter/mock boilerplate, source-regex mirrors, or redundant per-segment trace classes. Use `TestTraceSegmentLocalizer` (`--suite segment <dir>`) to debug an individual segment and `TestTraceFleetTorture` (`--suite trace-torture --forks 2`, summarized by `tools/testing/summarize_trace_torture.py`) for full-fleet 442-fixture / 3.31M-frame sweeps instead of adding new per-segment classes.
+- Maven output belongs in this worktree's `target/`. Never share or copy build trees.
+- Choose focused `-Dtest=...` checks for bounded changes. For guidance-only changes check links, mirrors, policy and affected examples. Shared or uncertain code changes get `--suite all --forks 2`. It compiles once for the bounded Main Suite, guards and i18n checks. Release qualification has a separate `-Pfull-suite` profile.
+- [PR CI](.github/workflows/ci.yml) also checks branch policy and Python tooling on non-draft PRs. `--no-roms` disables queue discovery only. For a ROM-free comparison check environment variables, configured paths and local media too. Verify which tests ran and which skipped.
+- Keep tests lean. Exercise production behaviour and avoid getter or mock boilerplate, source-regex mirrors and per-segment wrappers. Use `TestTraceSegmentLocalizer` for independent cartridge segments and `--suite trace` for canonical replays. For [fleet coverage](docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet) use the unfiltered `TestTraceFleetTorture` sweep above. `--fill-missing` adds independent cartridge replays and requires complete coverage. Check the Maven verdict and the sweep summary. Use `python3 tools/testing/summarize_trace_torture.py --inventory` for current fixture counts.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete worktree lock files, and never edit or build the tree while a test run is active in the same worktree.
 - Skip classification uses `tools/testing/release-skip-policy.json`; add skip-policy rules only for verified explicit opt-ins or optional inputs.
-- Use Java 25, JUnit 5 and `-Dmse=off`. GL tests run display-free with `-Dopenggf.headless.gl=surfaceless-egl` (set automatically by `maven_queue.py`); window diagnostics need an isolated display, never the shared desktop.
+- Use Java 25, JUnit 5 and `-Dmse=off`. GL tests run display-free with `-Dopenggf.headless.gl=surfaceless-egl` (injected for queued test goals and rendering suites); window diagnostics need an isolated display, never the shared desktop.
 - Report the command, commit, outcome, skips and limits, and read the [measurement hazards](docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output). Full procedures: [testing guide](tools/testing/README.md).
 
 ## Enforced correction contracts
@@ -71,25 +80,47 @@ New zones and acts follow the [zone and act testing standard](docs/guide/contrib
 
 ## ROM and reference setup
 
-Queued test commands find verified root `.gen` files and the Sonic CD `.chd` (then a linked worktree's main checkout) by identity and pass absolute paths; pass a property only to pin another dump. Check the wrapper's found/missing line: a missing or wrong path silently skips `@RequiresRom` tests. Never rename, copy, delete or link ROMs. Verify identity when it matters:
+[Queued test discovery](tools/testing/rom_inputs.py) checks the worktree root,
+then an optional `--rom-dir`, then the main checkout for `.gen` files and a USA
+`.chd`. An explicit path overrides discovery for that input. The launcher's
+`found` list includes caller choices, so confirm the actual identity and skips.
+Never rename, copy, delete or link game media. Leave any [hook-created resource links](docs/agent-workflow/README.md#worktree-resource-link-policy)
+unstaged.
 
 | ROM | Test property | CRC32 | SHA-1 |
 |---|---|---|---|
+| S1 World REV00 | `-Dsonic1.rev00.rom.path=` | `F9394E97` | `6DDB7DE1E17E7F6CDB88927BD906352030DAA194` |
 | S1 World REV01 | `-Dsonic1.rom.path=` | `AFE05EEE` | `69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B` |
+| S2 World REV00 | `-Dsonic2.rev00.rom.path=` | `24AB4C3A` | `14DD06FC3AA19A59A818EA1F6DE150C9061B14D4` |
 | S2 World REV01 | `-Dsonic2.rom.path=` | `7B905383` | `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
+| Knuckles in Sonic 2 | `-Dkis2.rom.path=` | `2AC1E7C6` | `6CD0537A3AEE0E012BB86D5837DDFF9342595004` |
 | S3&K locked-on | `-Ds3k.rom.path=` | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 | Sonic CD (USA) CHD v5 | `-Dsoniccd.disc.path=` | `C49A6447` | `2204960425E0F338D038CFC1AC98DE6CB003EEDE` |
 
 The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; tests, tools and replays verify the whole disc against the USA release on every open; only the player's own opens of an unchanged CHD reuse a recorded check (`CdPlayerDiscCheck`). A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
 
-The disassemblies in `docs/s1disasm`, `docs/s2disasm`, `docs/skdisasm` and `docs/scddisasm` (Sonic CD) are optional development references; builds, tests, and runtime do not require them (`git submodule update --init`).
-Sonic CD's native recordings are user-local and never committed (`-Dsoniccd.native.root`, default `<media root>/../native`); tests skip without them or the disc.
-Cite a label beside its lines, e.g. `loc_390FA (s2.asm:77149-77163)`. `python3 tools/disasm/disasm_citations.py check` verifies citations against the pins, and the pre-commit hook rejects new stale ones. A commit that moves a pin also runs `disasm_citations.py remap <name> <old> <new> --write`.
+Sonic CD's optional native probes use `-Dsoniccd.native.root` or the
+`native` directory beside a configured media root. Keep these recordings
+local. The USA disc alone suffices for the committed CD replays.
+
+The disassemblies in `docs/s1disasm`, `docs/s2disasm`, `docs/skdisasm` and
+`docs/scddisasm` are optional research references. Initialise only the
+submodule you need, for example `git submodule update --init docs/s2disasm`.
+Cite a label beside its lines, e.g. `loc_390FA (s2.asm:77149-77163)`.
+Use the pinned revision even if the local checkout differs.
+
+To check citations in the instructions and skills, run
+`python3 tools/disasm/disasm_citations.py check --strict --verbose AGENTS.md AGENTS_S3K.md .agents/skills`.
+Inspect the summary for missing references and verify nearby matches in
+the source. The hook checks staged citations. When moving a pin, run
+`python3 tools/disasm/disasm_citations.py remap <name> <old> <new> --write`
+for that disassembly.
+
 Trace production lives in the optional pinned `tools/tracechaser/` submodule (`git submodule update --init --recursive tools/tracechaser`); follow its guide and BizHawk 2.11 requirement.
 
 ## Runtime invariants
 
-1. Every runtime asset byte comes through the ROM pipeline; disassemblies supply research/labels, never fallback assets.
+1. Load original game assets through the ROM or disc pipeline. Disassemblies are research references only. Keep creator assets within the mod boundary.
 2. Shared runtime consumes semantic rules, not game/zone names: `GameRules` for game-wide gates, providers/profiles/registries for narrower differences ([placement](docs/architecture/per-game-rule-placement.md)).
 3. Trace fixes model ROM state, generalize to another BK2 and cite owning routines for constants/branches; never key on fixtures, routes, frame indices or fitted measurements.
 4. **Trace data is comparison-only by default.** Never hydrate/sync gameplay
@@ -166,9 +197,15 @@ worktree while the PR needs them; after merge, clean up only when every change
 is accounted for. Direct-to-dev-branch delivery requires explicit opt-in.
 Report the PR, tested commit, checks and remaining state.
 
-Install the hooks with `tools/testing/install-hooks.sh` and never use `--no-verify`. Non-master, non-merge commits carry all seven documentation trailers matching the staged files. See the [policy hook](.githooks/validate-policy.sh) and [trailer checklist](docs/agent-workflow/documentation-obligation-checklist.md#trailer--filedir-map-authoritative). A source `feat`, `fix` or `perf` needs a changelog entry or an inline reason.
+Install the hooks with `tools/testing/install-hooks.sh` and never use `--no-verify`. Non-master, non-merge commits carry all seven documentation trailers matching the staged files. See the [policy hook](.githooks/validate-policy.sh) and [trailer checklist](docs/agent-workflow/documentation-obligation-checklist.md#trailer--filedir-map-authoritative). A `feat`, `fix` or `perf` touching `src/main/` needs a changelog entry or an inline reason.
 
-Development prose goes in the `CHANGELOG.<version>.md` named by the branch's `pom.xml` version (develop: `CHANGELOG.0.8.prerelease.md`); the `Changelog: updated` trailer maps only to root `CHANGELOG.md`, the release index. Fold fixes to unreleased features into their existing entry. Use the [staging checklist](docs/agent-workflow/documentation-obligation-checklist.md) for frontier-log, artifact, version and branch obligations, and [release rollover](docs/project/release-rollover.md) for promotions. The README release section changes only when a merge adds or changes a version theme.
+End AI-assisted commits with one `Co-authored-by` line per contributing
+model, including its name and version. Use `noreply@openai.com` for Codex.
+Leave one blank line between the policy trailers and the contiguous co-author
+block. Verify every co-author with `git interpret-trailers --parse <message-file>`
+on the exact prepared message before committing.
+
+Development prose goes in the `CHANGELOG.<version>.md` named by the branch's `pom.xml` version. The `Changelog: updated` trailer maps only to root `CHANGELOG.md`, the release index. Fold fixes to unreleased features into their existing entry. Use the [staging checklist](docs/agent-workflow/documentation-obligation-checklist.md) for frontier-log, artifact, version and branch obligations, and [release rollover](docs/project/release-rollover.md) for promotions. The README release section changes only when a merge adds or changes a version theme.
 
 Any non-deletion push to GitHub `master` publishes a release; PRs and manual dispatch do not. Never tag first or reuse a version. Use the `release-publishing` skill and [guide](docs/project/release-publishing.md), and confirm the release and downloads.
 
@@ -178,7 +215,8 @@ Promote a probe that answered a recurring question or took over an hour to get r
 
 ## Find the owning reference
 
+- Use `orchestrate-blueprint-feature` for broad features with independent workstreams.
 - [Skill/doc map](docs/agent-workflow/README.md#find-the-owning-reference): architecture, objects/bosses, disassembly, traces, captures/input, promos, PLC, zones, rendering, UI, mods, gaps/configuration.
 - ROM implementation: matching `s1-`, `s2-`, `s3k-` object/boss/disassembly/zone/PLC skills; Sonic CD: `scd-implement-object`, `scd-implement-boss`, `scddisasm-guide`.
-- Replay: `trace-replay-bug-fixing`, `trace-green-fleet`; footage: `trace-capture`, `gameplay-capture`, `gameplay-highlights`, `promo-direction`.
-- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; creation: `stageplay-authoring`, `mod-authoring`.
+- Replay: `s1-trace-replay`, `trace-replay-bug-fixing`, `trace-green-fleet`; footage: `trace-capture`, `gameplay-capture`, `gameplay-highlights`, `promo-direction`.
+- Native references: `bizhawk-headless-trace`, `bizhawk-native-reference-capture`, `bk2-input-authoring`; rendering/UI: `headless-rendering`, `ui-design-language`; Android phone: `android-device-control`; creation: `stageplay-authoring`, `mod-authoring`.

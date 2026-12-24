@@ -13,6 +13,7 @@ from collections import Counter
 import math
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 
@@ -114,6 +115,8 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
 
 
 def select_layer(names, package):
+    # Android 15 wraps each name: RequestedLayerState{NAME#1 parentId=2 z=3}
+    names = [re.sub(r"^RequestedLayerState\{(.*?#\d+)(?: .*)?\}$", r"\1", name.strip()) for name in names]
     prefixes = (f"SurfaceView[{package}/", f"SurfaceView - {package}/")
     views = [name for name in names if name.startswith(prefixes)]
     candidates = [name for name in views if "(BLAST)" in name] or views

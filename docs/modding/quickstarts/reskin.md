@@ -43,6 +43,11 @@ An image that holds several frames like this is called a **sprite sheet**.
 
 ## 3. Make one change
 
+Try `sh ./ggfmod preview sprite --project ../my-reskin` from the kit folder.
+In PowerShell use `.\ggfmod.ps1` in place of `sh ./ggfmod`. Open the PNG path
+it prints and [preview your changes](preview.md) as you save. Check the final
+colours in the game.
+
 Fill the whole of frame 2 with red. That's the third square along, from the 17th pixel to
 the 24th. Use exactly `#FF0000`, and use the pencil or the fill tool with smoothing turned
 off so that no in-between shades creep in. Save over the same file.
@@ -141,6 +146,7 @@ out of the original game aren't yours to give away, even if you've edited them. 
 
 ## Where to go next
 
+- [Redraw one playable pose](playable-skin.md) and keep the original movement.
 - Put a new enemy in the game in [the object lesson](object.md). That's the first one with Java.
 - List the other things you can redraw with `sh ./ggfmod art-keys --game s2`. Each one expects
   its own set of frames, so read the [reskin reference](../content-mods.md#make-a-data-only-art-reskin)
@@ -149,4 +155,4 @@ out of the original game aren't yours to give away, even if you've edited them. 
   [command reference](../ggfmod.md) and the [art file format](../formats/baked-containers.md).
 - Compare your manifest with the [maintained reskin sample](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml).
 
-A reskin can't change a playable character. For that, see [the character lesson](character.md).
+To change how a character moves, see [the character lesson](character.md).

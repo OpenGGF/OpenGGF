@@ -364,6 +364,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", com.openggf.game.PlayableArtOverrideKey.MAX_FRAME_COUNT)));
+        }
         if (type == com.openggf.game.internal.LevelDebugPlacementProvider.class) {
             return type.cast(levelDebugPlacement);
         }

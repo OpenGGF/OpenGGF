@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.NullAudioBackend;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModCatalog;
 import com.openggf.mods.ModMusicResolver;
@@ -23,9 +24,13 @@ import com.openggf.mods.PreparedAudioSession;
 import com.openggf.mods.PreparedModMusic;
 import com.openggf.io.ModInputLimits;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.tools.modsdk.GgfModCli;
+import com.openggf.tools.modsdk.JarPackager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.util.List;
@@ -407,6 +412,39 @@ class TestExternalContentPolicy {
         assertTrue(ModSubsystem.current().createManager(null) != null);
         assertSame(ExternalContentMode.NORMAL, ModSubsystem.current().policy().mode());
         ModSubsystem.clearProcess();
+    }
+
+    @Test
+    void firstMusicLessonPublishesOnlyAngelIslandWithoutGrantingCodeTrust() throws Exception {
+        Path project = temp.resolve("island song");
+        var log = new ByteArrayOutputStream();
+        try (var out = new PrintStream(log, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, GgfModCli.run(new String[]{"init", project.toString(), "--id", "island-song",
+                    "--kind", "music", "--game", "s3k"}, out), () -> log.toString(StandardCharsets.UTF_8));
+        }
+        Path mods = Files.createDirectory(temp.resolve("mods")).toAbsolutePath().normalize();
+        JarPackager.packageDirectoryWithReport(project.resolve("src/main/resources"),
+                mods.resolve("island-song.jar"), true);
+        var enabled = new ModState.Entry("island-song", true, 0);
+        new ModStateStore(mods).save(new ModState(ModState.CURRENT_FORMAT_VERSION, List.of(enabled)));
+
+        try (var player = ModSubsystem.normalBootLoader(() -> mods, ModInputLimits.production(),
+                StockMusicDomains::containsSupported, noOpBoundary()).get()) {
+            assertTrue(player.trustedCodeOwners().isEmpty());
+            assertFalse(player.processCatalog().effective().orderedEnabled().getFirst().containsCode());
+            player.beginNormalSession(48_000, "s3k");
+            // Act as the presentation sink so this checks real mixed samples without a device.
+            try (var port = player.sessionView().streamedMusicPort()) {
+                assertTrue(port.hasStockOverride(Sonic3kMusic.AIZ1.id));
+                assertFalse(port.hasStockOverride(Sonic3kMusic.AIZ2.id));
+                assertTrue(player.sessionView().musicResolver()
+                        .resolveStockOverride("s2", Sonic3kMusic.AIZ1.id).isEmpty());
+                port.playStockOverride(Sonic3kMusic.AIZ1.id);
+                short[] samples = new short[512];
+                assertEquals(256, port.mixInto(samples, 256));
+                assertFalse(java.util.Arrays.equals(samples, new short[samples.length]), "silent starter");
+            }
+        }
     }
 
     @Test
