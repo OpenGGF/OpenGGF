@@ -258,4 +258,3 @@ class TestSharedLevelLauncher {
         return EditorProjectDocument.create(meta, source);
     }
 }
-
