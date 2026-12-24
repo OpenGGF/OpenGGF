@@ -4,7 +4,7 @@ import com.openggf.editor.hud.EditorHudCanvas.Size;
 import com.openggf.editor.hud.EditorHudLayout.Rect;
 import com.openggf.editor.hud.SpriteStudioCommands.Command;
 import com.openggf.editor.hud.SpriteStudioHud.Page;
-import com.openggf.editor.hud.SpriteStudioHud.Tab;
+import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioPictures.Icon;
 import com.openggf.editor.hud.SpriteStudioPictures.Strip;
 import com.openggf.editor.hud.SpriteStudioUi.Widget;
@@ -460,23 +460,10 @@ final class SpriteStudioScreen {
         y = ui.stepper("panel.loop", x, y, w, "", SpriteStudioText.loop(animation.loop()), -1,
                 by -> session.loop(loops[Math.floorMod(session.animation().loop().ordinal() + by, loops.length)]));
         int shown = Math.clamp(step, 0, animation.steps().size() - 1), duration = animation.steps().get(shown).duration();
-        y = ui.stepper("panel.time", x, y, w, UiMessages.text("editor.sprite_studio.step_time"), seconds(duration), -1, by -> session.duration(shown, notch(duration, by)));
+        y = ui.stepper("panel.time", x, y, w, UiMessages.text("editor.sprite_studio.step_time"), SpriteStudioText.seconds(duration), -1, by -> session.duration(shown, SpriteStudioAnimations.notch(duration, by)));
         y = button("panel.even", x, y, w, UiMessages.text("editor.sprite_studio.step_even"), Icon.ANIMATE, () -> session.speed(duration));
         if (session.role() != Role.IDLE) y = button("panel.animation_remove", x, y, w, UiMessages.text("editor.sprite_studio.animation_remove"), Icon.DELETE, session::removeAnimation);
         return y;
-    }
-
-    /** Times climb gently while short and faster once long. */
-    static int notch(int duration, int direction) {
-        int step = duration + (direction < 0 ? -1 : 0) < 12 ? 1 : duration + (direction < 0 ? -1 : 0) < 30 ? 3 : 10;
-        return Math.clamp((direction > 0 ? duration / step + 1 : (duration + step - 1) / step - 1) * step, 1, 600);
-    }
-
-    /** Sixtieths of a second as a creator's number: frames while tiny, seconds with one or two places. */
-    private static String seconds(int duration) {
-        int hundredths = Math.round(duration * 100 / 60f);
-        String value = hundredths / 100 + "." + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100;
-        return UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", value));
     }
 
     /** The steps of the chosen animation in playing order. */
@@ -503,12 +490,11 @@ final class SpriteStudioScreen {
             ui.pill(card, open ? ACCENT_DARK : ui.hot(id) ? PANEL_HIGHLIGHT : PANEL_RAISED, own ? 1 : .5f);
             float words = 9;
             ui.thumbnail(strip(), item.frame(), new Rect(card.x() + 2, card.y() + 2, cell - 4, size - words - 3), 1);
-            int hundredths = Math.round(item.duration() * 100 / 60f);
-            ui.digits(hundredths / 100 + "." + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100, card.x(), card.bottom() - words, cell, open ? GOLD : TEXT_DIM);
+            ui.digits(SpriteStudioText.hundredths(item.duration()), card.x(), card.bottom() - words, cell, open ? GOLD : TEXT_DIM);
             if (i == now) ui.rect(card.x() + 2, card.y(), cell - 4, 2, GOLD, 1);
             if (ui.focused(id)) ui.focusFrame(card);
             ui.add(id, card).enabled(own).run(() -> { step = index; hud.showFrame(item.frame()); })
-                    .secondary(() -> session.removeStep(index)).adjust(by -> { step = index; session.duration(index, notch(item.duration(), by)); })
+                    .secondary(() -> session.removeStep(index)).adjust(by -> { step = index; session.duration(index, SpriteStudioAnimations.notch(item.duration(), by)); })
                     .tip(UiMessages.text("editor.sprite_studio.step_number", Map.of("number", String.valueOf(i + 1))), "");
         }
         ui.unclip();
@@ -525,23 +511,6 @@ final class SpriteStudioScreen {
     }
 
     // ------------------------------------------------------------------ behaviour
-
-    private static String player(Choice choice) {
-        return switch (choice) {
-            case WALK -> "snail";
-            case HOP -> "jelly";
-            case FLY -> "cloud";
-            case CHASE -> "ember";
-            case HAZARD -> "thornbloom";
-            case SPRING -> "frog";
-            case SOLID -> "crate";
-            case LIFT -> "lift";
-            case CRUMBLE -> "cracked";
-            case PICKUP -> "gem";
-            case TALKER -> "robot";
-            case SWITCH, MAKER, SCENERY -> "flag";
-        };
-    }
 
     private void behaviour(Rect r) {
         ui.rect(r.x(), r.y(), r.w(), r.h(), BACKDROP, 1);
@@ -608,7 +577,7 @@ final class SpriteStudioScreen {
                 ui.pill(card, chosen ? ACCENT_DARK : hot ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
                 var stage = new Rect(card.x() + 2, card.y() + 2, w - 4, h - words - 2);
                 if (ui.drawing()) {
-                    var figure = SpriteStudioStarters.library().find(player(choice));
+                    var figure = SpriteStudioStarters.figure(choice);
                     SpriteStudioScene.act(ui, stage, figure, hud.starterStrip(figure), choice, hud.tick, !hot && !chosen);
                 }
                 String label = SpriteStudioText.behaviour(choice);

@@ -16,13 +16,13 @@ import static com.openggf.editor.hud.EditorHudTheme.*;
  * A little stage that shows a sprite on level-like ground, and acts out what its behaviour does
  * with Pip, the studio's stand-in player. It explains; the level's own rules run in play.
  */
-final class SpriteStudioScene {
+public final class SpriteStudioScene {
     private static final CreationDefinition PIP = SpriteStudioStarters.cast().find("cast-pip");
     private static final CreationDefinition GROUND = SpriteStudioStarters.cast().find("cast-ground");
     private static final CreationDefinition HILLS = SpriteStudioStarters.cast().find("cast-hills");
     private static final int STAND = 0, BLINK = 1, RUN = 2, JUMP = 4, HURT = 5, CHEER = 6;
 
-    private final SpriteStudioUi ui;
+    private final SpriteStudioPainter ui;
     private final Rect area;
     private final CreationDefinition creation;
     private final Strip strip;
@@ -30,14 +30,14 @@ final class SpriteStudioScene {
     /** Scene pixels per picture pixel; a sprite too big for the stage shrinks by whole screen pixels. */
     private final float size;
 
-    private SpriteStudioScene(SpriteStudioUi ui, Rect area, CreationDefinition creation, Strip strip, float headroom) {
+    private SpriteStudioScene(SpriteStudioPainter ui, Rect area, CreationDefinition creation, Strip strip, float headroom) {
         this.ui = ui;
         this.area = area;
         this.creation = creation;
         this.strip = strip;
         int ground = Math.round(Math.max(10, Math.min(20, area.h() * .2f)));
         float best = 1;
-        while (best > 1f / ui.scale && (creation.height() * best > area.h() - ground || creation.width() * best > area.w() - 4)) best -= 1f / ui.scale;
+        while (best > 1f / ui.scale() && (creation.height() * best > area.h() - ground || creation.width() * best > area.w() - 4)) best -= 1f / ui.scale();
         size = best;
         // On a low stage the view rises, so heads stay in the picture and the ground gives way.
         float tall = headroom > 0 ? top() + PIP.height() + headroom : creation.height() * size + 1;
@@ -45,7 +45,7 @@ final class SpriteStudioScene {
     }
 
     /** The sprite playing one animation, standing where a player would meet it. */
-    static void show(SpriteStudioUi ui, Rect area, CreationDefinition creation, Strip strip, int frame, boolean live) {
+    public static void show(SpriteStudioPainter ui, Rect area, CreationDefinition creation, Strip strip, int frame, boolean live) {
         if (!ui.drawing()) return;
         var scene = new SpriteStudioScene(ui, area, creation, strip, 0);
         ui.clip(area);
@@ -56,14 +56,14 @@ final class SpriteStudioScene {
             feet -= Math.max(0, (area.h() - scene.floor - creation.height() * scene.size) / 2);
         float x = area.x() + (area.w() - creation.width() * scene.size) / 2, y = feet - creation.height() * scene.size;
         // An edit in progress is not in the filmstrip yet, so the open frame comes from the canvas.
-        if (live) ui.canvas().image(ui.pictures().live(), ui.snap(x), ui.snap(y), creation.width() * scene.size, creation.height() * scene.size,
+        if (live) ui.image(ui.pictures().live(), ui.snap(x), ui.snap(y), creation.width() * scene.size, creation.height() * scene.size,
                 0, 0, creation.width() / 128f, creation.height() / 128f, 1);
         else scene.sprite(frame, x, y, false, 1);
         ui.unclip();
     }
 
     /** Acts out a behaviour. A still picture shows the most telling moment. */
-    static void act(SpriteStudioUi ui, Rect area, CreationDefinition creation, Strip strip, Choice choice, long tick, boolean still) {
+    public static void act(SpriteStudioPainter ui, Rect area, CreationDefinition creation, Strip strip, Choice choice, long tick, boolean still) {
         if (!ui.drawing()) return;
         var scene = new SpriteStudioScene(ui, area, creation, strip, switch (choice) { case SOLID, LIFT, CRUMBLE -> 4; case SPRING -> 16; default -> 0; });
         ui.clip(area);

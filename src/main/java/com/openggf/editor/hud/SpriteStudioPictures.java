@@ -27,8 +27,8 @@ import static com.openggf.platform.gl.GL.*;
  * The studio's textures: its icons, one filmstrip per sprite, and the canvas being drawn. Pixels
  * are composed and uploaded only when a picture changes, so an idle canvas costs one quad.
  */
-final class SpriteStudioPictures implements AutoCloseable {
-    enum Icon {
+public final class SpriteStudioPictures implements AutoCloseable {
+    public enum Icon {
         PENCIL, ERASER, FILL, LINE, RECTANGLE, RECTANGLE_FILLED, ELLIPSE, ELLIPSE_FILLED, SELECT, MOVE, PICK, REPLACE,
         HITBOX, MIRROR_H, MIRROR_V, ONION, GRID, UNDO, REDO, HELP, MENU, PLAY, PAUSE, ADD, DUPLICATE, DELETE, LOOP,
         PING_PONG, ONCE, GALLERY, RENAME, FLIP_H, FLIP_V, ROTATE, SIZE, COLORS, ANIMATE, BEHAVIOUR, PLACE, PICTURE,
@@ -36,12 +36,12 @@ final class SpriteStudioPictures implements AutoCloseable {
     }
 
     /** A sprite's frames side by side in one texture. */
-    record Strip(int texture, int width, int height, int frames) { }
+    public record Strip(int texture, int width, int height, int frames) { }
 
-    static final int ICON = 12;
+    public static final int ICON = 12;
     private static final int COLUMNS = 8, ATLAS = 128, LIVE = CreationDefinition.MAX_SIZE;
     /** Mid tones behind clear pixels, so both dark outlines and white highlights stand out. */
-    static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
+    public static final int CHECK_A = 0x5A6790, CHECK_B = 0x505C82;
     private static final int ONION_BEFORE = 0x4C9AFF, ONION_AFTER = 0xFF9A5B;
 
     private record Cached(CreationDefinition creation, int[] words, Strip strip) { }
@@ -55,20 +55,22 @@ final class SpriteStudioPictures implements AutoCloseable {
     private ByteBuffer pixels;
 
     /** The canvas picture on its checkerboard, with onion skins; the top left {@code width x height} of a square. */
-    int canvas() { return canvas; }
+    public int canvas() { return canvas; }
     /** The same picture with clear pixels left clear, for thumbnails and the preview. */
-    int live() { return live; }
+    public int live() { return live; }
 
-    int icons() {
+    /** The icon sheet; an icon starts at {@link #iconU}, {@link #iconV} and spans {@link #iconSpan}. */
+    public int icons() {
         if (icons == 0) icons = EditorHudCanvas.upload(ATLAS, ATLAS, iconAtlas());
         return icons;
     }
 
-    static float iconU(Icon icon) { return icon.ordinal() % COLUMNS * ICON / (float) ATLAS; }
-    static float iconV(Icon icon) { return icon.ordinal() / COLUMNS * ICON / (float) ATLAS; }
-    static float iconSpan() { return ICON / (float) ATLAS; }
+    public static float iconU(Icon icon) { return icon.ordinal() % COLUMNS * ICON / (float) ATLAS; }
+    public static float iconV(Icon icon) { return icon.ordinal() / COLUMNS * ICON / (float) ATLAS; }
+    public static float iconSpan() { return ICON / (float) ATLAS; }
 
-    Strip strip(String key, CreationDefinition creation, int[] words) {
+    /** A filmstrip kept under {@code key} and redrawn when the sprite or its colours change. */
+    public Strip strip(String key, CreationDefinition creation, int[] words) {
         Cached cached = strips.get(key);
         if (cached != null && cached.creation() == creation && Arrays.equals(cached.words(), words)) return cached.strip();
         if (cached != null) PngTextureLoader.deleteTexture(cached.strip().texture());
@@ -87,7 +89,7 @@ final class SpriteStudioPictures implements AutoCloseable {
     }
 
     /** Drops filmstrips of sprites that no longer exist. */
-    void retain(java.util.Set<String> keys) {
+    public void retain(java.util.Set<String> keys) {
         strips.entrySet().removeIf(entry -> {
             if (keys.contains(entry.getKey())) return false;
             PngTextureLoader.deleteTexture(entry.getValue().strip().texture());
@@ -96,7 +98,7 @@ final class SpriteStudioPictures implements AutoCloseable {
     }
 
     /** Brings the canvas textures up to date with the session. */
-    void refresh(SpriteStudioSession session) {
+    public void refresh(SpriteStudioSession session) {
         var creation = session.creation();
         int[] words = session.colors();
         if (session == shownSession && session.revision() == shownRevision && Arrays.equals(words, shownWords)) return;

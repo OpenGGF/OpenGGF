@@ -1,7 +1,7 @@
 package com.openggf.editor.hud;
 
+import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioHud.Page;
-import com.openggf.editor.hud.SpriteStudioHud.Tab;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;

@@ -1,12 +1,34 @@
 package com.openggf.editor.sprite;
 
 import com.openggf.i18n.UiMessages;
+import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
+
+import java.util.Map;
 
 /** The studio's names for tools, animations, behaviours and colour sets, shared by both front ends. */
 public final class SpriteStudioText {
     private SpriteStudioText() { }
+
+    /** What a copy of a sprite is called. */
+    public static String copyName(String name) { return limit(UiMessages.text("editor.sprite_studio.copy_name", Map.of("name", name))); }
+
+    /** What a sprite's own colours are called when it stops sharing or using the level's. */
+    public static String paletteName(String name) { return limit(UiMessages.text("editor.sprite_studio.own_palette", Map.of("name", name))); }
+
+    private static String limit(String text) {
+        int most = CreationDefinition.MAX_NAME;
+        return text.codePointCount(0, text.length()) <= most ? text : text.substring(0, text.offsetByCodePoints(0, most)).strip();
+    }
+
+    /** Sixtieths of a second as a creator's number of seconds. */
+    public static String seconds(int duration) { return UiMessages.text("editor.sprite_studio.value.seconds", Map.of("count", hundredths(duration))); }
+
+    public static String hundredths(int duration) {
+        int hundredths = Math.round(duration * 100 / 60f);
+        return hundredths / 100 + "." + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100;
+    }
 
     public static String tool(SpriteStudioSession.Tool tool) {
         return switch (tool) {

@@ -6,6 +6,7 @@ import com.openggf.control.MouseWheel;
 import com.openggf.editor.hud.EditorHud.Glyph;
 import com.openggf.editor.hud.EditorHudLayout.Rect;
 import com.openggf.editor.hud.SpriteStudioCommands.Command;
+import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioPictures.Strip;
 import com.openggf.editor.hud.SpriteStudioUi.Widget;
 import com.openggf.editor.sprite.SpriteStudioAnimations;
@@ -22,7 +23,6 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
-import com.openggf.level.objects.creation.CreationPalette;
 
 import java.util.HashSet;
 import java.util.List;
@@ -38,9 +38,8 @@ import static com.openggf.platform.Keys.*;
  * The Sprite Studio drawn by the engine's own editor HUD. This class owns which page is open and
  * turns mouse, keyboard and pad input into session edits; the pages only lay themselves out.
  */
-final class SpriteStudioHud {
+final class SpriteStudioHud implements SpriteStudioCommands.Front {
     enum Page { OFFER, GALLERY, NEW, STUDIO, SIZE, PALETTES, HELP, MENU, WHEEL }
-    enum Tab { DRAW, ANIMATE, COLORS, BEHAVIOUR }
     /** What the held button is doing. */
     private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD }
 
@@ -107,14 +106,17 @@ final class SpriteStudioHud {
 
     // ------------------------------------------------------------------ what the pages read
 
-    SpriteStudioSession session() { return workspace.session(); }
+    @Override public SpriteStudioSession session() { return workspace.session(); }
+    @Override public SpriteStudioView view() { return view; }
+    @Override public Tab tab() { return tab; }
+    @Override public boolean playing() { return playing; }
+    @Override public void playing(boolean value) { playing = value; }
     EditorHudPad pad() { return pad; }
     boolean controller() { return controller; }
     List<Command> commands() { return commands.all(); }
     Command command(String id) { return commands.find(id); }
     List<SpriteStudioWorkspace.Command> pictureCommands() { return workspace.pictureCommands(); }
     int frames() { return session().creation().frames().size(); }
-    boolean canPaste() { return session().canPaste(); }
     SpriteStudioUi ui() { return ui; }
     String toast() { return tick < toastUntil ? toast : ""; }
 
@@ -130,11 +132,7 @@ final class SpriteStudioHud {
     }
 
     /** The name a level line's colours get when the sprite takes its own copy. */
-    String paletteName() { return limit(UiMessages.text("editor.sprite_studio.own_palette", Map.of("name", session().creation().name())), CreationDefinition.MAX_NAME); }
-
-    private static String limit(String text, int most) {
-        return text.codePointCount(0, text.length()) <= most ? text : text.substring(0, text.offsetByCodePoints(0, most)).strip();
-    }
+    String paletteName() { return SpriteStudioText.paletteName(session().creation().name()); }
 
     // ------------------------------------------------------------------ pages
 
@@ -193,7 +191,7 @@ final class SpriteStudioHud {
     /** Runs a command chosen in a sheet on the page beneath it. */
     void fromSheet(Runnable run) { closeSheet(); run.run(); }
 
-    void tab(Tab next) {
+    @Override public void tab(Tab next) {
         finishPendingEdits();
         blendOff();
         if (page != Page.STUDIO) page = Page.STUDIO;
@@ -228,32 +226,28 @@ final class SpriteStudioHud {
 
     // ------------------------------------------------------------------ commands the pages run
 
-    void say(String text) { toast = text; toastUntil = tick + TOAST; }
+    @Override public void say(String text) { toast = text; toastUntil = tick + TOAST; }
 
-    void tool(Tool tool) { session().tool(tool); homeCursor(); }
-    void color(int step) { chooseColor(Math.floorMod(session().color() + step, CreationPalette.SIZE)); }
+    @Override public void tool(Tool tool) { session().tool(tool); homeCursor(); }
 
-    void chooseColor(int index) {
+    @Override public void chooseColor(int index) {
         if (screen.blendWith(index)) return;
         session().color(index);
         // Choosing a colour means to use it.
         if (index != 0 && session().tool() == Tool.ERASER) session().tool(Tool.PENCIL);
     }
 
-    void frame(int step) { showFrame(Math.floorMod(session().frame() + step, frames())); }
-    void showFrame(int frame) { session().frame(frame); playing &= frames() > 1; }
+    @Override public void newSprite() { open(Page.NEW); }
+    @Override public void gallery() { open(Page.GALLERY); }
+    @Override public void help() { open(Page.HELP); }
+    @Override public void showFrame(int frame) { session().frame(frame); playing &= frames() > 1; }
     void role(Role role) { session().role(role); playTick = 0; screen.step = 0; playing = true; }
 
-    void onion() {
-        boolean on = !(session().onionBefore() || session().onionAfter());
-        session().onion(on, on);
-    }
-
-    void paste() { if (session().paste()) homeCursor(); }
-    void place() { finishPendingEdits(); workspace.placeInLevel(); }
+    @Override public void paste() { if (session().paste()) homeCursor(); }
+    @Override public void place() { finishPendingEdits(); workspace.placeInLevel(); }
     void makeProject() { workspace.makeProject(); }
 
-    void sizes() {
+    @Override public void sizes() {
         var creation = session().creation();
         pages.sizeWidth = creation.width();
         pages.sizeHeight = creation.height();
@@ -265,12 +259,11 @@ final class SpriteStudioHud {
         homeCursor();
     }
 
-    void duplicate() {
-        String name = limit(UiMessages.text("editor.sprite_studio.copy_name", Map.of("name", session().creation().name())), CreationDefinition.MAX_NAME);
-        if (session().duplicate(name)) { say(UiMessages.text("editor.sprite_studio.toast.duplicated")); focusSprite(); }
+    @Override public void duplicate() {
+        if (session().duplicate(SpriteStudioText.copyName(session().creation().name()))) { say(UiMessages.text("editor.sprite_studio.toast.duplicated")); focusSprite(); }
     }
 
-    void delete() {
+    @Override public void delete() {
         String name = session().creation().name();
         session().delete();
         say(UiMessages.text("editor.sprite_studio.toast.deleted", Map.of("name", name)));
@@ -305,7 +298,7 @@ final class SpriteStudioHud {
         session().behaviour(SpriteStudioBehaviours.choose(session().creation().behaviour(), choice));
     }
 
-    void rename() {
+    @Override public void rename() {
         ask(UiMessages.text("editor.sprite_studio.command.rename"), session().creation().name(), CreationDefinition.MAX_NAME, name -> session().rename(name));
     }
 
@@ -502,8 +495,8 @@ final class SpriteStudioHud {
         if (session != null && shortcuts(input)) return;
         if (page == Page.STUDIO) {
             if (pad.pressed(MENU)) { open(Page.MENU); return; }
-            if (pad.pressed(LT) && frames() > 1) frame(-1);
-            if (pad.pressed(RT) && frames() > 1) frame(1);
+            if (pad.pressed(LT)) run("frame.previous");
+            if (pad.pressed(RT)) run("frame.next");
         } else if (page == Page.MENU && pad.pressed(MENU)) { back(); return; }
         if (onCanvas() && ui.focus == null) canvasKeys(input);
         else pageKeys(input);
@@ -529,8 +522,8 @@ final class SpriteStudioHud {
         if (pad.pressed(NORTH)) { open(Page.WHEEL); return; }
         run(WEST, "edit.undo");
         run(R3, "edit.redo");
-        if (pad.repeated(LB)) color(-1);
-        if (pad.repeated(RB)) color(1);
+        if (pad.repeated(LB)) run("color.previous");
+        if (pad.repeated(RB)) run("color.next");
         float zoom = pad.rightStick()[1];
         if (Math.abs(zoom) > .5f && tick % 8 == 0) view.zoom(zoom < 0 ? 1 : -1);
 
@@ -545,8 +538,9 @@ final class SpriteStudioHud {
         }
     }
 
-    private void run(EditorHudPad.Button button, String id) {
-        if (!pad.repeated(button)) return;
+    private void run(EditorHudPad.Button button, String id) { if (pad.repeated(button)) run(id); }
+
+    private void run(String id) {
         Command command = command(id);
         if (command.enabled().getAsBoolean()) command.run().run();
     }
