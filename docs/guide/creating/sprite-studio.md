@@ -1,0 +1,178 @@
+# Draw your own sprites
+
+The Sprite Studio is the drawing room of the [level editor](level-editor.md). Draw an
+enemy, a block, a friend who talks or a gem to collect, choose what it does, and
+put it in your level. You can also redraw the characters and objects the game
+already has, and paint the ground. None of it needs code or another program.
+
+This guide describes the **0.9.prerelease development line**. The studio is
+experimental.
+
+| If you want to… | Go to |
+| --- | --- |
+| Make a sprite and play with it | [Your first sprite](#your-first-sprite) |
+| Draw, animate and colour | [Draw](#draw), [Animate](#animate), [Colours](#colours) |
+| Choose what a sprite does | [Behaviour](#behaviour) |
+| Give Sonic, a ring or a badnik a new look | [Change a character or object](#change-a-character-or-object) |
+| Draw new terrain and slopes | [Paint the ground](#paint-the-ground) |
+| Bring in a PNG or give a sprite to a friend | [Pictures and sprite files](#pictures-and-sprite-files) |
+
+## Your first sprite
+
+1. Open a project in the level editor. Press `F1` (Menu on a controller) and
+   choose **Sprite Studio**. If the level isn't a project yet, choose **Make a
+   project** and carry on.
+2. Pick one of the ready-made sprites, such as **Dawdle** the snail, or start
+   from a blank one and say what it will be.
+3. Draw on it. Everything you do can be undone with `Ctrl+Z`.
+4. Open the **Behaviour** page and choose what it does.
+5. Choose **Place in level** (`Ctrl+Enter`), then click where it should go.
+6. Press `Shift+Tab` to play from there, and `Shift+Tab` again to return.
+
+If you change a sprite later, every copy of it in the level changes too.
+
+## Draw
+
+The picture is in the middle, the tools are on the left, and the panel on the right
+changes with the page you have open: **Draw**, **Animate**, **Colours** or
+**Behaviour**.
+
+| Key | Tool | Key | Tool |
+| --- | --- | --- | --- |
+| `B` | Pencil | `M` | Select |
+| `E` | Eraser | `V` | Move |
+| `G` | Fill | `I` | Pick a colour |
+| `L` | Line | `C` | Change one colour everywhere |
+| `R` | Rectangle | `H` | Touch area |
+| `O` | Ellipse | `[` `]` | Brush size |
+
+- The right mouse button erases, and `Alt` picks a colour from the picture.
+- Hold `Shift` for straight lines, even shapes, or to fill every matching pixel.
+- `X` and `Y` mirror what you draw, from left to right and from top to bottom.
+- Turn the wheel to zoom. Drag with the middle button, or with `Space` held, to
+  slide the picture.
+- `Z` changes the size of the canvas. Choose which side stays where it is.
+
+The **touch area** is the part the player can bump into. **Fit to picture** sets it
+for you.
+
+On a controller, South draws, North opens the tool wheel, the bumpers change colour,
+the triggers change frame, the right stick zooms, and Menu lists everything the
+studio can do. The help page (`?`, View on a controller) shows the keys or buttons you are using.
+
+## Animate
+
+`N` adds a frame and `D` copies the open one. `S` shows the frames before and
+after faintly behind your drawing, and `P` plays the animation.
+
+A sprite can have a different animation for resting, moving, acting, getting hit and
+being beaten. Any you leave out use the resting animation. Each step can show for as
+long as you like, and an animation can run over and over, back and forth, or once.
+
+## Colours
+
+A sprite uses up to fifteen colours and one see-through one, picked from the 512
+colours of the Mega Drive. Use a ready-made set, share a set between sprites, or give
+a sprite its own. You can blend from one colour to another, swap two, or copy one to
+a different place.
+
+You can also use the level's own colours. If you change one of those, the sprite
+gets its own set and the level keeps its colours.
+
+## Behaviour
+
+| Enemies and dangers | Blocks and gadgets | Finds, friends and more |
+| --- | --- | --- |
+| Walks around | You stand on it | You collect it |
+| Hops around | Carries you along | Talks to you |
+| Flies around | Falls when you land | Just looks nice |
+| Chases you | Bounces you | Sends out sprites |
+| Hurts to touch | Works as a switch | |
+
+Each behaviour has a few settings, such as speed, how far it goes and how many hits it
+takes. **More settings** has the rest:
+
+- **Throwing.** An enemy can throw a plain ball or another of your sprites, straight
+  ahead, at the player, in an arc or in a ring.
+- **Bosses.** Mark an enemy as a boss, give it more hits, and let it speed up at half
+  health.
+- **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
+  shield, invincibility, speed shoes or a life. It can also make another sprite
+  appear, flip a switch or finish the level.
+- **Switches and keys.** There are four switches, each with its own colour and mark. A
+  block, platform, enemy or hazard can be there only while a switch is on or off, or
+  until the player has enough keys. Any sprite the player collects can count as a key.
+- **Paths.** Platforms and flying enemies go back and forth, in a circle or in a
+  wave. A platform can wait for a rider first.
+
+Time limits, starting rings, ring and enemy goals, weather, darkness, low gravity and
+the moves the player may use belong to the level. Set them in **Level settings**
+(`F3`).
+
+## Change a character or object
+
+Choose **Change a character or object** (`Ctrl+L`) to redraw something the game
+already has. Pick a character, badnik, ring or other object from the level, and draw
+over its poses with the usual tools. It keeps doing what it always did.
+
+- Hold `A` to see the original.
+- `Shift+A` puts the original back for one pose, and `Ctrl+Shift+A` for all of them.
+- A new look can use the level's colours or have its own.
+
+The look works in this project and in the levels you share from it. The game itself
+doesn't change. Your project and shared files hold only the pixels you changed, and
+the rest comes from each player's own ROM.
+
+Some objects can't be redrawn in every level. The game gives each pose a fixed amount
+of room, and the studio says so if a drawing needs more.
+
+## Paint the ground
+
+In **Paint the ground**, the picture is the level itself.
+
+**Picture** draws on the tiles. A tile is often used in many places, and the studio
+tells you how many. Choose **Change it only here** to leave the others alone, or
+**Change it everywhere**.
+
+**Shape** decides where the ground is solid. Blue is solid, and you can jump up
+through gold.
+
+- Pull the ground up or down by hand, or place a ready piece: flat, a gentle or steep
+  slope, a hill, a half pipe or a ceiling (`1` to `6`).
+- **Take the shape from the picture** makes the ground follow what you drew.
+- **Draw the ground too** paints the piece as well as making it solid.
+- **Roll a ball over it** (`P`) tries out the slope.
+- Loops need two tracks. Everything else uses both.
+
+These changes belong to the level, so the level's own undo takes them back. A level has
+room for a limited number of new pieces. If it runs out, use a piece it already has or
+change it everywhere.
+
+## Pictures and sprite files
+
+- **Import picture or sprite** (`Ctrl+O`) opens a PNG or a shared sprite file. You see
+  how it will look before you add it. It can clear the background, cut a sheet into
+  frames, make the picture smaller and mix in-between shades with dots. You can also
+  drop a file on the window.
+- **Save picture** (`Ctrl+E`) writes the open frame and **Save sheet**
+  (`Ctrl+Shift+E`) every frame, both as PNG.
+- **Share this sprite** (`Ctrl+Shift+S`) writes one `.ogfsprite` file with the
+  drawing, animations, colours, behaviour and anything it throws or sends out. Your
+  friend imports it the same way.
+
+Your sprites also travel inside every
+[level you share](level-editor.md#share-your-level). Only share pictures you made or
+have permission to use.
+
+## Limits
+
+| | At most |
+| --- | --- |
+| Size of a sprite | 128 × 128 pixels |
+| Frames in a sprite | 32 |
+| Steps in an animation | 64 |
+| Sprites in a project | 64 |
+| Sets of colours in a project | 8 |
+| PNG picture | 16 MiB, 4096 pixels on the longest side |
+
+The names of the games' own objects are in English in every language.

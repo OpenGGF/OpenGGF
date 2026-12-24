@@ -380,9 +380,9 @@ history. Export checks the destination game: S1/S2 use v1 and S3K uses v2 with
 explicit object family and palette ownership. Missing keys and unsupported native
 features produce visible errors without discarding project data.
 
-This is a bounded level authoring tool, not a pixel-art editor or a native zone
-script/campaign studio. See the [level editor guide](../creating/level-editor.md)
-for the workflow and limits.
+Creators can also draw sprites with their own behaviour, paint terrain and share a
+level as one data-only file. The editor does not change native zone scripts. See the
+[level editor guide](../creating/level-editor.md) for the workflow and limits.
 
 ---
 

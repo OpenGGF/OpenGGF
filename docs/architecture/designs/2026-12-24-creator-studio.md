@@ -51,6 +51,16 @@ semantics, defeat with the host game's explosion and animal/points path, movemen
 steps on `SensorManager`/terrain probes. State is captured for rewind. Creations are original
 objects, so they have no ROM parity claim, and stock objects do not change.
 
+Behaviours stay a closed set of small records. What they share (throwing, switches, keys, bosses,
+paths, what happens afterwards) is one `CreationBehaviour.Actions`: bounded numbers under named
+options, plus the ids of the sprite sent out and the sprite that appears. Adding a choice adds an
+option, not a class. A sprite cannot send out itself, directly or through others.
+
+Level goals and rules (`AuthoredRules`) belong to the level settings, not to a sprite: time limit,
+starting rings, rings or enemies to finish, weather, darkness, low gravity and allowed moves. Goal
+counters are shown beside the native HUD and are captured for rewind. The level check reports goals
+that cannot be reached with what is placed.
+
 ## New looks for things the game already has
 
 A **look** redraws a character or a stock object: "Change how it looks" in the inspector, or
@@ -96,6 +106,18 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
 4. Edits are level edits: they use the level's undo history through `MutableLevel` setters and
    the existing commands, and are stored with the project's tiles as imported art already is.
 
+## Sharing
+
+1. One shared file is one mod JAR with a cover, credits, `share-info.json` and, when the creator
+   allows remixing, the project itself. It has no entrypoint and no classes, so it needs no trust
+   prompt. Anything that contains code goes through the normal mod screen instead.
+2. The level check runs first and every finding can be jumped to. An export error the check did not
+   foresee is a typed reason with its own text, never a raw exception message.
+3. Dropping a shared level on the window offers to play it at once. "Play it as a friend would"
+   installs the finished file and plays that file, not the project in memory.
+4. A sprite file (`.ogfsprite`) is the same library JSON for a chosen set of sprites, including
+   everything they send out.
+
 ## Lanes
 
 | Lane | Owns |
@@ -124,6 +146,15 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
 - Offscreen pictures of each new surface are reviewed by the lead.
 - Focused tests, `--suite all --forks 2`, and the required S3K checks pass against the `next`
   baseline.
+
+## Known limits
+
+- Level rules have no forced scrolling and no crushing by the camera.
+- An act that only works as its game built it, such as one with Sonic 1 loops, cannot be copied.
+  The creator gets a fresh level in the same style.
+- Names of stock objects are English in every language.
+- Panels are not mirrored for right-to-left languages; their text is.
+- The desktop editor has no controller support.
 
 ## Rejected
 
