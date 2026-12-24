@@ -924,7 +924,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
-		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
+		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
+				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
+						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -2710,8 +2712,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<com.openggf.game.nativemenu.NativeExtra> extras =
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
-				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.capabilities().multiplayer()
-						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
+				modsAtBoot ? List.copyOf(modRuntime.titleEntries()) : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
 		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
@@ -2723,7 +2724,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			});
 		}
 		int multiplayerEntry = -1;
-		for (int i = 0; i < titleEntries.size(); i++)
+		// Time Attack opens solo-only where the host has no multiplayer; only its online setup is gated.
+		for (int i = 0; i < titleEntries.size() && PlatformRuntime.capabilities().multiplayer(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
 		return screen;

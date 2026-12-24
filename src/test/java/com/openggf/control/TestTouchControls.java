@@ -218,6 +218,42 @@ class TestTouchControls {
     }
 
     @Test
+    void modGameplayAddsAStartDiscOutsideThePadAndStockGameplayHasNone() {
+        assertEquals(TouchControlContext.GAMEPLAY,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, false));
+        assertEquals(TouchControlContext.MOD_GAMEPLAY,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, true));
+        assertEquals(TouchControlContext.MENU,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.MENU, true));
+        for (var preferences : List.of(TouchPreferences.DEFAULT,
+                new TouchPreferences(125, 100, Set.of(Control.PAUSE, Control.REWIND), true))) {
+            var stock = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                    HostWindow.Insets.NONE, 16.5, TouchControlContext.GAMEPLAY, true, preferences);
+            assertNull(stock.scene());
+            var layout = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                    HostWindow.Insets.NONE, 16.5, TouchControlContext.MOD_GAMEPLAY, true, preferences);
+            assertEquals(stock.pad(), layout.pad());
+            assertEquals(stock.jump(), layout.jump());
+            assertEquals(stock.pause(), layout.pause());
+            assertEquals(stock.rewind(), layout.rewind());
+            var start = layout.scene().start();
+            assertTrue(start.radius() > 0);
+            for (var other : List.of(layout.pause(), layout.rewind(), layout.jump())) {
+                assertTrue(Math.hypot(start.x() - other.x(), start.y() - other.y()) >= start.radius() + other.radius(),
+                        () -> start + " overlaps " + other + " in " + layout);
+            }
+            assertFalse(layout.inPadZone(start.x(), start.y()));
+            var controls = enabledControls();
+            controls.context(TouchControlContext.MOD_GAMEPLAY);
+            controls.touch(1, DOWN, layout, start.x(), start.y(), true);
+            controls.touch(1, UP, layout, start.x(), start.y(), true);
+            var state = sample(controls);
+            assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_START));
+            assertFalse(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
+        }
+    }
+
+    @Test
     void floatingPadHasNeutralCentreEightDirectionsAndAWiderDownSector() {
         var controls = enabledControls();
         var layout = geometry(true);

@@ -3252,7 +3252,12 @@ under the matching area heading; see the
 - **Locate ROM** opens Android's file picker on mobile. Only the game
   you asked for changes when you select more than one file.
 - The [Android example build](android/README.md#build-with-example-mods) includes
-  all 22 example mods. Switch them on in **Mods** and choose **Apply**.
+  25 built-in mods. The signed
+  [`releaseMods`](android/README.md#signed-release-with-the-built-in-mods)
+  build carries the same mods under the release ID and key. Every mod starts
+  switched off. Switch them on in **Mods** and choose **Apply**.
+  **Will It Run?** needs a Doom WAD and stays on desktop. **Time Attack**
+  offers solo races on Android. LAN and online rooms stay on desktop.
   Mod scenes have touch controls for A, B, C and Start. On narrower screens
   the pad and buttons stay above the key hints at the bottom of the scene,
   even when you swap sides. Android plays the bundled Vorbis voice clips.

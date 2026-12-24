@@ -177,11 +177,13 @@ public final class TimeAttackScene implements ModScene {
         List<String> games = ctx.gameplay().availableGames().stream()
                 .filter(game -> !TimeAttackTrackCatalog.eligibleFor(game).isEmpty()).toList();
         if (!games.isEmpty()) {
-            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices());
+            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices(),
+                    onlineRacingSupported());
         }
         // A new player names themselves before anything else. Profiles from before names were
-        // asked for (an identity but no name) keep racing under their identity prefix.
-        if (state != null && settings.displayName().isEmpty()
+        // asked for (an identity but no name) keep racing under their identity prefix. Only
+        // other racers see the name, so a solo-only host (Android) never asks for it.
+        if (state != null && onlineRacingSupported() && settings.displayName().isEmpty()
                 && !Files.exists(identityDir.resolve(IDENTITY_KEY_FILE))) {
             namePrompt = TextEntry.name(t("menu.prompt.choose_name.title", "CHOOSE YOUR NAME"), "")
                     .withMessages(messages)
@@ -1044,4 +1046,17 @@ public final class TimeAttackScene implements ModScene {
 
     int detailsFirstLine() { return reader.firstVisibleLine(); }
 
+    /**
+     * Rooms, LAN and the master server run on the JDK HTTP and WebSocket client, which Android's
+     * runtime does not provide. Only a runtime positively identified as Android (ART reports the
+     * Dalvik VM name) races solo; every other runtime, including desktop native images, keeps
+     * every online mode.
+     */
+    static boolean onlineRacingSupported() {
+        return onlineRacingSupported(System.getProperty("java.vm.name"));
+    }
+
+    static boolean onlineRacingSupported(String vmName) {
+        return !"Dalvik".equals(vmName);
+    }
 }
