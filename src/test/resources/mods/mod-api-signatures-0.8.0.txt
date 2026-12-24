@@ -1026,6 +1026,7 @@ CF-ANNOTATION TYPE com.openggf.mods.scene.SceneRomArt visible @com.openggf.game.
 CF-ANNOTATION TYPE com.openggf.mods.scene.SceneSprite visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.scene.SceneSpriteSet visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.scene.SceneStorage visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.mods.scene.SceneVoice visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.scene.art.AnimationSampling visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.scene.art.AnimationSampling$Timing visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.mods.scene.art.PaletteAssembly visible @com.openggf.game.ModApi
@@ -13424,8 +13425,12 @@ METHOD com.openggf.mods.scene.SceneArt public,abstract  com.openggf.mods.scene.S
 METHOD com.openggf.mods.scene.SceneArt public,abstract  com.openggf.mods.scene.SceneRomArt rom()
 METHOD com.openggf.mods.scene.SceneAudio public  boolean playGeneratedSfx(int,short[])
 METHOD com.openggf.mods.scene.SceneAudio public  boolean playMusic(java.lang.String,int)
+METHOD com.openggf.mods.scene.SceneAudio public  boolean playMusic(java.util.Map<java.lang.String,byte[]>)
 METHOD com.openggf.mods.scene.SceneAudio public  boolean playSfx(java.lang.String)
+METHOD com.openggf.mods.scene.SceneAudio public  boolean playSfx(java.lang.String,int)
+METHOD com.openggf.mods.scene.SceneAudio public  java.util.Optional<com.openggf.mods.scene.SceneVoice> playSample(int,short[],float,float)
 METHOD com.openggf.mods.scene.SceneAudio public  void setMusicTempoPercent(int)
+METHOD com.openggf.mods.scene.SceneAudio public  void setMusicVolumePercent(int)
 METHOD com.openggf.mods.scene.SceneAudio public,abstract  void fadeOutMusic()
 METHOD com.openggf.mods.scene.SceneAudio public,abstract  void playMusic(int)
 METHOD com.openggf.mods.scene.SceneAudio public,abstract  void playSfx(int)
@@ -13675,6 +13680,9 @@ METHOD com.openggf.mods.scene.SceneStorage public,abstract  boolean delete(java.
 METHOD com.openggf.mods.scene.SceneStorage public,abstract  boolean write(java.lang.String,java.lang.String)
 METHOD com.openggf.mods.scene.SceneStorage public,abstract  java.util.List<java.lang.String> list()
 METHOD com.openggf.mods.scene.SceneStorage public,abstract  java.util.Optional<java.lang.String> read(java.lang.String)
+METHOD com.openggf.mods.scene.SceneVoice public,abstract  boolean playing()
+METHOD com.openggf.mods.scene.SceneVoice public,abstract  void set(float,float)
+METHOD com.openggf.mods.scene.SceneVoice public,abstract  void stop()
 METHOD com.openggf.mods.scene.art.AnimationSampling public,static  com.openggf.mods.scene.SceneSprite frame(com.openggf.mods.scene.SceneSpriteSet,int,long,com.openggf.mods.scene.art.AnimationSampling$Timing)
 METHOD com.openggf.mods.scene.art.AnimationSampling public,static  com.openggf.mods.scene.SceneSprite still(com.openggf.mods.scene.SceneSpriteSet,int)
 METHOD com.openggf.mods.scene.art.AnimationSampling$Timing public  int delay(com.openggf.mods.scene.SceneSpriteSet,int)
@@ -20774,6 +20782,7 @@ TYPE interface public,abstract com.openggf.mods.scene.ScenePreparedMusic SUPER <
 TYPE interface public,abstract com.openggf.mods.scene.SceneRomArt SUPER <none>
 TYPE interface public,abstract com.openggf.mods.scene.SceneSpriteSet SUPER <none>
 TYPE interface public,abstract com.openggf.mods.scene.SceneStorage SUPER <none>
+TYPE interface public,abstract com.openggf.mods.scene.SceneVoice SUPER <none>
 TYPE interface public,abstract com.openggf.mods.state.ModSaveCodec<T> SUPER <none>
 TYPE interface public,abstract com.openggf.mods.ui.PixelCanvas SUPER <none>
 TYPE interface public,abstract com.openggf.net.client.RaceConnection SUPER <none>
@@ -22436,6 +22445,7 @@ TYPE-ANNOTATION com.openggf.mods.scene.SceneRomArt @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.SceneSprite @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.SceneSpriteSet @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.SceneStorage @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.mods.scene.SceneVoice @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.art.AnimationSampling @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.art.AnimationSampling$Timing @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.mods.scene.art.PaletteAssembly @com.openggf.game.ModApi

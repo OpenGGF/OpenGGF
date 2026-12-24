@@ -76,7 +76,9 @@ differences and later rerelease patches are separate from this revision choice.
 
 The [experimental Android app](../../../android/README.md) runs on Android 10
 or newer with OpenGL ES 3.0. The app imports a copy of each game into
-private storage. Use the desktop version for online racing.
+private storage. It includes the built-in mods, switched off until you turn
+them on in **Mods**, and Time Attack's solo runs. Use the desktop player for
+LAN and online racing, **Will It Run?** and **Stageplay Demo**.
 
 For desktop, choose one of the two options below. Native packages need no Java install.
 
@@ -173,7 +175,8 @@ the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**
 
 If the shelf is empty, **Add your games** lets you locate one game
 or scan a folder for all four. A missing game's card also opens the
-file picker. Android imports a private copy and keeps the original.
+file picker. Android imports a private copy and keeps the original. For Sonic CD
+it accepts a `.chd`, not a `.cue`.
 On desktop, the browser has Home, Downloads and Last folder shortcuts and lists likely ROM
 files first. Your files stay in their original locations.
 
@@ -199,10 +202,10 @@ controller's buttons. Games without a ROM stay on the shelf and name the file to
 Opening Mods from Game Setup shows mods for that game, including shared mods. The
 header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
 to browse bundled examples by category when your build includes them.
-With a configured catalogue you can also
-[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack).
-New downloads start switched off.
 **Show in Mods** selects the example so you can enable it and choose **Apply**.
+On desktop and in the signed Android beta, choose **Online mods** to
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack)
+from WebZone. New downloads start switched off.
 A badge shows the target game for each mod. Shared mods are marked **ALL**.
 With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.

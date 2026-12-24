@@ -11,9 +11,13 @@ while you edit. Come back here to try the final JAR the way a player will.
 
 ## Discover a data pack
 
-Open **Mods → Discover**. With a configured [catalogue](formats/catalogue.md),
-this checks for new listings. Apply or discard pending changes in Mods first.
-The first visit only requests a small signed index and its signature.
+Open **Mods → Discover → Online mods**. Apply or discard pending changes
+in Mods first. The desktop build uses WebZone unless you
+[change or disable the feed](../../CONFIGURATION.md#optional-mod-catalogue).
+On Android the option appears in builds with a [catalogue](formats/catalogue.md).
+Only choosing **Online mods** contacts the service. The first request is for
+the signed index and its signature. An empty index means there are no packs
+to install yet.
 
 - Switch filters with Left and Right or a sideways swipe. **Compatible**
   checks for the required game on this device and a supported Mod API.
@@ -115,8 +119,8 @@ hangs and routes that become impossible are not certified compatible.
 
 ## Mods bundled with OpenGGF
 
-Open **Mods → Discover** to browse the examples included in your build. Use
-Left and Right to change category, then Up and Down to preview a mod. Select
+Open **Mods → Discover** and choose **Bundled with OpenGGF** if prompted.
+This works offline. Use Left and Right to change category, then Up and Down to preview a mod. Select
 it to read the full description, credits and version. You can also tap the
 category arrows and a listing. **Back** returns to the same place in the list.
 
@@ -129,8 +133,8 @@ description too. **Show in Mods** highlights the installed entry. Switch it
 on there and choose **Apply** to save your choices.
 
 Without a configured feed, Discover only appears when the current list
-contains a valid bundled mod. It works offline. With a feed, select the
-**Bundled with OpenGGF** filter and open the bundled list. Manual installs
+contains a valid bundled mod. You can also reach this list from the
+**Bundled with OpenGGF** filter in Online mods. Manual installs
 and damaged bundles stay in the manager, where **Details** explains any
 problems.
 

@@ -731,11 +731,42 @@ changing nothing, when that game's ROM was not supplied or has no such song, so 
 fallback above needs no ROM check. An unknown game id throws.
 
 The driver route has limits. Starting or changing a song stops any sound effect still
-playing, as every stock song change does. There is no music volume control, and fades
-take the base game's own time. While an effect plays it takes over a music channel, as on
+playing, as every stock song change does. Fades take the base game's own time. While an effect plays it takes over a music channel, as on
 the console. Leaving the scene stops another game's song that is still playing and hands
 the donor route back to cross-game donation; the base game's own music is left as it was.
 A `ctx.music()` song player still replaces all of this output while it exists.
+
+A scene opened from the title menu has no running game, so give a game id for effects
+too: `ctx.audio().playSfx("s2", 0xB5)` plays Sonic 2's ring by that game's rules, and
+returns false when its ROM was not supplied.
+
+`ctx.audio().setMusicVolumePercent(60)` turns this scene's songs down, from 0 to 100
+percent of the player's own music volume. The player's setting never changes, and the
+scene's level ends with the scene.
+
+**Bring your own song.** `ctx.audio().playMusic(files)` plays a song your scene made or
+loaded while it runs. It uses the same driver and chips as a ROM's songs and follows the
+same rules as `playMusic(game, id)`. `files` maps names to bytes, holding what an
+[SMPS package](../formats/smps-package.md) folder would: `manifest.json`, `track.bin` and
+every voice, envelope and sample the manifest lists. Stock references and retail patch
+banks are refused, because the song has to be complete without a ROM. An invalid package
+throws `IllegalArgumentException` with the reason. Reading a full bank takes some
+milliseconds, so start songs where a short pause won't show.
+[Will It Run?](../../../examples/will-it-run/README.md) arranges Doom's songs this way.
+
+**Move a sound while it plays.** `playSample` takes up to ten seconds of mono samples, a
+volume and a stereo position, and returns a `SceneVoice`:
+
+```java
+// A lift hums on the left, then passes the player.
+SceneVoice hum = ctx.audio().playSample(11025, samples, 0.8f, -1f).orElse(null);
+// Later updates:
+if (hum != null && hum.playing()) hum.set(0.6f, 0.5f);
+```
+
+Changes glide over one sixtieth of a second, so they don't click. A scene can have 32
+of these sounding at once; the call returns empty when all are busy or there is no
+audio. They play at the player's sound-effect volume and end with the scene.
 
 `ctx.storage()` keeps small files for your mod under the save root
 (`saves/mods/<mod-id>/`): `read`, `write`, `delete`, `list` for text up to 1 MiB, and

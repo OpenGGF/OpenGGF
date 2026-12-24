@@ -173,6 +173,22 @@ class TestTouchControls {
     }
 
     @Test
+    void modControlsLeaveTheStandardSceneFooterReadableInLetterboxAndFullscreen() {
+        // The 960×640 emulator letterboxes a widescreen shelf. Check the native canvas too.
+        for (int viewportHeight : List.of(500, 640)) {
+            for (var preferences : List.of(TouchPreferences.DEFAULT, TouchPreferences.DEFAULT.swapSides())) {
+                var layout = TouchControls.Layout.fit(960, 640, 0, 960, viewportHeight,
+                        HostWindow.Insets.NONE, 240 / 25.4, TouchControlContext.SCENE, true, preferences);
+                double footer = (layout.height() - 224) / 2 + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
+                for (var disc : List.of(layout.pad(), layout.jump(), layout.scene().b(), layout.scene().c())) {
+                    assertTrue(disc.radius() > 0);
+                    assertTrue(disc.y() + disc.radius() + layout.hitPadding() <= footer, disc.toString());
+                }
+            }
+        }
+    }
+
+    @Test
     void modScenePadSendsDistinctActionsAndStartWithoutTakingOverThePicture() {
         var controls = enabledControls();
         controls.context(TouchControlContext.SCENE);
@@ -198,6 +214,42 @@ class TestTouchControls {
                 controls.acknowledge();
             }
             controls.cancel();
+        }
+    }
+
+    @Test
+    void modGameplayAddsAStartDiscOutsideThePadAndStockGameplayHasNone() {
+        assertEquals(TouchControlContext.GAMEPLAY,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, false));
+        assertEquals(TouchControlContext.MOD_GAMEPLAY,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, true));
+        assertEquals(TouchControlContext.MENU,
+                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.MENU, true));
+        for (var preferences : List.of(TouchPreferences.DEFAULT,
+                new TouchPreferences(125, 100, Set.of(Control.PAUSE, Control.REWIND), true))) {
+            var stock = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                    HostWindow.Insets.NONE, 16.5, TouchControlContext.GAMEPLAY, true, preferences);
+            assertNull(stock.scene());
+            var layout = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                    HostWindow.Insets.NONE, 16.5, TouchControlContext.MOD_GAMEPLAY, true, preferences);
+            assertEquals(stock.pad(), layout.pad());
+            assertEquals(stock.jump(), layout.jump());
+            assertEquals(stock.pause(), layout.pause());
+            assertEquals(stock.rewind(), layout.rewind());
+            var start = layout.scene().start();
+            assertTrue(start.radius() > 0);
+            for (var other : List.of(layout.pause(), layout.rewind(), layout.jump())) {
+                assertTrue(Math.hypot(start.x() - other.x(), start.y() - other.y()) >= start.radius() + other.radius(),
+                        () -> start + " overlaps " + other + " in " + layout);
+            }
+            assertFalse(layout.inPadZone(start.x(), start.y()));
+            var controls = enabledControls();
+            controls.context(TouchControlContext.MOD_GAMEPLAY);
+            controls.touch(1, DOWN, layout, start.x(), start.y(), true);
+            controls.touch(1, UP, layout, start.x(), start.y(), true);
+            var state = sample(controls);
+            assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_START));
+            assertFalse(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
         }
     }
 

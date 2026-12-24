@@ -103,6 +103,7 @@ public final class TimeAttackMenuState {
     private TimeAttackLaunchRequest launchRequest;
     private boolean bestExists;
     private int importCount;
+    private final boolean onlineModes;
 
     public TimeAttackMenuState(List<String> availableGameIds, String initialGameId, GhostStore ghostStore) {
         this(availableGameIds, initialGameId, ghostStore, PoolChoices.none());
@@ -110,6 +111,16 @@ public final class TimeAttackMenuState {
 
     public TimeAttackMenuState(List<String> availableGameIds, String initialGameId, GhostStore ghostStore,
                                PoolChoices pools) {
+        this(availableGameIds, initialGameId, ghostStore, pools, true);
+    }
+
+    /**
+     * @param onlineModes false where online racing cannot run (Android): the menu offers solo runs
+     *                    only and hides the Mode row, so no room, LAN or master-server path can open.
+     */
+    public TimeAttackMenuState(List<String> availableGameIds, String initialGameId, GhostStore ghostStore,
+                               PoolChoices pools, boolean onlineModes) {
+        this.onlineModes = onlineModes;
         this.pools = Objects.requireNonNull(pools, "pools");
         this.games = List.copyOf(Objects.requireNonNull(availableGameIds, "availableGameIds"));
         if (this.games.isEmpty()) {
@@ -159,6 +170,11 @@ public final class TimeAttackMenuState {
     }
 
     public List<Row> visibleRows() {
+        if (!onlineModes) {
+            return soloArena()
+                    ? List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.LAPS, Row.ITEMS)
+                    : List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER);
+        }
         if (!hosting()) {
             return mode() == Mode.SOLO && soloArena()
                     ? List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE, Row.LAPS, Row.ITEMS)
@@ -234,6 +250,7 @@ public final class TimeAttackMenuState {
                 refreshGhostSummary();
             }
             case MODE -> {
+                if (!onlineModes) return;
                 TimeAttackTrackCatalog.Track before = currentTrack();
                 modeIndex = wrap(modeIndex + delta, Mode.values().length);
                 keepTrack(before);

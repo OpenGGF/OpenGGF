@@ -12,7 +12,9 @@ import java.util.function.Supplier;
  * calls {@link #tick} once per 60 Hz scene tick and {@link #draw} per presented frame; {@code tick}
  * returns the {@link StageplayCutscene.Result} exactly once, on the tick the cutscene ends, after
  * the stage has stopped (restoring the borrowed soundtrack) and been released. A cutscene needing a
- * ROM the scene cannot read ends as {@link StageplayCutscene.Outcome#FAILED} before it starts.
+ * ROM the scene cannot read ends as {@link StageplayCutscene.Outcome#FAILED} before it starts, and so
+ * does every cutscene on Android: the live stage resolves frames in a second Java program, which
+ * Android cannot start.
  */
 public final class StageplayCutsceneRun implements AutoCloseable {
     /** The presentation a run drives. The live stage renders through the scene's ROM library. */
@@ -36,6 +38,7 @@ public final class StageplayCutsceneRun implements AutoCloseable {
     private final boolean skippable;
     private final List<String> availableGames;
     private final Supplier<Stage> stages;
+    private final boolean android;
     private Stage stage;
     private int frame = -1;
     private StageplayCutscene.Result result;
@@ -47,6 +50,13 @@ public final class StageplayCutsceneRun implements AutoCloseable {
      */
     public StageplayCutsceneRun(StageplayCutscene cutscene, boolean skippable, List<String> availableGames,
                                 Supplier<Stage> stages) {
+        this(cutscene, skippable, availableGames, stages, System.getProperty("java.vm.name"));
+    }
+
+    /** As above, for the runtime named {@code vmName}; ART reports the Dalvik VM name on Android. */
+    StageplayCutsceneRun(StageplayCutscene cutscene, boolean skippable, List<String> availableGames,
+                         Supplier<Stage> stages, String vmName) {
+        this.android = "Dalvik".equals(vmName);
         this.cutscene = Objects.requireNonNull(cutscene, "cutscene");
         this.skippable = skippable;
         this.availableGames = availableGames == null ? null : List.copyOf(availableGames);
@@ -96,6 +106,7 @@ public final class StageplayCutsceneRun implements AutoCloseable {
     }
 
     private String missingRequirement() {
+        if (android) return "Stageplay scenes need a second program that Android cannot run";
         if (availableGames == null) return "This scene has no ROM library or audio for Stageplay";
         for (String game : StageplayRomTransport.requiredGames(cutscene.document()))
             if (!availableGames.contains(game)) return "Supply the " + game + " ROM to play " + cutscene.asset();

@@ -1631,10 +1631,15 @@ stored in `config.yaml`.
 
 ### Optional mod catalogue
 
-A desktop player or distributor can set these JVM system properties to use
-a [signed catalogue](docs/modding/formats/catalogue.md) in **Mods → Discover**.
-Supply one source and an independently obtained public key. All three default
-to empty. An absent or invalid configuration leaves bundled browsing available.
+On desktop, **Mods → Discover → Online mods** opens the
+[signed data catalogue](docs/modding/formats/catalogue.md) from WebZone.
+The [desktop defaults](src/main/resources/META-INF/openggf/webzone-catalogue.properties)
+pair the service URL with its Ed25519 public key. No code feed is enabled.
+
+To browse only the bundle, start with `-Dopenggf.catalogue.url=`.
+To replace WebZone, supply one source and its independently obtained key.
+Setting any property below replaces the whole pair. An incomplete or invalid
+override leaves only the local bundle available.
 
 | Property | Value |
 | --- | --- |
@@ -1642,10 +1647,10 @@ to empty. An absent or invalid configuration leaves bundled browsing available.
 | `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
 | `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
 
-The client reads installed packs offline at normal boot. Opening Discover
-requests metadata. Screenshots and packages load only on request. The preview
+Starting OpenGGF and browsing bundled mods work offline. Choosing **Online
+mods** requests metadata. Screenshots and packages load only on request. The preview
 limit defaults to 128 MiB. Change it or clear downloaded previews in
-**Discover → Storage**. The cache, receipts, withdrawal history and installed
+**Online mods → Storage**. The cache, receipts, withdrawal history and installed
 versions live in `mods/.catalogue/`. Keep the same source and key for that
 profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
 pin the URL and key at build time.

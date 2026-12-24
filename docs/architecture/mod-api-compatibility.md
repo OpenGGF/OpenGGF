@@ -524,6 +524,15 @@ Its lifetime follows scene audio stop/fade/close. This is an additive change to 
 pin regenerated. The release descriptor's version/status remain unchanged, as required
 for ordinary candidate regeneration.
 
+Scene songs and moving samples (2026-12-24) add four default `SceneAudio` methods and one
+interface. `playMusic(Map<String, byte[]>)` reads an SMPS package from memory with the
+bundled packages' reader and limits, refuses stock references, and plays it through the
+donor route. `setMusicVolumePercent(int)` scales that scene's music under the player's
+setting until the scene closes. `playSfx(String, int)` reaches a stock ROM's effects with
+no running game. `playSample` returns a `SceneVoice` whose volume and position can change;
+its 32 voices share the scene sample pool. Hosts without the capabilities validate the
+arguments and return false or empty.
+
 Typing of the Hedgehog (2026-10-09) adds four candidate capabilities. Multi-game
 code mods: `baseGame: any` may register objects, object art, service bundles and
 per-game patches (each patch names `s1`, `s2` or `s3k` and expands only into that

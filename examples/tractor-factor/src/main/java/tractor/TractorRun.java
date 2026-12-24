@@ -18,6 +18,7 @@ final class TractorRun implements RunHost {
     Garage garage;
     boolean paused;
     boolean skipping;
+    private boolean retrying;
     private boolean suppressJump;
     private int odometer;
     private int side;
@@ -33,6 +34,7 @@ final class TractorRun implements RunHost {
         garage = new Garage(manual, handle.playerRings());
         scrap.reset();
         player = null;
+        retrying = false;
         odometer = 0;
         side = 1;
         paused = false;
@@ -40,6 +42,17 @@ final class TractorRun implements RunHost {
         suppressJump = false;
         handle.setSignpostFace(FinishSign.portrait(start.spec().gameId()));
         present(handle.playerMotion(), 0, false);
+    }
+
+    void retry() {
+        retrying = true;
+        handle.retry();
+    }
+
+    // The garage exists during the title card. The first step supplies the driver's pose.
+    // A retry keeps the old pose until the next load, even over a completely black frame.
+    boolean showOverlay() {
+        return paused || (player != null && !retrying);
     }
 
     void controls(boolean actionHeld, boolean boosting, boolean wasInMenu) {

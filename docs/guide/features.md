@@ -204,12 +204,16 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
   screen with a different game that still uses the ROM's art and music.
 - **[Discover](../modding/installing-mods.md#mods-bundled-with-openggf).** Browse
   bundled examples offline. A **SOURCE** badge shows where to find the example
-  in the Creator Kit. Downloads need a configured catalogue and trusted key.
+  in the Creator Kit. Choose [**Online mods**](../modding/installing-mods.md#discover-a-data-pack)
+  to browse signed data packs. Downloads start switched off.
 - **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
   preferences and controller bindings in the hub.
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
-- **Builds.** Desktop builds load code mods. Android runs code included
-  when the app was built.
+- **Builds.** Desktop builds load code mods. The Android app comes with the
+  [built-in mods](../../android/README.md#signed-release-with-the-built-in-mods),
+  all switched off until you turn them on in **Mods**. Two mods need the
+  desktop player. Android has no way to add the Doom WAD for **Will It Run?**
+  or launch the second program that **Stageplay Demo** needs.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -240,6 +244,7 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Super Sonic Bros.](../../examples/super-sonic-bros/README.md) | A platform fighter for one to four players |
 | [Three Islands](../../examples/three-islands/README.md) | A turn-based RPG across all three games |
 | [Typing of the Hedgehog](../../examples/typing-of-the-hedgehog/README.md) | Type words to defeat badniks |
+| [Will It Run?](../../examples/will-it-run/README.md) | Doom, from the WAD you supply, with an optional Sonic look built from your ROMs |
 
 ## Blue Spheres
 
@@ -278,7 +283,7 @@ New in 0.7. Experimental. Time Attack is a bundled mod. Open it from
   UNVERIFIED.
 - **Chat.** Players can chat, and an optional filter masks profanity.
 
-Time Attack comes with every build, including the native packages. See
+Time Attack comes with every desktop build, including the native packages. See
 [Time Attack](../../CONFIGURATION.md#time-attack-bundled-mod).
 
 ## Tools for developers and researchers
@@ -299,7 +304,9 @@ Time Attack comes with every build, including the native packages. See
 
 - **[Android](../../android/README.md).** New in 0.8. The experimental app
   needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
-  and imports copies of your games. Online racing requires desktop.
+  and imports copies of your games. It includes the built-in mods, switched
+  off at first. Time Attack races solo on Android; LAN and online racing
+  need a desktop build.
 - **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
   Windows and Linux, and 4.1 core on macOS.
 - **Native packages.** Windows x64 and Linux x64 packages run without

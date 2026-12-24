@@ -44,7 +44,17 @@ public final class NativeEngine {
             return;
         }
         if (args.length == 3 && args[0].equals("--check-catalogue")) {
-            checkCatalogue(args[1], Path.of(args[2]));
+            configureTestCatalogue(args[1], Path.of(args[2]));
+            checkCatalogue(true);
+            return;
+        }
+        if (args.length == 1 && args[0].equals("--check-online-mods")) {
+            if (System.getProperty(CatalogueClient.URL_PROPERTY) != null
+                    || System.getProperty(CatalogueClient.DIRECTORY_PROPERTY) != null
+                    || System.getProperty(CatalogueClient.KEY_PROPERTY) != null) {
+                throw new IllegalArgumentException("Online mods check requires the packaged source and key");
+            }
+            checkCatalogue(false);
             return;
         }
         if (args.length >= 1 && args[0].equals("--benchmark-gameplay")) {
@@ -74,13 +84,12 @@ public final class NativeEngine {
         if (args.length != 0) throw new IllegalArgumentException(
                 "Expected: [--audit | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
                         + " | --check-rewind game media [input.bk2] | --benchmark-gameplay ..."
-                        + " | --check-catalogue directory-or-https-url public-key.der"
+                        + " | --check-online-mods | --check-catalogue directory-or-https-url public-key.der"
                         + " | --check-master-discovery host [dns://resolver:port]]");
         Engine.main(args);
     }
 
-    /** Rehearse a signed distribution through the actual packaged reader without touching player state. */
-    private static void checkCatalogue(String source, Path publicKey) throws Exception {
+    private static void configureTestCatalogue(String source, Path publicKey) throws Exception {
         if (source.startsWith("https://")) {
             System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
             System.setProperty(CatalogueClient.URL_PROPERTY, source);
@@ -90,12 +99,24 @@ public final class NativeEngine {
         }
         byte[] key = com.openggf.mods.catalogue.CatalogueFiles.read(publicKey, 1024);
         System.setProperty(CatalogueClient.KEY_PROPERTY, java.util.Base64.getEncoder().encodeToString(key));
+    }
+
+    /** Verify a signed index in an empty store. Only explicit test catalogues exercise installs. */
+    private static void checkCatalogue(boolean testInstalls) throws Exception {
         Path temp = Files.createTempDirectory("openggf-catalogue-check-").toRealPath();
         try {
             var client = CatalogueClient.configured(temp, java.util.Set.of(), true);
             if (client == null) throw new IllegalArgumentException("Missing catalogue configuration");
             var shelf = client.refresh();
-            if (shelf.offline()) throw new IllegalArgumentException("Cannot validate catalogue");
+            if (shelf.offline() || shelf.index() == null || shelf.expired())
+                throw new IllegalStateException("Could not fetch a current, signed catalogue");
+            if (!testInstalls) {
+                if (!client.scanInstalled().isEmpty())
+                    throw new IllegalStateException("Unexpected install after opening Online mods");
+                System.out.println("Verified Online mods revision " + shelf.index().revision()
+                        + ", " + shelf.index().listings().size() + " listings, expires " + shelf.index().expires());
+                return;
+            }
             for (var listing : shelf.index().listings())
                 for (var shot : listing.screenshots()) client.preview(shot, false);
             for (var pack : shelf.index().releases()) {

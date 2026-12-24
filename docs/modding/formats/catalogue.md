@@ -1,8 +1,9 @@
 # Signed mod catalogues
 
 The engine and WebZone can share a static, signed catalogue of reviewed
-music packs, object reskins and editor campaigns. The default game build
-has no remote source. Use [`ggfmod`](../ggfmod.md) to validate and sign a
+music packs, object reskins and editor campaigns. The desktop player
+contacts WebZone only when you choose **Online mods** in Discover.
+Use [`ggfmod`](../ggfmod.md) to validate and sign a
 directory, check an isolated install and rehearse the player experience
 locally. Only a player who confirms a download in Discover changes an
 installation.
@@ -93,7 +94,7 @@ mkdir "$work/player"
   -Dopenggf.catalogue.key="$pin" -jar "$engine")
 ```
 
-Open [Mods → Discover](../installing-mods.md#discover-a-data-pack). The
+Open [Mods → Discover → Online mods](../installing-mods.md#discover-a-data-pack). The
 sample needs a locally available Sonic 2 game to install. The game makes
 no network request for this directory. The local example has its own
 signing history. Use a fresh player profile if you start over with a new key.
@@ -104,8 +105,8 @@ HTTPS directory with the same layout and no redirects. Use independent
 public pin distribution for every client. WebZone uses
 `PUBLIC_MOD_CATALOGUE_URL` and `PUBLIC_MOD_CATALOGUE_KEY` with the same values.
 Allow cross-origin GET from the site. Keep metadata short-lived and publish
-the immutable objects first. An unconfigured build opens bundled Discover
-only. No live service or release key ships with the engine.
+the immutable objects first. The [desktop configuration](../../../CONFIGURATION.md#optional-mod-catalogue)
+lets you replace or disable the public feed. Keep your signing key private.
 
 ## Review submissions as a set
 
