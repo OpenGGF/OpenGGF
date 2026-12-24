@@ -270,13 +270,20 @@ public final class CdProgramScreenRenderer {
     /** Scissor to the program's active display lines [top, bottom], in the window's pixels. */
     private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom) {
         int projection = Math.max(320, gm.getProjectionWidth());
-        float sx = (float) gm.getViewportWidth() / projection;
         float sy = (float) gm.getViewportHeight() / 224;
-        int x = gm.getViewportX() + Math.round(offset * sx);
+        int x = gm.getViewportX() + firstPixel(offset, gm.getViewportWidth(), projection);
         int y = gm.getViewportY() + Math.round((223 - bottom) * sy);
         // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
-        int right = gm.getViewportX() + Math.round((offset + width) * sx);
+        int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
         int edge = gm.getViewportY() + Math.round((224 - top) * sy);
         gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
+    }
+
+    /**
+     * The first window pixel whose centre is at or past projection column {@code x}. The GPU gives a pixel centred
+     * exactly on a shared edge to the quad on its right; {@code Math.round} would give it to the left.
+     */
+    private static int firstPixel(int x, int viewport, int projection) {
+        return (int) Math.ceil((double) x * viewport / projection - 0.5);
     }
 }
