@@ -761,6 +761,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // first Process_Sprites; core-only seamless loads skip this step.
                     if (GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator)
                         animator.resetFreshLevelRingAnimation(ctx.getLoadCause());
+                    else if (ctx.getLoadCause() != com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF)
+                        Sonic3kLevelAnimationManager.releaseAbandonedLevelFade();
                     if (ctx.getLoadCause() == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF
                             && GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
                         var objects = GameServices.level().getObjectManager();
