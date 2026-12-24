@@ -1,0 +1,416 @@
+{
+  "@@locale": "en",
+  "share.menu.command": "Share level",
+  "@share.menu.command": {
+    "description": "Editor command that checks the open level and packages it as one playable mod file"
+  },
+  "share.menu.command_note": "Check this level and create one playable file",
+  "@share.menu.command_note": {
+    "description": "Short consequence line shown under the Share level command in the project menu"
+  },
+  "share.menu.bundle_command": "Share bundle",
+  "@share.menu.bundle_command": {
+    "description": "Editor command that packages several ordered levels as one playable campaign file"
+  },
+  "share.menu.bundle_note": "Package ordered levels, sprites and music together",
+  "@share.menu.bundle_note": {
+    "description": "Short consequence line shown under the Share bundle command in the project menu"
+  },
+  "share.menu.music_command": "Level music",
+  "@share.menu.music_command": {
+    "description": "Editor command that chooses stock or custom WAV/OGG music for the open level"
+  },
+  "share.menu.music_note": "Pick stock music or attach a WAV or OGG track",
+  "@share.menu.music_note": {
+    "description": "Short consequence line shown under the Level music command in the project menu"
+  },
+  "share.menu.sprites_command": "Sprite files",
+  "@share.menu.sprites_command": {
+    "description": "Editor command that imports or exports .ogfsprite custom sprite files"
+  },
+  "share.menu.sprites_note": "Import or export .ogfsprite custom sprites",
+  "@share.menu.sprites_note": {
+    "description": "Short consequence line shown under the Sprite files command in the project menu"
+  },
+  "share.form.title": "Share level",
+  "@share.form.title": {
+    "description": "Page title of the form that creates a single-level shareable mod file"
+  },
+  "share.form.bundle_title": "Share bundle",
+  "@share.form.bundle_title": {
+    "description": "Page title of the form that creates a multi-level campaign shareable mod file"
+  },
+  "share.form.subtitle": "Creates one playable file for {game}",
+  "@share.form.subtitle": {
+    "description": "Subtitle on the Share level form naming the Sonic game the shared file runs in",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "share.form.bundle_subtitle": "{count, plural, one {{count} level for {game}} other {{count} levels for {game}}}",
+  "@share.form.bundle_subtitle": {
+    "description": "Subtitle on the Share bundle form giving the level count and required game",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "share.form.help": "Writes a playable mod file with no code. Friends drop it into OpenGGF to play.",
+  "@share.form.help": {
+    "description": "Help text on the Share level form explaining what the created file does"
+  },
+  "share.form.field_title": "Title",
+  "@share.form.field_title": {
+    "description": "Label for the shared level or bundle title field"
+  },
+  "share.form.field_author": "Author",
+  "@share.form.field_author": {
+    "description": "Label for the creator name field on the Share form"
+  },
+  "share.form.field_description": "Summary",
+  "@share.form.field_description": {
+    "description": "Label for the one-line description field on the Share form"
+  },
+  "share.form.field_remix": "Allow remix",
+  "@share.form.field_remix": {
+    "description": "Label for the toggle allowing others to reopen the shared file as an editable project"
+  },
+  "share.form.yes": "Yes",
+  "@share.form.yes": {
+    "description": "Affirmative choice for a yes/no form toggle"
+  },
+  "share.form.no": "No",
+  "@share.form.no": {
+    "description": "Negative choice for a yes/no form toggle"
+  },
+  "share.form.submit": "Create shared file",
+  "@share.form.submit": {
+    "description": "Primary submit button label on the Share level form"
+  },
+  "share.form.bundle_submit": "Create shared bundle",
+  "@share.form.bundle_submit": {
+    "description": "Primary submit button label on the Share bundle form"
+  },
+  "share.form.warnings_status": "{count, plural, one {Level check passed with {count} note} other {Level check passed with {count} notes}}",
+  "@share.form.warnings_status": {
+    "description": "Status line when the pre-share level check found only non-blocking warnings",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share.form.check_passed": "Level check passed",
+  "@share.form.check_passed": {
+    "description": "Status line on the Share form confirming the level passed all checks"
+  },
+  "share.check.title": "Level check",
+  "@share.check.title": {
+    "description": "Page title shown when pre-share validation finds problems that must be fixed first"
+  },
+  "share.check.subtitle": "{count, plural, one {Fix {count} issue before sharing} other {Fix {count} issues before sharing}}",
+  "@share.check.subtitle": {
+    "description": "Subtitle on the Level check failure screen giving the number of blocking issues",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share.check.back": "Back to editor",
+  "@share.check.back": {
+    "description": "Action closing the Level check screen so the creator can fix the level"
+  },
+  "share.check.back_note": "Return to the level and fix the issue above",
+  "@share.check.back_note": {
+    "description": "Consequence line under Back to editor on the Level check screen"
+  },
+  "share.check.details": "Read full checklist",
+  "@share.check.details": {
+    "description": "Action opening the full wrapped checklist details page"
+  },
+  "share.result.title": "Ready to share",
+  "@share.result.title": {
+    "description": "Page title shown after a shared level or campaign mod JAR is written"
+  },
+  "share.result.subtitle": "{file} ({size})",
+  "@share.result.subtitle": {
+    "description": "Subtitle on the Share result page showing the written filename and formatted size",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "share.result.status": "Saved for {game}. Give this file to a friend.",
+  "@share.result.status": {
+    "description": "Status line on the Share result page naming the required game",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "share.result.status_installed": "Added to your mods and ready to play.",
+  "@share.result.status_installed": {
+    "description": "Status line after Add to my mods succeeds"
+  },
+  "share.result.add_to_mods": "Add to my mods",
+  "@share.result.add_to_mods": {
+    "description": "Primary action button installing and enabling the shared file in the local mods folder"
+  },
+  "share.result.add_to_mods_note": "Install now and play from the normal menu",
+  "@share.result.add_to_mods_note": {
+    "description": "Consequence line under Add to my mods"
+  },
+  "share.result.show_file": "Show file",
+  "@share.result.show_file": {
+    "description": "Action revealing the shared mod file in the system file manager"
+  },
+  "share.result.show_file_note": "Open the folder holding this shared file",
+  "@share.result.show_file_note": {
+    "description": "Consequence line under Show file"
+  },
+  "share.result.done": "Done",
+  "@share.result.done": {
+    "description": "Action closing the Share result page and returning to the editor"
+  },
+  "share.result.done_note": "Keep editing this level",
+  "@share.result.done_note": {
+    "description": "Consequence line under Done on the Share result page"
+  },
+  "share.result.show_unavailable": "File saved at {path}",
+  "@share.result.show_unavailable": {
+    "description": "Status message shown when opening the OS file manager is not supported on this platform",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "share.result.details_section": "Shared file",
+  "@share.result.details_section": {
+    "description": "Section heading in the Share result details view"
+  },
+  "share.result.details_file": "File",
+  "@share.result.details_file": {
+    "description": "Field label for the shared file path in the details view"
+  },
+  "share.result.details_game": "Game",
+  "@share.result.details_game": {
+    "description": "Field label for the required Sonic game in the details view"
+  },
+  "share.result.details_remix": "Remix",
+  "@share.result.details_remix": {
+    "description": "Field label for whether remixing is allowed in the details view"
+  },
+  "share.result.remix_allowed": "Allowed",
+  "@share.result.remix_allowed": {
+    "description": "Value indicating the shared file may be reopened for editing"
+  },
+  "share.result.remix_locked": "Not allowed",
+  "@share.result.remix_locked": {
+    "description": "Value indicating the shared file cannot be reopened for editing"
+  },
+  "share.result.details_engine": "Made with",
+  "@share.result.details_engine": {
+    "description": "Field label for the OpenGGF engine version in the details view"
+  },
+  "share.music.title": "Level music",
+  "@share.music.title": {
+    "description": "Page title of the custom music picker for a project level"
+  },
+  "share.music.subtitle": "Current: {music}",
+  "@share.music.subtitle": {
+    "description": "Subtitle showing the level's currently selected music track",
+    "placeholders": {
+      "music": {
+        "type": "String"
+      }
+    }
+  },
+  "share.music.attach": "Attach WAV or OGG track",
+  "@share.music.attach": {
+    "description": "Action that attaches a custom WAV or OGG file from the project folder and uses it for this level"
+  },
+  "share.music.attach_note": "Use your own music file inside the project folder",
+  "@share.music.attach_note": {
+    "description": "Consequence line under Attach WAV or OGG track"
+  },
+  "share.music.use_stock": "Use stock music",
+  "@share.music.use_stock": {
+    "description": "Action switching the level back to a built-in cartridge track"
+  },
+  "share.music.use_stock_note": "Pick a built-in track id from this game",
+  "@share.music.use_stock_note": {
+    "description": "Consequence line under Use stock music"
+  },
+  "share.music.attach_title": "Attach music track",
+  "@share.music.attach_title": {
+    "description": "Form title for attaching a custom WAV or OGG track"
+  },
+  "share.music.field_id": "Track name",
+  "@share.music.field_id": {
+    "description": "Form field for the track identifier"
+  },
+  "share.music.field_path": "Audio file",
+  "@share.music.field_path": {
+    "description": "Form field for the relative WAV or OGG file path inside the project folder"
+  },
+  "share.music.field_loop": "Loop track",
+  "@share.music.field_loop": {
+    "description": "Form field choosing whether the custom track loops"
+  },
+  "share.music.attach_submit": "Use this track",
+  "@share.music.attach_submit": {
+    "description": "Primary submit button on the Attach music track form"
+  },
+  "share.music.stock_title": "Stock music",
+  "@share.music.stock_title": {
+    "description": "Form title for selecting a built-in game music id"
+  },
+  "share.music.field_stock_id": "Track number",
+  "@share.music.field_stock_id": {
+    "description": "Form field for the numeric built-in music track id"
+  },
+  "share.music.stock_submit": "Set stock music",
+  "@share.music.stock_submit": {
+    "description": "Primary submit button on the Stock music form"
+  },
+  "share.music.updated": "Level music set to {music}",
+  "@share.music.updated": {
+    "description": "Editor status confirming the level's music track changed",
+    "placeholders": {
+      "music": {
+        "type": "String"
+      }
+    }
+  },
+  "share.sprites.title": "Sprite files",
+  "@share.sprites.title": {
+    "description": "Page title for importing and exporting .ogfsprite files"
+  },
+  "share.sprites.import": "Import sprite file",
+  "@share.sprites.import": {
+    "description": "Action importing sprites from an .ogfsprite file into the open project"
+  },
+  "share.sprites.import_note": "Merge sprites and palettes into this project",
+  "@share.sprites.import_note": {
+    "description": "Consequence line under Import sprite file"
+  },
+  "share.sprites.export": "Export project sprites",
+  "@share.sprites.export": {
+    "description": "Action exporting the open project's custom sprites to an .ogfsprite file"
+  },
+  "share.sprites.export_note": "Save your sprites to share or reuse in another project",
+  "@share.sprites.export_note": {
+    "description": "Consequence line under Export project sprites"
+  },
+  "share.sprites.field_path": "Sprite file",
+  "@share.sprites.field_path": {
+    "description": "Form field for the .ogfsprite file path"
+  },
+  "share.sprites.import_submit": "Import sprites",
+  "@share.sprites.import_submit": {
+    "description": "Primary submit button on the Import sprite file form"
+  },
+  "share.sprites.export_submit": "Save sprite file",
+  "@share.sprites.export_submit": {
+    "description": "Primary submit button on the Export sprite file form"
+  },
+  "share.sprites.imported_status": "{count, plural, one {Imported {count} sprite} other {Imported {count} sprites}}",
+  "@share.sprites.imported_status": {
+    "description": "Editor status after merging sprites from a file into the project",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share.sprites.exported_status": "Saved sprites to {file}",
+  "@share.sprites.exported_status": {
+    "description": "Editor status after exporting an .ogfsprite file",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "share.sprites.none_to_export": "Draw or import a sprite in Sprite Studio before exporting.",
+  "@share.sprites.none_to_export": {
+    "description": "Error shown when trying to export sprites from a project that has none"
+  },
+  "share.import.sprite_caps": "SPRITE FILE",
+  "@share.import.sprite_caps": {
+    "description": "All-caps badge tag on the drop/import screen for an .ogfsprite file"
+  },
+  "share.import.picture_caps": "PICTURE",
+  "@share.import.picture_caps": {
+    "description": "All-caps badge tag on the drop/import screen for a dropped PNG picture"
+  },
+  "share.import.sprite_facts": "{count, plural, one {{count} sprite} other {{count} sprites}}",
+  "@share.import.sprite_facts": {
+    "description": "Short fact line on the import screen for a dropped .ogfsprite file",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "share.import.sprite_detail": "Adds these custom sprites and palettes to the open project.",
+  "@share.import.sprite_detail": {
+    "description": "One-sentence description of what confirming a dropped .ogfsprite file does"
+  },
+  "share.import.picture_facts": "{width}x{height}, {frames, plural, one {{frames} frame} other {{frames} frames}}",
+  "@share.import.picture_facts": {
+    "description": "Short fact line on the import screen for a dropped PNG picture showing Genesis frame size and frame count",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "frames": {
+        "type": "int"
+      }
+    }
+  },
+  "share.import.picture_detail": "Converts this PNG to 15 Genesis colours and adds it to the open project.",
+  "@share.import.picture_detail": {
+    "description": "One-sentence description of what confirming a dropped PNG file does"
+  },
+  "share.import.action_sprites": "Add sprites to project",
+  "@share.import.action_sprites": {
+    "description": "Primary confirm button label when a .ogfsprite file is dropped"
+  },
+  "share.import.action_picture": "Import picture as sprite",
+  "@share.import.action_picture": {
+    "description": "Primary confirm button label when a PNG picture is dropped"
+  },
+  "share.import.action_remix": "Open copy to remix",
+  "@share.import.action_remix": {
+    "description": "Button label on the import screen when a dropped shared level JAR allows remixing"
+  },
+  "share.import.needs_project": "Open or create a project before importing sprites or pictures.",
+  "@share.import.needs_project": {
+    "description": "Error shown when a player drops a sprite file or PNG without an open editor project"
+  },
+  "share.import.tag_sprite": ".OGFSPRITE",
+  "@share.import.tag_sprite": {
+    "description": "Short file extension tag on the import drop zone"
+  },
+  "share.import.tag_png": ".PNG",
+  "@share.import.tag_png": {
+    "description": "Short file extension tag on the import drop zone"
+  }
+}

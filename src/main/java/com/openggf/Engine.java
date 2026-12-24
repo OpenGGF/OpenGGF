@@ -587,6 +587,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					public void importLevel(com.openggf.mods.code.ModLevelDefinition level, GameId game) {
 						editorProjects.importLevel(level, game);
 					}
+					@Override public void importSprites(com.openggf.editor.share.SpriteFile spriteFile) {
+						try { editorProjects.importSpriteFile(spriteFile); }
+						catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+					}
+					@Override public void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview, Path source) {
+						String name = source.getFileName() == null ? "Sprite" : source.getFileName().toString().replaceFirst("(?i)\\.png$", "");
+						try { editorProjects.importPicture(preview, name); }
+						catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+					}
 					public boolean allowedToInstallMods() {
 						return getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
 								&& ModSubsystem.current().policy().mayImportMods();

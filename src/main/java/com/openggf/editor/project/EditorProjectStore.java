@@ -52,17 +52,29 @@ public final class EditorProjectStore {
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
+    /** Encodes a complete bounded project envelope without writing to disk. */
+    public byte[] encode(EditorProjectDocument document) throws IOException {
+        Objects.requireNonNull(document, "document");
+        EditorProjectMetadata metadata = document.metadata();
+        EditorProjectLevel level = document.snapshot();
+        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
+        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level),
+                document.assets(), document.nativeSource(),
+                document.media().isEmpty() ? null : EditorProjectMedia.toJson(document.media()),
+                document.creations().isEmpty() ? null
+                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(document.creations()));
+        byte[] payloadBytes = mapper.writeValueAsBytes(payload);
+        byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
+        if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
+        return bytes;
+    }
+
     public void save(Path file, EditorProjectDocument document) throws IOException {
         Path target = projectPath(file);
         Objects.requireNonNull(document, "document");
         EditorProjectMetadata metadata = document.metadata();
         EditorProjectLevel level = document.snapshot();
-        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
-        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), document.assets(), document.nativeSource(),
-                document.creations().isEmpty() ? null : com.openggf.level.objects.creation.CreationLibraryJson.toJson(document.creations()));
-        byte[] payloadBytes = mapper.writeValueAsBytes(payload);
-        byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
-        if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
+        byte[] bytes = encode(document);
         Path parent = target.getParent();
         Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, "." + target.getFileName() + "-", ".tmp");
@@ -106,12 +118,14 @@ public final class EditorProjectStore {
                 throw new IOException("Project checksum does not match its complete payload");
             }
             EditorProjectAssets.validateJson(rawPayload.get("assets"));
-            // Version-one flat projects predate the optional native source field.
+            // Version-one flat projects predate the optional native source and media fields.
             var decodedPayload = rawPayload.deepCopy();
             if (!decodedPayload.has("nativeSource")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("nativeSource");
             if (!decodedPayload.has("creations")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("creations");
+            if (!decodedPayload.has("media")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("media");
             Payload payload = mapper.treeToValue(decodedPayload, Payload.class);
             payload.level().validate();
+            EditorProjectMedia media = EditorProjectMedia.parse(payload.media());
             EditorProjectMetadata metadata = payload.metadata().metadata();
             EditorProjectLevel level = new EditorProjectLevel(payload.level(), null);
             if (metadata.minX() != level.getMinX() || metadata.maxX() != level.getMaxX()
@@ -122,6 +136,7 @@ public final class EditorProjectStore {
             if (rawPayload.has("creations")) document.setCreations(com.openggf.level.objects.creation.CreationLibraryJson.parse(rawPayload.get("creations")));
             com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
             document.restoreAssets(payload.assets());
+            document.setMedia(media);
             document.requireObjectPreviewLibrary();
             return document;
         } catch (IllegalArgumentException | NullPointerException error) {
@@ -157,7 +172,7 @@ public final class EditorProjectStore {
 
     record Envelope(String format, int version, Payload payload, String checksum) {}
     record Payload(MetadataState metadata, EditorProjectState level, EditorProjectAssets assets,
-            com.openggf.game.internal.NativeProjectSource nativeSource,
+            com.openggf.game.internal.NativeProjectSource nativeSource, JsonNode media,
             @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode creations) {}
     record MetadataState(String gameCode, String name, int sourceZone, int sourceAct, String sourceFingerprint,
             int startX, int startY, int minX, int maxX, int minY, int maxY, MusicState music, String objectZoneSet, JsonNode settings, java.util.List<String> campaign) {
