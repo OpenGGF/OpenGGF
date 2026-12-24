@@ -122,9 +122,68 @@
       }
     }
   },
+  "share.form.warnings_with_art": "{count, plural, one {{count} note ({art} included)} other {{count} notes ({art} included)}}",
+  "@share.form.warnings_with_art": {
+    "description": "Status line on the Share form when the level has advisory notes and includes custom sprites or looks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "art": {
+        "type": "String"
+      }
+    }
+  },
   "share.form.check_passed": "Level check passed",
   "@share.form.check_passed": {
     "description": "Status line on the Share form confirming the level passed all checks"
+  },
+  "share.form.check_passed_with_art": "Check passed: {art} included",
+  "@share.form.check_passed_with_art": {
+    "description": "Status line on the Share form confirming the level passed all checks and naming how many custom sprites and looks travel with it",
+    "placeholders": {
+      "art": {
+        "type": "String"
+      }
+    }
+  },
+  "share.check.travels_both": "{sprites, plural, one {{sprites} sprite} other {{sprites} sprites}}, {looks, plural, one {{looks} look} other {{looks} looks}}",
+  "@share.check.travels_both": {
+    "description": "Summary of how many custom sprites and redrawn looks travel with a shared level or bundle",
+    "placeholders": {
+      "sprites": {
+        "type": "int"
+      },
+      "looks": {
+        "type": "int"
+      }
+    }
+  },
+  "share.check.travels_sprites": "{sprites, plural, one {{sprites} sprite} other {{sprites} sprites}}",
+  "@share.check.travels_sprites": {
+    "description": "Summary of how many custom sprites travel with a shared level or bundle when no looks are included",
+    "placeholders": {
+      "sprites": {
+        "type": "int"
+      }
+    }
+  },
+  "share.check.travels_looks": "{looks, plural, one {{looks} look} other {{looks} looks}}",
+  "@share.check.travels_looks": {
+    "description": "Summary of how many redrawn looks travel with a shared level or bundle when no custom sprites are included",
+    "placeholders": {
+      "looks": {
+        "type": "int"
+      }
+    }
+  },
+  "share.check.issue.looks_too_large.summary": "Combined looks across bundle levels exceed the look limit.",
+  "@share.check.issue.looks_too_large.summary": {
+    "description": "Level check error when merging redrawn character and object looks across acts in a bundle exceeds the maximum allowed"
+  },
+  "share.check.issue.looks_too_large.next": "Remove or simplify some redrawn characters or objects before bundling.",
+  "@share.check.issue.looks_too_large.next": {
+    "description": "Suggested next step when a bundle's combined redrawn looks exceed the limit"
   },
   "share.check.title": "Level check",
   "@share.check.title": {
@@ -723,15 +782,6 @@
   "@share.result.friend_hint": {
     "description": "One-line instruction on the Share result page telling the creator what their friend does with the file"
   },
-  "share.result.status": "Saved for {game}. Drop it on OpenGGF or put it in mods.",
-  "@share.result.status": {
-    "description": "Status line on the Share result page naming the required game and how a friend plays it",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
   "share.result.status_installed": "Added to your mods. Leave the editor to play it now.",
   "@share.result.status_installed": {
     "description": "Status line after Add to my mods succeeds"
@@ -796,6 +846,10 @@
   "share.result.details_engine": "Made with",
   "@share.result.details_engine": {
     "description": "Field label for the OpenGGF engine version in the details view"
+  },
+  "share.result.details_travels": "Included art",
+  "@share.result.details_travels": {
+    "description": "Field label in Share result and Level check details showing how many sprites and looks travel with the file"
   },
   "share.result.details_friend": "How to play",
   "@share.result.details_friend": {

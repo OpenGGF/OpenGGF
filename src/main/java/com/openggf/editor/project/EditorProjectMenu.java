@@ -771,7 +771,7 @@ public final class EditorProjectMenu {
     }
     private int rowRight(int renderWidth) {
         PreviewRect rect = previewBounds(renderWidth);
-        return rect == null ? renderWidth - 12 : rect.x() - 6;
+        return rect == null ? renderWidth - 12 : rect.x() - 9;
     }
     private int valueColumn() {
         if (previewImage == null) return Math.round(width * .45f);
@@ -854,7 +854,7 @@ public final class EditorProjectMenu {
         MenuChrome.background(font, this.width);
         var layout = new RowLayout();
         PreviewRect preview = previewBounds(this.width);
-        int rightEdge = preview == null ? this.width - 12 : preview.x() - 6;
+        int rightEdge = preview == null ? this.width - 12 : preview.x() - 9;
         boolean scrolling = layout.visible.size() < layout.count;
         String position = scrolling ? numericDisplay((selected + 1) + " / " + layout.count) : null;
         int titleRoom = this.width - 18 - (position == null ? 0 : MenuChrome.tagWidth(position) + 10);

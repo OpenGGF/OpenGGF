@@ -117,15 +117,36 @@ public final class ContentImportScreen implements AutoCloseable {
         return candidate.previewImage();
     }
 
+    private int candidateButtonPitch() {
+        if (candidate != null && candidate.canRemix()) {
+            return Math.max(15, MenuChrome.compactLineHeight() + 3);
+        }
+        return rowHeight();
+    }
+
+    private int candidateButtonHeight() {
+        if (candidate != null && candidate.canRemix()) {
+            return candidateButtonPitch() - 2;
+        }
+        return rowHeight() - 3;
+    }
+
+    private int candidateActionTop() {
+        if (candidate != null && candidate.canRemix()) {
+            return statusY() - 3 - 4 * candidateButtonPitch();
+        }
+        return actionTop();
+    }
+
     PreviewBox previewBox(int renderWidth) {
         com.openggf.platform.image.PixelImage img = previewImage();
         if (img == null) return null;
         int w = Math.max(320, renderWidth);
-        int topBase = candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
-        int boxH = Math.max(24, (topBase - 6) - 49 - 8);
+        int topBase = candidateActionTop();
+        int boxH = Math.max(24, (topBase - 4) - 47 - 8);
         int boxW = Math.min(w >= 360 ? 96 : 76, Math.max(36, boxH * 4 / 3));
         int boxX = w - 16 - boxW;
-        int boxY = 53;
+        int boxY = 51;
         double scale = Math.min((double) boxW / Math.max(1, img.getWidth()),
                 (double) boxH / Math.max(1, img.getHeight()));
         int fitW = Math.max(1, (int) Math.round(img.getWidth() * scale));
@@ -194,10 +215,12 @@ public final class ContentImportScreen implements AutoCloseable {
         var pointer = MenuInput.pointer(input, width, 224);
         if (pointer.inside()) selected = Math.clamp(selected - pointer.wheel(), 0, count - 1);
         boolean clicked = false;
-        int topBase = candidate != null && candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
+        int topBase = candidateActionTop();
+        int pitch = candidateButtonPitch();
+        int btnHeight = candidateButtonHeight();
         for (int i = 0; i < count; i++) {
-            int top = candidate == null ? browseTop() : topBase + i * rowHeight();
-            if (pointer.over(12, top, width - 24, candidate == null ? rowHeight() - 1 : rowHeight() - 3) && pointer.leftPressed()) {
+            int top = candidate == null ? browseTop() : topBase + i * pitch;
+            if (pointer.over(12, top, width - 24, candidate == null ? rowHeight() - 1 : btnHeight) && pointer.leftPressed()) {
                 selected = i; clicked = true;
             }
         }
@@ -467,18 +490,23 @@ public final class ContentImportScreen implements AutoCloseable {
     }
 
     private void renderCandidate(PixelFont font) {
-        int topBase = candidate.canRemix() ? Math.max(108, actionTop() - rowHeight()) : actionTop();
-        int bottom = topBase - 6;
-        MenuChrome.descriptionBox(font, 12, 49, width - 24, Math.max(1, bottom - 49), List.of(), List.of());
+        int topBase = candidateActionTop();
+        int pitch = candidateButtonPitch();
+        int btnHeight = candidateButtonHeight();
+        int cardTop = candidate.canRemix() ? 47 : 49;
+        int bottom = topBase - 4;
+        MenuChrome.descriptionBox(font, 12, cardTop, width - 24, Math.max(1, bottom - cardTop), List.of(), List.of());
         PreviewBox preview = previewBox(width);
         if (preview != null) {
             MenuChrome.panel(font, preview.x() - 2, preview.y() - 2, preview.width() + 4, preview.height() + 4);
         }
         int textMaxWidth = preview == null ? width - 40 : Math.max(80, preview.x() - 28);
-        int y = 55;
+        boolean compact = candidate.canRemix();
+        int lineH = MenuChrome.compactLineHeight();
+        int y = compact ? cardTop + 2 : 55;
         if (y + MenuChrome.labelLineHeight() <= bottom) {
             MenuChrome.label(font, MenuStyle.pageText(singleLine(candidate.displayName()), textMaxWidth, 1f, ticks), 20, y, MenuChrome.WHITE);
-            y += MenuChrome.labelLineHeight() + 4;
+            y += MenuChrome.labelLineHeight() + (compact ? 1 : 4);
         }
         String kind = switch (candidate.kind()) {
             case PROJECT -> UiMessages.text("import.ui.editor_project_caps");
@@ -488,26 +516,28 @@ public final class ContentImportScreen implements AutoCloseable {
             case PICTURE -> UiMessages.text("share.import.picture_caps");
             case AUDIO -> UiMessages.text("share.import.audio_caps");
         };
-        if (y + MenuChrome.compactLineHeight() + 4 <= bottom) {
+        // Keep author and summary visible even in taller CJK/Arabic fonts on 224px screens.
+        int reserveForSummary = compact ? (candidate.facts().isEmpty() ? 0 : lineH + 2) + lineH : 0;
+        if (y + lineH + 4 + reserveForSummary <= bottom) {
             int x = 20 + MenuChrome.tag(font, 20, y, kind, MenuChrome.CYAN) + 4;
             if (selectedGame != null) MenuChrome.tag(font, x, y, gameLabel(selectedGame).toUpperCase(java.util.Locale.ROOT), MenuChrome.MUTED);
-            y += MenuChrome.compactLineHeight() + 8;
+            y += lineH + (compact ? 4 : 8);
         }
-        if (!candidate.facts().isEmpty() && y + MenuChrome.compactLineHeight() <= bottom) {
+        if (!candidate.facts().isEmpty() && y + lineH <= bottom) {
             MenuChrome.compact(font, MenuStyle.pageText(singleLine(candidate.facts()), textMaxWidth, MenuStyle.COMPACT, ticks), 20, y, MenuChrome.MUTED);
-            y += MenuChrome.compactLineHeight() + 8;
+            y += lineH + (compact ? 1 : 8);
         }
         for (String line : MenuStyle.wrap(singleLine(candidate.detail()), textMaxWidth, MenuStyle.COMPACT)) {
-            if (y + MenuChrome.compactLineHeight() > bottom) break;
+            if (y + lineH > bottom) break;
             MenuChrome.compact(font, line, 20, y, MenuChrome.TEXT);
-            y += Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
+            y += compact ? lineH + 1 : Math.max(MenuChrome.DESCRIPTION_PITCH, lineH);
         }
         String[] actions = candidate.canRemix()
                 ? new String[]{actionLabel(), UiMessages.text("share.import.action_remix"),
                         UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")}
                 : new String[]{actionLabel(), UiMessages.text("import.ui.browse_another_file"), UiMessages.text("import.ui.cancel")};
         for (int i = 0; i < actions.length; i++) {
-            MenuChrome.button(font, 12, topBase + i * rowHeight(), width - 24, rowHeight() - 3,
+            MenuChrome.button(font, 12, topBase + i * pitch, width - 24, btnHeight,
                     MenuStyle.pageText(actions[i], width - 48, MenuStyle.COMPACT, ticks), i == selected, i == 0, ticks);
         }
     }

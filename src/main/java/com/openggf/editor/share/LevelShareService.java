@@ -228,6 +228,7 @@ public final class LevelShareService {
             throw new IOException("Add at least one saved level to share a campaign bundle.");
         }
         List<EditorCampaignExportService.StagedProject> staged = new ArrayList<>(orderedProjects.size());
+        List<EditorProjectDocument> documents = new ArrayList<>(orderedProjects.size());
         List<LevelShareCheck.Issue> allIssues = new ArrayList<>();
         for (Path projectPath : orderedProjects) {
             if (Files.isSymbolicLink(projectPath) || !Files.isRegularFile(projectPath, LinkOption.NOFOLLOW_LINKS)) {
@@ -242,9 +243,10 @@ public final class LevelShareService {
             for (LevelShareCheck.Issue issue : report.issues()) {
                 allIssues.add(LevelShareCheck.forBundleLevel(doc.metadata().name(), issue));
             }
+            documents.add(doc);
             staged.add(new EditorCampaignExportService.StagedProject(doc, root));
         }
-        LevelShareCheck.Report combined = new LevelShareCheck.Report(allIssues);
+        LevelShareCheck.Report combined = LevelShareCheck.bundleReport(documents, allIssues);
         if (!combined.canShare()) {
             LevelShareCheck.Issue first = combined.errors().getFirst();
             throw new ShareUserMessages.UserFacingIOException(first.summary() + " " + first.nextStep());

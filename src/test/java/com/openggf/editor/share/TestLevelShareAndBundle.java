@@ -1150,6 +1150,134 @@ class TestLevelShareAndBundle {
         assertTrue(afterWarmFocusMs < 25.0, "Warm cached focus change must be instantaneous: " + afterWarmFocusMs);
     }
 
+    @Test
+    void looksTravelThroughSingleLevelBundleClashRenamedRemixAndShareCheck() throws Exception {
+        var sonicPose = new com.openggf.level.objects.creation.LookSet.Pose(
+                -8, -8, 16, 16, "a".repeat(64), List.of((0 << 4) | 2, (5 << 4) | 6, (17 << 4) | 9));
+        var sonicPalette = new com.openggf.level.objects.creation.CreationPalette("Rose",
+                new int[]{0, 0x228, 0x44A, 0x66C, 0x88E, 0xAAE, 0xCCE, 0xEEE, 0, 0, 0, 0, 0, 0, 0, 0});
+        var sonicLook = new com.openggf.level.objects.creation.LookSet.Look(Map.of(0, sonicPose), sonicPalette);
+
+        var monitorPose = new com.openggf.level.objects.creation.LookSet.Pose(
+                -8, -8, 16, 16, "b".repeat(64), List.of((1 << 4) | 3, (12 << 4) | 7));
+        var monitorLook = new com.openggf.level.objects.creation.LookSet.Look(Map.of(1, monitorPose), null);
+
+        var s2 = GameModuleRegistry.createStockModule(GameId.S2);
+        var service = new LevelShareService();
+        var store = new EditorProjectStore();
+
+        // 1. Single level with 2 sprites and 1 look: share check counts, localized summary, export & remix.
+        var single = createProject("Looks Single", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81),
+                EditorProjectMedia.EMPTY, List.of());
+        single.setCreations(sprite("star").with(
+                com.openggf.level.objects.creation.CreationDefinition.blank("orb", "orb", 16, 16, 0,
+                        new com.openggf.level.objects.creation.CreationBehaviour.Hazard())));
+        single.setLooks(com.openggf.level.objects.creation.LookSet.EMPTY.with("playable:sonic", sonicLook));
+
+        var singleReport = LevelShareCheck.check(single, s2);
+        assertTrue(singleReport.canShare());
+        assertEquals(2, singleReport.spriteCount());
+        assertEquals(1, singleReport.lookCount());
+        assertTrue(singleReport.travelsSummary().contains("2 sprites"), singleReport.travelsSummary());
+        assertTrue(singleReport.travelsSummary().contains("1 look"), singleReport.travelsSummary());
+
+        var de = com.openggf.i18n.TestPseudoCatalogs.germanPrefixed("[DE] ");
+        var deReport = LevelShareCheck.check(single, null, s2, ModInputLimits.production(), de);
+        assertTrue(deReport.travelsSummary(de).startsWith("[DE] "), deReport.travelsSummary(de));
+
+        Path singleJar = tempDir.resolve("looks-single.jar");
+        var singleResult = service.shareLevel(single,
+                new LevelShareService.ShareRequest("Looks Single", "Farrell", "Has looks", true, singleJar), s2);
+        assertEquals(2, singleResult.checkReport().spriteCount());
+        assertEquals(1, singleResult.checkReport().lookCount());
+
+        try (var assets = com.openggf.io.ModAssetRoot.jar(tempDir, singleJar, ModInputLimits.production())) {
+            var json = com.openggf.serialization.EngineMappers.json()
+                    .readTree(assets.readBounded("levels/act-1/level.json", ModInputLimits.production().maxAssetBytes()));
+            assertEquals(single.looks(), com.openggf.level.objects.creation.LookJson.parse(json.get("looks")));
+        }
+        var singleRemix = service.openRemix(singleJar, tempDir.resolve("single-remix"));
+        assertEquals(single.looks(), singleRemix.document().looks());
+        assertEquals(2, singleRemix.document().creations().creations().size());
+
+        // ShareMenuFlow shows the travelling sprites and looks in the share check status line.
+        var menu = new com.openggf.editor.project.EditorProjectMenu();
+        var flow = new ShareMenuFlow(new ShareMenuFlow.Host() {
+            @Override public com.openggf.editor.project.EditorProjectMenu menu() { return menu; }
+            @Override public EditorProjectDocument requireDocument() { return single; }
+            @Override public GameModule currentModule() { return s2; }
+            @Override public Path exportsDirectory() { return tempDir.resolve("exports"); }
+            @Override public Path modsDirectory() { return tempDir.resolve("mods"); }
+            @Override public SharePreferences preferences() { return new SharePreferences(tempDir.resolve("p-looks.json")); }
+            @Override public void finishPendingEdits() { }
+            @Override public void saveDocument(EditorProjectDocument d) { }
+            @Override public void applyMusicAndMedia(EditorProjectDocument d, FullLevelExporter.ExportMusic m, EditorProjectMedia media) { }
+            @Override public void importSpriteFile(SpriteFile s) { }
+            @Override public void status(String message) { }
+        });
+        flow.openShareLevel();
+        assertTrue(menu.detailsText().contains("2 sprites, 1 look"), menu.detailsText());
+
+        // 2. Multi-level bundle with different looks AND colliding audio/theme.wav bytes (triggers clash rename!).
+        Path dir1 = Files.createDirectories(tempDir.resolve("look-bundle-a"));
+        Path dir2 = Files.createDirectories(tempDir.resolve("look-bundle-b"));
+        Files.createDirectories(dir1.resolve("audio"));
+        Files.createDirectories(dir2.resolve("audio"));
+        byte[] wavA = tinyPcmWav(22050, 2000);
+        byte[] wavB = tinyPcmWav(22050, 3200);
+        Files.write(dir1.resolve("audio/theme.wav"), wavA);
+        Files.write(dir2.resolve("audio/theme.wav"), wavB);
+
+        var act1 = createProject("Look Act 1", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "theme"),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("theme", "audio/theme.wav", true)), Map.of()),
+                List.of());
+        act1.setCreations(sprite("star"));
+        act1.setLooks(com.openggf.level.objects.creation.LookSet.EMPTY.with("playable:sonic", sonicLook));
+        Path act1Path = dir1.resolve("act1.ogfproject");
+        store.save(act1Path, act1);
+
+        var act2 = createProject("Look Act 2", GameId.S2,
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "theme"),
+                new EditorProjectMedia(List.of(new EditorProjectMedia.CustomTrack("theme", "audio/theme.wav", true)), Map.of()),
+                List.of());
+        act2.setCreations(sprite("orb"));
+        act2.setLooks(com.openggf.level.objects.creation.LookSet.EMPTY.with("monitor", monitorLook));
+        Path act2Path = dir2.resolve("act2.ogfproject");
+        store.save(act2Path, act2);
+
+        Path bundleJar = tempDir.resolve("looks-bundle.jar");
+        var bundleResult = service.shareBundle(List.of(act1Path, act2Path),
+                new LevelShareService.ShareRequest("Looks Bundle", "Farrell", "Two acts with looks", true, bundleJar), s2);
+        assertEquals(2, bundleResult.checkReport().spriteCount());
+        assertEquals(2, bundleResult.checkReport().lookCount());
+
+        var expectedMergedLooks = com.openggf.level.objects.creation.LookSet.EMPTY
+                .with("playable:sonic", sonicLook)
+                .with("monitor", monitorLook);
+        try (var assets = com.openggf.io.ModAssetRoot.jar(tempDir, bundleJar, ModInputLimits.production())) {
+            for (String entry : List.of("levels/act-1/level.json", "levels/act-2/level.json")) {
+                var json = com.openggf.serialization.EngineMappers.json()
+                        .readTree(assets.readBounded(entry, ModInputLimits.production().maxAssetBytes()));
+                assertEquals(expectedMergedLooks,
+                        com.openggf.level.objects.creation.LookJson.parse(json.get("looks")), entry);
+            }
+        }
+
+        // Remix reopen: Act 1 keeps sonicLook + wavA, Act 2 (clash-renamed to act-2/audio/theme.wav!) keeps monitorLook + wavB.
+        var bundleRemix = service.openRemix(bundleJar, tempDir.resolve("bundle-remix"));
+        assertNotNull(bundleRemix.extractedMediaRoot());
+        assertEquals(act1.looks(), bundleRemix.document().looks());
+        assertArrayEquals(wavA, Files.readAllBytes(bundleRemix.extractedMediaRoot().resolve("audio/theme.wav")));
+
+        var remixedAct2 = store.open(bundleRemix.extractedMediaRoot().resolve("act-2.ogfproject"));
+        assertEquals("act-2/audio/theme.wav", remixedAct2.media().findTrack("theme").assetPath());
+        assertArrayEquals(wavB, Files.readAllBytes(bundleRemix.extractedMediaRoot().resolve("act-2/audio/theme.wav")));
+        assertEquals(act2.looks(), remixedAct2.looks(),
+                "Clash-renamed remix act must preserve its redrawn looks");
+        assertEquals(1, remixedAct2.creations().creations().size());
+    }
+
     private static com.openggf.level.objects.creation.CreationLibrary sprite(String id) {
         return com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(
                 com.openggf.level.objects.creation.CreationDefinition.blank(id, id, 16, 16, 0,

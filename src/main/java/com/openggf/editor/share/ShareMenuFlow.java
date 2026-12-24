@@ -136,9 +136,11 @@ public final class ShareMenuFlow {
         GameModule module = host.currentModule();
         var store = new EditorProjectStore();
         List<LevelShareCheck.Issue> combined = new ArrayList<>();
+        List<EditorProjectDocument> acts = new ArrayList<>(ordered.size());
         for (Path projectPath : ordered) {
             try {
                 EditorProjectDocument act = store.open(projectPath);
+                acts.add(act);
                 LevelShareCheck.Report actReport = LevelShareCheck.check(act, module);
                 for (LevelShareCheck.Issue issue : actReport.issues()) {
                     combined.add(LevelShareCheck.forBundleLevel(act.metadata().name(), issue));
@@ -149,7 +151,7 @@ public final class ShareMenuFlow {
                 combined.add(LevelShareCheck.unreadableBundleProject(name, ShareUserMessages.toUserMessage(unreadable)));
             }
         }
-        LevelShareCheck.Report report = new LevelShareCheck.Report(combined);
+        LevelShareCheck.Report report = LevelShareCheck.bundleReport(acts, combined);
         if (!report.canShare()) {
             showCheckFailure(report);
             return;
@@ -256,12 +258,23 @@ public final class ShareMenuFlow {
         String subtitle = bundle
                 ? UiMessages.text("share.form.bundle_subtitle", Map.of("count", bundleProjects.size(), "game", gameName))
                 : UiMessages.text("share.form.subtitle", Map.of("game", gameName));
-        menu.setHelp(subtitle, UiMessages.text("share.form.help"));
+        String artSummary = report.travelsSummary();
+        String helpText = artSummary.isEmpty()
+                ? UiMessages.text("share.form.help")
+                : UiMessages.text("share.form.help") + "\n"
+                        + UiMessages.text("share.result.details_travels") + ": " + artSummary;
+        menu.setHelp(subtitle, helpText);
         if (report.warnings().isEmpty()) {
-            menu.setStatusLine(UiMessages.text("share.form.check_passed"), EditorProjectMenu.Tone.SUCCESS);
+            menu.setStatusLine(artSummary.isEmpty()
+                    ? UiMessages.text("share.form.check_passed")
+                    : UiMessages.text("share.form.check_passed_with_art", Map.of("art", artSummary)),
+                    EditorProjectMenu.Tone.SUCCESS);
         } else {
-            menu.setStatusLine(UiMessages.text("share.form.warnings_status",
-                    Map.of("count", report.warnings().size())), EditorProjectMenu.Tone.WARNING);
+            menu.setStatusLine(artSummary.isEmpty()
+                    ? UiMessages.text("share.form.warnings_status", Map.of("count", report.warnings().size()))
+                    : UiMessages.text("share.form.warnings_with_art",
+                            Map.of("count", report.warnings().size(), "art", artSummary)),
+                    EditorProjectMenu.Tone.WARNING);
         }
     }
 
@@ -1124,6 +1137,12 @@ public final class ShareMenuFlow {
     private static MenuDetailsScreen.Content buildChecklistDetails(LevelShareCheck.Report report) {
         List<MenuDetailsScreen.Row> rows = new ArrayList<>();
         StringBuilder body = new StringBuilder();
+        String artSummary = report.travelsSummary();
+        if (!artSummary.isEmpty()) {
+            String artLabel = UiMessages.text("share.result.details_travels");
+            rows.add(new MenuDetailsScreen.Row(artLabel, artSummary));
+            body.append(artLabel).append(": ").append(artSummary).append("\n\n");
+        }
         for (LevelShareCheck.Issue issue : report.issues()) {
             String severity = issue.severity().displayLabel();
             rows.add(new MenuDetailsScreen.Row(severity, issue.summary() + " " + issue.nextStep()));
@@ -1143,19 +1162,23 @@ public final class ShareMenuFlow {
 
     private static MenuDetailsScreen.Content buildResultDetails(LevelShareService.ShareResult result, String gameName) {
         LevelShareService.ShareInfo info = result.info();
-        List<MenuDetailsScreen.Row> rows = List.of(
-                new MenuDetailsScreen.Row(UiMessages.text("share.form.field_title"), info.title()),
-                new MenuDetailsScreen.Row(UiMessages.text("share.form.field_author"), info.author()),
-                new MenuDetailsScreen.Row(UiMessages.text("share.form.field_description"), info.description()),
-                new MenuDetailsScreen.Row(UiMessages.text("share.result.details_game"), gameName),
-                new MenuDetailsScreen.Row(UiMessages.text("share.result.details_remix"),
-                        info.remixAllowed()
-                                ? UiMessages.text("share.result.remix_allowed")
-                                : UiMessages.text("share.result.remix_locked")),
-                new MenuDetailsScreen.Row(UiMessages.text("share.result.details_engine"), info.engineVersion()),
-                new MenuDetailsScreen.Row(UiMessages.text("share.result.details_friend"),
-                        UiMessages.text("share.result.friend_hint")),
-                new MenuDetailsScreen.Row(UiMessages.text("share.result.details_file"), result.outputJar().toString()));
+        List<MenuDetailsScreen.Row> rows = new ArrayList<>();
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.form.field_title"), info.title()));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.form.field_author"), info.author()));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.form.field_description"), info.description()));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_game"), gameName));
+        String artSummary = result.checkReport().travelsSummary();
+        if (!artSummary.isEmpty()) {
+            rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_travels"), artSummary));
+        }
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_remix"),
+                info.remixAllowed()
+                        ? UiMessages.text("share.result.remix_allowed")
+                        : UiMessages.text("share.result.remix_locked")));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_engine"), info.engineVersion()));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_friend"),
+                UiMessages.text("share.result.friend_hint")));
+        rows.add(new MenuDetailsScreen.Row(UiMessages.text("share.result.details_file"), result.outputJar().toString()));
         return new MenuDetailsScreen.Content(
                 UiMessages.text("share.result.title"),
                 "",
