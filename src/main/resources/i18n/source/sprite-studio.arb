@@ -1600,6 +1600,15 @@
   "@editor.sprite_studio.fewer_settings": {
     "description": "Button that hides the rarer settings of what a sprite does"
   },
+  "editor.sprite_studio.no_room_to_return": "There is no room to bring {name} back. Delete a sprite you no longer need, then try again.",
+  "@editor.sprite_studio.no_room_to_return": {
+    "description": "Shown when undo in the level cannot return a deleted sprite because the project is full; {name} is the sprite",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "editor.sprite_studio.delete.used": "{count, plural, one {{names} uses {name} and will go on without it.} other {{names} use {name} and will go on without it.}}",
   "@editor.sprite_studio.delete.used": {
     "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} up to three that use it, separated by commas, and {count} how many there are",

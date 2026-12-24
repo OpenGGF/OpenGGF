@@ -57,6 +57,37 @@ class TestSpriteFile {
     }
 
     @Test
+    void spritesKeepTheirOwnShotsWhateverTheOrderAndTheProjectsIds() throws Exception {
+        CreationPalette warm = palette("Warm", 0x000E, 0x00AE);
+        CreationPalette cool = palette("Cool", 0x0E00, 0x0EE0);
+        CreationDefinition spark = creation("spark", "Spark", CreationDefinition.CUSTOM_PALETTE + 1);
+        CreationDefinition shot = linked(creation("shot", "Shot", CreationDefinition.CUSTOM_PALETTE + 1), "", "spark");
+        CreationDefinition enemy = linked(creation("enemy", "Enemy", CreationDefinition.CUSTOM_PALETTE), "shot", "spark");
+        // The enemy stands before what it throws.
+        CreationLibrary source = new CreationLibrary(List.of(warm, cool), List.of(creation("gem", "Gem", 0), enemy, shot, spark));
+
+        SpriteFile file = SpriteFile.decode(SpriteFile.extract(source, List.of("enemy"), "", "Enemy").encode());
+        assertEquals(List.of("enemy", "shot", "spark"), file.library().creations().stream().map(CreationDefinition::id).toList(),
+                "what it sends out comes along, and nothing else");
+
+        CreationLibrary project = new CreationLibrary(List.of(), List.of(creation("shot", "Another shot", 0), creation("enemy-2", "Another enemy", 0),
+                creation("enemy", "Enemy", 0)));
+        SpriteFile.MergeResult merged = SpriteFile.mergeInto(project, file.library());
+        assertEquals(List.of("enemy-3", "shot-2", "spark"), merged.addedIds());
+        assertEquals("shot-2", merged.library().find("enemy-3").behaviour().actions().target());
+        assertEquals("spark", merged.library().find("enemy-3").behaviour().actions().result());
+        assertEquals("spark", merged.library().find("shot-2").behaviour().actions().result());
+        assertEquals(project.creations(), merged.library().creations().subList(0, 3));
+        assertArrayEquals(cool.colors(), merged.library().palettes().get(
+                merged.library().find("shot-2").palette() - CreationDefinition.CUSTOM_PALETTE).colors());
+    }
+
+    private static CreationDefinition linked(CreationDefinition sprite, String thrown, String left) {
+        return new CreationDefinition(sprite.id(), sprite.name(), sprite.width(), sprite.height(), sprite.palette(), sprite.frames(),
+                sprite.animations(), sprite.hitbox(), sprite.behaviour().withActions(new CreationBehaviour.Actions(java.util.Map.of(), thrown, left)));
+    }
+
+    @Test
     void mergeReportsClearCapacityErrorsForPalettesCreationsAndTiles() throws Exception {
         // Fill all 8 custom palettes.
         List<CreationPalette> fullPalettes = new ArrayList<>();
