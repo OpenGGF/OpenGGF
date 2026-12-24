@@ -204,8 +204,9 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
   preferences and controller bindings in the hub.
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
-- **Builds.** Desktop builds load code mods. Android runs code included
-  when the app was built.
+- **Builds.** Desktop builds load code mods. The standard Android app has no mods or
+  Mod Manager. You can [build your own](../../android/README.md#build-with-example-mods)
+  with the example mods.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -274,7 +275,7 @@ New in 0.7. Experimental. Time Attack is a bundled mod. Open it from
   UNVERIFIED.
 - **Chat.** Players can chat, and an optional filter masks profanity.
 
-Time Attack comes with every build, including the native packages. See
+Time Attack comes with every desktop build, including the native packages. See
 [Time Attack](../../CONFIGURATION.md#time-attack-bundled-mod).
 
 ## Tools for developers and researchers
@@ -295,7 +296,8 @@ Time Attack comes with every build, including the native packages. See
 
 - **[Android](../../android/README.md).** New in 0.8. The experimental app
   needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
-  and imports copies of your games. Online racing requires desktop.
+  and imports copies of your games. Mods, Time Attack and online racing
+  need a desktop build.
 
 - **Operating systems.** Development builds need OpenGL 3.3 core or later on
   Windows and Linux, and 4.1 core on macOS. The 0.7 release needs 4.1 everywhere.
