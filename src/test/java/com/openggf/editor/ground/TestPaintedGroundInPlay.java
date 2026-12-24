@@ -65,7 +65,7 @@ class TestPaintedGroundInPlay {
         try (var session = new GameplayCaptureSession(SETTINGS)) {
             session.applyMod(jar);
             session.boot(rom.toPath(), 0, 0, SETTINGS);
-            for (int i = 0; i < 40; i++) session.step(IDLE); // Lets the first level finish fading in before it is left.
+            session.step(IDLE);
             GameServices.level().loadZoneAndAct(GameServices.level().getGameModule().getZoneRegistry().resolveZoneKey(ZoneKey.mod("hill-test", "hill")).orElseThrow(),
                     0, LevelLoadMode.FULL);
             for (int i = 0; i < 60; i++) session.step(IDLE);
