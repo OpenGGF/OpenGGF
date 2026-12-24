@@ -64,10 +64,6 @@ public final class ShareMenuFlow {
         void applyMusicAndMedia(EditorProjectDocument document,
                                 FullLevelExporter.ExportMusic music,
                                 EditorProjectMedia media);
-        void importSpriteFile(SpriteFile spriteFile) throws IOException;
-        default void importPicture(SpritePictures.ImportPreview preview, String suggestedName) throws IOException {
-            throw new UnsupportedOperationException("Picture import is unavailable");
-        }
         void status(String message);
         default void modInstalled(Path installedJar) { }
         /** A playable file was written. */
@@ -344,9 +340,16 @@ public final class ShareMenuFlow {
                     result.outputJar(), host.modsDirectory(), allowReplaceDifferent);
             host.modInstalled(installResult.installedJar());
             if (playAfterInstall) {
-                host.menu().close();
-                host.playAsFriend(installResult.installedJar(), installResult.modId(), result.localKey());
-                return;
+                try {
+                    host.playAsFriend(installResult.installedJar(), installResult.modId(), result.localKey());
+                    host.menu().close();
+                    return;
+                } catch (IOException | IllegalArgumentException | IllegalStateException
+                         | com.openggf.game.modzone.ModZoneRegistrationException failure) {
+                    String message = ShareUserMessages.toUserMessage(failure);
+                    host.status(message);
+                    throw new ShareUserMessages.UserFacingException(message, failure);
+                }
             }
             host.status(UiMessages.text("share.result.status_installed"));
             showShareResult(result, true);
@@ -909,243 +912,6 @@ public final class ShareMenuFlow {
             return MusicGroup.JINGLES;
         }
         return MusicGroup.ZONES;
-    }
-
-    /** Opens the sprite files menu with file browsers and previews for PNG and {@code .ogfsprite}. */
-    public void openSpriteFiles() {
-        host.finishPendingEdits();
-        EditorProjectDocument document = host.requireDocument();
-        EditorProjectMenu menu = host.menu();
-        String initialDir = document.path() != null
-                ? document.path().toAbsolutePath().normalize().getParent().toString()
-                : host.exportsDirectory().toAbsolutePath().normalize().toString();
-        menu.showActions(UiMessages.text("share.sprites.title"), List.of(
-                new EditorProjectMenu.Action(
-                        UiMessages.text("share.sprites.import_png"),
-                        UiMessages.text("share.sprites.import_png_note"),
-                        () -> menu.openPathBrowser(initialDir, true,
-                                UiMessages.text("share.sprites.browse_png_title"),
-                                UiMessages.text("share.sprites.browse_png_hint"),
-                                this::openPngImportPreview)),
-                new EditorProjectMenu.Action(
-                        UiMessages.text("share.sprites.import"),
-                        UiMessages.text("share.sprites.import_note"),
-                        () -> menu.openPathBrowser(initialDir, true,
-                                UiMessages.text("share.sprites.browse_sprite_title"),
-                                UiMessages.text("share.sprites.browse_sprite_hint"),
-                                this::openSpriteFilePreviewFromPath)),
-                new EditorProjectMenu.Action(
-                        UiMessages.text("share.sprites.export"),
-                        UiMessages.text("share.sprites.export_note"),
-                        () -> openExportSpritesForm(document))));
-    }
-
-    /**
-     * Opens the interactive PNG import preview showing live quantised pixels, frames found,
-     * colours before and after, dither on/off, cell size, scale, and transparency before adding.
-     */
-    public void openPngImportPreview(Path pngFile) {
-        Objects.requireNonNull(pngFile, "pngFile");
-        host.finishPendingEdits();
-        host.requireDocument();
-        Path normalized = pngFile.toAbsolutePath().normalize();
-        final byte[] pngBytes;
-        final SpritePictures.ImportPreview initial;
-        try {
-            SpritePictures.inspectHeader(normalized);
-            pngBytes = Files.readAllBytes(normalized);
-            initial = SpritePictures.importPng(pngBytes, SpritePictures.ImportOptions.defaults());
-        } catch (IOException failure) {
-            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-        }
-
-        String rawName = normalized.getFileName() == null ? "Sprite" : normalized.getFileName().toString();
-        String defaultName = rawName.toLowerCase(Locale.ROOT).endsWith(".png")
-                ? rawName.substring(0, rawName.length() - 4) : rawName;
-        if (defaultName.isBlank()) defaultName = "Sprite";
-
-        AtomicReference<SpritePictures.ImportPreview> previewRef = new AtomicReference<>(initial);
-        EditorProjectMenu menu = host.menu();
-
-        List<String> cellChoices = List.of("auto", "single", "16", "24", "32", "48", "64");
-        List<String> scaleChoices = List.of("1", "2", "3", "4");
-        List<String> ditherChoices = List.of("off", "on");
-        List<String> transChoices = List.of("alpha", "corner");
-
-        menu.showForm(UiMessages.text("share.png.title"), List.of(
-                new EditorProjectMenu.Field("name", UiMessages.text("share.png.field_name"),
-                        defaultName, MenuTextEditor.Mode.TEXT, 64),
-                new EditorProjectMenu.Field("cell", UiMessages.text("share.png.field_cell"),
-                        "auto", cellChoices),
-                new EditorProjectMenu.Field("scale", UiMessages.text("share.png.field_scale"),
-                        "1", scaleChoices),
-                new EditorProjectMenu.Field("dither", UiMessages.text("share.png.field_dither"),
-                        "off", ditherChoices),
-                new EditorProjectMenu.Field("trans", UiMessages.text("share.png.field_transparency"),
-                        "alpha", transChoices)),
-                UiMessages.text("share.png.submit"), values -> {
-                    try {
-                        host.importPicture(previewRef.get(), values.get("name"));
-                        menu.close();
-                    } catch (IOException failure) {
-                        throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-                    }
-                });
-
-        menu.setValueLabels("cell", Map.of(
-                "auto", UiMessages.text("share.png.cell_auto"),
-                "single", UiMessages.text("share.png.cell_single"),
-                "16", "16x16",
-                "24", "24x24",
-                "32", "32x32",
-                "48", "48x48",
-                "64", "64x64"));
-        menu.setValueLabels("scale", Map.of("1", "1x", "2", "2x", "3", "3x", "4", "4x"));
-        menu.setValueLabels("dither", Map.of(
-                "off", UiMessages.text("share.png.dither_off"),
-                "on", UiMessages.text("share.png.dither_on")));
-        menu.setValueLabels("trans", Map.of(
-                "alpha", UiMessages.text("share.png.trans_auto"),
-                "corner", UiMessages.text("share.png.trans_corner")));
-
-        applyPngPreviewToMenu(menu, initial);
-        menu.onValueChanged((key, value) -> {
-            if ("name".equals(key)) return;
-            Map<String, String> current = menu.values();
-            SpritePictures.ImportOptions nextOpts = buildPngOptions(current);
-            try {
-                SpritePictures.ImportPreview updated = SpritePictures.importPng(pngBytes, nextOpts);
-                previewRef.set(updated);
-                applyPngPreviewToMenu(menu, updated);
-            } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                menu.report(new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure));
-            }
-        });
-    }
-
-    private static void applyPngPreviewToMenu(EditorProjectMenu menu, SpritePictures.ImportPreview preview) {
-        int scale = Math.max(1, preview.scale());
-        int foundW = Math.max(1, (preview.detectedCellWidth() + scale - 1) / scale);
-        int foundH = Math.max(1, (preview.detectedCellHeight() + scale - 1) / scale);
-        String subtitle = (foundW == preview.frameWidth() && foundH == preview.frameHeight())
-                ? UiMessages.text("share.png.subtitle", Map.of(
-                        "frames", preview.frames().size(),
-                        "foundWidth", foundW,
-                        "foundHeight", foundH,
-                        "before", preview.distinctSourceColors(),
-                        "after", preview.paletteColorsUsed()))
-                : UiMessages.text("share.png.subtitle_padded", Map.of(
-                        "frames", preview.frames().size(),
-                        "foundWidth", foundW,
-                        "foundHeight", foundH,
-                        "spriteWidth", preview.frameWidth(),
-                        "spriteHeight", preview.frameHeight(),
-                        "before", preview.distinctSourceColors(),
-                        "after", preview.paletteColorsUsed()));
-        menu.setSubtitle(subtitle);
-        menu.setStatusLine(UiMessages.text("share.png.status_ready"), EditorProjectMenu.Tone.SUCCESS);
-        String caption = preview.frameWidth() + "x" + preview.frameHeight()
-                + " · " + preview.paletteColorsUsed() + "/15";
-        menu.setPreviewImage(preview.renderFrame(0), caption);
-    }
-
-    private static SpritePictures.ImportOptions buildPngOptions(Map<String, String> values) {
-        String cell = values.getOrDefault("cell", "auto");
-        SpritePictures.SheetMode sheetMode = switch (cell) {
-            case "auto" -> new SpritePictures.SheetMode.AutoSheet();
-            case "single" -> new SpritePictures.SheetMode.Single();
-            default -> {
-                int size = Integer.parseInt(cell);
-                yield new SpritePictures.SheetMode.Grid(size, size);
-            }
-        };
-        int scale = Integer.parseInt(values.getOrDefault("scale", "1"));
-        boolean dither = "on".equals(values.get("dither"));
-        SpritePictures.Transparency transparency = "corner".equals(values.get("trans"))
-                ? new SpritePictures.Transparency.Corner(SpritePictures.CornerPosition.TOP_LEFT)
-                : new SpritePictures.Transparency.Auto();
-        return SpritePictures.ImportOptions.defaults()
-                .withSheetMode(sheetMode)
-                .withScale(scale)
-                .withOrderedDither(dither)
-                .withTransparency(transparency);
-    }
-
-    private void openSpriteFilePreviewFromPath(Path spritePath) {
-        try {
-            SpriteFile loaded = SpriteFile.read(spritePath);
-            String fileName = spritePath.getFileName() == null
-                    ? spritePath.toString() : spritePath.getFileName().toString();
-            openSpriteFilePreview(loaded, fileName);
-        } catch (IOException failure) {
-            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-        }
-    }
-
-    /** Shows sprite thumbnails from a parsed {@code .ogfsprite} file before adding them to the project. */
-    public void openSpriteFilePreview(SpriteFile spriteFile, String sourceName) {
-        Objects.requireNonNull(spriteFile, "spriteFile");
-        host.finishPendingEdits();
-        host.requireDocument();
-        EditorProjectMenu menu = host.menu();
-        int count = spriteFile.library().creations().size();
-        String label = (sourceName == null || sourceName.isBlank()) ? "sprites.ogfsprite" : sourceName;
-
-        menu.showActions(UiMessages.text("share.sprites.preview_title"), List.of(
-                new EditorProjectMenu.Action(
-                        UiMessages.text("share.sprites.preview_add"),
-                        UiMessages.text("share.sprites.preview_subtitle", Map.of("count", count, "file", label)),
-                        () -> {
-                            try {
-                                host.importSpriteFile(spriteFile);
-                                menu.close();
-                            } catch (IOException failure) {
-                                throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-                            }
-                        }),
-                new EditorProjectMenu.Action(
-                        UiMessages.text("share.sprites.preview_cancel"),
-                        UiMessages.text("share.result.done_note"),
-                        menu::close)));
-        menu.setPrimaryAction(0);
-        menu.setSubtitle(UiMessages.text("share.sprites.preview_subtitle", Map.of("count", count, "file", label)));
-        PixelImage thumbnails = SpriteFile.renderThumbnailSheet(spriteFile.library());
-        menu.setPreviewImage(thumbnails, UiMessages.text("share.import.sprite_facts", Map.of("count", count)));
-    }
-
-    private void openExportSpritesForm(EditorProjectDocument document) {
-        EditorProjectMenu menu = host.menu();
-        if (document.creations().creations().isEmpty()) {
-            menu.setStatusLine(UiMessages.text("share.sprites.none_to_export"), EditorProjectMenu.Tone.WARNING);
-            return;
-        }
-        String defaultName = LevelShareService.sanitiseFileName(document.metadata().name());
-        SharePreferences.Snapshot prefs = host.preferences().load();
-        menu.showForm(UiMessages.text("share.sprites.export"), List.of(
-                new EditorProjectMenu.Field("name", UiMessages.text("share.sprites.field_name"),
-                        defaultName, MenuTextEditor.Mode.TEXT, 96),
-                new EditorProjectMenu.Field("author", UiMessages.text("share.form.field_author"),
-                        prefs.lastAuthor(), MenuTextEditor.Mode.TEXT, 128),
-                new EditorProjectMenu.Field("description", UiMessages.text("share.form.field_description"),
-                        "", MenuTextEditor.Mode.TEXT, 240)),
-                UiMessages.text("share.sprites.export_submit"), values -> {
-                    try {
-                        String safeName = LevelShareService.sanitiseFileName(values.get("name"));
-                        Path out = host.exportsDirectory().resolve(safeName + SpriteFile.EXTENSION);
-                        String desc = values.get("description");
-                        if (desc == null || desc.isBlank()) desc = safeName;
-                        SpriteFile file = new SpriteFile(values.get("author"), desc, document.creations());
-                        Path written = SpriteFile.write(out, file);
-                        host.status(UiMessages.text("share.sprites.exported_status",
-                                Map.of("file", written.getFileName().toString())));
-                        menu.close();
-                    } catch (IOException failure) {
-                        throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-                    }
-                });
-        PixelImage thumbnails = SpriteFile.renderThumbnailSheet(document.creations());
-        menu.setPreviewImage(thumbnails, UiMessages.text("share.import.sprite_facts",
-                Map.of("count", document.creations().creations().size())));
     }
 
     private static void copyAudioIntoProject(Path source, Path destination) throws IOException {

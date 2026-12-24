@@ -300,6 +300,28 @@ class TestGameLoopNativeMenus {
         assertFalse(input.isPhysicalKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE));
     }
 
+    @Test
+    @FullReset
+    void aSuspendedLevelIsNotPlayedUntilItResumes() {
+        var zones = mock(com.openggf.game.ZoneRegistry.class);
+        when(zones.getZoneCount()).thenReturn(1);
+        when(zones.zoneKey(0)).thenReturn(com.openggf.game.ZoneKey.mod("island", "bay"));
+        SessionManager.openGameplaySession(new DelegatingGameModule(new Sonic2GameModule(), "test:own-zone") {
+            @Override public com.openggf.game.ZoneRegistry getZoneRegistry() { return zones; }
+        });
+        var loop = new GameLoop(mock(InputHandler.class));
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+        SessionManager.getCurrentWorldSession().setCurrentZone(0);
+        assertEquals("island", PlayedZone.owner());
+
+        var left = loop.suspension.park();
+        assertNull(PlayedZone.owner(), "the title belongs to the stock game");
+        loop.suspension.unpark(left);
+        assertEquals("island", PlayedZone.owner());
+        loop.setGameMode(GameMode.TITLE_SCREEN);
+        assertNull(PlayedZone.owner());
+    }
+
     private static Fixture fixture(TitleScreenProvider.TitleScreenAction action,
                                     NativeTitleModeProvider provider) {
         var input = mock(InputHandler.class);

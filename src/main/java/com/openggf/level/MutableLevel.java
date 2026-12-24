@@ -67,6 +67,7 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
         if (sourceLevel instanceof AbstractLevel base) {
             setCreations(base.creations());
             looks = base.looks;
+            authoredSettings = base.authoredSettings;
         }
         this.blockPixelSize = sourceLevel.getBlockPixelSize();
         this.chunksPerBlockSide = sourceLevel.getChunksPerBlockSide();

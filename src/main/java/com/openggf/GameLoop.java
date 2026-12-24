@@ -598,6 +598,7 @@ public class GameLoop {
             specialStageLifecycle.clearEntryPresentationAfter(oldMode);
             com.openggf.game.LevelDebugPlacement.clearCheatOnTitleEntry(nextMode, gameState);
             currentGameMode = nextMode;
+            com.openggf.game.session.PlayedZone.modeChanged(nextMode);
             liveRewindBoundaryReporter.modeChanged(resolveGameplayModeContext(), oldMode, nextMode,
                     this::isActiveSpecialStageProviderRewindable, specialStageRewindBoundaryThisFrame);
         }
@@ -611,6 +612,7 @@ public class GameLoop {
             specialStageLifecycle.clearEntryPresentation();
         }
         currentGameMode = nextMode;
+        com.openggf.game.session.PlayedZone.modeChanged(nextMode);
         return oldMode;
     }
 

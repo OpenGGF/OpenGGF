@@ -221,8 +221,18 @@ public class MasterTitleScreen {
     private int frameCounter = 0;
     private String launchErrorTitle;
     private String launchErrorDetail;
+    /** Recovery action offered on the title error page (for example switching off a broken shared level). */
+    @FunctionalInterface
+    public interface ErrorActionHandler {
+        void run() throws java.io.IOException;
+    }
+
+    public record ErrorAction(String buttonLabel, String footerHint, ErrorActionHandler apply) { }
+
     /** A refused team's offer to trim it at its source; null on every other error page. */
     private com.openggf.game.launch.TeamCapacityReduction.Offer teamReduction;
+    /** Optional recovery button on launch error pages (e.g. switch off a failing shared level). */
+    private ErrorAction errorAction;
     /** The error page's heading: a failed start, or a hub action that could not open. */
     private String errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
     private boolean traceFailureAnnounced;
@@ -507,6 +517,18 @@ public class MasterTitleScreen {
         }
 
         if (state == State.ERROR_DISPLAY) {
+            if (errorAction != null) {
+                boolean overAction = errorPageLayout().locate().contains(pointer);
+                boolean overFooter = pointer != null && pointer.over(0, MenuChrome.FOOTER_Y, viewportWidth, MenuChrome.FOOTER_H);
+                if (navigation.accept() || clicked() && overAction) {
+                    applyErrorAction(errorAction);
+                } else if (navigation.back() || backClicked() || clicked() && overFooter) {
+                    errorAction = null;
+                    state = State.ACTIVE;
+                    playCancelSound();
+                }
+                return;
+            }
             var reduction = reducibleTeam();
             if (reduction != null) {
                 // TEAM ART LIMIT offers the trim first; Back returns to the card unchanged.
@@ -1227,6 +1249,20 @@ public class MasterTitleScreen {
         return selectedEntry() instanceof MasterTitleEntry.Stock stock && !isEntryAvailable(stock);
     }
 
+    private void applyErrorAction(ErrorAction action) {
+        errorAction = null;
+        try {
+            action.apply().run();
+        } catch (java.io.IOException failure) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not apply launch-error recovery action", failure);
+            launchErrorDetail = UiMessages.text("share.launch.switch_off_failed");
+            playErrorSound();
+            return;
+        }
+        state = State.ACTIVE;
+        playConfirmSound();
+    }
+
     /** The team-art refusal's trim, while the page still offers it. */
     private com.openggf.game.launch.TeamCapacityReduction.Offer reducibleTeam() {
         return teamReduction != null && teamReduction.reducible() ? teamReduction : null;
@@ -1276,7 +1312,7 @@ public class MasterTitleScreen {
         int capacity = Math.max(1, Math.min(ERROR_DETAIL_ROWS, (MenuChrome.FOOTER_Y - ERROR_BODY_TOP
                 - 2 * ERROR_PAD - MenuChrome.labelLineHeight() - 5
                 - (locatableMissingRom() != null ? LOCATE_H + 13 + MenuChrome.compactLineHeight()
-                        : reducibleTeam() != null ? LOCATE_H + 7 : 0)) / pitch));
+                        : (reducibleTeam() != null || errorAction != null) ? LOCATE_H + 7 : 0)) / pitch));
         int count = Math.min(capacity, lines.size());
         int first = Math.floorMod(frameCounter / 120, Math.max(1, (lines.size()+capacity-1)/capacity))*capacity;
         lines = lines.subList(first, Math.min(lines.size(), first + capacity));
@@ -1291,8 +1327,8 @@ public class MasterTitleScreen {
             locateY = end + 7;
             noteY = locateY + LOCATE_H + 6;
             end = noteY + MenuChrome.compactLineHeight();
-        } else if (reducibleTeam() != null) {
-            // The reduce button sits where Locate ROM would, with no note under it.
+        } else if (reducibleTeam() != null || errorAction != null) {
+            // The recovery button sits where Locate ROM would, with no note under it.
             locateY = end + 7;
             end = locateY + LOCATE_H;
         }
@@ -1713,7 +1749,8 @@ public class MasterTitleScreen {
             MenuStyle.label(font, hubPageLabel(launchErrorTitle == null ? UiMessages.text("hub.ui.rom_not_found_caps") : launchErrorTitle, viewportWidth - 2 * ERROR_TEXT_X),
                     ERROR_TEXT_X, page.headlineY(), viewportWidth - 2 * ERROR_TEXT_X, 1f, .35f, .35f);
             var reduction = reducibleTeam();
-            boolean locatable = page.locate() != null && reduction == null;
+            var recovery = errorAction;
+            boolean locatable = page.locate() != null && reduction == null && recovery == null;
             for (int row = 0; row < page.detail().size(); row++) {
                 MenuStyle.text(font, page.detail().get(row), ERROR_TEXT_X, page.detailY() + MenuChrome.compactMetrics().above() + row * Math.max(ERROR_DETAIL_PITCH, MenuChrome.compactLineHeight()),
                         viewportWidth - 2 * ERROR_TEXT_X, .85f, .9f, 1);
@@ -1729,8 +1766,13 @@ public class MasterTitleScreen {
                 MenuChrome.button(font, reduce.x(), reduce.y(), reduce.w(), reduce.h(), UiMessages.text("hub.team_art_capacity.reduce",
                         java.util.Map.of("count", reduction.fittingSidekicks())), true, true, frameCounter);
             }
+            if (recovery != null) {
+                Rect button = page.locate();
+                MenuChrome.button(font, button.x(), button.y(), button.w(), button.h(), recovery.buttonLabel(), true, true, frameCounter);
+            }
             String action = locatable ? UiMessages.text("hub.action.locate_rom")
-                    : reduction != null ? UiMessages.text("hub.action.reduce_team") : null;
+                    : reduction != null ? UiMessages.text("hub.action.reduce_team")
+                    : recovery != null ? recovery.footerHint() : null;
             MenuChrome.footer(font, viewportWidth, null, action != null
                     ? List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), action), MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.back_to_games_caps")))
                     : List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), UiMessages.text("hub.ui.back_to_games_caps"))),
@@ -2846,15 +2888,22 @@ public class MasterTitleScreen {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = null;
         teamReduction = null;
+        errorAction = null;
         launchErrorDetail = detail;
         selectErrorGame(gameId);
     }
 
     public void showModLaunchError(String gameId) {
+        showModLaunchError(gameId, null, null);
+    }
+
+    public void showModLaunchError(String gameId, String detail, ErrorAction recoveryAction) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.ui.mod_launch_failed_caps");
         teamReduction = null;
-        launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
+        errorAction = recoveryAction;
+        launchErrorDetail = detail != null && !detail.isBlank()
+                ? detail : UiMessages.text("hub.ui.disabled_for_next_launch_caps");
         selectErrorGame(gameId);
     }
 
@@ -2863,6 +2912,7 @@ public class MasterTitleScreen {
         launchErrorTitle = UiMessages.text("settings.value.unavailable");
         launchErrorDetail = UiMessages.text("hub.ui.game_setup") + " · " + UiMessages.text("launch.item.team");
         teamReduction = null;
+        errorAction = null;
         selectErrorGame(gameId);
     }
 
@@ -2877,6 +2927,7 @@ public class MasterTitleScreen {
     public void showTeamArtCapacityError(String gameId, com.openggf.game.launch.TeamCapacityReduction.Offer reduction) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.team_art_capacity.title_caps");
+        errorAction = null;
         int fit = reduction == null ? -1 : reduction.fittingSidekicks();
         launchErrorDetail = fit < 0 ? UiMessages.text("hub.team_art_capacity.detail")
                 : UiMessages.text(reduction.reducible() ? "hub.team_art_capacity.detail_reducible"

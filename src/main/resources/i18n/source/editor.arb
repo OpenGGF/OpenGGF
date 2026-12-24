@@ -5704,6 +5704,10 @@
   "@editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": {
     "description": "editor_project_workspace host UI: Level resized. A new undo checkpoint has started; save to keep this canvas."
   },
+  "editor.editor_project_workspace.level_resized": "Level resized. Undo brings back the old size and everything on it.",
+  "@editor.editor_project_workspace.level_resized": {
+    "description": "Status after the level was made larger or smaller, also when that removed what stood outside"
+  },
   "editor.editor_project_workspace.exported_6a0trk": "Exported {value0}",
   "@editor.editor_project_workspace.exported_6a0trk": {
     "description": "editor_project_workspace host UI: Exported {value0}",
