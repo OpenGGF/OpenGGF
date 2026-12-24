@@ -3270,8 +3270,8 @@ under the matching area heading; see the
   Doom's songs are arranged for the Mega Drive's FM and PSG chips as they start and
   play on the engine's own sound driver. Its effects are stereo voices of the same
   audio engine, and the Sonic look's shotgun is noise squeezed through 4-bit DPCM.
-  It works from a controller. Build it from source; it is not in the all-mods edition.
-  The code is under GPL-2.0-or-later, unlike the other examples.
+  It works from a controller and ships in the all-mods edition. The code is under
+  GPL-2.0-or-later, unlike the other examples.
 - **Mod scenes can bring their own songs and move their sounds.** `SceneAudio` plays
   an SMPS package made while the scene runs, sets the scene's music volume, plays a
   sound effect from any supplied stock ROM without a running game, and plays mono

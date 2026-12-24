@@ -37,7 +37,7 @@ python3 examples/build_example.py will-it-run --run
 For a package, omit `--run`. The output is
 `target/examples/will-it-run/will-it-run.jar`. Follow the
 [mod installation guide](../../docs/modding/installing-mods.md) to enable it in
-a matching JVM build. The mod is not in the all-mods edition. Open
+a matching JVM build. The all-mods edition also includes the mod. Open
 **Extras → Will It Run?** on the master title.
 
 | | Keyboard and mouse | Mega Drive pad | Modern pad adds |
@@ -94,8 +94,8 @@ What is different, on purpose:
 - **The music is on Mega Drive chips.** Doom wrote for a PC sound card with nine
   two-operator voices or more. The mod arranges each song for the five FM channels,
   three PSG channels and one sample channel of OpenGGF's sound driver. Busy
-  passages lose some notes, most of all in Freedoom's songs. Pausing silences the
-  song but doesn't hold its place.
+  passages lose some notes, most of all in Freedoom's songs. A song takes a moment
+  to arrange as its level starts. Pausing silences it but doesn't hold its place.
 - **Sound effects** are Doom's own, in stereo, through OpenGGF's audio engine.
 - **Everything works from a pad.** Questions offer Yes and No instead of asking
   for a key, and an empty save slot suggests the level's name.
