@@ -69,7 +69,7 @@ final class EditorCanvasSurvey {
         controller.descend();
         screen.tick(2);
         screen.capture(size + "sheet-block");
-        controller.descend();
+        screen.key(GLFW_KEY_ENTER);
         screen.tick(2);
         screen.capture(size + "sheet-chunk");
         controller.ascend();

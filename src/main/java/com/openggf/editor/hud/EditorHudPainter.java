@@ -510,13 +510,14 @@ final class EditorHudPainter implements AutoCloseable {
     private void toast(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
         if (hud.toastFrames <= 0 || hud.toast == null || hud.modal != Modal.NONE) return;
         float alpha = Math.min(1f, hud.toastFrames / 30f);
-        // Status sits in the top bar's free span, or right below the bar where the words need more room.
+        // Status sits in the top bar's free span, or below the bar over the level where the words need more room.
+        Rect g = layout.game();
         float w = EditorHudCanvas.textWidth(hud.toast, Size.SMALL) + 26, span = topBarFreeRight - topBarFreeLeft;
         boolean fits = w <= span;
-        List<String> lines = fits ? List.of(hud.toast) : com.openggf.game.MenuStyle.wrap(hud.toast, layout.width() - 60, Size.SMALL.scale);
-        if (lines.size() > 1) w = layout.width() - 34;
+        List<String> lines = fits ? List.of(hud.toast) : com.openggf.game.MenuStyle.wrap(hud.toast, (int) g.w() - 34, Size.SMALL.scale);
+        if (lines.size() > 1) w = g.w() - 8;
         int pitch = Math.max(10, EditorHudCanvas.lineHeight(Size.SMALL));
-        float x = fits ? topBarFreeLeft + (span - w) / 2f : (layout.width() - w) / 2f, y = fits ? 3 : EditorHudLayout.TOP_BAR + 3;
+        float x = fits ? topBarFreeLeft + (span - w) / 2f : g.x() + (g.w() - w) / 2f, y = fits ? 3 : EditorHudLayout.TOP_BAR + 3;
         c.pill(x, y, w, 16 + (lines.size() - 1) * pitch, ACCENT_DARK, alpha);
         c.rect(x + 8, y + 6, 4, 4, GOLD, alpha);
         for (int i = 0; i < lines.size(); i++) c.middleText(lines.get(i), x + 18, y + 8 + i * pitch, Size.SMALL, TEXT, alpha);
@@ -723,7 +724,10 @@ final class EditorHudPainter implements AutoCloseable {
     static float keycapWidth(String key) { return EditorHudCanvas.textWidth(capText(key), Size.SMALL) + 8; }
 
     /** Punctuation keys such as [ and ] would swap in a right-to-left language without a left-to-right mark. */
-    private static String capText(String key) { return key.chars().anyMatch(Character::isLetter) ? key : "\u200E" + key; }
+    private static String capText(String key) {
+        for (int i = 0; i < key.length(); i++) if (Character.isLetter(key.charAt(i))) return key;
+        return "\u200E" + key;
+    }
 
     /** Draws a key cap vertically centred on {@code centre}; returns its width. */
     static float keycap(EditorHudCanvas c, String key, float x, float centre) {
@@ -905,7 +909,7 @@ final class EditorHudPainter implements AutoCloseable {
                 c.image(art.texture(), ix + 2, iy + 2, 32, 32, art.u0(), art.v0(), art.u1(), art.v1(), 1);
                 iy += 42;
             }
-            iy = flags(c, ix, iy, new String[] {UiMessages.text("editor.editor_hud_painter.flip_h_yugp6d"), UiMessages.text("editor.editor_hud_painter.flip_v_yugp6r")}, new boolean[] {desc.getHFlip(), desc.getVFlip()});
+            iy = flags(c, ix, iy, iw, new String[] {UiMessages.text("editor.editor_hud_painter.flip_h_yugp6d"), UiMessages.text("editor.editor_hud_painter.flip_v_yugp6r")}, new boolean[] {desc.getHFlip(), desc.getVFlip()});
             iy = label(c, UiMessages.text("editor.editor_hud_painter.solid_a_1dbp6gc"), solidity(desc.get() >> 12), ix, iy, iw);
             iy = label(c, UiMessages.text("editor.editor_hud_painter.solid_b_1dbp6gd"), solidity(desc.get() >> 14), ix, iy, iw);
             if (desc.getChunkIndex() < level.getChunkCount()) {
@@ -916,7 +920,7 @@ final class EditorHudPainter implements AutoCloseable {
             PatternDesc desc = level.getChunk(chunkIndex).getPatternDesc(selX, selY);
             iy = label(c, UiMessages.text("editor.editor_hud_painter.cell_1895u"), "X " + selX + "  Y " + selY, ix, iy, iw);
             iy = label(c, UiMessages.text("editor.editor_hud_painter.pattern_1xtl3sg"), hex(desc.getPatternIndex()), ix, iy, iw);
-            iy = flags(c, ix, iy, new String[] {UiMessages.text("editor.editor_hud_painter.flip_h_yugp6d"), UiMessages.text("editor.editor_hud_painter.flip_v_yugp6r"), UiMessages.text("editor.editor_hud_painter.high_1c7gi")},
+            iy = flags(c, ix, iy, iw, new String[] {UiMessages.text("editor.editor_hud_painter.flip_h_yugp6d"), UiMessages.text("editor.editor_hud_painter.flip_v_yugp6r"), UiMessages.text("editor.editor_hud_painter.high_1c7gi")},
                     new boolean[] {desc.getHFlip(), desc.getVFlip(), desc.getPriority()});
             c.text(UiMessages.text("editor.editor_hud_painter.palette_line_ur41my", Map.of("value0", String.valueOf(desc.getPaletteIndex()))), ix, iy, Size.SMALL, TEXT_FAINT, 1);
             iy += 11;
@@ -934,11 +938,13 @@ final class EditorHudPainter implements AutoCloseable {
         return y + 26;
     }
 
-    private static float flags(EditorHudCanvas c, float x, float y, String[] names, boolean[] on) {
+    /** Small on and off labels side by side, in as many rows as the space needs; returns where the next row starts. */
+    private static float flags(EditorHudCanvas c, float x, float y, float room, String[] names, boolean[] on) {
         float cx = x;
         for (int i = 0; i < names.length; i++) {
             float w = EditorHudCanvas.textWidth(names[i], Size.SMALL) + 8;
             int h = 11 + EditorHudCanvas.extraLine(Size.SMALL) / 2;
+            if (cx > x && cx + w > x + room) { cx = x; y += h + 2; }
             c.pill(cx, y, w, h, on[i] ? ACCENT : PANEL_RAISED, 1);
             c.middleText(names[i], cx + 4, y + 6 + (h - 11) / 2, Size.SMALL, on[i] ? 0xFFFFFF : TEXT_FAINT, 1);
             cx += w + 3;
