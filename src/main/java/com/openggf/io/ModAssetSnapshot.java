@@ -234,7 +234,7 @@ public final class ModAssetSnapshot implements AutoCloseable {
                 buffer.flip();
                 copiedBytes = Math.addExact(copiedBytes, buffer.remaining());
                 if (copiedBytes > maxBytes) {
-                    throw new IOException("Snapshot source exceeds byte limit " + maxBytes + ": " + source);
+                    throw new ModLimitExceededException("Snapshot source exceeds byte limit " + maxBytes + ": " + source);
                 }
                 if (budget != null) {
                     budget.reserveActualBytes(buffer.remaining());
@@ -320,11 +320,11 @@ public final class ModAssetSnapshot implements AutoCloseable {
             }
             int currentNameBytes = normalizedName.getBytes(StandardCharsets.UTF_8).length;
             if (currentNameBytes > limits.maxEntryNameBytes()) {
-                throw new IOException("Directory snapshot entry name exceeds limit: " + normalizedName);
+                throw new ModLimitExceededException("Directory snapshot entry name exceeds limit: " + normalizedName);
             }
             nameBytes = Math.addExact(nameBytes, currentNameBytes);
             if (nameBytes > limits.maxAggregateEntryNameBytes()) {
-                throw new IOException("Directory snapshot aggregate entry names exceed limit");
+                throw new ModLimitExceededException("Directory snapshot aggregate entry names exceed limit");
             }
             if (!exactNames.add(normalizedName)
                     || !foldedNames.add(normalizedName.toLowerCase(Locale.ROOT))) {
@@ -332,10 +332,10 @@ public final class ModAssetSnapshot implements AutoCloseable {
             }
             if (attributes.isRegularFile()) {
                 if (attributes.size() > limits.maxAssetBytes()) {
-                    throw new IOException("Directory snapshot file exceeds limit: " + normalizedName);
+                    throw new ModLimitExceededException("Directory snapshot file exceeds limit: " + normalizedName);
                 }
                 if (Math.addExact(actualBytes, attributes.size()) > limits.maxModValidationBytes()) {
-                    throw new IOException("Directory snapshot aggregate bytes exceed limit");
+                    throw new ModLimitExceededException("Directory snapshot aggregate bytes exceed limit");
                 }
             }
         }
@@ -343,7 +343,7 @@ public final class ModAssetSnapshot implements AutoCloseable {
         private void reserveActualBytes(int bytes) throws IOException {
             long updated = Math.addExact(actualBytes, bytes);
             if (updated > limits.maxModValidationBytes()) {
-                throw new IOException("Directory snapshot aggregate bytes exceed limit");
+                throw new ModLimitExceededException("Directory snapshot aggregate bytes exceed limit");
             }
             actualBytes = updated;
         }

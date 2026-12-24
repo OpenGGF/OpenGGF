@@ -16,6 +16,7 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
+import com.openggf.io.ModLimitExceededException;
 import com.openggf.io.PackedModAssetRoot;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.ModCatalogValidator;
@@ -25,9 +26,11 @@ import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.ModState;
+import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.code.BakedLevelRef;
+import com.openggf.mods.code.ModCampaignDefinition;
 import com.openggf.mods.code.ModLevelDefinition;
 import com.openggf.mods.code.ModLevelDefinitionParser;
 import com.openggf.mods.validation.ModValidationFinding;
@@ -212,11 +215,10 @@ public final class ContentImportService {
             return ModAssetRoot.jar(parent, archive, limits);
         } catch (java.nio.file.NoSuchFileException | java.nio.file.AccessDeniedException passthrough) {
             throw passthrough;
+        } catch (ModLimitExceededException tooBig) {
+            throw new ImportException(ImportException.Kind.TOO_BIG, tooBig.getMessage(), tooBig);
         } catch (IOException | IllegalArgumentException archiveError) {
-            String msg = archiveError.getMessage() == null ? "" : archiveError.getMessage().toLowerCase(Locale.ROOT);
-            ImportException.Kind kind = msg.contains("limit") || msg.contains("exceed") || msg.contains("size")
-                    ? ImportException.Kind.TOO_BIG : ImportException.Kind.DAMAGED_ARCHIVE;
-            throw new ImportException(kind, archiveError.getMessage(), archiveError);
+            throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE, archiveError.getMessage(), archiveError);
         }
     }
 
@@ -252,12 +254,24 @@ public final class ContentImportService {
         descriptor = descriptor.withFindings(findings);
         Optional<LevelShareService.ShareInfo> shareInfo = Optional.empty();
         com.openggf.platform.image.PixelImage cover = null;
+        String campaignLocalKey = null;
+        int campaignLevelCount = 0;
         if (names.contains(LevelShareService.SHARE_INFO_ENTRY)) {
             var shareService = new LevelShareService();
             shareInfo = shareService.inspectShareInfo(assets);
             cover = shareService.readCover(assets).orElse(null);
         }
-        return PreparedImport.mod(source, descriptor, assets, shareInfo.orElse(null), cover);
+        // Decide "no code" strictly from validated package contents and manifest entrypoint, never from share-info.
+        boolean noCodeEditorLevel = !code && manifest.entrypoint() == null
+                && shareInfo.isPresent() && manifest.campaign() != null;
+        if (noCodeEditorLevel) {
+            ModCampaignDefinition campaign = ModCampaignDefinition.read(
+                    assets, manifest.campaign(), manifest.baseGame());
+            campaignLocalKey = campaign.localKey();
+            campaignLevelCount = campaign.levels().size();
+        }
+        return PreparedImport.mod(source, descriptor, assets, shareInfo.orElse(null), cover,
+                campaignLocalKey, campaignLevelCount);
     }
 
     private PreparedImport prepareAudio(Path source, String lowerName) throws IOException {
@@ -275,13 +289,44 @@ public final class ContentImportService {
                 true, 0L, java.util.OptionalLong.empty(), 1.0f, false);
         try {
             com.openggf.mods.ModAudioAssetValidation.decodeAndValidate(probe, bytes, limits);
+        } catch (ModLimitExceededException tooBig) {
+            throw new ImportException(ImportException.Kind.AUDIO_TOO_BIG, tooBig.getMessage(), tooBig);
         } catch (IOException | IllegalArgumentException badAudio) {
-            String msg = badAudio.getMessage() == null ? "" : badAudio.getMessage().toLowerCase(Locale.ROOT);
-            ImportException.Kind kind = msg.contains("limit") || msg.contains("exceed") || msg.contains("too long")
-                    ? ImportException.Kind.AUDIO_TOO_BIG : ImportException.Kind.AUDIO_DAMAGED;
-            throw new ImportException(kind, badAudio.getMessage(), badAudio);
+            throw new ImportException(ImportException.Kind.AUDIO_DAMAGED, badAudio.getMessage(), badAudio);
         }
         return PreparedImport.audio(source, size);
+    }
+
+    /**
+     * Installs a validated, no-code shared editor level using every {@link #installMod} check and
+     * limit, then enables it in {@code modstate.json} without granting code trust.
+     */
+    public synchronized Path installSharedLevel(PreparedImport prepared) throws IOException {
+        Objects.requireNonNull(prepared, "prepared").requireKind(Kind.MOD);
+        if (!prepared.isSharedEditorLevel()
+                || prepared.modDescriptor().containsCode()
+                || prepared.modDescriptor().manifest().entrypoint() != null) {
+            throw new ImportException(ImportException.Kind.INVALID_MANIFEST,
+                    "Only validated data-only shared editor levels may be enabled on import");
+        }
+        Path target = installMod(prepared);
+        String id = prepared.modDescriptor().manifest().id();
+        ModStateStore stateStore = new ModStateStore(modRoot, limits);
+        ModState current = stateStore.load().state();
+        List<ModState.Entry> entries = new ArrayList<>(current.entries().size() + 1);
+        int maxOrder = -1;
+        for (ModState.Entry entry : current.entries()) {
+            maxOrder = Math.max(maxOrder, entry.order());
+            entries.add(entry);
+        }
+        entries.add(new ModState.Entry(id, true, maxOrder + 1, false, null));
+        ModStateSaveResult saveResult = stateStore.save(new ModState(ModState.CURRENT_FORMAT_VERSION, entries));
+        if (saveResult instanceof ModStateSaveResult.Failed failed) {
+            Files.deleteIfExists(target);
+            throw new IOException("Installed " + target.getFileName()
+                    + " but could not enable it in modstate.json: " + failed.message());
+        }
+        return target;
     }
 
     /** Installs the inspected immutable bytes under their manifest id. No enablement or trust is changed. */
@@ -437,6 +482,8 @@ public final class ContentImportService {
         private final SpriteFile spriteFile;
         private final SpritePictures.ImportPreview picturePreview;
         private final LevelShareService.ShareInfo shareInfo;
+        private final String campaignLocalKey;
+        private final int campaignLevelCount;
         private final com.openggf.platform.image.PixelImage previewImage;
         private final PackedModAssetRoot assets;
         private PackedModAssetRoot enclosingAssets;
@@ -447,25 +494,27 @@ public final class ContentImportService {
                                ModLevelDefinition level, ModDescriptor descriptor,
                                SpriteFile spriteFile, SpritePictures.ImportPreview picturePreview,
                                LevelShareService.ShareInfo shareInfo,
+                               String campaignLocalKey, int campaignLevelCount,
                                com.openggf.platform.image.PixelImage previewImage,
                                PackedModAssetRoot assets) {
             this.kind = kind; this.source = source; this.displayName = displayName; this.facts = facts; this.detail = detail;
             this.suggestedGame = game; this.project = project; this.nativeProject = nativeProject;
             this.level = level; this.descriptor = descriptor; this.spriteFile = spriteFile;
             this.picturePreview = picturePreview; this.shareInfo = shareInfo;
+            this.campaignLocalKey = campaignLocalKey; this.campaignLevelCount = campaignLevelCount;
             this.previewImage = previewImage; this.assets = assets;
         }
 
         static PreparedImport project(Path source, EditorProjectDocument project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), "",
                     UiMessages.text("import.ui.project_detail"),
-                    project.metadata().gameId(), project, null, null, null, null, null, null, null, null);
+                    project.metadata().gameId(), project, null, null, null, null, null, null, null, 0, null, null);
         }
 
         static PreparedImport nativeProject(Path source, NativeEditorProjectPackage project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), project.source().stage(),
                     UiMessages.text("import.ui.native_project_disc_required"),
-                    project.metadata().gameId(), null, project, null, null, null, null, null, null, null);
+                    project.metadata().gameId(), null, project, null, null, null, null, null, null, 0, null, null);
         }
 
         static PreparedImport level(Path source, ModLevelDefinition level) {
@@ -473,7 +522,7 @@ public final class ContentImportService {
             return new PreparedImport(Kind.LEVEL, source, level.zoneName(),
                     UiMessages.text("import.ui.level_size", Map.of("width", level.width(), "height", level.height())),
                     UiMessages.text("import.ui.level_detail"),
-                    game, null, null, level, null, null, null, null, null, null);
+                    game, null, null, level, null, null, null, null, null, 0, null, null);
         }
 
         static PreparedImport sprite(Path source, SpriteFile spriteFile) {
@@ -483,7 +532,7 @@ public final class ContentImportService {
             return new PreparedImport(Kind.SPRITE, source, title,
                     UiMessages.text("share.import.sprite_facts", Map.of("count", spriteFile.library().creations().size())),
                     UiMessages.text("share.import.sprite_detail"),
-                    null, null, null, null, null, spriteFile, null, null,
+                    null, null, null, null, null, spriteFile, null, null, null, 0,
                     SpriteFile.renderThumbnailSheet(spriteFile.library()), null);
         }
 
@@ -498,7 +547,7 @@ public final class ContentImportService {
                             "before", preview.distinctSourceColors(),
                             "after", preview.paletteColorsUsed())),
                     UiMessages.text("share.import.picture_detail"),
-                    null, null, null, null, null, null, preview, null, preview.renderFrame(0), null);
+                    null, null, null, null, null, null, preview, null, null, 0, preview.renderFrame(0), null);
         }
 
         static PreparedImport audio(Path source, long sizeBytes) {
@@ -507,13 +556,19 @@ public final class ContentImportService {
             return new PreparedImport(Kind.AUDIO, source, title,
                     com.openggf.editor.project.EditorCampaignExportService.formatBytes(sizeBytes),
                     UiMessages.text("share.import.audio_detail"),
-                    null, null, null, null, null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null, null, 0, null, null);
         }
 
         static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets,
                                   LevelShareService.ShareInfo shareInfo,
-                                  com.openggf.platform.image.PixelImage cover) {
-            if (shareInfo != null) {
+                                  com.openggf.platform.image.PixelImage cover,
+                                  String campaignLocalKey, int campaignLevelCount) {
+            boolean editorLevel = !descriptor.containsCode()
+                    && descriptor.manifest().entrypoint() == null
+                    && shareInfo != null
+                    && campaignLocalKey != null
+                    && campaignLevelCount > 0;
+            if (editorLevel) {
                 String facts = UiMessages.text("share.import.shared_by", Map.of("author", shareInfo.author()));
                 String summary = shareInfo.description() != null && !shareInfo.description().isBlank()
                         && !shareInfo.description().equals(shareInfo.title())
@@ -521,16 +576,33 @@ public final class ContentImportService {
                         : UiMessages.text("share.import.shared_for_game",
                                 Map.of("game", LevelShareCheck.localizedGameName(shareInfo.game())));
                 return new PreparedImport(Kind.MOD, source, shareInfo.title(), facts, summary,
-                        shareInfo.game(), null, null, null, descriptor, null, null, shareInfo, cover, assets);
+                        shareInfo.game(), null, null, null, descriptor, null, null, shareInfo,
+                        campaignLocalKey, campaignLevelCount, cover, assets);
             }
-            // The button already says it installs disabled; this line says what comes next.
+            // Code-bearing mods and non-editor mods keep existing wording and disabled-by-default install.
             String detail = UiMessages.text("import.ui.mod_next_step", Map.of("code", descriptor.containsCode() ? "yes" : "no"));
             return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
                     descriptor.manifest().id() + " " + descriptor.manifest().version(), detail,
-                    null, null, null, null, descriptor, null, null, null, cover, assets);
+                    null, null, null, null, descriptor, null, null, null, null, 0, cover, assets);
         }
 
         public com.openggf.platform.image.PixelImage previewImage() { return previewImage; }
+
+        /**
+         * True only for validated data-only levels/bundles made in the editor (verified from archive
+         * contents to contain no {@code .class} files and no code entrypoint).
+         */
+        public boolean isSharedEditorLevel() {
+            return kind == Kind.MOD && descriptor != null
+                    && !descriptor.containsCode()
+                    && descriptor.manifest().entrypoint() == null
+                    && shareInfo != null
+                    && campaignLocalKey != null
+                    && campaignLevelCount > 0;
+        }
+
+        public String campaignLocalKey() { return campaignLocalKey; }
+        public int campaignLevelCount() { return campaignLevelCount; }
 
         public Kind kind() { return kind; }
         public Path source() { return source; }

@@ -1097,5 +1097,525 @@
   "editor.sprite_studio.preset.pastel": "Pastel",
   "@editor.sprite_studio.preset.pastel": {
     "description": "Name of a ready-made colour set: soft light colours"
+  },
+  "editor.sprite_studio.command.import": "Import picture or sprite",
+  "@editor.sprite_studio.command.import": {
+    "description": "Opens a PNG picture or a shared sprite file to use in the project"
+  },
+  "editor.sprite_studio.command.save_picture": "Save picture",
+  "@editor.sprite_studio.command.save_picture": {
+    "description": "Saves the open picture as a PNG file"
+  },
+  "editor.sprite_studio.command.save_sheet": "Save sheet",
+  "@editor.sprite_studio.command.save_sheet": {
+    "description": "Saves all of the sprite's pictures side by side in one PNG file"
+  },
+  "editor.sprite_studio.command.share": "Share this sprite",
+  "@editor.sprite_studio.command.share": {
+    "description": "Saves the sprite as one file that others can add to their projects"
+  },
+  "editor.sprite_studio.command.save_project": "Save project",
+  "@editor.sprite_studio.command.save_project": {
+    "description": "Saves the whole project, not just the sprite"
+  },
+  "editor.sprite_studio.import.title": "Add to your sprites",
+  "@editor.sprite_studio.import.title": {
+    "description": "Title of the page that shows an imported picture or shared sprites before they are added"
+  },
+  "editor.sprite_studio.import.choose": "Choose a PNG picture or a shared sprite",
+  "@editor.sprite_studio.import.choose": {
+    "description": "Line below the title of the file list"
+  },
+  "editor.sprite_studio.import.unusable": "That file cannot become a sprite. Try a smaller PNG picture.",
+  "@editor.sprite_studio.import.unusable": {
+    "description": "Shown when an imported file is damaged, far too big or not a picture"
+  },
+  "editor.sprite_studio.import.found": "{count, plural, one {# sprite} other {# sprites}}",
+  "@editor.sprite_studio.import.found": {
+    "description": "How many sprites a shared file holds",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.import.author": "Made by {name}",
+  "@editor.sprite_studio.import.author": {
+    "description": "Who made a shared sprite",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.import.clear": "Clear the background",
+  "@editor.sprite_studio.import.clear": {
+    "description": "Switch: the plain colour around the figure in an imported picture becomes see-through"
+  },
+  "editor.sprite_studio.import.sheet": "Several frames in one picture",
+  "@editor.sprite_studio.import.sheet": {
+    "description": "Switch: separate figures in an imported picture become animation pictures"
+  },
+  "editor.sprite_studio.import.dots": "Dots for in-between shades",
+  "@editor.sprite_studio.import.dots": {
+    "description": "Switch: shades that the fifteen colours lack are drawn as a pattern of dots"
+  },
+  "editor.sprite_studio.import.size": "Size",
+  "@editor.sprite_studio.import.size": {
+    "description": "Size the imported picture gets"
+  },
+  "editor.sprite_studio.import.pixels": "{width} x {height}",
+  "@editor.sprite_studio.import.pixels": {
+    "description": "Size of an imported picture in pixels",
+    "placeholders": {
+      "width": {
+        "type": "String",
+        "example": "32"
+      },
+      "height": {
+        "type": "String",
+        "example": "24"
+      }
+    }
+  },
+  "editor.sprite_studio.import.add": "Add as a new sprite",
+  "@editor.sprite_studio.import.add": {
+    "description": "Button that adds the imported picture to the project"
+  },
+  "editor.sprite_studio.import.add_all": "Add to this project",
+  "@editor.sprite_studio.import.add_all": {
+    "description": "Button that adds shared sprites to the project"
+  },
+  "editor.sprite_studio.import.into": "Put it into {name}",
+  "@editor.sprite_studio.import.into": {
+    "description": "Button that puts the imported picture into the open sprite; {name} is that sprite's name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.save.taken": "There is already a file with this name. Try another one.",
+  "@editor.sprite_studio.save.taken": {
+    "description": "Shown when saving a picture would replace an existing file"
+  },
+  "editor.sprite_studio.save.failed": "It cannot be saved there. Try another folder.",
+  "@editor.sprite_studio.save.failed": {
+    "description": "Shown when a picture cannot be written to the chosen place"
+  },
+  "editor.sprite_studio.delete.title": "Delete {name}?",
+  "@editor.sprite_studio.delete.title": {
+    "description": "Question before deleting a sprite; {name} is its name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.placed": "{count, plural, one {{name} is in this level. Delete that one too?} other {{name} is in this level # times. Delete those too?}}",
+  "@editor.sprite_studio.delete.placed": {
+    "description": "Asked before deleting a sprite that still stands in the level; {name} is its name",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.yes": "Delete all",
+  "@editor.sprite_studio.delete.yes": {
+    "description": "Answer that deletes the sprite and every copy of it in the level"
+  },
+  "editor.sprite_studio.delete.no": "Keep it",
+  "@editor.sprite_studio.delete.no": {
+    "description": "Answer that deletes nothing"
+  },
+  "editor.sprite_studio.toast.project": "Your project is ready. Pick your first sprite!",
+  "@editor.sprite_studio.toast.project": {
+    "description": "Shown after a project was made from the level on screen"
+  },
+  "editor.sprite_studio.toast.fresh_project": "This level can't be copied, so here is a fresh one in its style. Pick your first sprite!",
+  "@editor.sprite_studio.toast.fresh_project": {
+    "description": "Shown when the level on screen could not become a project, for example because of its loops; a simple level with the same scenery was made instead"
+  },
+  "editor.sprite_studio.toast.imported": "There it is! Now choose what it does under Behaviour.",
+  "@editor.sprite_studio.toast.imported": {
+    "description": "Shown after an imported picture became a new sprite; Behaviour is the name of a tab"
+  },
+  "editor.sprite_studio.toast.sprites": "{count, plural, one {# sprite added} other {# sprites added}}",
+  "@editor.sprite_studio.toast.sprites": {
+    "description": "Shown after adding sprites from a shared file",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.toast.saved": "Saved as {file} in the {folder} folder",
+  "@editor.sprite_studio.toast.saved": {
+    "description": "Shown after saving a picture; {file} is the file's name and {folder} the folder's",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "dawdle.png"
+      },
+      "folder": {
+        "type": "String",
+        "example": "shared"
+      }
+    }
+  },
+  "editor.sprite_studio.refusal.not_possible": "This picture cannot take that change, so it stays as it was.",
+  "@editor.sprite_studio.refusal.not_possible": {
+    "description": "Shown when an edit does not fit what is being drawn; nothing has changed"
+  },
+  "editor.sprite_studio.toast.trimmed_project": "Your project is ready. Some things that only work in the original level were left out. Pick your first sprite!",
+  "@editor.sprite_studio.toast.trimmed_project": {
+    "description": "Shown after the level on screen became a project, when some of the game's own objects had to be left out because they only work in the original level"
+  },
+  "editor.sprite_studio.command.looks": "Change a character or object",
+  "@editor.sprite_studio.command.looks": {
+    "description": "Opens the list of the game's own characters and objects, whose pictures a creator can redraw"
+  },
+  "editor.sprite_studio.command.restore": "Put the original back",
+  "@editor.sprite_studio.command.restore": {
+    "description": "Replaces the open picture of a redrawn character or object with the game's own"
+  },
+  "editor.sprite_studio.command.restore_all": "Put everything back",
+  "@editor.sprite_studio.command.restore_all": {
+    "description": "Replaces every redrawn picture of a character or object with the game's own"
+  },
+  "editor.sprite_studio.look.heading": "{name}: {pose}",
+  "@editor.sprite_studio.look.heading": {
+    "description": "Heading over the canvas; {name} is a character such as Sonic and {pose} what it does in these pictures, such as Walking",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      },
+      "pose": {
+        "type": "String",
+        "example": "Walking"
+      }
+    }
+  },
+  "editor.sprite_studio.look.show": "Hold to see the original",
+  "@editor.sprite_studio.look.show": {
+    "description": "Button that shows the game's own picture for as long as it is held down"
+  },
+  "editor.sprite_studio.look.colors": "All the pictures share these colours. The level keeps its own.",
+  "@editor.sprite_studio.look.colors": {
+    "description": "Shown in the Colours tab while redrawing a character or object of the game"
+  },
+  "editor.sprite_studio.look.level_colors": "Use the level's colours",
+  "@editor.sprite_studio.look.level_colors": {
+    "description": "Button that gives a redrawn character the level's own colours again"
+  },
+  "editor.sprite_studio.look.facts": "You change how it looks. What it does stays the same.",
+  "@editor.sprite_studio.look.facts": {
+    "description": "Shown beside a character or object of the game whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.look.others": "Other characters and objects",
+  "@editor.sprite_studio.look.others": {
+    "description": "Button that goes back to the list of things whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.title": "Characters and objects",
+  "@editor.sprite_studio.looks.title": {
+    "description": "Title of the page with the game's own characters and objects, whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.intro": "Pick something and give it your own look. It only changes in this project.",
+  "@editor.sprite_studio.looks.intro": {
+    "description": "Line above the game's own characters and objects"
+  },
+  "editor.sprite_studio.looks.none": "There is nothing here to change in this level.",
+  "@editor.sprite_studio.looks.none": {
+    "description": "Shown when no character or object of the level can be redrawn"
+  },
+  "editor.sprite_studio.looks.characters": "Characters",
+  "@editor.sprite_studio.looks.characters": {
+    "description": "Heading above the playable characters"
+  },
+  "editor.sprite_studio.looks.objects": "Objects and enemies",
+  "@editor.sprite_studio.looks.objects": {
+    "description": "Heading above the game's own objects and enemies"
+  },
+  "editor.sprite_studio.toast.restored": "The original is back. Undo brings yours back.",
+  "@editor.sprite_studio.toast.restored": {
+    "description": "Shown after a redrawn picture was replaced with the game's own"
+  },
+  "editor.sprite_studio.refusal.pose_full": "There is no room for that much picture in this pose, so it stays as it was.",
+  "@editor.sprite_studio.refusal.pose_full": {
+    "description": "Shown when a redrawn pose would need more picture than the game can show; nothing has changed"
+  },
+  "editor.sprite_studio.ground.title": "Paint the ground",
+  "@editor.sprite_studio.ground.title": {
+    "description": "Title of the page where a creator repaints the level's own ground, and the command that opens it"
+  },
+  "editor.sprite_studio.ground.picture": "Picture",
+  "@editor.sprite_studio.ground.picture": {
+    "description": "Tab of the ground page: how the ground looks"
+  },
+  "editor.sprite_studio.ground.shape": "Shape",
+  "@editor.sprite_studio.ground.shape": {
+    "description": "Tab of the ground page: where the ground is solid and how it slopes"
+  },
+  "editor.sprite_studio.ground.project": "Project",
+  "@editor.sprite_studio.ground.project": {
+    "description": "Heading in the ground page's menu, above saving"
+  },
+  "editor.sprite_studio.ground.needs_project": "You paint in a project of your own. Make one from this level and go on right here.",
+  "@editor.sprite_studio.ground.needs_project": {
+    "description": "Page shown when the ground page is opened while no project is open; a button below makes one"
+  },
+  "editor.sprite_studio.ground.ready": "Your project is ready. Paint away!",
+  "@editor.sprite_studio.ground.ready": {
+    "description": "Shown after a project was made so that the ground can be painted"
+  },
+  "editor.sprite_studio.ground.fresh": "This level can't be copied, so here is a fresh one in its style. Paint away!",
+  "@editor.sprite_studio.ground.fresh": {
+    "description": "Shown when the level on screen could not become a project; a simple level with the same scenery was made instead"
+  },
+  "editor.sprite_studio.ground.not_here": "The ground of this level can't be painted yet.",
+  "@editor.sprite_studio.ground.not_here": {
+    "description": "Shown when the ground page cannot be used, such as in a Sonic CD level"
+  },
+  "editor.sprite_studio.ground.not_placed": "This block is not in the level yet. Place it first, then paint it.",
+  "@editor.sprite_studio.ground.not_placed": {
+    "description": "Shown when a creator asks to paint a block that stands nowhere in the level"
+  },
+  "editor.sprite_studio.ground.tile_places": "{count, plural, one {This tile is in # place} other {This tile is in # places}}",
+  "@editor.sprite_studio.ground.tile_places": {
+    "description": "How often the small square under the pointer is used in the level",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.ground.piece_places": "{count, plural, one {This piece is in # place} other {This piece is in # places}}",
+  "@editor.sprite_studio.ground.piece_places": {
+    "description": "How often the piece of ground under the pointer is used in the level",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.ground.nothing": "Nothing here yet",
+  "@editor.sprite_studio.ground.nothing": {
+    "description": "Shown instead of how often a piece is used when the pointer is over an empty place"
+  },
+  "editor.sprite_studio.ground.here": "Change it only here",
+  "@editor.sprite_studio.ground.here": {
+    "description": "Choice: painting changes just this place in the level"
+  },
+  "editor.sprite_studio.ground.everywhere": "Change it everywhere",
+  "@editor.sprite_studio.ground.everywhere": {
+    "description": "Choice: painting changes every place that looks the same"
+  },
+  "editor.sprite_studio.ground.change_all": "Here or everywhere",
+  "@editor.sprite_studio.ground.change_all": {
+    "description": "Command that switches between changing one place and every place that looks the same"
+  },
+  "editor.sprite_studio.ground.room": "Room for new pieces",
+  "@editor.sprite_studio.ground.room": {
+    "description": "Label above a bar that shows how many more new pieces the level can hold"
+  },
+  "editor.sprite_studio.ground.own_colors": "This tile has its own colours, so you get the closest one.",
+  "@editor.sprite_studio.ground.own_colors": {
+    "description": "Shown when the chosen colour is not one of the sixteen the tile under the pointer is drawn with"
+  },
+  "editor.sprite_studio.ground.blue": "Blue is solid. You can jump up through gold.",
+  "@editor.sprite_studio.ground.blue": {
+    "description": "Help above the shape settings; the canvas shows the ground in these two colours"
+  },
+  "editor.sprite_studio.ground.slope": "Slope",
+  "@editor.sprite_studio.ground.slope": {
+    "description": "Setting: how steep the chosen piece of ground is, in degrees"
+  },
+  "editor.sprite_studio.ground.automatic": "Work it out for me",
+  "@editor.sprite_studio.ground.automatic": {
+    "description": "Button that sets the slope from the shape again"
+  },
+  "editor.sprite_studio.ground.passable": "Jump up through it",
+  "@editor.sprite_studio.ground.passable": {
+    "description": "Switch: the player passes through this ground from below and lands on top"
+  },
+  "editor.sprite_studio.ground.draws": "Draw the ground too",
+  "@editor.sprite_studio.ground.draws": {
+    "description": "Switch: the picture follows when the shape of the ground changes"
+  },
+  "editor.sprite_studio.ground.track": "Track",
+  "@editor.sprite_studio.ground.track": {
+    "description": "Setting: which of the two layers of solid ground is changed; loops use both to let the player pass in front and behind"
+  },
+  "editor.sprite_studio.ground.track.both": "Both",
+  "@editor.sprite_studio.ground.track.both": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.first": "First",
+  "@editor.sprite_studio.ground.track.first": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.second": "Second",
+  "@editor.sprite_studio.ground.track.second": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.hint": "Loops need two tracks. Everything else uses both.",
+  "@editor.sprite_studio.ground.track.hint": {
+    "description": "Shown while only one track is being changed"
+  },
+  "editor.sprite_studio.ground.line": "Pull the ground up or down",
+  "@editor.sprite_studio.ground.line": {
+    "description": "Tool: drag the surface of the ground by hand"
+  },
+  "editor.sprite_studio.ground.follow": "Take the shape from the picture",
+  "@editor.sprite_studio.ground.follow": {
+    "description": "Tool: what is drawn becomes solid"
+  },
+  "editor.sprite_studio.ground.remove": "Make it not solid",
+  "@editor.sprite_studio.ground.remove": {
+    "description": "Tool: the player falls through where it is used"
+  },
+  "editor.sprite_studio.ground.across": "Turn pieces sideways",
+  "@editor.sprite_studio.ground.across": {
+    "description": "Switch: ready pieces of ground face the other way"
+  },
+  "editor.sprite_studio.ground.down": "Turn pieces upside down",
+  "@editor.sprite_studio.ground.down": {
+    "description": "Switch: ready pieces of ground hang from above"
+  },
+  "editor.sprite_studio.ground.ball": "Roll a ball over it",
+  "@editor.sprite_studio.ground.ball": {
+    "description": "Switch: a small ball rolls over the ground to show whether the shape is smooth"
+  },
+  "editor.sprite_studio.ground.guide": "Show where it is solid",
+  "@editor.sprite_studio.ground.guide": {
+    "description": "Switch: draws the edge of the solid ground over the picture"
+  },
+  "editor.sprite_studio.ground.pieces": "Ready pieces",
+  "@editor.sprite_studio.ground.pieces": {
+    "description": "What the number keys and the top controller button choose in the shape view"
+  },
+  "editor.sprite_studio.ground.next_piece": "Next piece",
+  "@editor.sprite_studio.ground.next_piece": {
+    "description": "Button prompt: goes to the next ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.flat": "Flat",
+  "@editor.sprite_studio.ground.piece.flat": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.gentle": "Gentle slope",
+  "@editor.sprite_studio.ground.piece.gentle": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.steep": "Steep slope",
+  "@editor.sprite_studio.ground.piece.steep": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.hill": "Hill",
+  "@editor.sprite_studio.ground.piece.hill": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.half_pipe": "Half pipe",
+  "@editor.sprite_studio.ground.piece.half_pipe": {
+    "description": "Ready piece of ground: a valley shaped like half a pipe"
+  },
+  "editor.sprite_studio.ground.piece.ceiling": "Ceiling",
+  "@editor.sprite_studio.ground.piece.ceiling": {
+    "description": "Ready piece of ground that hangs from above"
+  },
+  "editor.sprite_studio.ground.refusal.full": "This level has no room for another new piece. Use one it already has, or change it everywhere.",
+  "@editor.sprite_studio.ground.refusal.full": {
+    "description": "Shown when painting one place would need more new pieces than a level can hold; nothing has changed"
+  },
+  "editor.sprite_studio.ground.refusal.shapes": "This level has no room for another new shape. The ready pieces need the least.",
+  "@editor.sprite_studio.ground.refusal.shapes": {
+    "description": "Shown when a hand-made shape does not fit any more; nothing has changed"
+  },
+  "editor.sprite_studio.ground.refusal.colors": "The game needs the colours of this tile, so it stays as it was.",
+  "@editor.sprite_studio.ground.refusal.colors": {
+    "description": "Shown when a tile is drawn in colours a creator may not use; nothing has changed"
+  },
+  "editor.sprite_studio.ground.refusal.nothing_there": "You can't paint on this spot.",
+  "@editor.sprite_studio.ground.refusal.nothing_there": {
+    "description": "Shown when a place in the level has no piece to paint on"
+  },
+  "editor.sprite_studio.behaviour.switch": "Works as a switch",
+  "@editor.sprite_studio.behaviour.switch": {
+    "description": "What a sprite does: pressing it turns coloured blocks on or off"
+  },
+  "editor.sprite_studio.behaviour.maker": "Sends out sprites",
+  "@editor.sprite_studio.behaviour.maker": {
+    "description": "What a sprite does: sends out copies of another sprite again and again, such as a cannon or a cloud"
+  },
+  "editor.sprite_studio.behaviours.enemies": "Enemies and dangers",
+  "@editor.sprite_studio.behaviours.enemies": {
+    "description": "Heading over the choices for what a sprite does: things that hurt the player"
+  },
+  "editor.sprite_studio.behaviours.blocks": "Blocks and gadgets",
+  "@editor.sprite_studio.behaviours.blocks": {
+    "description": "Heading over the choices for what a sprite does: things to stand on, bounce on or press"
+  },
+  "editor.sprite_studio.behaviours.others": "Finds, friends and more",
+  "@editor.sprite_studio.behaviours.others": {
+    "description": "Heading over the choices for what a sprite does: things to collect, characters who talk, decorations and the like"
+  },
+  "editor.sprite_studio.setting.throws": "What it throws",
+  "@editor.sprite_studio.setting.throws": {
+    "description": "Which other sprite an enemy throws"
+  },
+  "editor.sprite_studio.setting.sends": "What it sends out",
+  "@editor.sprite_studio.setting.sends": {
+    "description": "Which other sprite this one sends out"
+  },
+  "editor.sprite_studio.setting.appears": "What appears",
+  "@editor.sprite_studio.setting.appears": {
+    "description": "Which other sprite appears after the enemy is beaten, the item collected or the talk over"
+  },
+  "editor.sprite_studio.hint.partner": "Choose the sprite with the arrows.",
+  "@editor.sprite_studio.hint.partner": {
+    "description": "Shown while no other sprite has been chosen to be sent out or to appear"
+  },
+  "editor.sprite_studio.hint.no_partner": "Make another sprite first. Then you can choose it here.",
+  "@editor.sprite_studio.hint.no_partner": {
+    "description": "Shown when the project has no other sprite that could be sent out or appear"
+  },
+  "editor.sprite_studio.more_settings": "More settings",
+  "@editor.sprite_studio.more_settings": {
+    "description": "Button that shows the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.fewer_settings": "Fewer settings",
+  "@editor.sprite_studio.fewer_settings": {
+    "description": "Button that hides the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.delete.used": "{count, plural, one {{names} uses {name} and will go on without it.} other {{names} use {name} and will go on without it.}}",
+  "@editor.sprite_studio.delete.used": {
+    "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} up to three that use it, separated by commas, and {count} how many there are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "names": {
+        "type": "String",
+        "example": "Grumble, Puff"
+      },
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
   }
 }

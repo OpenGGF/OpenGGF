@@ -1,6 +1,7 @@
 package com.openggf.editor.share;
 
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.persistence.LevelExportValidationException;
 import com.openggf.editor.project.EditorCampaignExportService;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
@@ -12,6 +13,8 @@ import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableArtOverrideKey;
 import com.openggf.game.PlayableSkinValidation;
+import com.openggf.game.modzone.ModLevelSettings;
+import com.openggf.game.modzone.ModLevelSettingsException;
 import com.openggf.game.modzone.ModLevelSettingsValidation;
 import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
@@ -40,6 +43,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Reusable pre-share level check separating blocking errors from advisory warnings.
@@ -48,6 +53,8 @@ import java.util.TreeMap;
  * callers (including both Share flows and the welcome lane's level-check UI) never parse text.
  */
 public final class LevelShareCheck {
+    private static final Logger LOG = Logger.getLogger(LevelShareCheck.class.getName());
+
     private LevelShareCheck() { }
 
     public enum Severity {
@@ -197,13 +204,21 @@ public final class LevelShareCheck {
                     messages.text("share.check.issue.invalid_spawn.next")));
         }
 
-        // Check level settings (background, water, allowed team).
+        // Check level settings (background, water, allowed team, weather, rules).
         try {
             ModLevelSettingsValidation.validate(host, metadata.settings());
-        } catch (IllegalArgumentException invalidSettings) {
+        } catch (ModLevelSettingsException invalidSettings) {
             issues.add(new Issue(IssueCode.INVALID_SETTINGS, Severity.ERROR,
-                    messages.text("share.check.issue.invalid_settings.summary",
-                            Map.of("reason", safeMessage(invalidSettings))),
+                    localizedSettingsReason(invalidSettings, messages),
+                    messages.text("share.check.issue.invalid_settings.next")));
+        } catch (com.openggf.game.session.GameplayTeamBootstrap.UnavailableRequiredCharacter missingTeam) {
+            issues.add(new Issue(IssueCode.INVALID_SETTINGS, Severity.ERROR,
+                    messages.text("share.check.issue.invalid_settings.team_unsupported"),
+                    messages.text("share.check.issue.invalid_settings.next")));
+        } catch (IllegalArgumentException invalidSettings) {
+            LOG.log(Level.WARNING, "Level settings validation failed", invalidSettings);
+            issues.add(new Issue(IssueCode.INVALID_SETTINGS, Severity.ERROR,
+                    messages.text("share.check.issue.invalid_settings.general"),
                     messages.text("share.check.issue.invalid_settings.next")));
         }
 
@@ -288,10 +303,14 @@ public final class LevelShareCheck {
                         metadata.startX(), metadata.startY(), dummyMusic,
                         metadata.gameId(), metadata.objectZoneSet(), metadata.settings());
                 exporter.prepareHostData(MutableLevel.snapshot(document.snapshot()), req);
-            } catch (IOException | IllegalArgumentException preflightFailure) {
+            } catch (LevelExportValidationException preflightFailure) {
                 issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
-                        messages.text("share.check.issue.preflight.summary",
-                                Map.of("reason", safeMessage(preflightFailure))),
+                        localizedPreflightReason(preflightFailure, messages),
+                        messages.text("share.check.issue.preflight.next")));
+            } catch (IOException | IllegalArgumentException preflightFailure) {
+                LOG.log(Level.WARNING, "Level export preflight failed", preflightFailure);
+                issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
+                        messages.text("share.check.issue.preflight.general"),
                         messages.text("share.check.issue.preflight.next")));
             }
         }
@@ -340,7 +359,7 @@ public final class LevelShareCheck {
         Objects.requireNonNull(messages, "messages");
         return new Issue(IssueCode.BUNDLE_PROJECT_UNREADABLE, Severity.ERROR,
                 messages.text("share.check.issue.bundle_project_unreadable.summary",
-                        Map.of("file", fileName, "reason", reason == null ? "" : reason)),
+                        Map.of("file", fileName)),
                 messages.text("share.check.issue.bundle_project_unreadable.next"));
     }
 
@@ -402,9 +421,10 @@ public final class LevelShareCheck {
             ModAudioAssetValidation.decodeAndValidate(modTrack, bytes, limits);
             return size;
         } catch (IOException | IllegalArgumentException invalid) {
+            LOG.log(Level.WARNING, "Custom track validation failed for " + track.assetPath(), invalid);
             issues.add(new Issue(IssueCode.AUDIO_INVALID, Severity.ERROR,
                     messages.text("share.check.issue.audio_invalid.summary",
-                            Map.of("file", track.assetPath(), "reason", safeMessage(invalid))),
+                            Map.of("file", track.assetPath())),
                     messages.text("share.check.issue.audio_invalid.next")));
             return 0L;
         }
@@ -438,9 +458,10 @@ public final class LevelShareCheck {
             }
             return size;
         } catch (IOException | IllegalArgumentException invalid) {
+            LOG.log(Level.WARNING, "Art override validation failed for " + relativePath, invalid);
             issues.add(new Issue(IssueCode.ART_INVALID, Severity.ERROR,
                     messages.text("share.check.issue.art_invalid.summary",
-                            Map.of("file", relativePath, "reason", safeMessage(invalid))),
+                            Map.of("file", relativePath)),
                     messages.text("share.check.issue.art_invalid.next")));
             return 0L;
         }
@@ -474,8 +495,40 @@ public final class LevelShareCheck {
         }
     }
 
-    private static String safeMessage(Throwable error) {
-        return error.getMessage() == null || error.getMessage().isBlank()
-                ? error.getClass().getSimpleName() : error.getMessage();
+    private static String localizedSettingsReason(ModLevelSettingsException failure, LocaleView messages) {
+        return switch (failure.reason()) {
+            case RULES_UNSUPPORTED -> messages.text("share.check.issue.settings.rules_unsupported");
+            case WIND_REQUIRES_PRECIPITATION -> messages.text("share.check.issue.settings.wind_requires_precipitation");
+            case RULE_UNSUPPORTED -> messages.text("share.check.issue.settings.rule_unsupported",
+                    Map.of("rule", localizedRuleName(failure.rule(), messages)));
+            case BACKGROUND_UNSUPPORTED -> messages.text("share.check.issue.settings.background_unsupported");
+            case WATER_UNSUPPORTED -> messages.text("share.check.issue.settings.water_unsupported");
+            case SIDEKICKS_UNSUPPORTED -> messages.text("share.check.issue.settings.sidekicks_unsupported");
+            case TEAM_UNSUPPORTED -> messages.text("share.check.issue.settings.team_unsupported");
+        };
+    }
+
+    private static String localizedRuleName(ModLevelSettings.Rule rule, LocaleView messages) {
+        if (rule == null) return messages.text("share.check.rule.other");
+        return switch (rule) {
+            case SPIN_DASH -> messages.text("share.check.rule.spin_dash");
+            case FLIGHT -> messages.text("share.check.rule.flight");
+            case GLIDE -> messages.text("share.check.rule.glide");
+            case SHIELD_MOVES -> messages.text("share.check.rule.shield_moves");
+            case SUPER -> messages.text("share.check.rule.super");
+            default -> messages.text("share.check.rule.other");
+        };
+    }
+
+    private static String localizedPreflightReason(LevelExportValidationException failure, LocaleView messages) {
+        return switch (failure.reason()) {
+            case S1_NATIVE_LOOP_FLAG -> messages.text("share.check.issue.preflight.s1_loop_flag",
+                    Map.of("x", failure.detailX(), "y", failure.detailY()));
+            case S3K_PALETTE_LINE_ZERO -> messages.text("share.check.issue.preflight.s3k_palette_zero");
+            case ASSET_LIMIT_EXCEEDED -> messages.text("share.check.issue.preflight.asset_limit");
+            case SPAWN_LIMIT_EXCEEDED -> messages.text("share.check.issue.preflight.spawn_limit");
+            case START_OUT_OF_BOUNDS -> messages.text("share.check.issue.preflight.start_bounds");
+            case PALETTE_COLOR_INVALID -> messages.text("share.check.issue.preflight.palette_color");
+        };
     }
 }

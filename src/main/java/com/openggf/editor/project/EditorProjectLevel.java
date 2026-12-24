@@ -111,14 +111,17 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
                         Map.of("chunks", omittedNativeChunks, "blocks", omittedNativeBlocks));
     }
 
+    /** Room for ground a creator paints: a hill of eight cells takes about 40 tiles, 20 chunks and 4 blocks. */
+    private static final int SPARE_PATTERNS = 768, SPARE_CHUNKS = 256, SPARE_BLOCKS = 48;
+
     static EditorProjectLevel withSpareSlots(EditorProjectLevel source) {
-        int chunkCount = source.chunkCount < 1024 ? Math.min(1024, source.chunkCount + 64) : source.chunkCount;
-        int blockCount = Math.min(256, source.blockCount + 16);
+        int chunkCount = source.chunkCount < 1024 ? Math.min(1024, source.chunkCount + SPARE_CHUNKS) : source.chunkCount;
+        int blockCount = Math.min(256, source.blockCount + SPARE_BLOCKS);
         EditorProjectState base = EditorProjectState.capture(source);
         // Native libraries can contain additional sprite-only art beyond the terrain
         // descriptor's 11-bit address space. Retain it; only append authoring slots
         // when there is still addressable capacity, and never overwrite stock art.
-        int patternCount = base.patterns().length < 2048 ? Math.min(2048, base.patterns().length + 256) : base.patterns().length;
+        int patternCount = base.patterns().length < 2048 ? Math.min(2048, base.patterns().length + SPARE_PATTERNS) : base.patterns().length;
         byte[][] patterns = Arrays.copyOf(base.patterns(), patternCount);
         for (int i = base.patterns().length; i < patterns.length; i++) patterns[i] = new byte[64];
         int[][] chunks = Arrays.copyOf(base.chunks(), chunkCount);

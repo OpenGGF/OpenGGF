@@ -31,7 +31,7 @@ class TestEditorProjectArtImport {
                   for (int i = 0; i < count; i++) { patterns[i] = new Pattern(); patterns[i].setPixel(0, 0, (byte) (i % 15 + 1)); } }
             };
             var clone = EditorProjectDocument.cloneLevel(TestEditorProjects.metadata(GameId.S2, source), source).level();
-            assertEquals(count < 2048 ? Math.min(2048, count + 256) : count, clone.getPatternCount());
+            assertEquals(count < 2048 ? Math.min(2048, count + 768) : count, clone.getPatternCount());
             for (int i = 0; i < count; i++) assertEquals(source.getPattern(i).getPixel(0, 0), clone.getPattern(i).getPixel(0, 0));
             for (int i = count; i < clone.getPatternCount(); i++) assertEquals(0, clone.getPattern(i).getPixel(0, 0));
             assertArrayEquals(source.getChunk(1).saveState(), clone.getChunk(1).saveState());
@@ -138,7 +138,7 @@ class TestEditorProjectArtImport {
         store.save(file, document);
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         var original = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(Files.readAllBytes(file));
-        for (String invalid : List.of("[0]", "[2048]", "[300]", "[2,2]", "[3,2]", "null", "[\"2\"]", "[2.5]", "[true]")) {
+        for (String invalid : List.of("[0]", "[2048]", "[900]", "[2,2]", "[3,2]", "null", "[\"2\"]", "[2.5]", "[true]")) {
             var changed = original.deepCopy();
             ((com.fasterxml.jackson.databind.node.ObjectNode) changed.path("payload").path("assets"))
                     .set("importedPatterns", mapper.readTree(invalid));

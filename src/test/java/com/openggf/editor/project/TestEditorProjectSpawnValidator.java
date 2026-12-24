@@ -71,7 +71,8 @@ class TestEditorProjectSpawnValidator {
     void nativeCameraOriginBoundsDoNotRestrictValidNativePlayerStarts() {
         Level nativeLevel = org.mockito.Mockito.spy(level(GameId.S1, 0));
         org.mockito.Mockito.doReturn(32).when(nativeLevel).getMaxY();
-        assertThrows(IllegalArgumentException.class, () -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 64));
+        assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 64), "the camera at 32 shows the player at 64");
+        assertThrows(IllegalArgumentException.class, () -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 32 + 224));
         assertDoesNotThrow(() -> EditorProjectSpawnValidator.validateNative(nativeLevel, 64, 64));
         int width = nativeLevel.getMap().getWidth() * nativeLevel.getBlockPixelSize();
         var failure = assertThrows(IllegalArgumentException.class,
