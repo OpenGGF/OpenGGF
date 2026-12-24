@@ -59,7 +59,7 @@ class TestEditorPagesInAWindow {
         }
     }
 
-    private static final class Hub implements ProjectHubScreen.Callbacks {
+    private static class Hub implements ProjectHubScreen.Callbacks {
         public void onNewProject() { }
         public void onOpenFile() { }
         public void onOpenProject(ProjectHubIndex.ProjectEntry entry) { }
@@ -112,6 +112,22 @@ class TestEditorPagesInAWindow {
         menu.showForm("Form", List.of(new EditorProjectMenu.Field("name", "Name", "", com.openggf.game.MenuTextEditor.Mode.TEXT)), "Save", values -> { });
         assertNull(EditorProjectMenuRenderer.pageArea(menu, 1280, 720));
         menu.close();
+    }
+
+    @Test
+    void theSecondPressOfADoubleClickDoesNotStartALevel() {
+        var made = new ArrayList<EditorStarterTemplates.Template>();
+        var menu = new EditorProjectMenu();
+        menu.showCustom("Hub", new ProjectHubScreen(List.of(), List.of(), 0, new Hub() {
+            @Override public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) { made.add(template); }
+        }, 0));
+        var input = new InputHandler();
+        int[] size = {1280, 720}, grid = grid(menu, size);
+        clickAt(menu, input, size, grid[0] / 3, grid[1] / 2);
+        assertEquals(List.of(), made);
+        for (int i = 0; i < ProjectHubScreen.DOUBLE_CLICK; i++) menu.update(input);
+        clickAt(menu, input, size, grid[0] / 3, grid[1] / 2);
+        assertEquals(1, made.size());
     }
 
     @Test

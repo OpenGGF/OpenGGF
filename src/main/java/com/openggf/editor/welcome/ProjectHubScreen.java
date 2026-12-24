@@ -62,6 +62,8 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
     private int quickGameIndex = 1; // Default Sonic 2 for empty-hub quick templates
     private int page;
     private int narrowScroll;
+    /** A double click on the way here ends on this page. Its second press must not start a new level on the card that happens to be there. */
+    static final int DOUBLE_CLICK = 20;
     private int frame;
     private InputHandler lastInput;
     private int lastWidth = 320;
@@ -246,7 +248,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 narrowScroll = Math.clamp(narrowScroll - pointer.wheel(), 0, Math.max(0, count - visible));
             }
         }
-        if (pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
+        if (frame > DOUBLE_CLICK && pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
             for (Rect b : layoutToolbar(lastWidth, buttons)) {
                 if (pointer.over(b.x(), b.y(), b.w(), b.h())) {
                     zone = FocusZone.TOOLBAR;
