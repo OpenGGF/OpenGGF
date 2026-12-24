@@ -55,6 +55,8 @@ public final class SpriteStudioText {
             case CRUMBLE -> UiMessages.text("editor.sprite_studio.behaviour.crumble");
             case PICKUP -> UiMessages.text("editor.sprite_studio.behaviour.pickup");
             case TALKER -> UiMessages.text("editor.sprite_studio.behaviour.talker");
+            case SWITCH -> UiMessages.text("editor.creation.switch");
+            case MAKER -> UiMessages.text("editor.creation.maker");
             case SCENERY -> UiMessages.text("editor.sprite_studio.behaviour.scenery");
         };
     }

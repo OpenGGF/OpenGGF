@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static com.openggf.level.objects.creation.CreationBehaviour.Option.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Isolated
@@ -81,6 +82,7 @@ class TestCreationRuntime {
         assertEquals(8, reopened.level().getObjects().size());
         var second = reopened.duplicate(reopened.metadata());
         var alternate = library.withPalettes(List.of(library.palettes().getFirst().with(3, 0xe00)));
+        alternate = encounter(alternate);
         second.setCreations(alternate);
         var other = directory.resolve("second.ogfproject");
         store.save(other, second);
@@ -204,7 +206,82 @@ class TestCreationRuntime {
             place(player, actors.get(3), 0);
             session.step(IDLE);
             assertTrue(player.isHurt());
+            manager.loadZoneAndAct(zone, 1, LevelLoadMode.PREVIEW_CAPTURE);
+            assertEquals(alternate, LevelCreations.library(manager.getCurrentLevel()));
+            verifyEncounter(session);
         }
+    }
+
+    private static CreationLibrary encounter(CreationLibrary library) {
+        var next = library;
+        for (var s : library.creations()) {
+            CreationBehaviour b = switch (s.id()) {
+                case "light-0" -> new Scenery(false, Actions.NONE.set(DEVICE,1).set(TRIGGER,1));
+                case "light-1" -> new Solid(false, Actions.NONE.set(GATE,1));
+                case "light-2" -> new Scenery(false, new Actions(java.util.Map.of(DEVICE,2,SECONDS,1,LIMIT,1),"light-3",""));
+                case "light-4" -> new Enemy(Movement.STILL,0,0,false,2,
+                        Actions.NONE.set(BOSS,1).set(FASTER,1).set(ATTACK,2).set(SECONDS,1));
+                case "light-6" -> new Pickup(Reward.RINGS,7,Actions.NONE.set(KEY,1));
+                default -> s.behaviour();
+            };
+            next = next.with(new CreationDefinition(s.id(),s.name(),16,16,s.palette(),s.frames(),s.animations(),s.hitbox(),b));
+        }
+        assertEquals(1,next.usersOf("light-3").size());
+        var checked = next;
+        assertThrows(IllegalArgumentException.class, () -> checked.without("light-3"));
+        assertThrows(IllegalArgumentException.class, () -> checked.with(CreationDefinition.blank("light-3","Loop",16,16,0,
+                new Scenery(false,new Actions(java.util.Map.of(DEVICE,2),"light-2","")))));
+        return next;
+    }
+
+    private static void verifyEncounter(GameplayCaptureSession session) {
+        var manager = GameServices.level().getObjectManager();
+        var actors = new ArrayList<>(manager.activeObjectsOfType(CreationInstance.class));
+        actors.sort(java.util.Comparator.comparingInt(a -> a.getSpawn().x()));
+        var player = session.player();
+        var gate = actors.get(1);
+        place(player, actors.getFirst(), 0);
+        gate.update(0,player);
+        assertFalse(gate.isSolidFor(player));
+        var rewind = manager.rewindSnapshottable();
+        var beforeSwitch = rewind.capture();
+        var before = com.openggf.level.objects.CreationProgress.get(manager);
+        actors.getFirst().update(0,player);
+        assertNotEquals(before,com.openggf.level.objects.CreationProgress.get(manager));
+        place(player,gate,0);
+        gate.update(1,player);
+        assertFalse(gate.isSolidFor(player));
+        place(player,actors.get(4),0);
+        gate.update(2,player);
+        assertTrue(gate.isSolidFor(player));
+        var maker = actors.get(2);
+        advance(maker,player,120);
+        assertEquals(9,manager.activeObjectsOfType(CreationInstance.class).size());
+        var afterMaker = rewind.capture();
+        var boss = actors.get(4);
+        advance(boss,player,1);
+        assertEquals(2,boss.hitsLeft());
+        boss.onPlayerAttack(player,null);
+        advance(boss,player,48);
+        assertEquals(1,boss.hitsLeft());
+        assertEquals(10,manager.activeObjectsOfType(CreationInstance.class).size());
+        var phaseTwo = rewind.capture();
+        session.render();
+        boss.onPlayerAttack(player,null);
+        advance(boss,player,81);
+        assertTrue(boss.isDestroyed());
+        assertEquals(1,com.openggf.level.objects.CreationProgress.get(manager).defeated());
+        actors.get(6).onTouchResponse(player,null,0);
+        assertEquals(1,com.openggf.level.objects.CreationProgress.get(manager).keys());
+        rewind.restore(phaseTwo);
+        assertEquals(0,com.openggf.level.objects.CreationProgress.get(manager).keys());
+        assertEquals(0,com.openggf.level.objects.CreationProgress.get(manager).defeated());
+        assertTrue(manager.activeObjectsOfType(CreationInstance.class).stream().anyMatch(a -> a.hitsLeft()==1));
+        rewind.restore(afterMaker);
+        assertEquals(9,manager.activeObjectsOfType(CreationInstance.class).size());
+        rewind.restore(beforeSwitch);
+        assertEquals(before,com.openggf.level.objects.CreationProgress.get(manager));
+        assertEquals(8,manager.activeObjectsOfType(CreationInstance.class).size());
     }
 
     private static void dialogue(GameplayCaptureSession session, String output, String tag, String message)

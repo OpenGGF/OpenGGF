@@ -14,6 +14,11 @@ import com.openggf.level.objects.creation.CreationBehaviour.Solid;
 import com.openggf.level.objects.creation.CreationBehaviour.Spring;
 import com.openggf.level.objects.creation.CreationBehaviour.Talker;
 
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationBehaviour.Actions;
+import com.openggf.level.objects.creation.CreationBehaviour.Option;
+import static com.openggf.level.objects.creation.CreationBehaviour.Option.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +27,7 @@ import java.util.function.IntFunction;
 /** Behaviours in a creator's words: what a sprite does, and only the settings that choice has. */
 public final class SpriteStudioBehaviours {
     /** One plain-words choice. Several share a stored behaviour with different settings. */
-    public enum Choice { WALK, HOP, FLY, CHASE, HAZARD, SPRING, SOLID, LIFT, CRUMBLE, PICKUP, TALKER, SCENERY }
+    public enum Choice { WALK, HOP, FLY, CHASE, HAZARD, SPRING, SOLID, LIFT, CRUMBLE, PICKUP, TALKER, SCENERY, SWITCH, MAKER }
 
     public enum Control { TOGGLE, NUMBER, CHOICE, TEXT }
 
@@ -38,7 +43,11 @@ public final class SpriteStudioBehaviours {
 
     public static Choice of(CreationBehaviour behaviour) {
         return switch (behaviour) {
-            case Scenery ignored -> Choice.SCENERY;
+            case Scenery s -> switch (s.actions().get(DEVICE)) {
+                case 1 -> Choice.SWITCH;
+                case 2 -> Choice.MAKER;
+                default -> Choice.SCENERY;
+            };
             case Solid ignored -> Choice.SOLID;
             case Platform platform -> platform.falls() ? Choice.CRUMBLE : Choice.LIFT;
             case Hazard ignored -> Choice.HAZARD;
@@ -69,6 +78,8 @@ public final class SpriteStudioBehaviours {
             case PICKUP -> new Pickup(Reward.RINGS, 10);
             case TALKER -> new Talker(UiMessages.text("editor.sprite_studio.talker_start"), false);
             case SCENERY -> new Scenery(false);
+            case SWITCH -> new Scenery(false, Actions.NONE.set(DEVICE,1));
+            case MAKER -> new Scenery(false, Actions.NONE.set(DEVICE,2));
         };
     }
 
@@ -77,7 +88,7 @@ public final class SpriteStudioBehaviours {
         if (of(now) == choice) return now;
         CreationBehaviour start = start(choice);
         return now instanceof Enemy old && start instanceof Enemy next
-                ? new Enemy(next.movement(), old.speed() == 0 ? next.speed() : old.speed(), next.range(), next.turnsAtEdges(), old.hits()) : start;
+                ? new Enemy(next.movement(), old.speed() == 0 ? next.speed() : old.speed(), next.range(), next.turnsAtEdges(), old.hits(),old.actions()) : start;
     }
 
     public static List<Setting> settings(CreationBehaviour behaviour) {
@@ -151,8 +162,149 @@ public final class SpriteStudioBehaviours {
                 settings.add(toggle(UiMessages.text("editor.sprite_studio.setting.press_up"), b.pressUp(), new Talker(b.message(), !b.pressUp())));
             }
         }
+        if (!(behaviour instanceof Spring)) settings.replaceAll(row -> new Setting(row.label(),row.value(),
+                row.control(),row.on(),row.fill(),d -> row.step().apply(d).withActions(behaviour.actions())));
         return settings;
     }
+
+    public static List<Setting> settings(CreationDefinition sprite, CreationLibrary library, boolean more) {
+        var b = sprite.behaviour();
+        var a = b.actions();
+        var rows = new ArrayList<>(settings(b));
+        if (b instanceof Spring) return rows;
+        var choice = of(b);
+        if (choice==Choice.SWITCH || choice==Choice.MAKER) rows.clear();
+        if (choice==Choice.SWITCH || a.get(EFFECT)==7) {
+            rows.add(select(b,COLOR,UiMessages.text("editor.creation.color"),
+                    UiMessages.text("editor.creation.color0"),
+                    UiMessages.text("editor.creation.color1"),
+                    UiMessages.text("editor.creation.color2"),
+                    UiMessages.text("editor.creation.color3")));
+        }
+        if (choice==Choice.SWITCH) {
+            rows.add(select(b,TRIGGER,UiMessages.text("editor.creation.trigger"),
+                    UiMessages.text("editor.creation.trigger0"),
+                    UiMessages.text("editor.creation.trigger1"),
+                    UiMessages.text("editor.creation.trigger2")));
+            rows.add(select(b,MODE,UiMessages.text("editor.creation.mode"),
+                    UiMessages.text("editor.creation.mode0"),
+                    UiMessages.text("editor.creation.mode1"),
+                    UiMessages.text("editor.creation.mode2")));
+        }
+        if (b instanceof Enemy) {
+            rows.add(toggle(UiMessages.text("editor.creation.boss"), a.has(BOSS), b.withActions(a.set(BOSS,a.has(BOSS) ? 0 : 1))));
+            rows.add(select(b,ATTACK,UiMessages.text("editor.creation.attack"),
+                    UiMessages.text("editor.creation.attack0"),
+                    UiMessages.text("editor.creation.attack1"),
+                    UiMessages.text("editor.creation.attack2"),
+                    UiMessages.text("editor.creation.attack3"),
+                    UiMessages.text("editor.creation.attack4")));
+            if (more || a.has(BOSS)) {
+            rows.add(toggle(UiMessages.text("editor.creation.faster"), a.has(FASTER), b.withActions(a.set(FASTER,a.has(FASTER) ? 0 : 1))));
+            }
+            if (a.has(ATTACK)) {
+            rows.add(toggle(UiMessages.text("editor.creation.bounce"), a.has(BOUNCE), b.withActions(a.set(BOUNCE,a.has(BOUNCE) ? 0 : 1))));
+            }
+        }
+        if (choice==Choice.MAKER) {
+            rows.add(select(b,AIM,UiMessages.text("editor.creation.aim"),
+                    UiMessages.text("editor.creation.aim0"),
+                    UiMessages.text("editor.creation.aim1"),
+                    UiMessages.text("editor.creation.aim2"),
+                    UiMessages.text("editor.creation.aim3"),
+                    UiMessages.text("editor.creation.aim4"),
+                    UiMessages.text("editor.creation.aim5")));
+        }
+        if (choice==Choice.MAKER || a.has(ATTACK)) {
+            rows.add(target(sprite,library,false));
+            rows.add(number(UiMessages.text("editor.creation.limit"), String.valueOf(a.get(LIMIT)), a.get(LIMIT)/12f,
+                    d -> b.withActions(a.set(LIMIT,Math.clamp(a.get(LIMIT)+d,1,12)))));
+        }
+        if (choice==Choice.MAKER || a.has(ATTACK) || choice==Choice.SWITCH && a.get(MODE)==2) {
+            rows.add(number(UiMessages.text("editor.creation.seconds"), String.valueOf(a.get(SECONDS)), a.get(SECONDS)/60f,
+                    d -> b.withActions(a.set(SECONDS,Math.clamp(a.get(SECONDS)+d,1,60)))));
+        }
+        if (choice==Choice.LIFT || choice==Choice.FLY) {
+            rows.add(select(b,PATH,UiMessages.text("editor.creation.path"),
+                    UiMessages.text("editor.creation.path0"),
+                    UiMessages.text("editor.creation.path1"),
+                    UiMessages.text("editor.creation.path2")));
+        }
+        if (choice==Choice.LIFT) {
+            rows.add(toggle(UiMessages.text("editor.creation.wait"), a.has(WAIT), b.withActions(a.set(WAIT,a.has(WAIT) ? 0 : 1))));
+        }
+        if (b instanceof Pickup) {
+            rows.add(toggle(UiMessages.text("editor.creation.key"), a.has(KEY), b.withActions(a.set(KEY,a.has(KEY) ? 0 : 1))));
+        }
+        if (b instanceof Talker) {
+            rows.add(toggle(UiMessages.text("editor.creation.vanish"), a.has(VANISH), b.withActions(a.set(VANISH,a.has(VANISH) ? 0 : 1))));
+        }
+        if (b instanceof Talker || more && (b instanceof Enemy || b instanceof Pickup)) {
+            rows.add(select(b,EFFECT,UiMessages.text("editor.creation.effect"),
+                    UiMessages.text("editor.creation.effect0"),
+                    UiMessages.text("editor.creation.effect1"),
+                    UiMessages.text("editor.creation.effect2"),
+                    UiMessages.text("editor.creation.effect3"),
+                    UiMessages.text("editor.creation.effect4"),
+                    UiMessages.text("editor.creation.effect5"),
+                    UiMessages.text("editor.creation.effect6"),
+                    UiMessages.text("editor.creation.effect7"),
+                    UiMessages.text("editor.creation.effect8")));
+            if (a.get(EFFECT)==6) rows.add(target(sprite,library,true));
+        }
+        if (more && (b instanceof Solid || b instanceof Platform || b instanceof Enemy || b instanceof Hazard)) {
+            rows.add(select(b,GATE,UiMessages.text("editor.creation.gate"),
+                    UiMessages.text("editor.creation.gate0"),
+                    UiMessages.text("editor.creation.gate1"),
+                    UiMessages.text("editor.creation.gate2"),
+                    UiMessages.text("editor.creation.gate3"),
+                    UiMessages.text("editor.creation.gate4"),
+                    UiMessages.text("editor.creation.gate5"),
+                    UiMessages.text("editor.creation.gate6"),
+                    UiMessages.text("editor.creation.gate7"),
+                    UiMessages.text("editor.creation.gate8")));
+            rows.add(number(UiMessages.text("editor.creation.keys"), String.valueOf(a.get(KEYS)), a.get(KEYS)/99f,
+                    d -> b.withActions(a.set(KEYS,Math.clamp(a.get(KEYS)+d,0,99)))));
+        }
+        return rows;
+    }
+
+    private static Setting select(CreationBehaviour b, Option option, String label, String... labels) {
+        var a = b.actions();
+        int index = a.get(option);
+        return new Setting(label,labels[index],Control.CHOICE,true,0,d -> {
+            int next = Math.floorMod(index+d,labels.length);
+            var changed = a.set(option,next);
+            return b.withActions(new Actions(changed.values(), option==ATTACK && next==0 ? "" : a.target(),
+                    option==EFFECT && next!=6 ? "" : a.result()));
+        });
+    }
+
+    private static Setting target(CreationDefinition sprite, CreationLibrary library, boolean result) {
+        var b = sprite.behaviour();
+        var a = b.actions();
+        var excluded = new java.util.HashSet<String>();
+        excluded.add(sprite.id());
+        for (boolean changed=true; changed;) {
+            changed=false;
+            for (var other : library.creations()) {
+                var links = other.behaviour().actions();
+                if (excluded.contains(links.target()) || excluded.contains(links.result()))
+                    changed |= excluded.add(other.id());
+            }
+        }
+        var ids = new ArrayList<String>();
+        ids.add("");
+        for (var other : library.creations()) if (!excluded.contains(other.id())) ids.add(other.id());
+        String current = result ? a.result() : a.target();
+        String value = !current.isEmpty() ? library.find(current).name()
+                : !result && b instanceof Enemy ? UiMessages.text("editor.creation.ball") : UiMessages.text("editor.creation.choose");
+        return new Setting(UiMessages.text("editor.creation.sprite"),value,Control.CHOICE,true,0,d -> {
+            String id = ids.get(Math.floorMod(ids.indexOf(current)+d,ids.size()));
+            return b.withActions(new Actions(a.values(),result ? a.target() : id,result ? id : a.result()));
+        });
+    }
+
 
     private static Setting toggle(String label, boolean on, CreationBehaviour other) {
         return new Setting(label, on ? UiMessages.text("editor.sprite_studio.value.yes") : UiMessages.text("editor.sprite_studio.value.no"),
