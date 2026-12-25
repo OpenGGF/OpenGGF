@@ -83,6 +83,20 @@ class TestEditorLevelSettingsIO {
     }
 
     @Test
+    void aProjectOpenedFromItsFileGetsItsRingPictureBack() throws Exception {
+        var store = new EditorProjectStore();
+        Path file = directory.resolve("rings.ogfproject");
+        store.save(file, document(ModLevelSettings.DEFAULT));
+        var opened = store.open(file);
+        assertNull(opened.level().getRingSpriteSheet(), "The file holds no pictures of the game");
+        var picture = new com.openggf.level.rings.RingSpriteSheet(new com.openggf.level.Pattern[0], List.of(), 1, 8, 0, 0);
+        opened.attachObjectPreviewLibrary(new TestEditorProjects.Fixture(GameId.S2) {{ ringSpriteSheet = picture; }});
+        assertSame(picture, opened.level().getRingSpriteSheet());
+        assertSame(picture, opened.duplicate(opened.metadata()).level().getRingSpriteSheet(), "A copy keeps it");
+        assertFalse(opened.isModified());
+    }
+
+    @Test
     void defaultsAreExplicitAndUnknownNestedProjectSettingsAreRejectedAfterChecksumValidation() throws Exception {
         assertEquals(ModLevelSettings.DEFAULT, ModLevelSettingsJson.parse(null));
         assertEquals(ModLevelSettings.DEFAULT, ModLevelSettingsJson.parse(JSON.readTree("null")));

@@ -1289,6 +1289,10 @@ public final class LevelEditorController {
         return history.hasUndoEntries();
     }
 
+    public boolean hasRedoHistory() {
+        return history.hasRedoEntries();
+    }
+
     public void selectBlock(int blockIndex) {
         requireNonNegative(blockIndex, "blockIndex");
         groundBrush.drop();

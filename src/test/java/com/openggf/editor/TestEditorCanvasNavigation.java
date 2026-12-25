@@ -4,13 +4,17 @@ import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MouseWheel;
+import com.openggf.editor.project.EditorProjectWorkspace;
 import com.openggf.editor.render.EditorCanvasRenderPass;
+import com.openggf.editor.welcome.EditorGuidedTour;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.level.Map;
 import com.openggf.level.MutableLevel;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -234,6 +238,27 @@ class TestEditorCanvasNavigation {
         follow.follow(controller, camera, true, true);
         assertEquals(64 * 128 - 640, camera.getX());
         assertEquals(16 * 128 - (640 - 90) / 2, camera.getY());
+    }
+
+    @Test
+    void slidingTheViewIsWhatTheTourAsksForAndZoomingIsNot(@TempDir Path folder) {
+        var controller = new LevelEditorController();
+        controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
+        var projects = new EditorProjectWorkspace(mock(EditorProjectWorkspace.Host.class), folder);
+        controller.setProjects(projects);
+        try {
+            var camera = new Camera(SonicConfigurationService.getInstance());
+            var follow = new EditorCanvasCamera();
+            projects.tour().replay();
+            for (int i = 0; i < 4; i++) controller.canvasView().zoomAt(1, 300, 200);
+            follow.follow(controller, camera, true, true);
+            assertEquals(EditorGuidedTour.Step.MOVE_VIEW, projects.tour().currentStep());
+            for (int i = 0; i < 20; i++) controller.canvasView().panBy(-1.4, .4);
+            follow.follow(controller, camera, true, true);
+            assertEquals(EditorGuidedTour.Step.PAINT_GROUND, projects.tour().currentStep());
+        } finally {
+            projects.close();
+        }
     }
 
     @Test

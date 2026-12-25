@@ -100,8 +100,11 @@ public final class LevelObjectArt {
         for (int line = 0; line < 4; line++) changed[line] &= used[line];
         return changed;
     }
+    /** A level read from a project file has no pictures of its own, so it takes the ring's here as well. */
     public static <T extends Level> T inherit(T target, Level source) {
         var data = catalogue(source);
+        if (target instanceof AbstractLevel base && base.ringSpriteSheet == null)
+            base.ringSpriteSheet = source.getRingSpriteSheet();
         CATALOGUES.put(target, new Catalogue(data.art(), data.sourceIds(), Map.of(), false, data.stock()));
         return target;
     }

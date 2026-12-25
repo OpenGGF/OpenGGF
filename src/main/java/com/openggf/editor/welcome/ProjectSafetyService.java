@@ -296,6 +296,21 @@ public final class ProjectSafetyService implements AutoCloseable {
                 objectPalette, nowMillis, Reason.PRE_PLAYTEST);
     }
 
+    /**
+     * Keeps unsaved work right now and waits until it is on disk, for the moment before the program goes down.
+     * Returns whether a copy was written.
+     */
+    public boolean rescue(EditorProjectDocument document, long nowMillis) {
+        if (document == null || !document.isModified()) return false;
+        // What is still being written came earlier, so its time cannot be taken for this one's.
+        flush();
+        long stamp = Math.max(nowMillis, lastCompletedAutosaveMillis + 1);
+        QuickStateKey quick = quickKeyOf(document, 0);
+        submitAutosave(document, slotIdFor(document), stampOf(document, 0, quick), quick, null, stamp, Reason.PERIODIC);
+        flush();
+        return lastCompletedAutosaveMillis == stamp;
+    }
+
     private boolean submitAutosave(
             EditorProjectDocument document,
             String slotId,

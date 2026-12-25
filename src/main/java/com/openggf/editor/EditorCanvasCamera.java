@@ -29,6 +29,8 @@ public final class EditorCanvasCamera {
         var view = controller.canvasView();
         view.setViewportSize(nativeWidth, nativeHeight);
         var pan = view.consumePan();
+        int slid = view.consumeSlide();
+        if (slid > 0 && controller.projects() != null) controller.projects().tour().recordCameraPan(slid, 0);
         var cursor = controller.worldCursor();
         boolean level = controller.currentLevel() != null;
         if (followCursor && level && (view.frame() != null || view.zoom() != 1 || authored)) {

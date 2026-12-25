@@ -37,6 +37,12 @@ public interface EditorWindowChrome extends AutoCloseable {
 
         /** Shared Sprite Studio; null for hosts without custom sprites. */
         default com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return null; }
+
+        /**
+         * Writes recovery copies of everything unsaved and waits for them, before a fault in the frontend ends the
+         * program. Returns false when unsaved work could not be kept.
+         */
+        default boolean rescue() { return true; }
     }
 
     /** Requires a current GL context; initialisation failures propagate to the engine. */
@@ -88,6 +94,9 @@ public interface EditorWindowChrome extends AutoCloseable {
 
     /** Shows the stamps to choose from; false when this chrome has no page for them. */
     default boolean showStamps() { return false; }
+
+    /** The computer's own windows for finding files; null leaves that to the engine's pages. */
+    default FileDialogs fileDialogs() { return null; }
 
     /** Shows the whole level at once; false when this chrome has no page for it. */
     default boolean showOverview() { return false; }
