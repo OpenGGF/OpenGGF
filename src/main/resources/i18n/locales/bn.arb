@@ -43527,11 +43527,11 @@
       "reviewed": false
     }
   },
-  "editor.canvas.wheel.unlock_detail": "এখানকার জিনিস",
+  "editor.canvas.wheel.unlock_detail": "এখানেরটি",
   "@editor.canvas.wheel.unlock_detail": {
     "x-openggf": {
       "sourceHash": "5893dc43d9982d7dfa46dff698a9a1da4b57ddb0a6485a4958590ec11c26403d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -43567,11 +43567,11 @@
       "reviewed": false
     }
   },
-  "editor.canvas.wheel.bring_back_detail": "ও আনলক করুন",
+  "editor.canvas.wheel.bring_back_detail": "ও আনলক",
   "@editor.canvas.wheel.bring_back_detail": {
     "x-openggf": {
       "sourceHash": "7e3d17ab249ebdf773d6005c86fd94b6ea5d536ed71b1605d040c9137c254590",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

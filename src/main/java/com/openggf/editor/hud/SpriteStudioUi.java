@@ -278,17 +278,22 @@ final class SpriteStudioUi implements SpriteStudioPainter {
     boolean strict;
 
     private void checkWords(String text, float w) {
-        if (strict) for (String word : text.split(" ")) if (width(word) > w && !breaksAnywhere(word)) cut.add(word);
+        if (strict) for (String word : text.split(" ")) if (!fits(word, w)) cut.add(word);
     }
 
     static boolean wordsFit(String text, float w) {
-        for (String word : text.split(" ")) if (width(word) > w && !breaksAnywhere(word)) return false;
+        for (String word : text.split(" ")) if (!fits(word, w)) return false;
         return true;
     }
 
-    /** Chinese and Japanese are written without spaces and go on in the next line after any sign. */
-    private static boolean breaksAnywhere(String word) {
-        return word.codePoints().anyMatch(point -> switch (Character.UnicodeScript.of(point)) { case HAN, HIRAGANA, KATAKANA -> true; default -> false; });
+    /** Whether no part that belongs together is wider than a line. Hyphenated words, Thai, Chinese and Japanese may go on in the next one. */
+    private static boolean fits(String word, float w) {
+        if (width(word) <= w) return true;
+        var breaks = java.text.BreakIterator.getLineInstance(com.openggf.i18n.UiMessages.locale());
+        breaks.setText(word);
+        for (int from = breaks.first(), to = breaks.next(); to != java.text.BreakIterator.DONE; from = to, to = breaks.next())
+            if (width(word.substring(from, to)) > w) return false;
+        return true;
     }
 
     static int rows(String text, float w) { return MenuStyle.wrap(text, Math.max(1, (int) w), Size.SMALL.scale).size(); }

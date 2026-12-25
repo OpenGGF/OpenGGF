@@ -38,10 +38,12 @@ import static org.lwjgl.glfw.GLFW.*;
  * Pictures of every Sprite Studio page for a person to look at, at the three window classes and in
  * a long and a right-to-left language. Run by name with {@code -Dtest=SpriteStudioSurvey}; pictures
  * go to {@code -Dopenggf.survey.dir} (default target/sprite-studio-survey). Draft wording for a
- * language comes from {@code <-Dopenggf.survey.drafts>/<language>.json}. Fails when any interface
+ * language comes from {@code <-Dopenggf.survey.drafts>/<language>.json}, other languages from
+ * {@code -Dopenggf.survey.languages}. Fails when any interface
  * text had to be cut.
  */
 class SpriteStudioSurvey {
+    private static final List<String> LANGUAGES = List.of(System.getProperty("openggf.survey.languages", "en,de,ar,ja").split(","));
     private static final int[][] WINDOWS = {{320, 224}, {1280, 720}, {1920, 1080}};
     private final Path target = Path.of(System.getProperty("openggf.survey.dir", "target/sprite-studio-survey"));
     private final java.util.List<String> cut = new java.util.ArrayList<>();
@@ -54,7 +56,7 @@ class SpriteStudioSurvey {
         try (var context = PresentationOffscreenTestContext.openConfigured(1920, 1080, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
              var canvas = new EditorHudCanvas()) {
             canvas.init();
-            for (String language : List.of("en", "de", "ar", "ja")) {
+            for (String language : LANGUAGES) {
                 before.restore();
                 DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
                 for (int[] window : WINDOWS) if (wanted(language + window[0])) pages(canvas, language, window[0], window[1]);
@@ -97,7 +99,7 @@ class SpriteStudioSurvey {
         assumeTrue(rom != null, "Needs the " + game + " ROM");
         Files.createDirectories(target);
         String drafts = System.getProperty("openggf.survey.drafts", "");
-        if (!List.of("en", "de", "ar", "ja").stream().flatMap(language -> java.util.Arrays.stream(WINDOWS).map(window -> prefix(kind, game, language, window))).anyMatch(SpriteStudioSurvey::wanted)) return;
+        if (!LANGUAGES.stream().flatMap(language -> java.util.Arrays.stream(WINDOWS).map(window -> prefix(kind, game, language, window))).anyMatch(SpriteStudioSurvey::wanted)) return;
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
         var before = UiLocaleState.capture();
         try (var session = new GameplayCaptureSession(settings)) {
@@ -112,7 +114,7 @@ class SpriteStudioSurvey {
             glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, pixels);
             try (var canvas = new EditorHudCanvas()) {
                 canvas.init();
-                for (String language : List.of("en", "de", "ar", "ja")) {
+                for (String language : LANGUAGES) {
                     before.restore();
                     DraftTranslations.select(language, drafts.isEmpty() ? null : Path.of(drafts, language + ".json"));
                     for (int[] window : WINDOWS) {

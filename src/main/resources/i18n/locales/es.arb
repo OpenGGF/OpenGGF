@@ -36935,11 +36935,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.switch": "Funciona como interruptor",
+  "editor.sprite_studio.behaviour.switch": "Enciende y apaga",
   "@editor.sprite_studio.behaviour.switch": {
     "x-openggf": {
       "sourceHash": "a3d902666c7ae2cf44efd3e7a0f186cae4cc27f343bd2ffe1970eb1a04b1c1c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
