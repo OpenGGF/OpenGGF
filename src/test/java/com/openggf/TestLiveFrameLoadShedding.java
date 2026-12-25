@@ -376,7 +376,7 @@ class TestLiveFrameLoadShedding {
             assertEquals(0, outcome.unorderedServices());
             assertEquals(0, outcome.delayedServices(),
                     () -> output + ": an optional picture's blocking swap delayed a service: " + outcome);
-            if (output.advertisedRefreshHz() == 0) {
+            if (output.windowRefreshHz() == 0) {
                 assertEquals(0, outcome.optionalPictures());
             }
             assertTrue(host.retained.getLast(), "no host load, so interpolation stays active");

@@ -43,7 +43,7 @@ while (!glfwWindowShouldClose(window)) {
 public LiveFrameRuntime.HostState hostState() {
     var output = endpoints.output().get();
     return new LiveFrameRuntime.HostState(FrameRateResolver.simulation(config),
-            FrameRateResolver.presentation(config, output.advertisedRefreshHz()),
+            FrameRateResolver.presentation(config, output.presentationCeilingHz()),
             !paused, gameLoop.isPaused(), liveSchedulingBoundary(), captureActive(), forcedPicture(),
             FrameRateResolver.pacing(config), output, endpoints.speakerRegulated().getAsBoolean(),
             config.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), screenshotRequested,
@@ -429,6 +429,81 @@ off the Mod API surface in `0e296306d`), runtime cadence `545d23b96` + `76dd927c
 - Not run: any real window, real OpenAL device, VRR panel, Wayland/macOS swap interval 2, or
   trace replay sweep. `AUTO` locking on real hardware is unqualified; the probe falls back to
   `Exact` when a display does not qualify.
+
+## VRR measurement and even presents
+
+`SwapPacingPolicy` owns a rolling two-second interval window, with at least one
+second of samples before a verdict. It receives return timestamps, swap-call blocking
+durations, and measured work. The runtime reads the clock immediately before and
+after `owner.swap()`; the policy reads no clock.
+The performance panel and Ctrl+P report the mean swap-return interval, population
+standard deviation, and `ACTIVE`, `NOT_DETECTED`, or `UNKNOWN`. A lack of swap
+blocking reports `vrr UNKNOWN NOWAIT` in both diagnostics.
+
+Both decisive verdicts first require evidence that swaps wait. An unsynchronised
+present on a blocking fixed-refresh swap waits uniformly in [0,T), with mean T/2.
+A non-blocking swap has mean zero. The nearest-mean decision boundary is T/4.
+Mean blocking time at or below T/4 reports `UNKNOWN`, whatever the return cadence.
+VRR swaps below the maximum rate can also return without waiting. Those returns
+cannot distinguish VRR from a compositor following our own service cadence, so
+they remain `UNKNOWN` too. T/4 comes from the two models, not a fitted device constant.
+
+For service period P and the known window output's advertised vblank period T, let q = floor(P/T) and
+f = P/T - q. Tick-gated fixed-refresh swaps alternate q*T and (q+1)*T, with
+weights 1-f and f. Both models have mean P. Fixed refresh predicts variance
+Q = f*(1-f)*T*T, while service-following swaps predict zero. The nearest-variance
+model changes at Q/2. The mean error must also fit within that half-separation
+budget. `NOT_DETECTED` additionally requires a fixed-lattice residual below Q/2.
+Variable work can cross extra vblanks and increase the fixed-refresh variance above Q,
+so the lattice fit remains valid without an upper variance bound. Unknown refresh,
+refresh at or below the service rate, integer ratios, insufficient data, stalls,
+and ambiguous noisy intervals report `UNKNOWN`. The rule has no device-fitted
+threshold. Measurement restarts on host boundary, focus, configuration, cadence,
+and picture-mode changes. Only ordinary `Exact` pictures with one completed
+service and no pending debt contribute. Paused, thinned, captured, forced,
+screenshot, probing, locked, and blended pictures do not contribute.
+
+When that evidence reports `ACTIVE`, a prepared tick-gated window picture may
+wait until its rational service deadline plus the largest tick-and-draw work
+sample from the last second. This empirical 100th percentile covers every recently
+observed cost. The runtime returns the hold deadline to the existing polling loop.
+Input polling and device service continue. The next iteration swaps without
+reserving another service. A deadline at or beyond the next tick is never held,
+and a late wake services due input and audio before replacing the stale picture.
+Focus, capture, interpolation, screenshots, configuration, and boundary changes
+cancel a pending hold. Capture draws and recording are never held. Interpolation
+keeps its existing behavior and is never disabled automatically.
+
+Rate windows restart at focus loss, regain, and boundary changes, including
+changes observed during a service. Unfocused time contributes no rate samples.
+
+`DisplayWindowController` owns three separate output facts. `windowRefreshHz` is
+known only when the window's output can be identified. VRR measurement uses that fact. `presentationCeilingHz` is an Auto rendering cap,
+resolved by `FrameRateResolver`; it never supplies a VRR refresh.
+`placementRefreshHz` belongs to the preferred monitor. When the window refresh is unknown, a
+display lock may still probe it, because the probe measures the rate and refuses a wrong guess.
+The optional-picture budget starts from the ceiling and rises with observed swap waits, so
+interpolation keeps running in a window on a desktop with several Wayland outputs.
+GLFW cannot map a windowed Wayland window to one of several outputs. In that case,
+the window refresh is unknown and the ceiling is the maximum connected refresh.
+The primary monitor is a placement choice, not evidence of where the window is. One connected monitor is
+known, as is a fullscreen attached monitor. Non-Wayland overlap selection is unchanged.
+
+These verdicts infer a blocking swap-return model, not physical scan-out engagement.
+Wayland frame callbacks can let swaps return immediately at the application's
+own cadence on either fixed-refresh or VRR displays. The wait gate rejects that
+evidence even if the refresh is known. Blocking time can also include host scheduling
+or driver work, so the gate is a necessary model check, not proof of scan-out.
+Missed deadlines, irregular work, and low-framerate compensation can make
+the models ambiguous. Real-panel qualification still requires the independent
+render-rate design's device matrix and an external engagement indicator. No real
+display, driver, compositor policy, or desktop setting was changed or qualified.
+ROM-free seeded tests cover 50 and 60 Hz services on 75, 120, 144, and 165 Hz
+swap models. This does not qualify the user's KDE Wayland displays.
+
+Ported from `05829196b9` to the 0.9 runtime. Load-shed interpolation, overdue recovery and
+batches that discarded wall time present at once and restart the measurement. Under `AUTO` or an
+explicit rate, a hold ends before the next service deadline and never spends its time.
 
 ## Speaker recovery validation — 2026-12-19
 

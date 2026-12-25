@@ -7,6 +7,11 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- On a variable refresh rate display with interpolation off, frames are shown at
+  even intervals once OpenGGF detects that the display follows the game. The
+  performance panel (and Ctrl+P) shows the measured swap interval and the VRR
+  result. In a window on a Wayland desktop with several monitors, the **Auto**
+  frame rate limit follows the fastest one.
 - With interpolation on, shields, invincibility stars and other player effects
   move with the player on every draw path. The picture shows whole frames while the
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
