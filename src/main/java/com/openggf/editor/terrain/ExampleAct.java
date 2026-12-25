@@ -184,9 +184,13 @@ public final class ExampleAct {
         int[] uses = new int[shapes.length];
         for (int word : words) { int shape = chunks.length == 0 ? 0 : chunks[word & CHUNK][Chunk.PATTERNS_PER_CHUNK]; if (shape < uses.length) uses[shape]++; }
         int best = 0;
-        for (int i = 1; i < shapes.length; i++) if (whole(shapes[i]) && (best == 0 || uses[i] > uses[best])) best = i;
+        for (int i = 1; i < shapes.length; i++) if (whole(shapes[i]) && (best == 0 || uses[i] > uses[best]
+                || uses[i] == uses[best] && level(shapes[i]) && !level(shapes[best]))) best = i;
         return best;
     }
+
+    /** An odd angle means that the way the player stands decides. */
+    private static boolean level(SolidTile shape) { return shape.getAngle() == 0 || (shape.getAngle() & 1) != 0; }
 
     static boolean whole(SolidTile shape) {
         for (byte height : shape.heights) if (Math.abs(height) < SIZE) return false;

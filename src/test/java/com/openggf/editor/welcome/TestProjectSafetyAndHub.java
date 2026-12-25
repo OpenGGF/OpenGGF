@@ -581,9 +581,9 @@ public class TestProjectSafetyAndHub {
                 module, emptyBgZone, 1, 0, "synthetic-no-bg",
                 EditorStarterTemplates.Template.FLAT_GROUND, "No BG Zone");
         Palette.Color backdrop = doc.level().getBackdropColor();
-        assertEquals(EditorStarterTemplates.FALLBACK_SKY_R, Byte.toUnsignedInt(backdrop.r));
-        assertEquals(EditorStarterTemplates.FALLBACK_SKY_G, Byte.toUnsignedInt(backdrop.g));
-        assertEquals(EditorStarterTemplates.FALLBACK_SKY_B, Byte.toUnsignedInt(backdrop.b));
+        assertEquals(ZoneBackground.SKY_R, Byte.toUnsignedInt(backdrop.r));
+        assertEquals(ZoneBackground.SKY_G, Byte.toUnsignedInt(backdrop.g));
+        assertEquals(ZoneBackground.SKY_B, Byte.toUnsignedInt(backdrop.b));
     }
 
     @Test

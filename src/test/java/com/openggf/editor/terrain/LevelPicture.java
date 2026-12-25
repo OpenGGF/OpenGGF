@@ -15,13 +15,18 @@ public final class LevelPicture {
 
     /** A part of a level at life size; what lies outside it stays dark. */
     public static BufferedImage of(Level level, int left, int top, int width, int height, int backdrop) {
+        return of(level, 0, left, top, width, height, backdrop);
+    }
+
+    /** @param layer 0 for the front, 1 for the background */
+    public static BufferedImage of(Level level, int layer, int left, int top, int width, int height, int backdrop) {
         var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         int size = level.getBlockPixelSize();
         var map = level.getMap();
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
             int wx = left + x, wy = top + y, colour = backdrop;
             if (wx >= 0 && wy >= 0 && wx < map.getWidth() * size && wy < map.getHeight() * size) {
-                int block = Byte.toUnsignedInt(map.getValue(0, wx / size, wy / size));
+                int block = Byte.toUnsignedInt(map.getValue(layer, wx / size, wy / size));
                 if (block >= level.getBlockCount()) block &= 0x7F;
                 int pixel = block < level.getBlockCount() ? pixel(level, level.getBlock(block).getChunkDesc(wx % size / 16, wy % size / 16), wx % 16, wy % 16) : -1;
                 if (pixel >= 0) colour = pixel;

@@ -421,7 +421,7 @@ class TestFirstTenMinutesRealRom {
                 approachX, approachY, authoredGhz1.getMinX(), authoredGhz1.getMaxX(),
                 authoredGhz1.getMinY(), authoredGhz1.getMaxY(),
                 new FullLevelExporter.ExportMusic.Stock(0x81), null,
-                EditorStarterTemplates.resolveStarterSettings(module, 0, 0));
+                ZoneBackground.settings(module, 0, 0, true));
         EditorProjectDocument flattenedDoc = EditorProjectDocument.cloneLevel(flattenedMeta, flattenedView);
         if (module.getModZoneAdapter() instanceof ModZoneStockObjects stock) {
             flattenedDoc.leaveOut(s -> s.objectKey() == null && !stock.runsOutsideItsStage(null, s.objectId()));
