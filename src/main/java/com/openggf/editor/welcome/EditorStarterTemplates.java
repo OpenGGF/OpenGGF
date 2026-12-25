@@ -170,7 +170,7 @@ public final class EditorStarterTemplates {
         MutableLevel level = document.level();
         int emptyBlock = Byte.toUnsignedInt(level.getMap().getValue(0, 0, 0));
         boolean hasUsableBg = populateBackgroundLayer(rawLibrary, authoringLib, level, emptyBlock,
-                settings.background() != null);
+                settings.background() != null, false);
 
         if (template != Template.EMPTY) {
             int emptyChunk = findEmptyChunk(level, emptyBlock);
@@ -210,11 +210,11 @@ public final class EditorStarterTemplates {
         Objects.requireNonNull(metadata, "metadata");
         ModLevelSettings settings = resolveStarterSettings(module, zone, act);
         int emptyBlock = Byte.toUnsignedInt(target.getMap().getValue(0, 0, 0));
+        boolean s3kHost = metadata.objectZoneSet() != null;
+        // Raw blank levels ("New blank level") must retain every native pattern untouched and keep
+        // trailing import slots transparent, so skip S3K HUD-reserved BG blocks instead of mutating patterns.
         boolean hasUsableBg = populateBackgroundLayer(rawLibrary, authoringLib, target, emptyBlock,
-                settings.background() != null);
-        if (metadata.objectZoneSet() != null) {
-            sanitizeS3kReachablePalettes(target);
-        }
+                settings.background() != null, s3kHost);
         ensureFriendlyBackdrop(target, hasUsableBg);
         return metadata.withSettings(settings);
     }
@@ -662,7 +662,8 @@ public final class EditorStarterTemplates {
      * exported levels. Returns {@code true} if the source zone supplied visible background blocks.
      */
     private static boolean populateBackgroundLayer(
-            Level rawLibrary, Level authoringLib, MutableLevel target, int emptyBlock, boolean hasNativeScroll) {
+            Level rawLibrary, Level authoringLib, MutableLevel target, int emptyBlock,
+            boolean hasNativeScroll, boolean skipS3kReservedBlocks) {
         if (rawLibrary.getMap() == null || rawLibrary.getMap().getLayerCount() < 2
                 || target.getMap().getLayerCount() < 2) {
             return false;
@@ -675,9 +676,14 @@ public final class EditorStarterTemplates {
         int[] blockPixels = new int[target.getBlockCount()];
         int[] blockColors = new int[target.getBlockCount()];
         boolean[] blockVisible = new boolean[target.getBlockCount()];
+        boolean[] blockDisallowed = new boolean[target.getBlockCount()];
         boolean anyMultiColor = false;
         for (int tb = 0; tb < target.getBlockCount(); tb++) {
             if (tb != emptyBlock) {
+                if (skipS3kReservedBlocks && blockUsesS3kReserved(target, tb)) {
+                    blockDisallowed[tb] = true;
+                    continue;
+                }
                 int[] stats = measureBlockArt(target, tb);
                 blockPixels[tb] = stats[0];
                 blockColors[tb] = stats[1];
@@ -814,11 +820,37 @@ public final class EditorStarterTemplates {
                 int sc = colBase + (bx % colSpan);
                 int sb = Byte.toUnsignedInt(srcMap.getValue(1, sc, sr));
                 int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                if (blockDisallowed[tb]) tb = emptyBlock;
                 target.setBlockInMap(1, bx, by, tb);
                 if (blockVisible[tb]) placedVisible++;
             }
         }
         return placedVisible > 0;
+    }
+
+    private static boolean blockUsesS3kReserved(MutableLevel level, int blockIndex) {
+        if (blockIndex < 0 || blockIndex >= level.getBlockCount()) return false;
+        Block blk = level.getBlock(blockIndex);
+        int side = blk.getGridSide();
+        int addressable = Math.min(2048, level.getPatternCount());
+        for (int cy = 0; cy < side; cy++) {
+            for (int cx = 0; cx < side; cx++) {
+                int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
+                if (ci < 0 || ci >= level.getChunkCount()) continue;
+                Chunk chunk = level.getChunk(ci);
+                for (int py = 0; py < 2; py++) {
+                    for (int px = 0; px < 2; px++) {
+                        PatternDesc pd = chunk.getPatternDesc(px, py);
+                        int line = pd.getPaletteIndex();
+                        if (line != 0 && line != 1) continue;
+                        int pi = pd.getPatternIndex();
+                        if (pi < 0 || pi >= addressable) continue;
+                        if (patternUsesS3kReserved(level.getPattern(pi), line)) return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static long blockBgRichness(int pixels, int distinctColors, boolean requireMultiColor) {

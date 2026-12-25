@@ -313,7 +313,7 @@ class TestEditorWelcomePictures {
                 Map.entry("editor.welcome.check.title", "ตรวจสอบด่าน"),
                 Map.entry("editor.welcome.check.fix_needed", "{count, plural, other {พบ # จุดที่ควรแก้ก่อนแชร์}}"),
                 Map.entry("editor.welcome.check.jump_hint", "เลือกหัวข้อเพื่อกระโดดไปยังจุดนั้นทันที"),
-                Map.entry("editor.welcome.check.take_me_there", "ไปตรงนั้น"),
+                Map.entry("editor.welcome.check.jump_action", "ไปตรงนั้น"),
                 Map.entry("editor.welcome.check.no_ground_title", "ไม่มีพื้นใต้จุดเริ่มต้น"),
                 Map.entry("editor.welcome.check.no_ground_guide", "วาดพื้นแข็งใต้จุดเริ่มต้นเพื่อให้ตัวละครยืนได้"),
                 Map.entry("editor.welcome.check.no_goal_title", "ยังไม่มีเส้นชัย"),
@@ -334,7 +334,7 @@ class TestEditorWelcomePictures {
                 Map.entry("editor.welcome.check.title", "लेवल जाँच"),
                 Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {शेयर करने से पहले # समस्या ठीक करें} other {शेयर करने से पहले # समस्याएँ ठीक करें}}"),
                 Map.entry("editor.welcome.check.jump_hint", "किसी भी पंक्ति को चुनें और सीधे उस जगह पर जाएँ।"),
-                Map.entry("editor.welcome.check.take_me_there", "वहाँ ले जाएँ"),
+                Map.entry("editor.welcome.check.jump_action", "वहाँ ले जाएँ"),
                 Map.entry("editor.welcome.check.no_ground_title", "शुरुआत के नीचे ज़मीन नहीं है"),
                 Map.entry("editor.welcome.check.no_ground_guide", "शुरुआत के नीचे ठोस ज़मीन बनाएँ ताकि खिलाड़ी खड़ा हो सके।"),
                 Map.entry("editor.welcome.check.no_goal_title", "अभी कोई लक्ष्य नहीं है"),
@@ -355,7 +355,7 @@ class TestEditorWelcomePictures {
                 Map.entry("editor.welcome.check.title", "লেভেল পরীক্ষা"),
                 Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {শেয়ার করার আগে #টি বিষয় ঠিক করুন} other {শেয়ার করার আগে #টি বিষয় ঠিক করুন}}"),
                 Map.entry("editor.welcome.check.jump_hint", "যেকোনো আইটেম বেছে নিলে সরাসরি সেই জায়গায় চলে যাবে।"),
-                Map.entry("editor.welcome.check.take_me_there", "সেখানে যান"),
+                Map.entry("editor.welcome.check.jump_action", "সেখানে যান"),
                 Map.entry("editor.welcome.check.no_ground_title", "শুরুর নিচে কোনো মাটি নেই"),
                 Map.entry("editor.welcome.check.no_ground_guide", "খেলোয়াড় দাঁড়ানোর জন্য শুরুর নিচে শক্ত মাটি আঁকুন।"),
                 Map.entry("editor.welcome.check.no_goal_title", "এখনো কোনো লক্ষ্য নেই"),
@@ -376,7 +376,7 @@ class TestEditorWelcomePictures {
                 Map.entry("editor.welcome.check.title", "لیول کی جانچ"),
                 Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {شیئر کرنے سے پہلے # مسئلہ حل کریں} other {شیئر کرنے سے پہلے # مسائل حل کریں}}"),
                 Map.entry("editor.welcome.check.jump_hint", "براہِ راست اس جگہ جانے کے لیے کسی بھی آئٹم کو چنیں۔"),
-                Map.entry("editor.welcome.check.take_me_there", "وہاں لے جائیں"),
+                Map.entry("editor.welcome.check.jump_action", "وہاں لے جائیں"),
                 Map.entry("editor.welcome.check.no_ground_title", "آغاز کے نیچے زمین نہیں ہے"),
                 Map.entry("editor.welcome.check.no_ground_guide", "آغاز کے نیچے مضبوط زمین بنائیں تاکہ کردار کھڑا ہو سکے۔"),
                 Map.entry("editor.welcome.check.no_goal_title", "ابھی تک کوئی ہدف نہیں ہے"),
@@ -517,7 +517,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "Startpunkt, Boden, Ziel, Medien und Grafiken sind in Ordnung.");
         m.put("editor.welcome.check.fix_needed", "{count, plural, one {# Punkt vor dem Teilen beheben} other {# Punkte vor dem Teilen beheben}}");
         m.put("editor.welcome.check.jump_hint", "Wähle einen Eintrag, um direkt dorthin zu springen.");
-        m.put("editor.welcome.check.take_me_there", "Dorthin springen");
+        m.put("editor.welcome.check.jump_action", "Dorthin springen");
         m.put("editor.welcome.check.jump_action", "DORTHIN");
         m.put("editor.welcome.check.no_ground_title", "Kein Boden unter dem Start");
         m.put("editor.welcome.check.no_ground_guide", "Male festen Boden unter den Start, damit die Figur landen kann.");
@@ -590,7 +590,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "スタート・地面・ゴール・素材はすべて問題ありません。");
         m.put("editor.welcome.check.fix_needed", "{count, plural, other {共有前に # 件の修正が必要です}}");
         m.put("editor.welcome.check.jump_hint", "項目を選ぶと該当箇所へジャンプして点滅表示します。");
-        m.put("editor.welcome.check.take_me_there", "その場所へ");
+        m.put("editor.welcome.check.jump_action", "その場所へ");
         m.put("editor.welcome.check.jump_action", "移動");
         m.put("editor.welcome.check.no_ground_title", "スタート地点の下に地面がありません");
         m.put("editor.welcome.check.no_ground_guide", "着地できるようにスタートの下へ地面を塗ってください。");
@@ -663,7 +663,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "البداية والأرضية والنهاية والوسائط كلها سليمة.");
         m.put("editor.welcome.check.fix_needed", "{count, plural, one {مشكلة واحدة يجب إصلاحها} other {# مشاكل يجب إصلاحها}}");
         m.put("editor.welcome.check.jump_hint", "اختر عنصراً للانتقال مباشرةً وإبراز الموضع.");
-        m.put("editor.welcome.check.take_me_there", "انتقل للموضع");
+        m.put("editor.welcome.check.jump_action", "انتقل للموضع");
         m.put("editor.welcome.check.jump_action", "انتقال");
         m.put("editor.welcome.check.no_ground_title", "لا توجد أرضية تحت البداية");
         m.put("editor.welcome.check.no_ground_guide", "ارسم أرضية صلبة أسفل نقطة البداية.");
