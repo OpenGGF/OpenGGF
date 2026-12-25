@@ -294,6 +294,18 @@ class TestSpriteStudioHud {
     }
 
     @Test
+    void rewordingATalkerKeepsItsOtherSettings() {
+        withSprites("crate");
+        var actions = CreationBehaviour.Actions.NONE.set(CreationBehaviour.Option.COLOR, 2);
+        bench.session().behaviour(new CreationBehaviour.Talker("Hi", true).withActions(actions));
+        bench.hud.editMessage();
+        bench.tick();
+        bench.type(" there");
+        bench.key(GLFW_KEY_ENTER);
+        assertEquals(new CreationBehaviour.Talker("Hi there", true, actions), saved().creations().getFirst().behaviour());
+    }
+
+    @Test
     void rarerSettingsHideBehindOneButtonUnlessTheyAreInUse() {
         withSprites("crate");
         bench.click("tab.behaviour");

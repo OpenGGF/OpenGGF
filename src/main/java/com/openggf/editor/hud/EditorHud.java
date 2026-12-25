@@ -221,7 +221,6 @@ public final class EditorHud {
         tick++;
         pad.sample(input.capturePhysicalInput().gamepads());
         controllerPrompts = MenuInput.controller(input);
-        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
         trackStatus();
         if (reader.isOpen()) {
             // One page to read: the wheel moves it and a click puts it away.
