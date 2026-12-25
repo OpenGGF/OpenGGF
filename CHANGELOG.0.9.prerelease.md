@@ -7,6 +7,9 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- Stardust Speedway Act 3's background street lamps hold still with a held
+  widescreen picture, like other background-speed scenery. They used to slide
+  while the original 320-pixel screen moved inside it.
 - Mix characters from different games in **Game Setup → Team**. Try Sonic 2
   Tails with Sonic 3&K Knuckles, or switch between four versions of Sonic in
   Heroes mode. Pick a game for each player, then adjust sprites, moves and
