@@ -17,7 +17,10 @@ import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.RunwayGroundCheck;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ShieldObjectInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.physics.Direction;
@@ -644,6 +647,122 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         killPlayer();
         advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "the last life ends the run");
         assertEquals(2, driver.loads, "restarting a run did not replenish lives");
+    }
+
+    /**
+     * An entrance can lie inside its own arena: Chemical Plant $2AA8 in
+     * $2A20, Casino Night $2918 in $2860-$28E0, Mystic Cave $2178 in $20F0
+     * and Metropolis $2B08 in $2AB0. After a seamless runway arrival each
+     * boss must survive its sweeps across the landing extension. The route
+     * repeats the full chain's native moves, including its Casino Night retry.
+     */
+    @ParameterizedTest(name = "{0}")
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 3, 5, 7})
+    void bossSurvivesItsSeamlessRunwayArrival(int target) throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, false, 0, 1, 2, 3, 4, 5, 6, 7)
+                .withPitStops("EVERY_BOSS")
+                .withComparisonTimes(1_500, 455, 100, 260, 240, 97, 100, 100, 100));
+        var run = driver.handle;
+        int elapsed = 0;
+        for (int zone = 0; zone < target; zone++) {
+            approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+            if (zone == 3) {
+                killPlayer();
+                elapsed = loop.hostedRuns.hudTimeFrames();
+                advanceUntil(() -> driver.loads == 2, 650, "Casino Night death reload");
+                approach(ARENA_MIN[zone], ARENA_MAX[zone], elapsed);
+            }
+            player().setInvulnerableFrames(2_000);
+            if (zone == 0) run.setPlayerLoadout(14, null);
+            elapsed += defeat(elapsed);
+            int supplies = switch (zone) {
+                case 0 -> 24;
+                case 1, 2 -> 34;
+                case 3, 4 -> 44;
+                default -> 54;
+            };
+            advanceSeamlessly(zone, elapsed, supplies, ShieldType.BASIC);
+        }
+        int loads = driver.loads;
+        approach(ARENA_MIN[target], ARENA_MAX[target], elapsed);
+        assertEquals(loads, driver.loads, "a seamless arrival, not a reload");
+        String name = "Sonic2" + IDS[target] + "BossInstance";
+        advanceUntil(() -> bossNamed(name) != null, 700, name + " spawns");
+        var boss = bossNamed(name);
+        int entranceX = BossRushTestDriver.arrival(target).encounter().centreX();
+        boolean crossedEntrance = false;
+        for (int i = 0; i < 1_200; i++) {
+            player().setInvulnerableFrames(120);
+            assertDoesNotThrow(this::tick, IDS[target] + " fight frame " + i);
+            assertFalse(driver.step.playerDead(), IDS[target] + " fight frame " + i);
+            assertSame(boss, bossNamed(name), IDS[target] + " boss stays live, fight frame " + i);
+            crossedEntrance |= boss.getX() < entranceX;
+        }
+        assertTrue(crossedEntrance, IDS[target] + " boss swept left of the runway entrance");
+        assertFalse(driver.step.bossDefeated());
+        defeat(elapsed);
+    }
+
+    private static com.openggf.level.objects.boss.AbstractBossInstance bossNamed(String name) {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(o -> o.getClass().getSimpleName().equals(name))
+                .map(com.openggf.level.objects.boss.AbstractBossInstance.class::cast).findFirst().orElse(null);
+    }
+
+    /**
+     * The approach scans for objects on its landing extension until the
+     * destination's trigger runs. That hold is runway rewind state: after a
+     * rewind to before the trigger, the replay must scan again and match a
+     * straight run. A probe placed on the extension shows the scan.
+     */
+    @Test
+    void runwayArrivalReplaysTheSameAfterRewindingPastTheTrigger() throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, false, 2, 3));
+        approach(ARENA_MIN[2], ARENA_MAX[2], 0);
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> driver.currentEncounterId().equals("CNZ") && GameServices.level().getCurrentZone() == 3,
+                2_500, "the runway installs Casino Night");
+        assertFalse(driver.step.bossArenaActive(), "the snapshot precedes the arena trigger");
+        var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var beforeTrigger = registry.capture();
+
+        List<String> straight = arrivalReplay();
+        assertTrue(straight.stream().anyMatch(row -> row.endsWith("arena=true")), "the straight run triggers the arena");
+        assertNotNull(casinoNightBoss(), "the straight run reaches the fight");
+        registry.restore(beforeTrigger);
+        assertEquals(straight, arrivalReplay(), "the rewound run replays the straight run");
+    }
+
+    private List<String> arrivalReplay() throws Exception {
+        int probeX = 0x2918 - 0x20; // on the landing extension, left of the Casino Night entrance
+        var probe = new AbstractObjectInstance(new ObjectSpawn(probeX, 0x6EC, 0, 0, 0, false, 0), "Runway probe") {
+            @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) { }
+            @Override public void update(int frameCounter, com.openggf.game.PlayableEntity actor) { }
+        };
+        var objects = GameServices.level().getObjectManager();
+        var rows = new java.util.ArrayList<String>();
+        for (int i = 0; i < 260; i++) {
+            if (i == 0) objects.addDynamicObject(probe);
+            player().setInvulnerableFrames(120);
+            tick();
+            var boss = casinoNightBoss();
+            rows.add(i + " player=" + player().getCentreX() + "," + player().getCentreY()
+                    + " camera=" + GameServices.camera().getX()
+                    + " probe=" + objects.getActiveObjects().contains(probe)
+                    + " boss=" + (boss == null ? "-" : boss.getX() + "," + boss.getY())
+                    + " arena=" + driver.step.bossArenaActive());
+        }
+        return rows;
+    }
+
+    private static Sonic2CNZBossInstance casinoNightBoss() {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(Sonic2CNZBossInstance.class::isInstance).map(Sonic2CNZBossInstance.class::cast)
+                .findFirst().orElse(null);
     }
 
     @Test
