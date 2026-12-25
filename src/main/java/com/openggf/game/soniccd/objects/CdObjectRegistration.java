@@ -31,7 +31,17 @@ public interface CdObjectRegistration {
             throw new UnsupportedOperationException("stage-scoped object");
         }
 
+        /** {@link #object(int, String, ObjectFactory)} for an enemy the player can destroy. */
         void badnik(int objectId, String name, ObjectFactory factory);
+
+        /** {@link #object(int, String, java.util.function.Predicate, ObjectFactory)} for an enemy the player can destroy. */
+        default void badnik(int objectId, String name, java.util.function.Predicate<com.openggf.game.soniccd.CdStagePayload> indexedIn,
+                            ObjectFactory factory) {
+            throw new UnsupportedOperationException("stage-scoped badnik");
+        }
+
+        /** {@link #object(int, String, ObjectFactory)} for the zone's boss. */
+        void boss(int objectId, String name, ObjectFactory factory);
 
         /**
          * A routine whose object ID differs by stage: the common catalogue column {@code idColumn}
@@ -39,6 +49,11 @@ public interface CdObjectRegistration {
          */
         default void stageObject(String idColumn, String name, ObjectFactory factory) {
             throw new UnsupportedOperationException("stageObject");
+        }
+
+        /** {@link #stageObject} for an enemy the player can destroy. */
+        default void stageBadnik(String idColumn, String name, ObjectFactory factory) {
+            throw new UnsupportedOperationException("stageBadnik");
         }
     }
 }

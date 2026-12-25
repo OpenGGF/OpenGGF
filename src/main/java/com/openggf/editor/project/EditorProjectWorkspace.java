@@ -679,39 +679,39 @@ public final class EditorProjectWorkspace {
                 }));
     }
 
+    /** What is done most often comes first: keeping the level, sharing it, what goes into it, and only then other levels. */
     public void openMenu() {
         host.finishPendingEdits();
         var actions = new ArrayList<EditorProjectMenu.Action>();
+        var importLevel = action(UiMessages.text("editor.editor_project_workspace.import_exported_level_y9qo8i"), UiMessages.text("editor.menu.editor_project_workspace.bring_back_a_level_exported_from_the_editor"), () -> beforeReplace(this::chooseImportGame));
+        if (document != null) {
+            boolean shareable = document.nativeSource() == null;
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_1tfh0gm"), UiMessages.text("editor.menu.editor_project_workspace.write_changes_to_the_project_file"), this::save));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), UiMessages.text("editor.menu.editor_project_workspace.save_to_a_new_file_and_keep_editing_it"), this::saveAs));
+            if (shareable) {
+                actions.add(action(UiMessages.text("share.menu.command"), UiMessages.text("share.menu.command_note"), this::shareLevel));
+                actions.add(action(UiMessages.text("share.menu.music_command"), UiMessages.text("share.menu.music_note"), this::levelMusic));
+                actions.add(action(UiMessages.text("share.menu.bundle_command"), UiMessages.text("share.menu.bundle_note"), this::shareBundle));
+            }
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), UiMessages.text("editor.menu.editor_project_workspace.name_start_position_and_camera_limits"), this::properties));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), UiMessages.text("editor.menu.editor_project_workspace.width_and_height_in_blocks_undo_restores_it"), this::resize));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), UiMessages.text("editor.menu.editor_project_workspace.order_the_levels_a_campaign_plays"), this::campaign));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), UiMessages.text("editor.menu.editor_project_workspace.validate_and_package_the_campaign_as_a_mod_jar"), this::exportCampaign));
+            if (shareable) actions.add(action(UiMessages.text("editor.editor_project_workspace.export_level_zarsqg"),
+                    UiMessages.text("editor.menu.editor_project_workspace.validate_and_write_a_playable_level_folder"), this::export));
+            else actions.add(action(UiMessages.text("editor.project.export_native"),
+                    UiMessages.text("editor.project.export_native_description"), this::export));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
+            actions.add(importLevel);
+        }
         actions.add(action(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::chooseGame)));
         actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(this::openProjectForm)));
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.import_exported_level_y9qo8i"), UiMessages.text("editor.menu.editor_project_workspace.bring_back_a_level_exported_from_the_editor"), () -> beforeReplace(this::chooseImportGame)));
+        if (document == null) actions.add(importLevel);
         if (document == null && host.nativeLayoutAvailable())
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_native_layout_as_project_1yhjycb"), UiMessages.text("editor.menu.editor_project_workspace.copy_the_level_on_screen_into_a_new_project"), () -> io(host::cloneNativeLayout)));
         if (document != null) {
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_1tfh0gm"), UiMessages.text("editor.menu.editor_project_workspace.write_changes_to_the_project_file"), this::save));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), UiMessages.text("editor.menu.editor_project_workspace.save_to_a_new_file_and_keep_editing_it"), this::saveAs));
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_this_layout_1r5xy89"), UiMessages.text("editor.menu.editor_project_workspace.start_a_new_project_from_a_copy_of_this_one"), () -> beforeReplace(this::cloneCurrent)));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), UiMessages.text("editor.menu.editor_project_workspace.name_start_position_and_camera_limits"), this::properties));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), UiMessages.text("editor.menu.editor_project_workspace.width_and_height_in_blocks_undo_restores_it"), this::resize));
-            if (document.nativeSource() == null) {
-                actions.add(action(UiMessages.text("editor.editor_project_workspace.export_level_zarsqg"),
-                        UiMessages.text("editor.menu.editor_project_workspace.validate_and_write_a_playable_level_folder"), this::export));
-            } else {
-                actions.add(action(UiMessages.text("editor.project.export_native"),
-                        UiMessages.text("editor.project.export_native_description"), this::export));
-            }
             actions.add(action(UiMessages.text("editor.editor_project_workspace.close_project_qnwtld"), UiMessages.text("editor.menu.editor_project_workspace.asks_to_save_unsaved_changes_first"), this::requestClose));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), UiMessages.text("editor.menu.editor_project_workspace.order_the_levels_a_campaign_plays"), this::campaign));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), UiMessages.text("editor.menu.editor_project_workspace.validate_and_package_the_campaign_as_a_mod_jar"), this::exportCampaign));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
-            if (document.nativeSource() == null) {
-                actions.add(action(UiMessages.text("share.menu.command"),
-                        UiMessages.text("share.menu.command_note"), this::shareLevel));
-                actions.add(action(UiMessages.text("share.menu.bundle_command"),
-                        UiMessages.text("share.menu.bundle_note"), this::shareBundle));
-                actions.add(action(UiMessages.text("share.menu.music_command"),
-                        UiMessages.text("share.menu.music_note"), this::levelMusic));
-            }
         }
         menu.showActions(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), actions);
         if (document != null) menu.setSubtitle((document.isModified() ? String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.unsaved_changes_8hklc1", Map.of("value0", String.valueOf(document.metadata().name()))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.saved_1xvuzx3", Map.of("value0", String.valueOf(document.metadata().name())))))))));
@@ -1050,14 +1050,7 @@ public final class EditorProjectWorkspace {
                     number(values, "x"), number(values, "y"), number(values, "minX"), number(values, "maxX"),
                     number(values, "minY"), number(values, "maxY"), parseMusic(values.get("music")),
                     m.gameId() == GameId.S3K ? ModObjectZoneSet.valueOf(values.get("family").strip().toUpperCase(java.util.Locale.ROOT)) : null, m.settings(), m.campaign());
-            boolean newBounds = replacement.minX() != m.minX() || replacement.maxX() != m.maxX()
-                    || replacement.minY() != m.minY() || replacement.maxY() != m.maxY();
-            if (newBounds) {
-                var candidate = current.copyForReplacement();
-                candidate.setMetadata(replacement);
-                replaceUndoably(current, candidate);
-            }
-            else host.execute(new EditorCommand() {
+            host.execute(new EditorCommand() {
                 @Override public void apply() { changeMetadata(current, replacement); }
                 @Override public void undo() { changeMetadata(current, m); }
             });

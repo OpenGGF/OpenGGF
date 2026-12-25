@@ -63,6 +63,12 @@ public interface EditorWindowChrome extends AutoCloseable {
     int[] gameViewport(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight,
                        int logicalWidth, int logicalHeight);
 
+    /**
+     * The part of the window the level view fills, asked for after {@link #gameViewport}; null draws the
+     * level in the game viewport at its native size, as every other picture is.
+     */
+    default EditorCanvasNavigation.Frame canvas() { return null; }
+
     /** Draws over the finished game frame. */
     void render(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight);
 

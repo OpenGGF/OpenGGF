@@ -4,6 +4,8 @@ import com.openggf.editor.selection.CellRectangle;
 import com.openggf.level.Chunk;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.rings.RingSpawn;
 
 import java.util.ArrayList;
@@ -27,10 +29,12 @@ import java.util.TreeSet;
  * @param chunkStates the same for the chunks inside the blocks
  * @param artwork a fingerprint of each tile the chunks draw, by tile number
  * @param groups rings that belong to one native object, by that object
+ * @param sprites the drawings of the creator's own sprites among the objects, as they were when the
+ *                stamp was saved; used once the project no longer has them
  */
 public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<Integer, List<Integer>> blockStates,
                     Map<Integer, List<Integer>> chunkStates, Map<Integer, String> artwork, List<ObjectSpawn> objects, List<RingSpawn> rings,
-                    Map<ObjectSpawn, List<RingSpawn>> groups) {
+                    Map<ObjectSpawn, List<RingSpawn>> groups, CreationLibrary sprites) {
     public static final int MAX_NAME = 32, MAX_SIDE = 16, MAX_PLACEMENTS = 512;
 
     public Stamp {
@@ -43,6 +47,8 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
         objects = List.copyOf(objects);
         rings = List.copyOf(rings);
         groups = frozen(groups);
+        for (ObjectSpawn object : objects) if (object.authoredProperties() instanceof AuthoredObjectProperties.Creation placed
+                && sprites.find(placed.creationId()) == null) throw new IllegalArgumentException("Stamp sprite has no drawing: " + placed.creationId());
         if (objects.size() + rings.size() > MAX_PLACEMENTS) throw new IllegalArgumentException("Stamp has too many placements");
         if (area == null) {
             if (!blocks.isEmpty() || !blockStates.isEmpty() || !chunkStates.isEmpty() || !artwork.isEmpty() || objects.isEmpty() && rings.isEmpty())
@@ -75,11 +81,17 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
     }
 
     public Stamp named(String newName) {
-        return new Stamp(newName, area, blocks, blockStates, chunkStates, artwork, objects, rings, groups);
+        return new Stamp(newName, area, blocks, blockStates, chunkStates, artwork, objects, rings, groups, sprites);
     }
 
     /** Pictures are looked up by stamp every frame; its name tells stamps apart without reading all the terrain. */
     @Override public int hashCode() { return name.hashCode(); }
+
+    /** The drawings it needs that {@code library} lacks; empty when there are none. */
+    public CreationLibrary missingFrom(CreationLibrary library) {
+        var missing = sprites.creations().stream().filter(sprite -> library.find(sprite.id()) == null).toList();
+        return missing.isEmpty() ? CreationLibrary.EMPTY : new CreationLibrary(sprites.palettes(), missing);
+    }
 
     /** Things placed besides terrain; a native ring row counts as its rings. */
     public int placements() { return objects.size() + rings.size() - groups.size(); }

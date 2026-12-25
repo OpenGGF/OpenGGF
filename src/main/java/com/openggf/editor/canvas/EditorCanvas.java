@@ -32,6 +32,7 @@ public final class EditorCanvas {
 
     private final LevelEditorController controller;
     private final PlacementHitTester hits = new PlacementHitTester();
+    private final PlacementMotion motion = new PlacementMotion();
 
     private Gesture gesture = Gesture.NONE;
     /** Carried gestures follow the cursor with nothing held down, until dropped. */
@@ -57,6 +58,8 @@ public final class EditorCanvas {
     // ------------------------------------------------------------------ state for front ends
 
     public Gesture gesture() { return gesture; }
+    /** The short flourish of the last edit. */
+    public PlacementMotion motion() { return motion; }
     /** True from the press onwards; the level view then belongs to the gesture. */
     public boolean active() { return gesture != Gesture.NONE; }
     public boolean carried() { return active() && carried; }
@@ -165,8 +168,9 @@ public final class EditorCanvas {
             if (several) controller.selectPlacements(PlacementSelection.EMPTY);
             return !several;
         }
-        // A click on one of several selected things picks just that one.
+        // A click on one of several selected things picks just that one. A mark is for dragging, so it says that.
         if (hit.placement()) controller.selectPlacement(hit);
+        else controller.setStatus(CanvasText.describe(controller, hit));
         return false;
     }
 

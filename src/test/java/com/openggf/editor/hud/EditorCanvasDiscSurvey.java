@@ -9,6 +9,8 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -64,7 +66,7 @@ final class EditorCanvasDiscSurvey {
             screen.key(GLFW_KEY_RIGHT_BRACKET);
             screen.tick(20);
             screen.capture("cd-library-here");
-            // These objects have no picture yet, but what the stage holds can be found and placed again.
+            // What the stage holds can be found by name and placed again.
             screen.key(GLFW_KEY_F);
             for (char letter : "mosqui".toCharArray()) { MenuInput.handleCharEvent(screen.input, letter); screen.tick(1); }
             screen.tick(20);
@@ -84,6 +86,31 @@ final class EditorCanvasDiscSurvey {
             screen.key(GLFW_KEY_K);
             assertTrue(controller.statusText().contains("project"), controller.statusText());
             assertFalse(controller.hasUndoHistory(), "Looking around changes nothing");
+        }
+    }
+
+    /** The library's objects and the enemies of one stage per zone, and the level with its objects shown. */
+    @ParameterizedTest
+    @CsvSource({"0,0,ppz", "0,8,ppz3", "1,1,ccz", "2,2,ttz", "3,3,qqz", "4,0,wwz", "5,1,ssz", "6,2,mmz"})
+    void everyZoneShowsItsObjects(int zone, int act, String name) throws Exception {
+        Path output = Path.of(System.getProperty("openggf.editor.canvasPictures", "target/editor-canvas")).toAbsolutePath();
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var screen = new EditorCanvasScreen(boot -> boot.boot(disc, new SonicCdGameModule(), zone, act), zone, act, 1920, 1080, false, output)) {
+            var controller = screen.controller;
+            controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+            var objects = List.copyOf(controller.currentLevel().getObjects());
+            var middle = objects.get(objects.size() / 2);
+            screen.lookAt(middle.x(), middle.y());
+            screen.input.handleMouseMove(5, 5);
+            screen.tick(4);
+            screen.capture("cd-" + name + "-level");
+            screen.key(GLFW_KEY_TAB);
+            screen.tick(20);
+            screen.capture("cd-" + name + "-objects");
+            screen.key(GLFW_KEY_RIGHT_BRACKET);
+            screen.key(GLFW_KEY_RIGHT_BRACKET);
+            screen.tick(20);
+            screen.capture("cd-" + name + "-enemies");
         }
     }
 }
