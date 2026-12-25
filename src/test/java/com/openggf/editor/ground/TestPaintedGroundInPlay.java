@@ -5,6 +5,7 @@ import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorCampaignExportService;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.editor.project.SpriteStudioProjects;
 import com.openggf.editor.welcome.EditorStarterTemplates;
 import com.openggf.game.GameId;
@@ -78,16 +79,19 @@ class TestPaintedGroundInPlay {
             for (int i = 0; i < 400 && sonic.getCentreX() < hill + GroundShape.HILL.columns() * 16 + 12; i++) {
                 session.step(RIGHT);
                 walk.note(sonic);
-                if (i % 40 == 0) still(painted.level(), GameServices.level().getCurrentLevel());
+                if (i % 40 == 0) still(painted, GameServices.level().getCurrentLevel());
                 if (!seen && sonic.getCentreX() > hill + 60) { seen = true; look(session, game); }
             }
             walk.check(game + " shared level");
         }
     }
 
-    /** Flowers and waterfalls stand still in a level of your own, so no animation draws over what was painted on them. */
-    private static void still(Level painted, Level live) {
-        for (int tile = 0; tile < painted.getPatternCount(); tile++) for (int i = 0; i < 64; i++)
+    /** Only the copied flowers and waterfalls move: no animation draws over what was painted. */
+    private static void still(EditorProjectDocument project, Level live) {
+        var painted = project.level();
+        var stage = project.playSettings().source();
+        var moving = stage.movingTiles() ? SourceStages.movingTiles(project.metadata().gameId(), stage) : new java.util.BitSet();
+        for (int tile = 0; tile < painted.getPatternCount(); tile++) if (!moving.get(tile)) for (int i = 0; i < 64; i++)
             assertEquals(painted.getPattern(tile).getPixel(i % 8, i / 8) & 15, live.getPattern(tile).getPixel(i % 8, i / 8) & 15, "tile " + tile);
     }
 

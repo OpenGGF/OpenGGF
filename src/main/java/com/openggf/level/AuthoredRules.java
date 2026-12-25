@@ -24,7 +24,7 @@ public final class AuthoredRules {
     /** The zone of the game that objects look and work as in, see {@link #homeZone(Level)}. */
     public static int homeZone(com.openggf.level.objects.ObjectServices services) {
         var source = settings(services.currentLevel()).source();
-        return source != null ? source.zone() : services.romZoneId();
+        return source != null ? source.zone() : services.currentZone();
     }
     /** The act that belongs to {@link #homeZone(com.openggf.level.objects.ObjectServices)}. */
     public static int homeAct(com.openggf.level.objects.ObjectServices services) {
