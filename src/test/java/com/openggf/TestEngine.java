@@ -498,6 +498,9 @@ class TestEngine {
             @Override public com.openggf.game.TitleScreenProvider getTitleScreenProvider() { return null; }
             @Override public com.openggf.game.LevelSelectProvider getLevelSelectProvider() { return null; }
             @Override public com.openggf.game.DataSelectProvider getDataSelectProvider() { return null; }
+            @Override public com.openggf.game.SpecialStageProvider getSpecialStageProvider() {
+                return mock(com.openggf.game.SpecialStageProvider.class);
+            }
         });
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         AtomicInteger screenSpaceFlushes = new AtomicInteger();
@@ -509,7 +512,7 @@ class TestEngine {
         };
         Engine engine = newTestEngine(config, graphics);
         setPrivateField(engine, "camera", mock(Camera.class));
-        for (String draw : List.of("drawTitleScreen", "drawLevelSelect", "drawDataSelect")) {
+        for (String draw : List.of("drawTitleScreen", "drawLevelSelect", "drawDataSelect", "drawSpecialStage")) {
             int before = screenSpaceFlushes.get();
             invokePrivateMethod(engine, draw, new Class<?>[]{});
             assertEquals(before + 1, screenSpaceFlushes.get(), draw + " flushes in screen space");

@@ -5028,6 +5028,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else {
 			ssProvider.draw();
 		}
+		// The stage centres its own picture too (see drawTitleScreen). The inset is only
+		// zero here when a level's bounds hold the camera; Blue Spheres has no level.
+		graphicsManager.flushScreenSpace();
 	}
 
 	private void drawSpecialStageResults() {
