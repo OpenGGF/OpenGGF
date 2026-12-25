@@ -392,12 +392,7 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
      * Config fields are set exactly once and are non-final to allow delegation.
      */
     private void resolveZoneConfig(int subtype) {
-        int zone;
-        try {
-            zone = com.openggf.level.AuthoredRules.homeZone(services());
-        } catch (Exception e) {
-            zone = -1;
-        }
+        int zone = tryServices() == null ? -1 : com.openggf.level.AuthoredRules.homeZone(services());
 
         switch (zone) {
             case Sonic3kZoneIds.ZONE_LBZ -> initLBZ(subtype);

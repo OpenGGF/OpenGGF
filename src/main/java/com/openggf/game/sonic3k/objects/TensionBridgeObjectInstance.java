@@ -709,11 +709,8 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
     }
 
     private int resolveZoneId() {
-        try {
-            return com.openggf.level.AuthoredRules.homeZone(services());
-        } catch (Exception e) {
-            return Sonic3kZoneIds.ZONE_HCZ;
-        }
+        if (tryServices() == null) return Sonic3kZoneIds.ZONE_HCZ;
+        return com.openggf.level.AuthoredRules.homeZone(services());
     }
 
     // --- Collapse fragment (loc_388E4) ---

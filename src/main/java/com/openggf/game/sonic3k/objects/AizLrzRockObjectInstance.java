@@ -35,7 +35,6 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
-import java.util.logging.Logger;
 
 /**
  * Object 0x05 - AIZ/LRZ/EMZ Rock (Sonic 3 & Knuckles).
@@ -44,7 +43,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, RomObjectCodePointerProvider,
         SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
 
-    private static final Logger LOG = Logger.getLogger(AizLrzRockObjectInstance.class.getName());
 
     private static final int[][] SIZE_TABLE = {
             {24, 39},
@@ -657,17 +655,14 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
 
     private ZoneVariant resolveVariant() {
-        try {
-            int zone = com.openggf.level.AuthoredRules.homeZone(services());
-            int act = com.openggf.level.AuthoredRules.homeAct(services());
-            if (zone == Sonic3kZoneIds.ZONE_AIZ) {
-                return act == 0 ? ZoneVariant.AIZ1 : ZoneVariant.AIZ2;
-            }
-            if (zone == Sonic3kZoneIds.ZONE_LRZ) {
-                return act == 0 ? ZoneVariant.LRZ1 : ZoneVariant.LRZ2;
-            }
-        } catch (Exception e) {
-            LOG.fine("Could not resolve zone variant: " + e.getMessage());
+        if (tryServices() == null) return ZoneVariant.UNKNOWN;
+        int zone = com.openggf.level.AuthoredRules.homeZone(services());
+        int act = com.openggf.level.AuthoredRules.homeAct(services());
+        if (zone == Sonic3kZoneIds.ZONE_AIZ) {
+            return act == 0 ? ZoneVariant.AIZ1 : ZoneVariant.AIZ2;
+        }
+        if (zone == Sonic3kZoneIds.ZONE_LRZ) {
+            return act == 0 ? ZoneVariant.LRZ1 : ZoneVariant.LRZ2;
         }
         return ZoneVariant.UNKNOWN;
     }

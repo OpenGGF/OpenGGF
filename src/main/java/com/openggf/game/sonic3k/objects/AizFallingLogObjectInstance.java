@@ -121,12 +121,7 @@ public class AizFallingLogObjectInstance extends AbstractObjectInstance implemen
         // Act-dependent art keys
         // Act 1: ArtTile_AIZFallingLog, palette 2 for both
         // Act 2: ArtTile_AIZMisc2, palette 2 for log, palette 3 for splash
-        int act = 0;
-        try {
-            act = com.openggf.level.AuthoredRules.homeAct(services());
-        } catch (Exception e) {
-            LOG.fine(() -> "AizFallingLogObjectInstance.ensureInitialized: " + e.getMessage());
-        }
+        int act = tryServices() == null ? 0 : com.openggf.level.AuthoredRules.homeAct(services());
         if (act == 0) {
             logArtKey = Sonic3kObjectArtKeys.AIZ1_FALLING_LOG;
             splashArtKey = Sonic3kObjectArtKeys.AIZ1_FALLING_LOG_SPLASH;

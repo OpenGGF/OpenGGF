@@ -144,21 +144,18 @@ public class Sonic3kButtonObjectInstance extends AbstractObjectInstance
      * ROM: sonic3k.asm lines 60764-60827 (zone-specific branch chain)
      */
     private String resolveArtKey() {
-        try {
-            int zone = com.openggf.level.AuthoredRules.homeZone(services());
-            int act = com.openggf.level.AuthoredRules.homeAct(services());
-            return switch (zone) {
-                case Sonic3kZoneIds.ZONE_HCZ -> Sonic3kObjectArtKeys.HCZ_BUTTON;
-                case Sonic3kZoneIds.ZONE_CNZ -> Sonic3kObjectArtKeys.CNZ_BUTTON;
-                case Sonic3kZoneIds.ZONE_FBZ -> Sonic3kObjectArtKeys.FBZ_BUTTON;
-                case Sonic3kZoneIds.ZONE_LRZ -> act == 0
-                        ? Sonic3kObjectArtKeys.LRZ_BUTTON
-                        : Sonic3kObjectArtKeys.LRZ2_BUTTON;
-                default -> Sonic3kObjectArtKeys.BUTTON;
-            };
-        } catch (Exception e) {
-            return Sonic3kObjectArtKeys.BUTTON;
-        }
+        if (tryServices() == null) return Sonic3kObjectArtKeys.BUTTON;
+        int zone = com.openggf.level.AuthoredRules.homeZone(services());
+        int act = com.openggf.level.AuthoredRules.homeAct(services());
+        return switch (zone) {
+            case Sonic3kZoneIds.ZONE_HCZ -> Sonic3kObjectArtKeys.HCZ_BUTTON;
+            case Sonic3kZoneIds.ZONE_CNZ -> Sonic3kObjectArtKeys.CNZ_BUTTON;
+            case Sonic3kZoneIds.ZONE_FBZ -> Sonic3kObjectArtKeys.FBZ_BUTTON;
+            case Sonic3kZoneIds.ZONE_LRZ -> act == 0
+                    ? Sonic3kObjectArtKeys.LRZ_BUTTON
+                    : Sonic3kObjectArtKeys.LRZ2_BUTTON;
+            default -> Sonic3kObjectArtKeys.BUTTON;
+        };
     }
 
     @Override

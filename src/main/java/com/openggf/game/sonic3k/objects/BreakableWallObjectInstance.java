@@ -570,12 +570,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
     }
 
     private ZoneConfig resolveConfig(int subtype, int frame) {
-        try {
-            int zone = com.openggf.level.AuthoredRules.homeZone(services());
-            return resolveForZone(zone, subtype, frame);
-        } catch (Exception e) {
-            LOG.fine("Could not resolve zone config: " + e.getMessage());
-        }
+        if (tryServices() != null) return resolveForZone(com.openggf.level.AuthoredRules.homeZone(services()), subtype, frame);
         return new ZoneConfig(Sonic3kObjectArtKeys.BREAKABLE_WALL_AIZ,
                 0x10, 0x28, VEL_RIGHT_12, VEL_LEFT_12, BreakMode.STANDARD);
     }
