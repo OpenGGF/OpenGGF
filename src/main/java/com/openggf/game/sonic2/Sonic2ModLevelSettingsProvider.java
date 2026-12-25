@@ -2,30 +2,23 @@ package com.openggf.game.sonic2;
 
 import com.openggf.data.Rom;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.ScrollDrivenArt;
+import com.openggf.game.modzone.ModLevelSettings.SourceStage;
 import com.openggf.game.modzone.ModLevelSettings.StockScrollSource;
 import com.openggf.game.modzone.StockModLevelSettingsProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.sonic2.scroll.SwScrlHtz;
 import com.openggf.game.sonic2.scroll.SwScrlScz;
 import com.openggf.level.Palette;
+import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
 
 /** Every Sonic 2 background without its act's events; authored water borrows the Aquatic Ruin palette. */
 public final class Sonic2ModLevelSettingsProvider extends StockModLevelSettingsProvider {
     public Sonic2ModLevelSettingsProvider() {
-        super(all(
-                acts(Sonic2ZoneConstants.ZONE_EHZ, "Emerald Hill", 2),
-                acts(Sonic2ZoneConstants.ZONE_CPZ, "Chemical Plant", 2),
-                acts(Sonic2ZoneConstants.ZONE_ARZ, "Aquatic Ruin", 2),
-                acts(Sonic2ZoneConstants.ZONE_CNZ, "Casino Night", 2),
-                acts(Sonic2ZoneConstants.ZONE_HTZ, "Hill Top", 2),
-                acts(Sonic2ZoneConstants.ZONE_MCZ, "Mystic Cave", 2),
-                acts(Sonic2ZoneConstants.ZONE_OOZ, "Oil Ocean", 2),
-                acts(Sonic2ZoneConstants.ZONE_MTZ, "Metropolis", 3),
-                acts(Sonic2ZoneConstants.ZONE_SCZ, "Sky Chase", 1),
-                acts(Sonic2ZoneConstants.ZONE_WFZ, "Wing Fortress", 1),
-                acts(Sonic2ZoneConstants.ZONE_DEZ, "Death Egg", 1)));
+        super(moving(Sonic2StockActs.INSTANCE));
     }
 
     /**
@@ -52,6 +45,13 @@ public final class Sonic2ModLevelSettingsProvider extends StockModLevelSettingsP
                 // (s2.asm:17437-17450). Placing it anew each frame does the same.
                 (x, y) -> game.getBgCamera().init(source.zone(), source.act(), x, y),
                 true);
+    }
+
+    /** The mountains and clouds of Hill Top: Dynamic_HTZ (s2.asm:86200-86329). */
+    @Override protected ScrollDrivenArt drivenArt(SourceStage stage, ZoneScrollHandler handler, Rom rom) throws IOException {
+        if (stage.zone() != Sonic2ZoneConstants.ROM_ZONE_HTZ || !(handler instanceof SwScrlHtz hills)) return ScrollDrivenArt.NONE;
+        var mountains = DynamicHtz.fromRom(rom);
+        return (level, cameraX) -> mountains.update(level, cameraX, hills);
     }
 
     @Override protected Palette[] loadWaterPalette(Rom rom, PlayerCharacter character) {

@@ -324,6 +324,16 @@ public final class WelcomeChrome {
             return id;
         }
 
+        /** A picture that is made once and never changes under its name. */
+        int forPicture(String name, PixelImage picture) {
+            String key = "picture:" + name;
+            Integer existing = map.get(key);
+            if (existing != null) return existing;
+            int id = upload(picture);
+            if (id != 0) map.put(key, id);
+            return id;
+        }
+
         private static int upload(PixelImage image) {
             int w = image.getWidth(), h = image.getHeight();
             ByteBuffer buf = MemoryUtil.memAlloc(w * h * 4);

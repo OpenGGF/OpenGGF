@@ -46,6 +46,9 @@ public final class ProjectThumbnailRenderer {
     private static final int HI_W = WIDTH * 2;   // 320 (native Genesis width)
     private static final int HI_H = HEIGHT * 2;  // 180 (16:9 framing)
 
+    /** The game's screen is higher than the picture, which shows its middle. */
+    private static final int SCREEN_H = 224, SCREEN_TOP = (SCREEN_H - HI_H) / 2;
+
     private ProjectThumbnailRenderer() { }
 
     public static PixelImage render(EditorProjectMetadata metadata, Level level) {
@@ -61,6 +64,23 @@ public final class ProjectThumbnailRenderer {
             Level level,
             CreationLibrary creations,
             EditorStockObjectPalette objectPalette) {
+        return render(metadata, level, creations, objectPalette, null);
+    }
+
+    /** What stands behind a level when the camera is at a place. */
+    @FunctionalInterface
+    interface Backdrop {
+        /** Writes how far right of the background's corner each line of the screen begins; returns the top line's height in it. */
+        int at(int cameraX, int cameraY, int[] left);
+    }
+
+    /** A picture of what a level is about: its loop, a hill or a gap, with the background as the game shows it there. */
+    static PixelImage renderFeature(EditorProjectMetadata metadata, Level level, CreationLibrary creations, Backdrop backdrop) {
+        return render(metadata, level, creations, null, Objects.requireNonNull(backdrop, "backdrop"));
+    }
+
+    private static PixelImage render(EditorProjectMetadata metadata, Level level, CreationLibrary creations,
+            EditorStockObjectPalette objectPalette, Backdrop backdrop) {
         Objects.requireNonNull(metadata, "metadata");
         Objects.requireNonNull(level, "level");
         CreationLibrary library = creations != null ? creations : CreationLibrary.EMPTY;
@@ -79,7 +99,8 @@ public final class ProjectThumbnailRenderer {
         int worldW = mapW * blockPx;
         int worldH = mapH * blockPx;
 
-        int[] cam = chooseInterestingCamera(metadata, level, worldW, worldH, HI_W, HI_H);
+        int[] cam = backdrop == null ? null : featureCamera(metadata, level, worldW, worldH);
+        if (cam == null) cam = chooseInterestingCamera(metadata, level, worldW, worldH, HI_W, HI_H);
         int camX = cam[0];
         int camY = cam[1];
         boolean hasTerrainNearCam = cam[2] != 0;
@@ -92,11 +113,17 @@ public final class ProjectThumbnailRenderer {
 
         // Background plane (layer 1) with gentle parallax & safe wrapping for smaller BG maps.
         if (level.getMap().getLayerCount() > 1 && mapW > 0 && mapH > 0) {
-            drawLayerHi(hi, level, pal, 1, camX / 2, camY / 4, true);
+            int[] left = new int[SCREEN_H];
+            int top = camY / 4;
+            if (backdrop == null) Arrays.fill(left, camX / 2);
+            else top = SCREEN_TOP + backdrop.at(camX, Math.max(0, camY - SCREEN_TOP), left);
+            drawLayerHi(hi, level, pal, 1, left, top, true);
         }
         // Foreground plane (layer 0) at exact 1:1 world pixels.
         if (mapW > 0 && mapH > 0) {
-            drawLayerHi(hi, level, pal, 0, camX, camY, false);
+            int[] left = new int[SCREEN_H];
+            Arrays.fill(left, camX);
+            drawLayerHi(hi, level, pal, 0, left, camY, false);
         }
 
         EditorObjectPreviewCache.SoftwareRasterizer rasterizer =
@@ -311,6 +338,35 @@ public final class ProjectThumbnailRenderer {
         return new int[]{camX, camY, 1};
     }
 
+    /**
+     * The first place where the ground rises, falls or stops the most, or null for a level that is flat or empty.
+     * Where several places in a row are equal, the middle one has the loop or hill in the middle.
+     */
+    private static int[] featureCamera(EditorProjectMetadata metadata, Level level, int worldW, int worldH) {
+        int blockPx = Math.max(16, level.getBlockPixelSize()), columns = worldW / 16, view = HI_W / 16;
+        int[] ground = new int[columns];
+        for (int x = 0; x < columns; x++) ground[x] = findSurfaceNearY(level, x * 16, 0, worldH, blockPx,
+                level.getMap().getWidth(), level.getMap().getHeight(), level.getBlockCount(), level.getChunkCount());
+        int best = 0, first = -1, last = -1, high = 0, low = 0;
+        for (int from = Math.max(0, metadata.startX() / 16 - 4); from + view <= columns; from++) {
+            int top = Integer.MAX_VALUE, bottom = -1, gaps = 0;
+            for (int x = from; x < from + view; x++) {
+                if (ground[x] < 0) { gaps++; continue; }
+                top = Math.min(top, ground[x]);
+                bottom = Math.max(bottom, ground[x]);
+            }
+            if (bottom < 0) continue;
+            int score = bottom - top + Math.min(gaps, view / 3) * 8;
+            if (score > best) { best = score; first = last = from; high = top; low = bottom; }
+            else if (score == best && last == from - 1) last = from;
+        }
+        if (best == 0) return null;
+        int camX = Math.clamp((first + last) / 2 * 16, 0, Math.max(0, worldW - HI_W));
+        // A loop is a little higher than the picture; the ground it stands on matters more than its top.
+        int camY = Math.clamp(low - (low - high > 120 ? HI_H - 20 : HI_H - 44), 0, Math.max(0, worldH - HI_H));
+        return new int[] {camX, camY, 1};
+    }
+
     private static int findSurfaceNearY(
             Level level, int wx, int minY, int maxY, int blockPx, int mapW, int mapH, int blockCount, int chunkCount) {
         int bx = wx / blockPx;
@@ -356,7 +412,7 @@ public final class ProjectThumbnailRenderer {
     }
 
     private static void drawLayerHi(
-            int[] hi, Level level, int[][] pal, int layer, int camX, int camY, boolean wrapBg) {
+            int[] hi, Level level, int[][] pal, int layer, int[] left, int camY, boolean wrapBg) {
         int blockPx = level.getBlockPixelSize();
         int mapW = level.getMap().getWidth();
         int mapH = level.getMap().getHeight();
@@ -380,7 +436,7 @@ public final class ProjectThumbnailRenderer {
             int rowBase = sy * HI_W;
 
             for (int sx = 0; sx < HI_W; sx++) {
-                int wx = camX + sx;
+                int wx = left[SCREEN_TOP + sy] + sx;
                 if (wrapBg) wx = Math.floorMod(wx, worldW);
                 else if (wx < 0 || wx >= worldW) continue;
                 int bx = wx / blockPx;

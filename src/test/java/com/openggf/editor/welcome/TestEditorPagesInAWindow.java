@@ -209,7 +209,7 @@ class TestEditorPagesInAWindow {
     @Test
     void aNewProjectsNameIsTypedOnThePageTheTextEditorWasMadeFor() {
         var menu = new EditorProjectMenu();
-        menu.showCustom("New", new NewProjectScreen(GameId.S2, (game, template, name) -> { }, null));
+        menu.showCustom("New", newProject());
         var input = new InputHandler();
         int[] size = SIZES[0];
         draw(menu, size);
@@ -219,6 +219,28 @@ class TestEditorPagesInAWindow {
         press(menu, input, GLFW_KEY_ESCAPE);
         assertNotNull(EditorProjectMenuRenderer.pageArea(menu, size[0], size[1]));
         assertTrue(menu.isOpen());
+    }
+
+    @Test
+    void theZoneOfANewProjectIsPickedWithTheMouse() {
+        for (int[] size : SIZES) {
+            var menu = new EditorProjectMenu();
+            var listed = new ArrayList<String>();
+            var page = new NewProjectScreen(GameId.S2, TestNewProjectZones.WITHOUT_ROM, (zones, at, chosen) -> { listed.addAll(zones); chosen.accept(at + 2); },
+                    (game, zone, template, name) -> { }, null);
+            menu.showCustom("New", page);
+            var input = new InputHandler();
+            var zone = draw(menu, size).last("Emerald Hill");
+            int[] grid = grid(menu, size);
+            clickAt(menu, input, size, grid[0] - 16, zone.y());
+            assertEquals("Chemical Plant", page.selectedLook().name(), "the arrow on the right at " + size[0] + "x" + size[1]);
+            clickAt(menu, input, size, 16, zone.y());
+            assertEquals("Emerald Hill", page.selectedLook().name());
+            click(menu, input, size, draw(menu, size).last("Emerald Hill"));
+            assertEquals(11, listed.size(), "the name opens the whole list");
+            assertEquals("Aquatic Ruin", page.selectedLook().name());
+            draw(menu, size).last("Aquatic Ruin");
+        }
     }
 
     @Test
@@ -262,7 +284,7 @@ class TestEditorPagesInAWindow {
         press(menu, input, GLFW_KEY_F2);
         render(renderer, menu, size, folder, "21-share-typing");
         menu.close();
-        menu.showCustom("New", new NewProjectScreen(GameId.S2, (game, template, name) -> { }, null));
+        menu.showCustom("New", newProject());
         render(renderer, menu, size, folder, "22-new-project");
         press(menu, input, GLFW_KEY_F2);
         render(renderer, menu, size, folder, "23-new-project-name");
@@ -283,6 +305,10 @@ class TestEditorPagesInAWindow {
         menu.update(input);
         render(renderer, menu, size, folder, "25-form-pointed-at");
         menu.close();
+    }
+
+    private static NewProjectScreen newProject() {
+        return new NewProjectScreen(GameId.S2, TestNewProjectZones.WITHOUT_ROM, (zones, at, chosen) -> { }, (game, zone, template, name) -> { }, null);
     }
 
     private EditorProjectWorkspace workspace() throws Exception {

@@ -1,9 +1,12 @@
 package com.openggf.editor.project;
 
+import com.openggf.data.Rom;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.game.BuiltInRomDetectors;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeProjectLevel;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModLevelSettings.SourceStage;
@@ -35,7 +38,7 @@ public final class SourceStages {
 
     private SourceStages() { }
 
-    /** Settings for a new project: its stage, with the stage's scrolling background where the game offers it; {@code copied} for a whole stage, which keeps its moving tiles. */
+    /** Settings for a new project: its stage, its moving tiles and its scrolling background where the game offers them; {@code copied} for a whole stage. */
     public static ModLevelSettings settings(GameModule module, Level level, int zone, int act, boolean copied) {
         if (level instanceof NativeProjectLevel) return ModLevelSettings.DEFAULT;
         var settings = ModLevelSettings.DEFAULT;
@@ -45,7 +48,7 @@ public final class SourceStages {
         if (!ofGame(level.getZoneIndex())) return settings;
         int romAct = module.getRomAct(zone, act, level.getZoneIndex());
         var stage = new SourceStage(level.getZoneIndex(), romAct < 0 ? act : romAct, false);
-        return settings.withSource(stage.withMovingTiles(copied && moves(module.getGameId(), stage)));
+        return settings.withSource(stage.withMovingTiles(moves(module.getGameId(), stage)));
     }
 
     /** The stage {@code document} was made from, or null for a level that brings none. */
@@ -71,7 +74,7 @@ public final class SourceStages {
         var known = TILES.get(key);
         if (known != null) return (BitSet) known.clone();
         try {
-            var tiles = host.movingTiles(stage);
+            var tiles = host.movingTiles(stage, rom(game));
             if (!tiles.isEmpty()) TILES.put(key, (BitSet) tiles.clone());
             return tiles;
         } catch (IOException unreadable) {
@@ -134,7 +137,7 @@ public final class SourceStages {
         List<Object> key = List.of(module.getGameId(), stage.zone(), stage.act());
         var places = PLACES.get(key);
         if (places == null) try {
-            places = ModZoneStockObjects.of(module).placements(stage).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
+            places = ModZoneStockObjects.of(module).placements(stage, rom(module.getGameId())).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
             PLACES.put(key, places);
         } catch (IOException unreadable) {
             LOGGER.log(java.util.logging.Level.WARNING, "Could not read where the game puts its things", unreadable);
@@ -147,6 +150,12 @@ public final class SourceStages {
 
     private static ModZoneStockObjects host(GameId game, SourceStage stage) {
         return stage == null || game == null ? null : HOSTS.computeIfAbsent(game, id -> ModZoneStockObjects.of(GameModuleRegistry.createStockModule(id)));
+    }
+
+    /** The player's ROM of a game, which may be another one than the game that is open. */
+    private static Rom rom(GameId game) throws IOException {
+        var open = GameServices.rom().loadedRom();
+        return open != null && BuiltInRomDetectors.forGame(game).canHandle(open) ? open : GameServices.rom().getSecondaryRom(game.code());
     }
 
     private static boolean ofGame(int zone) { return zone >= 0 && zone < EditorProjectRuntimeModule.DATA_ZONE_INDEX; }

@@ -942,15 +942,16 @@ public class TestProjectSafetyAndHub {
         // Editor review Minor 12 & Minor 13:
         // Clicking a template card on NewProjectScreen selects it; Create button submits it.
         AtomicInteger createdCount = new AtomicInteger();
-        NewProjectScreen newScreen = new NewProjectScreen(GameId.S2, (g, t, n) -> createdCount.incrementAndGet(), null);
+        NewProjectScreen newScreen = new NewProjectScreen(GameId.S2, TestNewProjectZones.WITHOUT_ROM, (zones, at, chosen) -> { },
+                (g, zone, t, n) -> createdCount.incrementAndGet(), null);
         InputHandler input = new InputHandler();
         newScreen.update(input, 640, 448); // initial layout
         // Click second template card (Hills) in middle column of row 1 (x ~ 320, y ~ 130).
         newScreen.handlePointer(new MenuInput.Pointer(320, 130, true, true, false, 0));
         assertEquals(0, createdCount.get(), "Clicking a template card must select it, not immediately create");
         assertEquals(EditorStarterTemplates.Template.HILLS, newScreen.selectedTemplate());
-        // Clicking the Create button (top right of row 2, x ~ 580, y ~ 62) creates the project!
-        newScreen.handlePointer(new MenuInput.Pointer(580, 62, true, true, false, 0));
+        // Clicking the Create button (right of the name, x ~ 580, y ~ 87) creates the project!
+        newScreen.handlePointer(new MenuInput.Pointer(580, 87, true, true, false, 0));
         assertEquals(1, createdCount.get(), "Clicking the Create project button must submit");
 
         // Scrolling mouse wheel on ProjectHubScreen at 320x224 keeps selectedCard visible on screen.

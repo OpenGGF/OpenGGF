@@ -27,9 +27,6 @@ import java.util.List;
  * cannot draw everywhere comes from the ready pieces of the act. Places are cells of 16 pixels.
  */
 final class StarterGround {
-    /** What a course is made of where its name promises more than a floor. */
-    enum Made { SLOPES, PIECE, LEDGES }
-
     /** The usual row of the floor, the highest hill, and how thick an island is. */
     private static final int FLOOR = 32, HIGHEST = 6, THICK = 4;
     /** Two stretches for hills; the start and the goal stand on the flat. */
@@ -66,25 +63,28 @@ final class StarterGround {
         plan.draw(false, List.of(new Area(0, plan.row(FLOOR), width, height)));
     }
 
-    /** Hills to run over; one of the game's own where the zone has no slope that fits everywhere, and steps to hop up where it has neither. */
-    Made hills() {
+    /**
+     * Hills to run over; one of the game's own where the zone has no slope that fits everywhere. False
+     * when it has neither, and the hills are steps to hop up.
+     */
+    boolean hills() {
         int floor = plan.row(FLOOR);
         var hills = new ArrayList<Area>();
         for (int[] at : HILLS) {
             Area hill = plan.hill(at[0], at[1], floor, HIGHEST);
             if (hill != null) hills.add(hill);
         }
-        if (hills.isEmpty() && (piece(Kind.HILL) || piece(Kind.DIP))) return Made.PIECE;
+        if (hills.isEmpty() && (piece(Kind.HILL) || piece(Kind.DIP))) return true;
         flat();
         if (!hills.isEmpty()) {
             plan.draw(true, hills);
-            return Made.SLOPES;
+            return true;
         }
         var steps = new ArrayList<Area>();
         for (int[] at : HILLS) for (int step = 1; step <= 2; step++)
             steps.add(new Area(plan.column(at[0] + 6 * step), floor - HOP * step, plan.column(at[1] - 6 * step), floor));
         plan.draw(false, steps);
-        return Made.LEDGES;
+        return false;
     }
 
     void islands() {
@@ -97,8 +97,8 @@ final class StarterGround {
         plan.draw(false, islands);
     }
 
-    /** A run-up into a loop of the game; hills where the act has no loop that works in another level. */
-    Made loop() { return piece(Kind.LOOP) ? Made.PIECE : hills(); }
+    /** A run-up into a loop of the game; false, with nothing drawn, when the act has none that works in another level. */
+    boolean loop() { return piece(Kind.LOOP); }
 
     // ------------------------------------------------------------------ ready pieces
 
@@ -113,7 +113,7 @@ final class StarterGround {
         for (var stamp : collector.pieces().fitting(level, placements::canCreateObject)) {
             var from = stamp.area();
             int size = side * 16, top = from.y() * size, bottom = top + from.height() * size;
-            int in = standing(from.x() * size, top, bottom), out = standing((from.x() + from.width()) * size - 1, top, bottom);
+            int in = standing(from.x() * size, 16, top, bottom), out = standing((from.x() + from.width()) * size - 1, -16, top, bottom);
             if (in < 0) continue;
             int inRow = Math.round((in - top) / 16f), outRow = out < 0 ? from.height() * side : Math.round((out - top) / 16f), low = Math.max(inRow, outRow);
             // As near to the usual floor as the blocks allow, and never so low that the camera cannot show it.
@@ -129,6 +129,15 @@ final class StarterGround {
             return true;
         }
         return false;
+    }
+
+    /**
+     * The lowest place to stand at an edge of a piece, or next to it where a post stands on the edge.
+     */
+    private int standing(int edge, int inward, int top, int bottom) {
+        int found = -1;
+        for (int i = 0; i < 3 && found < 0; i++) found = standing(edge + i * inward, top, bottom);
+        return found;
     }
 
     /**

@@ -1,7 +1,8 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
-import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectRegistryCatalog;
@@ -98,15 +99,16 @@ public final class Sonic2ModZoneAdapter implements ModZoneAdapter, ModZoneDataSe
     }
 
     @Override
-    public List<ObjectSpawn> placements(SourceStage source) throws IOException {
-        return new Sonic2ObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(new ZoneAct(source.zone(), source.act()));
+    public List<ObjectSpawn> placements(SourceStage source, Rom rom) throws IOException {
+        return new Sonic2ObjectPlacement(RomByteReader.fromRom(rom)).load(new ZoneAct(source.zone(), source.act()));
     }
 
     @Override
-    public BitSet movingTiles(SourceStage source) throws IOException {
+    public BitSet movingTiles(SourceStage source, Rom rom) throws IOException {
         var tiles = new BitSet();
-        for (var script : Sonic2PatternAnimator.readScriptsForZone(RomByteReader.fromRom(GameServices.rom().getRom()), source.zone()))
+        for (var script : Sonic2PatternAnimator.readScriptsForZone(RomByteReader.fromRom(rom), source.zone()))
             tiles.set(script.destinationTileIndex(), script.destinationTileIndex() + script.tilesPerFrame());
+        if (source.zone() == Sonic2ZoneConstants.ROM_ZONE_HTZ) tiles.set(Sonic2Constants.HTZ_MOUNTAINS_TILE_INDEX, Sonic2Constants.HTZ_DYNAMIC_TILES_END);
         return tiles;
     }
 

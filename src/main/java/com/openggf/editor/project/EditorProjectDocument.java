@@ -274,12 +274,14 @@ public final class EditorProjectDocument {
         return library;
     }
 
-    /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
+    /** Drops objects a freshly copied level cannot run, and says whether one will be missed; not an edit, so there is nothing to undo. */
     public boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
-        var kept = level.getObjects().stream().filter(unusable.negate()).toList();
-        if (kept.size() == level.getObjects().size()) return false;
-        level.replaceObjectSpawnsPersisted(kept);
-        return true;
+        var left = level.getObjects().stream().filter(unusable).toList();
+        if (left.isEmpty()) return false;
+        // What holds a row of rings together may go: the rings stay.
+        boolean missed = !level.ringObjectPlacementMapping().keySet().containsAll(left);
+        level.replaceObjectSpawnsPersisted(level.getObjects().stream().filter(unusable.negate()).toList());
+        return missed;
     }
 
     /** Where a sprite stands in the level, for {@link #returnPlacedCreations}. */

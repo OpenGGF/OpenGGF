@@ -323,7 +323,10 @@ public final class EditorLevelCheck {
         var works = new HashMap<Integer, Boolean>();
         var anywhere = new HashMap<Integer, Boolean>();
 
+        // Sonic 1 keeps a row of rings as a thing of its own; every level can have rings.
+        var ringRows = document.level().ringObjectPlacementMapping();
         for (ObjectSpawn spawn : level.getObjects()) {
+            if (ringRows.containsKey(spawn)) continue;
             String key = spawn.objectKey();
             if (key != null) {
                 if (registry != null && !registry.hasObjectKey(key) && !BUILTIN_KEYS.contains(key)) {

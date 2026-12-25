@@ -404,6 +404,18 @@
   "@editor.welcome.new.field_name": {
     "description": "Label for the editable project name bar on the new project screen"
   },
+  "editor.welcome.new.field_zone": "Zone",
+  "@editor.welcome.new.field_zone": {
+    "description": "Label before the name of the zone a new level looks like, on the new project screen"
+  },
+  "editor.welcome.new.choose_zone": "Choose a zone",
+  "@editor.welcome.new.choose_zone": {
+    "description": "Title of the list of zones a new level can look like"
+  },
+  "editor.welcome.new.hint_zones": "ALL ZONES",
+  "@editor.welcome.new.hint_zones": {
+    "description": "Footer key-cap hint label on New project: opens the list of all zones"
+  },
   "editor.welcome.new.submit": "Start building",
   "@editor.welcome.new.submit": {
     "description": "Primary launch button on the new project screen"
@@ -463,6 +475,30 @@
   "editor.welcome.template.stock_copy_note": "Pick an act from the game and make it your own.",
   "@editor.welcome.template.stock_copy_note": {
     "description": "Short description of the Copy a level from the game starting template"
+  },
+  "editor.welcome.template.steps_note": "This zone has no slopes, so the hills are steps to hop up.",
+  "@editor.welcome.template.steps_note": {
+    "description": "What the Hills starting point is in a zone without slopes"
+  },
+  "editor.welcome.template.hills_no_loop_note": "This zone has no loop to use, so you get hills.",
+  "@editor.welcome.template.hills_no_loop_note": {
+    "description": "What the Loop run starting point is in a zone without a loop that works in other levels"
+  },
+  "editor.welcome.template.steps_no_loop_note": "This zone has no loop or slopes, so you get steps to hop up.",
+  "@editor.welcome.template.steps_no_loop_note": {
+    "description": "What the Loop run starting point is in a zone with neither a loop nor slopes"
+  },
+  "editor.welcome.template.trimmed_copy_note": "Your own copy of this act. Objects that only work in the game stay behind.",
+  "@editor.welcome.template.trimmed_copy_note": {
+    "description": "Copy a level from the game, for an act with objects that need the original stage"
+  },
+  "editor.welcome.template.no_copy_note": "This act can't be copied. You get flat ground that looks like it.",
+  "@editor.welcome.template.no_copy_note": {
+    "description": "Copy a level from the game, for an act that only works in its own game"
+  },
+  "editor.welcome.template.impossible_note": "This can't be made in this zone. Pick another zone.",
+  "@editor.welcome.template.impossible_note": {
+    "description": "A starting point that does not work in the chosen zone"
   },
   "editor.welcome.template.s1_loop_note": "Loop run isn't available for Sonic 1.",
   "@editor.welcome.template.s1_loop_note": {

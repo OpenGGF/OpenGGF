@@ -1,20 +1,24 @@
 package com.openggf.game.modzone;
 
+import com.openggf.game.internal.ScrollDrivenArt;
+import com.openggf.level.Level;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.util.Objects;
 
 /** Pins the selected stock act while retaining every scroll output and its logical rewind state. */
-final class SourceActScrollHandler implements ZoneScrollHandler {
+final class SourceActScrollHandler implements ZoneScrollHandler, ScrollDrivenArt {
     private final StockModLevelSettingsProvider.StockScroll source;
     private final ZoneScrollHandler delegate;
     private final int sourceAct;
+    private final ScrollDrivenArt art;
 
-    SourceActScrollHandler(StockModLevelSettingsProvider.StockScroll source, int sourceAct) {
+    SourceActScrollHandler(StockModLevelSettingsProvider.StockScroll source, int sourceAct, ScrollDrivenArt art) {
         this.source = Objects.requireNonNull(source, "source");
         this.delegate = Objects.requireNonNull(source.handler(), "handler");
         this.sourceAct = sourceAct;
+        this.art = Objects.requireNonNull(art, "art");
     }
 
     @Override public void init(int act, int cameraX, int cameraY) {
@@ -25,6 +29,7 @@ final class SourceActScrollHandler implements ZoneScrollHandler {
         source.frame().at(cameraX, cameraY);
         delegate.update(words, cameraX, cameraY, frame, sourceAct);
     }
+    @Override public void redraw(Level level, int cameraX) { art.redraw(level, cameraX); }
     @Override public BgTilemapUpdateMode getBgTilemapUpdateMode() { return delegate.getBgTilemapUpdateMode(); }
     @Override public short getVscrollFactorBG() { return delegate.getVscrollFactorBG(); }
     @Override public short getVscrollFactorFG() { return delegate.getVscrollFactorFG(); }

@@ -144,7 +144,7 @@ class TestEditorProjectLifecycle {
     void romLibraryProjectRoundTripsAndExportLoadsInSelectedHost(GameId game) throws Exception {
         start(game);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, game, "ROM-backed " + game.code());
+        createBlank(workspace, fixture, "ROM-backed " + game.code());
         var document = workspace.document();
         assertEquals(GameMode.EDITOR, engine.getCurrentGameMode());
         assertEquals(game, document.metadata().gameId());
@@ -224,7 +224,7 @@ class TestEditorProjectLifecycle {
     void playtestOwnsIndependentRuntimeAndNativeGoalReturnsToEditor(GameId game) throws Exception {
         start(game);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, game, "Playable " + game.code());
+        createBlank(workspace, fixture, "Playable " + game.code());
         var document = workspace.document();
         var controller = engine.getLevelEditorController();
         int floor = authorCourse(document, controller, game);
@@ -340,7 +340,7 @@ class TestEditorProjectLifecycle {
     void projectModalSuppressesPlaytestShortcuts(GameId game) throws Exception {
         start(game);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, game, "Modal " + game.code());
+        createBlank(workspace, fixture, "Modal " + game.code());
         var document = workspace.document();
         workspace.openMenu();
         pressEngine(GLFW_KEY_F5);
@@ -364,7 +364,7 @@ class TestEditorProjectLifecycle {
     void s3kObjectFamilyPropertiesRefreshLabelsAndUndoToTheDocumentSavepoint() throws Exception {
         start(GameId.S3K);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, GameId.S3K, "Family labels");
+        createBlank(workspace, fixture, "Family labels");
         var document = workspace.document();
         var controller = engine.getLevelEditorController();
         saveAs(workspace, temporary.resolve("family.ogfproject"));
@@ -397,7 +397,7 @@ class TestEditorProjectLifecycle {
     void focusLossCommitsTheCurrentStrokeWithoutWaitingForAnotherInputFrame() throws Exception {
         start(GameId.S2);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, GameId.S2, "Focus boundary");
+        createBlank(workspace, fixture, "Focus boundary");
         var document = workspace.document();
         var controller = engine.getLevelEditorController();
         authorCourse(document, controller, GameId.S2);
@@ -432,7 +432,7 @@ class TestEditorProjectLifecycle {
     void cancellingNativeExitModalRestoresTheSameHeadlessPlaytestAndEditorView() throws Exception {
         start(GameId.S2);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, GameId.S2, "Quit protection");
+        createBlank(workspace, fixture, "Quit protection");
         var document = workspace.document();
         authorCourse(document, engine.getLevelEditorController(), GameId.S2);
         workspace.playtest(false);
@@ -509,7 +509,7 @@ class TestEditorProjectLifecycle {
     void importModalOwnsEditorShortcutsAndCannotHideUnsavedQuit() throws Exception {
         start(GameId.S2);
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, GameId.S2, "Import quit protection");
+        createBlank(workspace, fixture, "Import quit protection");
         var original = workspace.document();
         var importerField = Engine.class.getDeclaredField("contentImportScreen");
         importerField.setAccessible(true);
@@ -544,7 +544,7 @@ class TestEditorProjectLifecycle {
         assumeTrue(sonic1 != null, "Cross-game import restoration also needs the S1 ROM");
         SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.SONIC_1_ROM, sonic1.getAbsolutePath());
         var workspace = engine.getEditorProjectWorkspace();
-        createBlank(workspace, fixture.input, GameId.S2, "Import restoration");
+        createBlank(workspace, fixture, "Import restoration");
         var original = workspace.document();
         authorCourse(original, engine.getLevelEditorController(), GameId.S2);
         saveAs(workspace, temporary.resolve("retained.ogfproject"));
@@ -625,18 +625,17 @@ class TestEditorProjectLifecycle {
         fixture.input.update();
     }
 
-    static void createBlank(EditorProjectWorkspace workspace, InputHandler input, GameId game, String name) {
-        workspace.openMenu();
-        choose(workspace, input, "New blank level");
-        choose(workspace, input, game == GameId.S1 ? 0 : game == GameId.S2 ? 1 : 2);
-        choose(workspace, input, 0);
-        choose(workspace, input, 0);
-        assertEquals("New blank level", workspace.menu().title());
-        workspace.menu().setValue("name", name);
-        workspace.menu().setValue("width", "8");
-        workspace.menu().setValue("height", "4");
-        workspace.menu().submit();
-        assertNull(workspace.menu().error());
+    /** Opens an empty level of 8 by 4 blocks made from the library of a fixture, which it keeps as it is. */
+    static void createBlank(EditorProjectWorkspace workspace, Fixture fixture, String name) throws Exception {
+        var blank = EditorProjectLevel.blank(fixture.library, 8, 4);
+        int size = blank.getBlockPixelSize();
+        var game = fixture.module.getGameId();
+        var metadata = new EditorProjectMetadata(game, name, 0, 0, "test", 64, 64, 0, 8 * size - 320, 0, 4 * size - 224,
+                new com.openggf.editor.persistence.FullLevelExporter.ExportMusic.Stock(game == GameId.S3K ? 1 : 0x81),
+                com.openggf.editor.welcome.EditorStarterTemplates.objectFamily(game, fixture.library),
+                SourceStages.settings(fixture.module, fixture.library, 0, 0, false));
+        workspace.openProject(EditorProjectDocument.create(metadata, blank));
+        workspace.menu().close();
         assertNotNull(workspace.document());
     }
 

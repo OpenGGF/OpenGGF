@@ -9,7 +9,6 @@ import com.openggf.game.GameServices;
 import com.openggf.game.LevelLoadMode;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.modzone.ModLevelSettings.SourceStage;
-import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.level.Level;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tools.GameplayCaptureSession;
@@ -18,6 +17,7 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -37,6 +37,9 @@ class TestCopiedLevelMotion {
     /** Longer than the longest cycle (Scrap Brain's 16 colours of 29 frames). */
     private static final int FRAMES = 560;
 
+    /** Angel Island to Lava Reef and Death Egg. The story moves Sky Sanctuary's tiles and colours, and the game shows the other stages in modes of their own. */
+    private static final Set<Integer> S3K_ZONES = Set.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11);
+
     @TempDir Path directory;
 
     /** Every state each changing tile and each changing colour (line * 16 + colour) went through. */
@@ -45,16 +48,17 @@ class TestCopiedLevelMotion {
         @Override public String toString() { return "zone " + zone + " act " + act; }
     }
 
-    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2"})
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void copiesMoveLikeTheStageTheyWereMadeFrom(GameId game) throws Exception {
-        var rom = game == GameId.S1 ? RomTestUtils.ensureSonic1RomAvailable() : RomTestUtils.ensureSonic2RomAvailable();
+        var rom = rom(game);
         var stages = new ArrayList<Stage>();
         try (var session = new GameplayCaptureSession(SETTINGS)) {
             session.boot(rom.toPath(), 0, 0, SETTINGS);
             session.step(IDLE);
             var manager = GameServices.level();
             var module = manager.getGameModule();
-            for (int zone = 0; zone < module.getZoneRegistry().getZoneCount(); zone++)
+            for (int zone = 0; zone < module.getZoneRegistry().getZoneCount(); zone++) {
+                if (game == GameId.S3K && !S3K_ZONES.contains(zone)) continue;
                 for (int act = 0; act < module.getZoneRegistry().getActCount(zone); act++) {
                     manager.loadZoneAndAct(zone, act, LevelLoadMode.FULL);
                     var project = copy(zone, act);
@@ -62,20 +66,20 @@ class TestCopiedLevelMotion {
                     new EditorProjectStore().save(path, project);
                     stages.add(new Stage(zone, act, SourceStages.of(project), path, SourceStages.movingTiles(game, SourceStages.of(project)), SourceStages.cycledColors(game, SourceStages.of(project)), watch(session)));
                 }
+            }
         }
         var problems = new ArrayList<String>();
         for (var stage : stages) {
-            // The clouds and mountains behind Hill Top belong to its background, which a copy does not take along.
-            if (game == GameId.S2 && stage.rom().zone() == Sonic2ZoneConstants.ROM_ZONE_HTZ) stage.motion().tiles().keySet().removeIf(tile -> tile >= 0x500);
             var tiles = new TreeSet<>(stage.motion().tiles().keySet());
             var listed = new TreeSet<Integer>();
             stage.tiles().stream().forEach(listed::add);
             var colors = new TreeSet<>(stage.motion().colors().keySet());
             var listedColors = new TreeSet<Integer>();
             for (int cell = 0; cell < 64; cell++) if ((stage.colors()[cell >> 4] & 1 << (cell & 15)) != 0) listedColors.add(cell);
-            // Some listed tiles look the same in every picture of their cycle.
-            if (!listed.containsAll(tiles) || tiles.size() < listed.size() * 2 / 3) problems.add(stage + ": tiles " + ranges(tiles) + " move, " + ranges(listed) + " are listed");
-            if (!colors.equals(listedColors)) problems.add(stage + ": colours " + ranges(colors) + " cycle, " + ranges(listedColors) + " are listed");
+            // Some listed tiles look the same in every picture of their cycle. In Sonic 3 & Knuckles some wait for another part of the stage.
+            boolean all = game != GameId.S3K;
+            if (!listed.containsAll(tiles) || all && tiles.size() < listed.size() * 2 / 3) problems.add(stage + ": tiles " + ranges(tiles) + " move, " + ranges(listed) + " are listed");
+            if (all ? !colors.equals(listedColors) : !listedColors.containsAll(colors)) problems.add(stage + ": colours " + ranges(colors) + " cycle, " + ranges(listedColors) + " are listed");
         }
         for (int from = 0, part = 1; from < stages.size(); from += 6, part++) {
             var some = stages.subList(from, Math.min(stages.size(), from + 6));
@@ -100,9 +104,9 @@ class TestCopiedLevelMotion {
     }
 
     /** One colour of a cycle was changed by hand: it stays, the others go on, and rewinding runs all of it backwards. */
-    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2"})
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void changedColoursStandStillAndRewindingTurnsTheMotionBack(GameId game) throws Exception {
-        var rom = game == GameId.S1 ? RomTestUtils.ensureSonic1RomAvailable() : RomTestUtils.ensureSonic2RomAvailable();
+        var rom = rom(game);
         var path = directory.resolve("changed.ogfproject");
         BitSet tiles;
         int[] cycled;
@@ -156,6 +160,14 @@ class TestCopiedLevelMotion {
                 assertEquals(states.get(frame), state(level, tiles, cycled), "played on to frame " + frame);
             }
         }
+    }
+
+    private static File rom(GameId game) {
+        return switch (game) {
+            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
+            case S2 -> RomTestUtils.ensureSonic2RomAvailable();
+            default -> RomTestUtils.ensureSonic3kRomAvailable();
+        };
     }
 
     /** The loaded stage as a project without its things. One with Sonic 1's loops becomes a new level in its style, as it does in the editor. */

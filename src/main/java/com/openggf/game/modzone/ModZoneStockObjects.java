@@ -1,5 +1,6 @@
 package com.openggf.game.modzone;
 
+import com.openggf.data.Rom;
 import com.openggf.game.GameModule;
 import com.openggf.game.modzone.ModLevelSettings.SourceStage;
 import com.openggf.level.objects.ObjectSpawn;
@@ -17,10 +18,10 @@ public interface ModZoneStockObjects {
     default BitSet boundToTheirPlace(ModObjectZoneSet family) { return new BitSet(); }
 
     /** The things of {@code source} where the game itself has put them, as its ROM lists them. */
-    default List<ObjectSpawn> placements(SourceStage source) throws IOException { return List.of(); }
+    default List<ObjectSpawn> placements(SourceStage source, Rom rom) throws IOException { return List.of(); }
 
     /** The tiles that the game keeps redrawing in a level made from {@code source}, as its ROM lists them. */
-    default BitSet movingTiles(SourceStage source) throws IOException { return new BitSet(); }
+    default BitSet movingTiles(SourceStage source, Rom rom) throws IOException { return new BitSet(); }
 
     /** The colours that the game cycles in a level made from {@code source}: one mask of colour numbers for each palette line. */
     default int[] cycledColors(SourceStage source) { return new int[4]; }

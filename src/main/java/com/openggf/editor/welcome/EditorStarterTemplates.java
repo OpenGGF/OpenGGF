@@ -70,6 +70,19 @@ public final class EditorStarterTemplates {
             };
         }
 
+        /** What it is in the look of one act. */
+        public String note(Outcome outcome) {
+            return switch (outcome) {
+                case AS_NAMED -> note();
+                case STEPS -> UiMessages.text("editor.welcome.template.steps_note");
+                case HILLS_NO_LOOP -> UiMessages.text("editor.welcome.template.hills_no_loop_note");
+                case STEPS_NO_LOOP -> UiMessages.text("editor.welcome.template.steps_no_loop_note");
+                case TRIMMED -> UiMessages.text("editor.welcome.template.trimmed_copy_note");
+                case FRESH -> UiMessages.text("editor.welcome.template.no_copy_note");
+                case IMPOSSIBLE -> UiMessages.text("editor.welcome.template.impossible_note");
+            };
+        }
+
         public String defaultName() {
             return switch (this) {
                 case FLAT_GROUND -> UiMessages.text("editor.welcome.default_name.flat_ground");
@@ -82,9 +95,17 @@ public final class EditorStarterTemplates {
         }
     }
 
+    /** What a starting point turned out to be: zones do not all have the slopes and loops its name promises. */
+    public enum Outcome { AS_NAMED, STEPS, HILLS_NO_LOOP, STEPS_NO_LOOP, TRIMMED, FRESH, IMPOSSIBLE }
+
+    /** A new project and what became of its starting point. */
+    public record Start(EditorProjectDocument document, Outcome outcome) { }
+
     private static final int COURSE_WIDTH_PX = 2048;
     private static final int COURSE_HEIGHT_PX = 768;
     private static final int START_X = 96;
+    /** How far beyond the last picture Sonic 1 and 2 let a player run, onto ground that must be there: Sonic_LevelBound (s2.asm:37233-37251). */
+    private static final int BEYOND = 0x40;
     /** Colours of the second palette line that the HUD of Sonic 3 & Knuckles draws with. */
     private static final int S3K_HUD_LINE1_RESERVED_MASK = 0xD022;
 
@@ -124,6 +145,18 @@ public final class EditorStarterTemplates {
             String sourceFingerprint,
             Template template,
             String name) throws IOException {
+        return start(module, rawLibrary, zone, act, sourceFingerprint, template, name).document();
+    }
+
+    /** The same, with what the zone had to offer for it. */
+    public static Start start(
+            GameModule module,
+            Level rawLibrary,
+            int zone,
+            int act,
+            String sourceFingerprint,
+            Template template,
+            String name) throws IOException {
         Objects.requireNonNull(module, "module");
         Objects.requireNonNull(rawLibrary, "rawLibrary");
         Objects.requireNonNull(sourceFingerprint, "sourceFingerprint");
@@ -135,7 +168,12 @@ public final class EditorStarterTemplates {
         String resolvedName = (name == null || name.isBlank()) ? template.defaultName() : name.strip();
 
         if (template == Template.STOCK_COPY) {
-            return buildStockCopy(module, rawLibrary, zone, act, sourceFingerprint, resolvedName);
+            var copy = buildPlayableStockCopy(module, rawLibrary, zone, act, sourceFingerprint, resolvedName);
+            return new Start(copy.document(), switch (copy.outcome()) {
+                case COPIED -> Outcome.AS_NAMED;
+                case TRIMMED -> Outcome.TRIMMED;
+                case FRESH -> Outcome.FRESH;
+            });
         }
 
         Level authoringLib = LevelObjectArt.authoringLibrary(rawLibrary, module.getObjectArtProvider());
@@ -144,7 +182,7 @@ public final class EditorStarterTemplates {
         int heightBlocks = Math.max(3, COURSE_HEIGHT_PX / blockPx);
 
         EditorProjectLevel blank = EditorProjectLevel.blank(authoringLib, widthBlocks, heightBlocks);
-        int maxX = Math.max(0, widthBlocks * blockPx - 320), maxY = Math.max(0, heightBlocks * blockPx - 224);
+        int maxX = Math.max(0, widthBlocks * blockPx - 320 - BEYOND), maxY = Math.max(0, heightBlocks * blockPx - 224);
         ModLevelSettings settings = SourceStages.settings(module, authoringLib, zone, act, false);
         EditorProjectMetadata metadata = new EditorProjectMetadata(
                 game, resolvedName, zone, act, sourceFingerprint,
@@ -154,21 +192,22 @@ public final class EditorStarterTemplates {
         SourceStages.settleColors(blank, metadata);
         EditorProjectDocument document = EditorProjectDocument.create(metadata, blank);
         MutableLevel level = document.level();
-        ZoneBackground.copy(module, settings, rawLibrary, authoringLib, level, block -> true);
+        ZoneBackground.copy(module, settings, authoringLib, level);
+        Outcome outcome = Outcome.AS_NAMED;
         if (template != Template.EMPTY) {
-            var ground = new StarterGround(module, level, rawLibrary, zone, act);
+            var ground = new StarterGround(module, level, authoringLib, zone, act);
             switch (template) {
                 case FLAT_GROUND -> ground.flat();
-                case HILLS -> ground.hills();
+                case HILLS -> { if (!ground.hills()) outcome = Outcome.STEPS; }
                 case SKY_PLATFORMS -> ground.islands();
-                default -> ground.loop();
+                default -> { if (!ground.loop()) outcome = ground.hills() ? Outcome.HILLS_NO_LOOP : Outcome.STEPS_NO_LOOP; }
             }
             placeCourse(document, ground, template, game, maxX + 184);
             document.markStartedFromTemplate();
         }
 
         if (game == GameId.S3K) sanitizeS3kReachablePalettes(level);
-        return document;
+        return new Start(document, outcome);
     }
 
     /** The start, the goal and some rings, all just above the ground. */
@@ -190,16 +229,6 @@ public final class EditorStarterTemplates {
     public static ModObjectZoneSet objectFamily(GameId game, Level level) {
         return game != GameId.S3K ? null : ModObjectZoneSet.valueOf((level instanceof Sonic3kLevel nativeLevel
                 ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(level.getZoneIndex())).name());
-    }
-
-    /** Gives a level made from {@code library} the background and the scrolling of the act it is made from. */
-    public static EditorProjectMetadata applyZoneBackground(
-            GameModule module, Level act, Level library, int zone, int number, MutableLevel target, EditorProjectMetadata metadata) {
-        ModLevelSettings settings = SourceStages.settings(module, library, zone, number, false);
-        // A new empty level keeps every tile of the game as it is, so blocks in the colours of the HUD stay out.
-        boolean hudColours = metadata.objectZoneSet() != null;
-        ZoneBackground.copy(module, settings, act, library, target, block -> !hudColours || !usesS3kReserved(target, target.getBlock(block)));
-        return metadata.withSettings(settings);
     }
 
     /** Outcome of copying a stock act into a playable authored project. */
@@ -258,11 +287,6 @@ public final class EditorStarterTemplates {
                     .withSource(SourceStages.settings(module, rawLibrary, zone, act, true).source())));
             return new StockCopyResult(fresh, StockCopyOutcome.FRESH);
         }
-    }
-
-    private static EditorProjectDocument buildStockCopy(
-            GameModule module, Level rawLibrary, int zone, int act, String fingerprint, String name) throws IOException {
-        return buildPlayableStockCopy(module, rawLibrary, zone, act, fingerprint, name).document();
     }
 
     private static boolean isS3kReserved(int line, int color) {
@@ -472,19 +496,6 @@ public final class EditorStarterTemplates {
             }
         }
         return map;
-    }
-
-    private static boolean usesS3kReserved(MutableLevel level, Block block) {
-        for (int y = 0; y < block.getGridSide(); y++) for (int x = 0; x < block.getGridSide(); x++) {
-            int index = block.getChunkDesc(x, y).getChunkIndex();
-            if (index >= level.getChunkCount()) continue;
-            for (int i = 0; i < 4; i++) {
-                PatternDesc tile = level.getChunk(index).getPatternDesc(i & 1, i >> 1);
-                if (tile.getPatternIndex() < level.getPatternCount()
-                        && patternUsesS3kReserved(level.getPattern(tile.getPatternIndex()), tile.getPaletteIndex())) return true;
-            }
-        }
-        return false;
     }
 
     private static void placeGoal(MutableLevel level, GameId game, int x, int y, int id) {

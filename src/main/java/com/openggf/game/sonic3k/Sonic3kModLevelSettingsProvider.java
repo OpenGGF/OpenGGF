@@ -26,7 +26,6 @@ import com.openggf.game.sonic3k.scroll.SwScrlSsz;
 import com.openggf.level.Palette;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * The Sonic 3 & Knuckles backgrounds as they move while no event of their act is running: no opening
@@ -35,30 +34,7 @@ import java.util.List;
  */
 public final class Sonic3kModLevelSettingsProvider extends StockModLevelSettingsProvider {
     public Sonic3kModLevelSettingsProvider() {
-        super(all(
-                acts(Sonic3kZoneIds.ZONE_AIZ, "Angel Island", 2),
-                acts(Sonic3kZoneIds.ZONE_HCZ, "Hydrocity", 2),
-                acts(Sonic3kZoneIds.ZONE_MGZ, "Marble Garden", 2),
-                acts(Sonic3kZoneIds.ZONE_CNZ, "Carnival Night", 2),
-                acts(Sonic3kZoneIds.ZONE_FBZ, "Flying Battery", 2),
-                acts(Sonic3kZoneIds.ZONE_ICZ, "IceCap", 2),
-                acts(Sonic3kZoneIds.ZONE_LBZ, "Launch Base", 2),
-                acts(Sonic3kZoneIds.ZONE_MHZ, "Mushroom Hill", 2),
-                acts(Sonic3kZoneIds.ZONE_SOZ, "Sandopolis", 2),
-                acts(Sonic3kZoneIds.ZONE_LRZ, "Lava Reef", 2),
-                acts(Sonic3kZoneIds.ZONE_SSZ, "Sky Sanctuary", 1),
-                acts(Sonic3kZoneIds.ZONE_DEZ, "Death Egg", 2),
-                acts(Sonic3kZoneIds.ZONE_DDZ, "The Doomsday", 1),
-                acts(Sonic3kZoneIds.ZONE_ALZ, "Azure Lake", 1),
-                acts(Sonic3kZoneIds.ZONE_BPZ, "Balloon Park", 1),
-                acts(Sonic3kZoneIds.ZONE_DPZ, "Desert Palace", 1),
-                acts(Sonic3kZoneIds.ZONE_CGZ, "Chrome Gadget", 1),
-                acts(Sonic3kZoneIds.ZONE_EMZ, "Endless Mine", 1),
-                acts(Sonic3kZoneIds.ZONE_GUMBALL, "Gumball", 1),
-                acts(Sonic3kZoneIds.ZONE_GLOWING_SPHERE, "Glowing Spheres", 1),
-                List.of(new StockScrollOption(new StockScrollSource(Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ, 1), "Hidden Palace"),
-                        new StockScrollOption(new StockScrollSource(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 0), "Death Egg Boss"),
-                        new StockScrollOption(new StockScrollSource(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 1), "Hidden Palace Shrine"))));
+        super(moving(Sonic3kStockActs.INSTANCE));
     }
 
     @Override protected StockScroll createStockScroll(StockScrollSource source, Rom rom) throws IOException {
