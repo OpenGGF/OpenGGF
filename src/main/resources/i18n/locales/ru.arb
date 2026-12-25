@@ -34327,19 +34327,19 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.step_time": "Длительность",
+  "editor.sprite_studio.step_time": "Длится",
   "@editor.sprite_studio.step_time": {
     "x-openggf": {
       "sourceHash": "c4e7e0f5fd71480451e6d16ca5c8a9ad89c90befb150b9da37257ebc492b9d3d",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "editor.sprite_studio.step_even": "Одинаково для всех шагов",
+  "editor.sprite_studio.step_even": "Поровну для всех шагов",
   "@editor.sprite_studio.step_even": {
     "x-openggf": {
       "sourceHash": "aed76a266c7a853ef34822fc53af5c4337b3650e6c4b18b3690874a9d76216ff",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -35623,11 +35623,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.spring": "Подбрасывает вас",
+  "editor.sprite_studio.behaviour.spring": "Пружинит",
   "@editor.sprite_studio.behaviour.spring": {
     "x-openggf": {
       "sourceHash": "5938e7ed8f6fe83bd2c91414e2cfe674cecd74da9aa7682825a426ac18328ee4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36415,11 +36415,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.command.looks": "Перерисовать персонажа или объект",
+  "editor.sprite_studio.command.looks": "Изменить облик персонажа или объекта",
   "@editor.sprite_studio.command.looks": {
     "x-openggf": {
       "sourceHash": "586ccef12a76471616146f31ae507aa62e4328ee58c0af861886edfaf1373b1f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36943,11 +36943,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.switch": "Работает как переключатель",
+  "editor.sprite_studio.behaviour.switch": "Включает и выключает",
   "@editor.sprite_studio.behaviour.switch": {
     "x-openggf": {
       "sourceHash": "a3d902666c7ae2cf44efd3e7a0f186cae4cc27f343bd2ffe1970eb1a04b1c1c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -41359,11 +41359,11 @@
       "reviewed": false
     }
   },
-  "editor.creation.mode0": "Включить/выключить",
+  "editor.creation.mode0": "Вкл. и выкл.",
   "@editor.creation.mode0": {
     "x-openggf": {
       "sourceHash": "5c248695fcaab9397aedfb00d98e905f94ada4be2874329f24f7ec1b04d5ee8e",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

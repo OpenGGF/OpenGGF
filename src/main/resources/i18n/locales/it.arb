@@ -35687,11 +35687,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.setting.jump_through": "Attraversabile dal basso",
+  "editor.sprite_studio.setting.jump_through": "Si passa da sotto",
   "@editor.sprite_studio.setting.jump_through": {
     "x-openggf": {
       "sourceHash": "43eeb741117a344373a999eb5b45991252b90b69b34094fe364efb6d8c2165fc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36023,11 +36023,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.loop.loop": "Di continuo",
+  "editor.sprite_studio.loop.loop": "Sempre",
   "@editor.sprite_studio.loop.loop": {
     "x-openggf": {
       "sourceHash": "a9e185d9c4921bc96ee6081d93c72453599765b311f96f9a97de296aee16d692",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36695,11 +36695,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.passable": "Attraversabile dal basso",
+  "editor.sprite_studio.ground.passable": "Si passa da sotto",
   "@editor.sprite_studio.ground.passable": {
     "x-openggf": {
       "sourceHash": "8509426f350b5530186a1e94c9c3df05d5784cbc3cfaaa775f8d9c63124d1ff7",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36719,11 +36719,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.track.both": "Entrambe",
+  "editor.sprite_studio.ground.track.both": "Tutte",
   "@editor.sprite_studio.ground.track.both": {
     "x-openggf": {
       "sourceHash": "250a66b5b6a3d4fefa6125e2dfa279d19414093864c597eb672be28b822ec78c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36935,11 +36935,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.switch": "Fa da interruttore",
+  "editor.sprite_studio.behaviour.switch": "Accende e spegne",
   "@editor.sprite_studio.behaviour.switch": {
     "x-openggf": {
       "sourceHash": "a3d902666c7ae2cf44efd3e7a0f186cae4cc27f343bd2ffe1970eb1a04b1c1c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

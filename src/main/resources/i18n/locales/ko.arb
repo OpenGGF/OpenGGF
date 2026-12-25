@@ -36951,11 +36951,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.maker": "스프라이트를 내보내요",
+  "editor.sprite_studio.behaviour.maker": "스프라이트 내보내요",
   "@editor.sprite_studio.behaviour.maker": {
     "x-openggf": {
       "sourceHash": "322a290b70a4a25f90fbf971364f397ebf162bb436629c0c992e29b6735294cc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

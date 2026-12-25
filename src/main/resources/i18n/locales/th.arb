@@ -36415,11 +36415,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.command.looks": "วาดตัวละครหรือออบเจ็กต์ใหม่",
+  "editor.sprite_studio.command.looks": "วาดตัวละคร หรือออบเจ็กต์ใหม่",
   "@editor.sprite_studio.command.looks": {
     "x-openggf": {
       "sourceHash": "586ccef12a76471616146f31ae507aa62e4328ee58c0af861886edfaf1373b1f",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

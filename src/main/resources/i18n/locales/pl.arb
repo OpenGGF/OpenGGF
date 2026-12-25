@@ -35591,11 +35591,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.hop": "Podskakuje",
+  "editor.sprite_studio.behaviour.hop": "Skacze",
   "@editor.sprite_studio.behaviour.hop": {
     "x-openggf": {
       "sourceHash": "733b3c88504f20f8c64641dc187f6891a3038fb536cfc823b5a2c134e9dd34a2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36935,11 +36935,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.switch": "Działa jak przełącznik",
+  "editor.sprite_studio.behaviour.switch": "Włącza i wyłącza",
   "@editor.sprite_studio.behaviour.switch": {
     "x-openggf": {
       "sourceHash": "a3d902666c7ae2cf44efd3e7a0f186cae4cc27f343bd2ffe1970eb1a04b1c1c2",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

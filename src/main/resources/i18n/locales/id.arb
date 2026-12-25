@@ -35623,11 +35623,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.spring": "Memantulkan Anda",
+  "editor.sprite_studio.behaviour.spring": "Melontar Anda",
   "@editor.sprite_studio.behaviour.spring": {
     "x-openggf": {
       "sourceHash": "5938e7ed8f6fe83bd2c91414e2cfe674cecd74da9aa7682825a426ac18328ee4",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36023,11 +36023,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.loop.loop": "Terus berulang",
+  "editor.sprite_studio.loop.loop": "Terus",
   "@editor.sprite_studio.loop.loop": {
     "x-openggf": {
       "sourceHash": "a9e185d9c4921bc96ee6081d93c72453599765b311f96f9a97de296aee16d692",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36727,11 +36727,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.track.both": "Keduanya",
+  "editor.sprite_studio.ground.track.both": "Semua",
   "@editor.sprite_studio.ground.track.both": {
     "x-openggf": {
       "sourceHash": "250a66b5b6a3d4fefa6125e2dfa279d19414093864c597eb672be28b822ec78c",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -36951,11 +36951,11 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.behaviour.maker": "Mengeluarkan sprite",
+  "editor.sprite_studio.behaviour.maker": "Membuat sprite",
   "@editor.sprite_studio.behaviour.maker": {
     "x-openggf": {
       "sourceHash": "322a290b70a4a25f90fbf971364f397ebf162bb436629c0c992e29b6735294cc",
-      "origin": "gemini-4-neon",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
