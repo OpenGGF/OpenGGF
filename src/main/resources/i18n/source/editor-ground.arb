@@ -1,0 +1,148 @@
+{
+  "@@locale": "en",
+  "editor.ground.name": "Ground",
+  "@editor.ground.name": {
+    "description": "Name of the ground brush in the round tool menu. The ground brush draws solid ground whose edges join up by themselves."
+  },
+  "editor.ground.action.brush": "Draw ground that joins itself",
+  "@editor.ground.action.brush": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush draws solid ground whose edges join up by themselves."
+  },
+  "editor.ground.action.slopes": "Ground: slopes or ledges",
+  "@editor.ground.action.slopes": {
+    "description": "Command in the level editor's menu, in sentence case. Switches the ground brush between gentle slopes and straight ledges where the ground changes height."
+  },
+  "editor.ground.action.larger": "Larger ground brush",
+  "@editor.ground.action.larger": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush covers more at once."
+  },
+  "editor.ground.action.smaller": "Smaller ground brush",
+  "@editor.ground.action.smaller": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush covers less at once."
+  },
+  "editor.ground.status.ready": "Drag to draw ground. The edges join up by themselves.",
+  "@editor.ground.status.ready": {
+    "description": "One-line help under the level view. The ground brush was taken in hand."
+  },
+  "editor.ground.status.ready_no_slopes": "Drag to draw ground. Steps stay ledges in this zone.",
+  "@editor.ground.status.ready_no_slopes": {
+    "description": "One-line help under the level view. The ground brush was taken in hand in a zone whose art has no slopes."
+  },
+  "editor.ground.status.plain": "Drag to draw ground. Little of this zone's art fits together, so the ground comes out plain and flat.",
+  "@editor.ground.status.plain": {
+    "description": "One-line help under the level view. The ground brush was taken in hand in a zone whose art gives it few choices."
+  },
+  "editor.ground.status.put_down": "Ground brush put away. Blocks are in hand again.",
+  "@editor.ground.status.put_down": {
+    "description": "One-line help under the level view. The ground brush was put away; clicking places whole blocks again."
+  },
+  "editor.ground.status.size": "The brush covers {width} by {height} pixels.",
+  "@editor.ground.status.size": {
+    "description": "One-line help under the level view. The size of the ground brush was changed.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.status.slopes": "Steps become gentle slopes where there is room.",
+  "@editor.ground.status.slopes": {
+    "description": "One-line help under the level view. Slopes were switched on for the ground brush."
+  },
+  "editor.ground.status.ledges": "Steps stay straight ledges.",
+  "@editor.ground.status.ledges": {
+    "description": "One-line help under the level view. Slopes were switched off for the ground brush."
+  },
+  "editor.ground.status.room_left": "{count, plural, =0 {The level has no room for more new pieces. Shapes you already have still work.} one {The level has room for one more new piece.} other {The level has room for # more new pieces.}}",
+  "@editor.ground.status.room_left": {
+    "description": "One-line help under the level view. The level can hold a limited number of different blocks, and only a few places are left after this stroke.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.status.cancelled": "Taken back. The ground is as it was.",
+  "@editor.ground.status.cancelled": {
+    "description": "One-line help under the level view. A stroke of the ground brush was cancelled before it was finished."
+  },
+  "editor.ground.error.nothing_to_learn": "This zone has no ground to learn from. Choose blocks from the library instead.",
+  "@editor.ground.error.nothing_to_learn": {
+    "description": "One-line help under the level view. The ground brush cannot work here."
+  },
+  "editor.ground.error.no_slopes": "This zone has no gentle slopes that fit together. Steps stay ledges.",
+  "@editor.ground.error.no_slopes": {
+    "description": "One-line help under the level view. Slopes were asked for in a zone whose art has none."
+  },
+  "editor.ground.error.no_room": "The level has no room for more new pieces. Repeat a shape you already have, or erase some ground first.",
+  "@editor.ground.error.no_room": {
+    "description": "One-line help under the level view. The stroke needs more different blocks than the level can hold."
+  },
+  "editor.ground.error.not_in_hand": "Take the ground brush first. Press G in the level view.",
+  "@editor.ground.error.not_in_hand": {
+    "description": "One-line help under the level view. A setting of the ground brush was changed while another tool is in hand. G is a key."
+  },
+  "editor.ground.hint.mouse": "Drag to draw ground. Drag with the right button to erase it.",
+  "@editor.ground.hint.mouse": {
+    "description": "One-line help under the level view. Shown while the ground brush is in hand."
+  },
+  "editor.ground.hint.pad": "Hold and move to draw ground. The edges join up by themselves.",
+  "@editor.ground.hint.pad": {
+    "description": "One-line help under the level view. Shown while the ground brush is in hand and a gamepad is used."
+  },
+  "editor.ground.busy.drawing": "Drawing ground",
+  "@editor.ground.busy.drawing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush is being drawn."
+  },
+  "editor.ground.busy.erasing": "Erasing ground",
+  "@editor.ground.busy.erasing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush takes ground away."
+  },
+  "editor.ground.busy.redrawing": "Marked blocks change to fit",
+  "@editor.ground.busy.redrawing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush also redraws blocks the creator placed by hand; those are tinted in the level."
+  },
+  "editor.ground.prompt.size": "Size",
+  "@editor.ground.prompt.size": {
+    "description": "Short label beside a key or gamepad button in the level editor. Changes how much the ground brush covers."
+  },
+  "editor.ground.prompt.slopes": "Slopes",
+  "@editor.ground.prompt.slopes": {
+    "description": "Short label beside a key or gamepad button in the level editor. Lets the ground brush draw gentle slopes; also in the round tool menu."
+  },
+  "editor.ground.prompt.ledges": "Ledges",
+  "@editor.ground.prompt.ledges": {
+    "description": "Short label beside a key or gamepad button in the level editor. Lets the ground brush draw straight ledges; also in the round tool menu."
+  },
+  "editor.ground.wheel.detail": "joins itself",
+  "@editor.ground.wheel.detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Ground\": its edges join up by themselves."
+  },
+  "editor.ground.wheel.larger": "Larger",
+  "@editor.ground.wheel.larger": {
+    "description": "Short label in the round tool menu of the level editor. The ground brush covers more."
+  },
+  "editor.ground.wheel.smaller": "Smaller",
+  "@editor.ground.wheel.smaller": {
+    "description": "Short label in the round tool menu of the level editor. The ground brush covers less."
+  },
+  "editor.ground.wheel.slopes_detail": "where they fit",
+  "@editor.ground.wheel.slopes_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Slopes\"."
+  },
+  "editor.ground.wheel.ledges_detail": "straight steps",
+  "@editor.ground.wheel.ledges_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Ledges\"."
+  },
+  "editor.ground.wheel.blocks": "Blocks",
+  "@editor.ground.wheel.blocks": {
+    "description": "Short label in the round tool menu of the level editor. Puts the ground brush away and places whole blocks again."
+  },
+  "editor.ground.wheel.blocks_detail": "one by one",
+  "@editor.ground.wheel.blocks_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Blocks\"."
+  }
+}

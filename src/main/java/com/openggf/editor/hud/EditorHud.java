@@ -96,6 +96,8 @@ public final class EditorHud {
     // On the palette sheet: a colour, and a channel (times 8) with the strength to give it.
     static final int HIT_SWATCH = 19;
     static final int HIT_STRENGTH = 20;
+    // In the level view: the ground brush.
+    static final int HIT_GROUND = 21;
 
     /** The parts of the top bar that can be clicked; the place names lead back up to that view. */
     enum Bar { MENU, WORLD, BLOCK, SAVE, MODE, LAYER, COLLISION, ZOOM, SHOW_BARS }
@@ -182,6 +184,8 @@ public final class EditorHud {
     /** South started the current level-view gesture and ends it when let go. */
     private boolean padGesture;
     private boolean padFree;
+    /** The pad holds the ground brush down. */
+    boolean padGround;
     private int paintedCell = -1;
     private EditorHierarchyDepth lastDepth;
     private float cursorRemainderX;
@@ -300,6 +304,8 @@ public final class EditorHud {
         stroke = null;
         paintedCell = -1;
         controller.canvas().settle();
+        padGround = false;
+        controller.groundBrush().release();
         if (finishing != null) finishing.commit(controller);
     }
 
@@ -331,6 +337,7 @@ public final class EditorHud {
                 if (controller.canvasView().fullView()) controller.setStatus(UiMessages.text("editor.canvas.status.full_view_pad"));
                 pad.consumeHeld();
             }
+            if (pad.pressed(WEST) && EditorGroundHud.offered(controller)) { act(Action.TOGGLE_GROUND_BRUSH); pad.consumeHeld(); }
             return true;
         }
         if (controller.projects() != null) {
@@ -364,6 +371,10 @@ public final class EditorHud {
         }
         if (click || rightClick) {
             Hit hit = hitAt(Modal.NONE);
+            if (hit != null && hit.kind() == HIT_GROUND) {
+                if (click) act(Action.TOGGLE_GROUND_BRUSH);
+                return true;
+            }
             if (hit != null && hit.kind() == HIT_HOTBAR) {
                 selectSlot(hit.index());
                 return true;
@@ -397,6 +408,7 @@ public final class EditorHud {
         if (pad.pressed(NORTH)) { finishPendingEdits(); openLibrary(); return true; }
         if (pad.pressed(VIEW)) { finishPendingEdits(); openWheel(true); return true; }
         if (controller.canvas().active()) { updateGesturePad(); return false; }
+        if (controller.groundBrush().active()) { EditorGroundHud.updatePad(this, () -> moveCursorByPad(false)); return false; }
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD;
         if (pad.pressed(LB)) { if (rings) controller.nextRingTool(-1); else cycleBrush(-1); }
         if (pad.pressed(RB)) { if (rings) controller.nextRingTool(1); else cycleBrush(1); }
@@ -677,7 +689,13 @@ public final class EditorHud {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.terrain_3zm3o5"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.TILES)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
             items.add(playtestItem());
+        } else if (controller.groundBrush().active()) {
+            EditorGroundHud.wheelItems(this, items);
+            items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
+                    () -> act(Action.TOGGLE_COLLISION_OVERLAY)));
+            items.add(playtestItem());
         } else {
+            EditorGroundHud.wheelItems(this, items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.layer_17kv1t"), (controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud.fg_bg_1v53zhi") : UiMessages.text("editor.editor_hud.bg_fg_8fiuou")),
                     () -> act(Action.TOGGLE_LAYER)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
@@ -1136,7 +1154,8 @@ public final class EditorHud {
     // ------------------------------------------------------------------ shared
 
     private void act(Action action) {
-        if (!controller.canvas().active() || !com.openggf.editor.EditorInputHandler.keepsGesture(action)) finishPendingEdits();
+        if (!controller.canvas().active() && !controller.groundBrush().drawing()
+                || !com.openggf.editor.EditorInputHandler.keepsGesture(action)) finishPendingEdits();
         dispatch.accept(action);
         contentChanged = true;
     }
