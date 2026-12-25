@@ -64,7 +64,7 @@
   "@editor.look.surf": {
     "description": "Group of character poses in Sprite Studio."
   },
-  "editor.look.get_air": "Catching air",
+  "editor.look.get_air": "Taking a breath",
   "@editor.look.get_air": {
     "description": "Group of character poses in Sprite Studio."
   },
@@ -158,7 +158,7 @@
   "@editor.creation.color0": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
-  "editor.creation.color1": "Blue cross",
+  "editor.creation.color1": "Blue X",
   "@editor.creation.color1": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
@@ -194,7 +194,7 @@
   "@editor.creation.mode0": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
-  "editor.creation.mode1": "Turn on once",
+  "editor.creation.mode1": "Turn on for good",
   "@editor.creation.mode1": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
@@ -354,7 +354,7 @@
   "@editor.creation.gate1": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
-  "editor.creation.gate2": "Blue cross on",
+  "editor.creation.gate2": "Blue X on",
   "@editor.creation.gate2": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
@@ -370,7 +370,7 @@
   "@editor.creation.gate5": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
-  "editor.creation.gate6": "Blue cross off",
+  "editor.creation.gate6": "Blue X off",
   "@editor.creation.gate6": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },

@@ -248,7 +248,7 @@
   "@editor.welcome.hub.recovery_discard_title": {
     "description": "Confirmation title before discarding a crash-recovery snapshot"
   },
-  "editor.welcome.hub.recovery_discard_note": "Deletes only this unsaved draft. Your saved level stays safe.",
+  "editor.welcome.hub.recovery_discard_note": "Only this unsaved work is deleted. Your saved level stays safe.",
   "@editor.welcome.hub.recovery_discard_note": {
     "description": "Consequence note under Discard recovery"
   },
@@ -340,7 +340,7 @@
   "@editor.welcome.versions.separator": {
     "description": "List separator joining block/object/ring/sprite counts on a Saved versions card"
   },
-  "editor.welcome.time.just_now": "Just now",
+  "editor.welcome.time.just_now": "just now",
   "@editor.welcome.time.just_now": {
     "description": "Relative timestamp for a project edited less than one minute ago"
   },
