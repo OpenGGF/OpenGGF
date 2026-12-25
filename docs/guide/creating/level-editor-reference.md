@@ -264,8 +264,9 @@ for Sonic 3 & Knuckles, the object family. Changes can be undone.
 
 - Start, object and ring positions are centres, in level pixels.
 - Camera limits hold the camera during play. The editor can still go everywhere. X goes
-  from 0 to 65535, and Y from −32768 to 32767. The start must be inside the limits, and
-  the limits inside the map.
+  from 0 to 65535, and Y from −32768 to 32767. The limits must be
+  inside the map, and the start in view: up to one 320×224 screen beyond the right and
+  bottom limits.
 - A new level leaves one 320×224 screen free beyond the right and bottom limits.
 - **Music** is `stock:` and a number, such as `stock:129`, or a track of your own as
   `owner:name`. **Level music** picks either one by name.
@@ -390,9 +391,10 @@ doesn't carry on.
 Every playtest starts from a fresh copy of the level. Nothing you collect, break or trigger
 goes back into the project, and nothing is written to your game saves.
 
-`Shift+Tab` needs a free spot at the cursor, inside the camera limits. The last stretch
-beyond the right camera limit isn't a valid place to start. For a stock level, the whole
-terrain counts. `F5` always uses the start.
+`Shift+Tab` starts at the cursor. That can be anywhere the camera can show, which includes
+the last screen beyond the right and bottom camera limits. If the cursor is inside the
+ground, the player starts at the nearest free spot above or below it. For a stock level,
+the whole terrain counts. `F5` always uses the start.
 
 ### Title card
 

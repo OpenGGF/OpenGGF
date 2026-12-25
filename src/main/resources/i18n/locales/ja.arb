@@ -40791,7 +40791,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_title": "あなたの色でこれも変わります：{things}",
+  "editor.welcome.check.stock_colors_title": "変えた色でこれも変わります：{things}",
   "@editor.welcome.check.stock_colors_title": {
     "x-openggf": {
       "sourceHash": "de7f3cae85a0566fd44f0eae2789e4a0cbdcf0af45abc216fb8ae53e1a7716a3",
@@ -40799,7 +40799,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_more_title": "あなたの色でこれも変わります：{things}、ほか{count}個",
+  "editor.welcome.check.stock_colors_more_title": "変えた色でこれも変わります：{things}、ほか{count}個",
   "@editor.welcome.check.stock_colors_more_title": {
     "x-openggf": {
       "sourceHash": "678c176a546826f98bd310833a8fea7b76675c6eefdc33ba1872666c7149dc68",
@@ -40823,7 +40823,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.score_colors_guide": "スコア表示と同じ色を使っていて、色のセットにも空きがありません。2つのスプライトで同じセットを使うと空きができます。",
+  "editor.welcome.check.score_colors_guide": "スコア表示と同じ色を使っていて、色の組にも空きがありません。2つのスプライトで同じ色の組を使うと空きができます。",
   "@editor.welcome.check.score_colors_guide": {
     "x-openggf": {
       "sourceHash": "c5f8d3ee488cbe9bde453bcbb8b440692cf97db4dbde1d5813ea28279317c1e4",
@@ -43519,7 +43519,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.status.locked": "{count, plural, =1 {解除するまでロックしました} other {#個を解除するまでロックしました}}",
+  "editor.canvas.status.locked": "{count, plural, =1 {ロックしました。解除するまで動きません} other {#個ロックしました。解除するまで動きません}}",
   "@editor.canvas.status.locked": {
     "x-openggf": {
       "sourceHash": "924d9f1e1f79c363c3d6926f40b6dca08c2add61c9731ded27f6d4085cb83eee",
@@ -43543,7 +43543,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.status.shown_again": "また表示しました",
+  "editor.canvas.status.shown_again": "表示に戻しました",
   "@editor.canvas.status.shown_again": {
     "x-openggf": {
       "sourceHash": "d40be8752125fcd0ade6cc9cf699e51d1bf7fa60fe9febabf7b45b0404ae015f",
@@ -45111,7 +45111,7 @@
       "reviewed": false
     }
   },
-  "editor.desktop.fault.title": "エディタを終了する必要があります",
+  "editor.desktop.fault.title": "エディタを閉じる必要があります",
   "@editor.desktop.fault.title": {
     "x-openggf": {
       "sourceHash": "d8a46f6dd45cf2b124a89d5e1d4f70a87b94d5f1cc6c661cef7f04b0e3e546df",
@@ -45175,7 +45175,7 @@
       "reviewed": false
     }
   },
-  "editor.desktop.lock_tip": "ロックしたものは見えたままですが、クリックや枠選択で動かせなくなります。",
+  "editor.desktop.lock_tip": "ロックしたものは見えたままですが、クリックや枠選択で選べなくなります。",
   "@editor.desktop.lock_tip": {
     "x-openggf": {
       "sourceHash": "453ec011e375e27b4b7edc1d9ebaf396d153a0f3d3820fad9c7feefcee60fa9b",
@@ -45287,7 +45287,7 @@
       "reviewed": false
     }
   },
-  "editor.stageplay.recovery.delete": "これらのコピーを消す",
+  "editor.stageplay.recovery.delete": "未保存のコピーを消す",
   "@editor.stageplay.recovery.delete": {
     "x-openggf": {
       "sourceHash": "de7d2bef7a1a717003c409f0e6cf4a8033b73cd91750f90e56c2e877c9f30bd3",
@@ -45307,6 +45307,62 @@
   "@editor.stageplay.recovery.opened": {
     "x-openggf": {
       "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.delete.locked": "ロック中のものも消えます。",
+  "@editor.sprite_studio.delete.locked": {
+    "x-openggf": {
+      "sourceHash": "2c92c0a1af7a1b1ad577f060fce3c0c9f07492f7fd98adacb7cd08f278435246",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.summary": "レベルによって使うキャラがちがいます。",
+  "@share.check.issue.bundle_teams.summary": {
+    "x-openggf": {
+      "sourceHash": "ff89748e45660dbcb992e3f38996f23dee21863d222c7bfd7f5c786729375c00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.next": "「レベル設定」で、すべて同じキャラにしてください。",
+  "@share.check.issue.bundle_teams.next": {
+    "x-openggf": {
+      "sourceHash": "929d934a6e80853d22879e09849984aff26afc626fefbae3174885df9036f95f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.summary": "2つのレベルが、ゲームの同じ曲や絵を別々のファイルに置きかえています。",
+  "@share.check.issue.bundle_media.summary": {
+    "x-openggf": {
+      "sourceHash": "83897f2fd671fa9b8b0764c2604707a4d9e2594fe3a34b084226da7536446df1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.next": "どちらも同じファイルにしてください。",
+  "@share.check.issue.bundle_media.next": {
+    "x-openggf": {
+      "sourceHash": "b390db559b64da7de2971575faaebea261942fb31232407eaa4ec4785c69dc6e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.summary": "同じものをちがう絵に描きかえたレベルがあります。すべて最初の絵で表示されます。",
+  "@share.check.issue.bundle_looks.summary": {
+    "x-openggf": {
+      "sourceHash": "69986e98b2ecdd7faf292d4a94bfc485e021573f9c4bf0ba089d908731374dbc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.next": "どのレベルでも同じ絵にするか、レベルを1つずつ共有してください。",
+  "@share.check.issue.bundle_looks.next": {
+    "x-openggf": {
+      "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

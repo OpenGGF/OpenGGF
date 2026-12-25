@@ -2036,5 +2036,2637 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "editor.sprite_studio.step_add": "Agregar este fotograma como paso",
+  "@editor.sprite_studio.step_add": {
+    "x-openggf": {
+      "sourceHash": "701b47f34a819deea2b6135b825818f19bac94d410659b72af664b818e3cabd4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.step_earlier": "Mover este paso antes",
+  "@editor.sprite_studio.step_earlier": {
+    "x-openggf": {
+      "sourceHash": "56007cec195e95d475f7ddad86e5d6004b623a1069f14e0dcdd3fcc7ad9997e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.step_later": "Mover este paso después",
+  "@editor.sprite_studio.step_later": {
+    "x-openggf": {
+      "sourceHash": "a9520c59297e8bde259054dd64f67d42f42c4dca64559c45241bc3baafcc328a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.color.copy": "Copiar este color a otro lugar",
+  "@editor.sprite_studio.color.copy": {
+    "x-openggf": {
+      "sourceHash": "f82e721cc9cfeaeb38e185fea3aa198d55302cf13b2ea86044ed84a883ae65eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.tool.eraser": "Borrador",
+  "@editor.sprite_studio.tool.eraser": {
+    "x-openggf": {
+      "sourceHash": "5615dc09fdcf88a64d3561c6ee540c693f8f74d7c03d5d2f6268701948bd75e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.hint.floating": "Arrástralo a su lugar y presiona Enter",
+  "@editor.sprite_studio.hint.floating": {
+    "x-openggf": {
+      "sourceHash": "1400ac16cb951f8a77efff0ed3822b06b970c50c2e4dc42cc718c5946d758334",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.help.mouse": "Mouse",
+  "@editor.sprite_studio.help.mouse": {
+    "x-openggf": {
+      "sourceHash": "18bcdf0329840f8221e13a51d9c49b9e7e4883673adc37bbb9d3a35374281a5e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.help.pad": "Control",
+  "@editor.sprite_studio.help.pad": {
+    "x-openggf": {
+      "sourceHash": "ff7449d691f935a055cfd05fcb1c914eefd57372d43b990256af8c711e06c846",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.toast.deleted": "Se eliminó {name}. Deshacer lo devuelve.",
+  "@editor.sprite_studio.toast.deleted": {
+    "x-openggf": {
+      "sourceHash": "b5891407aec55225ac96c7f49b49a96c7da9d0cf7ac8d76892ff584da1fc2519",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.refusal.game_art": "El arte del juego no se puede copiar a otros lugares. Lo que dibujes encima sí.",
+  "@editor.sprite_studio.refusal.game_art": {
+    "x-openggf": {
+      "sourceHash": "bbab2251002a6fc5cbcf3e313236cba43c4b4dcc576746468946b3d3c15f20ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.refusal.sprites_full": "Este proyecto está lleno de sprites. Elimina uno para hacer espacio.",
+  "@editor.sprite_studio.refusal.sprites_full": {
+    "x-openggf": {
+      "sourceHash": "58de425028c0026254c9bc6de5079eb256eb043e3b81ee7027f8da8b058b85aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.kind.spring": "Resorte",
+  "@editor.sprite_studio.kind.spring": {
+    "x-openggf": {
+      "sourceHash": "97c1e4058ab67ec44c9a72246166bfb295a58a09a4063bb35fc4ec2379238121",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.setting.press_up": "Espera a que presiones arriba",
+  "@editor.sprite_studio.setting.press_up": {
+    "x-openggf": {
+      "sourceHash": "72d13f2de49017ba918a4238360d14326e70f373469037b1492ac242027c10eb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.preset.candy": "Dulces",
+  "@editor.sprite_studio.preset.candy": {
+    "x-openggf": {
+      "sourceHash": "cce4f08fc203f05393a80bb86d8417a933a18e930908d6ed215190aae4aecf10",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.command.save_sheet": "Guardar hoja",
+  "@editor.sprite_studio.command.save_sheet": {
+    "x-openggf": {
+      "sourceHash": "1bd6dc4b563c9e67a3168f95b06e4ee6f2134ec00d795e443cbf93271d8fea53",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.import.title": "Agregar a tus sprites",
+  "@editor.sprite_studio.import.title": {
+    "x-openggf": {
+      "sourceHash": "08f9232a7ce606b0ad7497b2ab99e504a17afce5f2e20a6de980a1d9075ea30a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.import.add": "Agregar como nuevo sprite",
+  "@editor.sprite_studio.import.add": {
+    "x-openggf": {
+      "sourceHash": "540ca2f36648dfa933b69cee19721ee5000fd5e209d8ed1b5bb279e689e3f8c1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.import.add_all": "Agregar a este proyecto",
+  "@editor.sprite_studio.import.add_all": {
+    "x-openggf": {
+      "sourceHash": "a3740ebec4871f7955525e1f21736185a88bfdbb5a917a85e9651cd61a199ccd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.toast.sprites": "{count, plural, one {# sprite agregado} other {# sprites agregados}}",
+  "@editor.sprite_studio.toast.sprites": {
+    "x-openggf": {
+      "sourceHash": "3957dd8d88f8bcaf2fdb844609f2d6c3faacd9b5e501cff33399d27ed2bd156f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.command.looks": "Redibujar personaje u objeto",
+  "@editor.sprite_studio.command.looks": {
+    "x-openggf": {
+      "sourceHash": "586ccef12a76471616146f31ae507aa62e4328ee58c0af861886edfaf1373b1f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.toast.restored": "Volvió el original. Deshacer devuelve el tuyo.",
+  "@editor.sprite_studio.toast.restored": {
+    "x-openggf": {
+      "sourceHash": "77635262568f0407797e330074854a16a33fe8dcd52dd40b5c28773f4466be93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.tile_places": "{count, plural, one {Este mosaico está en # lugar} other {Este mosaico está en # lugares}}",
+  "@editor.sprite_studio.ground.tile_places": {
+    "x-openggf": {
+      "sourceHash": "7c4116fc6a4aee9934c9fa3ba42276afae4d25d805247098643e40c8fed97686",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.piece_places": "{count, plural, one {Esta pieza está en # lugar} other {Esta pieza está en # lugares}}",
+  "@editor.sprite_studio.ground.piece_places": {
+    "x-openggf": {
+      "sourceHash": "93e293eec65072c8a517103d8504c52bc5de964978cf209c164fd61b2e08655c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.room": "Espacio para piezas nuevas",
+  "@editor.sprite_studio.ground.room": {
+    "x-openggf": {
+      "sourceHash": "88b6a989f6d5d63e514810d8095858f0a433e6ba30c7fe78ce79cc62cc63f7b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.across": "Voltear piezas en horizontal",
+  "@editor.sprite_studio.ground.across": {
+    "x-openggf": {
+      "sourceHash": "83c3928dbce2e16ff91d13f677772df48b3215f9f93710ae2f241fc59070994a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.down": "Voltear piezas en vertical",
+  "@editor.sprite_studio.ground.down": {
+    "x-openggf": {
+      "sourceHash": "9e276b96663d4296c578e1e2fdbc3acc2874fb82dbbd2edb851854ca26b35abc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.moving.here": "Este mosaico se mueve al jugar. Donde lo pintes se quedará quieto.",
+  "@editor.sprite_studio.ground.moving.here": {
+    "x-openggf": {
+      "sourceHash": "e08c78b668e0eb109528382c9405f3b376518b621df967b05cdcb4e744010b21",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.moving.everywhere": "Este mosaico se mueve al jugar. Puedes pintarlo en un lugar, pero no en todo el nivel.",
+  "@editor.sprite_studio.ground.moving.everywhere": {
+    "x-openggf": {
+      "sourceHash": "b88396c04abdad249ced209d2c8eb0e537f3b0ae4ff34e1e2bb49751369b55dd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.refusal.moving": "Este mosaico se mueve al jugar, así que no se puede cambiar en todo el nivel. Cámbialo solo aquí o desactiva Mosaicos animados en la configuración del nivel.",
+  "@editor.sprite_studio.ground.refusal.moving": {
+    "x-openggf": {
+      "sourceHash": "e09a34548066753e0ed0e3d84490d79c2a2a07d6749acc21adf11e64a973f408",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.ground.refusal.nothing_there": "No puedes pintar en este lugar.",
+  "@editor.sprite_studio.ground.refusal.nothing_there": {
+    "x-openggf": {
+      "sourceHash": "0e3630f188d2126f49089a8e46d7500bdaa01dced3159d984ab13ebf1fd221ce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.behaviours.blocks": "Bloques y mecanismos",
+  "@editor.sprite_studio.behaviours.blocks": {
+    "x-openggf": {
+      "sourceHash": "5ddf9d9a03646b044cb27d46370ce975c2f05e80f2c9310e515e9e16c1451f5b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.more_settings": "Más opciones",
+  "@editor.sprite_studio.more_settings": {
+    "x-openggf": {
+      "sourceHash": "7ec52c70f9ad9f9a3662315fad85fc13270f3baadd66c6267130a984607a037c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.fewer_settings": "Menos opciones",
+  "@editor.sprite_studio.fewer_settings": {
+    "x-openggf": {
+      "sourceHash": "5c43584b53f79db9ec62c2a1040520522ef55c4796a63b311c5c29ad23270d5a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.no_room_to_return": "No hay espacio para devolver {name}. Elimina un sprite que ya no necesites y vuelve a intentarlo.",
+  "@editor.sprite_studio.no_room_to_return": {
+    "x-openggf": {
+      "sourceHash": "82d39d90e60a570a308a74d0e55125537f70cdc9bca08ed62481af86d5b14c8a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.usual": "El sonido habitual",
+  "@editor.sprite_studio.sound.usual": {
+    "x-openggf": {
+      "sourceHash": "229bb8ef767f9afc3cd4f1295e2b054f3f0f2242cb33584abf403dd12111ec29",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.none": "Sin sonido",
+  "@editor.sprite_studio.sound.none": {
+    "x-openggf": {
+      "sourceHash": "ba8c1f0200b6a9c961b68fdfbda0032afbad758da46ffe7dfafa76cf66f7846f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.jump": "Salto",
+  "@editor.sprite_studio.sound.jump": {
+    "x-openggf": {
+      "sourceHash": "067a90fd048d74cb1f5ef42d0796067a7ed80bf29dcf3e5a202b6039f031bae6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.spring": "Boing",
+  "@editor.sprite_studio.sound.spring": {
+    "x-openggf": {
+      "sourceHash": "aaaea25dfc14af843deed973cbda9d54326e03a35fbabda1f93e28faada3b426",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.bumper": "Rebotador",
+  "@editor.sprite_studio.sound.bumper": {
+    "x-openggf": {
+      "sourceHash": "0aae7200024afb9c1401c79f84de1da315e08d18dbb27633fa4eba8883cd2952",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.hit": "Clonc",
+  "@editor.sprite_studio.sound.hit": {
+    "x-openggf": {
+      "sourceHash": "59be4b0f522a92f430b8fbcda7fb637281cd8359122c0f3185ef1885886f7e40",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.whoosh": "Fiuu",
+  "@editor.sprite_studio.sound.whoosh": {
+    "x-openggf": {
+      "sourceHash": "eb2988c9da27cef76dfac5374d053e4ee9bb5b81998466f2bc391e71b2a8da6b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.fire": "Fuego",
+  "@editor.sprite_studio.sound.fire": {
+    "x-openggf": {
+      "sourceHash": "d0414e49855967ad48931e42a8c3be19162dbbe584c7c4d21ef0cb4ab8b2e141",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.bubble": "Burbuja",
+  "@editor.sprite_studio.sound.bubble": {
+    "x-openggf": {
+      "sourceHash": "7ca2571275201e4abcbce26c25db68ec4fd3b2f88b46b219ce2bd5a1a34fd03d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.splash": "Chof",
+  "@editor.sprite_studio.sound.splash": {
+    "x-openggf": {
+      "sourceHash": "bb5dac44bdf6101c4a42d03c1757781b6e2de297014ee0ecd1863e1bfbf9bde8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.click": "Clic",
+  "@editor.sprite_studio.sound.click": {
+    "x-openggf": {
+      "sourceHash": "edba83a2271e1c8b91be919d2880321be2ba4b51fcdca2396de5653cd9144faf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.chime": "Tilín",
+  "@editor.sprite_studio.sound.chime": {
+    "x-openggf": {
+      "sourceHash": "ce2079d623f2ef8fe2e0246fc834c2cd80dafdc8381e590208b54f2234da4370",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.ring": "Anillo",
+  "@editor.sprite_studio.sound.ring": {
+    "x-openggf": {
+      "sourceHash": "b1df616aebb16d831b5f39e740300d58f80bb6446d05a37779a17f2ea73b895f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.cash": "Registradora",
+  "@editor.sprite_studio.sound.cash": {
+    "x-openggf": {
+      "sourceHash": "7a6a29246b7ff95369f7575255b83bf29d9307c90dd399bd655ecbdd2fd7c890",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.magic": "Magia",
+  "@editor.sprite_studio.sound.magic": {
+    "x-openggf": {
+      "sourceHash": "9bc11c9aae9a15a24f00baa142f97cb8eb7252e749f85eb1f54140863f9b68c2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.pop": "Plop",
+  "@editor.sprite_studio.sound.pop": {
+    "x-openggf": {
+      "sourceHash": "f1c89d826a2646d2a283d354a0e81ead36e615f50f9beb2933eb21950c961d79",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.crumble": "Derrumbe",
+  "@editor.sprite_studio.sound.crumble": {
+    "x-openggf": {
+      "sourceHash": "f4fd9f89ef48d2d6ad61d4cbec5db508e4b5d3f05f850378607566804bd4f410",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.boom": "Bum",
+  "@editor.sprite_studio.sound.boom": {
+    "x-openggf": {
+      "sourceHash": "983633df74e8e56bb357804f946b0b64c4d58f2ffeec206257c7dbc5210ec052",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_throwing": "Sonido al arrojar",
+  "@editor.sprite_studio.sound.when_throwing": {
+    "x-openggf": {
+      "sourceHash": "d550e163141df33968b702785e492f977807a86ea72edbd0ad0f30603364769c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_hopping": "Sonido al saltar",
+  "@editor.sprite_studio.sound.when_hopping": {
+    "x-openggf": {
+      "sourceHash": "9fbb932b076f8b2bdf7603bec5fca5bda1928e28de35af8b727a894747f664f6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_bouncing": "Sonido al hacerte rebotar",
+  "@editor.sprite_studio.sound.when_bouncing": {
+    "x-openggf": {
+      "sourceHash": "20ce3cb80fc1baf4e9ed77dffacf26241cfbac8cc514a73c34e4465f819dcf62",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_falling": "Sonido al caer",
+  "@editor.sprite_studio.sound.when_falling": {
+    "x-openggf": {
+      "sourceHash": "7f72ee791f5d2f2c25267dc92b72229d0e9f0396246acad578567609c2c1a6aa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_collected": "Sonido al recogerlo",
+  "@editor.sprite_studio.sound.when_collected": {
+    "x-openggf": {
+      "sourceHash": "c190d3c4e7e595240abd2a90184fb40ac5333296485d316571c9910dcae3e6f0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_talking": "Sonido al hablar",
+  "@editor.sprite_studio.sound.when_talking": {
+    "x-openggf": {
+      "sourceHash": "8ebcecc319e2fad2196f4eb372065e2c6dc6d0b5e76ccb18c648370a05d15674",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_pressed": "Sonido al presionarlo",
+  "@editor.sprite_studio.sound.when_pressed": {
+    "x-openggf": {
+      "sourceHash": "f146ab4887b551c51271f8e2ad6d867170aa4748cc7c0fb644632924617339e6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_sending": "Sonido al lanzar uno",
+  "@editor.sprite_studio.sound.when_sending": {
+    "x-openggf": {
+      "sourceHash": "b325b60f3b6d67c52b0efcd2bf73e2a27d8fa4366be5af394203ee51f3f9952d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.when_beaten": "Sonido al vencerlo",
+  "@editor.sprite_studio.sound.when_beaten": {
+    "x-openggf": {
+      "sourceHash": "815189e647026b89f6aac0ada8239eab00a41731ccfdcab5c8169970df963f12",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.hint": "Presiona un sonido para oírlo.",
+  "@editor.sprite_studio.sound.hint": {
+    "x-openggf": {
+      "sourceHash": "bf6d6d9ca56a3d624ca67d9530b7e2edff37d3ca163e628271ea851a6215ef4f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.sound.take": "Usar este sonido",
+  "@editor.sprite_studio.sound.take": {
+    "x-openggf": {
+      "sourceHash": "290e34f3b28eb1f4ade48df17bd6c4a9c2a485f0830dce26f5ea7f2329d01a20",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.menu.music_note": "Elige música del juego o agrega la tuya",
+  "@share.menu.music_note": {
+    "x-openggf": {
+      "sourceHash": "180813ac37279808bb9834848cb2646a911c14f4df75e7cafc1d67b6fa6e067a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.invalid_settings.general": "Este juego no admite una de las opciones del nivel.",
+  "@share.check.issue.invalid_settings.general": {
+    "x-openggf": {
+      "sourceHash": "a96cdacc4e6b9d989b4159960e8a9a0903f1aa2f8b15a814dbd7f28afe8f5663",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.invalid_settings.next": "Cámbialo en Configuración del nivel.",
+  "@share.check.issue.invalid_settings.next": {
+    "x-openggf": {
+      "sourceHash": "8d512c341a32ec56b20dd1a074683a5951766a0e9e66387fd3e64347022a62d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.non_blocking_stageplay.next": "Activa la espera en la configuración de su disparador.",
+  "@share.check.issue.non_blocking_stageplay.next": {
+    "x-openggf": {
+      "sourceHash": "8fd6bbd6163845753f9adc0c26c62ce50b6bc814db1accce8561482e281f4623",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.stageplay_unsaved.summary": "Este nivel tiene una escena, pero nunca se guardó.",
+  "@share.check.issue.stageplay_unsaved.summary": {
+    "x-openggf": {
+      "sourceHash": "314c0ead2a5b4e72ab86e6f301e42076b39af2c548dce013394a1fa861853926",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.music_zone_missing.next": "Agrega la pista de nuevo o elige música del juego.",
+  "@share.check.issue.music_zone_missing.next": {
+    "x-openggf": {
+      "sourceHash": "d190d33844cdece9a1e87c14c41a889df8ebd4c1823362018c12996542db461b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.external_music.summary": "La música \"{track}\" viene de otro mod.",
+  "@share.check.issue.external_music.summary": {
+    "x-openggf": {
+      "sourceHash": "6cdc57b52ec169cb649ebdae9f02c6d2eb8b38433633a9958facd857b4e75b1f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.external_music.next": "Elige música del juego o agrega la tuya en Música del nivel.",
+  "@share.check.issue.external_music.next": {
+    "x-openggf": {
+      "sourceHash": "6ad189e7605444628f6ce55805f4b27482b7575c7ff72973c0dd7a3d77d8e7d0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.missing_level_music.summary": "Falta la música \"{track}\".",
+  "@share.check.issue.missing_level_music.summary": {
+    "x-openggf": {
+      "sourceHash": "0c83a33d4f9d5f5c7ed5fc8e41eb9fef3deec6ca2199e4cc471a1e4aa1b15cb9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.missing_level_music.next": "Agrégala de nuevo en Música del nivel o elige música del juego.",
+  "@share.check.issue.missing_level_music.next": {
+    "x-openggf": {
+      "sourceHash": "d32d3837baaa53a5aed0bca907a6ffd3e3fca521fe8981201e95c6073821a693",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.media_unsaved.summary": "Este nivel usa {file}, pero nunca se guardó.",
+  "@share.check.issue.media_unsaved.summary": {
+    "x-openggf": {
+      "sourceHash": "e36c51da3e720e15701d1c6ff9aab3092adce46e6a5cb4bab115c1b41f721159",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.media_outside.next": "Agrégalo de nuevo y se copiará ahí automáticamente.",
+  "@share.check.issue.media_outside.next": {
+    "x-openggf": {
+      "sourceHash": "857752753ba21d7d92de645147abe8dce63bac4cb6511e88635d49886fbf1582",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.media_missing.next": "Devuélvelo a la carpeta del proyecto o agrégalo de nuevo.",
+  "@share.check.issue.media_missing.next": {
+    "x-openggf": {
+      "sourceHash": "03ac483c9a387845f2438de95fa77d118c65f97a277f211268799da6b5128c02",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.art_invalid.next": "Agrégalo de nuevo o quítalo.",
+  "@share.check.issue.art_invalid.next": {
+    "x-openggf": {
+      "sourceHash": "dc466bfa559246263856894e3f229c234de20bcf7197f17fe688bfc39f7adc64",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.error.sprites_full": "{needed, plural, one {No hay espacio para {needed} sprite más. Tienes {used} de {max}, así que caben {free}.} other {No hay espacio para {needed} sprites más. Tienes {used} de {max}, así que caben {free}.}}",
+  "@share.error.sprites_full": {
+    "x-openggf": {
+      "sourceHash": "477b9db897ff3b5eb0a8d4c9a42184e480c1e26581e15c1a851ca883bc153f7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.error.palettes_full": "{needed, plural, one {No hay espacio para {needed} juego de colores más. Tienes {used} de {max}.} other {No hay espacio para {needed} juegos de colores más. Tienes {used} de {max}.}}",
+  "@share.error.palettes_full": {
+    "x-openggf": {
+      "sourceHash": "77b52a84e3698bf6a2694b74228b60b6cdfe65bc21645626aa4d939a200c5c07",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.error.unexpected": "Eso no funcionó. Vuelve a intentarlo. El archivo de registro tiene los detalles.",
+  "@share.error.unexpected": {
+    "x-openggf": {
+      "sourceHash": "447bee37629823b5f92c5ca2d2b82e73d42c50153f5e0f13c10f909f164e9ab9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.error.png_too_big": "Esta imagen es demasiado grande. Usa una de hasta 2048 x 2048 píxeles y 16 MiB.",
+  "@share.error.png_too_big": {
+    "x-openggf": {
+      "sourceHash": "c627ad8b2844298dbe2b8a92e2e1be6b2a555bfe2e42f3517a6836078cab8d5f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.error.import_zipped_mod": "Descomprime primero este ZIP y suelta el mod que lleva dentro.",
+  "@share.error.import_zipped_mod": {
+    "x-openggf": {
+      "sourceHash": "05e61522b91bd1a86ea6fc6aab2233f653e46eec65d1518d4a66af0a114d9dfc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.result.friend_hint": "Tu amigo suelta este archivo en OpenGGF y a jugar.",
+  "@share.result.friend_hint": {
+    "x-openggf": {
+      "sourceHash": "902663d4734f78e6c6caa3a9575dd345f795d1a9040c23c0fe02af3d7c254e8b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.result.not_playable_here": "El archivo está listo. Este OpenGGF no puede jugarlo en esta computadora, pero puede que el de tus amigos sí.",
+  "@share.result.not_playable_here": {
+    "x-openggf": {
+      "sourceHash": "cee9b586c4f4517bfd7a78d656d00a4e8a774151154570f7b336226cfb60b2e3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.result.add_to_mods": "Agregar a mis mods",
+  "@share.result.add_to_mods": {
+    "x-openggf": {
+      "sourceHash": "0a617ec4ffa61483fffdbfd2d3c5b875af5fc481c8e0884cc1af114f831341b0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.result.add_to_mods_note": "Guárdalo para jugarlo cuando quieras",
+  "@share.result.add_to_mods_note": {
+    "x-openggf": {
+      "sourceHash": "6f45200103892de230193abaf57ff2f4d0f7bd9c31b21dd68bb4e254b1658f2e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.music.preview_status": "Recorre la lista para escuchar. Presiona Enter para elegir.",
+  "@share.music.preview_status": {
+    "x-openggf": {
+      "sourceHash": "e81554fcffcd2937bba9d53e0c6db48ca3d72341bed10b4dc64e12d81bf9404f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.music.add_own": "Agregar tu música",
+  "@share.music.add_own": {
+    "x-openggf": {
+      "sourceHash": "5e22943385f9376af8ca7f16fc1a959f050ce3b12b4b6afcb3ac23437af6f5a4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.music.hear_join_hint": "Los últimos 3 segundos y vuelta al inicio del bucle",
+  "@share.music.hear_join_hint": {
+    "x-openggf": {
+      "sourceHash": "bd8418eab62c64d262208e7ad4fd78a849d0b957875138370cfa9549d8d25dab",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.music.confirm_title": "Agregar tu música",
+  "@share.music.confirm_title": {
+    "x-openggf": {
+      "sourceHash": "8c8b46cd2729f60195f3e32734d51f56bb0f5dc598e35f63449f814f1e2e9e04",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.music.confirm_subtitle": "Se copiará en tu proyecto como {file}",
+  "@share.music.confirm_subtitle": {
+    "x-openggf": {
+      "sourceHash": "d0b257c363210ed2b556683ee58095cfb4ec3ad5ba150c45c5f367d4dfdc64b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.sprite_detail": "Mira los sprites antes de agregarlos.",
+  "@share.import.sprite_detail": {
+    "x-openggf": {
+      "sourceHash": "990913740c150d04dfa5db8035fe164c8b8f0e516424702711b687fdd1aeb7e3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.picture_facts_same": "{width}x{height}, {frames, plural, one {{frames} fotograma} other {{frames} fotogramas}}, {colors, plural, one {{colors} color} other {{colors} colores}}",
+  "@share.import.picture_facts_same": {
+    "x-openggf": {
+      "sourceHash": "bff1caa1c01085e06b8d43c398434e839348717730a3041273a4d92e14ce6645",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.picture_detail": "Mira cómo quedará como sprite antes de agregarlo.",
+  "@share.import.picture_detail": {
+    "x-openggf": {
+      "sourceHash": "f6d8e75aaa5584754c8f2250461fb6336889089b628ae77a1a345dcef89602a9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.action_audio": "Agregar esta música",
+  "@share.import.action_audio": {
+    "x-openggf": {
+      "sourceHash": "018a51c58711ced668b4586d863ea9de19fd9c8d8c9685ce44e9b648fa45556d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.conflict_non_editor": "Tienes otro mod con el mismo ID, así que este no se puede agregar.",
+  "@share.import.conflict_non_editor": {
+    "x-openggf": {
+      "sourceHash": "c30cf15f9ca84c4f34131f121c4cb14a735568e230b5a34962c0eb78f3bc772d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.launch.switch_off_failed": "Eso no funcionó. Desactiva el nivel en Mods.",
+  "@share.launch.switch_off_failed": {
+    "x-openggf": {
+      "sourceHash": "d33e172123f699220f6078b7e2ccd9cf477e73d0e446266b8284d98a0aaa4eae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.play_as_friend.zone_missing": "El juego no encuentra el nivel que se acaba de agregar.",
+  "@share.play_as_friend.zone_missing": {
+    "x-openggf": {
+      "sourceHash": "59cfaa0653eddb72084da531d2c96fc5019395ea05c76418f5f73b6a6c04cdde",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.adding_please_wait": "Agregando el nivel...",
+  "@share.import.adding_please_wait": {
+    "x-openggf": {
+      "sourceHash": "de48c8edcf4d3706734b249c5018a652ee3b299ffae639a9f0f27b6e58082cb1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.level_heading": "Un nivel para jugar",
+  "@share.import.level_heading": {
+    "x-openggf": {
+      "sourceHash": "ebfdd540ab63b42edd925549cc019fb0972fdb6cf210bcfb247628328a152a8a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.levels_heading": "Niveles para jugar",
+  "@share.import.levels_heading": {
+    "x-openggf": {
+      "sourceHash": "a30ce01eaacd17846a81704a2a7df7d93a8962563112ea9a1e89c43adfb32eba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.level_subtitle": "Juégalo ahora o guárdalo en tus mods.",
+  "@share.import.level_subtitle": {
+    "x-openggf": {
+      "sourceHash": "b35f3aad1a41ef4f2f251bf81ef2b7fb3343e7f7ef5282bb42f7a4c2a1c5629b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.needs_rom": "Necesita tu ROM de {game}. Pon el archivo en {folder}",
+  "@share.import.needs_rom": {
+    "x-openggf": {
+      "sourceHash": "703a1f70d311b2601c68053b45b6f1ad3a5d794641a3e6b3b1dec142b0c81d89",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.no_isolation": "Este OpenGGF no puede jugar niveles de otras personas en esta computadora.",
+  "@share.import.no_isolation": {
+    "x-openggf": {
+      "sourceHash": "cdcfb5785aadd05a3de102def894ebd0df715a5eea5cfd40b1b6d9dc7dd22c26",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.no_isolation_detail": "Los niveles de otras personas se ejecutan en un proceso protegido que esta versión no tiene aquí. Si quien lo creó lo permite, aún puedes abrir el nivel en el editor.",
+  "@share.import.no_isolation_detail": {
+    "x-openggf": {
+      "sourceHash": "07643d6b433031030bcc89a36eaf697ea808f3c3fb5495be3dd4397a5ebbe2da",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.nothing_to_edit": "En este archivo no hay ningún nivel que puedas editar.",
+  "@share.import.nothing_to_edit": {
+    "x-openggf": {
+      "sourceHash": "fb5bedca8fbeb41a7fcf7a10fd825623b3a610de7d2efb937ee554eb0bb2eea2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.package_caps": "ARCHIVO COMPARTIDO",
+  "@share.import.package_caps": {
+    "x-openggf": {
+      "sourceHash": "333700e344548bec06389c2a546e86366e4a53d257a32bab671ac7e56f0e520d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.import.shared_for_game": "Un nivel para {game}. Se agrega a tus mods.",
+  "@share.import.shared_for_game": {
+    "x-openggf": {
+      "sourceHash": "c1667fd691f73a3517f411b4bfa60d2caee1f4227cc78ccd04e4233065f4e3a5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.hub.card_show_folder_note": "Ver el archivo en tu computadora",
+  "@editor.welcome.hub.card_show_folder_note": {
+    "x-openggf": {
+      "sourceHash": "44ba4ad369ba29891bcdfcbffc900c4105cd282a559116551d1393ccd3f59aee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.hub.deleted_open_notice": "Movido a la papelera. El nivel abierto ya no está guardado. Presiona Guardar para conservarlo.",
+  "@editor.welcome.hub.deleted_open_notice": {
+    "x-openggf": {
+      "sourceHash": "87c6e3842de17e507f60922673962ea5f5d61dd78035ee72094635770677f544",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.versions.minor_edits": "Configuración o cambios pequeños",
+  "@editor.welcome.versions.minor_edits": {
+    "x-openggf": {
+      "sourceHash": "414a5306cd82b9aa3a8329e66df02b8840e4351373ba3b302848e209ebe989ac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.new.field_zone": "Zona",
+  "@editor.welcome.new.field_zone": {
+    "x-openggf": {
+      "sourceHash": "f68ef81dd14754608d83a4eff8358ac96380cd1c367a150a8e32cdc3f9c62536",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.new.choose_zone": "Elige una zona",
+  "@editor.welcome.new.choose_zone": {
+    "x-openggf": {
+      "sourceHash": "c89f34000a356b489e33a2030647a4ed0ae13bf0f7a0d1ed25a6219213522329",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.new.hint_zones": "TODAS LAS ZONAS",
+  "@editor.welcome.new.hint_zones": {
+    "x-openggf": {
+      "sourceHash": "78f602508bd3876c095cd8757bcb666a378020db80781c9a9010e78e52f34b3b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.steps_note": "Esta zona no tiene pendientes, así que las colinas son escalones para subir saltando.",
+  "@editor.welcome.template.steps_note": {
+    "x-openggf": {
+      "sourceHash": "6a430bd6995167068dc6bfaff5498d1368c4f349014142686cc439dd148521a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.hills_no_loop_note": "Esta zona no tiene ningún bucle que usar, así que tendrás colinas.",
+  "@editor.welcome.template.hills_no_loop_note": {
+    "x-openggf": {
+      "sourceHash": "7a0defa1c61ea32ef0360b33914d166eac7393093cf4298f8c4c7e01f0b17a2d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.steps_no_loop_note": "Esta zona no tiene bucles ni pendientes, así que tendrás escalones para subir saltando.",
+  "@editor.welcome.template.steps_no_loop_note": {
+    "x-openggf": {
+      "sourceHash": "70af78600b5fb8ff8f7503e299aa8b01d6fdb82653dd30a4ff1fc9024ccc9f94",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.trimmed_copy_note": "Tu propia copia de este acto. Los objetos que solo funcionan en el juego no se copian.",
+  "@editor.welcome.template.trimmed_copy_note": {
+    "x-openggf": {
+      "sourceHash": "f99e72cd6f800e729786a76d604675a5cef683803dfa76230c1b4eb437b4d3a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.no_copy_note": "Este acto no se puede copiar. Tendrás suelo llano con el mismo aspecto.",
+  "@editor.welcome.template.no_copy_note": {
+    "x-openggf": {
+      "sourceHash": "8987686055e7312252eb1ff4b6eebf7d12964ce26dd4889a3273e00cc116e47f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.template.impossible_note": "Esto no se puede crear en esta zona. Elige otra zona.",
+  "@editor.welcome.template.impossible_note": {
+    "x-openggf": {
+      "sourceHash": "5f31f766f8d3a9d89af42a7efba6a0d69d32bbf65922307d8f87ba39c351b6b5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.autosave.restored": "Tu trabajo sin guardar volvió. Guárdalo cuando quieras.",
+  "@editor.welcome.autosave.restored": {
+    "x-openggf": {
+      "sourceHash": "e145b05a38d3fcbe5e0bd870789292f05c4e4c424e9d107e341f3129e9bde147",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_move_kb": "Muévete con las flechas o arrastra con el botón central del mouse.",
+  "@editor.welcome.tour.step_move_kb": {
+    "x-openggf": {
+      "sourceHash": "627f8ac59b874adc3506ac166250b3787500647e13093ea5a30487b36124c2c4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_paint_kb": "Haz clic en el nivel o presiona Espacio para pintar un bloque.",
+  "@editor.welcome.tour.step_paint_kb": {
+    "x-openggf": {
+      "sourceHash": "c0fb1eb51e80d7db9d1d13af7abebe4fed0933a7eebf913fac864adc4a3e7668",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_paint_pad": "Presiona {confirm} para pintar un bloque.",
+  "@editor.welcome.tour.step_paint_pad": {
+    "x-openggf": {
+      "sourceHash": "65cfaa4e729b03df749d1c3844c9fe44969b0bbe41a8c0407be77d02dfe1ba27",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_enemy_kb": "Presiona O para objetos, elige un enemigo con Tab y haz clic para colocarlo.",
+  "@editor.welcome.tour.step_enemy_kb": {
+    "x-openggf": {
+      "sourceHash": "7779d5fddd4e1a8c653d010a4d61f9ab7999b936dbb914046097cc0e7549ecfb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_enemy_pad": "Abre la biblioteca, elige un enemigo y presiona {confirm} para colocarlo.",
+  "@editor.welcome.tour.step_enemy_pad": {
+    "x-openggf": {
+      "sourceHash": "f905429fa346b326b7c3266110c7589d2643102bd2d7bb968d874ccf225314e0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_sprite_kb": "Presiona F1, abre Sprite Studio y dibuja algo tuyo.",
+  "@editor.welcome.tour.step_sprite_kb": {
+    "x-openggf": {
+      "sourceHash": "bc2f43e9e053c0476f3336f9b2c733c409cee651f16570374ae6416d5d64df9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_sprite_pad": "Presiona {menu}, abre Sprite Studio y dibuja algo tuyo.",
+  "@editor.welcome.tour.step_sprite_pad": {
+    "x-openggf": {
+      "sourceHash": "1e17bc9450612acd15d3052e93d08d9f03a42a34779b95eb84b655df0c10db4c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_play_kb": "Presiona F5 para jugar desde el inicio o Shift+Tab para jugar desde aquí.",
+  "@editor.welcome.tour.step_play_kb": {
+    "x-openggf": {
+      "sourceHash": "5ec297c88eb6a66376b503194ab5ed7e51d0d324497d63ae0099f2e32a2874be",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_play_pad": "Presiona {menu} y elige Probar.",
+  "@editor.welcome.tour.step_play_pad": {
+    "x-openggf": {
+      "sourceHash": "8a246f68267b24bb832a0b27a49e4a63d07cfe891ef11d5c92dbcc7138840bba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_return_kb": "Presiona Shift+Tab mientras juegas para volver a construir.",
+  "@editor.welcome.tour.step_return_kb": {
+    "x-openggf": {
+      "sourceHash": "91681b0f2686a53d9c5554d8cfe9a7fa1bb9f74710a12a14102abbf70a6d2aad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_save_kb": "Presiona Ctrl+S para guardar tu nivel.",
+  "@editor.welcome.tour.step_save_kb": {
+    "x-openggf": {
+      "sourceHash": "474c6ad7ab10132f301f08bd6eb32dbb27a66f565d049033518aa48de5eb77e0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_save_pad": "Presiona {menu} y elige Guardar.",
+  "@editor.welcome.tour.step_save_pad": {
+    "x-openggf": {
+      "sourceHash": "e53ad0ddda7f22d41420e383cd76abd372fd494057f8b10a4227723436fbbcef",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_share_kb": "Presiona F1 y elige Compartir nivel.",
+  "@editor.welcome.tour.step_share_kb": {
+    "x-openggf": {
+      "sourceHash": "5709dc106bf03ff642bc05a6cd75fbce7ffdeef02a6baf0380598500f287dec2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.tour.step_share_pad": "Presiona {menu} y elige Compartir nivel.",
+  "@editor.welcome.tour.step_share_pad": {
+    "x-openggf": {
+      "sourceHash": "6700faa2b2156cd1b8ce2f36b48f0f9a3fa78fdd290cc8ee3e51e9d4afe63834",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.jump_hint": "Elige cualquiera para ir directo a ese lugar.",
+  "@editor.welcome.check.jump_hint": {
+    "x-openggf": {
+      "sourceHash": "3fcdbefb5fc0a30544e3f2a4d697f8844f4768d58edac7d66d816a61179f14a5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.take_me_there": "Llévame ahí",
+  "@editor.welcome.check.take_me_there": {
+    "x-openggf": {
+      "sourceHash": "ea788cdf91047762c0c72b45498a73836606193acfb00e986cb0799af935b07b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.jump_action": "LLÉVAME AHÍ",
+  "@editor.welcome.check.jump_action": {
+    "x-openggf": {
+      "sourceHash": "c3682c16f60986761a7977a9c8cf5ff4b4f1897aba69ef8523760f59f669b0c1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.needs_stage_title": "{label} solo funciona en su propia fase",
+  "@editor.welcome.check.needs_stage_title": {
+    "x-openggf": {
+      "sourceHash": "b13265e4dc436d49a61e6dcf85ade0c57fc59e16a90a3dd50c71a83e4064b960",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.needs_stage_guide": "Quítalo para jugar y compartir tu nivel.",
+  "@editor.welcome.check.needs_stage_guide": {
+    "x-openggf": {
+      "sourceHash": "36e2e0b371b4ef8b196af38a0e68a39a05201c592139044f0fe5b460f04001d9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.needs_place_title": "{label} solo funciona donde lo coloca el juego",
+  "@editor.welcome.check.needs_place_title": {
+    "x-openggf": {
+      "sourceHash": "9a0d7221562c8338f281b244c33c7b76113988964ad7994a34cfea10a80d5394",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.needs_place_guide": "Devuélvelo a su lugar o quítalo.",
+  "@editor.welcome.check.needs_place_guide": {
+    "x-openggf": {
+      "sourceHash": "505667d35332df4000859cb99e79ba67d2ea3d7f928db266392c6adc308c89df",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.incomplete_warp_title": "El teletransporte {link} no lleva a ningún lugar",
+  "@editor.welcome.check.incomplete_warp_title": {
+    "x-openggf": {
+      "sourceHash": "17c6837df1d1bd7b28eae20e88283d2fbab6e422a14914ee08cc0d3ee08130d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.rings": "Anillos",
+  "@editor.welcome.check.rings": {
+    "x-openggf": {
+      "sourceHash": "c982ac7d27b0a09757cd45cc1f3f5a423c8e6a637eb533a9c2b259a692770c93",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.stock_colors_title": "Tus colores también afectan a: {things}",
+  "@editor.welcome.check.stock_colors_title": {
+    "x-openggf": {
+      "sourceHash": "de7f3cae85a0566fd44f0eae2789e4a0cbdcf0af45abc216fb8ae53e1a7716a3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.stock_colors_more_title": "Tus colores también afectan a: {things} y {count} más",
+  "@editor.welcome.check.stock_colors_more_title": {
+    "x-openggf": {
+      "sourceHash": "678c176a546826f98bd310833a8fea7b76675c6eefdc33ba1872666c7149dc68",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.stock_colors_guide": "Comparten un color que cambiaste. Devuélvelo a como estaba o déjalo así si te gusta cómo queda ahora.",
+  "@editor.welcome.check.stock_colors_guide": {
+    "x-openggf": {
+      "sourceHash": "57f8bae3706a7b59a3af8dcc2fb8fc36677a999afaa06998ed78c7430fcdc1ca",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.score_colors_title": "{name} puede cambiar de color al jugar",
+  "@editor.welcome.check.score_colors_title": {
+    "x-openggf": {
+      "sourceHash": "acb4f2c5320d6b15c45adb598eb2dcdd83d9d082f465c805e81bbb7676d2d413",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.check.score_colors_guide": "Comparte algunos colores con la puntuación y todos los juegos de colores están en uso. Haz que dos sprites usen el mismo para dejar uno libre.",
+  "@editor.welcome.check.score_colors_guide": {
+    "x-openggf": {
+      "sourceHash": "c5f8d3ee488cbe9bde453bcbb8b440692cf97db4dbde1d5813ea28279317c1e4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.error.open_failed": "No se puede abrir este nivel. Revisa que el archivo siga ahí.",
+  "@editor.welcome.error.open_failed": {
+    "x-openggf": {
+      "sourceHash": "b64ba72f22861c41fb0b2d0357b5f7e5a7d5f36758e047ba694bf3cb635c0d6f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.error.save_failed": "No se puede guardar este nivel. Revisa que haya espacio libre o guárdalo en otro lugar.",
+  "@editor.welcome.error.save_failed": {
+    "x-openggf": {
+      "sourceHash": "d3aa7925bdb2763f034dbc36bc6dcebbbee1b4ab6d0bd6b8b7f0d7469bb66754",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.error.create_failed": "No se puede crear un nivel nuevo con este juego. Revisa que su ROM esté configurada.",
+  "@editor.welcome.error.create_failed": {
+    "x-openggf": {
+      "sourceHash": "4c5118dfab435bb9d9a62e36ba2a943a22cd1c975b63d4085aa8bd9a31f87009",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.error.trash_failed": "Eso no funcionó. Puede que el archivo esté en uso.",
+  "@editor.welcome.error.trash_failed": {
+    "x-openggf": {
+      "sourceHash": "5befe67b696a94c5941fe31b487c87f6a42960ead62b349e857789a5edb1e781",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.error.rename_failed": "Eso no funcionó. Puede que el archivo esté en uso.",
+  "@editor.welcome.error.rename_failed": {
+    "x-openggf": {
+      "sourceHash": "6221260556f6f20cd31b23a701eb97320c9db4bcc42f43245d277259376460e0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_title": "¿Empezar un nivel nuevo con este estilo?",
+  "@editor.welcome.stock_copy.fresh_title": {
+    "x-openggf": {
+      "sourceHash": "e0b892de457f0d2be7084292ada0592455625900a1cf36379684bfa09e0a2612",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_subtitle": "{stage} tiene bucles que no se pueden copiar tal cual.",
+  "@editor.welcome.stock_copy.fresh_subtitle": {
+    "x-openggf": {
+      "sourceHash": "2aae6183ad61067a3f8bcc81eba717c82f921f5ee512cff1bc0387f7bb4adc5d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_confirm": "Empezar de cero con este estilo",
+  "@editor.welcome.stock_copy.fresh_confirm": {
+    "x-openggf": {
+      "sourceHash": "c2c642f52987793ee4c8c42616a1f04287d6a34620d1f94c21924899f96f433c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_confirm_note": "Nivel llano nuevo con el aspecto y la música de {stage}",
+  "@editor.welcome.stock_copy.fresh_confirm_note": {
+    "x-openggf": {
+      "sourceHash": "27892ff25b4b22997d88185a1c19c95bb9ff32f4f1f7cf4f83e7c6857c2efdd1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_choose_other": "Elegir otro acto",
+  "@editor.welcome.stock_copy.fresh_choose_other": {
+    "x-openggf": {
+      "sourceHash": "9d13b5c381918eac42614527db78f6fa4989e1a7d1fa7a89e6be51a8d6d7b9da",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.stock_copy.fresh_choose_other_note": "Volver atrás sin crear ningún nivel todavía",
+  "@editor.welcome.stock_copy.fresh_choose_other_note": {
+    "x-openggf": {
+      "sourceHash": "80e3e8afbbe87dfac9a528e00c3831181d498af55bb3fff3c9dc7a2b22404f8c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.look.get_air": "Tomando aire",
+  "@editor.look.get_air": {
+    "x-openggf": {
+      "sourceHash": "65f37eee456340d88e27c3398497a86c10b18f7d024861b2e41b93d65552443a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.look.full": "Este proyecto no tiene espacio para más dibujos cambiados. Recupera un original primero.",
+  "@editor.look.full": {
+    "x-openggf": {
+      "sourceHash": "ec14ce57b4391ee792e9afc944bf3939e9a877ad3bb169b67df5a84a1b75073d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.color1": "Equis azul",
+  "@editor.creation.color1": {
+    "x-openggf": {
+      "sourceHash": "684aa331e847dedb4bb8a6a53ac7aa2f3ccbf6e235b98117aa3e594a3fb640d0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.gate2": "Equis azul encendida",
+  "@editor.creation.gate2": {
+    "x-openggf": {
+      "sourceHash": "cab2b76a5fe749a7b81ad94db70052e1a5ae8c94eb9687b383a6c75d6f614bac",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.gate6": "Equis azul apagada",
+  "@editor.creation.gate6": {
+    "x-openggf": {
+      "sourceHash": "be30ff714c3fea48c358f7154ec6feb44181e4ede58ab5db3bc1aeb2c248a9f5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.wind_needs_weather": "Elige lluvia o nieve para agregar viento.",
+  "@editor.creation.wind_needs_weather": {
+    "x-openggf": {
+      "sourceHash": "144b27a34eaaa77709cbb2d295e41ee76737c81dc4d460286ebf4098f024d5ff",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.goal_ring_help": "Coloca más anillos o pide menos en Configuración del nivel.",
+  "@editor.creation.goal_ring_help": {
+    "x-openggf": {
+      "sourceHash": "c695b0878823bc8eb5694d199efaef65e8a61e2e394b300d66bc3c05d6ee2ad7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.goal_enemy_help": "Coloca más enemigos o pide menos en Configuración del nivel.",
+  "@editor.creation.goal_enemy_help": {
+    "x-openggf": {
+      "sourceHash": "aa95f768851e0e287d4b5c3d0219e1c902d91a11c8de3312a7506171585e3b9e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.carrying": "Muévelo y suéltalo en su lugar",
+  "@editor.canvas.status.carrying": {
+    "x-openggf": {
+      "sourceHash": "53e6419b1999f65a16658427121b00e99b84535844f08b0cd2f13c976eac8f6b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.cancelled": "Cancelado, nada cambió",
+  "@editor.canvas.status.cancelled": {
+    "x-openggf": {
+      "sourceHash": "df2509f109ff4ce09d8364aaee1c2dde81b48339636cf3a6d137090c480865d4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.rings_added": "{count, plural, one {Anillo agregado} other {# anillos agregados}}",
+  "@editor.canvas.status.rings_added": {
+    "x-openggf": {
+      "sourceHash": "0513bcabf8a3ebb339068a0f3280bd80825d1116a90c9de3d4e292a36c095432",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.add_to_selection": "Agregar a la selección",
+  "@editor.canvas.action.add_to_selection": {
+    "x-openggf": {
+      "sourceHash": "a6ce2b029714285b982cf4f44735f815f072bf68240ea7518226206a801cf0dd",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.objects_pad": "Presiona para colocar {name}. Mantén sobre algo para arrastrarlo o en espacio vacío para marcar varios.",
+  "@editor.canvas.hint.objects_pad": {
+    "x-openggf": {
+      "sourceHash": "6403a47f7342afb4070f28dabded68da10dc58da1d862f7812c9b2ee4064a17f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.rings": "Haz clic para colocar un anillo. Presiona N para filas, arcos y círculos de anillos.",
+  "@editor.canvas.hint.rings": {
+    "x-openggf": {
+      "sourceHash": "8e9cf3da21a90a1b3a6e96d48129cadca4ad949182033619fbc5e6f94be6f00b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.rings_pad": "Presiona para colocar un anillo. Los botones L y R cambian a filas, arcos y círculos.",
+  "@editor.canvas.hint.rings_pad": {
+    "x-openggf": {
+      "sourceHash": "4a4f678a820db3b65ae10896f0a4627b19fb7e86e1f511d3a8029f236f97daf9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.ring_shape_pad": "Mantén y mueve para dibujar, o presiona donde empieza y otra vez donde termina.",
+  "@editor.canvas.hint.ring_shape_pad": {
+    "x-openggf": {
+      "sourceHash": "fcae83585c0e74fda7176788f1ba66292067a75fc734e97d2bd8dcdaf5958631",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.one_selected": "Selección: {name}. Arrastra para mover, Alt+arrastrar para copiar, F2 para su configuración.",
+  "@editor.canvas.hint.one_selected": {
+    "x-openggf": {
+      "sourceHash": "af917289f4f839c896525462d30e8c610ae1db0d495403d3fe37923a993d0e47",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.one_selected_pad": "Selección: {name}. Mantén y mueve para arrastrar. En Herramientas tienes copiar, eliminar y configuración.",
+  "@editor.canvas.hint.one_selected_pad": {
+    "x-openggf": {
+      "sourceHash": "430b92d5dd06690572a4f85548b388c1591e6700727837a7ffbab4a103bd89cf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.prompt.add": "Agregar",
+  "@editor.canvas.prompt.add": {
+    "x-openggf": {
+      "sourceHash": "883d2f791f1b3b43834c1578f0aaa9baa59e3a8e8ad6ebf16d91d963b67ddd1c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.stamp_deleted": "Se eliminó {name}. Deshacer lo devuelve",
+  "@editor.canvas.status.stamp_deleted": {
+    "x-openggf": {
+      "sourceHash": "450c4f9b889428d721563dab43097a472a4bfc6e0011d1ccb3ab611e1be2c832",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.error.no_stamps": "Aún no hay sellos. Selecciona terreno con F6 o selecciona algunos objetos y presiona K",
+  "@editor.canvas.error.no_stamps": {
+    "x-openggf": {
+      "sourceHash": "344648a8ba045501ea53ddf6fce7fc1161fa89f7b3ac3bdac7d9901fa169fb7a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.error.stamp_tiles_gone": "Este nivel ya no tiene los mosaicos de {name}. Deshaz ese cambio o guarda la pieza de nuevo",
+  "@editor.canvas.error.stamp_tiles_gone": {
+    "x-openggf": {
+      "sourceHash": "e4d46dd5d026b6200e8be9d02d1a379919e945da991608aafb41e008b174d288",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.library.make_favourite": "Agregar a favoritos",
+  "@editor.canvas.library.make_favourite": {
+    "x-openggf": {
+      "sourceHash": "6935c8d29f50d6148634e622d3a1a9005c0372c0394af196bfe3235a7f1c0230",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.library.no_favourites": "Presiona S sobre lo que uses mucho para guardarlo aquí",
+  "@editor.canvas.library.no_favourites": {
+    "x-openggf": {
+      "sourceHash": "2d5d81be3343c7072c1845ad0e7c0732751611ea1876e4dffb60552c092ea6b8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.library.no_favourites_pad": "Presiona el botón View sobre lo que uses mucho para guardarlo aquí",
+  "@editor.canvas.library.no_favourites_pad": {
+    "x-openggf": {
+      "sourceHash": "00c0a0935b49d4a2506dc4b80e98388a5c54136dc8d2c7d5a434d514f1037025",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.full_view": "Solo el nivel. Presiona F para volver a ver las barras",
+  "@editor.canvas.status.full_view": {
+    "x-openggf": {
+      "sourceHash": "c1fe87e6e09d44c1c961c32f87de8cec2a0932129eadf7a6fa4dee986edd7968",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.full_view_pad": "Solo el nivel. Mantén ambos botones L y R y presiona el botón inferior para volver a ver las barras",
+  "@editor.canvas.status.full_view_pad": {
+    "x-openggf": {
+      "sourceHash": "cc2d43d0480b1bfb9024ef1fc9dacbe3f62b30fc87cea23f9b917a301e67d0d3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.bars_back": "Las barras volvieron",
+  "@editor.canvas.status.bars_back": {
+    "x-openggf": {
+      "sourceHash": "ed34ccc0893948d9a2fa9e3a191537203962536dd72a0101531a7c208214b5cc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.stamp_brought_sprites": "{count, plural, one {Se colocó {name}. Su sprite volvió a Mis sprites} other {Se colocó {name}. Sus # sprites volvieron a Mis sprites}}",
+  "@editor.canvas.status.stamp_brought_sprites": {
+    "x-openggf": {
+      "sourceHash": "8e8ca386d6d9aeffb776bc2f34ac11b251f544015e580c170ff495df534012a4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.error.stamp_sprites_full": "{name} usa sprites que se eliminaron y no hay espacio para traerlos de vuelta. Elimina un sprite primero",
+  "@editor.canvas.error.stamp_sprites_full": {
+    "x-openggf": {
+      "sourceHash": "51e5244b4032e9391ca08b724e24d83a8577dc52788fc5f692a51959f72d378f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.lock": "Bloquear o desbloquear",
+  "@editor.canvas.action.lock": {
+    "x-openggf": {
+      "sourceHash": "e7a816740ca9fe933ac3a53e0cefd49e9b69fe1a2f54901b41f6377e2ed09e5d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.hide_objects": "Mostrar u ocultar objetos",
+  "@editor.canvas.action.hide_objects": {
+    "x-openggf": {
+      "sourceHash": "0ad6593feee7e308fb9c4bee6131742b8c4d294fbb4272486ba32cdb18923145",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.hide_rings": "Mostrar u ocultar anillos",
+  "@editor.canvas.action.hide_rings": {
+    "x-openggf": {
+      "sourceHash": "2c11902fb93b6dae32f6ae81e0b8dc7e6c5727261a9dff62e8c299f93ff89286",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.hide_marks": "Mostrar u ocultar marcas del nivel",
+  "@editor.canvas.action.hide_marks": {
+    "x-openggf": {
+      "sourceHash": "974c50a1f7e8d402fc337096077166bf90646300e453a33337966e186747dc0b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.action.bring_back": "Mostrar y desbloquear todo",
+  "@editor.canvas.action.bring_back": {
+    "x-openggf": {
+      "sourceHash": "0efc9bfcde4bf9f9388711008ccc338888ed83c6eaa2e18b466d58b18f46f51d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.reach": "Ocultar o bloquear",
+  "@editor.canvas.wheel.reach": {
+    "x-openggf": {
+      "sourceHash": "12359d9a3bff63279f340f2d24b393fcb32dee5213987e4122a7428bf4592330",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.reach_detail": "mientras construyes",
+  "@editor.canvas.wheel.reach_detail": {
+    "x-openggf": {
+      "sourceHash": "fdbad33fb48514d392dc23dc427e005298ed37b4146628ed2ec158aea39b5948",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.lock": "Bloquear",
+  "@editor.canvas.wheel.lock": {
+    "x-openggf": {
+      "sourceHash": "e6f50540d1d30629a8372eff1e4a9c1d6fd0ef8d242db36ceabd453df81c9f22",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.lock_detail": "lo seleccionado",
+  "@editor.canvas.wheel.lock_detail": {
+    "x-openggf": {
+      "sourceHash": "47045016d2623e9977ce288a554684db4741bc356517bf3011b4340dac259e33",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.unlock": "Desbloquear",
+  "@editor.canvas.wheel.unlock": {
+    "x-openggf": {
+      "sourceHash": "ad746f42ffd827dcfc832fa26e0fde322c82356108e5a983917b24baa4052997",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.unlock_detail": "lo que hay aquí",
+  "@editor.canvas.wheel.unlock_detail": {
+    "x-openggf": {
+      "sourceHash": "5893dc43d9982d7dfa46dff698a9a1da4b57ddb0a6485a4958590ec11c26403d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.marks": "Marcas del nivel",
+  "@editor.canvas.wheel.marks": {
+    "x-openggf": {
+      "sourceHash": "973a41ecb842ae8344628cd7481ef0ed356fe41e9a2351bfaed18c71bb9bde31",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.shown": "se ven",
+  "@editor.canvas.wheel.shown": {
+    "x-openggf": {
+      "sourceHash": "5cbff3475a28ee463dcab971e5545e9e779073e6c48a30ffa5e12fb59afde1bf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.hidden": "no se ven",
+  "@editor.canvas.wheel.hidden": {
+    "x-openggf": {
+      "sourceHash": "25f63fc26ab8bd78d6b7b382e064e56dabca5d70b5b198a82f063c6907296831",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.bring_back": "Mostrar todo",
+  "@editor.canvas.wheel.bring_back": {
+    "x-openggf": {
+      "sourceHash": "b8ee3de7023472b38dac5d77741a9f737a2de8c215216e99eaaaff83ada92ecc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.wheel.bring_back_detail": "y desbloquear",
+  "@editor.canvas.wheel.bring_back_detail": {
+    "x-openggf": {
+      "sourceHash": "7e3d17ab249ebdf773d6005c86fd94b6ea5d536ed71b1605d040c9137c254590",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.locked": "{count, plural, one {Bloqueado hasta que lo desbloquees} other {# elementos bloqueados hasta que los desbloquees}}",
+  "@editor.canvas.status.locked": {
+    "x-openggf": {
+      "sourceHash": "924d9f1e1f79c363c3d6926f40b6dca08c2add61c9731ded27f6d4085cb83eee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.unlocked": "{count, plural, one {Desbloqueado} other {# desbloqueados}}",
+  "@editor.canvas.status.unlocked": {
+    "x-openggf": {
+      "sourceHash": "bb437bc7a46c4ed8d2f343fe3cd6ecec482e39f4614260666e7476457db7b78d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.hidden": "No se ven aquí, pero siguen en el nivel",
+  "@editor.canvas.status.hidden": {
+    "x-openggf": {
+      "sourceHash": "30e17a4d3c852ed3e858f59b0d769d84cce54e37f344f2fab05e8bdde61c22b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.shown_again": "Se ven de nuevo",
+  "@editor.canvas.status.shown_again": {
+    "x-openggf": {
+      "sourceHash": "d40be8752125fcd0ade6cc9cf699e51d1bf7fa60fe9febabf7b45b0404ae015f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.everything_back": "Todo está visible y desbloqueado",
+  "@editor.canvas.status.everything_back": {
+    "x-openggf": {
+      "sourceHash": "9bb9f624e1f93abd924c5f2a2ba81aeefb6c52265b028291562b3a2c28fb6876",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.status.nothing_put_away": "No hay nada oculto ni bloqueado",
+  "@editor.canvas.status.nothing_put_away": {
+    "x-openggf": {
+      "sourceHash": "896e138db4e2670147dcc23444c47e6daee88dafff55e8d9359c2a296cab8ab8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.error.nothing_to_lock": "No hay nada que bloquear. Apunta primero a un objeto o anillo.",
+  "@editor.canvas.error.nothing_to_lock": {
+    "x-openggf": {
+      "sourceHash": "7a84a02fd298540f686d3a4fa1e529b8044635bbeb79e06d44fb24a905c40ec5",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.about.locked": "{name} está bloqueado.",
+  "@editor.canvas.about.locked": {
+    "x-openggf": {
+      "sourceHash": "575b3859a13008640209b48bce9a48547ed388f03d46919e8a9f818979257e8b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.unlock": "Ctrl+L lo desbloquea.",
+  "@editor.canvas.hint.unlock": {
+    "x-openggf": {
+      "sourceHash": "f22a0ae564073e589fa7f1ad0ad4573e27c09230973aee264ee30030440da979",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.hint.unlock_pad": "Desbloquéalo en Herramientas y luego Ocultar o bloquear.",
+  "@editor.canvas.hint.unlock_pad": {
+    "x-openggf": {
+      "sourceHash": "5408ea767461692959de7c62d140f63b30fcf5772d535f928a18a10c50aeeb12",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.limits.hidden": "Oculto: {kinds}.",
+  "@editor.canvas.limits.hidden": {
+    "x-openggf": {
+      "sourceHash": "38c6ce46a66760dfa98cc4bea33ba0dba411b60cd8a0dcb9b6ead76827d60a9e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.limits.locked": "{count, plural, one {Hay 1 elemento bloqueado.} other {Hay # elementos bloqueados.}}",
+  "@editor.canvas.limits.locked": {
+    "x-openggf": {
+      "sourceHash": "a8803ed8fbe9ba482caaa8159e5169e8f2f1764ddfc11eb780aa4a5de0a7f02d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.limits.click": "Haz clic para mostrar y desbloquear todo.",
+  "@editor.canvas.limits.click": {
+    "x-openggf": {
+      "sourceHash": "f37787281394d584dcbb71d4a614674ec27ef1730d53f6e7a0e0ab20e4a12db9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.help.reach": "X: ocultar objetos, anillos o marcas del nivel, o bloquear lo seleccionado. Ctrl+L: bloquear o desbloquear. Ctrl+Shift+L: mostrar y desbloquear todo.",
+  "@editor.canvas.help.reach": {
+    "x-openggf": {
+      "sourceHash": "b3c64ad41318fb2be5a202df55c9e8448ed5fbe9945903403bd6fc88250ab15a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.canvas.help.reach_pad": "Herramientas y luego Ocultar o bloquear: oculta objetos, anillos o marcas del nivel, bloquea lo seleccionado o muestra y desbloquea todo.",
+  "@editor.canvas.help.reach_pad": {
+    "x-openggf": {
+      "sourceHash": "54092c6df9a201079d44e51e7291df018a6b9d4559ad33665724eac4840d0730",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.name": "Suelo",
+  "@editor.ground.name": {
+    "x-openggf": {
+      "sourceHash": "35160ea50f06fb64df7313be70b0e6d3c35bdd43dc7dddb6c991cbfabd0db462",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.action.brush": "Dibujar suelo que se une solo",
+  "@editor.ground.action.brush": {
+    "x-openggf": {
+      "sourceHash": "1c506aa415a04fce4f2651de44931768108a77ad27813c0db857f2d325bb79b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.action.slopes": "Suelo: pendientes o escalones",
+  "@editor.ground.action.slopes": {
+    "x-openggf": {
+      "sourceHash": "afd3d3b730d5ea3e55cb319db67c71069ecec2857f20dd408215f168788eed0f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.action.larger": "Pincel de suelo más grande",
+  "@editor.ground.action.larger": {
+    "x-openggf": {
+      "sourceHash": "5eb643b333c1628cdc50333cb16a6bfb6dd4e7e46c6b4cfa192ec9b7ba03fb85",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.action.smaller": "Pincel de suelo más pequeño",
+  "@editor.ground.action.smaller": {
+    "x-openggf": {
+      "sourceHash": "8a27609d5e3639deabc7746c3e29b9a780852beb86919162bb2a4a52d390e65d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.ready": "Arrastra para dibujar suelo. Los bordes se unen solos.",
+  "@editor.ground.status.ready": {
+    "x-openggf": {
+      "sourceHash": "f6e6c772459a5e2a462602d1bf19da120df135c85469b1b15f17de737ac6e862",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.ready_no_slopes": "Arrastra para dibujar suelo. En esta zona los desniveles quedan en escalones.",
+  "@editor.ground.status.ready_no_slopes": {
+    "x-openggf": {
+      "sourceHash": "49201f9c013c00fc76915806e5d41ab957af7104a14a86a4f34516da67aa523b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.plain": "Arrastra para dibujar suelo. Poco del dibujo de esta zona encaja entre sí, así que el suelo sale liso y sencillo.",
+  "@editor.ground.status.plain": {
+    "x-openggf": {
+      "sourceHash": "ddf6ca8e3bcff8e6a4d0fe5527b402139ab93463ed0ff5c877defc8fbd2a1882",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.put_down": "Pincel de suelo guardado. Vuelves a tener bloques en la mano.",
+  "@editor.ground.status.put_down": {
+    "x-openggf": {
+      "sourceHash": "d208dbd26a0c7530f8b072b97b89a949b3665514259e6c430cfa238fb76479b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.size": "El pincel cubre {width} por {height} píxeles.",
+  "@editor.ground.status.size": {
+    "x-openggf": {
+      "sourceHash": "ffe11ad87f13fe5291d239f1d77a845602f92be872905a9d50c02bad4c2a2222",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.slopes": "Los desniveles se suavizan en pendientes donde haya espacio.",
+  "@editor.ground.status.slopes": {
+    "x-openggf": {
+      "sourceHash": "ab5866826ec675de655ecb96360bc305a9e952f47784942bbe711481a5d19144",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.ledges": "Los desniveles quedan en escalones rectos.",
+  "@editor.ground.status.ledges": {
+    "x-openggf": {
+      "sourceHash": "90b03591db5b338f45100d6849c4087ec0644fbb595cd25fc388ef216ad03ebf",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.room_left": "{count, plural, =0 {El nivel no tiene espacio para más piezas nuevas. Las formas que ya tienes siguen sirviendo.} one {El nivel tiene espacio para una pieza nueva más.} other {El nivel tiene espacio para # piezas nuevas más.}}",
+  "@editor.ground.status.room_left": {
+    "x-openggf": {
+      "sourceHash": "e70c4ea5ee4a0427134292c2f8d6e83f4bcec0d9bcfba4ce0679ba78bdb62a8d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.status.cancelled": "Deshecho. El suelo queda como estaba.",
+  "@editor.ground.status.cancelled": {
+    "x-openggf": {
+      "sourceHash": "80332410a77a870761e801472a353bbf608f00b314c6f74ef0bda57c7fcec110",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.error.nothing_to_learn": "Esta zona no tiene suelo del que aprender. Elige bloques de la biblioteca.",
+  "@editor.ground.error.nothing_to_learn": {
+    "x-openggf": {
+      "sourceHash": "c137271cc8c487ca84ea3cb95aab8d249600cd25f8192dc24284f5617ff1e695",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.error.no_slopes": "Esta zona no tiene pendientes suaves que encajen. Los desniveles quedan en escalones.",
+  "@editor.ground.error.no_slopes": {
+    "x-openggf": {
+      "sourceHash": "61f28b9fc74014bfa1c93b29f2a21182e4d093439e1c8bb0f982b3dd13ea78ba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.error.no_room": "El nivel no tiene espacio para más piezas nuevas. Repite una forma que ya tengas o borra algo de suelo primero.",
+  "@editor.ground.error.no_room": {
+    "x-openggf": {
+      "sourceHash": "739aa2b3f14a07f3728309b7c5365c516011e70893785004e2236d3241e6858a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.error.not_in_hand": "Elige primero el pincel de suelo. Presiona G en la vista del nivel.",
+  "@editor.ground.error.not_in_hand": {
+    "x-openggf": {
+      "sourceHash": "c598153cd4903dfe36b903dc4e2535038ac963e37a38d05483543d51c09c0052",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.hint.mouse": "Arrastra para dibujar suelo. Arrastra con el botón derecho para borrarlo.",
+  "@editor.ground.hint.mouse": {
+    "x-openggf": {
+      "sourceHash": "cb0e7008a88a632c10cf47fec6dbd1ea344b08eb8939f2be469701f7d7bce261",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.hint.pad": "Mantén y mueve para dibujar suelo. Los bordes se unen solos.",
+  "@editor.ground.hint.pad": {
+    "x-openggf": {
+      "sourceHash": "c5db1caa65e981312dbf19a440f7eada59a38e9c257eb915313875990a392fda",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.busy.drawing": "Dibujando suelo",
+  "@editor.ground.busy.drawing": {
+    "x-openggf": {
+      "sourceHash": "14acbfe68872a2b366d591e9c414ba2f15e3fc216ec383e69ba6628db38cc5b4",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.busy.erasing": "Borrando suelo",
+  "@editor.ground.busy.erasing": {
+    "x-openggf": {
+      "sourceHash": "f5e873b8fb95bb322c84f7f9d459611bd7e2500b74b70738f0777e2926dad59e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.busy.redrawing": "Los bloques marcados cambian para encajar",
+  "@editor.ground.busy.redrawing": {
+    "x-openggf": {
+      "sourceHash": "8073c8bec77f5dc675e5e58a4ca88170f14475251927350b81b0e4f29620a9ec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.prompt.size": "Tamaño",
+  "@editor.ground.prompt.size": {
+    "x-openggf": {
+      "sourceHash": "6a8d5e151e91bc467ac59bc61d461ae2f941fbebcd42b87a9b04e08c86fd16f9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.prompt.slopes": "Pendientes",
+  "@editor.ground.prompt.slopes": {
+    "x-openggf": {
+      "sourceHash": "06fa049b41bb52fe2e386c577c74412f91d11cbe0703d2089789c8d999954b96",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.prompt.ledges": "Escalones",
+  "@editor.ground.prompt.ledges": {
+    "x-openggf": {
+      "sourceHash": "cf82a26af3dad1c3e24a65535b3500e07237ed039bda278975d9cf1bc80162ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.detail": "se une solo",
+  "@editor.ground.wheel.detail": {
+    "x-openggf": {
+      "sourceHash": "6dc0a115153bd69b8632d43ca8f3b051d09e84101b22a4e0e0629ab3f36d30c3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.larger": "Más grande",
+  "@editor.ground.wheel.larger": {
+    "x-openggf": {
+      "sourceHash": "27a79c4ac8ea66de0419369de1527d473a8189fb511974e86eefdd52a7df1efa",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.smaller": "Más pequeño",
+  "@editor.ground.wheel.smaller": {
+    "x-openggf": {
+      "sourceHash": "a4549b97aecb673a69132c27a5c85a5cf81b8d7bbb610d71f8cde6bd10a613de",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.slopes_detail": "donde quepan",
+  "@editor.ground.wheel.slopes_detail": {
+    "x-openggf": {
+      "sourceHash": "a21812b706d693315aae9cae6bedff39e6b37039aa694547f003cdd734c71a69",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.ledges_detail": "bordes rectos",
+  "@editor.ground.wheel.ledges_detail": {
+    "x-openggf": {
+      "sourceHash": "8ce9e4ee32c374a6d78679bf5bfd2136a580381c345bc058a641968e4105de86",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.blocks": "Bloques",
+  "@editor.ground.wheel.blocks": {
+    "x-openggf": {
+      "sourceHash": "03f0b93f8bad5a7f92cfa2bb5d897517a72fcd60b2dc4848887786aa19f37b4a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.wheel.blocks_detail": "uno a uno",
+  "@editor.ground.wheel.blocks_detail": {
+    "x-openggf": {
+      "sourceHash": "84414f45931e20b5d55cc59da21ebe753d89b76c5b60eaf585b9825a1eaaaf5f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.library.ready_made": "Ya hechos",
+  "@editor.ground.library.ready_made": {
+    "x-openggf": {
+      "sourceHash": "a79150dd1cc89e12c130a14d11b81c9c029a291812c7324ffb3dfe50c098449a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.library.my_stamps": "Mis sellos",
+  "@editor.ground.library.my_stamps": {
+    "x-openggf": {
+      "sourceHash": "cafa9d8fdf057e6358bf553f8d6d88a4afdb7141f3a3ba7864b735b93a8f10b2",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.library.ready_made_from": "Ya hecho, del acto {act} de esta zona",
+  "@editor.ground.library.ready_made_from": {
+    "x-openggf": {
+      "sourceHash": "b68bb6cf11bbf1b00886b9eee697d8be4f4661633cbfc8e462594889dc91b469",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.numbered": "{name} {number}",
+  "@editor.ground.piece.numbered": {
+    "x-openggf": {
+      "sourceHash": "5c890a8e11c5f915c97ddd5ed3e0c459099b87865310e4fe849a6467a31399ad",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.loop": "Bucle",
+  "@editor.ground.piece.loop": {
+    "x-openggf": {
+      "sourceHash": "454e83e404c9940c7744f6445899ec6257b77e50a68a61a3650cac2c9a913f61",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.hill": "Colina",
+  "@editor.ground.piece.hill": {
+    "x-openggf": {
+      "sourceHash": "6cd9b19fbe9aa3035ff65ab9b0fa0e0a786a7cbe0899160a6908c26c00eba5b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.slope": "Pendiente",
+  "@editor.ground.piece.slope": {
+    "x-openggf": {
+      "sourceHash": "8b375c9a162182d48823386957d2154b61909e882a13821deb47c03b306380c9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.dip": "Valle",
+  "@editor.ground.piece.dip": {
+    "x-openggf": {
+      "sourceHash": "5d2f4dfbf1b14d8efb1fcb36aa272d032e6013fc58f67dea5ba46419aac269ba",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.ramp": "Rampa",
+  "@editor.ground.piece.ramp": {
+    "x-openggf": {
+      "sourceHash": "a67657a9a59382de53644ce273a629be0a43d17b04290ffcf4d9ce8cfb240804",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.ledge": "Escalón",
+  "@editor.ground.piece.ledge": {
+    "x-openggf": {
+      "sourceHash": "4ea7a89c8cb92aaa51c786d6163e138fe3a4587552b28abfd41f9e6f7578f274",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.island": "Isla",
+  "@editor.ground.piece.island": {
+    "x-openggf": {
+      "sourceHash": "ed54795ccb1e7b61f7bff91818ebc344ace41e84ecd64fe428983446a391c2e8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.bridge": "Puente",
+  "@editor.ground.piece.bridge": {
+    "x-openggf": {
+      "sourceHash": "8e9aa1f1a43dfb45da11a6380f8fe58a019d0d5fa17c53b6b13e788da15e12c1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.platforms": "Plataformas",
+  "@editor.ground.piece.platforms": {
+    "x-openggf": {
+      "sourceHash": "fa3bbc7ae49684c970edecf227fbe2f95c0e4f938180f388c7a19f6f8211ec0d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.waterfall": "Cascada",
+  "@editor.ground.piece.waterfall": {
+    "x-openggf": {
+      "sourceHash": "a032579a6533ad1ae746bb98cfb52077811e0fc510620773c11c7cd1c718be22",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.tunnel": "Túnel",
+  "@editor.ground.piece.tunnel": {
+    "x-openggf": {
+      "sourceHash": "2fbd88793abba17352536b8d0ea8ed48f3d5157994b2c6d7c6ce45e17d0910b1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.corkscrew": "Tirabuzón",
+  "@editor.ground.piece.corkscrew": {
+    "x-openggf": {
+      "sourceHash": "10df855d65659b720248f920bb66554924a4385f7f6229377fd73d6989365b3c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.drum": "Tambor",
+  "@editor.ground.piece.drum": {
+    "x-openggf": {
+      "sourceHash": "325012893c1d6dea6d1903dd7f4a04ae7fdc67e4e46d15df9096bad3e70a0068",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.temple": "Templo",
+  "@editor.ground.piece.temple": {
+    "x-openggf": {
+      "sourceHash": "45efaa0902b6d2a5921f440218d7f634b63a911673b1642225422631fa86e549",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.piece.rings": "Anillos",
+  "@editor.ground.piece.rings": {
+    "x-openggf": {
+      "sourceHash": "28a0d8cb40c9f6c8f85990486acb66bf3197c22986b61cdece3efca9c955cb78",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.ground.object.not_in_this_level": "Esto no funciona en tu nivel. Elige otra cosa para colocar.",
+  "@editor.ground.object.not_in_this_level": {
+    "x-openggf": {
+      "sourceHash": "e72756574162d6770364a92acade320ca139d4eb7889545bd63a1c0b7ae230cb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.title": "Nivel completo",
+  "@editor.overview.title": {
+    "x-openggf": {
+      "sourceHash": "96bf15ce866a9af95e7b14a387b56d51caaa16323cc7ac426cc42dd762e82e7f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.size": "{width} por {height} píxeles",
+  "@editor.overview.size": {
+    "x-openggf": {
+      "sourceHash": "21bf3767461e33935c96bbf6fc9e7143da7bb67007e6a97bddce3744a98853bb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.start": "Inicio",
+  "@editor.overview.start": {
+    "x-openggf": {
+      "sourceHash": "e14e29d657fe3271b15b753a9fc885d2f4461d573ef41c8c87790ad5cd702d87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.goal": "Meta",
+  "@editor.overview.goal": {
+    "x-openggf": {
+      "sourceHash": "e1862eb55b08f132129462793bf0119c2ff64d07270effeb0dd1019ed75bca87",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.legend.view": "Tu vista",
+  "@editor.overview.legend.view": {
+    "x-openggf": {
+      "sourceHash": "58e918a9da6a4d7847e7579aaa8401a8ff21a2bbfd0c53de75d40bdfa49ba8ea",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.legend.camera": "Límites de cámara",
+  "@editor.overview.legend.camera": {
+    "x-openggf": {
+      "sourceHash": "6cb30cc86af13b2b20eae0ef656283de5a5839cc55ad73a9f6505a645dbf9f97",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.legend.water": "Agua",
+  "@editor.overview.legend.water": {
+    "x-openggf": {
+      "sourceHash": "850119f53ed5ca9f72802a598708b3064605f97d5f7cdcf3d0613041e3e2bf05",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.prompt.go": "Ir ahí",
+  "@editor.overview.prompt.go": {
+    "x-openggf": {
+      "sourceHash": "3bbb3a965bbbef5f94582bfbae42c9a6bc447a7ba7e4a167d99b2febb01506d0",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.prompt.hide_corner": "Ocultar mapa pequeño",
+  "@editor.overview.prompt.hide_corner": {
+    "x-openggf": {
+      "sourceHash": "1e2c0e94daba01cc212ef9533747348b5a0164265fe4c7d25a02945e323d7aec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.prompt.show_corner": "Mostrar mapa pequeño",
+  "@editor.overview.prompt.show_corner": {
+    "x-openggf": {
+      "sourceHash": "5a38d3900b0fe7e9e13be2dc041eadcc986e804ae2651d83fe4d9316f479ea5d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.action.corner_map": "Mostrar u ocultar el mapa pequeño",
+  "@editor.overview.action.corner_map": {
+    "x-openggf": {
+      "sourceHash": "647bd178ba0d13321b81dc10efbf8e439b352931718f6c34a8e55be6f5111479",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.status.corner_on": "El mapa pequeño está activo. Aparece en la esquina cuando la ventana tiene espacio.",
+  "@editor.overview.status.corner_on": {
+    "x-openggf": {
+      "sourceHash": "7e9c632e036966c2fa92fe1b83756e8132cbfa3583da983a49bfd8481b4884a8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.overview.status.corner_off": "El mapa pequeño está desactivado. Presiona W para ver el nivel completo.",
+  "@editor.overview.status.corner_off": {
+    "x-openggf": {
+      "sourceHash": "bd796e4112e1d76588732cd3abebea49111afb145b2e64036aa54c9eac13f19e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.block_help": "Los cambios se ven en todo lugar donde se usa este bloque. Presiona Esc para volver al nivel.",
+  "@editor.desktop.block_help": {
+    "x-openggf": {
+      "sourceHash": "dc462c8647a728117b3e40a1ed69d837ccda97a934e3a9f1ef4a2193e155ae8b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.chunk_help": "Los cambios se ven en cada bloque que usa este fragmento. Presiona Esc para volver al bloque.",
+  "@editor.desktop.chunk_help": {
+    "x-openggf": {
+      "sourceHash": "4b09e7c8ed97a6f21410834bbfc895c873235aa3e8539133526df3fcb959d4ee",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.nothing_matches": "Nada coincide con \"{text}\".",
+  "@editor.desktop.nothing_matches": {
+    "x-openggf": {
+      "sourceHash": "3669601ac3fd0008a87187d3f45af66f0b5931406c14a21efbc3214de276cf61",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.playtest_uses_settings": "La prueba usa esta configuración.",
+  "@editor.desktop.playtest_uses_settings": {
+    "x-openggf": {
+      "sourceHash": "3ae1b704b1caab8812a41186633df741e525719e57d0bf75bc7743d8b3bd81b9",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.reset_layout": "Restablecer diseño",
+  "@editor.desktop.reset_layout": {
+    "x-openggf": {
+      "sourceHash": "56a2be35d24797b32935f335d7b74df12c0e833c46d24ac80f3f5380ccc5a312",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.stageplay_trigger_help": "El primer jugador de la escena hace el papel. Presionar arriba activa un disparador de botón.",
+  "@editor.desktop.stageplay_trigger_help": {
+    "x-openggf": {
+      "sourceHash": "8032d3955e1e6afe4c2b0c5929f81acbf7c530b4fcde897223fd92fed74922db",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.zoom_hint": "{zoom}x   Ctrl y la rueda del mouse hacen zoom",
+  "@editor.desktop.zoom_hint": {
+    "x-openggf": {
+      "sourceHash": "3bb7e6ad6b6ae467bae965adeff888a3e35d131195408627678b6beedd90cdce",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.stageplay.mode_help": "Un actor En vivo se mueve y usa habilidades como en el juego. Un actor Posado sigue tus fotogramas clave de lugar, animación y pose. Un jugador En vivo puede pasar a Posado en un fotograma clave y volver luego.",
+  "@editor.desktop.stageplay.mode_help": {
+    "x-openggf": {
+      "sourceHash": "06ea5292af93a8d492e5e912a0d48bfe4d62a8721ceb3e475478d79915b9cd88",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.stageplay.recording": "Grabando. Presiona Espacio para detener.",
+  "@editor.desktop.stageplay.recording": {
+    "x-openggf": {
+      "sourceHash": "ac058c1088c383a17e16b5c15f91ec8ac11b212a458a1e516f6b3f880d156692",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.waiting": "Elige en la ventana que se abrió. Esc vuelve atrás.",
+  "@editor.desktop.files.waiting": {
+    "x-openggf": {
+      "sourceHash": "eb3260897f27b71c5a9621ffd0b445ccfdf9dcf93479916ef1f778fb3e6eef15",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.projects": "Proyectos del editor",
+  "@editor.desktop.files.projects": {
+    "x-openggf": {
+      "sourceHash": "54edd041698d93f7da8621b730419daf04b34d2c03672dc2fe9b226c18dae1ec",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.shared": "Niveles compartidos",
+  "@editor.desktop.files.shared": {
+    "x-openggf": {
+      "sourceHash": "4fe25a49a2318308d356297faf44ea3d967206438187779fdbb27bbba06f329d",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.pictures": "Imágenes",
+  "@editor.desktop.files.pictures": {
+    "x-openggf": {
+      "sourceHash": "ea9b89af90995e57f40915e6f4c1fe8bddb6b8f18e2506a09447ffeadb382c11",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.sprites": "Imágenes y sprites",
+  "@editor.desktop.files.sprites": {
+    "x-openggf": {
+      "sourceHash": "a72b7dbf7a999fd42056808c163139a85e6392b949f724f5f5f8e2301420525c",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.music": "Música",
+  "@editor.desktop.files.music": {
+    "x-openggf": {
+      "sourceHash": "1c8bab7e13b4dfb3f5744079a4393afd9062fcdb6afc70f477485d3a2a57f332",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.scenes": "Escenas de Stageplay",
+  "@editor.desktop.files.scenes": {
+    "x-openggf": {
+      "sourceHash": "1df42a241cb308262d9cef16c9af2cd1a1bda1179262e1b3255ac51d7e47fc56",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.files.screenplays": "Guiones",
+  "@editor.desktop.files.screenplays": {
+    "x-openggf": {
+      "sourceHash": "7634427cad0cc6649a44eafe04dbdf0ee0a7ac5ad71c949c9985ea2112f93067",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.fault.title": "El editor debe cerrarse",
+  "@editor.desktop.fault.title": {
+    "x-openggf": {
+      "sourceHash": "d8a46f6dd45cf2b124a89d5e1d4f70a87b94d5f1cc6c661cef7f04b0e3e546df",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.fault.kept": "Algo falló dentro del editor. Lo que no habías guardado se conservó y el editor te lo ofrecerá cuando vuelvas a abrirlo.",
+  "@editor.desktop.fault.kept": {
+    "x-openggf": {
+      "sourceHash": "d440920b0473b1677593973152e35c7ba57a8373818c47c7740e7847a464ab32",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.fault.lost": "Algo falló dentro del editor y no se pudieron guardar tus cambios pendientes. Los archivos que ya guardaste están a salvo.",
+  "@editor.desktop.fault.lost": {
+    "x-openggf": {
+      "sourceHash": "a69734f7bf8fb719b34f007a175f27576167ab24bf071a068c244289d29e9d25",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.fault.close": "Cerrar el editor",
+  "@editor.desktop.fault.close": {
+    "x-openggf": {
+      "sourceHash": "c34ad4be0d5bfd41e15dd62b768a2320f895877138e7b790d316e6ca96f3f8af",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.tour.enemy": "Elige {objects} arriba, escoge un enemigo en la biblioteca y haz clic en el nivel para colocarlo.",
+  "@editor.desktop.tour.enemy": {
+    "x-openggf": {
+      "sourceHash": "39d2d6d3afd41fd55ae363235ee49ee24de8ed45e17d27c1a51e13e5ae358df8",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.tour.sprite": "Abre {menu} arriba, elige {studio} y dibuja algo tuyo.",
+  "@editor.desktop.tour.sprite": {
+    "x-openggf": {
+      "sourceHash": "b86f74eced127300201b9803e2dcfa85d5a9ea9631cdb0ef6b263e5b4866aeeb",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.tour.sprite_here": "Elige un punto de partida y dibuja un sprite tuyo.",
+  "@editor.desktop.tour.sprite_here": {
+    "x-openggf": {
+      "sourceHash": "553ad38cb66957dbd755b41d35ff38bd0cd2d14c3ad6c06aeffeba50c3c5bb13",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.tour.share": "Presiona el botón marcado arriba para compartir tu nivel.",
+  "@editor.desktop.tour.share": {
+    "x-openggf": {
+      "sourceHash": "aa9fe6ed28786139162284f83b5368c7335aa1606a3f979e66fdd7a61af60746",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.desktop.lock_tip": "Lo bloqueado sigue a la vista, pero ningún clic ni caja lo agarra.",
+  "@editor.desktop.lock_tip": {
+    "x-openggf": {
+      "sourceHash": "453ec011e375e27b4b7edc1d9ebaf396d153a0f3d3820fad9c7feefcee60fa9b",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.editor_project_workspace.level_resized": "Tamaño del nivel cambiado. Deshacer devuelve el tamaño anterior y todo lo que había en él.",
+  "@editor.editor_project_workspace.level_resized": {
+    "x-openggf": {
+      "sourceHash": "43b8effd16c2dab5c99fcb988d80589528e09a135cc15144acb765972c2bc729",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.hud.command_failed": "Eso no funcionó. Tu proyecto sigue abierto.",
+  "@editor.hud.command_failed": {
+    "x-openggf": {
+      "sourceHash": "56d446ea4ed78aadfcc7be3c400f7a13c4a9ba2d1f0698dd90cabd5c73458c44",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.level_settings.moving_tiles": "Mosaicos animados",
+  "@editor.level_settings.moving_tiles": {
+    "x-openggf": {
+      "sourceHash": "38eb05a0bd21fb5b59c8c5a02057d2851e9cb6208d08fb2f7a4a30a747784800",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.palette.changes_in_play": "Cambia al jugar. Elige otro color y se quedará fijo.",
+  "@editor.palette.changes_in_play": {
+    "x-openggf": {
+      "sourceHash": "fc6082a27707268488b6eb9261fdd69fb63aac9860d4944bce8d594b5d1821d7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.starting_level": "Iniciando nivel...",
+  "@menu.isolated.starting_level": {
+    "x-openggf": {
+      "sourceHash": "2a33ceb1e4cc72e7b10d2f96d1f5b84e7140d41ed9687b117dfe535990b71016",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.leave_level": "Salir del nivel",
+  "@menu.isolated.leave_level": {
+    "x-openggf": {
+      "sourceHash": "472f60b94e1cc61aa87b56b143844b2e6ae6228678fe5e35d4f33cc4fdd2e1b7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.remove_level": "¿Quitar este nivel de tus mods?",
+  "@menu.isolated.remove_level": {
+    "x-openggf": {
+      "sourceHash": "02d8b2209bc21b3e42f604fb7b9d2f7068528ba2f4c88f1ce9456974aeef4933",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.level_refused": "No se puede iniciar este nivel. Pide una copia nueva.",
+  "@menu.isolated.level_refused": {
+    "x-openggf": {
+      "sourceHash": "fcfde4032da0fb24e773b3510415559ffc3515c29cc2c294b40076984d07aeae",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.isolated.level_stopped": "El nivel se detuvo por un problema.",
+  "@menu.isolated.level_stopped": {
+    "x-openggf": {
+      "sourceHash": "0de04257d31998cdfe637aeafdb424dfae27bd8cbae8561ef940ffe7ab7dced3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.title": "Escenas sin guardar",
+  "@editor.stageplay.recovery.title": {
+    "x-openggf": {
+      "sourceHash": "abe988ba5e5ecaeafb649de7619d44cacdfbf39eb1dbe00c03be40cadc405772",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.subtitle": "Elige una para seguir con ella.",
+  "@editor.stageplay.recovery.subtitle": {
+    "x-openggf": {
+      "sourceHash": "c5e62e6664758127fbd8fcf84d43687ad8df5d8c2d51071f63773b18316774c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.new": "Empezar una escena nueva",
+  "@editor.stageplay.recovery.new": {
+    "x-openggf": {
+      "sourceHash": "e29b326bba870a6da8a57f4a3cf1de376b80c9750afcd10989da3ea361f63fa6",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.new_note": "Las copias se guardan para la próxima vez.",
+  "@editor.stageplay.recovery.new_note": {
+    "x-openggf": {
+      "sourceHash": "875f3338e2235e6d7172b18a831509a34c55cabeaeb237c295bfc96875f3679a",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.delete": "Eliminar estas copias",
+  "@editor.stageplay.recovery.delete": {
+    "x-openggf": {
+      "sourceHash": "de7d2bef7a1a717003c409f0e6cf4a8033b73cd91750f90e56c2e877c9f30bd3",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.delete_note": "Las escenas que guardaste siguen igual.",
+  "@editor.stageplay.recovery.delete_note": {
+    "x-openggf": {
+      "sourceHash": "22d3aa73aaa479e5b39fc629abda151c0ee52d0eeb38ca882671fb4553f271c7",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.stageplay.recovery.opened": "Tu escena volvió. Guárdala para conservarla.",
+  "@editor.stageplay.recovery.opened": {
+    "x-openggf": {
+      "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
   }
 }

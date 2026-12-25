@@ -34791,7 +34791,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.command.frame_delete": "Borrar este fotograma",
+  "editor.sprite_studio.command.frame_delete": "Eliminar este fotograma",
   "@editor.sprite_studio.command.frame_delete": {
     "x-openggf": {
       "sourceHash": "2559ea77b22cc16c303e7052140ec623c36ff8d82a2cdc1d61f8bc7d33a063d0",
@@ -34847,7 +34847,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.command.delete": "Borrar",
+  "editor.sprite_studio.command.delete": "Eliminar",
   "@editor.sprite_studio.command.delete": {
     "x-openggf": {
       "sourceHash": "720f649a4b8b3a887581dda415ad8921a3ad1bd8e4338dd6c7fcfb12fd2fbafb",
@@ -35263,7 +35263,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.toast.frame_deleted": "Fotograma borrado. Deshacer lo devuelve.",
+  "editor.sprite_studio.toast.frame_deleted": "Fotograma eliminado. Deshacer lo devuelve.",
   "@editor.sprite_studio.toast.frame_deleted": {
     "x-openggf": {
       "sourceHash": "f21181d79a9a96181878600fb762acd4e3cb9992a5597e4a099c5ca290f4b9c0",
@@ -35279,7 +35279,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.toast.deleted": "Se ha borrado {name}. Deshacer lo devuelve.",
+  "editor.sprite_studio.toast.deleted": "Se ha eliminado {name}. Deshacer lo devuelve.",
   "@editor.sprite_studio.toast.deleted": {
     "x-openggf": {
       "sourceHash": "b5891407aec55225ac96c7f49b49a96c7da9d0cf7ac8d76892ff584da1fc2519",
@@ -35351,7 +35351,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.refusal.sprites_full": "Este proyecto está lleno de sprites. Borra uno para hacer sitio.",
+  "editor.sprite_studio.refusal.sprites_full": "Este proyecto está lleno de sprites. Elimina uno para hacer sitio.",
   "@editor.sprite_studio.refusal.sprites_full": {
     "x-openggf": {
       "sourceHash": "58de425028c0026254c9bc6de5079eb256eb043e3b81ee7027f8da8b058b85aa",
@@ -36271,7 +36271,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.delete.title": "¿Borrar {name}?",
+  "editor.sprite_studio.delete.title": "¿Eliminar {name}?",
   "@editor.sprite_studio.delete.title": {
     "x-openggf": {
       "sourceHash": "025b6af1a1c6b78ca875fdc980d7b8d8e461ada24d25ab15779e27d80cf4da76",
@@ -36279,7 +36279,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.delete.placed": "{count, plural, one {{name} está en este nivel. ¿Borrar esa copia también?} other {{name} está en este nivel # veces. ¿Borrar esas copias también?}}",
+  "editor.sprite_studio.delete.placed": "{count, plural, one {{name} está en este nivel. ¿Eliminar esa copia también?} other {{name} está en este nivel # veces. ¿Eliminar esas copias también?}}",
   "@editor.sprite_studio.delete.placed": {
     "x-openggf": {
       "sourceHash": "c9f11e2ac405a3f86893fd4c3c8397efd51e488c5fdc2e29bc81a582f6163f06",
@@ -36287,7 +36287,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.delete.yes": "Borrar todo",
+  "editor.sprite_studio.delete.yes": "Eliminar todo",
   "@editor.sprite_studio.delete.yes": {
     "x-openggf": {
       "sourceHash": "cd30cedeabbf149efa464be00c1f86b32cc4299a40ede490ba0dfcc7ce4f36f4",
@@ -37031,7 +37031,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.no_room_to_return": "No hay sitio para devolver {name}. Borra un sprite que ya no necesites y vuelve a intentarlo.",
+  "editor.sprite_studio.no_room_to_return": "No hay sitio para devolver {name}. Elimina un sprite que ya no necesites y vuelve a intentarlo.",
   "@editor.sprite_studio.no_room_to_return": {
     "x-openggf": {
       "sourceHash": "82d39d90e60a570a308a74d0e55125537f70cdc9bca08ed62481af86d5b14c8a",
@@ -38423,7 +38423,7 @@
       "reviewed": false
     }
   },
-  "share.conflict.replace_note": "Se borra la copia anterior",
+  "share.conflict.replace_note": "Se elimina la copia anterior",
   "@share.conflict.replace_note": {
     "x-openggf": {
       "sourceHash": "32c3f03abb34d9b5f75d7576040c1f3e8db42449bafff1bbcd5e221f24acd25d",
@@ -39527,7 +39527,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.hub.unreachable_forget_note": "No se borra nada de la unidad",
+  "editor.welcome.hub.unreachable_forget_note": "No se elimina nada de la unidad",
   "@editor.welcome.hub.unreachable_forget_note": {
     "x-openggf": {
       "sourceHash": "9a6db088f112bd18e4b33676d0a522eccc08fa46a953fb055f1b1c97af5fa15d",
@@ -39687,7 +39687,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.hub.recovery_discard_note": "Solo se borra este trabajo sin guardar. Tu nivel guardado sigue a salvo.",
+  "editor.welcome.hub.recovery_discard_note": "Solo se elimina este trabajo sin guardar. Tu nivel guardado sigue a salvo.",
   "@editor.welcome.hub.recovery_discard_note": {
     "x-openggf": {
       "sourceHash": "d7ab166c26098a25a0b29097e3a1f908fffa33d7a74601cf414a9ecf8b856762",
@@ -40791,7 +40791,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_title": "Tus colores también cambian: {things}",
+  "editor.welcome.check.stock_colors_title": "Tus colores también afectan a: {things}",
   "@editor.welcome.check.stock_colors_title": {
     "x-openggf": {
       "sourceHash": "de7f3cae85a0566fd44f0eae2789e4a0cbdcf0af45abc216fb8ae53e1a7716a3",
@@ -40799,7 +40799,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_more_title": "Tus colores también cambian: {things} y {count} más",
+  "editor.welcome.check.stock_colors_more_title": "Tus colores también afectan a: {things} y {count} más",
   "@editor.welcome.check.stock_colors_more_title": {
     "x-openggf": {
       "sourceHash": "678c176a546826f98bd310833a8fea7b76675c6eefdc33ba1872666c7149dc68",
@@ -40823,7 +40823,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.score_colors_guide": "Comparte algunos colores con la puntuación y todos los juegos de colores están en uso. Haz que dos sprites usen el mismo juego para dejar uno libre.",
+  "editor.welcome.check.score_colors_guide": "Comparte algunos colores con la puntuación y todos los juegos de colores están en uso. Haz que dos sprites usen el mismo para dejar uno libre.",
   "@editor.welcome.check.score_colors_guide": {
     "x-openggf": {
       "sourceHash": "c5f8d3ee488cbe9bde453bcbb8b440692cf97db4dbde1d5813ea28279317c1e4",
@@ -42015,7 +42015,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.error.nothing_to_delete": "No hay nada que borrar. Haz clic primero en un objeto o anillo.",
+  "editor.canvas.error.nothing_to_delete": "No hay nada que eliminar. Haz clic primero en un objeto o anillo.",
   "@editor.canvas.error.nothing_to_delete": {
     "x-openggf": {
       "sourceHash": "cbaf5929d52443e595b07a41301a9e7073cadf5472ada0a9610d021e2aea2013",
@@ -42055,7 +42055,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.status.deleted": "{count, plural, one {Borrado} other {# borrados}}",
+  "editor.canvas.status.deleted": "{count, plural, one {Eliminado} other {# eliminados}}",
   "@editor.canvas.status.deleted": {
     "x-openggf": {
       "sourceHash": "75468bab76685ce1d7a5e6c1986172bcfbddf81e183bfbcad3eda7c2dd755e5f",
@@ -42463,7 +42463,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.hint.one_selected_pad": "Selección: {name}. Mantén y mueve para arrastrar. En Herramientas tienes copiar, borrar y ajustes.",
+  "editor.canvas.hint.one_selected_pad": "Selección: {name}. Mantén y mueve para arrastrar. En Herramientas tienes copiar, eliminar y ajustes.",
   "@editor.canvas.hint.one_selected_pad": {
     "x-openggf": {
       "sourceHash": "430b92d5dd06690572a4f85548b388c1591e6700727837a7ffbab4a103bd89cf",
@@ -42487,7 +42487,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.hint.region": "{width} x {height} bloques seleccionados. Cópialos, córtalos, rellénalos o bórralos desde el menú.",
+  "editor.canvas.hint.region": "{width} x {height} bloques seleccionados. Cópialos, córtalos, rellénalos o elimínalos desde el menú.",
   "@editor.canvas.hint.region": {
     "x-openggf": {
       "sourceHash": "04eb65e04b752ec9e6c398071c1b53d576a21ede1adfce20b26933af253dede9",
@@ -42607,7 +42607,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.prompt.delete": "Borrar",
+  "editor.canvas.prompt.delete": "Eliminar",
   "@editor.canvas.prompt.delete": {
     "x-openggf": {
       "sourceHash": "bcc05f025a35fb305b30e0e321c0a5711fd692f976891ba23542796109351869",
@@ -42783,7 +42783,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.status.stamp_deleted": "Se ha borrado {name}. Deshacer lo devuelve",
+  "editor.canvas.status.stamp_deleted": "Se ha eliminado {name}. Deshacer lo devuelve",
   "@editor.canvas.status.stamp_deleted": {
     "x-openggf": {
       "sourceHash": "450c4f9b889428d721563dab43097a472a4bfc6e0011d1ccb3ab611e1be2c832",
@@ -42855,7 +42855,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.error.too_many_stamps": "Un proyecto admite hasta {limit} sellos. Borra uno que ya no necesites",
+  "editor.canvas.error.too_many_stamps": "Un proyecto admite hasta {limit} sellos. Elimina uno que ya no necesites",
   "@editor.canvas.error.too_many_stamps": {
     "x-openggf": {
       "sourceHash": "bb5c76fe3851714900ad3c4a588eddc8064a9fd92f609c40266ebece3871c7ea",
@@ -43335,7 +43335,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.error.stamp_sprites_full": "{name} usa sprites que se borraron y no hay sitio para traerlos de vuelta. Borra un sprite primero",
+  "editor.canvas.error.stamp_sprites_full": "{name} usa sprites que se eliminaron y no hay sitio para traerlos de vuelta. Elimina un sprite primero",
   "@editor.canvas.error.stamp_sprites_full": {
     "x-openggf": {
       "sourceHash": "51e5244b4032e9391ca08b724e24d83a8577dc52788fc5f692a51959f72d378f",
@@ -43535,7 +43535,7 @@
       "reviewed": false
     }
   },
-  "editor.canvas.status.hidden": "Oculto aquí, pero sigue en el nivel",
+  "editor.canvas.status.hidden": "No se ven aquí, pero siguen en el nivel",
   "@editor.canvas.status.hidden": {
     "x-openggf": {
       "sourceHash": "30e17a4d3c852ed3e858f59b0d769d84cce54e37f344f2fab05e8bdde61c22b7",
@@ -43775,7 +43775,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.error.not_in_hand": "Toma primero el pincel de suelo. Pulsa G en la vista del nivel.",
+  "editor.ground.error.not_in_hand": "Elige primero el pincel de suelo. Pulsa G en la vista del nivel.",
   "@editor.ground.error.not_in_hand": {
     "x-openggf": {
       "sourceHash": "c598153cd4903dfe36b903dc4e2535038ac963e37a38d05483543d51c09c0052",
@@ -44991,7 +44991,7 @@
       "reviewed": false
     }
   },
-  "editor.desktop.stamps_help": "Haz clic en un sello y luego en el nivel para colocarlo. Clic derecho en un sello para renombrarlo o borrarlo.",
+  "editor.desktop.stamps_help": "Haz clic en un sello y luego en el nivel para colocarlo. Clic derecho en un sello para renombrarlo o eliminarlo.",
   "@editor.desktop.stamps_help": {
     "x-openggf": {
       "sourceHash": "1cf25a827cec8a7349d5899150b9a5dd1ed23237c4808ee9c84113710edecdd6",
@@ -45307,6 +45307,62 @@
   "@editor.stageplay.recovery.opened": {
     "x-openggf": {
       "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.delete.locked": "Eso incluye las bloqueadas.",
+  "@editor.sprite_studio.delete.locked": {
+    "x-openggf": {
+      "sourceHash": "2c92c0a1af7a1b1ad577f060fce3c0c9f07492f7fd98adacb7cd08f278435246",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.summary": "Los niveles piden personajes distintos.",
+  "@share.check.issue.bundle_teams.summary": {
+    "x-openggf": {
+      "sourceHash": "ff89748e45660dbcb992e3f38996f23dee21863d222c7bfd7f5c786729375c00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.next": "Elige los mismos personajes para todos en Configuración del nivel.",
+  "@share.check.issue.bundle_teams.next": {
+    "x-openggf": {
+      "sourceHash": "929d934a6e80853d22879e09849984aff26afc626fefbae3174885df9036f95f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.summary": "Dos niveles cambian la misma música o imagen del juego por archivos distintos.",
+  "@share.check.issue.bundle_media.summary": {
+    "x-openggf": {
+      "sourceHash": "83897f2fd671fa9b8b0764c2604707a4d9e2594fe3a34b084226da7536446df1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.next": "Usa el mismo archivo en los dos.",
+  "@share.check.issue.bundle_media.next": {
+    "x-openggf": {
+      "sourceHash": "b390db559b64da7de2971575faaebea261942fb31232407eaa4ec4785c69dc6e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.summary": "Algunos niveles redibujan lo mismo de formas distintas. En todos se verá la primera.",
+  "@share.check.issue.bundle_looks.summary": {
+    "x-openggf": {
+      "sourceHash": "69986e98b2ecdd7faf292d4a94bfc485e021573f9c4bf0ba089d908731374dbc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.next": "Redibújalo igual en todos o comparte los niveles de uno en uno.",
+  "@share.check.issue.bundle_looks.next": {
+    "x-openggf": {
+      "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

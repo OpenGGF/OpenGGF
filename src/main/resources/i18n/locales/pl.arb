@@ -36783,7 +36783,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.down": "Odbij kawałki do góry nogami",
+  "editor.sprite_studio.ground.down": "Odbij kawałki w pionie",
   "@editor.sprite_studio.ground.down": {
     "x-openggf": {
       "sourceHash": "9e276b96663d4296c578e1e2fdbc3acc2874fb82dbbd2edb851854ca26b35abc",
@@ -36911,7 +36911,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.refusal.moving": "Ten kafelek rusza się w grze, więc nie da się go zmienić wszędzie. Zmień go tylko tutaj albo wyłącz Ruchome kafelki w ustawieniach poziomu.",
+  "editor.sprite_studio.ground.refusal.moving": "Ten kafelek rusza się w grze, więc nie da się go zmienić wszędzie. Zmień go tylko tutaj albo wyłącz „Ruchome kafelki” w ustawieniach poziomu.",
   "@editor.sprite_studio.ground.refusal.moving": {
     "x-openggf": {
       "sourceHash": "e09a34548066753e0ed0e3d84490d79c2a2a07d6749acc21adf11e64a973f408",
@@ -39895,7 +39895,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.new.hint_zones": "WSZYSTKIE STREFY",
+  "editor.welcome.new.hint_zones": "LISTA STREF",
   "@editor.welcome.new.hint_zones": {
     "x-openggf": {
       "sourceHash": "78f602508bd3876c095cd8757bcb666a378020db80781c9a9010e78e52f34b3b",
@@ -40711,7 +40711,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.needs_stage_guide": "Usuń to, aby zagrać w poziom i go udostępnić.",
+  "editor.welcome.check.needs_stage_guide": "Usuń ten obiekt, aby zagrać w poziom i go udostępnić.",
   "@editor.welcome.check.needs_stage_guide": {
     "x-openggf": {
       "sourceHash": "36e2e0b371b4ef8b196af38a0e68a39a05201c592139044f0fe5b460f04001d9",
@@ -40727,7 +40727,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.needs_place_guide": "Przesuń z powrotem albo usuń.",
+  "editor.welcome.check.needs_place_guide": "Przesuń go z powrotem albo usuń.",
   "@editor.welcome.check.needs_place_guide": {
     "x-openggf": {
       "sourceHash": "505667d35332df4000859cb99e79ba67d2ea3d7f928db266392c6adc308c89df",
@@ -40791,7 +40791,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_title": "Twoje kolory zmieniają też: {things}",
+  "editor.welcome.check.stock_colors_title": "Przez twoje kolory zmieniają się też: {things}",
   "@editor.welcome.check.stock_colors_title": {
     "x-openggf": {
       "sourceHash": "de7f3cae85a0566fd44f0eae2789e4a0cbdcf0af45abc216fb8ae53e1a7716a3",
@@ -40799,7 +40799,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_more_title": "Twoje kolory zmieniają też: {things} i jeszcze {count}",
+  "editor.welcome.check.stock_colors_more_title": "Przez twoje kolory zmieniają się też: {things} i jeszcze {count}",
   "@editor.welcome.check.stock_colors_more_title": {
     "x-openggf": {
       "sourceHash": "678c176a546826f98bd310833a8fea7b76675c6eefdc33ba1872666c7149dc68",
@@ -40807,7 +40807,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_guide": "Używają koloru, który zmieniono. Przywróć go albo zostaw, jeśli podoba ci się, jak teraz wyglądają.",
+  "editor.welcome.check.stock_colors_guide": "Używają koloru zmienionego przez ciebie. Przywróć go albo zostaw, jeśli podoba ci się, jak teraz wyglądają.",
   "@editor.welcome.check.stock_colors_guide": {
     "x-openggf": {
       "sourceHash": "57f8bae3706a7b59a3af8dcc2fb8fc36677a999afaa06998ed78c7430fcdc1ca",
@@ -43751,7 +43751,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.error.nothing_to_learn": "Ta strefa nie ma podłoża, na którym pędzel mógłby się oprzeć. Wybierz bloki z biblioteki.",
+  "editor.ground.error.nothing_to_learn": "W tej strefie nie ma podłoża na wzór dla pędzla. Wybierz bloki z biblioteki.",
   "@editor.ground.error.nothing_to_learn": {
     "x-openggf": {
       "sourceHash": "c137271cc8c487ca84ea3cb95aab8d249600cd25f8192dc24284f5617ff1e695",
@@ -43815,7 +43815,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.busy.redrawing": "Zaznaczone bloki dopasowują się",
+  "editor.ground.busy.redrawing": "Oznaczone bloki dopasowują się",
   "@editor.ground.busy.redrawing": {
     "x-openggf": {
       "sourceHash": "8073c8bec77f5dc675e5e58a4ca88170f14475251927350b81b0e4f29620a9ec",
@@ -45119,7 +45119,7 @@
       "reviewed": false
     }
   },
-  "editor.desktop.fault.kept": "Coś poszło nie tak w edytorze. Wszystko, czego nie zdążono zapisać, zostało zachowane i edytor zaproponuje to przy następnym otwarciu.",
+  "editor.desktop.fault.kept": "Coś poszło nie tak w edytorze. Twoje niezapisane zmiany zostały zachowane i edytor zaproponuje je przy następnym otwarciu.",
   "@editor.desktop.fault.kept": {
     "x-openggf": {
       "sourceHash": "d440920b0473b1677593973152e35c7ba57a8373818c47c7740e7847a464ab32",
@@ -45307,6 +45307,62 @@
   "@editor.stageplay.recovery.opened": {
     "x-openggf": {
       "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.delete.locked": "Zablokowane też znikną.",
+  "@editor.sprite_studio.delete.locked": {
+    "x-openggf": {
+      "sourceHash": "2c92c0a1af7a1b1ad577f060fce3c0c9f07492f7fd98adacb7cd08f278435246",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.summary": "Poziomy wymagają różnych postaci.",
+  "@share.check.issue.bundle_teams.summary": {
+    "x-openggf": {
+      "sourceHash": "ff89748e45660dbcb992e3f38996f23dee21863d222c7bfd7f5c786729375c00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.next": "W sekcji „Ustawienia poziomu” wybierz wszędzie te same postacie.",
+  "@share.check.issue.bundle_teams.next": {
+    "x-openggf": {
+      "sourceHash": "929d934a6e80853d22879e09849984aff26afc626fefbae3174885df9036f95f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.summary": "Dwa poziomy zastępują tę samą muzykę lub obrazek z gry różnymi plikami.",
+  "@share.check.issue.bundle_media.summary": {
+    "x-openggf": {
+      "sourceHash": "83897f2fd671fa9b8b0764c2604707a4d9e2594fe3a34b084226da7536446df1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.next": "Użyj w obu tego samego pliku.",
+  "@share.check.issue.bundle_media.next": {
+    "x-openggf": {
+      "sourceHash": "b390db559b64da7de2971575faaebea261942fb31232407eaa4ec4785c69dc6e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.summary": "Niektóre poziomy przerysowują to samo na różne sposoby. Wszędzie będzie widać pierwszą wersję.",
+  "@share.check.issue.bundle_looks.summary": {
+    "x-openggf": {
+      "sourceHash": "69986e98b2ecdd7faf292d4a94bfc485e021573f9c4bf0ba089d908731374dbc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.next": "Przerysuj to wszędzie tak samo albo udostępnij poziomy osobno.",
+  "@share.check.issue.bundle_looks.next": {
+    "x-openggf": {
+      "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

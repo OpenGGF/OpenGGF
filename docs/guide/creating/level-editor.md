@@ -202,8 +202,8 @@ everything.
 ### See the whole level
 
 `W` shows your whole level as a map. Click a place to go there. `Home` finds the start
-and `End` finds the goal. `M` turns on a small map that stays in the corner while you
-build, if your window has room for it.
+and `End` finds the goal. On that map, `M` turns on a small one that stays in the
+corner while you build, if your window has room for it.
 
 ## Set the rules and the mood
 
@@ -246,7 +246,7 @@ Press `Ctrl+S` to save. Your level is one `.ogfproject` file. It shows up under
 
 | What happened | What to do |
 | --- | --- |
-| OpenGGF closed before you saved | Open **Editor projects** and choose **Restore unsaved work**. The editor makes a backup every two minutes |
+| OpenGGF closed before you saved | Open **Editor projects**. Under **Unsaved work found**, choose **Restore**. The editor makes a backup every two minutes |
 | You saved something you didn't want | Press `F2` on the project and choose **Saved versions**. The last five are there |
 | You threw a level away | Open **Trash** and put it back |
 | You want to try something wild | Press `F2` on the project and choose **Duplicate** |

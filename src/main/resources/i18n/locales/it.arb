@@ -36911,7 +36911,7 @@
       "reviewed": false
     }
   },
-  "editor.sprite_studio.ground.refusal.moving": "Questo tassello si muove in gioco, quindi non si può cambiare ovunque. Cambialo solo qui, o disattiva Tasselli animati nelle impostazioni del livello.",
+  "editor.sprite_studio.ground.refusal.moving": "Questo tassello si muove in gioco, quindi non si può cambiare ovunque. Cambialo solo qui, o disattiva «Tasselli animati» nelle impostazioni del livello.",
   "@editor.sprite_studio.ground.refusal.moving": {
     "x-openggf": {
       "sourceHash": "e09a34548066753e0ed0e3d84490d79c2a2a07d6749acc21adf11e64a973f408",
@@ -40799,7 +40799,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_more_title": "I tuoi colori cambiano anche: {things} e altri {count}",
+  "editor.welcome.check.stock_colors_more_title": "I tuoi colori cambiano anche: {things} e {count} in più",
   "@editor.welcome.check.stock_colors_more_title": {
     "x-openggf": {
       "sourceHash": "678c176a546826f98bd310833a8fea7b76675c6eefdc33ba1872666c7149dc68",
@@ -40807,7 +40807,7 @@
       "reviewed": false
     }
   },
-  "editor.welcome.check.stock_colors_guide": "Condividono un colore che hai cambiato. Rimetti quello di prima, o tienilo se ti piace come stanno ora.",
+  "editor.welcome.check.stock_colors_guide": "Condividono un colore che hai cambiato. Rimetti quello di prima, o tienilo se ti piacciono così.",
   "@editor.welcome.check.stock_colors_guide": {
     "x-openggf": {
       "sourceHash": "57f8bae3706a7b59a3af8dcc2fb8fc36677a999afaa06998ed78c7430fcdc1ca",
@@ -43695,7 +43695,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.status.plain": "Trascina per disegnare il terreno. Pochi pezzi di questa zona si incastrano, quindi il terreno viene semplice e piatto.",
+  "editor.ground.status.plain": "Trascina per disegnare il terreno. Poca grafica di questa zona si incastra, quindi il terreno viene semplice e piatto.",
   "@editor.ground.status.plain": {
     "x-openggf": {
       "sourceHash": "ddf6ca8e3bcff8e6a4d0fe5527b402139ab93463ed0ff5c877defc8fbd2a1882",
@@ -43799,7 +43799,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.busy.drawing": "Disegno terreno",
+  "editor.ground.busy.drawing": "Disegno il terreno",
   "@editor.ground.busy.drawing": {
     "x-openggf": {
       "sourceHash": "14acbfe68872a2b366d591e9c414ba2f15e3fc216ec383e69ba6628db38cc5b4",
@@ -43807,7 +43807,7 @@
       "reviewed": false
     }
   },
-  "editor.ground.busy.erasing": "Cancello terreno",
+  "editor.ground.busy.erasing": "Cancello il terreno",
   "@editor.ground.busy.erasing": {
     "x-openggf": {
       "sourceHash": "f5e873b8fb95bb322c84f7f9d459611bd7e2500b74b70738f0777e2926dad59e",
@@ -45207,7 +45207,7 @@
       "reviewed": false
     }
   },
-  "editor.palette.changes_in_play": "Cambia in gioco. Scegli un altro colore e resterà fermo così.",
+  "editor.palette.changes_in_play": "Cambia in gioco. Scegli un altro colore e resterà così.",
   "@editor.palette.changes_in_play": {
     "x-openggf": {
       "sourceHash": "fc6082a27707268488b6eb9261fdd69fb63aac9860d4944bce8d594b5d1821d7",
@@ -45279,7 +45279,7 @@
       "reviewed": false
     }
   },
-  "editor.stageplay.recovery.new_note": "Le copie vengono tenute per la prossima volta.",
+  "editor.stageplay.recovery.new_note": "Le copie vengono conservate per la prossima volta.",
   "@editor.stageplay.recovery.new_note": {
     "x-openggf": {
       "sourceHash": "875f3338e2235e6d7172b18a831509a34c55cabeaeb237c295bfc96875f3679a",
@@ -45307,6 +45307,62 @@
   "@editor.stageplay.recovery.opened": {
     "x-openggf": {
       "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.sprite_studio.delete.locked": "Compresi quelli bloccati.",
+  "@editor.sprite_studio.delete.locked": {
+    "x-openggf": {
+      "sourceHash": "2c92c0a1af7a1b1ad577f060fce3c0c9f07492f7fd98adacb7cd08f278435246",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.summary": "I livelli chiedono personaggi diversi.",
+  "@share.check.issue.bundle_teams.summary": {
+    "x-openggf": {
+      "sourceHash": "ff89748e45660dbcb992e3f38996f23dee21863d222c7bfd7f5c786729375c00",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_teams.next": "Scegli gli stessi personaggi per tutti in Impostazioni del livello.",
+  "@share.check.issue.bundle_teams.next": {
+    "x-openggf": {
+      "sourceHash": "929d934a6e80853d22879e09849984aff26afc626fefbae3174885df9036f95f",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.summary": "Due livelli sostituiscono la stessa musica o immagine del gioco con file diversi.",
+  "@share.check.issue.bundle_media.summary": {
+    "x-openggf": {
+      "sourceHash": "83897f2fd671fa9b8b0764c2604707a4d9e2594fe3a34b084226da7536446df1",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_media.next": "Usa lo stesso file in entrambi.",
+  "@share.check.issue.bundle_media.next": {
+    "x-openggf": {
+      "sourceHash": "b390db559b64da7de2971575faaebea261942fb31232407eaa4ec4785c69dc6e",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.summary": "Alcuni livelli ridisegnano la stessa cosa in modi diversi. In tutti si vedrà la prima versione.",
+  "@share.check.issue.bundle_looks.summary": {
+    "x-openggf": {
+      "sourceHash": "69986e98b2ecdd7faf292d4a94bfc485e021573f9c4bf0ba089d908731374dbc",
+      "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.check.issue.bundle_looks.next": "Ridisegnala uguale dappertutto oppure condividi i livelli uno alla volta.",
+  "@share.check.issue.bundle_looks.next": {
+    "x-openggf": {
+      "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
       "reviewed": false
     }

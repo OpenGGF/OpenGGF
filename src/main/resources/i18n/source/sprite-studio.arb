@@ -1254,6 +1254,10 @@
       }
     }
   },
+  "editor.sprite_studio.delete.locked": "That includes locked ones.",
+  "@editor.sprite_studio.delete.locked": {
+    "description": "Follows the question whether copies of a sprite that stand in the level are deleted with it, when some of those copies are locked in place"
+  },
   "editor.sprite_studio.delete.placed": "{count, plural, one {{name} is in this level. Delete that one too?} other {{name} is in this level # times. Delete those too?}}",
   "@editor.sprite_studio.delete.placed": {
     "description": "Asked before deleting a sprite that still stands in the level; {name} is its name",

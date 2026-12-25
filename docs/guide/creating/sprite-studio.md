@@ -53,7 +53,7 @@ changes with the page you have open: **Draw**, **Animate**, **Colours** or
 | `O` | Ellipse | `[` `]` | Brush size |
 
 - With the pencil, line and shapes, the right mouse button erases. With the other
-  tools it picks a colour. `Alt` picks a colour with every tool.
+  drawing tools it picks a colour. `Alt` picks a colour with every tool.
 - Hold `Shift` for straight lines, even shapes, or to fill every matching pixel.
 - `X` and `Y` mirror what you draw, from left to right and from top to bottom.
 - `Esc` gives up a line or stroke while you still hold the button.
