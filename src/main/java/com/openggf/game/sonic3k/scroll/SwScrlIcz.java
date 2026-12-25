@@ -19,7 +19,8 @@ import static com.openggf.level.scroll.M68KMath.negWord;
  */
 public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.level.scroll.ScrollProjectionSource {
     private static final int ICZ1_INDOOR_X_THRESHOLD = 0x3940;
-    private static final int ICZ1_INTRO_BG_PLANE_X = 0x1880;
+    /** The mountains of the opening: ICZ1_BackgroundInit draws the plane from this place of the layout. */
+    public static final int ICZ1_INTRO_BG_PLANE_X = 0x1880;
     private static final int ICZ1_BG_X_OFFSET = 0x1D80;
 
     private static final int[] ICZ1_INTRO_BG_DEFORM = {

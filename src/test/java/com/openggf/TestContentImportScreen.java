@@ -368,12 +368,28 @@ class TestContentImportScreen {
         assertTrue(missingRendered.stream().anyMatch(t -> t.contains("ROM")),
                 "Missing ROM must explain why Play now is unavailable: " + missingRendered);
 
+        assertFalse(missingRendered.contains("Edit a copy"), "The editor needs the ROM as well: " + missingRendered);
+
         // Confirming "Add to my mods" installs + enables and stays on menu via sharedLevelAdded.
         press(screen, new InputHandler(), GLFW_KEY_ENTER);
         work.runNext();
         screen.update(new InputHandler());
         assertEquals(1, host.addedOnly.size(), "Add to my mods must invoke sharedLevelAdded");
         assertEquals(1, host.played.size(), "Add to my mods must not launch gameplay");
+
+        // A project of a game whose ROM is missing cannot be opened either, and says so instead of failing.
+        screen.drop(List.of(p1));
+        work.runNext();
+        screen.update(new InputHandler());
+        var projectFont = new BoundsFont();
+        screen.render(projectFont, 398);
+        assertTrue(projectFont.cells.stream().anyMatch(c -> c.text.contains("ROM")));
+        assertTrue(screen.fullDetails().contains("This needs your Sonic 2 ROM"), screen.fullDetails());
+        host.mediaAvailable = true;
+        for (int i = 0; i < 30; i++) screen.update(new InputHandler());
+        assertFalse(screen.fullDetails().contains("This needs your"), "The ROM was put in its folder");
+        press(screen, new InputHandler(), GLFW_KEY_ESCAPE);
+        host.mediaAvailable = false;
 
         // Real compiled code-bearing JAR (outside reserved com.openggf package) that ALSO embeds share-info.json
         // (both with a valid code entrypoint AND a data-only campaign JAR with a rogue .class entry slipped inside):

@@ -18,6 +18,8 @@ import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.ModLimitExceededException;
 import com.openggf.io.PackedModAssetRoot;
+import com.openggf.isolation.SharedLevelCard;
+import com.openggf.isolation.SharedLevels;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModCatalogValidator;
@@ -59,6 +61,7 @@ import java.util.function.Supplier;
  * Inspection never defines creator classes or enables mods.
  */
 public final class ContentImportService {
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(ContentImportService.class.getName());
     public enum Kind { PROJECT, LEVEL, MOD, SPRITE, PICTURE, AUDIO }
     public enum SharedInstallStatus { NEW, SAME_BYTES, UPDATE_AVAILABLE, CONFLICT_NON_EDITOR }
 
@@ -66,7 +69,7 @@ public final class ContentImportService {
     public static final class ImportException extends IOException implements ShareUserMessages.LocalizableFailure {
         public enum Kind {
             WRONG_FILE, SYMLINK, DAMAGED_ARCHIVE, MISSING_MANIFEST, INVALID_MANIFEST,
-            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG
+            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG, ZIPPED_MOD, WITHDRAWN
         }
 
         private final Kind kind;
@@ -96,6 +99,8 @@ public final class ContentImportService {
                 case TOO_BIG -> messages.text("share.error.import_too_big");
                 case AUDIO_DAMAGED -> messages.text("share.error.audio_damaged");
                 case AUDIO_TOO_BIG -> messages.text("share.error.audio_too_big");
+                case ZIPPED_MOD -> messages.text("share.error.import_zipped_mod");
+                case WITHDRAWN -> messages.text("menu.isolated.rejected");
             };
         }
     }
@@ -103,6 +108,8 @@ public final class ContentImportService {
     private final Path modRoot;
     private final Supplier<Set<String>> reservedModIds;
     private final ModInputLimits limits;
+    /** Reads and keeps packages in the player's own build, where this process must not open them. Null elsewhere. */
+    private final SharedLevels isolated;
 
     public ContentImportService(Path modRoot) {
         this(modRoot, Set.of());
@@ -121,6 +128,12 @@ public final class ContentImportService {
     }
 
     public ContentImportService(Path modRoot, Supplier<Set<String>> reservedModIds, ModInputLimits limits) {
+        this(modRoot, reservedModIds, limits, null);
+    }
+
+    public ContentImportService(Path modRoot, Supplier<Set<String>> reservedModIds, ModInputLimits limits,
+                                SharedLevels isolated) {
+        this.isolated = isolated;
         this.modRoot = Objects.requireNonNull(modRoot, "modRoot").toAbsolutePath().normalize();
         this.reservedModIds = Objects.requireNonNull(reservedModIds, "reservedModIds");
         this.limits = Objects.requireNonNull(limits, "limits");
@@ -150,6 +163,7 @@ public final class ContentImportService {
                     "Import source is not a regular file or level directory");
         }
         String name = source.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (isolated != null && (name.endsWith(".jar") || name.endsWith(".ggfmod"))) return inspectIsolated(source);
         if (name.endsWith(".ogfproject")) return PreparedImport.project(source, new EditorProjectStore().open(source));
         if (name.endsWith(SpriteFile.EXTENSION)) return PreparedImport.sprite(source, SpriteFile.read(source));
         if (name.endsWith(".png")) return PreparedImport.picture(source,
@@ -170,6 +184,8 @@ public final class ContentImportService {
         try {
             List<String> names = assets.validatedEntryNames();
             boolean manifest = names.contains(DefaultModRepositoryScanner.MANIFEST_PATH);
+            if (isolated != null && (manifest || names.stream().anyMatch(ContentImportService::isWrappedJarEntry)))
+                throw new ImportException(ImportException.Kind.ZIPPED_MOD, "Packages are not unpacked outside a worker");
             // A root mod manifest owns its included level assets, just as it does in a JAR.
             if (name.endsWith(".jar") || manifest) {
                 PreparedImport result = prepareMod(source, assets);
@@ -212,6 +228,17 @@ public final class ContentImportService {
         }
     }
 
+    private PreparedImport inspectIsolated(Path source) throws IOException {
+        try {
+            var found = isolated.inspect(source);
+            return found.card() == null ? PreparedImport.otherMod(source)
+                    : PreparedImport.sharedLevel(source, found.card(), found.status());
+        } catch (SharedLevels.Unavailable refused) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Packages from others cannot be played on this system", refused);
+            return PreparedImport.unplayable(source);
+        }
+    }
+
     private PackedModAssetRoot openPackedArchive(Path parent, Path archive) throws IOException {
         try {
             return ModAssetRoot.jar(parent, archive, limits);
@@ -236,6 +263,40 @@ public final class ContentImportService {
         catch (ModManifestException failure) {
             throw new ImportException(ImportException.Kind.INVALID_MANIFEST, failure.getMessage(), failure);
         }
+        var read = readPackage(source, manifest, assets, limits);
+        SharedInstallStatus sharedStatus = read.sharedLevel()
+                ? inspectExistingSharedStatus(manifest.id(), read.descriptor().sha256()) : SharedInstallStatus.NEW;
+        return PreparedImport.mod(source, read.descriptor(), assets, read.shareInfo(), read.cover(),
+                read.campaignLocalKey(), read.campaignLevelCount(), sharedStatus);
+    }
+
+    /** Names the missing ROM and the folder that is searched for it. */
+    public static String needsRom(GameId game) {
+        return UiMessages.text("share.import.needs_rom", Map.of("game", LevelShareCheck.localizedGameName(game),
+                "folder", com.openggf.data.RomImageCatalogue.scannedDirectory(
+                        com.openggf.game.GameServices.configuration()).toString()));
+    }
+
+    /** A package that passed every check an import makes. The last three say something of a level without code only. */
+    public record ReadPackage(ModDescriptor descriptor, LevelShareService.ShareInfo shareInfo,
+                              com.openggf.platform.image.PixelImage cover,
+                              String campaignLocalKey, int campaignLevelCount) {
+        public boolean sharedLevel() { return campaignLocalKey != null; }
+
+        /** What a player sees of a shared level. */
+        public SharedLevelCard card() {
+            var manifest = descriptor.manifest();
+            return new SharedLevelCard(descriptor.sha256(), manifest.id(), GameId.fromCode(manifest.baseGame()),
+                    shareInfo.title(), shareInfo.author(), shareInfo.description(), campaignLevelCount,
+                    shareInfo.remixAllowed() && shareInfo.remixProjectEntry() != null, cover);
+        }
+    }
+
+    /** Checks an opened package. Also runs in the worker that reads a shared level for a player. */
+    public static ReadPackage readPackage(Path source, com.openggf.mods.ModManifest manifest,
+                                          com.openggf.io.SnapshotModAssetRoot assets, ModInputLimits limits)
+            throws IOException {
+        List<String> names = assets.validatedEntryNames();
         boolean code = names.stream().anyMatch(entry -> entry.endsWith(".class"));
         var descriptor = new ModDescriptor(source, manifest, assets.immutableSha256(), code, List.of());
         var validated = new ModCatalogValidator(source.getParent(), limits, StockMusicDomains::containsSupported)
@@ -260,28 +321,18 @@ public final class ContentImportService {
                 throw new ImportException(ImportException.Kind.INVALID_MANIFEST, refused.getMessage(), refused);
             }
         }
-        Optional<LevelShareService.ShareInfo> shareInfo = Optional.empty();
+        LevelShareService.ShareInfo shareInfo = null;
         com.openggf.platform.image.PixelImage cover = null;
-        String campaignLocalKey = null;
-        int campaignLevelCount = 0;
         if (names.contains(LevelShareService.SHARE_INFO_ENTRY)) {
             var shareService = new LevelShareService();
-            shareInfo = shareService.inspectShareInfo(assets);
-            cover = shareService.readCover(assets).orElse(null);
+            shareInfo = shareService.readShareInfo(assets);
+            if (names.contains(LevelShareService.COVER_ENTRY)) cover = shareService.readCover(assets);
         }
         // Decide "no code" strictly from validated package contents and manifest entrypoint, never from share-info.
-        boolean noCodeEditorLevel = !code && manifest.entrypoint() == null
-                && shareInfo.isPresent() && manifest.campaign() != null;
-        SharedInstallStatus sharedStatus = SharedInstallStatus.NEW;
-        if (noCodeEditorLevel) {
-            ModCampaignDefinition campaign = ModCampaignDefinition.read(
-                    assets, manifest.campaign(), manifest.baseGame());
-            campaignLocalKey = campaign.localKey();
-            campaignLevelCount = campaign.levels().size();
-            sharedStatus = inspectExistingSharedStatus(manifest.id(), descriptor.sha256());
-        }
-        return PreparedImport.mod(source, descriptor, assets, shareInfo.orElse(null), cover,
-                campaignLocalKey, campaignLevelCount, sharedStatus);
+        if (code || manifest.entrypoint() != null || shareInfo == null || manifest.campaign() == null)
+            return new ReadPackage(descriptor, shareInfo, cover, null, 0);
+        ModCampaignDefinition campaign = ModCampaignDefinition.read(assets, manifest.campaign(), manifest.baseGame());
+        return new ReadPackage(descriptor, shareInfo, cover, campaign.localKey(), campaign.levels().size());
     }
 
     private PreparedImport prepareAudio(Path source, String lowerName) throws IOException {
@@ -346,6 +397,7 @@ public final class ContentImportService {
     public synchronized Path installSharedLevel(PreparedImport prepared) throws IOException {
         Objects.requireNonNull(prepared, "prepared").requireKind(Kind.MOD);
         checkInterrupted();
+        if (isolated != null) return isolated.add(prepared.source(), prepared.card().orElseThrow());
         if (!prepared.isSharedEditorLevel()
                 || prepared.modDescriptor().containsCode()
                 || prepared.modDescriptor().manifest().entrypoint() != null) {
@@ -643,6 +695,9 @@ public final class ContentImportService {
         private final PackedModAssetRoot assets;
         private PackedModAssetRoot enclosingAssets;
         private boolean closed;
+        /** Set instead of a descriptor when a worker read the package. */
+        private SharedLevelCard card;
+        private boolean unplayable;
 
         private PreparedImport(Kind kind, Path source, String displayName, String facts, String detail, GameId game,
                                EditorProjectDocument project, NativeEditorProjectPackage nativeProject,
@@ -754,6 +809,39 @@ public final class ContentImportService {
                     SharedInstallStatus.NEW, cover, assets);
         }
 
+        /** A shared level as a worker described it. This process has not opened the file. */
+        static PreparedImport sharedLevel(Path source, SharedLevelCard card, SharedInstallStatus status) {
+            var prepared = new PreparedImport(Kind.MOD, source, card.title(),
+                    UiMessages.text("share.import.shared_by", Map.of("author", card.author())),
+                    card.description().isBlank() || card.description().equals(card.title())
+                            ? UiMessages.text("share.import.shared_for_game", Map.of("game", LevelShareCheck.localizedGameName(card.game())))
+                            : card.description(),
+                    card.game(), null, null, null, null, null, null, null, null, card.levels(), status, card.cover(), null);
+            prepared.card = card;
+            return prepared;
+        }
+
+        /** A package of another kind, which the mod manager runs. */
+        static PreparedImport otherMod(Path source) {
+            return new PreparedImport(Kind.MOD, source, source.getFileName().toString(), "", "",
+                    null, null, null, null, null, null, null, null, null, 0, SharedInstallStatus.NEW, null, null);
+        }
+
+        /** A package of unknown contents on a system that cannot run a worker. */
+        static PreparedImport unplayable(Path source) {
+            var prepared = new PreparedImport(Kind.MOD, source, source.getFileName().toString(), "",
+                    UiMessages.text("share.import.no_isolation_detail"),
+                    null, null, null, null, null, null, null, null, null, 0, SharedInstallStatus.NEW, null, null);
+            prepared.unplayable = true;
+            return prepared;
+        }
+
+        public Optional<SharedLevelCard> card() { return Optional.ofNullable(card); }
+        public boolean isUnplayable() { return unplayable; }
+        public boolean isOtherMod() { return kind == Kind.MOD && descriptor == null && card == null && !unplayable; }
+        /** The mod id of a shared level. */
+        public String sharedModId() { return card != null ? card.modId() : modDescriptor().manifest().id(); }
+
         public com.openggf.platform.image.PixelImage previewImage() { return previewImage; }
 
         /**
@@ -761,7 +849,7 @@ public final class ContentImportService {
          * contents to contain no {@code .class} files and no code entrypoint).
          */
         public boolean isSharedEditorLevel() {
-            return kind == Kind.MOD && descriptor != null
+            return card != null || kind == Kind.MOD && descriptor != null
                     && !descriptor.containsCode()
                     && descriptor.manifest().entrypoint() == null
                     && shareInfo != null
@@ -796,11 +884,13 @@ public final class ContentImportService {
         public SpritePictures.ImportPreview picturePreview() { requireKind(Kind.PICTURE); return picturePreview; }
         public Optional<LevelShareService.ShareInfo> shareInfo() { return Optional.ofNullable(shareInfo); }
         public boolean canRemix() {
-            return kind == Kind.MOD && shareInfo != null && shareInfo.remixAllowed() && shareInfo.remixProjectEntry() != null;
+            return unplayable || card != null && card.remix() || kind == Kind.MOD && shareInfo != null && shareInfo.remixAllowed() && shareInfo.remixProjectEntry() != null;
         }
         public LevelShareService.RemixResult openRemix(Path remixWorkspaceRoot) throws IOException {
             requireKind(Kind.MOD);
-            return new LevelShareService().openRemix(assets, remixWorkspaceRoot);
+            // Without a snapshot this is the first look into the file, asked for by whoever wants to edit it.
+            return assets == null ? new LevelShareService().openRemix(source, remixWorkspaceRoot)
+                    : new LevelShareService().openRemix(assets, remixWorkspaceRoot);
         }
         public List<ModFinding> findings() { return descriptor == null ? List.of() : descriptor.findings(); }
 

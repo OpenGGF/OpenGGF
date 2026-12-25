@@ -25,7 +25,7 @@ public final class ExampleAct {
     private static final int SIZE = 16;
     static final int PIXELS = SIZE * SIZE;
     /** A cell behind the ground counts as ground when it is mostly drawn; an empty one says nothing. */
-    private static final int MOSTLY_DRAWN = PIXELS * 5 / 8;
+    static final int MOSTLY_DRAWN = PIXELS * 5 / 8;
 
     /** What one chunk looks like and where it is solid, turned as a cell turns it. */
     static final class Face {
@@ -185,9 +185,13 @@ public final class ExampleAct {
         int[] uses = new int[shapes.length];
         for (int word : words) { int shape = chunks.length == 0 ? 0 : chunks[word & CHUNK][Chunk.PATTERNS_PER_CHUNK]; if (shape < uses.length) uses[shape]++; }
         int best = 0;
-        for (int i = 1; i < shapes.length; i++) if (whole(shapes[i]) && (best == 0 || uses[i] > uses[best])) best = i;
+        for (int i = 1; i < shapes.length; i++) if (whole(shapes[i]) && (best == 0 || uses[i] > uses[best]
+                || uses[i] == uses[best] && level(shapes[i]) && !level(shapes[best]))) best = i;
         return best;
     }
+
+    /** An odd angle means that the way the player stands decides. */
+    private static boolean level(SolidTile shape) { return shape.getAngle() == 0 || (shape.getAngle() & 1) != 0; }
 
     static boolean whole(SolidTile shape) {
         for (byte height : shape.heights) if (Math.abs(height) < SIZE) return false;

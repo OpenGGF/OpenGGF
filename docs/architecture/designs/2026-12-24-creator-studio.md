@@ -152,7 +152,9 @@ rings but no enemies, and is offered only when the project has the art and objec
   stroke. Restoring one doesn't touch the saved file, and the first save afterwards asks whether to
   replace it. Stageplay scenes have copies of their own (`SceneRecovery`), offered when Stageplay
   opens. A fault writes copies of the project and the scene before the program ends.
-- Templates are built at run time from the first zone's art.
+- Templates are built at run time from the art of the zone the creator picks, with the ground
+  brush's own lessons about it. The cards show that level, not a drawing of it. A zone without slopes
+  gets steps, and one without a loop gets hills.
 
 ## Levels made from a stage
 
@@ -162,7 +164,7 @@ in a shared file.
 1. The host loads the pictures of that stage's objects, and they behave as they do there.
 2. A copied act keeps its moving tiles and colour cycles, drawn by the game's own animator. Colours
    the creator changed or gave to sprites are listed as steady and stay as they are. "Moving tiles"
-   in the level settings turns this off. Sonic 3 & Knuckles tiles keep the first picture.
+   in the level settings turns this off. What a stage's events change stays behind.
 3. The library offers only what works in the level. A copied act leaves out what can't work outside
    the original game. The level check names an object that needs another stage, and that finding
    blocks sharing. An object that only works where the game has it gets a warning if it was moved.

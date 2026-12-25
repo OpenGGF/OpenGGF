@@ -460,7 +460,6 @@ class TestShareMenuRendering {
             m.put("share.import.level_caps", "LEVEL");
             m.put("share.import.levels_caps", "{count, plural, one {# LEVEL} other {# LEVEL}}");
             m.put("share.import.play_now", "Jetzt spielen");
-            m.put("share.import.missing_game_file", "Benötigt {game}-Spieldatei zum Spielen.");
             m.put("share.import.shared_by", "Von {author}");
             m.put("share.import.action_remix", "Kopie zum Remixen öffnen");
         } else if (lang == Lang.JA) {
@@ -534,7 +533,6 @@ class TestShareMenuRendering {
             m.put("share.import.level_caps", "レベル");
             m.put("share.import.levels_caps", "{count, number, integer}レベル");
             m.put("share.import.play_now", "今すぐ遊ぶ");
-            m.put("share.import.missing_game_file", "遊ぶには{game}のゲームファイルが必要です。");
             m.put("share.import.shared_by", "作者: {author}");
             m.put("share.import.action_remix", "コピーを開いてリミックス");
         } else if (lang == Lang.AR) {
@@ -608,7 +606,6 @@ class TestShareMenuRendering {
             m.put("share.import.level_caps", "مرحلة");
             m.put("share.import.levels_caps", "{count, number, integer} مراحل");
             m.put("share.import.play_now", "العب الآن");
-            m.put("share.import.missing_game_file", "يتطلب ملف لعبة {game} للعب.");
             m.put("share.import.shared_by", "بواسطة {author}");
             m.put("share.import.action_remix", "فتح نسخة للريمكس");
         }

@@ -9,13 +9,13 @@ candidate Mod API.
 
 | Looking for | Section |
 | --- | --- |
-| Other ways to start | [New blank level](#new-blank-level), [Clone a level](#clone-a-level), [Edit a stock layout](#edit-a-stock-layout) |
+| Ways to start | [New project](#new-project), [Clone a level](#clone-a-level), [Edit a stock layout](#edit-a-stock-layout) |
 | Files the editor can open | [Open and import](#open-and-import) |
 | Ground and terrain | [Ground brush](#ground-brush), [Blocks, chunks and patterns](#blocks-chunks-and-patterns), [Select, copy and fill regions](#select-copy-and-fill-regions) |
 | Objects | [Library and stamps](#library-and-stamps), [Object properties](#object-properties), [Areas](#areas), [Goals](#goals) |
 | The level itself | [Properties and resizing](#properties-and-resizing), [Level settings](#level-settings), [Palette colours](#palette-colours) |
 | Several levels, your own tiles | [Campaigns](#campaigns), [Import art](#import-art) |
-| What a save or a playtest does | [Saves](#saves), [Playtests](#playtests) |
+| What a save or a playtest does | [Saves](#saves), [Playtests](#playtests), [Title card](#title-card) |
 | Recorded routes | [Edit route tapes](#edit-route-tapes) |
 | The desktop app | [OpenGGF Editor on the desktop](#openggf-editor-on-the-desktop) |
 | Files for mods | [Export a level](#export-a-level), [Sonic CD native projects](#sonic-cd-native-projects) |
@@ -24,21 +24,22 @@ Every key is listed under [level editor controls](../playing/controls.md#experim
 
 ## Start a level
 
-### New blank level
+### New project
 
-For full control over art and size, open any level first, such as a new one from
-**Empty**. Then choose **Projects and files → New blank level** in the editor menu.
+**New project**, on the hub or under **Projects and files**, needs the ROM of the game you
+choose. Pick the zone with left and right, or see all of them in a list. Acts of a zone that
+look different are listed one by one.
 
-1. Choose the game, then the zone and act that supply the art. The game's ROM must be
-   set up.
-2. Enter a name, and the width and height in blocks. The form suggests 16 by 8. Choose
-   **Create level**.
-3. Open **Level properties** to set the start, camera limits and music. Sonic 3 &
-   Knuckles also needs an object family: `S3KL` for Sonic 3 objects or `SKL` for Sonic &
-   Knuckles objects. The family decides what each object number means.
+The new level has the art, palettes, background, music and objects of that act. In Sonic 3 &
+Knuckles it also has the act's object family: `S3KL` for Sonic 3 objects or `SKL` for Sonic &
+Knuckles objects. The family decides what each object number means. For full control, start
+from **Empty**, then set the size, camera limits and music under **Level properties**.
+
+A few places have no ground to build with. The page says which starting points can't be made
+there. Acts whose background only works with their own events aren't in the list.
 
 A zone's art can include pieces whose tiles belong to another zone, or arrive later in
-the game. The editor leaves those out of a new level and tells you how many.
+the game. The editor leaves those out of a new level.
 
 ### Clone a level
 
@@ -50,13 +51,13 @@ layout and placements. With a project open, **Clone this layout** makes a named 
 the project.
 
 Both give you an authored level with a fresh runtime. The level remembers the stage it was
-made from. That stage's objects keep their pictures and behaviour, and in Sonic 1 and
-Sonic 2 its [moving tiles](#moving-tiles) keep moving. The stock zone's events, terrain
-swaps, water programs and PLC scripts don't come along. A strict clone fails
-with an explanation if the layout remaps its collision, as Sonic 1 loops do, or if a
-placed chunk has missing art. A chunk that isn't placed keeps its index and collision,
-and its missing tiles are transparent. An object that doesn't work in an authored level
-stops a playtest or an export until you remove it.
+made from. That stage's objects keep their pictures and behaviour, its
+[moving tiles](#moving-tiles) keep moving, and its background scrolls as it does there. The
+stock zone's events, terrain swaps, water programs and PLC scripts don't come along. A
+strict clone fails with an explanation if the layout remaps its collision, as Sonic 1 loops
+do, or if a placed chunk has missing art. A chunk that isn't placed keeps its index and
+collision, and its missing tiles are transparent. An object that doesn't work in an authored
+level stops a playtest or an export until you remove it.
 
 ### Edit a stock layout
 
@@ -300,12 +301,13 @@ all use it.
 | Weather | Clear, rain, snow, leaves, embers or fog, in three strengths. Rain and snow can have wind |
 | Moves | Spin dash, shield moves, flying, gliding and super form: as in the game, off, or on where the game can |
 | Mood | Darkness and low gravity |
-| Moving tiles | On or off, in Sonic 1 and Sonic 2 levels whose stage has them (below) |
+| Moving tiles | On or off, in levels whose stage has them (below) |
 
-Only some stock backgrounds can scroll by themselves in an authored level: Sonic 1 Green
-Hill 1–3 and Final Zone, Sonic 2 Emerald Hill 1–2, and Sonic 3 & Knuckles Flying Battery 1
-(indoors) and Death Egg 1–2 (fixed). A choice sets how your background layer scrolls. It
-doesn't bring in that zone's art.
+A background scrolls as it does in its own act, and you can choose that of nearly every
+act. The exceptions only work with their act's events: Sky Sanctuary 2, the Lava Reef boss,
+the slot machine and the ending of Sonic 3 & Knuckles. A choice sets how your background
+layer scrolls. It doesn't bring in that zone's art, so for a zone's whole look, choose it on
+the New project page.
 
 Water uses underwater colours from your ROM: those of Labyrinth, Aquatic Ruin or
 Hydrocity 1. In Sonic CD they come from Tidal Tempest on your disc. The stock water events
@@ -314,9 +316,8 @@ don't run.
 #### Moving tiles
 
 Many stages have tiles and colours that change in play, such as waterfalls and flowers. A
-copied Sonic 1 or Sonic 2 level keeps them. **Moving tiles** in **Level settings** switches
-them off, or on in a level you started another way. In Sonic 3 & Knuckles they stand still
-and show their first picture.
+copied level keeps them. **Moving tiles** in **Level settings** switches them off, or on in
+a level you started another way. What the events of an act change doesn't come along.
 
 You can [paint over a moving tile](sprite-studio.md#paint-the-ground) in one place, and it
 stands still there. To change one everywhere, switch **Moving tiles** off first.
@@ -342,8 +343,8 @@ All levels must use the same game and the same **Allowed team**.
 
 **Share bundle** makes one file for friends. **Export playable campaign** makes a mod JAR
 with a mod ID, title, version and author that you type in. Neither contains code. The
-campaign starts from **Play** in **Mods**, and the last level leads to the OpenGGF title.
-The games only have act numbers 1 to 3 to draw, and all acts share one zone title.
+campaign starts from **Play** in **Mods**, and the last level leads back to where you
+started it. Levels that share a name become the acts of [one zone](#title-card).
 
 ### Import art
 
@@ -392,6 +393,15 @@ goes back into the project, and nothing is written to your game saves.
 `Shift+Tab` needs a free spot at the cursor, inside the camera limits. The last stretch
 beyond the right camera limit isn't a valid place to start. For a stock level, the whole
 terrain counts. `F5` always uses the start.
+
+### Title card
+
+The game's own letters write the name of your level when the game has every letter of it.
+Otherwise OpenGGF writes the whole name in its own lettering, so digits, accents and other
+alphabets work too. A long name takes two lines.
+
+In a campaign or bundle, levels with the same name are the acts of one zone and show their
+act number. A level that is alone with its name shows none.
 
 ## Edit route tapes
 
@@ -501,6 +511,7 @@ the window and open it with the same verified disc, then save it as a new `.ogfp
 keyboard. When you install it, it replaces the built-in interface. Projects, undo, saves,
 playtests and sharing are the same.
 
+- The ground brush, stamps, the whole-level map and the Sprite Studio are all there.
 - Your first project starts a short tour. The **Help** menu brings it back.
 - Files open in your computer's own file window, in the folder you used last.
 - Panels come back as you left them. **View → Reset layout** puts them where they started.
@@ -512,6 +523,5 @@ playtests and sharing are the same.
 - The editor doesn't change the games' own cutscenes, events or boss scripts.
 - The names of stock objects are in English in every language.
 - Panels aren't mirrored for languages that are read from right to left. Their text is.
-- In Sonic 3 & Knuckles levels, moving tiles stand still.
 - [OpenGGF Editor](#openggf-editor-on-the-desktop) has no controller support and can't edit
   route tapes.

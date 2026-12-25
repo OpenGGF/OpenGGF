@@ -45,6 +45,9 @@ class TestTitleContentImportAccess {
         assertTrue(TitleContentImportAccess.acceptsDrop(screen));
         screen.setStateForTest(MasterTitleScreen.State.CONFIRMING);
         assertFalse(TitleContentImportAccess.acceptsDrop(screen));
+        assertFalse(TitleContentImportAccess.acceptsDropLater(screen), "A game is starting");
+        screen.setStateForTest(MasterTitleScreen.State.FADE_IN);
+        assertTrue(TitleContentImportAccess.acceptsDropLater(screen), "The title is still to come");
     }
 
     @Test

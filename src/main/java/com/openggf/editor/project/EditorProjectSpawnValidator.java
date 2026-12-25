@@ -50,7 +50,8 @@ public final class EditorProjectSpawnValidator {
         return cursor;
     }
 
-    static boolean insideTerrain(Level level, int x, int y) {
+    /** Whether the ground of the front layer is solid at a pixel. */
+    public static boolean insideTerrain(Level level, int x, int y) {
         int size = level.getBlockPixelSize();
         var map = level.getMap();
         if (x < 0 || y < 0 || x / size >= map.getWidth() || y / size >= map.getHeight()) return false;

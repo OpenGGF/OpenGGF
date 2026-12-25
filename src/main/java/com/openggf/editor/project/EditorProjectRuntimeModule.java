@@ -106,7 +106,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
         super(base, "editor-project");
         this.data = data;
         this.scenes = scenes;
-        var descriptor = new ProjectAct(LEVEL_INDEX, startX, startY);
+        var descriptor = new ProjectAct(LEVEL_INDEX, startX, startY, metadata.name());
         var contribution = new ModZoneRuntimeContribution(OWNER, "project", data,
                 base.getModZoneAdapter().runtimeProfile(OWNER, data));
         MusicReference music;
@@ -207,5 +207,6 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
     @Override public int getRemappedFeatureZone(int zone, int act, int levelZone) { return nativeSource == null ? DATA_ZONE_INDEX : super.getRemappedFeatureZone(zone, act, levelZone); }
     @Override public int getRemappedFeatureAct(int zone, int act, int levelZone) { return nativeSource == null ? 0 : super.getRemappedFeatureAct(zone, act, levelZone); }
     @Override public int getRomAct(int zone, int act, int levelZone) { return nativeSource == null ? 0 : super.getRomAct(zone, act, levelZone); }
-    private record ProjectAct(int levelIndex, int startX, int startY) implements LevelDescriptor { }
+    private record ProjectAct(int levelIndex, int startX, int startY, String actName)
+            implements LevelDescriptor, com.openggf.game.internal.NamedAct { }
 }

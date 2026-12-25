@@ -161,13 +161,16 @@ class TestStarterTemplateCompletability {
         input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
         boolean jumpDown = false;
         int jumpCooldown = 0;
-        int maxXSeen = 0;
+        int maxXSeen = 0, before = 0, still = 0;
         int frames = 0;
         try {
             while (engine.getCurrentGameMode() != GameMode.EDITOR && frames++ < 2600) {
                 int stepFrame = frames;
                 AbstractPlayableSprite player = (AbstractPlayableSprite) GameServices.sprites().getSprite("sonic");
                 if (player != null) {
+                    // Not "no further than before": the top of a loop is run to the left.
+                    still = player.getCentreX() == before ? still + 1 : 0;
+                    before = player.getCentreX();
                     maxXSeen = Math.max(maxXSeen, player.getCentreX());
                     assertFalse(player.getDead(),
                             () -> game + " " + template + " killed Sonic at frame=" + stepFrame
@@ -182,6 +185,11 @@ class TestStarterTemplateCompletability {
                             wantJump = true;
                             jumpCooldown = 14;
                         }
+                    }
+                    // A step of the ground stops a run; a player hops up.
+                    if (still > 12 && !player.getAir() && jumpCooldown <= 0) {
+                        wantJump = true;
+                        jumpCooldown = 14;
                     }
                     if (jumpCooldown > 0) jumpCooldown--;
                     boolean holdJump = wantJump || (player.getAir() && player.getYSpeed() < -0x200);

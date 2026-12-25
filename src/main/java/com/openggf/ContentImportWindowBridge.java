@@ -4,6 +4,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -11,13 +12,16 @@ import java.util.function.Supplier;
 final class ContentImportWindowBridge {
     private final Consumer<List<Path>> drop;
     private final Supplier<String> blockedReason;
+    private final BooleanSupplier titleAhead;
     private final Consumer<String> feedback;
     private List<String> pending;
 
-    ContentImportWindowBridge(Consumer<List<Path>> drop, Supplier<String> blockedReason,
+    /** While {@code titleAhead}, files wait for the title. Everywhere else a drop that is not allowed is forgotten. */
+    ContentImportWindowBridge(Consumer<List<Path>> drop, Supplier<String> blockedReason, BooleanSupplier titleAhead,
                               Consumer<String> feedback) {
         this.drop = Objects.requireNonNull(drop);
         this.blockedReason = Objects.requireNonNull(blockedReason);
+        this.titleAhead = Objects.requireNonNull(titleAhead);
         this.feedback = Objects.requireNonNull(feedback);
     }
 
@@ -30,7 +34,11 @@ final class ContentImportWindowBridge {
         pending = null;
         if (names == null || names.isEmpty()) return;
         String reason = blockedReason.get();
-        if (reason != null) { feedback.accept(reason); return; }
+        if (reason != null) {
+            if (titleAhead.getAsBoolean()) pending = names;
+            else feedback.accept(reason);
+            return;
+        }
         try { drop.accept(names.stream().map(Path::of).toList()); }
         catch (InvalidPathException failure) { feedback.accept(com.openggf.i18n.UiMessages.text("import.ui.invalid_path", java.util.Map.of("reason", failure.getReason()))); }
     }

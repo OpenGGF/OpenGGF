@@ -107,7 +107,7 @@ Use a task directory outside the repository for captures the user should keep.
 | `--no-music` | off | With `--audio`: silence music and keep the sound effects, including those that borrow music channels (`audio.musicVolume` 0 for this run). `--native-pcm` stays the unscaled native-compatible stage |
 | `--native-pcm` | off | Cartridge audio diagnostic. Requires `--audio` and a `.bk2` input with compatible sync settings. |
 | `--no-hud` | off | Hide the gameplay HUD |
-| `--title-card` | off | Keep and draw title-card presentations instead of omitting them. Additive mod zones skip their card by default (`mods.skipModZoneTitleCards`); custom zone-name cards are unsupported |
+| `--title-card` | off | Keep and draw title-card presentations instead of omitting them. Acts from a level file show their own name |
 | `--complete-special-stage` | off | Request the debug special-stage completion while a special stage runs (awards its emerald with 50 rings; no key binding is involved), so the capture continues into the results screen; results frames render as `Engine` draws them, including the S3K Super Emerald sanctuary backdrop. Special-stage frames do too: the level during the entry fade-to-white, then the stage's own provider draw |
 | `--frames <n>` | settle + log length | Total frames to step |
 | `--capture-from`, `--every` | `0`, `1` | First captured frame and PNG stride |

@@ -35,9 +35,9 @@ flowchart LR
 
 1. **Open the editor.** On the OpenGGF title, choose **Advanced**, then **Editor
    projects**. In a narrow window, **Advanced** is called **More**.
-2. **Pick a starting point.** Choose **New project**, pick a game, then pick
-   **Flat ground**. Press `F2` if you want to change the name. Then choose
-   **Start building**.
+2. **Pick a starting point.** Choose **New project**, then pick a game, a **Zone** you
+   like the look of, and **Flat ground**. Press `F2` if you want to change the name. Then
+   choose **Start building**.
 3. **Follow the tour.** It shows one small step at a time and moves on when you've
    done it. You can pause or skip it, and start it again later from the menu (`F1`).
 4. **Draw some ground.** Press `G`. Hold the left mouse button and drag to draw.
@@ -57,20 +57,20 @@ things out. You can't break anything.
 | Starting point | What you get |
 | --- | --- |
 | **Flat ground** | Easy flat ground with rings and a goal |
-| **Hills** | Rolling slopes made from the game's own blocks |
+| **Hills** | Rolling slopes, or steps to hop up where the zone has no slopes |
 | **Sky platforms** | Floating islands with rings and a goal |
 | **Loop run** | A fast run into a loop, then a goal (not in Sonic 1) |
 | **Empty** | Nothing yet |
 | **Copy a level from the game** | One of the game's own levels, to change as you like |
 
-The first five use the art of the game's first zone. For the look of another zone,
-copy one of its levels, or make a
-[new blank level](level-editor-reference.md#new-blank-level) from inside the editor.
+The **Zone** you choose gives your level its ground, objects, music and moving
+background. The pictures on the page show what you'll get. If a zone has no loop, **Loop
+run** gives you hills instead, and the page says so.
 
 Some levels can't be copied, such as the Sonic 1 ones with loops. The editor then
 offers **Start fresh in this style**: a new flat level with the same look and music.
-A copy keeps the look of its stage. In Sonic 1 and Sonic 2 its waterfalls and flowers keep
-moving, too. A few objects that can't work in a level of your own are left out.
+A copy keeps the look of its stage, and its waterfalls and flowers keep moving, too. A few
+objects that can't work in a level of your own are left out.
 
 ## Build
 
@@ -230,6 +230,9 @@ your project first.
 Playing never changes your level. When you come back, everything is where you left it,
 and you can still undo. You also come back when you finish the level or get a GAME OVER.
 
+The title card shows the name of your level. Any letters and digits work, in any
+language. The [reference](level-editor-reference.md#title-card) has the details.
+
 Back in the editor, a line shows where you ran. It marks where you jumped, got hurt or
 lost a life. To turn it off, choose **Show where you ran** in the menu.
 
@@ -265,8 +268,13 @@ To leave, choose **Exit to title** in the menu. If you haven't saved, it asks fi
    file** to find it.
 
 Give the file to your friend any way you like. They need OpenGGF and their own copy of
-the same game. They drop the file on the OpenGGF window and choose **Play now**. To play
-it again, they open **Mods**, find your level and choose **Play**.
+the same game. They drop the file on the OpenGGF window and choose **Play now**, or **Add
+to my mods** to keep it for later. To play it again, they open **Mods**, find your level
+and choose **Play**. It keeps no save.
+
+OpenGGF plays files from other people in a protected process of its own. For now only
+the Linux download has it. On another system the page says so when the file is dropped,
+and your friend can still open the level in the editor if you let others edit it.
 
 The file holds your level, sprites and music, but no code. Your friend's **New Game**
 still starts the normal game. Only share music and pictures that you made or have
@@ -285,7 +293,7 @@ You can put several levels in one file and play them in a row.
 3. Add the levels, including the open one, and put them in order.
 4. Save, then choose **Share bundle** in **Projects and files**.
 
-After the last level, the player is back at the OpenGGF title.
+After the last level, the player is back where they started the bundle.
 
 ## Where next?
 

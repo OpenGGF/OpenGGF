@@ -173,15 +173,24 @@ matching area heading; see the
     or hide what's in the way. Lay rings in shapes, save stamps to reuse, and pick
     from a library of pictures. Undo now also covers camera limits and resizing.
   - See the whole level as a map, and where you ran in your last test play.
-  - Start from a template or one of the game's levels, and follow a short tour. The
-    project hub keeps your last five saves and recovers unsaved work after a crash.
-    Copied Sonic 1 and Sonic 2 levels keep their moving tiles.
+  - Start from a template in the look of any zone, or from a copy of one of the game's
+    levels, and follow a short tour. The new level has the zone's own scrolling
+    background, and a copy keeps its moving tiles. The project hub keeps your last five
+    saves and recovers unsaved work after a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
-    window and plays; later it starts from **Play** in **Mods**, and New Game
-    stays the original game. Bundle several levels into a campaign, add your own music,
-    and share single sprites too.
+    window and plays, for now only in the Linux download, where it runs in a
+    protected process. Later it starts from **Play** in **Mods**, and New Game stays
+    the original game. Bundle several levels into a campaign, add your own music, and
+    share single sprites too.
+  - Title cards show the name of your level in any alphabet. Levels that share a
+    name are the acts of one zone.
+- Exporting a campaign and importing art from the level editor no longer close the
+  game in the downloaded packages.
+- Sonic 3 & Knuckles campaigns made in the editor go on after their second level.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
+- The questions of the setup guide can be answered with the keys or a controller
+  while the mouse rests on them.
 - Accented capital letters are as tall as plain ones in menus.
 - Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
   when they load while another level is still fading in.

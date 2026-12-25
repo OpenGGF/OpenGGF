@@ -673,6 +673,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public <T> T getGameService(Class<T> type) {
         if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic3kReadyMadePieces.INSTANCE);
+        if (type == com.openggf.game.internal.StockActs.class) return type.cast(Sonic3kStockActs.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
             return type.cast(com.openggf.game.sonic3k.audio.Sonic3kCreationSounds.SOUNDS);
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
