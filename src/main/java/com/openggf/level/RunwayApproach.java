@@ -53,6 +53,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int publicationLead;
     private int installedAt;
     private boolean published;
+    /** The destination's own trigger has run. Its walls and events own the room now. */
+    private boolean arenaTriggered;
 
     static int left(int joinX, int width) { return joinX - width - MARGIN; }
 
@@ -379,6 +381,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         return joinX - displayedLeft(x) >= level.cachedScreenWidth;
     }
 
+    void arenaTriggered() { arenaTriggered = true; }
+
     private void retireBehind() {
         if (landing != null) ObjectManagerInternalAccess.retireRunwayObjects(level.objectManager, this::extendsGround);
     }
@@ -412,9 +416,12 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             // crossing samples the same world-space join in both directions.
             if (camera.getMinX() < extensionEnd) camera.setMinX((short) extensionEnd);
             level.runway.approach = null;
-        } else if (!lockedBeyondBank) {
+        } else if (!lockedBeyondBank && !arenaTriggered) {
             // Stop scanning for placements once the closed wall keeps
             // the player out. Later scripts need no world position.
+            // An entrance can lie inside its own arena (Casino Night
+            // locks $2860-$28E0 around $2918). After the trigger the
+            // boss and its children range over the extension.
             retireBehind();
         }
     }

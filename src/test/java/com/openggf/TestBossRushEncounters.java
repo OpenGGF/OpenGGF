@@ -18,6 +18,7 @@ import com.openggf.level.RunwayGroundCheck;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.ShieldObjectInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.host.SceneSurface;
 import com.openggf.physics.Direction;
@@ -644,6 +645,45 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         killPlayer();
         advanceUntil(() -> driver.ended == RunEndReason.LEFT, 120, "the last life ends the run");
         assertEquals(2, driver.loads, "restarting a run did not replenish lives");
+    }
+
+    /**
+     * Casino Night's entrance at $2918 lies inside its own arena ($2860-$28E0).
+     * After a runway arrival the boss must survive its sweep across the
+     * landing extension. Obj51 ranges over the whole bowl.
+     */
+    @Test
+    void casinoNightBossSurvivesTheRunwayArrival() throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, false, 2, 3));
+        approach(ARENA_MIN[2], ARENA_MAX[2], 0);
+        player().setInvulnerableFrames(2_000);
+        int elapsed = defeat(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> driver.currentEncounterId().equals("CNZ") && GameServices.level().getCurrentZone() == 3,
+                2_500, "the runway installs Casino Night");
+        assertEquals(1, driver.loads, "a seamless arrival, not a reload");
+        advanceUntil(() -> driver.step.bossArenaActive(), 260, "native arena flag rises");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        advanceUntil(() -> casinoNightBoss() != null, 120, "Obj51 spawns after Boss_spawn_delay");
+        var boss = casinoNightBoss();
+        int entranceX = 0x2918; // BossRushEncounter.sonic2() Casino Night arrival
+        boolean crossedEntrance = false;
+        for (int i = 0; i < 700; i++) {
+            player().setInvulnerableFrames(120);
+            tick();
+            assertSame(boss, casinoNightBoss(), "the boss stays live during the fight, frame " + i);
+            crossedEntrance |= boss.getX() < entranceX;
+        }
+        assertTrue(crossedEntrance, "the boss swept left of the runway entrance");
+        assertFalse(driver.step.bossDefeated());
+        defeat(elapsed);
+    }
+
+    private static Sonic2CNZBossInstance casinoNightBoss() {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(Sonic2CNZBossInstance.class::isInstance).map(Sonic2CNZBossInstance.class::cast)
+                .findFirst().orElse(null);
     }
 
     @Test
