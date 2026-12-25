@@ -4,7 +4,6 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
-import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectRegistryCatalog;

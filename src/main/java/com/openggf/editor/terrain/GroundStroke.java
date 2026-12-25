@@ -28,6 +28,7 @@ final class GroundStroke {
     private final GroundKit kit;
     private final DrawnGround drawn;
     private final GroundWriter.Held held;
+    private final GroundWriter.Library library;
     private final int side, width, height;
     /** What every cell of the front layer held when the stroke began, and what that is; filled in as it is asked for. */
     private final int[][] blocks;
@@ -49,6 +50,7 @@ final class GroundStroke {
         this.kit = kit;
         this.drawn = drawn;
         this.held = held;
+        library = new GroundWriter.Library(level);
         side = level.getChunksPerBlockSide();
         width = level.getMap().getWidth() * side;
         height = level.getMap().getHeight() * side;
@@ -109,12 +111,14 @@ final class GroundStroke {
         @Override public boolean ground(int x, int y) { return wasGround(x, y); }
         @Override public boolean free(int x, int y) { return inside(x, y) && (content(x, y) == NOTHING || drawnKind(x, y) == Kind.EXTRA); }
         @Override public boolean gentle(int x, int y) { return drawnKind(x, y) == Kind.GENTLE; }
+        @Override public boolean drawn(int x, int y) { return inside(x, y) && content(x, y) == FROM_BRUSH; }
     };
 
     private final GroundShaper.Site after = new GroundShaper.Site() {
         @Override public boolean ground(int x, int y) { Paint paint = paint(x, y); return paint == null ? wasGround(x, y) : paint != Paint.NOTHING; }
         @Override public boolean free(int x, int y) { return inside(x, y) && (paint(x, y) == Paint.NOTHING || before.free(x, y)); }
         @Override public boolean gentle(int x, int y) { Paint paint = paint(x, y); return paint == null ? before.gentle(x, y) : paint == Paint.GENTLE; }
+        @Override public boolean drawn(int x, int y) { return inside(x, y) && (paint(x, y) != null || before.drawn(x, y)); }
     };
 
     private boolean inside(int x, int y) { return x >= 0 && y >= 0 && x < width && y < height; }
@@ -182,7 +186,7 @@ final class GroundStroke {
     }
 
     private DrawGroundCommand write() {
-        var writer = new GroundWriter(level, kit.act(), drawn, held);
+        var writer = new GroundWriter(level, library, kit.act(), drawn, held);
         var words = new HashMap<Integer, Integer>();
         var marks = new HashMap<Integer, Mark>();
         targets.forEach((cell, target) -> {

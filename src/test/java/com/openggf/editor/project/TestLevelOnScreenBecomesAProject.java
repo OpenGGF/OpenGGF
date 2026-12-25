@@ -7,6 +7,10 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.editor.EditorCommand;
+import com.openggf.editor.EditorPlacementIdAllocator;
+import com.openggf.editor.EditorSpawnEditMode;
+import com.openggf.editor.EditorSpawnFactory;
+import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
@@ -15,6 +19,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.StockGameDataSources;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.game.LevelLoadMode;
@@ -28,6 +33,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -78,9 +85,43 @@ class TestLevelOnScreenBecomesAProject {
                 var project = workspace.document();
                 EditorProjectRuntimeModule.prepare(module, project, project.metadata().startX(), project.metadata().startY());
                 made.merge(adoption, 1, Integer::sum);
+                holdsOnlyWhatWorks(module, workspace);
                 workspace.close();
             }
         assertTrue(made.keySet().stream().anyMatch(kind -> kind != Adoption.FRESH), "no stage could be copied");
+    }
+
+    /** A copy holds nothing that needs another stage. When something of that kind is put in all the same, the level check names it and no more of it can be placed. */
+    private static void holdsOnlyWhatWorks(GameModule module, EditorProjectWorkspace workspace) {
+        var project = workspace.document();
+        assertEquals(List.of(), needingTheirStage(project, module));
+        var factory = new EditorSpawnFactory(module.getObjectPlacementEncoding(), new EditorPlacementIdAllocator(project.level()));
+        int foreign = IntStream.range(1, 256).filter(id -> factory.canCreateObject(id)
+                && !SourceStages.works(module, project.metadata().objectZoneSet(), SourceStages.of(project), id)).findFirst().orElseThrow();
+        project.level().addObjectSpawn(factory.createObjectSpawn(40, 40, foreign, 0, 0, false));
+        var said = needingTheirStage(project, module);
+        assertEquals(1, said.size());
+        assertTrue(said.getFirst().affectsSharing());
+        assertEquals(40, said.getFirst().jumpX());
+
+        var controller = new LevelEditorController();
+        controller.attachLevel(project.level());
+        controller.setProjects(workspace);
+        controller.configureSpawnEditing(module.createObjectRegistry(), module.getObjectPlacementEncoding());
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        int held = project.level().getObjects().size();
+        controller.objectPalette().setObjectId(foreign);
+        assertFalse(controller.isPlaceableObject(controller.objectPalette().entries().get(controller.objectPalette().selectedIndex())));
+        controller.placeObjectSpawnAtCursor();
+        assertEquals(held, project.level().getObjects().size(), "it is not placed again");
+        controller.objectPalette().setObjectId(module.getGameId() == GameId.S3K ? Sonic3kObjectIds.SPRING : 0x41);
+        controller.placeObjectSpawnAtCursor();
+        assertEquals(held + 1, project.level().getObjects().size(), "a spring still is");
+    }
+
+    private static List<EditorLevelCheck.Finding> needingTheirStage(EditorProjectDocument project, GameModule module) {
+        return EditorLevelCheck.check(project, module).findings().stream()
+                .filter(finding -> finding.code() == EditorLevelCheck.Code.OBJECT_NEEDS_ITS_STAGE).toList();
     }
 
     private static final class OnScreen implements EditorProjectWorkspace.Host {

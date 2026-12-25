@@ -362,8 +362,8 @@ public final class EditorLevelCheck {
                         spawn.x(), spawn.y()));
                 continue;
             }
-            // Stock object: check art availability when preview art is loaded.
-            if (isGoal(document.metadata().gameId(), spawn)) continue;
+            // A level to share brings the art of what works in it; one that stays in its game has the art of its stage only.
+            if (shared || isGoal(document.metadata().gameId(), spawn)) continue;
             if (registry != null && hasArtCatalogue) {
                 var artKey = registry.editorPreviewArtKey(spawn.objectId());
                 boolean hasSheet = artKey.isPresent() && sheets.containsKey(artKey.get());

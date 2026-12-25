@@ -123,7 +123,7 @@ class TestBuiltLevelsInPlay {
                 if (act > 0 && game != GameId.S3K) continue;
                 levels.loadZoneAndAct(zone, act, LevelLoadMode.PREVIEW_CAPTURE);
                 Level own = levels.getCurrentLevel();
-                var kit = GroundKit.learn(new ExampleAct(LevelObjectArt.authoringLibrary(own, module.getObjectArtProvider()), ModZoneStockObjects.of(module)::groundMayUse));
+                var kit = GroundKit.learn(new ExampleAct(LevelObjectArt.authoringLibrary(own, module.getObjectArtProvider()), ModZoneStockObjects.of(module)::groundMayUse), module, zone, act);
                 if (kit.skill() == GroundKit.Skill.NONE) continue;
                 var document = EditorStarterTemplates.build(module, own, zone, act, "test", EditorStarterTemplates.Template.EMPTY, "Drawn");
                 var controller = new LevelEditorController();
@@ -143,9 +143,33 @@ class TestBuiltLevelsInPlay {
                 var file = directory.resolve(name + ".ogfproject");
                 new EditorProjectStore().save(file, document);
                 files.add(file);
+                // Large enough to show what lies deep inside, and the same whichever part comes first.
+                int[][] parts = {{256, 192, 1024, 832}, {1024, 576, 1408, 832}, {512, 64, 768, 192}};
+                int[][] shown = new int[2][];
+                for (int turn = 0; turn < 2; turn++) {
+                    var level = EditorStarterTemplates.build(module, own, zone, act, "test", EditorStarterTemplates.Template.EMPTY, "Order").level();
+                    controller.attachLevel(level);
+                    brush.take();
+                    for (int i = 0; i < parts.length; i++) { int[] at = parts[turn == 0 ? i : parts.length - 1 - i]; draw(controller, brush, at[0], at[1], at[2], at[3]); }
+                    shown[turn] = shown(level);
+                }
+                assertArrayEquals(shown[0], shown[1], name);
             }
         }
         play(game, rom, courses, files);
+    }
+
+    /** The chunk each cell of the front layer shows and how it is turned; all empty ones are the same. */
+    private static int[] shown(Level level) {
+        int side = level.getChunksPerBlockSide(), width = level.getMap().getWidth() * side, height = level.getMap().getHeight() * side;
+        int[] cells = new int[width * height];
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            var cell = level.getBlock(Byte.toUnsignedInt(level.getMap().getValue(0, x / side, y / side))).getChunkDesc(x % side, y % side);
+            int[] chunk = level.getChunk(cell.getChunkIndex()).saveState();
+            boolean plain = chunk[4] == 0 && chunk[5] == 0 && java.util.Arrays.stream(chunk, 0, 4).distinct().count() == 1;
+            cells[y * width + x] = java.util.Arrays.hashCode(chunk) * 31 + (plain ? 0 : cell.get() & ~0x3FF);
+        }
+        return cells;
     }
 
     private static void draw(LevelEditorController controller, GroundBrush brush, int left, int top, int right, int bottom) {

@@ -234,6 +234,10 @@
   "@editor.ground.piece.rings": {
     "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A few rings in the air."
   },
+  "editor.ground.object.not_in_this_level": "This does not work in your level. Choose something else to place.",
+  "@editor.ground.object.not_in_this_level": {
+    "description": "One-line help under the level view, after trying to place an object of the original game. It needs its own stage of the game to work or to have a picture, and the creator's level was made from another stage."
+  },
   "editor.overview.title": "Whole level",
   "@editor.overview.title": {
     "description": "Whole-level map of the level editor. Its title, its command in the menu and the label of the button that opens it."

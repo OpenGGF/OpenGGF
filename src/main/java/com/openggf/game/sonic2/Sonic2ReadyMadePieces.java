@@ -3,6 +3,7 @@ package com.openggf.game.sonic2;
 import com.openggf.game.internal.ReadyMadePieces;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.openggf.game.internal.ReadyMadePieces.Kind.*;
 
@@ -37,4 +38,14 @@ final class Sonic2ReadyMadePieces implements ReadyMadePieces {
     }
 
     private static Place first(Kind kind, int x, int y, int width, int height) { return new Place(kind, 0, x, y, width, height); }
+
+    @Override public Set<Integer> ground(int zone, int act) {
+        return switch (zone) {
+            // Emerald Hill: the pattern of the first act in the second one too
+            case 0 -> Set.of(194);
+            // Chemical Plant: plates below the warning stripes
+            case 1 -> Set.of(60);
+            default -> Set.of();
+        };
+    }
 }

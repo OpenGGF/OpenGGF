@@ -335,8 +335,13 @@ public final class LevelEditorController {
         finishPendingEdits();
         requireSpawnMode(EditorSpawnEditMode.OBJECTS);
         if (!objectPalette().selectedIsKeyed()
-                && !(requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId()) && works(objectPalette().selectedObjectId()))) {
+                && !requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId())) {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+            return;
+        }
+        if (!objectPalette().selectedIsKeyed() && !works(objectPalette().selectedObjectId())) {
+            setStatus(UiMessages.text("editor.ground.object.not_in_this_level"));
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }
