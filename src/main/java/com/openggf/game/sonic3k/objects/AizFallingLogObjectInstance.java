@@ -123,7 +123,7 @@ public class AizFallingLogObjectInstance extends AbstractObjectInstance implemen
         // Act 2: ArtTile_AIZMisc2, palette 2 for log, palette 3 for splash
         int act = 0;
         try {
-            act = services().currentAct();
+            act = com.openggf.level.AuthoredRules.homeAct(services());
         } catch (Exception e) {
             LOG.fine(() -> "AizFallingLogObjectInstance.ensureInitialized: " + e.getMessage());
         }

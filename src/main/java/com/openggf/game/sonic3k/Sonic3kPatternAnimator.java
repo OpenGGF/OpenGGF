@@ -2409,7 +2409,18 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         }
     }
 
-    /** {@code Offs_AniFunc}'s AniPLC list for a zone/act, or -1; also read by {@link Sonic3kZoneArt}. */
+    /** All the scripts that animate a stage's tiles; also read by {@link Sonic3kZoneArt}. */
+    static List<AniPlcScriptState> scriptsOf(RomByteReader reader, int zoneIndex, int actIndex) {
+        var scripts = new ArrayList<AniPlcScriptState>();
+        int addr = resolveAniPlcAddr(zoneIndex, actIndex);
+        if (addr >= 0) scripts.addAll(AniPlcParser.parseScripts(reader, addr));
+        if (zoneIndex == Sonic3kZoneIds.ZONE_LBZ && actIndex == 0) {
+            scripts.addAll(AniPlcParser.parseScripts(reader, Sonic3kConstants.ANIPLC_LBZ_SPEC_ADDR));
+        }
+        return scripts;
+    }
+
+    /** {@code Offs_AniFunc}'s AniPLC list for a zone/act, or -1. */
     static int resolveAniPlcAddr(int zoneIndex, int actIndex) {
         return switch (zoneIndex) {
             case 0 -> actIndex == 0

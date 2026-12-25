@@ -226,7 +226,7 @@ public final class ModBackedGamePatch implements GamePatch {
                 com.openggf.game.modzone.ModLevelSettingsValidation.validateCapabilities(base, hostData.settings());
                 ModZoneRuntimeProfile profile = zoneAdapter.runtimeProfile(
                         zone.ownerModId(), hostData);
-                if (!ModZoneRuntimeProfile.flatEmpty().equals(profile)) {
+                if (!ModZoneRuntimeProfile.flatEmpty().equals(profile) && !ModZoneRuntimeProfile.flat(hostData.settings()).equals(profile)) {
                     throw new ModRegistrationException(zone.ownerModId(),
                             "MOD_ZONE_RUNTIME_PROFILE_UNSUPPORTED",
                             "Host adapter requested unsupported additive-zone runtime features",

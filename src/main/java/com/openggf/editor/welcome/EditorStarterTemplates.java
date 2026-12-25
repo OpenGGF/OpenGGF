@@ -4,6 +4,7 @@ import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectLevel;
 import com.openggf.editor.project.EditorProjectMetadata;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
@@ -152,8 +153,10 @@ public final class EditorStarterTemplates {
         EditorProjectMetadata metadata = new EditorProjectMetadata(
                 game, resolvedName, zone, act, sourceFingerprint,
                 startX, startY, 0, maxX, 0, maxY,
-                exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family);
+                exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family,
+                SourceStages.settings(module, authoringLib, zone, act, false));
 
+        SourceStages.settleColors(blank, metadata);
         EditorProjectDocument document = EditorProjectDocument.create(metadata, blank);
         if (template == Template.EMPTY) {
             return document;
@@ -193,7 +196,8 @@ public final class EditorStarterTemplates {
                 : null;
         var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
                 start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
-                exportMusic(zones.getMusicReference(zone, act)), family);
+                exportMusic(zones.getMusicReference(zone, act)), family,
+                SourceStages.settings(module, source, zone, act, true));
         return EditorProjectDocument.cloneLevel(metadata, source);
     }
 

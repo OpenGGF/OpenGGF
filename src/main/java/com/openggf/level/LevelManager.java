@@ -394,7 +394,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     LevelAnimationInternalAccess.Binding nativePatternBinding;
     LevelAnimationInternalAccess.Binding nativePaletteBinding;
     AnimatedPaletteManager animatedPaletteManager;
-    private ModZoneRuntimeProfile activeModZoneRuntimeProfile;
+    ModZoneRuntimeProfile activeModZoneRuntimeProfile;
     final LevelContributedZoneRuntime contributedZoneRuntime;
     private ModZoneRuntimeContribution activeModZoneRuntimeContribution;
     private CustomZonePaletteBridge activeCustomZonePaletteBridge;
@@ -1859,8 +1859,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     void initObjectArt() { PatternAtlasBatchScope.run(graphicsManager, this::installObjectArt); }
 
     int objectArtZoneIndex() {
-        return level == null || (activeModZoneRuntimeProfile != null
-                && !activeModZoneRuntimeProfile.plcLoads()) ? -1 : level.getZoneIndex();
+        return level == null || (activeModZoneRuntimeProfile != null && !activeModZoneRuntimeProfile.plcLoads()
+                && AuthoredRules.settings(level).source() == null) ? -1 : AuthoredRules.homeZone(level);
     }
 
     private void installObjectArt() {
@@ -1885,7 +1885,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Register level-tile-based object art (must be after level load)
             provider.registerLevelTileArt(level, artZoneIndex);
             LevelObjectArt.publish(level, provider);
-            var styled = LevelLooks.objects(level, provider, graphicsManager, artZoneIndex < 0 ? gameModule.createObjectRegistry() : null);
+            var styled = LevelLooks.objects(level, provider, graphicsManager, hasContributedZoneRuntime() ? gameModule.createObjectRegistry() : null);
             if (styled != provider) objectRenderManager = new ObjectRenderManager(styled);
             if (patternAtlas != null) {
                 patternAtlas.registerRange(PatternAtlasRange.OBJECTS);
@@ -2020,7 +2020,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         try {
-            animatedPatternManager = provider.loadAnimatedPatternManager(level, level.getZoneIndex());
+            animatedPatternManager = provider.loadAnimatedPatternManager(level, AuthoredRules.homeZone(level));
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load animated patterns.", e);
             animatedPatternManager = null;
@@ -2046,7 +2046,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         try {
-            animatedPaletteManager = provider.loadAnimatedPaletteManager(level, level.getZoneIndex());
+            animatedPaletteManager = provider.loadAnimatedPaletteManager(level, AuthoredRules.homeZone(level));
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load animated palettes.", e);
             animatedPaletteManager = null;

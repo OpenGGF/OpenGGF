@@ -100,6 +100,21 @@ class Sonic2PaletteCycler implements AnimatedPaletteManager {
         return list;
     }
 
+    /** One mask of colour numbers for each palette line that the cycles of {@link #loadCycles} write outside boss fights. */
+    static int[] cycledColors(int zoneIndex) {
+        return switch (zoneIndex) {
+            case Sonic2ZoneConstants.ROM_ZONE_EHZ, Sonic2ZoneConstants.ROM_ZONE_HTZ -> new int[] {0, 0xC018, 0, 0};
+            case Sonic2ZoneConstants.ROM_ZONE_MTZ, Sonic2ZoneConstants.ROM_ZONE_MTZ_3 -> new int[] {0, 0, 0x802E, 0};
+            case Sonic2ZoneConstants.ROM_ZONE_OOZ -> new int[] {0, 0, 0x3C00, 0};
+            case Sonic2ZoneConstants.ROM_ZONE_MCZ -> new int[] {0, 0x0800, 0, 0};
+            case Sonic2ZoneConstants.ROM_ZONE_CNZ -> new int[] {0, 0, 0x38E0, 0x0E1C};
+            case Sonic2ZoneConstants.ROM_ZONE_CPZ, Sonic2ZoneConstants.ROM_ZONE_DEZ -> new int[] {0, 0, 0x8000, 0xF000};
+            case Sonic2ZoneConstants.ROM_ZONE_ARZ -> new int[] {0, 0, 0x003C, 0};
+            case Sonic2ZoneConstants.ROM_ZONE_WFZ, Sonic2ZoneConstants.ROM_ZONE_SCZ -> new int[] {0, 0, 0xC780, 0};
+            default -> new int[4];
+        };
+    }
+
     private void addIfNotNull(List<PaletteCycle> list, PaletteCycle cycle) {
         if (cycle != null) {
             list.add(cycle);

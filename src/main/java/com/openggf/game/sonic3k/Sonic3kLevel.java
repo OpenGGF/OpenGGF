@@ -848,6 +848,17 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         super.ensurePatternCapacity(minCount);
     }
 
+    /** Puts the first picture of each script into this level's own tiles, without touching the live graphics. */
+    void primeDetachedAnimation(List<com.openggf.level.animation.AniPlcScriptState> scripts) {
+        int required = patternCount;
+        for (var script : scripts) required = Math.max(required, script.requiredPatternCount());
+        int loaded = patternCount;
+        patterns = Arrays.copyOf(patterns, required);
+        for (int i = loaded; i < required; i++) patterns[i] = new Pattern();
+        patternCount = required;
+        for (var script : scripts) script.primeInto(patterns);
+    }
+
     /** Immutable production provenance for the PLCs applied to this level image. */
     public List<Integer> getPatternLoadCueSchedule() {
         return patternLoadCueSchedule;

@@ -21,6 +21,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Palette;
@@ -216,8 +217,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         if (!(level instanceof Sonic3kLevel)) return level;
         // Reuse the ROM-only, non-publishing builder already used by scene backdrops.
         // A project library is complete art, not the intro's temporary frontend VRAM residency.
-        return new Sonic3k(GameServices.rom().getRom()).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
+        Rom rom = GameServices.rom().getRom();
+        var library = new Sonic3k(rom).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
                 Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex));
+        return library;
     }
     @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
         for (int zone = 0; zone < Sonic3kZoneIds.MAIN_ZONE_COUNT; zone++) {
@@ -304,7 +308,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         loadInvincibilityStarArt();
 
         // Get act index from LevelManager (available during level load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
         scheduleEnemyKosArt(zoneIndex, currentActIndex);
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
@@ -1308,7 +1312,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
     private void reloadStandaloneRegistryForActTransition(int zoneIndex) {
         // Refresh act index from LevelManager (act has changed since initial load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         // Get the new act's art plan and reload standalone entries.
         // Shared entries (explosion, monitor, shields, etc.) are already loaded
@@ -1415,7 +1419,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
         // Refresh act index from LevelManager — required for act transitions
         // (e.g. AIZ1→AIZ2 seamless reload) where the act changed after initial load.
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         PreparedLevelArt prepared = level instanceof Sonic3kLevel s3kLevel
                 ? s3kLevel.takePreparedLevelArt()

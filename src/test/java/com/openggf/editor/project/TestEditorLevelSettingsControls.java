@@ -98,6 +98,31 @@ class TestEditorLevelSettingsControls {
     }
 
     @Test
+    void aStageWithMovingTilesHasASettingForThem() {
+        var host = new Host(new Sonic2GameModule());
+        // Emerald Hill cycles the colours of its water.
+        var stage = new ModLevelSettings.SourceStage(0, 0, true);
+        var document = TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT.withSource(stage));
+        host.workspace.openProject(document);
+        int last = host.workspace.settingsRows().size() - 1;
+        assertEquals(new EditorProjectWorkspace.SettingRow("Moving tiles", "On"), host.workspace.settingsRows().get(last));
+        assertTrue(host.workspace.colorMoves(1, 3));
+        assertFalse(host.workspace.colorMoves(1, 5));
+        host.workspace.stepSetting(last, 1);
+        assertEquals("Off", host.workspace.settingsRows().get(last).value());
+        assertEquals(stage.withMovingTiles(false), document.metadata().settings().source());
+        assertFalse(host.workspace.colorMoves(1, 3));
+        host.workspace.stepSetting(last, -1);
+        assertEquals("On", host.workspace.settingsRows().get(last).value());
+        host.controller.undo();
+        assertEquals("Off", host.workspace.settingsRows().get(last).value());
+
+        var other = new Host(new Sonic2GameModule());
+        other.workspace.openProject(TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT));
+        assertEquals(last, other.workspace.settingsRows().size(), "a level of no stage has nothing to switch");
+    }
+
+    @Test
     void waterHeightSteppingSaturatesNativeSignedBoundsWithoutExtraUndoEntries() {
         var host = new Host(new Sonic2GameModule());
         var document = TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT);

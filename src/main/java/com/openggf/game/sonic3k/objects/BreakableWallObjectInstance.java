@@ -571,7 +571,7 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
 
     private ZoneConfig resolveConfig(int subtype, int frame) {
         try {
-            int zone = services().romZoneId();
+            int zone = com.openggf.level.AuthoredRules.homeZone(services());
             return resolveForZone(zone, subtype, frame);
         } catch (Exception e) {
             LOG.fine("Could not resolve zone config: " + e.getMessage());

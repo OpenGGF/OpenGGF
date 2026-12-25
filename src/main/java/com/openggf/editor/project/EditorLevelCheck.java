@@ -41,6 +41,9 @@ public final class EditorLevelCheck {
         GOAL_IN_SOLID,
         GOAL_UNREACHABLE,
         MISSING_OBJECT_ART,
+        /** An object that only works in the stage of the game it was made for. */
+        OBJECT_NEEDS_ITS_STAGE,
+        OBJECT_NEEDS_ITS_PLACE,
         UNAVAILABLE_OBJECT_KEY,
         STOCK_COLORS_CHANGED,
         SPRITE_COLORS_SHARED,
@@ -299,12 +302,26 @@ public final class EditorLevelCheck {
         }
     }
 
+    /** The name that the library shows: Sonic 3 & Knuckles gives many numbers to other things in its second half. */
+    private static String label(ObjectRegistry registry, EditorProjectDocument document, int objectId) {
+        var table = document.metadata().objectZoneSet();
+        String name = table != null && registry instanceof com.openggf.level.metadata.ObjectTableNameProvider tables
+                ? tables.objectTableName(objectId, table) : registry.getPrimaryName(objectId);
+        return name != null && !name.isBlank() ? com.openggf.editor.EditorStockObjectPalette.displayName(name)
+                : String.format(Locale.ROOT, "0x%02X", objectId);
+    }
+
     private static void checkObjects(EditorProjectDocument document, GameModule module, List<Finding> findings) {
         Level level = document.level();
         ObjectRegistry registry = module == null ? null : module.createObjectRegistry();
         var sheets = LevelObjectArt.sheets(level);
         var sourceIds = LevelObjectArt.sourceIds(level);
         boolean hasArtCatalogue = !sheets.isEmpty() || !sourceIds.isEmpty();
+        boolean shared = module != null && document.nativeSource() == null;
+        var stage = shared ? SourceStages.of(document) : null;
+        var family = document.metadata().objectZoneSet();
+        var works = new HashMap<Integer, Boolean>();
+        var anywhere = new HashMap<Integer, Boolean>();
 
         for (ObjectSpawn spawn : level.getObjects()) {
             String key = spawn.objectKey();
@@ -326,6 +343,25 @@ public final class EditorLevelCheck {
                 }
                 continue;
             }
+            if (shared && !works.computeIfAbsent(spawn.objectId(), id -> SourceStages.works(module, family, stage, id))) {
+                findings.add(new Finding(
+                        Code.OBJECT_NEEDS_ITS_STAGE,
+                        Severity.BLOCKER,
+                        UiMessages.text("editor.welcome.check.needs_stage_title", Map.of("label", label(registry, document, spawn.objectId()))),
+                        UiMessages.text("editor.welcome.check.needs_stage_guide"),
+                        spawn.x(), spawn.y()));
+                continue;
+            }
+            if (shared && !anywhere.computeIfAbsent(spawn.objectId(), id -> SourceStages.worksAnywhere(module, family, stage, id))
+                    && !SourceStages.atItsPlace(module, stage, spawn)) {
+                findings.add(new Finding(
+                        Code.OBJECT_NEEDS_ITS_PLACE,
+                        Severity.WARNING,
+                        UiMessages.text("editor.welcome.check.needs_place_title", Map.of("label", label(registry, document, spawn.objectId()))),
+                        UiMessages.text("editor.welcome.check.needs_place_guide"),
+                        spawn.x(), spawn.y()));
+                continue;
+            }
             // Stock object: check art availability when preview art is loaded.
             if (isGoal(document.metadata().gameId(), spawn)) continue;
             if (registry != null && hasArtCatalogue) {
@@ -333,10 +369,7 @@ public final class EditorLevelCheck {
                 boolean hasSheet = artKey.isPresent() && sheets.containsKey(artKey.get());
                 boolean inSource = sourceIds.contains(spawn.objectId());
                 if (!hasSheet && !inSource) {
-                    String name = registry.getPrimaryName(spawn.objectId());
-                    String label = name != null && !name.isBlank()
-                            ? name
-                            : String.format(Locale.ROOT, "0x%02X", spawn.objectId());
+                    String label = label(registry, document, spawn.objectId());
                     findings.add(new Finding(
                             Code.MISSING_OBJECT_ART,
                             Severity.WARNING,
@@ -382,8 +415,7 @@ public final class EditorLevelCheck {
                 x = spawn.x();
                 y = spawn.y();
             }
-            var name = registry.getPrimaryName(spawn.objectId());
-            names.add(com.openggf.editor.EditorStockObjectPalette.displayName(name == null ? "" : name));
+            names.add(label(registry, document, spawn.objectId()));
         }
         if (names.isEmpty()) return;
         String list = String.join(", ", names.stream().limit(MOST_NAMES).toList());

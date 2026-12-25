@@ -328,7 +328,34 @@ public final class EditorProjectWorkspace {
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team()))));
         for (Rule rule:Rule.values()) rows.add(new SettingRow(ruleLabel(rule),ruleValue(rule,settings.value(rule))));
+        // The last row, so the ones before it keep their places.
+        if (settings.source() != null && SourceStages.moves(document.metadata().gameId(), settings.source()))
+            rows.add(new SettingRow(UiMessages.text("editor.level_settings.moving_tiles"),
+                    settings.source().movingTiles() ? UiMessages.text("editor.creation.on") : UiMessages.text("editor.creation.off")));
         return rows;
+    }
+
+    private EditorProjectDocument asked;
+    private final java.util.BitSet working = new java.util.BitSet();
+
+    /** Whether a thing of the game works, with its picture, wherever it is placed in the open project when that is played and shared. */
+    public boolean works(int objectId) {
+        if (document == null || document.nativeSource() != null) return true;
+        if (asked != document) {
+            asked = document;
+            working.clear();
+            var stage = SourceStages.of(document);
+            for (int id = 0; id < 256; id++) working.set(id, SourceStages.worksAnywhere(host.currentModule(), document.metadata().objectZoneSet(), stage, id));
+        }
+        return working.get(objectId);
+    }
+
+    /** Whether the game cycles this colour of the open level in play. One that the creator changed stays as it is. */
+    public boolean colorMoves(int line, int color) {
+        if (document == null) return false;
+        int bit = 1 << color;
+        return (SourceStages.colorsInMotion(document.metadata().gameId(), document.metadata().settings())[line] & bit) != 0
+                && (com.openggf.level.LevelObjectArt.changedColors(document.level())[line] & bit) == 0;
     }
 
     public void stepSetting(int row, int direction) {
@@ -354,6 +381,10 @@ public final class EditorProjectWorkspace {
                 value = value.withTeam(choices.get(Math.floorMod(index + Integer.signum(direction), choices.size())).team());
             }
             default -> {
+                if (row - 4 == Rule.values().length) {
+                    value = value.withSource(value.source().withMovingTiles(!value.source().movingTiles()));
+                    break;
+                }
                 Rule rule=Rule.values()[row-4];
                 if (rule==Rule.WIND && value.value(Rule.WEATHER)!=1 && value.value(Rule.WEATHER)!=2) {
                     host.status(UiMessages.text("editor.creation.wind_needs_weather"));
@@ -739,13 +770,16 @@ public final class EditorProjectWorkspace {
             var copy = copy(module, level, zone, act);
             var family = copy.metadata().objectZoneSet();
             if (module.getModZoneAdapter() instanceof com.openggf.game.modzone.ModZoneStockObjects stock && copy.leaveOut(
-                    spawn -> spawn.objectKey() == null && !stock.runsOutsideItsStage(family, spawn.objectId()))) adoption = Adoption.TRIMMED;
+                    spawn -> spawn.objectKey() == null && !stock.runsOutsideItsStage(family, copy.metadata().settings().source(), spawn.objectId()))) adoption = Adoption.TRIMMED;
             EditorProjectRuntimeModule.prepare(module, copy, copy.metadata().startX(), copy.metadata().startY());
             return copy;
         } catch (IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException needsItsOwnGame) {
             adoption = Adoption.FRESH;
-            return EditorStarterTemplates.build(module, level, zone, act, host.sourceFingerprint(),
+            var fresh = EditorStarterTemplates.build(module, level, zone, act, host.sourceFingerprint(),
                     EditorStarterTemplates.Template.FLAT_GROUND, adoptedName(module, zone, act));
+            // It stands in for the stage on screen, so what is built from the stage's tiles moves as it does there.
+            fresh.setMetadata(fresh.metadata().withSettings(SourceStages.settings(module, level, zone, act, true)));
+            return fresh;
         }
     }
 
@@ -770,7 +804,8 @@ public final class EditorProjectWorkspace {
                         ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(level.getZoneIndex())).name()) : null;
         var metadata = new EditorProjectMetadata(module.getGameId(), adoptedName(module, zone, act),
                 zone, act, host.sourceFingerprint(), start[0], start[1], level.getMinX(), level.getMaxX(),
-                level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family);
+                level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family,
+                SourceStages.settings(module, level, zone, act, true));
         var imported = EditorProjectDocument.cloneLevel(metadata, level);
         imported.setCreations(com.openggf.level.LevelCreations.library(level));
         imported.setLooks(com.openggf.level.LevelCreations.looks(level));
@@ -834,7 +869,9 @@ public final class EditorProjectWorkspace {
                     int maxY = Math.max(0, blank.getMap().getHeight() * blank.getBlockPixelSize() - 224);
                     var metadata = new EditorProjectMetadata(module.getGameId(), values.get("name"), zone, act,
                             host.sourceFingerprint(), Math.min(64, maxX), Math.min(64, maxY), 0, maxX, 0, maxY,
-                            exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family);
+                            exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family,
+                            SourceStages.settings(module, library, zone, act, false));
+                    SourceStages.settleColors(blank, metadata);
                     replaceDocument(EditorProjectDocument.create(metadata, blank));
                     host.status((blank.blankLibraryNotice().isEmpty() ? UiMessages.text("editor.editor_project_workspace.created_place_terrain_and_set_the_level_start_before_pl_1x84vrm", Map.of("value0", String.valueOf(metadata.name()))) : blank.blankLibraryNotice()));
                 }));

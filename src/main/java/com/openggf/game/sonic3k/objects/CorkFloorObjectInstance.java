@@ -618,8 +618,8 @@ public class CorkFloorObjectInstance extends AbstractObjectInstance
 
     private ZoneConfig resolveConfig(int subtype) {
         try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
+            int zone = com.openggf.level.AuthoredRules.homeZone(services());
+            int act = com.openggf.level.AuthoredRules.homeAct(services());
             return switch (zone) {
                 case Sonic3kZoneIds.ZONE_AIZ -> act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
                 case Sonic3kZoneIds.ZONE_CNZ -> CNZ_CONFIG;

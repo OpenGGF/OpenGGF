@@ -51,7 +51,8 @@ final class EditorLibraryPainter implements AutoCloseable {
         offeredInternal = hud.library.showInternalObjects;
         var indices = new ArrayList<Integer>();
         var entries = palette.entries();
-        for (int i = 0; i < entries.size(); i++) if (offeredInternal || controller.isPlaceableObject(entries.get(i))
+        for (int i = 0; i < entries.size(); i++) if (offeredInternal && (entries.get(i).objectKey() != null || controller.works(entries.get(i).stockObjectId()))
+                || controller.isPlaceableObject(entries.get(i))
                 && (entries.get(i).objectKey() != null || objectArt.available(entries.get(i)))) indices.add(i);
         hud.setObjectLibrary(indices);
     }

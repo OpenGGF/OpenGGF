@@ -394,7 +394,7 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
     private void resolveZoneConfig(int subtype) {
         int zone;
         try {
-            zone = services().romZoneId();
+            zone = com.openggf.level.AuthoredRules.homeZone(services());
         } catch (Exception e) {
             zone = -1;
         }

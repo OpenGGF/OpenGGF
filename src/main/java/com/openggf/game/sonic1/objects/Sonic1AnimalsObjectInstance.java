@@ -192,7 +192,7 @@ public class Sonic1AnimalsObjectInstance extends AbstractObjectInstance implemen
 
     private void initialiseFromEnemy() {
         // ROM: Anml_FromEnemy random zone pair selection.
-        int zoneId = services().romZoneId();
+        int zoneId = com.openggf.level.AuthoredRules.homeZone(services());
         int[] zoneVariants = resolveZoneVariants(zoneId);
         this.fromEnemyVariantIndex = zoneVariants[services().rng().nextBits(1)];
         AnimalType animalType = VARIABLE_ANIMALS[fromEnemyVariantIndex];

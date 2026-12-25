@@ -710,7 +710,7 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
 
     private int resolveZoneId() {
         try {
-            return services().romZoneId();
+            return com.openggf.level.AuthoredRules.homeZone(services());
         } catch (Exception e) {
             return Sonic3kZoneIds.ZONE_HCZ;
         }

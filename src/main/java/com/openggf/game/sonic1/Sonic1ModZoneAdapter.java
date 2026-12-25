@@ -1,6 +1,9 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.data.RomByteReader;
+import com.openggf.game.GameServices;
 import com.openggf.game.modzone.*;
+import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.level.Level;
 import com.openggf.level.ModLevel;
@@ -29,7 +32,73 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockO
         };
     }
 
-    @Override public boolean runsOutsideItsStage(ModObjectZoneSet family, int objectId) { return supportsStockObject(objectId); }
+    /**
+     * What else works in a level made from a stage: one bit for each ROM zone whose object art the thing
+     * needs. Bosses are left out, as they need the arena of their own act.
+     */
+    private static int zonesOf(int id) {
+        final int ghz = 1 << Sonic1Constants.ZONE_GHZ, lz = 1 << Sonic1Constants.ZONE_LZ, mz = 1 << Sonic1Constants.ZONE_MZ,
+                slz = 1 << Sonic1Constants.ZONE_SLZ, syz = 1 << Sonic1Constants.ZONE_SYZ, sbz = 1 << Sonic1Constants.ZONE_SBZ,
+                ending = 1 << Sonic1Constants.ZONE_ENDZ, stages = ghz | lz | mz | slz | syz | sbz;
+        return switch (id) {
+            case Sonic1ObjectIds.LAMPPOST, Sonic1ObjectIds.EGG_PRISON -> stages;
+            case Sonic1ObjectIds.GIANT_RING -> stages & ~sbz;
+            case Sonic1ObjectIds.BRIDGE, Sonic1ObjectIds.SPIKED_POLE_HELIX, Sonic1ObjectIds.COLLAPSING_LEDGE, Sonic1ObjectIds.ROCK,
+                    Sonic1ObjectIds.EDGE_WALLS, Sonic1ObjectIds.WATERFALL_SOUND -> ghz;
+            case Sonic1ObjectIds.SCENERY, Sonic1ObjectIds.BREAKABLE_WALL -> ghz | slz;
+            case Sonic1ObjectIds.PLATFORM -> ghz | syz | slz;
+            case Sonic1ObjectIds.SWINGING_PLATFORM -> ghz | mz | slz | sbz;
+            case Sonic1ObjectIds.BREAKABLE_POLE, Sonic1ObjectIds.FLAPPING_DOOR, Sonic1ObjectIds.HARPOON, Sonic1ObjectIds.JAWS,
+                    Sonic1ObjectIds.BURROBOT, Sonic1ObjectIds.LABYRINTH_BLOCK, Sonic1ObjectIds.GARGOYLE, Sonic1ObjectIds.LZ_CONVEYOR,
+                    Sonic1ObjectIds.BUBBLES, Sonic1ObjectIds.WATERFALL -> lz;
+            case Sonic1ObjectIds.MZ_LARGE_GRASSY_PLATFORM, Sonic1ObjectIds.MZ_GLASS_BLOCK, Sonic1ObjectIds.CHAINED_STOMPER,
+                    Sonic1ObjectIds.PUSH_BLOCK, Sonic1ObjectIds.MZ_BRICK, Sonic1ObjectIds.LAVA_GEYSER_MAKER, Sonic1ObjectIds.LAVA_WALL,
+                    Sonic1ObjectIds.SMASH_BLOCK, Sonic1ObjectIds.LAVA_TAG -> mz;
+            case Sonic1ObjectIds.LAVA_BALL_MAKER -> mz | slz;
+            case Sonic1ObjectIds.BUTTON -> mz | syz | lz | sbz;
+            case Sonic1ObjectIds.MOVING_BLOCK -> mz | lz | sbz;
+            case Sonic1ObjectIds.COLLAPSING_FLOOR -> mz | slz | sbz;
+            case Sonic1ObjectIds.SPINNING_LIGHT, Sonic1ObjectIds.BUMPER, Sonic1ObjectIds.BIG_SPIKED_BALL -> syz;
+            case Sonic1ObjectIds.SPIKED_BALL_CHAIN -> syz | lz;
+            case Sonic1ObjectIds.FLOATING_BLOCK -> syz | lz | slz;
+            case Sonic1ObjectIds.SLZ_ELEVATOR, Sonic1ObjectIds.SLZ_CIRCLING_PLATFORM, Sonic1ObjectIds.SLZ_STAIRCASE,
+                    Sonic1ObjectIds.PYLON, Sonic1ObjectIds.FAN, Sonic1ObjectIds.SEESAW -> slz;
+            case Sonic1ObjectIds.BOMB -> slz | sbz;
+            case Sonic1ObjectIds.ORBINAUT -> lz | slz | sbz;
+            case Sonic1ObjectIds.BALL_HOG, Sonic1ObjectIds.SBZ_SMALL_DOOR, Sonic1ObjectIds.JUNCTION, Sonic1ObjectIds.RUNNING_DISC,
+                    Sonic1ObjectIds.SBZ_CONVEYOR_BELT, Sonic1ObjectIds.SBZ_SPINNING_PLATFORM, Sonic1ObjectIds.SBZ_SAW,
+                    Sonic1ObjectIds.SBZ_STOMPER_DOOR, Sonic1ObjectIds.SBZ_VANISHING_PLATFORM, Sonic1ObjectIds.FLAMETHROWER,
+                    Sonic1ObjectIds.ELECTROCUTER, Sonic1ObjectIds.SBZ_SPIN_CONVEYOR, Sonic1ObjectIds.GIRDER,
+                    Sonic1ObjectIds.TELEPORTER -> sbz;
+            case Sonic1ObjectIds.ANIMALS -> ending;
+            default -> 0;
+        };
+    }
+
+    @Override public boolean runsOutsideItsStage(ModObjectZoneSet family, ModLevelSettings.SourceStage source, int objectId) {
+        return supportsStockObject(objectId) || source != null && (zonesOf(objectId) >> source.zone() & 1) != 0;
+    }
+
+    /** The platforms on belts and the teleporters, whose ways the ROM lists by their coordinates in Labyrinth and Scrap Brain. */
+    @Override public BitSet boundToTheirPlace(ModObjectZoneSet family) {
+        var bound = new BitSet();
+        bound.set(Sonic1ObjectIds.LZ_CONVEYOR);
+        bound.set(Sonic1ObjectIds.SBZ_SPIN_CONVEYOR);
+        bound.set(Sonic1ObjectIds.TELEPORTER);
+        return bound;
+    }
+
+    @Override public List<ObjectSpawn> placements(ModLevelSettings.SourceStage source) throws IOException {
+        return new Sonic1ObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(source.zone(), source.act());
+    }
+
+    @Override public BitSet movingTiles(ModLevelSettings.SourceStage source) throws IOException {
+        return Sonic1PatternAnimator.movingTiles(RomByteReader.fromRom(GameServices.rom().getRom()), source.zone());
+    }
+
+    @Override public int[] cycledColors(ModLevelSettings.SourceStage source) {
+        return Sonic1PaletteCycler.cycledColors(source.zone(), source.act());
+    }
 
     @Override public void validate(String owner, ModZoneLevelData data) {
         Objects.requireNonNull(owner); Objects.requireNonNull(data);
@@ -37,9 +106,12 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockO
             throw new ModZoneRegistrationException(owner,"Sonic 1 authored levels require v1 and 16x16 blocks");
         if (!Arrays.equals(data.primaryCollisionIndices(),data.secondaryCollisionIndices()))
             throw new ModZoneRegistrationException(owner,"Sonic 1 has one collision path; primary and secondary profile assignments must agree");
+        var source = data.settings().source();
+        if (source != null && source.zone() > Sonic1Constants.ZONE_ENDZ)
+            throw new ModZoneRegistrationException(owner,"Sonic 1 has no stage with zone number " + source.zone());
         var codec = new Sonic1ObjectPlacementEncoding();
         for (ObjectSpawn spawn:data.objects()) {
-            if (spawn.objectKey()==null && !supportsStockObject(spawn.objectId()))
+            if (spawn.objectKey()==null && !runsOutsideItsStage(null, source, spawn.objectId()))
                 throw new ModZoneRegistrationException(owner,"Stock Sonic 1 object 0x%02X requires unsupported native zone behavior; remove it or use an owned object key".formatted(spawn.objectId()));
             codec.move(spawn,spawn.x(),spawn.y());
         }
@@ -77,6 +149,6 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockO
     }
 
     @Override public ModZoneRuntimeProfile runtimeProfile(String owner, ModZoneLevelData data) {
-        validate(owner,data); return ModZoneRuntimeProfile.flatEmpty();
+        validate(owner,data); return ModZoneRuntimeProfile.flat(data.settings());
     }
 }

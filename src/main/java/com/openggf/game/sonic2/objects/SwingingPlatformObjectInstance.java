@@ -254,7 +254,7 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
     private ZoneConfig determineZoneConfig() {
         var objectServices = tryServices();
         if (objectServices != null && objectServices.currentLevel() != null) {
-            int zoneId = objectServices.currentLevel().getZoneIndex();
+            int zoneId = com.openggf.level.AuthoredRules.homeZone(objectServices.currentLevel());
             if (zoneId == Sonic2ZoneConstants.ROM_ZONE_MCZ) {
                 return ZoneConfig.MCZ;
             } else if (zoneId == Sonic2ZoneConstants.ROM_ZONE_ARZ) {

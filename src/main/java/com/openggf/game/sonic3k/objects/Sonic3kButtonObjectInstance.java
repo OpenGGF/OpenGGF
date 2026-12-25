@@ -145,8 +145,8 @@ public class Sonic3kButtonObjectInstance extends AbstractObjectInstance
      */
     private String resolveArtKey() {
         try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
+            int zone = com.openggf.level.AuthoredRules.homeZone(services());
+            int act = com.openggf.level.AuthoredRules.homeAct(services());
             return switch (zone) {
                 case Sonic3kZoneIds.ZONE_HCZ -> Sonic3kObjectArtKeys.HCZ_BUTTON;
                 case Sonic3kZoneIds.ZONE_CNZ -> Sonic3kObjectArtKeys.CNZ_BUTTON;

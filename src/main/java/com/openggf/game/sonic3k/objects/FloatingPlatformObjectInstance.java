@@ -596,8 +596,8 @@ public class FloatingPlatformObjectInstance extends AbstractObjectInstance
 
     private ZoneConfig resolveConfig() {
         try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
+            int zone = com.openggf.level.AuthoredRules.homeZone(services());
+            int act = com.openggf.level.AuthoredRules.homeAct(services());
             if (zone == Sonic3kZoneIds.ZONE_AIZ) {
                 return act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
             }

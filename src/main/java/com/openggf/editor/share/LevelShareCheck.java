@@ -302,7 +302,7 @@ public final class LevelShareCheck {
                         Path.of("check"), metadata.name(),
                         EditorProjectRuntimeModule.DATA_ZONE_INDEX, EditorProjectRuntimeModule.LEVEL_INDEX,
                         metadata.startX(), metadata.startY(), dummyMusic,
-                        metadata.gameId(), metadata.objectZoneSet(), metadata.settings());
+                        metadata.gameId(), metadata.objectZoneSet(), document.playSettings());
                 exporter.prepareHostData(MutableLevel.snapshot(document.snapshot()), req);
             } catch (LevelExportValidationException preflightFailure) {
                 issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,

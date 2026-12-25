@@ -284,8 +284,11 @@ public final class LevelEditorController {
     /** The object palette, or null before spawn editing is configured. */
     public EditorStockObjectPalette objectPaletteOrNull() { return objectPalette; }
     public boolean isPlaceableObject(EditorStockObjectPalette.Entry entry) {
-        return entry.objectKey() != null || spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId());
+        return entry.objectKey() != null || spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId()) && works(entry.stockObjectId());
     }
+
+    /** Whether an object of the game works in the level that is open; a project of one's own does not have a whole stage around it. */
+    public boolean works(int objectId) { return projects == null || projects.works(objectId); }
 
     public void cycleSpawnEditMode() {
         setSpawnEditMode(switch (spawnEditMode) {
@@ -299,7 +302,7 @@ public final class LevelEditorController {
         finishPendingEdits();
         requireSpawnMode(EditorSpawnEditMode.OBJECTS);
         if (!objectPalette().selectedIsKeyed()
-                && !requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId())) {
+                && !(requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId()) && works(objectPalette().selectedObjectId()))) {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
