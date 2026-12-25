@@ -176,6 +176,8 @@ matching area heading; see the
     window and plays, in a protected process of its own; later it starts from
     **Play** in **Mods**, and New Game stays the original game. Bundle several levels into a campaign, add your own music,
     and share single sprites too.
+  - Title cards show the name of your level in any alphabet. Levels that share a
+    name are the acts of one zone.
 - Exporting a campaign and importing art from the level editor no longer close the
   game in the downloaded packages.
 - Sonic 3 & Knuckles campaigns made in the editor go on after their second level.

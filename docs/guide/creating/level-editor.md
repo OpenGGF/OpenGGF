@@ -590,6 +590,12 @@ selection, and undo history. Starting a playtest does not save the project or
 write stock gameplay saves. Missing dependencies or unsupported host features
 produce a visible error and keep the project in the editor.
 
+The title card shows the name of your level. The game's own letters write it when the
+game has every letter of the name; otherwise OpenGGF writes the whole name in its own
+lettering, so digits, accents and other alphabets work too. In a campaign, levels
+with the same name are the acts of one zone and show their act number. A level that is
+alone with its name shows none.
+
 For an S3K finish, choose the engine-provided `openggf:authored-goal` from the
 object library. It triggers the native signpost/results flow in an
 authored level without assigning a new meaning to a stock numeric object ID. It

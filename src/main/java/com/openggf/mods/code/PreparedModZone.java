@@ -125,12 +125,11 @@ public record PreparedModZone(String ownerModId, String localKey, String insertA
     }
 
     public LevelDescriptor descriptor() {
-        return new LevelDescriptor() {
-            @Override public int levelIndex() { return levelIndex; }
-            @Override public int startX() { return startX; }
-            @Override public int startY() { return startY; }
-        };
+        return new Act(levelIndex, startX, startY, zoneName);
     }
+
+    private record Act(int levelIndex, int startX, int startY, String actName)
+            implements LevelDescriptor, com.openggf.game.internal.NamedAct { }
 
     public MusicReference musicReference() {
         if (definition == null) return MusicReference.stock(0);
