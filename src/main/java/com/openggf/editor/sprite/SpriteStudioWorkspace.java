@@ -181,6 +181,8 @@ public final class SpriteStudioWorkspace {
         if (session != null) putDown();
         if (ground != null) ground.settle();
         active = false;
+        // The level editor shows the project's own sprites from the same session.
+        if (look != null) show(null);
     }
 
     /** The session for what is open. It carries on when something else changes the project's pictures. */
@@ -284,6 +286,9 @@ public final class SpriteStudioWorkspace {
     }
 
     private void putDown() { session.settle(); session.endChange(); }
+
+    /** Whether {@link #activateLooks} would open this thing's own look. */
+    public boolean hasLook(ObjectSpawn spawn) { return session() != null && lookOf(spawn) != null; }
 
     /** What this thing in the level is drawn with, if that can change. */
     private Lookable lookOf(ObjectSpawn spawn) {

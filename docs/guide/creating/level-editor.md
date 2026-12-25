@@ -353,13 +353,12 @@ ordered bounds and the bounds must fit the map.
 Growing keeps the overlap in both layers and adds empty terrain. Shrinking
 requires an explicit crop choice. Cropping removes outside placements; an
 object-backed ring group is removed together if any part is cropped. Resizing
-keeps the start inside the resulting bounds by clamping it when necessary. It
-establishes a new editing checkpoint, so save a copy first if you need the older
-map dimensions and history. Resizing preserves camera margins while they fit.
+keeps the start inside the resulting bounds by clamping it when necessary.
+**Undo** brings back the old size with everything that was cropped, and the steps
+before it can still be undone. The same goes for every change in
+**Level properties**. Resizing preserves camera margins while they fit.
 If a map is reduced below the native viewport, growing it again restores the
-standard 320×224 margins; review any custom camera bounds afterward. Changing
-bounds in **Level properties** also starts
-a new undo checkpoint; name, start, and music changes remain undoable.
+standard 320×224 margins; review any custom camera bounds afterward.
 
 The music field accepts `stock:<decimal id>` (for example, `stock:129`) or an
 owned track such as `owner:localName`. S3K projects must deliberately choose the object family that
@@ -618,6 +617,8 @@ Choose **Share level** in the project menu to make one file that works on its ow
 Your friend drops the file on the OpenGGF window and can play it at once. They need
 OpenGGF and their own ROM of the same game. The file holds your level, sprites, looks
 and music. It contains no code.
+Music and pictures that replace ones from the game do so only in your levels. The rest
+of your friend's game stays as it was.
 
 **Share bundle** puts several levels into one file, in the order you set under
 **Campaign levels**. **Level music** picks a track from the game by name, or adds your

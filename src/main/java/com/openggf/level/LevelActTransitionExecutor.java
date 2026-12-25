@@ -213,7 +213,7 @@ final class LevelActTransitionExecutor {
         }
 
         if (!request.preserveLevelGamestate()) {
-            levelManager.levelGamestate = levelManager.gameModule.createLevelState();
+            levelManager.resetLevelGamestate(levelManager.gameModule.createLevelState());
         }
 
         List<TransitionSstOccupant> carriedOccupants = levelManager.objectManager == null

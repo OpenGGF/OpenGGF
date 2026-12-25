@@ -329,6 +329,9 @@ public class HudRenderManager {
     }
 
     private long vblankTimerFrames = -1;
+    /** The act timer when its level has no time limit, so that it may pass ten minutes. Else -1. */
+    private long unlimitedTimerFrames = -1;
+    private long longClock() { return hostTimeFrames >= 0 ? hostTimeFrames : unlimitedTimerFrames; }
     private boolean heldByStop;
 
     /** Presentation-only projection of UpdateHUD; does not advance the gameplay timer. */
@@ -357,6 +360,9 @@ public class HudRenderManager {
         if (levelGamestate == null) {
             return;
         }
+        unlimitedTimerFrames = levelGamestate instanceof com.openggf.game.LevelGamestate state
+                && state.getTimer().isUnlimited()
+                ? vblankTimerFrames >= 0 ? vblankTimerFrames : state.getTimerFrames() : -1;
         int inset = CameraPresentationAccess.inset(camera);
         SpritePresentation.beginHud(graphicsManager, inset);
         int hudOrigin = bonusStageHudLayout ? 0
@@ -856,12 +862,13 @@ public class HudRenderManager {
     private String timeText(LevelState levelState) {
         boolean hundredths = timeHundredths || hostTimeHundredths;
         // The act timer saturates at ten minutes. Let it format the trailing
-        // M:SS[.HH] and supply the higher minute digits only for a run clock.
-        if (hostTimeFrames >= FRAMES_PER_TEN_MINUTES) {
-            return hostTimeFrames / FRAMES_PER_TEN_MINUTES
-                    + com.openggf.game.LevelTimer.displayTime(hostTimeFrames % FRAMES_PER_TEN_MINUTES, hundredths);
+        // M:SS[.HH] and supply the higher minute digits only for a clock without a limit.
+        long frames = longClock();
+        if (frames >= FRAMES_PER_TEN_MINUTES) {
+            return frames / FRAMES_PER_TEN_MINUTES
+                    + com.openggf.game.LevelTimer.displayTime(frames % FRAMES_PER_TEN_MINUTES, hundredths);
         }
-        long frames = hostTimeFrames >= 0 ? hostTimeFrames : vblankTimerFrames;
+        if (frames < 0) frames = vblankTimerFrames;
         if (frames < 0 && !hundredths) {
             return levelState.getDisplayTime();
         }
@@ -908,7 +915,7 @@ public class HudRenderManager {
 
     private int minuteDigits() {
         int digits = 1;
-        for (long prefix = hostTimeFrames / FRAMES_PER_TEN_MINUTES; prefix > 0; prefix /= 10) digits++;
+        for (long prefix = longClock() / FRAMES_PER_TEN_MINUTES; prefix > 0; prefix /= 10) digits++;
         return digits;
     }
 

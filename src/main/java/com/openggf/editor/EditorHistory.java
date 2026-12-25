@@ -7,10 +7,11 @@ import java.util.Objects;
 public final class EditorHistory {
     private final Deque<EditorCommand> undoStack = new ArrayDeque<>();
     private final Deque<EditorCommand> redoStack = new ArrayDeque<>();
+    private boolean running;
 
     public void execute(EditorCommand command) {
         EditorCommand nonNullCommand = Objects.requireNonNull(command, "command");
-        nonNullCommand.apply();
+        run(nonNullCommand::apply);
         undoStack.push(nonNullCommand);
         redoStack.clear();
     }
@@ -21,7 +22,7 @@ public final class EditorHistory {
         }
 
         EditorCommand command = undoStack.peek();
-        command.undo();
+        run(command::undo);
         undoStack.pop();
         redoStack.push(command);
         return true;
@@ -33,13 +34,24 @@ public final class EditorHistory {
         }
 
         EditorCommand command = redoStack.peek();
-        command.apply();
+        run(command::apply);
         redoStack.pop();
         undoStack.push(command);
         return true;
     }
 
+    private void run(Runnable step) {
+        running = true;
+        try { step.run(); }
+        finally { running = false; }
+    }
+
+    /**
+     * Forgets every step, because another level is shown. A step that itself shows a rebuilt copy of the
+     * level keeps them: undoing it brings back the very level the older steps were made on.
+     */
     public void clear() {
+        if (running) return;
         undoStack.clear();
         redoStack.clear();
     }

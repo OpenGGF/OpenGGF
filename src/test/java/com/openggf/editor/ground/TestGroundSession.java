@@ -557,4 +557,18 @@ class TestGroundSession {
         for (int i = 0; i < 400 && !ball.done(); i++) { ball.step(); furthest = Math.max(furthest, ball.x()); }
         assertTrue(furthest < 150 >> 4 << 4, "a step of a whole cell stops it");
     }
+
+    @Test
+    void aFrontEndWithMoreRoomSeesMoreOfTheLevelAroundTheSameSpot() {
+        open(GameId.S2);
+        ground.window(5000, 5000);
+        int levelWidth = level.getMap().getWidth() * level.getBlockPixelSize(), levelHeight = level.getMap().getHeight() * level.getBlockPixelSize();
+        assertEquals(levelWidth, ground.width());
+        assertEquals(levelHeight, ground.height());
+        ground.window(103, 70);
+        assertEquals(96, ground.width(), "whole cells only");
+        assertEquals(64, ground.height());
+        assertTrue(ground.originX() <= 160 && 160 < ground.originX() + 96 && ground.originY() <= 112 && 112 < ground.originY() + 64);
+        assertEquals(96 * 64, window().length);
+    }
 }

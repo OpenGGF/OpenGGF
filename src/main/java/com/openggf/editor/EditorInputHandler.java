@@ -188,6 +188,8 @@ public final class EditorInputHandler {
 
     private void updateEditor(InputHandler inputHandler) {
         inputFrame++;
+        // Recovery copies belong to the editor, whichever window or page owns the rest of the tick.
+        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
         if (frontEnd != null && frontEnd.update(inputHandler)) {
             finishActiveStroke();
             middleClicked = false;

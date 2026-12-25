@@ -35,6 +35,7 @@ public final class SavedVersionsScreen implements EditorProjectMenu.CustomPage {
     private InputHandler lastInput;
     private int lastWidth = 320;
     private int lastHeight = 224;
+    private WelcomeChrome.Spot wayOut = WelcomeChrome.Spot.NONE;
 
     private record Rect(int x, int y, int w, int h, int index) { }
 
@@ -75,7 +76,8 @@ public final class SavedVersionsScreen implements EditorProjectMenu.CustomPage {
         frame++;
         MenuInput.consumeText(input);
 
-        if (MenuInput.back(input)) {
+        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (MenuInput.back(input) || wayOut.pressed(pointer) || pointer.inside() && pointer.rightPressed()) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             if (onBack != null) onBack.run();
             return false;
@@ -89,7 +91,6 @@ public final class SavedVersionsScreen implements EditorProjectMenu.CustomPage {
         if (selected < scroll) scroll = selected;
         if (selected >= scroll + visible) scroll = selected - visible + 1;
 
-        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
         if (pointer.inside() && pointer.wheel() != 0) {
             selected = Math.clamp(selected - pointer.wheel(), 0, versions.size() - 1);
             if (selected < scroll) scroll = selected;
@@ -180,7 +181,7 @@ public final class SavedVersionsScreen implements EditorProjectMenu.CustomPage {
         hints.add(MenuChrome.upDown(lastInput, UiMessages.text("editor.menu.editor_project_menu.move")));
         hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("editor.welcome.hub.recovery_restore")));
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("editor.menu.editor_project_menu.close")));
-        WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
+        wayOut = WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
     }
 
     private int listTop(int width) {

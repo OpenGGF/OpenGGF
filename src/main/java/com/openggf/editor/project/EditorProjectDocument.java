@@ -370,24 +370,29 @@ public final class EditorProjectDocument {
     /** Prepare a structural replacement without publishing it or losing its savepoint. */
     EditorProjectDocument copyForReplacement() {
         var candidate = restore(metadata, level, nativeSource);
-        candidate.path = path;
-        candidate.originPath = originPath;
-        candidate.recoverySlotId = recoverySlotId;
-        candidate.startedFromTemplate = startedFromTemplate;
-        candidate.savedMetadata = savedMetadata;
-        candidate.savedLevel = savedLevel;
         candidate.assets = assets;
-        candidate.savedAssets = savedAssets;
-        candidate.setCreations(creations);
-        candidate.setLooks(looks);
-        candidate.savedCreations = savedCreations;
-        candidate.savedLooks = savedLooks;
-        candidate.media = media;
-        candidate.savedMedia = savedMedia;
-        candidate.shelf = shelf;
-        candidate.savedShelf = savedShelf;
-        candidate.objectPreviewLibraryMissing = objectPreviewLibraryMissing;
+        candidate.carryFrom(this);
         return candidate;
+    }
+
+    /** Takes over the file, the last save and all that has no undo step in the level, such as sprites and stamps. */
+    void carryFrom(EditorProjectDocument other) {
+        path = other.path;
+        originPath = other.originPath;
+        recoverySlotId = other.recoverySlotId;
+        startedFromTemplate = other.startedFromTemplate;
+        savedMetadata = other.savedMetadata;
+        savedLevel = other.savedLevel;
+        savedAssets = other.savedAssets;
+        setCreations(other.creations);
+        setLooks(other.looks);
+        savedCreations = other.savedCreations;
+        savedLooks = other.savedLooks;
+        media = other.media;
+        savedMedia = other.savedMedia;
+        shelf = other.shelf;
+        savedShelf = other.savedShelf;
+        objectPreviewLibraryMissing = other.objectPreviewLibraryMissing;
     }
 
     public void setMetadata(EditorProjectMetadata value) {
