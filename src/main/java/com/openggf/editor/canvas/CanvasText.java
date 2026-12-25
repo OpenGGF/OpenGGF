@@ -72,6 +72,17 @@ public final class CanvasText {
         };
     }
 
+    /** A locked thing by name; how to unlock it depends on the device and is said by the help line. */
+    public static String locked(LevelEditorController controller, CanvasHit hit) {
+        return UiMessages.text("editor.canvas.about.locked", Map.of("name", name(controller, hit)));
+    }
+
+    /** What a placed thing is called. */
+    static String name(LevelEditorController controller, CanvasHit hit) {
+        int index = hit.kind() == CanvasHit.Kind.OBJECT ? controller.currentLevel().objectPlacementIndex(hit.id()) : -1;
+        return index < 0 ? describe(controller, hit) : controller.objectName(controller.currentLevel().getObjects().get(index));
+    }
+
     private static String describe(LevelEditorController controller, ObjectSpawn object) {
         String name = controller.objectName(object);
         if (EditorPlacements.isRegion(object)) return UiMessages.text("editor.canvas.about.region", Map.of("name", name,

@@ -227,6 +227,9 @@ class TestEditorProjectWorkspace {
         host.controller.executeCommand(new com.openggf.editor.commands.PlaceObjectSpawnCommand(level, far));
         var before = original.snapshot();
         assertFalse(before.getRings().isEmpty());
+        host.controller.setProjects(workspace);
+        var locks = new com.openggf.editor.selection.PlacementSelection(java.util.Set.of(far.layoutIndex()), java.util.Set.of());
+        host.controller.shelf().lock(locks);
 
         workspace.resize();
         workspace.menu().setValue("width", "1");
@@ -239,14 +242,17 @@ class TestEditorProjectWorkspace {
         // Stamps and sprites have no step in the level's history; undoing the crop must not take them away.
         var shelf = cropped.shelf().togglingBlock(1);
         cropped.setShelf(shelf);
+        assertTrue(shelf.locked().isEmpty(), "what the crop took away must not lock whatever is placed there next");
 
         host.controller.undo();
         assertSame(original, workspace.document());
         assertSame(level, host.controller.currentLevel());
         assertTrue(before.contentEquals(original.level()), "terrain, objects, rings and their groups all return");
-        assertEquals(shelf, original.shelf());
+        assertEquals(shelf.withLocked(locks), original.shelf(), "each copy of the level keeps its own locks");
+        host.controller.undo();
         host.controller.undo();
         assertFalse(level.getObjects().contains(far), "steps from before the crop can still be undone");
+        host.controller.redo();
         host.controller.redo();
         host.controller.redo();
         assertSame(cropped, workspace.document());

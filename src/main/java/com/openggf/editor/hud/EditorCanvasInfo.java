@@ -26,6 +26,7 @@ final class EditorCanvasInfo {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         if (canvas.dragging()) return new Line(Tone.BUSY, busy(controller, canvas));
+        if (hud.pointerOnLimits) return new Line(Tone.THING, limits(controller) + " " + UiMessages.text("editor.canvas.limits.click"));
         if (controller.groundBrush().drawing()) return EditorGroundHud.busy(controller.groundBrush());
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         // News stays until the cursor goes on to something else.
@@ -33,6 +34,9 @@ final class EditorCanvasInfo {
         if (hover != null) return new Line(Tone.THING, CanvasText.describe(controller, hover));
         boolean pad = hud.controllerPrompts;
         int selected = controller.placementSelection().size();
+        CanvasHit locked = selected > 0 || controller.isPastePreviewActive() ? null : canvas.lockedHere();
+        if (locked != null) return new Line(Tone.THING, CanvasText.locked(controller, locked) + " "
+                + UiMessages.text(pad ? "editor.canvas.hint.unlock_pad" : "editor.canvas.hint.unlock"));
         if (selected == 1 && controller.selectedObjectSpawn() != null) {
             var name = Map.<String, Object>of("name", controller.objectName(controller.selectedObjectSpawn()));
             return new Line(Tone.HINT, pad ? UiMessages.text("editor.canvas.hint.one_selected_pad", name)
@@ -51,6 +55,16 @@ final class EditorCanvasInfo {
         if (region != null) return new Line(Tone.HINT, UiMessages.text("editor.canvas.hint.region",
                 Map.of("width", CanvasText.number(region.width()), "height", CanvasText.number(region.height()))));
         return new Line(Tone.HINT, next(controller, canvas, pad));
+    }
+
+    /** What is hidden from the view and how much is locked. */
+    static String limits(LevelEditorController controller) {
+        var reach = controller.reach();
+        var parts = new java.util.ArrayList<String>(2);
+        if (!reach.hidden().isEmpty()) parts.add(UiMessages.text("editor.canvas.limits.hidden", Map.of("kinds",
+                String.join(", ", reach.hidden().stream().map(EditorHud::name).toList()))));
+        if (reach.lockedCount() > 0) parts.add(UiMessages.text("editor.canvas.limits.locked", Map.of("count", reach.lockedCount())));
+        return String.join(" ", parts);
     }
 
     private static String next(LevelEditorController controller, EditorCanvas canvas, boolean pad) {

@@ -55,6 +55,19 @@ class TestMenuTextEditor {
         f.type(GLFW_KEY_Q, "q");
         f.type(GLFW_KEY_W, "w");
         assertEquals("qw", f.editor.value());
+
+        var copied = new java.util.ArrayList<String>();
+        f.editor.setClipboardWriter(copied::add);
+        f.command(GLFW_KEY_C);
+        f.command(GLFW_KEY_A);
+        f.command(GLFW_KEY_C);
+        assertEquals(java.util.List.of("qw", "qw"), copied);
+        assertEquals("qw", f.editor.value());
+        f.type(GLFW_KEY_E, "e");
+        assertEquals("e", f.editor.value(), "copying keeps the selection");
+        f.press(GLFW_KEY_BACKSPACE);
+        f.command(GLFW_KEY_C);
+        assertEquals(2, copied.size(), "an empty field leaves the clipboard alone");
     }
 
     @Test
