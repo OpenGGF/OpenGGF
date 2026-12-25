@@ -278,6 +278,15 @@ class SpriteStudioSurvey {
             b.ticks(2);
         });
         shot(canvas, prefix + "delete-used", bench, b -> { b.hud.moreSettings = false; b.session().open(b.session().library().find("crate").behaviour().actions().target()); b.tick(); b.hud.delete(); b.tick(); });
+        shot(canvas, prefix + "sounds", bench, b -> {
+            b.key(GLFW_KEY_ESCAPE);
+            b.session().open("frog");
+            b.hud.tab(SpriteStudioCommands.Tab.BEHAVIOUR);
+            b.tick();
+            b.hud.chooseSound(CreationBehaviour.Option.SOUND);
+            b.hud.hear(com.openggf.level.objects.creation.CreationSound.SPLASH);
+            b.tick();
+        });
         shot(canvas, prefix + "size", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.session().open("robot"); b.hud.tab(SpriteStudioCommands.Tab.DRAW); b.hud.sizes(); b.hud.pages.sizeWidth = 48; b.hud.pages.sizeHeight = 24; b.tick(); });
         shot(canvas, prefix + "help", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.key(GLFW_KEY_SLASH, GLFW_KEY_LEFT_SHIFT); });
         shot(canvas, prefix + "menu", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.click("top.menu"); });

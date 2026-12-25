@@ -152,8 +152,7 @@ The [level editor guide](../../guide/creating/level-editor.md) goes through each
 pictures. When you're ready, there are two ways to turn the level into a mod.
 
 - **Without Java.** Put a goal in the level and choose **Export playable campaign**. The editor
-  makes the finished mod for you. A campaign starts from a save screen, so anyone playing a Sonic 2
-  one also needs a Sonic 3 & Knuckles ROM to borrow the screen from, as in step 3. See
+  makes the finished mod for you. Players start it with **Play** in **Mods**. See
   [campaigns](../../guide/creating/level-editor.md#campaigns-and-art-import).
 - **With this project.** Choose **Export level** and give it a new folder. Copy the exported files
   over the ones in `src/main/mod/level-source/`, then build as usual. Use this if your level needs

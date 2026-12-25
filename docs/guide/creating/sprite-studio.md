@@ -113,6 +113,11 @@ takes. **More settings** has the rest:
 - **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
   shield, invincibility, speed shoes or a life. It can also make another sprite
   appear, flip a switch or finish the level.
+- **Sounds.** Choose what is heard when a sprite throws, bounces, breaks, switches,
+  talks or is collected, and when an enemy is beaten. Press a sound to hear it before
+  you take it. **The usual sound** is what the game would play by itself, and **No
+  sound** keeps it quiet. Every sound exists in all three games, so a shared sprite
+  sounds much the same in each of them.
 - **Switches and keys.** There are four switches, each with its own colour and mark. A
   block, platform, enemy or hazard can be there only while a switch is on or off, or
   until the player has enough keys. Any sprite the player collects can count as a key.

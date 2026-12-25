@@ -295,9 +295,9 @@ Use the [level editor](../guide/creating/level-editor.md) before you write any c
 3. Add your saved levels to **Campaign levels** in order, then choose **Export playable campaign**.
 
 That gives you a finished mod without any Java. Every level in the campaign has to use the same game and
-the same team, and the last one ends with the credits. These campaigns begin from a save screen, so a
-Sonic 2 one needs [the borrowed screen](quickstarts/zone.md#3-walk-into-your-level). The
-[two-act guide](guides/two-act-campaign.md) has the details.
+the same team. Players start it with **Play** in **Mods**, and after the last level they are back at the
+OpenGGF title. **New Game** stays the original game. The [two-act guide](guides/two-act-campaign.md) has
+the details.
 
 ### When you need Java
 

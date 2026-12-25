@@ -49,6 +49,7 @@ import java.util.OptionalInt;
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -1279,6 +1280,18 @@ class TestModManagerScreen {
                 assertFalse(screen.closeRequested(), language.tag() + " Keep editing");
                 clickOneOf.accept(3, list);
                 assertTrue(screen.consumeActivationRequested(), language.tag() + " Apply");
+
+                ModDescriptor level = levels("my-level", "s2");
+                var levelCatalog = catalog(List.of(level));
+                var levelScreen = new ModManagerScreen(levelCatalog, new PendingModStateEditor(state(true, "my-level"), levelCatalog.scanned(),
+                        new ModStateStore(temp.resolve(language.tag()))), new ModRuntimeFindingStore(), sink);
+                buttons.clear();
+                levelScreen.render();
+                assertEquals(java.util.stream.Stream.of("menu.isolated.play", "menu.mods.ui.details", "menu.mods.ui.notices", "menu.mods.ui.apply")
+                        .map(UiMessages::text).toList(), buttons.stream().map(Button::label).toList(), language.tag());
+                Button play = buttons.getFirst();
+                mouse(levelScreen, play.x() + 2, play.y() + play.height() / 2, true, false, 0);
+                assertEquals("my-level", levelScreen.consumePlayRequest(), language.tag() + " Play");
             }
         } finally {
             UiMessages.selectLanguage(previous);
@@ -1316,6 +1329,63 @@ class TestModManagerScreen {
     }
 
     /** One frame of mouse input followed by a neutral frame, in the manager's 320x224 page. */
+    /** Levels without code cannot wait for New Game, which stays the stock game. */
+    @Test
+    void levelsArePlayedFromTheirRowAndSwitchedOnFirst() throws Exception {
+        ModDescriptor level = levels("my-level", "s2");
+        ModCatalog catalog = catalog(List.of(level, descriptor("music-pack", "Music", List.of(), List.of())));
+        ModState off = state(false, false, "my-level", "music-pack");
+        Path saved = temp.resolve("play");
+        ModManagerScreen screen = screen(catalog, off, new ModRuntimeFindingStore(), null, saved);
+
+        select(screen, "music-pack");
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT); // Details: other mods have no Play.
+        assertNull(screen.consumePlayRequest());
+        press(screen, Action.BACK);
+
+        select(screen, "my-level");
+        playFromList(screen);
+        assertEquals("my-level", screen.consumePlayRequest());
+        assertNull(screen.consumePlayRequest(), "asked for once");
+        assertFalse(screen.consumeActivationRequested(), "starting the level reloads the mods by itself");
+        assertTrue(Files.readString(saved.resolve("modstate.json")).contains("\"my-level\""));
+        assertTrue(enabled(screen, "my-level"));
+        assertFalse(enabled(screen, "music-pack"));
+
+        Path invalid = temp.resolve("occupied");
+        Files.writeString(invalid, "");
+        ModManagerScreen unsaved = screen(catalog, off, new ModRuntimeFindingStore(), null, invalid);
+        select(unsaved, "my-level");
+        playFromList(unsaved);
+        assertNull(unsaved.consumePlayRequest(), "a choice that could not be saved would not be played");
+        assertTrue(unsaved.bannerLines().stream().anyMatch(line -> line.startsWith("Save failed:")));
+    }
+
+    @Test
+    void aLevelForAnAbsentGameAsksForTheGame() {
+        ModCatalog catalog = catalog(List.of(levels("my-level", "s1")));
+        PendingModStateEditor editor = new PendingModStateEditor(state(true, "my-level"), catalog.scanned(),
+                new ModStateStore(temp.toAbsolutePath().normalize()));
+        ModManagerScreen screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
+        screen.setCartridgeAvailability(Map.of("s1", false));
+        playFromList(screen);
+        assertNull(screen.consumePlayRequest());
+        assertEquals("s1", screen.consumeLocateRomRequest());
+    }
+
+    private static void playFromList(ModManagerScreen screen) {
+        press(screen, Action.RIGHT); // Actions, Play.
+        press(screen, Action.ACCEPT);
+    }
+
+    private static ModDescriptor levels(String id, String game) {
+        ModManifest manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"),
+                List.of("Alice"), "A level", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, game, null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty(), com.openggf.mods.ModCompositionMetadata.EMPTY, "campaign.json");
+        return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), false, List.of());
+    }
+
     private static void mouse(ModManagerScreen screen, int x, int y, boolean click, boolean back, int wheel) {
         screen.update(new ModManagerScreen.MenuInput() {
             @Override public int pointerX() { return x; }

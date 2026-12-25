@@ -203,10 +203,14 @@ class TestSharedLevelReach {
             }
             PlayedZone.modeChanged(GameMode.LEVEL);
             assertReach(reach, true, port, module, "back in its zone");
-            world.setCurrentZone(1);
-            assertReach(reach, false, port, module, "the next stock zone");
+            assertNull(PlayedZone.finishedOwner(), "the level is still being played");
             world.setCurrentZone(zones.getZoneCount());
             assertReach(reach, false, port, module, "the credits, one past the last zone");
+            assertEquals(level, PlayedZone.finishedOwner());
+            world.setCurrentZone(1);
+            assertReach(reach, false, port, module, "a stock zone after it");
+            world.setCurrentZone(zones.getZoneCount());
+            assertNull(PlayedZone.finishedOwner(), "a stock zone came last");
         }
     }
 

@@ -35,6 +35,8 @@ import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationSound;
+import com.openggf.level.objects.creation.CreationSounds;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -57,7 +59,7 @@ import static com.openggf.platform.Keys.*;
  * turns mouse, keyboard and pad input into session edits; the pages only lay themselves out.
  */
 final class SpriteStudioHud implements SpriteStudioCommands.Front {
-    enum Page { OFFER, GALLERY, NEW, LOOKS, STUDIO, GROUND, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM }
+    enum Page { OFFER, GALLERY, NEW, LOOKS, STUDIO, GROUND, SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM, SOUND }
     /** What the held button is doing. */
     private enum Held { NONE, STROKE, PAN, WIDGET, KEY, PAD, SHOW }
 
@@ -239,7 +241,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
 
     private static boolean sheet(Page page) {
         return switch (page) {
-            case SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM -> true;
+            case SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM, SOUND -> true;
             case OFFER, GALLERY, NEW, LOOKS, STUDIO, GROUND -> false;
         };
     }
@@ -258,6 +260,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
             case WHEEL -> "wheel." + canvas().tool();
             case IMPORT -> "import.add";
             case CONFIRM -> "confirm.no";
+            case SOUND -> "sound." + heard;
             case HELP, GROUND -> null;
         };
         if (page == Page.STUDIO || page == Page.GROUND) homeCursor();
@@ -515,6 +518,28 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
 
     void choose(SpriteStudioBehaviours.Choice choice) {
         session().behaviour(SpriteStudioBehaviours.choose(session().creation().behaviour(), choice));
+    }
+
+    /** The moment in the sprite's life whose sound is being chosen, and the sound heard last. */
+    CreationBehaviour.Option moment;
+    CreationSound heard;
+
+    void chooseSound(CreationBehaviour.Option at) {
+        moment = at;
+        heard = CreationSounds.chosen(session().creation().behaviour(), at);
+        // "No sound" stands there once, under the first of its two names.
+        if (heard == CreationSound.NONE && !SpriteStudioBehaviours.sounds(session().creation().behaviour(), at).contains(heard)) heard = CreationSound.USUAL;
+        open(Page.SOUND);
+    }
+
+    void hear(CreationSound sound) {
+        heard = sound;
+        workspace.host().hear(SpriteStudioBehaviours.withSound(session().creation().behaviour(), moment, sound), moment);
+    }
+
+    void takeSound() {
+        session().behaviour(SpriteStudioBehaviours.withSound(session().creation().behaviour(), moment, heard));
+        closeSheet();
     }
 
     @Override public void rename() {
@@ -811,7 +836,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
             return;
         }
         if (widget.run == null) return;
-        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        if (!widget.heard) MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         widget.run.run();
     }
 

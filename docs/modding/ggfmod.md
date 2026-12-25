@@ -336,8 +336,9 @@ There are 1–256 unique IDs and normalised baked-definition paths. Every next l
 must name the following entry and the last must be null. Unknown fields, mixed
 hosts and different required teams are errors. When launched in an isolated
 **Mods** session, the worker validates the assets and registers the multi-act
-contribution in the owner's transaction with no generated Java. Completion ends
-at credits. Built-in
+contribution in the owner's transaction with no generated Java. The session starts
+at the first level, writes no save slot and shows its title after the last one.
+New Game stays the stock game. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
 

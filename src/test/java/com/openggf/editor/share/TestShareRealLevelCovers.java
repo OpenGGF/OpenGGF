@@ -231,11 +231,13 @@ class TestShareRealLevelCovers {
                 var modHost = new ModManagerScreenHost(modScreen);
                 try {
                     var input = new InputHandler();
-                    input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 1);
-                    modHost.update(input);
-                    input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 0);
-                    input.update();
-                    modHost.update(input);
+                    for (int press = 0; press < 2; press++) { // Past Play, to Details.
+                        input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 1);
+                        modHost.update(input);
+                        input.handleKeyEvent(Keys.GLFW_KEY_RIGHT, 0);
+                        input.update();
+                        modHost.update(input);
+                    }
                     input.handleKeyEvent(Keys.GLFW_KEY_ENTER, 1);
                     modHost.update(input);
                     input.handleKeyEvent(Keys.GLFW_KEY_ENTER, 0);
