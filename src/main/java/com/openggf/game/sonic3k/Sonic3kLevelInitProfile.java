@@ -435,9 +435,12 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         var config = GameServices.configuration();
                         String character = com.openggf.game.session.ActiveGameplayTeamResolver
                                 .resolveMainCharacterCode(world, config);
-                        com.openggf.game.session.WorldPlcLifecycleAccess.require(world, Sonic3kLevelTitlePlcService.class)
-                                .beginFreshZoneTitle(world.getCurrentZone(), world.getCurrentAct(),
-                                        S3kPlayerArt.forCode(character, config));
+                        var plcs = com.openggf.game.session.WorldPlcLifecycleAccess.require(
+                                world, Sonic3kLevelTitlePlcService.class);
+                        var playerArt = S3kPlayerArt.forCode(character, config);
+                        if (com.openggf.game.resources.NativeLevelPlcPolicy.allows(ctx)) {
+                            plcs.beginFreshZoneTitle(world.getCurrentZone(), world.getCurrentAct(), playerArt);
+                        } else plcs.beginAuthoredZoneTitle(playerArt);
                     }));
         }
         steps.addFirst(new InitStep("PrepareFreshTitleCardSst",
@@ -677,8 +680,6 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     GameServices.camera().setLevelStarted(true);
                     int zone = GameServices.level().getCurrentZone();
                     int act = GameServices.level().getCurrentAct();
-                    Sonic3kLevelResourceProfile profile =
-                            Sonic3kLevelResourceProfile.resolve(zone, act);
                     // Both synchronous and resumable Level assembly pass here.
                     // loc_6310 (sonic3k.asm:7791-7795) runs MoveCameraX/Y immediately
                     // after Get_LevelSizeStart, before any zone initialization.
@@ -701,7 +702,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     var reentryStage = GameServices.level().sanctuaryReentryStage();
                     if (reentryStage.isEmpty()) return;
                     Sonic3kLevelResourceProfile.CustomLevelResources resources =
-                            profile.requireCustomResources();
+                            Sonic3kLevelResourceProfile.resolve(zone, act).requireCustomResources();
                     var camera = GameServices.camera();
                     int cameraX = hpzReturnCameraX(reentryStage.getAsInt());
                     camera.setX((short) cameraX);

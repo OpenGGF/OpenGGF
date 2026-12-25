@@ -178,6 +178,7 @@ matching area heading; see the
     and share single sprites too.
 - Exporting a campaign and importing art from the level editor no longer close the
   game in the downloaded packages.
+- Sonic 3 & Knuckles campaigns made in the editor go on after their second level.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
 - The questions of the setup guide can be answered with the keys or a controller

@@ -1031,10 +1031,8 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     }
 
     private void applyHpzSanctuaryPaletteLifecycle(int zone, int act) {
-        if (Sonic3kLevelResourceProfile.resolve(zone, act).eventKind()
-                != Sonic3kLevelResourceProfile.EventKind.HPZ_SPECIAL_STAGE_HUB) {
-            return;
-        }
+        // Asked by identity: a creator's zone may have more acts than the ROM's tables.
+        if (!Sonic3kLevelResourceProfile.isHpzSanctuary(zone, act)) return;
         var resources = Sonic3kLevelResourceProfile.resolve(zone, act)
                 .requireCustomResources();
         var registry = GameServices.paletteOwnershipRegistryOrNull();
