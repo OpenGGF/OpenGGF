@@ -375,6 +375,22 @@ tests proving services are identical with interpolation on or off.
    picture's metadata at collection. A changed serial rejects pairing at publication without a
    camera-to-level dependency or an added `Camera` mod API member.
 
+   Player attachment draw bridges also stamp the player owner during collection, including the
+   no-mutator `drawCommands` fast path. A shield can inherit the null `boundPlayer()` default;
+   ownership must follow the semantic player supplied to its actual draw bridge, not depend on
+   a mocked resolver binding or the outer object dispatcher. Body, appendage, shields,
+   insta-shield, invincibility and super/hyper effects use the same player anchor on those paths.
+
+   Special effects run outside the collected SAT and may use physical or secondary cameras.
+   `SpecialRenderMotionPolicy` is an engine-internal, read-only declaration checked both when
+   observing a service and when adopting a picture. A secondary-camera effect implements it and
+   refuses blending while its overlay is active. AIZ's curtain and battleship do so. The active
+   battleship keeps the entire scene exact, including the strip, overlay-owned propellers and
+   attached bombs, until a secondary-camera presentation model exists. Leaving an exact scene
+   primes fresh history. Effects without a declaration keep blending. Requiring every effect to
+   opt in was rejected: registration lasts for the whole act, so it would have turned
+   interpolation off throughout Hydrocity, Casino Night, Aquatic Ruin, Sandopolis and others.
+
 3. **Integration** (lead): Engine wiring of `observeService` and `present`, exact-consumer guard,
    docs and changelog, cost measurement, change-based smoke.
 

@@ -22,13 +22,13 @@ public final class FrameRateResolver {
         return "AUTO".equalsIgnoreCase(config.getString(SonicConfiguration.FPS));
     }
 
-    /** Auto follows the live panel, treating 59 Hz reports as full rate for NTSC. */
-    public static int presentation(SonicConfigurationService config, int advertisedRefreshHz) {
+    /** Auto uses the live presentation ceiling, treating 59 Hz reports as full rate for NTSC. */
+    public static int presentation(SonicConfigurationService config, int presentationCeilingHz) {
         if (automaticPresentation(config)) {
             int regionHz = simulation(config);
             // GLFW can report 59 for a 59.94 Hz display. Keep that observation for probing.
-            return advertisedRefreshHz <= 0 || (regionHz == 60 && advertisedRefreshHz == 59)
-                    ? regionHz : advertisedRefreshHz;
+            return presentationCeilingHz <= 0 || (regionHz == 60 && presentationCeilingHz == 59)
+                    ? regionHz : presentationCeilingHz;
         }
         return Math.clamp(config.getInt(SonicConfiguration.FPS), 1,
                 SonicConfigurationService.MAX_PRESENTATION_FPS);

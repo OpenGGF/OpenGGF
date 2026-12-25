@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
+import com.openggf.game.render.SpecialRenderMotionPolicy;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.AizBattleshipInstance;
@@ -30,7 +31,7 @@ import java.util.logging.Logger;
  * ({@link AizBattleshipPropellerInstance}); the overlay only draws them on top
  * of the strip from their ROM animation and translated position.
  */
-public final class AizBattleshipRenderFeature implements SpecialRenderEffect {
+public final class AizBattleshipRenderFeature implements SpecialRenderEffect, SpecialRenderMotionPolicy {
     private static final Logger LOG =
             Logger.getLogger(AizBattleshipRenderFeature.class.getName());
 
@@ -75,6 +76,11 @@ public final class AizBattleshipRenderFeature implements SpecialRenderEffect {
     @Override
     public SpecialRenderEffectStage stage() {
         return SpecialRenderEffectStage.AFTER_SPRITES;
+    }
+
+    @Override
+    public boolean permitsMotion(SpecialRenderEffectContext context) {
+        return findActiveBattleship(context.levelManager()) == null;
     }
 
     @Override
