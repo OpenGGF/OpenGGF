@@ -557,10 +557,10 @@ class TestEditorProjectWorkspace {
     }
 
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */
-    private static final class FaultingHost implements EditorProjectWorkspace.Host {
+    private final class FaultingHost implements EditorProjectWorkspace.Host {
         final Fixture fixture;
         final LevelEditorController controller = new LevelEditorController();
-        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this);
+        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this, temporary.resolve("projects"));
         EditorProjectDocument shown;
         boolean failSelection;
         boolean failPresentation;

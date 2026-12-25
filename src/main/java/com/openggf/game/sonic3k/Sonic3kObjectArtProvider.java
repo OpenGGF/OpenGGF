@@ -224,7 +224,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
      */
     static Level completeLevel(Rom rom, int zone, int act) throws IOException {
         var library = new Sonic3k(rom).buildDetachedLevel(zone, act, Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
-        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), zone, act));
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.stageScripts(RomByteReader.fromRom(rom), zone, act));
         return library;
     }
     @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {

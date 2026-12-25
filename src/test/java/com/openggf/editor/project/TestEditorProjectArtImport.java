@@ -273,9 +273,9 @@ class TestEditorProjectArtImport {
                 """);
     }
 
-    private static final class Host implements EditorProjectWorkspace.Host {
+    private final class Host implements EditorProjectWorkspace.Host {
         final EditorHistory history = new EditorHistory();
-        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this);
+        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this, directory.resolve("projects"));
         final GameModule module = new Sonic2GameModule();
         int executed;
         List<Integer> lastSlots = List.of();

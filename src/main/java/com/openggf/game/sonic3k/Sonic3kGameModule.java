@@ -280,10 +280,17 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         if (!S3kCustomZonePaletteBridge.supports(level)) {
             return null;
         }
+        var claims = ((Sonic3kLevel) com.openggf.level.LevelOrigin.original(level)).customZonePaletteClaims();
+        var stage = com.openggf.level.AuthoredRules.settings(level).source();
+        if (stage != null && stage.movingTiles()) {
+            // The bridge claims its colours anew each frame, which would undo a cycle between two of its steps.
+            int[] cycled = Sonic3kPaletteCycler.cycledColors(stage.zone(), stage.act());
+            claims = claims.stream().filter(claim -> (cycled[claim.line()] >> claim.color() & 1) == 0
+                    || stage.steadyColors().contains(claim.line() * 16 + claim.color())).toList();
+        }
         return new S3kCustomZonePaletteBridge(
                 contribution.ownerModId(), contribution.ownerModId() + ":" + contribution.localKey(),
-                level.getPalette(0), ((Sonic3kLevel) com.openggf.level.LevelOrigin.original(level))
-                        .customZonePaletteClaims(),
+                level.getPalette(0), claims,
                 objectArtProvider.getHudFlashPaletteLine(), objectArtProvider.getHudStaticArt(),
                 objectArtProvider.getHudLivesNumbers(), objectArtProvider::getHudLivesPaletteOverride);
     }

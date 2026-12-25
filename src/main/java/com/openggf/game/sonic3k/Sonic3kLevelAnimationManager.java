@@ -7,6 +7,7 @@ import com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.animation.AnimatedPaletteManager;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -38,6 +39,8 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     private final Sonic3kPaletteCycler paletteCycler;
     private final Sonic3kGlobalAnimationState globalAnimationState;
     private final boolean endingScene;
+    /** A level that somebody made: it is there at once, as it is without moving tiles, and in the editor nothing would step a fade. */
+    private final boolean madeLevel;
     /**
      * Animate_Palette branches to Pal_FromWhite instead of Pal_FromBlack for
      * $D01 and $1701 (sonic3k.asm:5055-5058), as loc_64DC's Pal_FillBlack does
@@ -63,6 +66,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
                                  int zoneIndex, int actIndex, boolean isSkipIntro,
                                  Sonic3kGlobalAnimationState globalAnimationState) {
         this.endingScene=zoneIndex==0x0D&&actIndex==1;
+        this.madeLevel = AuthoredRules.settings(level).source() != null;
         this.whiteLevelFade = endingScene
                 || (zoneIndex == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && actIndex == 1);
         this.patternAnimator = new Sonic3kPatternAnimator(reader, level,
@@ -109,6 +113,11 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         // loc_64DC (sonic3k.asm:7906-7910) belongs to fresh Level entry.
         // A hosted seamless entry has a new world but an already visible picture.
         if (cause == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF) return;
+        if (madeLevel) {
+            globalAnimationState.restorePaletteFadeTimer(0);
+            releaseAbandonedLevelFade();
+            return;
+        }
         globalAnimationState.armFreshLevelPaletteFade();
         // The same loc_64DC block ran Pal_FillBlack on lines 1-3, so the level
         // shows them black before LevelLoop's first Animate_Palette pass.

@@ -8,6 +8,7 @@ import com.openggf.game.animation.ChannelContext;
 import com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.events.Sonic3kMHZEvents;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
@@ -16,7 +17,12 @@ import com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
+import com.openggf.game.sonic3k.scroll.LbzBackgroundEvents;
+import com.openggf.game.sonic3k.scroll.SwScrlCnz;
+import com.openggf.game.sonic3k.scroll.SwScrlIcz;
+import com.openggf.game.sonic3k.scroll.SwScrlLrz;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AniPlcParser;
@@ -29,6 +35,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -130,6 +137,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     private static final int ANIPLC_LRZ1_ADDR = 0x028A6A;
     /** {@code AniPLC_LRZ2} (sonic3k.asm:56062); {@code Offs_AniFunc} pairs it with {@code $901}. */
     private static final int ANIPLC_LRZ2_ADDR = 0x028A84;
+    /** {@code AniPLC_ALZ}, {@code AniPLC_BPZ} and {@code AniPLC_DPZ} in {@code Offs_AniFunc} (sonic3k.asm:53937-53948). */
+    private static final int ANIPLC_ALZ_ADDR = 0x028BD8;
+    private static final int ANIPLC_BPZ_ADDR = 0x028BE6;
+    private static final int ANIPLC_DPZ_ADDR = 0x028C1C;
     private static final int ART_UNC_ANI_SOZ1_BG_ADDR = 0x0BD9C0;
     private static final int ART_UNC_ANI_SOZ1_BG_SIZE = 0x0C00;
     private static final int ART_UNC_ANI_SOZ1_BG2_ADDR = 0x0BE5C0;
@@ -171,7 +182,12 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             0x030, 0x090
     };
     /** {@code AnimateTiles_LRZ1}/{@code AnimateTiles_LRZ2} {@code d4} = {@code tiles_to_bytes($320)}. */
-    private static final int LRZ_BG1_DEST_TILE = 0x320;
+    static final int LRZ_BG1_DEST_TILE = 0x320;
+    /** The left half of the tree is the only place of this block in the act: first column, fifth row. */
+    private static final int FIRST_TREE_BLOCK = 0xB1;
+    private static final int FIRST_TREE_ROW = 4;
+    /** {@code AnimateTiles_LRZ3}'s {@code d4} = {@code tiles_to_bytes($170)}. */
+    static final int LRZ3_BG1_DEST_TILE = 0x170;
     /** The same routines' {@code d6} = {@code tiles_to_bytes($344)}. */
     private static final int LRZ_BG2_DEST_TILE = 0x344;
     /** {@code $344} plus channel 1's $180 bytes, the last tile either channel writes. */
@@ -182,6 +198,15 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     private final int zoneIndex;
     private final int actIndex;
     private final boolean isSkipIntro;
+    /**
+     * A level that somebody made from this act. None of the act's events run there, so whatever they decide
+     * is as it is in ordinary play.
+     */
+    private final boolean madeLevel;
+    /** False in such a level whose background does not move as the one of the act. */
+    private final boolean ownBackground;
+    /** Angel Island Act 2 begins at a tree that shares its tiles with the waterfalls further on. */
+    private final boolean startsAtFirstTree;
     private final List<AniPlcScriptState> scripts;
     private final Sonic3kAniPlcPublicationQueue aniPlcPublications;
     private final List<Sonic3kPlcLoader.TileRange> publishedRanges = new ArrayList<>();
@@ -300,6 +325,11 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         this.zoneIndex = zoneIndex;
         this.actIndex = actIndex;
         this.isSkipIntro = isSkipIntro;
+        var settings = AuthoredRules.settings(level);
+        this.madeLevel = settings.source() != null;
+        this.ownBackground = !madeLevel || settings.background() != null
+                && settings.background().equals(new Sonic3kModLevelSettingsProvider().sourceFor(zoneIndex, actIndex));
+        this.startsAtFirstTree = !madeLevel || startsAtFirstTree(level);
 
         // Animate_Init seeds Anim_Counters+1/+3 with -1 for $900 and $1600 only; every other
         // load leaves the cleared 0 (sonic3k.asm:56451-56454, 56498-56501).
@@ -307,7 +337,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         this.lastLrzBg1Phase = seed;
         this.lastLrzBg2Phase = seed;
 
-        int aniPlcAddr = resolveAniPlcAddr(zoneIndex, actIndex);
+        int aniPlcAddr = madeLevel ? stageAniPlcAddr(zoneIndex, actIndex) : resolveAniPlcAddr(zoneIndex, actIndex);
         if (aniPlcAddr < 0) {
             this.scripts = List.of();
             this.firstTreeData = null;
@@ -360,7 +390,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             return;
         }
 
-        List<AniPlcScriptState> parsedScripts = regularScriptsOf(reader, zoneIndex, actIndex);
+        List<AniPlcScriptState> parsedScripts = regularScriptsOf(reader, zoneIndex, aniPlcAddr);
         this.lbzRegularScriptCount = parsedScripts.size();
         if (zoneIndex == 0x06 && actIndex == 0) {
             List<AniPlcScriptState> specScripts = AniPlcParser.parseScripts(reader,
@@ -457,13 +487,15 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             this.mhzBg2Data = null;
             // HCZ1 starts with the lower repair strips resident before the
             // waterline-specific recomposition path kicks in.
-            var graphics = GameServices.graphics();
-            graphics.beginPatternAtlasBatch();
-            try {
-                applyPatternsToLevel(this.hcz1LowerBg1Patterns, 0x2F4);
-                applyPatternsToLevel(this.hcz1LowerBg2Patterns, 0x300);
-            } finally {
-                graphics.endPatternAtlasBatch();
+            if (ownBackground) {
+                var graphics = GameServices.graphics();
+                graphics.beginPatternAtlasBatch();
+                try {
+                    applyPatternsToLevel(this.hcz1LowerBg1Patterns, 0x2F4);
+                    applyPatternsToLevel(this.hcz1LowerBg2Patterns, 0x300);
+                } finally {
+                    graphics.endPatternAtlasBatch();
+                }
             }
         } else if (zoneIndex == 1 && actIndex == 1) {
             this.hczWaterlineScrollData = null;
@@ -683,7 +715,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         // Zone 0x13 (Gumball bonus stage) has no AniPLC scripts but still requires
         // animated tile updates. Run its updater before the early return.
         if (zoneIndex == 0x13) {
-            updateGumball();
+            if (ownBackground) updateGumball();
             return;
         }
         if (zoneIndex == 0x14) {
@@ -747,13 +779,19 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         }
     }
 
+    /** Whether {@code level} still has the tree at the beginning of Angel Island Act 2 where the act has it. */
+    static boolean startsAtFirstTree(Level level) {
+        var map = level.getMap();
+        return map.getHeight() > FIRST_TREE_ROW && (map.getValue(0, 0, FIRST_TREE_ROW) & 0xFF) == FIRST_TREE_BLOCK;
+    }
+
     private void updateAiz2() {
         AizZoneRuntimeState state = currentAizState();
         if (state != null && state.isBossFlagActive()) {
             return;
         }
 
-        if (getCameraX() >= 0x1C0) {
+        if (getCameraX() >= 0x1C0 || !startsAtFirstTree) {
             runAllScripts();
             return;
         }
@@ -826,7 +864,8 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 && hcz1UpperBg1Patterns != null
                 && hcz1WaterlineAbove1Patterns != null
                 && hcz1UpperBg2Patterns != null
-                && hcz1WaterlineAbove2Patterns != null;
+                && hcz1WaterlineAbove2Patterns != null
+                && ownBackground;
     }
 
     boolean shouldRunHcz2CustomChannels() {
@@ -838,7 +877,13 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
 
     boolean shouldRunSoz2CustomChannels() { return soz2BgData != null; }
 
-    void updateSoz2TorchesForGraph() {
+    void updateSoz2TorchesForGraph(int channelFrameCounter) {
+        if (madeLevel) {
+            // SozLightingState's torches while the light is on, which nothing dims here.
+            if (channelFrameCounter % 8 == 0)
+                queueRawPatternSliceDma(soz2BgData, channelFrameCounter / 8 % 3 * 0xC0, 0xC0, 0x330);
+            return;
+        }
         if (!GameServices.hasRuntime()) return;
         var state = S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry()).orElse(null);
         if (state == null || state.actIndex() != 1) return;
@@ -1556,6 +1601,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     }
 
     private boolean isIczAct2Indoor(int cameraX, int cameraY) {
+        if (madeLevel) return SwScrlIcz.showsCaves(1, cameraX, cameraY);
         int x = cameraX & 0xFFFF;
         int y = cameraY & 0xFFFF;
         if (x >= 0x1900 && x < 0x1B80) {
@@ -1632,7 +1678,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 .currentAs(CnzZoneRuntimeState.class)
                 .orElse(null);
         if (state == null) {
-            return 0;
+            return madeLevel ? SwScrlCnz.tilePhase(getCameraX()) : 0;
         }
         return (state.deformPhaseBgX() - state.publishedBgCameraX()) & 0x3F;
     }
@@ -1671,6 +1717,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             return state.lbz2ScrollArtPhase();
         }
         int cameraX = getCameraX();
+        if (madeLevel) return LbzBackgroundEvents.tilePhase(cameraX);
         int bgCameraX = resolveLbzBgCameraX(asrWordValue(cameraX, 1));
         int eventsBg12 = asrWordValue(cameraX, 1) - asrWordValue(cameraX, 4);
         return (eventsBg12 - bgCameraX) & 0x0F;
@@ -1809,6 +1856,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
      */
     int computeMhzBackgroundLayer1Phase() {
         MhzZoneRuntimeState state = currentMhzState();
+        if (state == null && madeLevel) {
+            var deform = Sonic3kMHZEvents.computeMhzDeform(getCameraX(), getCameraY(), 0, false);
+            return (deform.band2CameraX() - deform.bgCameraX()) & 0x1F;
+        }
         return state == null ? 0 : state.backgroundLayer1Phase();
     }
 
@@ -1820,6 +1871,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
      */
     int computeMhzBackgroundLayer2Phase() {
         MhzZoneRuntimeState state = currentMhzState();
+        if (state == null && madeLevel) {
+            var deform = Sonic3kMHZEvents.computeMhzDeform(getCameraX(), getCameraY(), 0, false);
+            return (deform.band1CameraX() - deform.bgCameraX()) & 0x3F;
+        }
         return state == null ? 0 : state.backgroundLayer2Phase();
     }
 
@@ -1834,6 +1889,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
      */
     int computeLrzBackgroundLayer1Phase() {
         LrzZoneRuntimeState state = currentLrzState();
+        if (state == null && madeLevel) {
+            int[] words = SwScrlLrz.deformationWords(getCameraX());
+            return ((words[2] - words[0] - 1) & 0xFFFF) % 0x30;
+        }
         if (state == null) {
             return 0;
         }
@@ -1847,6 +1906,10 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
      */
     int computeLrzBackgroundLayer2Phase() {
         LrzZoneRuntimeState state = currentLrzState();
+        if (state == null && madeLevel) {
+            int[] words = SwScrlLrz.deformationWords(getCameraX());
+            return (words[1] - words[0]) & 0x1F;
+        }
         if (state == null) {
             return 0;
         }
@@ -1972,7 +2035,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     }
 
     int lrzBackgroundLayer1Destination() {
-        return isLrzBossAct() ? 0x170 : LRZ_BG1_DEST_TILE;
+        return isLrzBossAct() ? LRZ3_BG1_DEST_TILE : LRZ_BG1_DEST_TILE;
     }
 
     private boolean isLrzBossAct() {
@@ -2407,19 +2470,52 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
 
     /** All the scripts that animate a stage's tiles; also read by {@link Sonic3kZoneArt}. */
     static List<AniPlcScriptState> scriptsOf(RomByteReader reader, int zoneIndex, int actIndex) {
-        var scripts = new ArrayList<>(regularScriptsOf(reader, zoneIndex, actIndex));
+        return scriptsOf(reader, zoneIndex, actIndex, resolveAniPlcAddr(zoneIndex, actIndex));
+    }
+
+    /** {@link #scriptsOf(RomByteReader, int, int)} with those that a competition course only has in its own mode. */
+    static List<AniPlcScriptState> stageScripts(RomByteReader reader, int zoneIndex, int actIndex) {
+        return scriptsOf(reader, zoneIndex, actIndex, stageAniPlcAddr(zoneIndex, actIndex));
+    }
+
+    /** The tiles that a level made from an act has redrawn all the time, see {@link #madeLevel}. */
+    static BitSet movingTiles(RomByteReader reader, int zoneIndex, int actIndex) {
+        var tiles = new BitSet();
+        for (var script : stageScripts(reader, zoneIndex, actIndex))
+            tiles.set(script.destinationTileIndex(), script.requiredPatternCount());
+        // The boss act of Lava Reef draws its background while it plays, so there is nothing to follow.
+        if (zoneIndex != Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ)
+            for (var range : S3kAnimatedTileChannels.backgroundTiles(zoneIndex, actIndex)) tiles.set(range.primaryTile(), range.secondaryTile() + 1);
+        for (var range : S3kAnimatedTileChannels.steadyTiles(zoneIndex, actIndex)) tiles.set(range.primaryTile(), range.secondaryTile() + 1);
+        if (zoneIndex == Sonic3kZoneIds.ZONE_GUMBALL) tiles.set(GUMBALL_DEST_TILE, GUMBALL_DEST_TILE + GUMBALL_TILE_COUNT);
+        if (zoneIndex == Sonic3kZoneIds.ZONE_GLOWING_SPHERE)
+            tiles.set(PACHINKO_BG_DEST_TILE, PACHINKO_BG_DEST_TILE + PACHINKO_BG_DMA_BYTES / Pattern.PATTERN_SIZE_IN_ROM);
+        return tiles;
+    }
+
+    private static List<AniPlcScriptState> scriptsOf(RomByteReader reader, int zoneIndex, int actIndex, int addr) {
+        var scripts = new ArrayList<>(regularScriptsOf(reader, zoneIndex, addr));
         if (zoneIndex == Sonic3kZoneIds.ZONE_LBZ && actIndex == 0) {
             scripts.addAll(AniPlcParser.parseScripts(reader, Sonic3kConstants.ANIPLC_LBZ_SPEC_ADDR));
         }
         return scripts;
     }
 
-    private static List<AniPlcScriptState> regularScriptsOf(RomByteReader reader, int zoneIndex, int actIndex) {
-        int addr = resolveAniPlcAddr(zoneIndex, actIndex);
+    private static List<AniPlcScriptState> regularScriptsOf(RomByteReader reader, int zoneIndex, int addr) {
         // Offs_AniPLC names LRZ1 for both SOZ acts, but AnimateTiles_SOZ1/2
         // return directly: neither invokes AnimateTiles_DoAniPLC. Loading that
         // unused list would replace static SOZ art at $350-$357 with lava flames.
         return addr < 0 || zoneIndex == Sonic3kZoneIds.ZONE_SOZ ? List.of() : AniPlcParser.parseScripts(reader, addr);
+    }
+
+    /** {@link #resolveAniPlcAddr} with the lists of the courses that only the two-player mode plays. */
+    private static int stageAniPlcAddr(int zoneIndex, int actIndex) {
+        return switch (zoneIndex) {
+            case Sonic3kZoneIds.ZONE_ALZ -> ANIPLC_ALZ_ADDR;
+            case Sonic3kZoneIds.ZONE_BPZ -> ANIPLC_BPZ_ADDR;
+            case Sonic3kZoneIds.ZONE_DPZ -> ANIPLC_DPZ_ADDR;
+            default -> resolveAniPlcAddr(zoneIndex, actIndex);
+        };
     }
 
     /** {@code Offs_AniFunc}'s AniPLC list for a zone/act, or -1. */
@@ -2462,6 +2558,13 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
     }
 
     private void installGraphChannels() {
+        installActChannels();
+        if (ownBackground) return;
+        var still = S3kAnimatedTileChannels.backgroundTiles(zoneIndex, actIndex);
+        graph.install(graph.channels().stream().filter(channel -> !still.contains(channel.destinationPlan())).toList());
+    }
+
+    private void installActChannels() {
         if (zoneIndex == 2) {
             graph.install(S3kAnimatedTileChannels.buildMgzChannels(this, scripts));
             return;

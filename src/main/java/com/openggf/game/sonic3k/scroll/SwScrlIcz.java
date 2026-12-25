@@ -75,7 +75,7 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
         foregroundVscroll = (short) (cameraY + resolveShakeOffsetY());
 
         if (actId == 0) {
-            if (((short) cameraX & 0xFFFF) >= ICZ1_INDOOR_X_THRESHOLD) {
+            if (showsCaves(0, cameraX, cameraY)) {
                 updateAct1Indoor(cameraX, cameraY, fgScroll);
             } else {
                 updateAct1Intro(cameraX, cameraY, fgScroll, frameCounter);
@@ -137,9 +137,13 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
 
     private boolean indoor(int x, int y) {
         var state = state();
-        return state != null ? state.isIndoorPaletteCyclingActive()
-                : (x & 0xFFFF) < 0x3600 && ((y & 0xFFFF) >= 0x720
-                || (x & 0xFFFF) < 0x1000 && (y & 0xFFFF) >= 0x580);
+        return state != null ? state.isIndoorPaletteCyclingActive() : showsCaves(1, x, y);
+    }
+
+    /** Whether the background shows the caves and not the mountains where no event of the act has decided it. */
+    public static boolean showsCaves(int act, int cameraX, int cameraY) {
+        int x = cameraX & 0xFFFF, y = cameraY & 0xFFFF;
+        return act == 0 ? x >= ICZ1_INDOOR_X_THRESHOLD : x < 0x3600 && (y >= 0x720 || x < 0x1000 && y >= 0x580);
     }
 
     private void updateAct1Intro(int cameraX, int cameraY, short fgScroll, int frameCounter) {
