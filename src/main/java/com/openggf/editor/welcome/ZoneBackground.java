@@ -8,11 +8,12 @@ import com.openggf.level.ChunkDesc;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
+import com.openggf.level.PatternDesc;
 
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.IntPredicate;
 
 /**
  * The background a new level starts with: the one of the act it takes its look from, at the place
@@ -21,6 +22,8 @@ import java.util.function.IntPredicate;
 final class ZoneBackground {
     /** What the screen shows of a background plane before it repeats. */
     private static final int PLANE = 512;
+    /** The bit of a tile that puts it in front of the player. */
+    private static final int PRIORITY = 0x8000;
     /** The sky of a level whose act has no background: Genesis blue, 1, 4, 7. */
     static final int SKY_R = 36, SKY_G = 146, SKY_B = 255;
 
@@ -29,25 +32,23 @@ final class ZoneBackground {
     /**
      * Fills the background layer of {@code target} and makes sure that something is seen there.
      *
-     * @param act     the act the background comes from
-     * @param library the same act with the blocks {@code target} was made from
-     * @param allowed blocks of {@code target} that may be used; the others stay empty
+     * @param act the act {@code target} has its blocks from
      */
-    static void copy(GameModule module, ModLevelSettings settings, Level act, Level library, MutableLevel target, IntPredicate allowed) {
+    static void copy(GameModule module, ModLevelSettings settings, Level act, MutableLevel target) {
         if (settings.background() == null || !(module.getModLevelSettingsProvider() instanceof StockModLevelSettingsProvider stock)
-                || !copy(stock.windowX(settings.background()), act, library, target, allowed)) showSky(target);
+                || !copy(stock.windowX(settings.background()), act, target)) showSky(target);
     }
 
-    private static boolean copy(int windowX, Level act, Level library, MutableLevel target, IntPredicate allowed) {
+    private static boolean copy(int windowX, Level act, MutableLevel target) {
         var from = act.getMap();
         var to = target.getMap();
         if (from == null || from.getLayerCount() < 2 || to.getLayerCount() < 2) return false;
         int empty = Byte.toUnsignedInt(to.getValue(0, 0, 0)), plane = Math.max(1, PLANE / target.getBlockPixelSize());
         int width = Math.min(from.getWidth(), Math.max(1, act.getLayerWidthBlocks(1))), height = Math.min(from.getHeight(), Math.max(1, act.getLayerHeightBlocks(1)));
-        int[] blocks = sameBlocks(library, target);
+        int[] blocks = sameBlocks(act, target);
         int first = Math.min(width - 1, windowX / target.getBlockPixelSize()), last = -1, rows = 0;
         boolean[] seen = new boolean[target.getBlockCount()];
-        for (int block = 0; block < seen.length; block++) seen[block] = block != empty && allowed.test(block) && drawn(target, block);
+        for (int block = 0; block < seen.length; block++) seen[block] = block != empty && drawn(target, block);
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
             int block = blocks[Math.min(blocks.length - 1, Byte.toUnsignedInt(from.getValue(1, x, y)))];
             if (block < 0 || !seen[block] || first > 0 && (x < first || x >= first + plane)) continue;
@@ -62,7 +63,37 @@ final class ZoneBackground {
             int block = column < width ? blocks[Math.min(blocks.length - 1, Byte.toUnsignedInt(from.getValue(1, column, y % rows)))] : -1;
             target.setBlockInMap(1, x, y, block >= 0 && seen[block] ? block : empty);
         }
+        keepBehind(act, blocks, target);
         return true;
+    }
+
+    /**
+     * Some acts let bushes of their background cover the player, where their ground leaves room for it.
+     * On the ground of a new level they would only be in the way.
+     */
+    private static void keepBehind(Level act, int[] blocks, MutableLevel target) {
+        var ground = new BitSet();
+        var front = act.getMap();
+        for (int y = 0; y < front.getHeight(); y++) for (int x = 0; x < front.getWidth(); x++) {
+            int block = blocks[Math.min(blocks.length - 1, Byte.toUnsignedInt(front.getValue(0, x, y)))];
+            if (block >= 0) addChunks(target.getBlock(block), ground);
+        }
+        var behind = new BitSet();
+        var map = target.getMap();
+        for (int y = 0; y < map.getHeight(); y++) for (int x = 0; x < map.getWidth(); x++)
+            addChunks(target.getBlock(Byte.toUnsignedInt(map.getValue(1, x, y))), behind);
+        behind.andNot(ground);
+        behind.stream().filter(chunk -> chunk < target.getChunkCount()).forEach(chunk -> {
+            for (int i = 0; i < 4; i++) {
+                PatternDesc tile = target.getChunk(chunk).getPatternDesc(i & 1, i >> 1);
+                if (tile.getPriority()) target.setPatternDescInChunk(chunk, i & 1, i >> 1, new PatternDesc(tile.get() & ~PRIORITY));
+            }
+        });
+    }
+
+    private static void addChunks(Block block, BitSet chunks) {
+        for (int y = 0; y < block.getGridSide(); y++) for (int x = 0; x < block.getGridSide(); x++)
+            chunks.set(block.getChunkDesc(x, y).getChunkIndex());
     }
 
     /** Where nothing is drawn, colour 0 of the third palette line shows. */
@@ -88,24 +119,28 @@ final class ZoneBackground {
 
     /** For each block of {@code source} the block of {@code target} that is made of the same tiles, or -1. */
     private static int[] sameBlocks(Level source, MutableLevel target) {
-        var targetChunks = new HashMap<Look, Integer>();
-        for (int i = 0; i < target.getChunkCount(); i++) targetChunks.putIfAbsent(new Look(target.getChunk(i).saveState()), i);
-        int[] chunks = new int[source.getChunkCount()];
-        for (int i = 0; i < chunks.length; i++) chunks[i] = targetChunks.getOrDefault(new Look(source.getChunk(i).saveState()), -1);
-        Map<Look, Integer> targetBlocks = new HashMap<>();
-        for (int i = 0; i < target.getBlockCount(); i++) targetBlocks.putIfAbsent(new Look(target.getBlock(i).saveState()), i);
-        int[] same = new int[source.getBlockCount()];
-        for (int i = 0; i < same.length; i++) {
-            int[] words = source.getBlock(i).saveState();
-            boolean known = true;
-            for (int cell = 0; cell < words.length && known; cell++) {
-                var word = new ChunkDesc(words[cell]);
-                known = word.getChunkIndex() < chunks.length && chunks[word.getChunkIndex()] >= 0;
-                if (known) words[cell] = words[cell] & ~0x3FF | chunks[word.getChunkIndex()];
-            }
-            same[i] = known ? targetBlocks.getOrDefault(new Look(words), -1) : -1;
+        var chunks = new HashMap<Look, Integer>();
+        for (int i = 0; i < target.getChunkCount(); i++) chunks.putIfAbsent(new Look(target.getChunk(i).saveState()), i);
+        Map<Look, Integer> blocks = new HashMap<>();
+        for (int i = 0; i < target.getBlockCount(); i++) {
+            var look = look(target, i, chunks);
+            if (look != null) blocks.putIfAbsent(look, i);
         }
+        int[] same = new int[source.getBlockCount()];
+        for (int i = 0; i < same.length; i++) same[i] = blocks.getOrDefault(look(source, i, chunks), -1);
         return same;
+    }
+
+    /** A block with every cell named by the first of {@code chunks} that looks like it; null when one is not among them. */
+    private static Look look(Level level, int block, Map<Look, Integer> chunks) {
+        int[] words = level.getBlock(block).saveState();
+        for (int cell = 0; cell < words.length; cell++) {
+            int index = new ChunkDesc(words[cell]).getChunkIndex();
+            Integer chunk = index < level.getChunkCount() ? chunks.get(new Look(level.getChunk(index).saveState())) : null;
+            if (chunk == null) return null;
+            words[cell] = words[cell] & ~0x3FF | chunk;
+        }
+        return new Look(words);
     }
 
     private record Look(int[] words) {

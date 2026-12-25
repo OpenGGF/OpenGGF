@@ -74,7 +74,7 @@ class TestModLevelSettings {
             @Override public int getShakeOffsetX() { return -3; }
         }
         var nativeHandler = new Stateful();
-        var wrapper = new SourceActScrollHandler(new StockModLevelSettingsProvider.StockScroll(nativeHandler, false), 2);
+        var wrapper = new SourceActScrollHandler(new StockModLevelSettingsProvider.StockScroll(nativeHandler, false), 2, com.openggf.game.internal.ScrollDrivenArt.NONE);
         wrapper.init(0, 0, 0);
         int[] words = new int[224];
         wrapper.update(words, 100, 50, 1, 0);

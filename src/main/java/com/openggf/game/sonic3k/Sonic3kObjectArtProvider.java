@@ -215,12 +215,16 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
     @Override public Level editorAssetLibrary(Level level) throws IOException {
         if (!(level instanceof Sonic3kLevel)) return level;
-        // Reuse the ROM-only, non-publishing builder already used by scene backdrops.
-        // A project library is complete art, not the intro's temporary frontend VRAM residency.
-        Rom rom = GameServices.rom().getRom();
-        var library = new Sonic3k(rom).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
-                Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
-        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex));
+        return completeLevel(GameServices.rom().getRom(), level.getZoneIndex(), currentActIndex);
+    }
+
+    /**
+     * An act read by the ROM-only, non-publishing builder already used by scene backdrops. A project
+     * library is complete art, not the intro's temporary frontend VRAM residency.
+     */
+    static Level completeLevel(Rom rom, int zone, int act) throws IOException {
+        var library = new Sonic3k(rom).buildDetachedLevel(zone, act, Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), zone, act));
         return library;
     }
     @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
@@ -246,13 +250,15 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
     }
 
     @Override public java.util.Map<Integer, com.openggf.level.Palette> editorPreviewPalettes(Level level) throws IOException {
-        if (!(level instanceof Sonic3kLevel)
-                || level.getZoneIndex() != com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_AIZ || currentActIndex != 0)
-            return java.util.Map.of();
+        return level instanceof Sonic3kLevel ? settledPalettes(GameServices.rom().getRom(), level.getZoneIndex(), currentActIndex) : java.util.Map.of();
+    }
+
+    /** The colours an act changes to right after its opening scene, by palette line. */
+    static java.util.Map<Integer, com.openggf.level.Palette> settledPalettes(Rom rom, int zone, int act) throws IOException {
+        if (zone != com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_AIZ || act != 0) return java.util.Map.of();
         // The AIZ1 event installs PalPointers $2A after the intro (PAL_AIZ_INDEX in
         // Sonic3kAIZEvents). Select those same ROM colors for a detached authoring library;
         // never execute the event, submit PLC work, or write the live palette owner here.
-        Rom rom = GameServices.rom().getRom();
         int entry = Sonic3kConstants.PAL_POINTERS_ADDR + 0x2A * Sonic3kConstants.PAL_POINTER_ENTRY_SIZE;
         int address = rom.read32BitAddr(entry) & 0x00ffffff;
         int firstLine = (rom.read16BitAddr(entry + 4) & 0xff) / com.openggf.level.Palette.PALETTE_SIZE_IN_ROM;

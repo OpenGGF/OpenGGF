@@ -59,7 +59,7 @@ class TestStockBackgrounds {
         }
         assertEquals(List.of(), failures);
         // In Death Egg DEZ1_BackgroundInit and DEZ2_BackgroundInit clear the background's place and nothing moves it again.
-        assertEquals(game == GameId.S3K ? List.of("Death Egg Act 1", "Death Egg Act 2", "Gumball", "Death Egg Boss") : List.of(), still, "backgrounds that stand still");
+        assertEquals(game == GameId.S3K ? List.of("Death Egg Act 1", "Death Egg Act 2", "Death Egg Boss", "Gumball") : List.of(), still, "backgrounds that stand still");
         var without = new ArrayList<Integer>();
         for (int zone = 0; zone < module.getZoneRegistry().getZoneCount(); zone++) if (!zones.contains(zone)) without.add(zone);
         // The ending and the slot machine draw theirs by their own rules.

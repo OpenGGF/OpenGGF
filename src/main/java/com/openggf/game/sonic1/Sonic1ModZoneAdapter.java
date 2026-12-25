@@ -1,7 +1,7 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
-import com.openggf.game.GameServices;
 import com.openggf.game.modzone.*;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
@@ -88,12 +88,12 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockO
         return bound;
     }
 
-    @Override public List<ObjectSpawn> placements(ModLevelSettings.SourceStage source) throws IOException {
-        return new Sonic1ObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(source.zone(), source.act());
+    @Override public List<ObjectSpawn> placements(ModLevelSettings.SourceStage source, Rom rom) throws IOException {
+        return new Sonic1ObjectPlacement(RomByteReader.fromRom(rom)).load(source.zone(), source.act());
     }
 
-    @Override public BitSet movingTiles(ModLevelSettings.SourceStage source) throws IOException {
-        return Sonic1PatternAnimator.movingTiles(RomByteReader.fromRom(GameServices.rom().getRom()), source.zone());
+    @Override public BitSet movingTiles(ModLevelSettings.SourceStage source, Rom rom) throws IOException {
+        return Sonic1PatternAnimator.movingTiles(RomByteReader.fromRom(rom), source.zone());
     }
 
     @Override public int[] cycledColors(ModLevelSettings.SourceStage source) {

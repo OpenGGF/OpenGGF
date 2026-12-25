@@ -17,15 +17,7 @@ import java.io.IOException;
  */
 public final class Sonic1ModLevelSettingsProvider extends StockModLevelSettingsProvider {
     public Sonic1ModLevelSettingsProvider() {
-        super(all(
-                acts(Sonic1ZoneConstants.ZONE_GHZ, "Green Hill", 3),
-                acts(Sonic1ZoneConstants.ZONE_MZ, "Marble", 3),
-                acts(Sonic1ZoneConstants.ZONE_SYZ, "Spring Yard", 3),
-                acts(Sonic1ZoneConstants.ZONE_LZ, "Labyrinth", 3),
-                acts(Sonic1ZoneConstants.ZONE_SLZ, "Star Light", 3),
-                acts(Sonic1ZoneConstants.ZONE_SBZ, "Scrap Brain", 3),
-                acts(Sonic1ZoneConstants.ZONE_FZ, "Final Zone", 1),
-                acts(Sonic1ZoneConstants.ZONE_ENDING, "Ending", 1)));
+        super(moving(Sonic1StockActs.INSTANCE));
     }
 
     @Override protected StockScroll createStockScroll(StockScrollSource source, Rom rom) throws IOException {

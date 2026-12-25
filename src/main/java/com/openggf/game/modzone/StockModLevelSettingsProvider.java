@@ -4,14 +4,14 @@ import com.openggf.data.Rom;
 import com.openggf.game.DynamicWaterHandler;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.WaterDataProvider;
+import com.openggf.game.internal.ScrollDrivenArt;
+import com.openggf.game.internal.StockActs;
 import com.openggf.level.Palette;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 /** Common construction mechanics; stock identity and ROM resource choices belong to each host. */
 public abstract class StockModLevelSettingsProvider implements ModLevelSettingsProvider {
@@ -30,7 +30,9 @@ public abstract class StockModLevelSettingsProvider implements ModLevelSettingsP
         if (settings.background() != null) {
             var source = settings.background();
             StockScroll scroll = createStockScroll(source, rom);
-            result.scroll(new SourceActScrollHandler(scroll, source.act()));
+            var stage = settings.source();
+            result.scroll(new SourceActScrollHandler(scroll, source.act(),
+                    stage == null || !stage.movingTiles() ? ScrollDrivenArt.NONE : drivenArt(stage, scroll.handler(), rom)));
             if (scroll.window()) result.features(new BackgroundWindowFeatures());
         }
         if (settings.waterHeight() != null) {
@@ -76,6 +78,10 @@ public abstract class StockModLevelSettingsProvider implements ModLevelSettingsP
     public int windowX(ModLevelSettings.StockScrollSource source) { return 0; }
 
     protected abstract StockScroll createStockScroll(ModLevelSettings.StockScrollSource source, Rom rom) throws IOException;
+    /** What {@code handler} redraws of the tiles of {@code stage}, where the level's own tiles come from it and move. */
+    protected ScrollDrivenArt drivenArt(ModLevelSettings.SourceStage stage, ZoneScrollHandler handler, Rom rom) throws IOException {
+        return ScrollDrivenArt.NONE;
+    }
     protected abstract Palette[] loadWaterPalette(Rom rom, PlayerCharacter character);
 
     /** Something a game does with the camera's place around its handler. */
@@ -96,16 +102,11 @@ public abstract class StockModLevelSettingsProvider implements ModLevelSettingsP
         }
     }
 
-    /** One option per act, called "Green Hill Act 1", or only by its name when the zone has one act. */
-    protected static List<StockScrollOption> acts(int zone, String name, int count) {
-        return IntStream.range(0, count).mapToObj(act -> new StockScrollOption(
-                new ModLevelSettings.StockScrollSource(zone, act),
-                count == 1 ? name : name + " Act " + (act + 1))).toList();
-    }
-
-    @SafeVarargs
-    protected static List<StockScrollOption> all(List<StockScrollOption>... zones) {
-        return Stream.of(zones).flatMap(List::stream).toList();
+    /** The acts whose backgrounds work by themselves, called "Green Hill Act 1", or only by their name when it is the only act. */
+    protected static List<StockScrollOption> moving(StockActs acts) {
+        return acts.all().stream().filter(StockActs.Act::moving).map(act -> new StockScrollOption(
+                new ModLevelSettings.StockScrollSource(act.zone(), act.act()),
+                act.number() == 0 ? act.name() : act.name() + " Act " + act.number())).toList();
     }
 
     private static Palette[] copy(Palette[] source) {

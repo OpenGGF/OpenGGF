@@ -458,6 +458,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public GameModule selectGame(GameId game) throws IOException { return selectEditorProjectGame(game); }
 			public GameModule currentModule() { return editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module(); }
 			public Level loadLibrary(int zone, int act) throws IOException { return loadEditorAssetLibrary(zone, act); }
+			@Override public Rom readRom(GameId game) throws IOException { return romManager.getSecondaryRom(game.code()); }
 			public String sourceFingerprint() {
 				var world = SessionManager.getCurrentWorldSession();
 				return world == null ? "unknown" : world.getDataSource().identity();
