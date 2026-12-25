@@ -1648,10 +1648,6 @@
   "@editor.editor_project_workspace.close_project_qnwtld": {
     "description": "editor_project_workspace host UI: Close project"
   },
-  "editor.editor_project_workspace.new_blank_level_12gxxco": "New blank level",
-  "@editor.editor_project_workspace.new_blank_level_12gxxco": {
-    "description": "editor_project_workspace host UI: New blank level"
-  },
   "editor.editor_project_workspace.open_project_10m6ezn": "Open project",
   "@editor.editor_project_workspace.open_project_10m6ezn": {
     "description": "editor_project_workspace host UI: Open project"

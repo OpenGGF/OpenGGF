@@ -284,6 +284,8 @@ class SpriteStudioInGame {
         live.frames(5);
         assertTrue(!studio().active() && mode() == GameMode.EDITOR);
 
+        // A click on a ring would take hold of it instead of placing something.
+        level().currentLevel().replaceRingSpawnsPersisted(java.util.List.of());
         placeOnGround(start.x() + 60);
         picture("placed");
         for (String starter : new String[] {"crate", "frog", "robot", "gem"}) {

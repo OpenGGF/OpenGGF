@@ -128,6 +128,8 @@ class TestBuiltLevelsInPlay {
                 var document = EditorStarterTemplates.build(module, own, zone, act, "test", EditorStarterTemplates.Template.EMPTY, "Drawn");
                 var controller = new LevelEditorController();
                 controller.attachLevel(document.level());
+                // As in the editor, the cursor also goes where the camera does not.
+                controller.setCanvasNavigationSupplier(() -> true);
                 var brush = new GroundBrush(controller, () -> kit);
                 brush.take();
                 String name = "%s-%d-%d-drawn".formatted(game.code(), zone, act);
@@ -139,7 +141,7 @@ class TestBuiltLevelsInPlay {
                 int floor = floor(document.level(), 100, 300, 700);
                 assertTrue(floor > 0, name + " drew no floor");
                 document.setMetadata(document.metadata().withStart(100, floor - 20));
-                courses.add(new Course(name, List.of(new int[] {100, floor}), 0, width - 64, raised - 192, false));
+                courses.add(new Course(name, List.of(new int[] {100, floor}), 0, document.metadata().maxX() + 296, raised - 192, false));
                 var file = directory.resolve(name + ".ogfproject");
                 new EditorProjectStore().save(file, document);
                 files.add(file);

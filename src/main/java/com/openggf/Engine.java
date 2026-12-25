@@ -4,6 +4,7 @@ import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.architecture.CompositionRoot;
+import com.openggf.game.internal.StageReader;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.mods.code.ModClassResolver;
@@ -462,7 +463,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public GameModule selectGame(GameId game) throws IOException { return selectEditorProjectGame(game); }
 			public GameModule currentModule() { return editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module(); }
 			public Level loadLibrary(int zone, int act) throws IOException { return loadEditorAssetLibrary(zone, act); }
-			@Override public Rom readRom(GameId game) throws IOException { return romManager.getSecondaryRom(game.code()); }
+			@Override public StageReader stages() { return new StageReader(game -> romManager.getSecondaryRom(game.code())); }
 			public String sourceFingerprint() {
 				var world = SessionManager.getCurrentWorldSession();
 				return world == null ? "unknown" : world.getDataSource().identity();

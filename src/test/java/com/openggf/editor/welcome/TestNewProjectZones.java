@@ -7,6 +7,7 @@ import com.openggf.data.Rom;
 import com.openggf.editor.project.EditorProjectMenu;
 import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.editor.welcome.EditorStarterTemplates.Template;
+import com.openggf.game.internal.StageReader;
 import com.openggf.game.GameId;
 import com.openggf.game.internal.StockActs;
 import com.openggf.graphics.OrthoMatrix;
@@ -82,7 +83,7 @@ class TestNewProjectZones {
         }
     }
 
-    static final StartingPointPictures WITHOUT_ROM = new StartingPointPictures(game -> { throw new IOException("no ROM"); });
+    static final StartingPointPictures WITHOUT_ROM = new StartingPointPictures(new StageReader(game -> { throw new IOException("no ROM"); }));
 
     @Test
     void theZoneCanBeLeftAloneOrPickedWithKeysOrAPad() {
@@ -143,7 +144,7 @@ class TestNewProjectZones {
         String survey = System.getProperty("openggf.survey.dir");
         try (var rom = new Rom()) {
             assertTrue(rom.open(file.getAbsolutePath()));
-            var pictures = new StartingPointPictures(id -> rom);
+            var pictures = new StartingPointPictures(new StageReader(id -> rom));
             var desk = new Desk(game, pictures);
             desk.key(GLFW_KEY_UP, GLFW_KEY_UP);
             var first = desk.page.selectedLook();

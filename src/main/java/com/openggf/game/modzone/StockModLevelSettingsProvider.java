@@ -33,7 +33,7 @@ public abstract class StockModLevelSettingsProvider implements ModLevelSettingsP
             var stage = settings.source();
             result.scroll(new SourceActScrollHandler(scroll, source.act(),
                     stage == null || !stage.movingTiles() ? ScrollDrivenArt.NONE : drivenArt(stage, scroll.handler(), rom)));
-            if (scroll.window()) result.features(new BackgroundWindowFeatures());
+            if (scroll.window()) result.features(new BackgroundWindow());
         }
         if (settings.waterHeight() != null) {
             if (rom == null) throw new IOException("Authored water requires the host ROM for its underwater palette");

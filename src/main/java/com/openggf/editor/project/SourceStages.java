@@ -1,13 +1,11 @@
 package com.openggf.editor.project;
 
-import com.openggf.data.Rom;
 import com.openggf.editor.persistence.FullLevelExporter;
-import com.openggf.game.BuiltInRomDetectors;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
-import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeProjectLevel;
+import com.openggf.game.internal.StageReader;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModLevelSettings.SourceStage;
 import com.openggf.game.modzone.ModObjectZoneSet;
@@ -31,6 +29,7 @@ import java.util.stream.Collectors;
 public final class SourceStages {
     private static final Logger LOGGER = Logger.getLogger(SourceStages.class.getName());
 
+    private static final StageReader READER = StageReader.installed();
     private static final Map<GameId, ModZoneStockObjects> HOSTS = new ConcurrentHashMap<>();
     /** What the ROM lists for a stage never changes, and finding it takes a moment. */
     private static final Map<List<Object>, BitSet> TILES = new ConcurrentHashMap<>();
@@ -74,7 +73,7 @@ public final class SourceStages {
         var known = TILES.get(key);
         if (known != null) return (BitSet) known.clone();
         try {
-            var tiles = host.movingTiles(stage, rom(game));
+            var tiles = READER.movingTiles(host, game, stage);
             if (!tiles.isEmpty()) TILES.put(key, (BitSet) tiles.clone());
             return tiles;
         } catch (IOException unreadable) {
@@ -137,7 +136,7 @@ public final class SourceStages {
         List<Object> key = List.of(module.getGameId(), stage.zone(), stage.act());
         var places = PLACES.get(key);
         if (places == null) try {
-            places = ModZoneStockObjects.of(module).placements(stage, rom(module.getGameId())).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
+            places = READER.placements(module, stage).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
             PLACES.put(key, places);
         } catch (IOException unreadable) {
             LOGGER.log(java.util.logging.Level.WARNING, "Could not read where the game puts its things", unreadable);
@@ -150,12 +149,6 @@ public final class SourceStages {
 
     private static ModZoneStockObjects host(GameId game, SourceStage stage) {
         return stage == null || game == null ? null : HOSTS.computeIfAbsent(game, id -> ModZoneStockObjects.of(GameModuleRegistry.createStockModule(id)));
-    }
-
-    /** The player's ROM of a game, which may be another one than the game that is open. */
-    private static Rom rom(GameId game) throws IOException {
-        var open = GameServices.rom().loadedRom();
-        return open != null && BuiltInRomDetectors.forGame(game).canHandle(open) ? open : GameServices.rom().getSecondaryRom(game.code());
     }
 
     private static boolean ofGame(int zone) { return zone >= 0 && zone < EditorProjectRuntimeModule.DATA_ZONE_INDEX; }

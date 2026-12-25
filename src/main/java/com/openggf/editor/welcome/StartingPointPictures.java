@@ -1,11 +1,11 @@
 package com.openggf.editor.welcome;
 
-import com.openggf.data.Rom;
 import com.openggf.editor.welcome.EditorStarterTemplates.Outcome;
 import com.openggf.editor.welcome.EditorStarterTemplates.Template;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.internal.StageReader;
 import com.openggf.game.internal.StockActs;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.level.Level;
@@ -30,10 +30,6 @@ public final class StartingPointPictures {
     /** Pictures that are kept: some 60 KB each. */
     private static final int KEPT = 120;
 
-    /** Opens the player's ROM of a game. */
-    @FunctionalInterface
-    public interface Roms { Rom open(GameId game) throws IOException; }
-
     /**
      * What a starting point turned out to be.
      *
@@ -49,7 +45,7 @@ public final class StartingPointPictures {
 
     private record Made(Source source, Shown shown) { }
 
-    private final Roms roms;
+    private final StageReader stages;
     private final Map<GameId, List<StockActs.Act>> acts = new EnumMap<>(GameId.class);
     private final Map<Key, Shown> kept = new LinkedHashMap<>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Key, Shown> eldest) { return size() > KEPT; }
@@ -58,7 +54,7 @@ public final class StartingPointPictures {
     private CompletableFuture<Made> work;
     private Source source;
 
-    public StartingPointPictures(Roms roms) { this.roms = Objects.requireNonNull(roms, "roms"); }
+    public StartingPointPictures(StageReader stages) { this.stages = Objects.requireNonNull(stages, "stages"); }
 
     /** The acts of a game by name; empty for a game whose levels only work on their own disc. */
     List<StockActs.Act> acts(GameId game) {
@@ -119,7 +115,7 @@ public final class StartingPointPictures {
 
     /** Asks the level's own scrolling, which has a state of its own and no part in the level that is open. */
     private ProjectThumbnailRenderer.Backdrop backdrop(Source from, ModLevelSettings settings) throws IOException {
-        var scroll = from.module().getModLevelSettingsProvider().create(settings, roms.open(from.game())).scroll();
+        var scroll = stages.services(from.module(), settings).scroll();
         return (cameraX, cameraY, left) -> {
             int[] words = new int[left.length];
             scroll.init(from.act(), cameraX, cameraY);
@@ -133,7 +129,6 @@ public final class StartingPointPictures {
         if (last != null && last.game() == key.game() && last.zone() == key.zone() && last.act() == key.act()) return last;
         // A module of its own: the one of the open level is not to be shared between threads.
         var module = last != null && last.game() == key.game() ? last.module() : GameModuleRegistry.createStockModule(key.game());
-        var stock = module.getGameService(StockActs.class);
-        return new Source(key.game(), key.zone(), key.act(), module, stock.read(roms.open(key.game()), key.zone(), key.act()));
+        return new Source(key.game(), key.zone(), key.act(), module, stages.act(module, key.zone(), key.act()));
     }
 }

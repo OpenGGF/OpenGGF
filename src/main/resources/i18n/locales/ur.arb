@@ -2645,14 +2645,6 @@
       "reviewed": false
     }
   },
-  "editor.editor_project_workspace.new_blank_level_12gxxco": "نیا خالی لیول",
-  "@editor.editor_project_workspace.new_blank_level_12gxxco": {
-    "x-openggf": {
-      "sourceHash": "c7ecc7b08546f3db2a5775e2841e852d0f3f0df14b0378cde1e30c9323837414",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.editor_project_workspace.open_project_10m6ezn": "پروجیکٹ کھولیں",
   "@editor.editor_project_workspace.open_project_10m6ezn": {
     "x-openggf": {

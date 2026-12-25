@@ -169,6 +169,7 @@ class TestSharedLevelArt {
                         var some = things.subList(from, Math.min(things.size(), from + IN_ONE_LEVEL));
                         var project = EditorStarterTemplates.build(module, source, zone, act, "test", Template.FLAT_GROUND, stage);
                         project.leaveOut(spawn -> true);
+                        project.level().replaceRingSpawnsPersisted(List.of());
                         var map = project.level().getMap();
                         int width = map.getWidth();
                         project.resize((FIRST + APART * some.size() + 640) / project.level().getBlockPixelSize() + 1, map.getHeight(), true);

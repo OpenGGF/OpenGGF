@@ -28,6 +28,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.internal.NativeProjectHost;
+import com.openggf.game.internal.StageReader;
 import com.openggf.game.internal.StockActs;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.sonic3k.Sonic3kLevel;
@@ -56,8 +57,8 @@ public final class EditorProjectWorkspace {
         GameModule selectGame(GameId game) throws IOException;
         GameModule currentModule();
         Level loadLibrary(int zone, int act) throws IOException;
-        /** The player's ROM of a game, only to be read; the game that runs stays as it is. */
-        default com.openggf.data.Rom readRom(GameId game) throws IOException { throw new IOException("No ROM of " + game.code()); }
+        /** Reads stages of a game from the player's ROM; the game that runs stays as it is. */
+        default StageReader stages() { return new StageReader(game -> { throw new IOException("No ROM of " + game.code()); }); }
         String sourceFingerprint();
         EditorCursorState cursor();
         void finishPendingEdits();
@@ -133,7 +134,7 @@ public final class EditorProjectWorkspace {
 
     public EditorProjectWorkspace(Host host, Path projectsRoot, Path hubRoot) {
         this.host = Objects.requireNonNull(host);
-        this.startingPoints = new StartingPointPictures(host::readRom);
+        this.startingPoints = new StartingPointPictures(host.stages());
         this.hubIndex = new ProjectHubIndex(projectsRoot, hubRoot);
         this.safety = new ProjectSafetyService(hubIndex.hubRoot());
         this.tour = new EditorGuidedTour(hubIndex.hubRoot().resolve("tour.json"));

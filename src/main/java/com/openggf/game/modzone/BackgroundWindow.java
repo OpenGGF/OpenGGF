@@ -10,7 +10,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * The one feature a stock background needs outside its own zone: the plane is a 512-pixel window
  * that its scroll handler moves over the background layout.
  */
-final class BackgroundWindowFeatures implements ZoneFeatureProvider {
+final class BackgroundWindow implements ZoneFeatureProvider {
     @Override public boolean bgWrapsHorizontally() { return true; }
 
     @Override public void initZoneFeatures(Rom rom, int zone, int act, int cameraX) { }
