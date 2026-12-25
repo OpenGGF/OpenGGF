@@ -2647,6 +2647,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		levelEditorController.configureSpawnEditing(registry, editorProjectBaseModule.getObjectPlacementEncoding(),
 				names);
+		var stock = com.openggf.game.modzone.ModZoneStockObjects.of(editorProjectBaseModule);
+		levelEditorController.offerOnly(object -> stock.isDrawnOutsideItsStage(table, object));
 	}
 
 	private SharedLevelLauncher.TitleHost sharedTitleLaunchHost() {

@@ -61,6 +61,23 @@ class TestS3kModZoneAdapter {
                 hostData(definition(2, null, claims))));
     }
 
+    /** What the editor can draw with art of its own shows in any level; the pieces of a stage's tiles do not. */
+    @Test
+    void sceneryDrawnWithItsStagesTilesIsKnown() {
+        var adapter = new Sonic3kModZoneAdapter(new com.openggf.game.sonic3k.Sonic3kGameModule());
+        for (var half : ModObjectZoneSet.values()) {
+            for (int spring : new int[] {0x07, 0x08, 0x01}) assertTrue(adapter.isDrawnOutsideItsStage(half, object(spring)));
+            for (int scenery : new int[] {0x2F, 0x2A, 0x51, 0x3C}) assertFalse(adapter.isDrawnOutsideItsStage(half, object(scenery)));
+        }
+        // $41 is Carnival Night's balloon in one half of the game and Sandopolis's light switch in the other.
+        assertTrue(adapter.isDrawnOutsideItsStage(ModObjectZoneSet.S3KL, object(0x41)));
+        assertFalse(adapter.isDrawnOutsideItsStage(ModObjectZoneSet.SKL, object(0x41)));
+    }
+
+    private static com.openggf.level.objects.ObjectSpawn object(int id) {
+        return new com.openggf.level.objects.ObjectSpawn(0, 0, id, 0, 0, false, 0);
+    }
+
     @Test
     void s3kAdapterBuildsWithHostOwnedPaletteRingSheetAndDeclaredZoneSet() throws Exception {
         var config = com.openggf.configuration.SonicConfigurationService.getInstance();

@@ -162,10 +162,17 @@ public final class GroundBrush {
             int[] at = area(lastX + (x - lastX) * i / steps, lastY + (y - lastY) * i / steps);
             if (stroke.missing(at[0], at[1], at[2], at[3], erasing, slopes())) areas.add(at);
         }
-        // All at once, or as far as the room in the level goes.
-        if (!areas.isEmpty() && !cover(areas) && areas.size() > 1) for (int[] at : areas) cover(List.of(at));
+        if (!areas.isEmpty() && !cover(areas)) coverSome(areas);
         lastX = x;
         lastY = y;
+    }
+
+    /** Draws in as many of the first areas as the level has room for, when that is not all of them. */
+    private void coverSome(List<int[]> areas) {
+        while (areas.size() > 1) {
+            int half = areas.size() / 2;
+            areas = cover(areas.subList(0, half)) ? areas.subList(half, areas.size()) : areas.subList(0, half);
+        }
     }
 
     /** Draws in some areas as one step; false when the level has no room for all of it, and then nothing changes. */
