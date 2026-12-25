@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.modzone.ModLevelSettings;
@@ -28,7 +29,7 @@ class TestSourceStages {
         assertEquals(1, found.size());
         assertEquals(EditorLevelCheck.Severity.BLOCKER, found.getFirst().severity());
         assertEquals(boss.x(), found.getFirst().jumpX());
-        String name = module.createObjectRegistry().getPrimaryName(Sonic1ObjectIds.GHZ_BOSS);
+        String name = EditorStockObjectPalette.displayName(module.createObjectRegistry().getPrimaryName(Sonic1ObjectIds.GHZ_BOSS));
         assertTrue(found.getFirst().title().contains(name), found.getFirst().title());
     }
 
