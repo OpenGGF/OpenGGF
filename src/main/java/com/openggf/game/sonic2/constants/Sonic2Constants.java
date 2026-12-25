@@ -195,7 +195,7 @@ public class Sonic2Constants {
     public static final int CYCLING_PAL_MTZ3_LEN = 20;
 
     // Palette cycling (OOZ - Oil Ocean Zone)
-    public static final int CYCLING_PAL_OIL_ADDR = 0x001F76;  // 4 frames × 4 bytes = 16 bytes
+    public static final int CYCLING_PAL_OIL_ADDR = 0x001F76;  // 4 colors twice, for 4 windows of 4 colors
     public static final int CYCLING_PAL_OIL_LEN = 16;
 
     // OOZ Oil Surface (Obj07) - ROM: s2.asm:50125-50130

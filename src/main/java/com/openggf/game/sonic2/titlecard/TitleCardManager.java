@@ -5,8 +5,11 @@ import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
+import com.openggf.game.sonic2.Sonic2NativeLettering;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 
+import com.openggf.game.titlecard.OwnTitleArt;
+import com.openggf.game.titlecard.OwnTitleCard;
 import com.openggf.game.titlecard.TitleCardMappings;
 import com.openggf.game.titlecard.TitleCardLoopTail;
 import com.openggf.game.GameServices;
@@ -26,6 +29,8 @@ import com.openggf.game.titlecard.TitleCardSpriteRenderer;
 import com.openggf.level.Pattern;
 import com.openggf.util.PatternDecompressor;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -264,6 +269,12 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     private boolean exitPlcsQueued;
     private int lastLoadedZone = -1;  // Track which zone's letters we've loaded
 
+    private final OwnTitleCard ownCard = new OwnTitleCard(new OwnTitleCard.Look(
+            new OwnTitleArt.Style(2, 256, 24, false, 15, 2, 6, 1, 0),
+            new OwnTitleArt.Style(4, 64, 0, true, 28, 4, 6, 1, 0), 3), Sonic2NativeLettering.INSTANCE);
+    /** Where a creator's own letters are cached: after the card's VRAM image. */
+    private static final int OWN_PATTERN_BASE = PatternAtlasRange.TITLE_CARDS.base() + VRAM_END - VRAM_BASE;
+
     /**
      * Object passes since the final tile-upload wait returned, or {@code 0}
      * while the card is still in its pre-{@code InitPlayers} phases.
@@ -437,6 +448,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         this.stateTimer = 0;
         this.frameCounter = 0;
         this.zoneTileUploadFramesLeft = 0;
+        ownCard.begin();
 
         if (isSkippedModZone(zoneIndex)) {
             obj34 = null;
@@ -475,13 +487,16 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         obj34 = new Obj34();
         var session = SessionManager.getCurrentWorldSession();
         var module = session == null ? null : session.getGameModule();
-        boolean showAct = !TitleCardMappings.isSingleActZone(currentZone)
+        OwnTitleCard own = ownCard.of(currentZone, currentAct);
+        int number = own != null ? own.number()
+                : TitleCardMappings.isSingleActZone(currentZone) ? 0 : currentAct + 1;
+        boolean showAct = number > 0
                 && (module == null || module.showsTitleCardActNumber(currentZone, currentAct));
         // The native Competition world owns the two-player lifecycle capability.
         // Read it only at initialization; rewind retains the mode with Obj34.
         boolean twoPlayer = module != null && module.getGameService(
                 com.openggf.game.sonic2.competition.lifecycle.Sonic2CompetitionLifecycle.class) != null;
-        obj34.init(nativeZoneFrame(), showAct ? TitleCardMappings.getActFrame(currentAct) : -1, twoPlayer);
+        obj34.init(nativeZoneFrame(), showAct ? TitleCardMappings.getActFrame(number - 1) : -1, twoPlayer);
     }
 
     /** Current_Zone byte, MapUnc_TitleCards zone order (s2.asm:28560-28577). */
@@ -653,7 +668,9 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                    " tiles for zone " + zoneName);
     }
 
+    /** An added zone is skipped only while it has no name of its own that the card can show. */
     private boolean isSkippedModZone(int zoneIndex) {
+        if (ownCard.of(zoneIndex, currentAct) != null) return false;
         try {
             ZoneKey key = zoneRegistry.get().zoneKey(zoneIndex);
             return shouldSkipTitleCard(key, skipModCards.getAsBoolean());
@@ -703,6 +720,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         } finally {
             graphicsManager.endPatternAtlasBatch();
         }
+        ownCard.reload();
         LOGGER.info("Cached " + cachedCount + " title card patterns to GPU");
 
         artCached = true;
@@ -817,6 +835,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // Level_TtlCard (s2.asm:4925-4938) returns from one last wait, then
         // runs LevelSizeLoad and DeformBgLayer BEFORE the zone art upload.
         if (stateTimer == POST_ARRIVAL_VBLANKS && GameServices.hasRuntime()
+                && ownCard.of(currentZone, currentAct) == null
                 && (currentZone == Sonic2ZoneConstants.ZONE_EHZ || currentZone == Sonic2ZoneConstants.ZONE_CPZ)) {
             var ripple = GameServices.module().getGameService(Sonic2Ripple.class);
             if (ripple != null) {
@@ -1031,6 +1050,10 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         if (exitPlcsQueued) {
             return;
         }
+        if (ownCard.of(currentZone, currentAct) != null) {
+            queueOwnActExitPlc();
+            return;
+        }
         try {
             Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
             if (plcService != null) {
@@ -1050,6 +1073,25 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             // The presentation renderer also runs without a gameplay module in focused tests.
             LOGGER.log(Level.FINE, "Title card exit PLCs not queued", e);
         }
+    }
+
+    /** Animal_PLCTable has no entry for a creator's act, whose animals came with its own art. */
+    private void queueOwnActExitPlc() {
+        Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
+        if (plcService == null) return;
+        var water = Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD_WATER);
+        try {
+            if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
+                    && GameServices.levelOrNull() != null) {
+                Sonic2RuntimePlcPublisher.transact(artProvider, plcService,
+                        GameServices.levelOrNull()::refreshObjectArtPatterns, water);
+            } else {
+                plcService.transact(water);
+            }
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("Cannot load the art that follows the title card", unreadable);
+        }
+        exitPlcsQueued = true;
     }
 
     private static int animalPlcForZone(int zone) {
@@ -1094,6 +1136,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         ensureArtCached();
         GraphicsManager graphicsManager = GameServices.graphics();
         if (graphicsManager == null || combinedPatterns == null) return;
+        OwnTitleCard own = ownCard.of(currentZone, currentAct);
+        if (own != null) own.cache(graphicsManager, OWN_PATTERN_BASE);
         if (state == TitleCardState.SLIDE_IN) {
             graphicsManager.registerCommand(new GLCommand(GLCommand.CommandType.RECTI,
                     -1, 0f, 0f, 0f, 0, 0, viewportWidth(), SCREEN_HEIGHT));
@@ -1114,12 +1158,21 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         for(int i=obj34.publishedParts.size()-1;i>=0;i--) {
             Obj34.PartState part=obj34.publishedParts.get(i);
             if(i==Obj34.BACKGROUND || !part.alive() || !part.displayed()) continue;
+            if(own!=null && drawOwn(own,graphicsManager,i,part)) continue;
             for(TitleCardMappings.SpritePiece piece:TitleCardMappings.getFrame(i==Obj34.NAME ? overlayNameFrame(part.frame()) : part.frame())) {
                 TitleCardSpriteRenderer.renderSpritePiece(graphicsManager,piece,
                         part.x()-128+xOffset()+edgeTravel(i,part),part.y()-128,VRAM_BASE,PATTERN_BASE,combinedPatterns.length);
             }
         }
         graphicsManager.flushPatternBatch();
+    }
+
+    /** Draws the name of a creator's act, or a number past the ROM's three. Returns false for every other piece. */
+    private boolean drawOwn(OwnTitleCard own, GraphicsManager graphics, int slot, Obj34.PartState part) {
+        int x = part.x() - 128 + xOffset() + edgeTravel(slot, part), y = part.y() - 128;
+        // Obj34_Init shows the name's frame at once, but the number's only when its delay is over.
+        if (slot == Obj34.NAME) own.drawName(graphics, OWN_PATTERN_BASE, x, y);
+        return slot == Obj34.NAME || slot == Obj34.ACT && own.drawNumber(graphics, OWN_PATTERN_BASE, x + 12, y);
     }
 
     /**
@@ -1179,6 +1232,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      */
     public void reset() {
         cancelDeferredInitialSetup();
+        ownCard.reset();
         state = TitleCardState.COMPLETE;
         stateTimer = 0;
         frameCounter = 0;

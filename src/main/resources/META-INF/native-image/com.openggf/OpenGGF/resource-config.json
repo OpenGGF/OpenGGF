@@ -20,6 +20,7 @@
       { "pattern": "presentation/heads/.*\\.txt" },
       { "pattern": "presentation/heads/profiles\\.list" },
       { "pattern": "soniccd/.*\\.tsv" },
+      { "pattern": "sprite-studio/.*\\.(json|txt)" },
       { "pattern": "\\QMETA-INF/services/com.openggf.level.resources.AuthoredLevelDecoder\\E" },
       { "pattern": "\\QMETA-INF/services/com.openggf.platform.gl.GlDriver\\E" },
       { "pattern": "\\QMETA-INF/services/com.openggf.platform.PlatformHost\\E" },

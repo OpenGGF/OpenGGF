@@ -117,6 +117,9 @@ final class LevelFrameRuntimeUpdater {
                         playable.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
                     }
                 }
+                if (levelManager.level instanceof AbstractLevel base
+                        && (!base.creations().isEmpty() || !base.authoredSettings.rules().isEmpty()))
+                    AuthoredRules.tick(levelManager,playable);
             } else {
                 // One canonical world tick owns both native timer banks. Split
                 // rendering never advances either timer or global animation.
@@ -135,6 +138,7 @@ final class LevelFrameRuntimeUpdater {
 
     void updateParallaxAndAnimatedContent() {
         updateParallax(false);
+        int[] heldColors = AuthoredRules.holdColors(levelManager.level);
         if (levelManager.animatedPatternManager != null) {
             levelManager.animatedPatternManager.update();
         }
@@ -155,6 +159,7 @@ final class LevelFrameRuntimeUpdater {
                 && levelManager.animatedPaletteManager != levelManager.animatedPatternManager) {
             levelManager.animatedPaletteManager.update();
         }
+        AuthoredRules.releaseColors(levelManager.level, heldColors, levelManager.graphicsManager);
         if (levelManager.camera != null && levelManager.parallaxManager != null) {
             levelManager.camera.setShakeOffsets(
                     levelManager.parallaxManager.getShakeOffsetX(),

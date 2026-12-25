@@ -424,8 +424,14 @@ public class DrowningController {
         if (levelManager == null) {
             return;
         }
+        if (com.openggf.level.AuthoredRules.bossFight(levelManager)) {
+            // A creator's boss has one tune. The substitute for the games' own bosses need not be that one.
+            audioManager.playMusic(com.openggf.audio.GameMusic.BOSS);
+            return;
+        }
         int musicId = levelManager.getCurrentLevelMusicId();
         if (musicId < 0) {
+            levelManager.playCurrentLevelMusic();
             return;
         }
         GameAudioProfile profile = audioManager.getAudioProfile();

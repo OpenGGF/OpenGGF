@@ -234,7 +234,7 @@ public final class MenuSetupGuide {
         boolean accept = MenuInput.textAccept(input) || click;
         boolean previous = MenuInput.textUp(input) || MenuInput.textLeft(input);
         boolean next = MenuInput.textDown(input) || MenuInput.textRight(input);
-        if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, hovered); return; }
+        if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, click || mouse != null && mouse.moved() ? hovered : -1); return; }
         if (step == Step.LANGUAGE) { updateLanguage(input, mouse, back); return; }
         // A resize remaps the last touch into menu coordinates. The touch-only aspect page needs a new tap.
         if (click || (step != Step.ASPECT && mouse != null && mouse.moved() && hovered >= 0)) focus = hovered;

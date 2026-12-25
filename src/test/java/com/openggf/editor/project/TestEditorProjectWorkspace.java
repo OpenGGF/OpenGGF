@@ -12,6 +12,7 @@ import com.openggf.game.common.CommonObjectPlacementEncoding;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.Level;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.openggf.editor.project.TestEditorProjectLifecycle.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Actual ROM documents with deterministic host I/O faults; gameplay is never mocked. */
 @Isolated
@@ -59,7 +61,7 @@ class TestEditorProjectWorkspace {
         Path corrupt = temporary.resolve("corrupt.ogfproject");
         Files.writeString(corrupt, "{not a project}");
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", corrupt.toString());
         workspace.menu().submit();
         assertNotNull(workspace.menu().error());
@@ -71,7 +73,7 @@ class TestEditorProjectWorkspace {
 
         host.failSelection = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", saved.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("host selection failed"));
@@ -153,18 +155,22 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         var metadata = original.metadata();
         var level = original.level();
-        host.failPresentation = true;
 
+        // New camera limits are an ordinary undo step on top of the ring placed before.
         workspace.properties();
         workspace.menu().setValue("maxX", Integer.toString(metadata.maxX() - 16));
         workspace.menu().submit();
-        assertTrue(workspace.menu().error().contains("presentation failed"));
+        assertNull(workspace.menu().error());
         assertSame(original, workspace.document());
-        assertSame(original, host.shown);
         assertSame(level, host.controller.currentLevel());
+        assertEquals(metadata.maxX() - 16, level.getMaxX());
+        assertTrue(original.isModified());
+        host.controller.undo();
         assertEquals(metadata, original.metadata());
+        assertEquals(metadata.maxX(), level.getMaxX());
         assertFalse(original.isModified());
         assertTrue(before.contentEquals(original.level()));
+        host.failPresentation = true;
 
         workspace.resize();
         workspace.menu().setValue("width", "9");
@@ -195,11 +201,63 @@ class TestEditorProjectWorkspace {
         assertTrue(resized.isModified());
         var resizedContent = resized.snapshot();
         host.controller.undo();
-        assertTrue(resizedContent.contentEquals(resized.level()), "a structural replacement begins its documented new checkpoint");
+        assertSame(original, workspace.document());
+        assertSame(level, host.controller.currentLevel());
+        assertFalse(host.controller.isModified(), "undo returns to the saved level");
+        host.controller.redo();
+        assertSame(resized, workspace.document());
+        assertTrue(resizedContent.contentEquals(resized.level()));
         workspace.save();
         assertFalse(resized.isModified());
         assertFalse(host.controller.isModified());
         assertEquals(9, new EditorProjectStore().open(path).level().getMap().getWidth());
+        host.controller.undo();
+        assertTrue(original.isModified(), "the file now holds the larger level");
+        assertEquals(path.toAbsolutePath(), original.path());
+    }
+
+    @ParameterizedTest(name = "{0}: undoing a crop brings back everything that stood outside it, and the steps before it")
+    @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void undoingACropRestoresEveryPlacementAndTheOlderSteps(GameId game) throws Exception {
+        var host = start(game);
+        var workspace = host.workspace;
+        var original = workspace.document();
+        var level = original.level();
+        int width = level.getMap().getWidth(), edge = level.getBlockPixelSize();
+        var far = new ObjectSpawn(edge * (width - 1) + 32, 64, 3, 0, 0, false, 64, 700);
+        host.controller.executeCommand(new com.openggf.editor.commands.PlaceObjectSpawnCommand(level, far));
+        var before = original.snapshot();
+        assertFalse(before.getRings().isEmpty());
+        host.controller.setProjects(workspace);
+        var locks = new com.openggf.editor.selection.PlacementSelection(java.util.Set.of(far.layoutIndex()), java.util.Set.of());
+        host.controller.shelf().lock(locks);
+
+        workspace.resize();
+        workspace.menu().setValue("width", "1");
+        workspace.menu().setValue("crop", "yes");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error());
+        var cropped = workspace.document();
+        assertEquals(1, cropped.level().getMap().getWidth());
+        assertTrue(cropped.level().getObjects().stream().noneMatch(spawn -> spawn.x() >= edge));
+        // Stamps and sprites have no step in the level's history; undoing the crop must not take them away.
+        var shelf = cropped.shelf().togglingBlock(1);
+        cropped.setShelf(shelf);
+        assertTrue(shelf.locked().isEmpty(), "what the crop took away must not lock whatever is placed there next");
+
+        host.controller.undo();
+        assertSame(original, workspace.document());
+        assertSame(level, host.controller.currentLevel());
+        assertTrue(before.contentEquals(original.level()), "terrain, objects, rings and their groups all return");
+        assertEquals(shelf.withLocked(locks), original.shelf(), "each copy of the level keeps its own locks");
+        host.controller.undo();
+        host.controller.undo();
+        assertFalse(level.getObjects().contains(far), "steps from before the crop can still be undone");
+        host.controller.redo();
+        host.controller.redo();
+        host.controller.redo();
+        assertSame(cropped, workspace.document());
+        assertEquals(1, host.controller.currentLevel().getMap().getWidth());
     }
 
     @ParameterizedTest(name = "{0}: a missing keyed dependency survives save/reopen while playtest is blocked")
@@ -241,6 +299,7 @@ class TestEditorProjectWorkspace {
         workspace.openMenu();
         var rows = workspace.menu().actionEntries();
         assertTrue(rows.size() >= 10, "an open project lists its commands: " + rows);
+        assertEquals(java.util.List.of("Save project", "Save project as", "Share level"), rows.stream().limit(3).map(row -> row.label()).toList());
         for (var row : rows) {
             assertFalse(row.note().isBlank(), row.label() + " names its consequence");
             assertNotEquals(row.label(), row.note());
@@ -260,7 +319,7 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         host.failPresentation = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", file.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("presentation failed"));
@@ -273,7 +332,7 @@ class TestEditorProjectWorkspace {
         host.failPresentation = false;
         host.failClose = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 9);
+        choose(workspace, fixture.input, "Close project");
         assertTrue(workspace.menu().error().contains("close failed"));
         assertSame(original, workspace.document(), "failed close must retain the current document");
         assertSame(original, host.shown);
@@ -381,7 +440,7 @@ class TestEditorProjectWorkspace {
     private FaultingHost start(GameId game) throws Exception {
         fixture = Fixture.open(game);
         var host = new FaultingHost(fixture);
-        createBlank(host.workspace, fixture.input, game, "Workspace " + game.code());
+        createBlank(host.workspace, fixture, "Workspace " + game.code());
         assertTrue(host.controller.isModified(), "new documents are dirty before their first save");
         authorCourse(host.workspace.document(), host.controller, game);
         return host;
@@ -414,14 +473,94 @@ class TestEditorProjectWorkspace {
         choose(host.workspace, fixture.input, 0);
         assertEquals("Unsaved native edits", host.workspace.menu().title());
         choose(host.workspace, fixture.input, 2);
-        assertEquals("Choose project game", host.workspace.menu().title());
+        assertEquals("New project", host.workspace.menu().title());
+    }
+
+    @Test
+    void theHubMakesWayForTheProjectItOpensAndSaysWhenItCannot() throws Exception {
+        var host = start(GameId.S2);
+        Path file = temporary.resolve("hill.ogfproject");
+        new EditorProjectStore().save(file, host.workspace.document());
+        var workspace = new EditorProjectWorkspace(host, temporary);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertFalse(workspace.menu().isOpen());
+            var opened = workspace.document();
+            assertEquals(file, opened.path());
+
+            Files.writeString(file, "{not a project}");
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertEquals(EditorProjectMenu.Tone.ERROR, workspace.menu().actionView().tone());
+            assertSame(opened, workspace.document());
+        } finally {
+            workspace.close();
+        }
+    }
+
+    @Test
+    void theHubIsStillThereWhenNoFileWasChosen() throws Exception {
+        var workspace = new EditorProjectWorkspace(start(GameId.S2), temporary);
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            // Up to the row of buttons, whose last one opens a file.
+            pressMenu(workspace, fixture.input, GLFW_KEY_UP);
+            pressMenu(workspace, fixture.input, GLFW_KEY_LEFT);
+            pressMenu(workspace, fixture.input, GLFW_KEY_ENTER);
+            assertTrue(windows.waiting());
+            assertNull(workspace.menu().customPage());
+            windows.none(com.openggf.editor.FileDialogs.None.CANCELLED);
+            assertTrue(workspace.menu().isOpen());
+            assertInstanceOf(com.openggf.editor.welcome.ProjectHubScreen.class, workspace.menu().customPage());
+        } finally {
+            workspace.close();
+        }
+    }
+
+    @Test
+    void openingAndSavingACopyAskTheComputersOwnWindow() throws Exception {
+        var host = start(GameId.S2);
+        var workspace = host.workspace;
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        Path first = temporary.resolve("first.ogfproject"), second = temporary.resolve("second.ogfproject");
+        workspace.saveAs();
+        windows.choose(first);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(first, workspace.document().path());
+        // The window has asked about replacing a file, so the page does not ask again.
+        Files.writeString(second, "something else");
+        workspace.saveAs();
+        assertEquals("first.ogfproject", windows.last().fileName());
+        windows.choose(second);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(second, workspace.document().path());
+        // A path that was typed is asked about.
+        workspace.saveAs();
+        windows.none(com.openggf.editor.FileDialogs.None.LEFT);
+        workspace.menu().setValue("path", first.toString());
+        workspace.menu().submit();
+        assertEquals("Replace existing project?", workspace.menu().title());
+        workspace.menu().close();
+
+        workspace.openMenu();
+        choose(workspace, fixture.input, 1);
+        assertEquals(java.util.List.of("ogfproject"), windows.last().endings());
+        windows.choose(first);
+        assertNull(workspace.menu().error());
+        assertEquals(first, workspace.document().path());
     }
 
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */
-    private static final class FaultingHost implements EditorProjectWorkspace.Host {
+    private final class FaultingHost implements EditorProjectWorkspace.Host {
         final Fixture fixture;
         final LevelEditorController controller = new LevelEditorController();
-        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this);
+        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this, temporary.resolve("projects"));
         EditorProjectDocument shown;
         boolean failSelection;
         boolean failPresentation;

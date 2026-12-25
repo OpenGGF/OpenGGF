@@ -617,26 +617,22 @@ public class CorkFloorObjectInstance extends AbstractObjectInstance
     }
 
     private ZoneConfig resolveConfig(int subtype) {
-        try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
-            return switch (zone) {
-                case Sonic3kZoneIds.ZONE_AIZ -> act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
-                case Sonic3kZoneIds.ZONE_CNZ -> CNZ_CONFIG;
-                case Sonic3kZoneIds.ZONE_FBZ -> FBZ_CONFIG;
-                case Sonic3kZoneIds.ZONE_ICZ ->
-                        (subtype & 0x10) != 0 ? ICZ_SMALL_CONFIG : ICZ_CONFIG;
-                case Sonic3kZoneIds.ZONE_LBZ -> LBZ_CONFIG;
-                default -> {
-                    LOG.warning("CorkFloor: unknown zone 0x" + Integer.toHexString(zone)
-                            + ", defaulting to AIZ1 config");
-                    yield AIZ1_CONFIG;
-                }
-            };
-        } catch (Exception e) {
-            LOG.fine("Could not resolve zone config: " + e.getMessage());
-        }
-        return AIZ1_CONFIG;
+        if (tryServices() == null) return AIZ1_CONFIG;
+        int zone = com.openggf.level.AuthoredRules.homeZone(services());
+        int act = com.openggf.level.AuthoredRules.homeAct(services());
+        return switch (zone) {
+            case Sonic3kZoneIds.ZONE_AIZ -> act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
+            case Sonic3kZoneIds.ZONE_CNZ -> CNZ_CONFIG;
+            case Sonic3kZoneIds.ZONE_FBZ -> FBZ_CONFIG;
+            case Sonic3kZoneIds.ZONE_ICZ ->
+                    (subtype & 0x10) != 0 ? ICZ_SMALL_CONFIG : ICZ_CONFIG;
+            case Sonic3kZoneIds.ZONE_LBZ -> LBZ_CONFIG;
+            default -> {
+                LOG.warning("CorkFloor: unknown zone 0x" + Integer.toHexString(zone)
+                        + ", defaulting to AIZ1 config");
+                yield AIZ1_CONFIG;
+            }
+        };
     }
 
     public static class CorkFloorFragment extends AbstractObjectInstance implements RewindRecreatable {

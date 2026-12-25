@@ -21,6 +21,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Palette;
@@ -62,7 +63,7 @@ import java.util.logging.Logger;
  * This provider builds sprite sheets from the loaded level's pattern data
  * after the level has been loaded.
  */
-public class Sonic3kObjectArtProvider implements ObjectArtProvider,
+public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.game.LookSheetSource,
         com.openggf.game.internal.CarriedPlainShieldArt,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
@@ -214,11 +215,31 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     @Override public Level editorAssetLibrary(Level level) throws IOException {
         if (!(level instanceof Sonic3kLevel)) return level;
-        // Reuse the ROM-only, non-publishing builder already used by scene backdrops.
-        // A project library is complete art, not the intro's temporary frontend VRAM residency.
-        return new Sonic3k(GameServices.rom().getRom()).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
-                Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
+        return completeLevel(GameServices.rom().getRom(), level.getZoneIndex(), currentActIndex);
     }
+
+    /**
+     * An act read by the ROM-only, non-publishing builder already used by scene backdrops. A project
+     * library is complete art, not the intro's temporary frontend VRAM residency.
+     */
+    static Level completeLevel(Rom rom, int zone, int act) throws IOException {
+        var library = new Sonic3k(rom).buildDetachedLevel(zone, act, Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.stageScripts(RomByteReader.fromRom(rom), zone, act));
+        return library;
+    }
+    @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
+        for (int zone = 0; zone < Sonic3kZoneIds.MAIN_ZONE_COUNT; zone++) {
+            for (int act = 0; act <= 1; act++) {
+                for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArt()) {
+                    if (!entry.key().equals(key)) continue;
+                    Rom rom = GameServices.rom().getRom();
+                    return new Sonic3kObjectArt(null, RomByteReader.fromRom(rom)).loadStandaloneSheet(rom, entry);
+                }
+            }
+        }
+        return null;
+    }
+
     @Override public java.util.Map<String, ObjectSpriteSheet> editorPreviewSheets(Level level) throws IOException {
         if (!(level instanceof Sonic3kLevel)) return java.util.Map.of();
         var prepared = buildLevelArtSheets(level, level.getZoneIndex(), currentActIndex,
@@ -229,13 +250,15 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     }
 
     @Override public java.util.Map<Integer, com.openggf.level.Palette> editorPreviewPalettes(Level level) throws IOException {
-        if (!(level instanceof Sonic3kLevel)
-                || level.getZoneIndex() != com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_AIZ || currentActIndex != 0)
-            return java.util.Map.of();
+        return level instanceof Sonic3kLevel ? settledPalettes(GameServices.rom().getRom(), level.getZoneIndex(), currentActIndex) : java.util.Map.of();
+    }
+
+    /** The colours an act changes to right after its opening scene, by palette line. */
+    static java.util.Map<Integer, com.openggf.level.Palette> settledPalettes(Rom rom, int zone, int act) throws IOException {
+        if (zone != com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_AIZ || act != 0) return java.util.Map.of();
         // The AIZ1 event installs PalPointers $2A after the intro (PAL_AIZ_INDEX in
         // Sonic3kAIZEvents). Select those same ROM colors for a detached authoring library;
         // never execute the event, submit PLC work, or write the live palette owner here.
-        Rom rom = GameServices.rom().getRom();
         int entry = Sonic3kConstants.PAL_POINTERS_ADDR + 0x2A * Sonic3kConstants.PAL_POINTER_ENTRY_SIZE;
         int address = rom.read32BitAddr(entry) & 0x00ffffff;
         int firstLine = (rom.read16BitAddr(entry + 4) & 0xff) / com.openggf.level.Palette.PALETTE_SIZE_IN_ROM;
@@ -291,7 +314,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         loadInvincibilityStarArt();
 
         // Get act index from LevelManager (available during level load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
         scheduleEnemyKosArt(zoneIndex, currentActIndex);
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
@@ -1295,7 +1318,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     private void reloadStandaloneRegistryForActTransition(int zoneIndex) {
         // Refresh act index from LevelManager (act has changed since initial load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         // Get the new act's art plan and reload standalone entries.
         // Shared entries (explosion, monitor, shields, etc.) are already loaded
@@ -1402,7 +1425,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Refresh act index from LevelManager — required for act transitions
         // (e.g. AIZ1→AIZ2 seamless reload) where the act changed after initial load.
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         PreparedLevelArt prepared = level instanceof Sonic3kLevel s3kLevel
                 ? s3kLevel.takePreparedLevelArt()

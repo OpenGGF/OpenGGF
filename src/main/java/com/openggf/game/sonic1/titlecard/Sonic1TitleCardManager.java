@@ -6,6 +6,8 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.TitleCardProvider;
+import com.openggf.game.titlecard.OwnTitleArt;
+import com.openggf.game.titlecard.OwnTitleCard;
 import com.openggf.game.titlecard.TitleCardElement;
 import com.openggf.game.titlecard.TitleCardMappings;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
@@ -113,6 +115,14 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
     private boolean artLoaded = false;
     private boolean artCached = false;
 
+    /** Element 0's frame when a creator's act shows its own name there. */
+    private static final int FRAME_OWN_NAME = 0x100;
+    /** Element frame for an act number past the ROM's three. */
+    private static final int FRAME_OWN_NUMBER = 0x101;
+    private final OwnTitleCard ownCard = new OwnTitleCard(new OwnTitleCard.Look(
+            new OwnTitleArt.Style(2, 288, 20, true, 15, 2, 6, 1, 0),
+            new OwnTitleArt.Style(3, 64, 0, true, 23, 4, 6, 1, 0), 3), new Sonic1CardLetters());
+
     public Sonic1TitleCardManager() {}
 
     public static synchronized Sonic1TitleCardManager getInstance() {
@@ -135,6 +145,7 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
 
         // Force GPU re-upload on each initialize
         artCached = false;
+        ownCard.begin();
 
         createElements();
 
@@ -154,6 +165,13 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
      */
     private void createElements() {
         elements.clear();
+
+        OwnTitleCard own = ownCard.of(currentZone, currentAct);
+        if (own != null) {
+            createOwnElements(own);
+            extendForWiderViews();
+            return;
+        }
 
         int configIndex = Sonic1TitleCardMappings.getConfigIndex(currentZone, currentAct);
         int[] conData = Sonic1TitleCardMappings.getConData(configIndex);
@@ -203,7 +221,33 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
                 conData[6] + ovalShift, conData[7] + ovalShift,
                 Sonic1TitleCardMappings.Y_OVAL,
                 0, 0x40));
+        extendForWiderViews();
+    }
 
+    /**
+     * Places the elements of a creator's act around its name by the rule that Card_ConData follows: "ZONE" ends 16
+     * pixels before the centred name does, the act number and the oval sit 24 pixels right of "ZONE", and every
+     * element slides as far as its stock counterpart. An act without a number is laid out like Final Zone.
+     */
+    private void createOwnElements(OwnTitleCard own) {
+        boolean numbered = own.number() > 0 && moduleShowsActNumber();
+        int half = own.width() / 2;
+        int zone = 112 + half + (numbered ? 0 : 16);
+        int oval = zone + (numbered ? 24 : Sonic1TitleCardMappings.FZ_OVAL_AFTER_ZONE);
+        elements.add(new TitleCardElement(FRAME_OWN_NAME, Math.min(-128, -half - 16), 160,
+                Sonic1TitleCardMappings.Y_ZONE_NAME, 0, 0x80));
+        elements.add(new TitleCardElement(Sonic1TitleCardMappings.FRAME_ZONE, zone - 576, zone,
+                Sonic1TitleCardMappings.Y_ZONE_TEXT, 0, 0x40));
+        if (numbered) {
+            elements.add(new TitleCardElement(own.number() > 3 ? FRAME_OWN_NUMBER
+                    : Sonic1TitleCardMappings.getActFrame(own.number() - 1), oval + 704, oval,
+                    Sonic1TitleCardMappings.Y_ACT, 0, 0x30));
+        }
+        elements.add(new TitleCardElement(Sonic1TitleCardMappings.FRAME_OVAL, oval + 192, oval,
+                Sonic1TitleCardMappings.Y_OVAL, 0, 0x40));
+    }
+
+    private void extendForWiderViews() {
         // Extend each element's off-screen entry/exit endpoint so the elements
         // slide fully on/off a wider-than-320 viewport. Zero at native 320 —
         // byte-identical. Without this, the centred (xOffset-shifted) elements
@@ -267,6 +311,7 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
         } finally {
             graphicsManager.endPatternAtlasBatch();
         }
+        ownCard.reload();
         LOGGER.info("Cached " + patterns.length + " S1 title card patterns to GPU");
 
         artCached = true;
@@ -423,6 +468,11 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
             return;
         }
 
+        OwnTitleCard own = patterns == null ? null : ownCard.of(currentZone, currentAct);
+        if (own != null) {
+            own.cache(graphicsManager, PATTERN_BASE + patterns.length);
+        }
+
         // Black background that hides the level during SLIDE_IN and DISPLAY: in
         // Level_TtlCardLoop the level art is still decompressing, lines 1-3 of CRAM
         // hold black and no level object or HUD exists yet. The frame that leaves
@@ -468,17 +518,35 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
             return;
         }
 
-        TitleCardMappings.SpritePiece[] pieces = Sonic1TitleCardMappings.getFrame(frameIndex);
         // xOffset() centres the 320-wide composition in the viewport.
         // At native 320 xOffset()==0 — byte-identical.
         int centerX = element.getCurrentX() + xOffset();
         int centerY = element.getY();
+        int pieceCount = Integer.MAX_VALUE;
+        if (frameIndex >= FRAME_OWN_NAME) {
+            OwnTitleCard own = ownCard.of(currentZone, currentAct);
+            if (own == null) {
+                return;
+            }
+            int firstPattern = PATTERN_BASE + patterns.length;
+            if (frameIndex == FRAME_OWN_NAME) {
+                own.drawName(graphicsManager, firstPattern, centerX, centerY - 8);
+                return;
+            }
+            // The stock digits stand in the two columns from 8 pixels right of the element, 12 above it.
+            own.drawNumber(graphicsManager, firstPattern, centerX + 16, centerY - 12);
+            // The word ACT comes first in the mapping, before the digit.
+            frameIndex = Sonic1TitleCardMappings.FRAME_ACT_1;
+            pieceCount = 1;
+        }
+
+        TitleCardMappings.SpritePiece[] pieces = Sonic1TitleCardMappings.getFrame(frameIndex);
 
         // Render pieces in reverse order so that earlier pieces (higher VDP sprite
         // priority) are drawn last and appear on top. This matters for the oval
         // decoration where border pieces (indices 0-7) must render over fill
         // pieces (indices 8-12).
-        for (int i = pieces.length - 1; i >= 0; i--) {
+        for (int i = Math.min(pieces.length, pieceCount) - 1; i >= 0; i--) {
             // S1 tile indices are 0-based (vramBase=0), unlike S2/S3K which
             // include a VRAM base offset.
             TitleCardSpriteRenderer.renderSpritePiece(
@@ -553,6 +621,7 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
         state = Sonic1TitleCardState.COMPLETE;
         stateTimer = 0;
         elements.clear();
+        ownCard.reset();
     }
 
     @Override

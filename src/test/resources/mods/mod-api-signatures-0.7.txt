@@ -362,6 +362,8 @@ CF-ANNOTATION TYPE com.openggf.game.mode.CourseControl$TouchRole visible @com.op
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameController visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.mode.GameplayFrameDisposition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings$Rule visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings$SourceStage visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettings$StockScrollSource visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettingsProvider visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption visible @com.openggf.game.ModApi
@@ -777,6 +779,7 @@ CF-ANNOTATION TYPE com.openggf.level.objects.art.ObjectArtBundle visible @com.op
 CF-ANNOTATION TYPE com.openggf.level.objects.art.ObjectArtBundle$Builder visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone visible @com.openggf.game.ModApi
+CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$Creation visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition visible @com.openggf.game.ModApi
 CF-ANNOTATION TYPE com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger visible @com.openggf.game.ModApi
@@ -2056,6 +2059,10 @@ CONSTRUCTOR com.openggf.game.mode.CourseControl$FloorDistance public  <init>(int
 CONSTRUCTOR com.openggf.game.mode.CourseControl$PlayerState public  <init>(java.lang.String,int,int,int,int,int,int,boolean,boolean,boolean,boolean,boolean,int,int,int,int,int)
 CONSTRUCTOR com.openggf.game.mode.CourseControl$TouchBox public  <init>(int,com.openggf.game.mode.CourseControl$TouchRole,int,int,int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam)
+CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam,java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer>)
+CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.Integer,com.openggf.game.GameplayLaunchTeam,java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer>,com.openggf.game.modzone.ModLevelSettings$SourceStage)
+CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$SourceStage public  <init>(int,int,boolean)
+CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$SourceStage public  <init>(int,int,boolean,java.util.List<java.lang.Integer>)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  <init>(int,int)
 CONSTRUCTOR com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption public  <init>(com.openggf.game.modzone.ModLevelSettings$StockScrollSource,java.lang.String)
 CONSTRUCTOR com.openggf.game.modzone.ModPaletteClaim public  <init>(int,int,int)
@@ -2362,6 +2369,7 @@ CONSTRUCTOR com.openggf.level.objects.TouchResponseTable public  <init>(com.open
 CONSTRUCTOR com.openggf.level.objects.art.ObjectArtBundle public  <init>(java.util.Map<java.lang.String,com.openggf.level.objects.ObjectSpriteSheet>,java.util.Map<java.lang.String,com.openggf.sprites.animation.SpriteAnimationSet>,java.util.Map<java.lang.String,java.lang.Integer>,com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[],com.openggf.level.Pattern[])
 CONSTRUCTOR com.openggf.level.objects.art.ObjectArtBundle$Builder public  <init>()
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public  <init>(int,int,int,int,int,int,com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition,int)
+CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  <init>(int,int,java.lang.String)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  <init>(int,int,com.openggf.game.MusicReference,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger public  <init>(int,int,java.lang.String,com.openggf.level.objects.authored.AuthoredObjectProperties$Trigger,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.level.objects.authored.AuthoredObjectProperties$Warp public  <init>(int,int,java.lang.String,boolean)
@@ -3604,6 +3612,20 @@ FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.ope
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition ADVANCE_NATIVE_INPUT
 FIELD com.openggf.game.mode.GameplayFrameDisposition public,static,final com.openggf.game.mode.GameplayFrameDisposition HOLD
 FIELD com.openggf.game.modzone.ModLevelSettings public,static,final com.openggf.game.modzone.ModLevelSettings DEFAULT
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule DARKNESS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FINISH_ENEMIES
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FINISH_RINGS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule FLIGHT
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule GLIDE
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule INTENSITY
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule LOW_GRAVITY
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SHIELD_MOVES
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SPIN_DASH
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule START_RINGS
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SUPER
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule TIME
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule WEATHER
+FIELD com.openggf.game.modzone.ModLevelSettings$Rule public,static,final com.openggf.game.modzone.ModLevelSettings$Rule WIND
 FIELD com.openggf.game.modzone.ModLevelSettingsProvider public,static,final com.openggf.game.modzone.ModLevelSettingsProvider UNSUPPORTED
 FIELD com.openggf.game.modzone.ModObjectZoneSet public,static,final com.openggf.game.modzone.ModObjectZoneSet S3KL
 FIELD com.openggf.game.modzone.ModObjectZoneSet public,static,final com.openggf.game.modzone.ModObjectZoneSet SKL
@@ -4984,6 +5006,7 @@ INTERFACE com.openggf.level.objects.PlayerBoundShieldRewindRecreatable com.openg
 INTERFACE com.openggf.level.objects.ShieldObjectInstance com.openggf.game.PowerUpObject
 INTERFACE com.openggf.level.objects.ShieldObjectInstance com.openggf.level.objects.PlayerBoundShieldRewindRecreatable
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone com.openggf.level.objects.authored.AuthoredObjectProperties
+INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$Creation com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger com.openggf.level.objects.authored.AuthoredObjectProperties
 INTERFACE com.openggf.level.objects.authored.AuthoredObjectProperties$Warp com.openggf.level.objects.authored.AuthoredObjectProperties
@@ -8212,13 +8235,29 @@ METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf
 METHOD com.openggf.game.mode.GameplayFrameDisposition public,static  com.openggf.game.mode.GameplayFrameDisposition[] values()
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.GameplayLaunchTeam team()
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withBackground(com.openggf.game.modzone.ModLevelSettings$StockScrollSource)
+METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withRule(com.openggf.game.modzone.ModLevelSettings$Rule,int)
+METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withSource(com.openggf.game.modzone.ModLevelSettings$SourceStage)
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withTeam(com.openggf.game.GameplayLaunchTeam)
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings withWaterHeight(java.lang.Integer)
+METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings$SourceStage source()
 METHOD com.openggf.game.modzone.ModLevelSettings public  com.openggf.game.modzone.ModLevelSettings$StockScrollSource background()
+METHOD com.openggf.game.modzone.ModLevelSettings public  int value(com.openggf.game.modzone.ModLevelSettings$Rule)
 METHOD com.openggf.game.modzone.ModLevelSettings public  java.lang.Integer waterHeight()
+METHOD com.openggf.game.modzone.ModLevelSettings public  java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer> rules()
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  int hashCode()
 METHOD com.openggf.game.modzone.ModLevelSettings public,final  java.lang.String toString()
+METHOD com.openggf.game.modzone.ModLevelSettings$Rule public,static  com.openggf.game.modzone.ModLevelSettings$Rule valueOf(java.lang.String)
+METHOD com.openggf.game.modzone.ModLevelSettings$Rule public,static  com.openggf.game.modzone.ModLevelSettings$Rule[] values()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  boolean movingTiles()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  com.openggf.game.modzone.ModLevelSettings$SourceStage withMovingTiles(boolean)
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  com.openggf.game.modzone.ModLevelSettings$SourceStage withSteadyColors(java.util.List<java.lang.Integer>)
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  int act()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  int zone()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public  java.util.List<java.lang.Integer> steadyColors()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public,final  int hashCode()
+METHOD com.openggf.game.modzone.ModLevelSettings$SourceStage public,final  java.lang.String toString()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  int act()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public  int zone()
 METHOD com.openggf.game.modzone.ModLevelSettings$StockScrollSource public,final  boolean equals(java.lang.Object)
@@ -8301,6 +8340,7 @@ METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public  com.openggf.game.m
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public,final  int hashCode()
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public,final  java.lang.String toString()
+METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public,static  com.openggf.game.modzone.ModZoneRuntimeProfile flat(com.openggf.game.modzone.ModLevelSettings)
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile public,static  com.openggf.game.modzone.ModZoneRuntimeProfile flatEmpty()
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy public,static  com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy valueOf(java.lang.String)
 METHOD com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy public,static  com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy[] values()
@@ -12079,6 +12119,12 @@ METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone pu
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  boolean equals(java.lang.Object)
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  int hashCode()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone public,final  java.lang.String toString()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  int height()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  int width()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public  java.lang.String creationId()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  boolean equals(java.lang.Object)
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  int hashCode()
+METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$Creation public,final  java.lang.String toString()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  boolean once()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  com.openggf.game.MusicReference music()
 METHOD com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone public  int height()
@@ -16531,6 +16577,8 @@ NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$F
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$PlayerState
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchBox
 NESTED com.openggf.game.mode.CourseControl com.openggf.game.mode.CourseControl$TouchRole
+NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$Rule
+NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$SourceStage
 NESTED com.openggf.game.modzone.ModLevelSettings com.openggf.game.modzone.ModLevelSettings$StockScrollSource
 NESTED com.openggf.game.modzone.ModLevelSettingsProvider com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption
 NESTED com.openggf.game.modzone.ModZoneRuntimeProfile com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy
@@ -16637,6 +16685,7 @@ NESTED com.openggf.level.objects.TerrainSurface com.openggf.level.objects.Terrai
 NESTED com.openggf.level.objects.TouchResponseProvider com.openggf.level.objects.TouchResponseProvider$TouchRegion
 NESTED com.openggf.level.objects.art.ObjectArtBundle com.openggf.level.objects.art.ObjectArtBundle$Builder
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone
+NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Creation
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition
 NESTED com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
@@ -17001,6 +17050,7 @@ PERMITS com.openggf.io.ModAssetRoot com.openggf.io.PackedModAssetRoot
 PERMITS com.openggf.io.ModAssetRoot com.openggf.io.SnapshotModAssetRoot
 PERMITS com.openggf.io.PackedModAssetRoot com.openggf.io.JarModAssetRoot
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone
+PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Creation
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger
 PERMITS com.openggf.level.objects.authored.AuthoredObjectProperties com.openggf.level.objects.authored.AuthoredObjectProperties$Warp
@@ -17696,8 +17746,14 @@ RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox widthRadius int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox x int
 RECORD-COMPONENT com.openggf.game.mode.CourseControl$TouchBox y int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings background com.openggf.game.modzone.ModLevelSettings$StockScrollSource
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings rules java.util.Map<com.openggf.game.modzone.ModLevelSettings$Rule,java.lang.Integer>
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings source com.openggf.game.modzone.ModLevelSettings$SourceStage
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings team com.openggf.game.GameplayLaunchTeam
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings waterHeight java.lang.Integer
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$SourceStage act int
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$SourceStage movingTiles boolean
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$SourceStage steadyColors java.util.List<java.lang.Integer>
+RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$SourceStage zone int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$StockScrollSource act int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettings$StockScrollSource zone int
 RECORD-COMPONENT com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption label java.lang.String
@@ -18765,6 +18821,9 @@ RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Cam
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone releaseAt int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone releaseCondition com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone width int
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation creationId java.lang.String
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation height int
+RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$Creation width int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone height int
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone music com.openggf.game.MusicReference
 RECORD-COMPONENT com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone once boolean
@@ -20536,6 +20595,7 @@ TYPE enum public,static,final com.openggf.game.arena.RaceClock$Failure SUPER jav
 TYPE enum public,static,final com.openggf.game.arena.RaceEventResult$Outcome SUPER java.lang.Enum<com.openggf.game.arena.RaceEventResult$Outcome>
 TYPE enum public,static,final com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType SUPER java.lang.Enum<com.openggf.game.dataselect.HostSlotPreview$HostSlotPreviewType>
 TYPE enum public,static,final com.openggf.game.mode.CourseControl$TouchRole SUPER java.lang.Enum<com.openggf.game.mode.CourseControl$TouchRole>
+TYPE enum public,static,final com.openggf.game.modzone.ModLevelSettings$Rule SUPER java.lang.Enum<com.openggf.game.modzone.ModLevelSettings$Rule>
 TYPE enum public,static,final com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy SUPER java.lang.Enum<com.openggf.game.modzone.ModZoneRuntimeProfile$ScrollPolicy>
 TYPE enum public,static,final com.openggf.game.mutators.NativeObjectFieldTarget$Kind SUPER java.lang.Enum<com.openggf.game.mutators.NativeObjectFieldTarget$Kind>
 TYPE enum public,static,final com.openggf.game.patch.ModuleResolutionService$LaunchPolicy SUPER java.lang.Enum<com.openggf.game.patch.ModuleResolutionService$LaunchPolicy>
@@ -21136,6 +21196,7 @@ TYPE record public,static,final com.openggf.game.mode.CourseControl$BossState SU
 TYPE record public,static,final com.openggf.game.mode.CourseControl$FloorDistance SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$PlayerState SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.mode.CourseControl$TouchBox SUPER java.lang.Record
+TYPE record public,static,final com.openggf.game.modzone.ModLevelSettings$SourceStage SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettings$StockScrollSource SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption SUPER java.lang.Record
 TYPE record public,static,final com.openggf.game.patch.ModuleResolutionService$MainCharacterAvailability SUPER java.lang.Record
@@ -21195,6 +21256,7 @@ TYPE record public,static,final com.openggf.level.objects.PlayableSheetReader$Pl
 TYPE record public,static,final com.openggf.level.objects.ShieldProjectileMotion$Velocity SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.TouchResponseProvider$TouchRegion SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone SUPER java.lang.Record
+TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Creation SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger SUPER java.lang.Record
 TYPE record public,static,final com.openggf.level.objects.authored.AuthoredObjectProperties$Warp SUPER java.lang.Record
@@ -21772,6 +21834,8 @@ TYPE-ANNOTATION com.openggf.game.mode.CourseControl$TouchRole @com.openggf.game.
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameController @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.mode.GameplayFrameDisposition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings$Rule @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings$SourceStage @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettings$StockScrollSource @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettingsProvider @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.game.modzone.ModLevelSettingsProvider$StockScrollOption @com.openggf.game.ModApi
@@ -22187,6 +22251,7 @@ TYPE-ANNOTATION com.openggf.level.objects.art.ObjectArtBundle @com.openggf.game.
 TYPE-ANNOTATION com.openggf.level.objects.art.ObjectArtBundle$Builder @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$CameraZone @com.openggf.game.ModApi
+TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$Creation @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$MusicZone @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$ReleaseCondition @com.openggf.game.ModApi
 TYPE-ANNOTATION com.openggf.level.objects.authored.AuthoredObjectProperties$StageplayTrigger @com.openggf.game.ModApi

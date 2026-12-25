@@ -59,7 +59,9 @@ You want to add objects, bosses, zones, or engine improvements.
 
 ### I want to create levels
 
-- [Level Editor](creating/level-editor.md) -- Create, edit, save, reopen, playtest, and export levels for all three games
+- [Level Editor](creating/level-editor.md) -- Build your first level in ten minutes, then play and share it
+- [Sprite Studio](creating/sprite-studio.md) -- Draw your own sprites, choose what they do, and give characters a new look
+- [Level Editor Reference](creating/level-editor-reference.md) -- Exact rules, sizes, limits, imports and exports
 
 ### I want to make films and cutscenes
 

@@ -435,9 +435,11 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         var config = GameServices.configuration();
                         String character = com.openggf.game.session.ActiveGameplayTeamResolver
                                 .resolveMainCharacterCode(world, config);
-                        com.openggf.game.session.WorldPlcLifecycleAccess.require(world, Sonic3kLevelTitlePlcService.class)
-                                .beginFreshZoneTitle(world.getCurrentZone(), world.getCurrentAct(),
-                                        S3kPlayerArt.forCode(character, config));
+                        var plcs = com.openggf.game.session.WorldPlcLifecycleAccess.require(world, Sonic3kLevelTitlePlcService.class);
+                        var playerArt = S3kPlayerArt.forCode(character, config);
+                        if (GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null)
+                            plcs.beginFreshZoneTitle(playerArt);
+                        else plcs.beginFreshZoneTitle(world.getCurrentZone(), world.getCurrentAct(), playerArt);
                     }));
         }
         steps.addFirst(new InitStep("PrepareFreshTitleCardSst",
@@ -761,6 +763,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // first Process_Sprites; core-only seamless loads skip this step.
                     if (GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator)
                         animator.resetFreshLevelRingAnimation(ctx.getLoadCause());
+                    else if (ctx.getLoadCause() != com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF)
+                        Sonic3kLevelAnimationManager.releaseAbandonedLevelFade();
                     if (ctx.getLoadCause() == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF
                             && GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
                         var objects = GameServices.level().getObjectManager();

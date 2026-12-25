@@ -719,8 +719,10 @@ final class ObjectTouchResponseController {
             // ShieldTouch_Width (sonic3k.asm:21281-21289) replace the entire width input, even on a miss.
             objectManager.publishSineCosineInputFraction(0);
             int sizeIndex = flags & 0x3F;
-            int width = table.getWidthRadius(sizeIndex);
-            int height = table.getHeightRadius(sizeIndex);
+            int width = instance instanceof com.openggf.level.objects.creation.CreationInstance sprite
+                    ? sprite.touchWidth() : table.getWidthRadius(sizeIndex);
+            int height = instance instanceof com.openggf.level.objects.creation.CreationInstance sprite
+                    ? sprite.touchHeight() : table.getHeightRadius(sizeIndex);
             TouchCategory category = decodeCategory(flags, touchProfile);
 
             // ROM parity: ReactToItem/TouchResponse runs in the player slot

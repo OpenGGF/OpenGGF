@@ -34,6 +34,15 @@ public interface EditorWindowChrome extends AutoCloseable {
 
         /** Shared route tape workspace; null for hosts without route tape support. */
         default com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return null; }
+
+        /** Shared Sprite Studio; null for hosts without custom sprites. */
+        default com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return null; }
+
+        /**
+         * Writes recovery copies of everything unsaved and waits for them, before a fault in the frontend ends the
+         * program. Returns false when unsaved work could not be kept.
+         */
+        default boolean rescue() { return true; }
     }
 
     /** Requires a current GL context; initialisation failures propagate to the engine. */
@@ -53,6 +62,12 @@ public interface EditorWindowChrome extends AutoCloseable {
      */
     int[] gameViewport(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight,
                        int logicalWidth, int logicalHeight);
+
+    /**
+     * The part of the window the level view fills, asked for after {@link #gameViewport}; null draws the
+     * level in the game viewport at its native size, as every other picture is.
+     */
+    default EditorCanvasNavigation.Frame canvas() { return null; }
 
     /** Draws over the finished game frame. */
     void render(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight);
@@ -77,8 +92,23 @@ public interface EditorWindowChrome extends AutoCloseable {
     /** One editor tick before world editing input; true when the chrome owned the whole tick. */
     default boolean update(InputHandler input) { return false; }
 
+    /** Shows the stamps to choose from; false when this chrome has no page for them. */
+    default boolean showStamps() { return false; }
+
+    /** The computer's own windows for finding files; null leaves that to the engine's pages. */
+    default FileDialogs fileDialogs() { return null; }
+
+    /** Shows the whole level at once; false when this chrome has no page for it. */
+    default boolean showOverview() { return false; }
+
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
+
+    /** True when the chrome runs page-aware welcome/autosave ticks inside {@link #update}. */
+    default boolean ownsWelcomeTick() { return false; }
+
+    /** True while a drawing or painting stroke is in progress so autosave waits for release. */
+    default boolean isStroking() { return false; }
 
     /**
      * True when the chrome reads the gamepads itself; while it is active the engine's Genesis and

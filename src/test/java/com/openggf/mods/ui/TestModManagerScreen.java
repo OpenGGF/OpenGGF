@@ -49,6 +49,7 @@ import java.util.OptionalInt;
 import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -1279,6 +1280,18 @@ class TestModManagerScreen {
                 assertFalse(screen.closeRequested(), language.tag() + " Keep editing");
                 clickOneOf.accept(3, list);
                 assertTrue(screen.consumeActivationRequested(), language.tag() + " Apply");
+
+                ModDescriptor level = levels("my-level", "s2");
+                var levelCatalog = catalog(List.of(level));
+                var levelScreen = new ModManagerScreen(levelCatalog, new PendingModStateEditor(state(true, "my-level"), levelCatalog.scanned(),
+                        new ModStateStore(temp.resolve(language.tag()))), new ModRuntimeFindingStore(), sink);
+                buttons.clear();
+                levelScreen.render();
+                assertEquals(java.util.stream.Stream.of("menu.isolated.play", "menu.mods.ui.details", "menu.mods.ui.notices", "menu.mods.ui.apply")
+                        .map(UiMessages::text).toList(), buttons.stream().map(Button::label).toList(), language.tag());
+                Button play = buttons.getFirst();
+                mouse(levelScreen, play.x() + 2, play.y() + play.height() / 2, true, false, 0);
+                assertEquals("my-level", levelScreen.consumePlayRequest(), language.tag() + " Play");
             }
         } finally {
             UiMessages.selectLanguage(previous);
@@ -1316,6 +1329,63 @@ class TestModManagerScreen {
     }
 
     /** One frame of mouse input followed by a neutral frame, in the manager's 320x224 page. */
+    /** Levels without code cannot wait for New Game, which stays the stock game. */
+    @Test
+    void levelsArePlayedFromTheirRowAndSwitchedOnFirst() throws Exception {
+        ModDescriptor level = levels("my-level", "s2");
+        ModCatalog catalog = catalog(List.of(level, descriptor("music-pack", "Music", List.of(), List.of())));
+        ModState off = state(false, false, "my-level", "music-pack");
+        Path saved = temp.resolve("play");
+        ModManagerScreen screen = screen(catalog, off, new ModRuntimeFindingStore(), null, saved);
+
+        select(screen, "music-pack");
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT); // Details: other mods have no Play.
+        assertNull(screen.consumePlayRequest());
+        press(screen, Action.BACK);
+
+        select(screen, "my-level");
+        playFromList(screen);
+        assertEquals("my-level", screen.consumePlayRequest());
+        assertNull(screen.consumePlayRequest(), "asked for once");
+        assertFalse(screen.consumeActivationRequested(), "starting the level reloads the mods by itself");
+        assertTrue(Files.readString(saved.resolve("modstate.json")).contains("\"my-level\""));
+        assertTrue(enabled(screen, "my-level"));
+        assertFalse(enabled(screen, "music-pack"));
+
+        Path invalid = temp.resolve("occupied");
+        Files.writeString(invalid, "");
+        ModManagerScreen unsaved = screen(catalog, off, new ModRuntimeFindingStore(), null, invalid);
+        select(unsaved, "my-level");
+        playFromList(unsaved);
+        assertNull(unsaved.consumePlayRequest(), "a choice that could not be saved would not be played");
+        assertTrue(unsaved.bannerLines().stream().anyMatch(line -> line.startsWith("Save failed:")));
+    }
+
+    @Test
+    void aLevelForAnAbsentGameAsksForTheGame() {
+        ModCatalog catalog = catalog(List.of(levels("my-level", "s1")));
+        PendingModStateEditor editor = new PendingModStateEditor(state(true, "my-level"), catalog.scanned(),
+                new ModStateStore(temp.toAbsolutePath().normalize()));
+        ModManagerScreen screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
+        screen.setCartridgeAvailability(Map.of("s1", false));
+        playFromList(screen);
+        assertNull(screen.consumePlayRequest());
+        assertEquals("s1", screen.consumeLocateRomRequest());
+    }
+
+    private static void playFromList(ModManagerScreen screen) {
+        press(screen, Action.RIGHT); // Actions, Play.
+        press(screen, Action.ACCEPT);
+    }
+
+    private static ModDescriptor levels(String id, String game) {
+        ModManifest manifest = new ModManifest(1, id, id, SemanticVersion.parse("1.0.0"),
+                List.of("Alice"), "A level", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, game, null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty(), com.openggf.mods.ModCompositionMetadata.EMPTY, "campaign.json");
+        return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), false, List.of());
+    }
+
     private static void mouse(ModManagerScreen screen, int x, int y, boolean click, boolean back, int wheel) {
         screen.update(new ModManagerScreen.MenuInput() {
             @Override public int pointerX() { return x; }
@@ -1736,6 +1806,86 @@ class TestModManagerScreen {
                 ModManagerScreen.TextSink.super.readingLine(value, x, y, style, tone);
             }
         };
+    }
+
+    @Test
+    void detailsPageShowsCoverTitleAuthorAndSummaryOffMainThreadWhilePlainModsStayUnchanged() throws Exception {
+        // 1. Create a shared-level-style mod JAR containing cover.png (320x224).
+        Path coverJar = temp.resolve("shared-level.jar");
+        int[] pixels = new int[320 * 224];
+        java.util.Arrays.fill(pixels, 0xFF246CDB);
+        byte[] coverPng = com.openggf.platform.image.PngCodec.encode(
+                new com.openggf.platform.image.PixelImage(320, 224, pixels));
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(coverJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("cover.png"));
+            out.write(coverPng);
+            out.closeEntry();
+        }
+        // 2. Create a plain mod JAR with no cover.png.
+        Path plainJar = temp.resolve("plain-mod.jar");
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(plainJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("README.txt"));
+            out.write("plain".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        // 3. Create a JAR with an oversized 700x500 cover.png (> 640x480 bound).
+        Path oversizedJar = temp.resolve("oversized-cover.jar");
+        byte[] bigPng = com.openggf.platform.image.PngCodec.encode(
+                new com.openggf.platform.image.PixelImage(700, 500, new int[700 * 500]));
+        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(oversizedJar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("cover.png"));
+            out.write(bigPng);
+            out.closeEntry();
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> ModLocalCoverLoader.readCoverFromJar(oversizedJar));
+
+        ModManifest coverManifest = new ModManifest(1, "level-emerald-12345678", "Emerald Coast",
+                SemanticVersion.parse("1.0.0"), List.of("Tails"), "Seaside speed stage",
+                VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        ModDescriptor coverDesc = new ModDescriptor(coverJar, coverManifest, "1".repeat(64), false, List.of());
+
+        ModManifest plainManifest = new ModManifest(1, "plain-mod", "Plain Mod",
+                SemanticVersion.parse("1.0.0"), List.of("Knuckles"), "No cover here",
+                VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH, "s2", null,
+                List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        ModDescriptor plainDesc = new ModDescriptor(plainJar, plainManifest, "2".repeat(64), false, List.of());
+
+        ModState startup = state(false, false, "level-emerald-12345678", "plain-mod");
+        var font = new RecordingFont();
+        ModManagerScreen screen = screen(catalog(List.of(coverDesc, plainDesc)), startup,
+                new ModRuntimeFindingStore(), font, temp.resolve("cover-details"));
+
+        // Open Details on the shared-level mod -> cover loads off the main thread.
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT);
+        long deadline = System.currentTimeMillis() + 5_000L;
+        while (screen.detailCover() == null && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10);
+        }
+        var cover = screen.detailCover();
+        org.junit.jupiter.api.Assertions.assertNotNull(cover, "Shared-level JAR cover.png must load off-thread");
+        assertEquals(320, cover.width());
+        assertEquals(224, cover.height());
+
+        // Top detail lines put Title, Authors, and Description first beside the cover card.
+        List<String> lines = screen.detailLines();
+        assertEquals("Emerald Coast", lines.get(0));
+        assertTrue(lines.get(1).contains("Tails"), lines.toString());
+        assertTrue(lines.get(2).contains("Seaside speed stage"), lines.toString());
+        screen.render();
+
+        // Plain mod without cover.png keeps exact existing layout and returns null detailCover.
+        press(screen, Action.BACK);
+        screen.select(1);
+        press(screen, Action.RIGHT);
+        press(screen, Action.ACCEPT);
+        screen.detailCover();
+        Thread.sleep(50);
+        org.junit.jupiter.api.Assertions.assertNull(screen.detailCover());
+        assertTrue(screen.detailLines().get(1).startsWith("Version:"), screen.detailLines().toString());
+        screen.close();
     }
 
     private enum Action { UP, DOWN, LEFT, RIGHT, ACCEPT, BACK }

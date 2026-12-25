@@ -22,10 +22,25 @@ import java.util.*;
 public final class EditorRegionOperations {
     private final MutableLevel level;
     private final EditorSpawnFactory factory;
+    private final Kept kept;
+    private final PlacementFilter reach;
 
-    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) {
+    /** Blocks and chunks that stand nowhere yet but that something names, such as a favourite or a brush. */
+    public record Kept(Set<Integer> blocks, Set<Integer> chunks) {
+        public static final Kept NOTHING = new Kept(Set.of(), Set.of());
+    }
+
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) { this(level, factory, Kept.NOTHING, PlacementFilter.ALL); }
+
+    /**
+     * @param kept slots that a paste must leave alone although nothing in the level uses them
+     * @param reach the placements that are copied or removed along with the terrain they stand on
+     */
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory, Kept kept, PlacementFilter reach) {
         this.level = Objects.requireNonNull(level);
         this.factory = Objects.requireNonNull(factory);
+        this.kept = Objects.requireNonNull(kept);
+        this.reach = Objects.requireNonNull(reach);
     }
 
     /** Immutable source snapshot; object/ring coordinates remain source-world coordinates. */
@@ -43,8 +58,14 @@ public final class EditorRegionOperations {
         private Clipboard(MutableLevel owner, CellRectangle rectangle, List<Integer> blocks,
                           List<ObjectSpawn> objects, List<RingSpawn> rings,
                           java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
+            this(owner, MutableLevel.snapshot(owner), rectangle, blocks, objects, rings, groups);
+        }
+
+        private Clipboard(MutableLevel owner, Level library, CellRectangle rectangle, List<Integer> blocks,
+                          List<ObjectSpawn> objects, List<RingSpawn> rings,
+                          java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
             this.owner = owner;
-            this.library = MutableLevel.snapshot(owner);
+            this.library = library;
             for (int index : blocks) {
                 if (blockStates.containsKey(index)) continue;
                 int[] state = library.getBlock(index).saveState();
@@ -64,6 +85,9 @@ public final class EditorRegionOperations {
         /** Frozen library for ghost thumbnails; the live level may have since been undone. */
         public Level library() { return library; }
         public CellRectangle rectangle() { return rectangle; }
+        /** What each block and chunk number meant when this was copied; callers must not change the arrays. */
+        public java.util.Map<Integer, int[]> blockStates() { return Collections.unmodifiableMap(blockStates); }
+        public java.util.Map<Integer, int[]> chunkStates() { return Collections.unmodifiableMap(chunkStates); }
         public List<Integer> blocks() { return blocks; }
         public List<ObjectSpawn> objects() { return objects; }
         public List<RingSpawn> rings() { return rings; }
@@ -97,6 +121,7 @@ public final class EditorRegionOperations {
         Set<Integer> ringIds = new HashSet<>();
         java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>();
         for (var entry : level.ringObjectPlacementMapping().entrySet()) {
+            if (!entry.getValue().stream().allMatch(reach::reaches)) continue;
             if (contains(rectangle, entry.getKey().x(), entry.getKey().y())
                     || entry.getValue().stream().anyMatch(r -> contains(rectangle, r.x(), r.y()))) {
                 groups.put(entry.getKey(), entry.getValue());
@@ -105,10 +130,26 @@ public final class EditorRegionOperations {
             }
         }
         List<ObjectSpawn> objects = level.getObjects().stream()
-                .filter(o -> objectIds.contains(o.layoutIndex()) || contains(rectangle, o.x(), o.y())).toList();
+                .filter(o -> objectIds.contains(o.layoutIndex()) || contains(rectangle, o.x(), o.y()) && reach.reaches(o)
+                        && !level.ringObjectPlacementMapping().containsKey(o)).toList();
         List<RingSpawn> rings = level.getRings().stream()
-                .filter(r -> ringIds.contains(r.placementId()) || contains(rectangle, r.x(), r.y())).toList();
+                .filter(r -> ringIds.contains(r.placementId()) || contains(rectangle, r.x(), r.y()) && reach.reaches(r)).toList();
         return new Clipboard(level, rectangle, blocks, objects, rings, groups);
+    }
+
+    /** A clipboard for something copied earlier, whose definitions this level may have changed since. */
+    public Clipboard clipboard(CellRectangle rectangle, List<Integer> blocks, java.util.Map<Integer, int[]> blockStates,
+                               java.util.Map<Integer, int[]> chunkStates, List<ObjectSpawn> objects, List<RingSpawn> rings,
+                               java.util.Map<ObjectSpawn, List<RingSpawn>> groups) {
+        MutableLevel library = MutableLevel.snapshot(level);
+        chunkStates.forEach((index, state) -> restore(library.getChunk(index).saveState(), state, () -> library.restoreChunkState(index, state)));
+        blockStates.forEach((index, state) -> restore(library.getBlock(index).saveState(), state, () -> library.restoreBlockState(index, state)));
+        return new Clipboard(level, library, rectangle, blocks, objects, rings, groups);
+    }
+
+    private static void restore(int[] current, int[] wanted, Runnable write) {
+        if (current.length != wanted.length) throw new IllegalArgumentException("Definition shape differs in this library");
+        write.run();
     }
 
     public Cut cut(int layer, CellRectangle rectangle) {
@@ -224,10 +265,20 @@ public final class EditorRegionOperations {
             pastedRings.put(ring.placementId(), created);
             rings.add(created);
         }
+        java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>(before.mapping());
+        // Loose rings still need the object record this game stores them in.
+        Set<Integer> grouped = new HashSet<>();
+        clipboard.groups.values().forEach(members -> members.forEach(ring -> grouped.add(ring.placementId())));
+        for (RingSpawn ring : preview.rings) if (!grouped.contains(ring.placementId())) {
+            RingSpawn created = pastedRings.get(ring.placementId());
+            ObjectSpawn body = factory.createRingBackingObject(created);
+            if (body == null) continue;
+            objects.add(body);
+            groups.put(body, List.of(created));
+        }
         // Stable sort preserves the native order within each 128-pixel placement column.
         objects.sort(Comparator.comparingInt(o -> o.x() & 0xFF80));
         rings.sort(Comparator.comparingInt(r -> r.x() & 0xFF80));
-        java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>(before.mapping());
         clipboard.groups.forEach((o, rs) -> groups.put(pastedObjects.get(o.layoutIndex()),
                 rs.stream().map(r -> pastedRings.get(r.placementId())).toList()));
         var after = state(objects, rings, groups);
@@ -464,6 +515,7 @@ public final class EditorRegionOperations {
     private int findFree(boolean block, int stateLength, Set<Integer> reserved) {
         int limit = Math.min(block ? 256 : 1024, block ? level.getBlockCount() : level.getChunkCount());
         for (int i = 0; i < limit; i++) {
+            if ((block ? kept.blocks() : kept.chunks()).contains(i)) continue;
             boolean referenced = block ? level.isBlockReferencedInMap(i) : level.isChunkReferencedInBlocks(i);
             if (!reserved.contains(i) && !referenced && definitionState(block, i).length == stateLength) return i;
         }
@@ -556,7 +608,7 @@ public final class EditorRegionOperations {
                     throw new IllegalStateException("Region terrain changed since command creation");
                 }
             }
-            if (expected != null && !level.snapshotObjectBackedRingState().equals(expected)) {
+            if (expected != null && !EditorPlacements.sameLayout(level.snapshotObjectBackedRingState(), expected)) {
                 throw new IllegalStateException("Placements changed since command creation");
             }
             validateDefinitions(undo);

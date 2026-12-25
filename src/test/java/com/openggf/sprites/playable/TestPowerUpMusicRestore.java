@@ -23,6 +23,7 @@ import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -122,6 +123,21 @@ class TestPowerUpMusicRestore {
         } finally {
             GameServices.gameState().setCurrentBossId(0);
         }
+    }
+
+    /** A custom level's own track has no number, and invincibility or air music must still end with it. */
+    @Test
+    void aLevelWithItsOwnTrackGetsItBack() {
+        installLevelMusic(-1);
+        player.setInvincibleFrames(1);
+        player.tickStatus();
+        verify(GameServices.level()).playCurrentLevelMusic();
+
+        var drowning = player.getDrowningController();
+        drowning.setRemainingAirFromFixedCountdown(11);
+        drowning.takeCountdownAudio(null, true);
+        drowning.replenishAir();
+        verify(GameServices.level(), org.mockito.Mockito.times(2)).playCurrentLevelMusic();
     }
 
     /** ROM: {@code cmpi.b #12,air_left(a0)} — don't change music while drowning. */

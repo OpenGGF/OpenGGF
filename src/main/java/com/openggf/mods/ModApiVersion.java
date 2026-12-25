@@ -312,6 +312,7 @@ public final class ModApiVersion {
     // Runway.floorY() crops obstructed strips. startLinkedApproach() preserves a native corridor and retry.
     // RunHandle exposes optional movement cues and RemoteGhostRegistry delivers real lobby samples.
     // CourseControl reads live bosses (with their own attack window and attack cycle) and touch boxes and arms one directed-attack row.
+    // ModLevelSettings adds level rules and a source stage, and AuthoredObjectProperties adds Creation for a creator's own sprites.
     // The release descriptor keeps this unpublished candidate at 0.7.0 for the 0.8 engine line.
     public static final SemanticVersion CURRENT = SemanticVersion.parse("0.7.0");
     public static final List<SemanticVersion> SUPPORTED_CONTRACTS = List.of(CURRENT);

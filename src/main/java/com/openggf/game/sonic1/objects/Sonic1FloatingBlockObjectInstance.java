@@ -183,6 +183,19 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
     private final boolean syz3TunnelRealBlock;
     private final boolean syz3TunnelProxyBlock;
 
+    /**
+     * {@code size}, or another one when the zone has no tiles for it. The ROM's own layouts only ask for sizes with
+     * tiles (SYZ 0-4, SLZ 5, LZ and SBZ3 6-7); a creator may place any.
+     */
+    private static int drawnSize(int size, int zone) {
+        return switch (zone) {
+            case Sonic1Constants.ZONE_SYZ -> size < 5 ? size : 0;
+            case Sonic1Constants.ZONE_SLZ -> 5;
+            case Sonic1Constants.ZONE_LZ -> size < 6 ? 6 : size;
+            default -> size;
+        };
+    }
+
     public Sonic1FloatingBlockObjectInstance(ObjectSpawn spawn, int zoneIndex) {
         super(spawn, "FloatingBlock");
         this.zoneIndex = zoneIndex;
@@ -193,7 +206,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
         this.syz3TunnelProxyBlock = fullSubtype == 0x37 && spawn.x() == 0x1F38;
 
         // FBlock_Var lookup: lsr.w #3,d0 / andi.w #$E,d0 -> index = (subtype >> 4) & 7
-        int varIndex = (fullSubtype >> 4) & 0x07;
+        int varIndex = drawnSize((fullSubtype >> 4) & 0x07, zoneIndex);
         this.halfWidth = FBLOCK_VAR[varIndex][0];
         this.halfHeight = FBLOCK_VAR[varIndex][1];
 

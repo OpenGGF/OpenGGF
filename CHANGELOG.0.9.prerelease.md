@@ -15,6 +15,8 @@ matching area heading; see the
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.
+- Rewind no longer closes a Sonic 2 level when you let go while its music is
+  still loading.
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
   The Android launcher shows the current OpenGGF logo.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
@@ -151,6 +153,47 @@ matching area heading; see the
 
 ## Modding and tools
 
+- Make your own levels, sprites and mods in the
+  [level editor](docs/guide/creating/level-editor.md):
+  - Draw animated sprites in the new
+    [Sprite Studio](docs/guide/creating/sprite-studio.md). It has a pixel editor
+    with palettes, mirror drawing and an onion skin, and it imports PNG files. Art
+    copies between sprites, new looks and the ground.
+  - Choose what a sprite does without code: enemies that throw things, bosses,
+    blocks, moving platforms, springs, switches, keys, friends who talk and more.
+    Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
+    from a list you can listen to.
+  - Give characters, enemies and objects a new look by drawing over them.
+  - Draw ground that joins up by itself and looks like its zone, with slopes or
+    ledges. Place loops, hills, bridges and other ready-made pieces, or paint the
+    ground and pull its shape up or down by hand.
+  - Set goals and rules for a level, such as a time limit, rings or enemies
+    needed to finish, weather, darkness and low gravity.
+  - Drag, resize and box-select objects and rings directly on the level, and lock
+    or hide what's in the way. Lay rings in shapes, save stamps to reuse, and pick
+    from a library of pictures. Undo now also covers camera limits and resizing.
+  - See the whole level as a map, and where you ran in your last test play.
+  - Start from a template in the look of any zone, or from a copy of one of the game's
+    levels, and follow a short tour. The new level has the zone's own scrolling
+    background, and a copy keeps its moving tiles. The project hub keeps your last five
+    saves and recovers unsaved work after a crash.
+  - Share a level as one file with a cover picture. A friend drops it on the
+    window and plays, for now only in the Linux download, where it runs in a
+    protected process. Later it starts from **Play** in **Mods**, and New Game stays
+    the original game. Bundle several levels into a campaign, add your own music, and
+    share single sprites too.
+  - Title cards show the name of your level in any alphabet. Levels that share a
+    name are the acts of one zone.
+- Exporting a campaign and importing art from the level editor no longer close the
+  game in the downloaded packages.
+- Sonic 3 & Knuckles campaigns made in the editor go on after their second level.
+- Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
+  with their usual colours.
+- The questions of the setup guide can be answered with the keys or a controller
+  while the mouse rests on them.
+- Accented capital letters are as tall as plain ones in menus.
+- Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
+  when they load while another level is still fading in.
 - Play mods in a separate, restricted game process on supported builds.
   Choose a package and the games it can read in **Mods**. This also applies
   to the [Android examples](android/README.md#build-with-example-mods).

@@ -50,6 +50,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     @Override public void render() { screen.render(); }
     @Override public void close() { screen.close(); }
     @Override public Image screenshot() { return screen.screenshot(); }
+    @Override public Image detailCover() { return screen.detailCover(); }
     @Override public String reloadSelection() { return screen.reloadSelection(); }
     @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
@@ -57,6 +58,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         screen.setCartridgeAvailability(availability);
     }
     @Override public String consumeLocateRomRequest() { return screen.consumeLocateRomRequest(); }
+    @Override public String consumePlayRequest() { return screen.consumePlayRequest(); }
     /** The neutral screen this host adapts; for same-package composition tests. */
     ModManagerScreen screen() { return screen; }
     @Override public boolean consumeCloseRequested() { return screen.consumeCloseRequested(); }

@@ -152,13 +152,16 @@ See the [audio system guide](contributing/audio-system.md).
 ## Level editor
 
 Experimental. Build playable levels for Sonic 1, Sonic 2 and Sonic 3 & Knuckles from
-ROM assets. You can paint foreground and background, compose blocks and chunks,
-assign collision, place objects and rings, and set a level's properties. A failed
-save keeps the previous project file. Playtests run on a fresh copy of the level and
-return you to the editor, and you can export levels for use in mods. The editor works
-with a controller or a keyboard.
+the art in your own ROMs. Pick a starting point, draw ground that joins up by itself,
+place objects, rings and ready-made pieces, and play the result straight away. Recovery
+copies protect work you haven't saved.
 
-It does not paint pixel art or edit the games' scripted events and bosses. See the
+Draw your own animated sprites in the [Sprite Studio](creating/sprite-studio.md) and
+choose what they do without writing code. You can also redraw the games' characters
+and objects, and paint new ground. Share a level as one file that a friend drops on
+the window to play. The editor works with a mouse and keyboard or a controller.
+
+It does not edit the games' scripted events and bosses. See the
 [level editor guide](creating/level-editor.md). When you install the optional
 desktop app [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor), it replaces
 the built-in editor interface.

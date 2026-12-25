@@ -60,10 +60,6 @@
   "@editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00": {
     "description": "level_editor_controller host UI: This object id is reserved or unsupported; choose another object"
   },
-  "editor.level_editor_controller.object_selected_subtype_h_j_flip_r_respawn_bffi6e": "Object selected; +/- subtype, H/J flip, R respawn",
-  "@editor.level_editor_controller.object_selected_subtype_h_j_flip_r_respawn_bffi6e": {
-    "description": "level_editor_controller host UI: Object selected; +/- subtype, H/J flip, R respawn"
-  },
   "editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy": "Selected missing object dependency: {value0}",
   "@editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy": {
     "description": "level_editor_controller host UI: Selected missing object dependency: {value0}",
@@ -73,10 +69,6 @@
         "example": "3"
       }
     }
-  },
-  "editor.level_editor_controller.no_object_within_8_pixels_of_the_cursor_43qydy": "No object within 8 pixels of the cursor",
-  "@editor.level_editor_controller.no_object_within_8_pixels_of_the_cursor_43qydy": {
-    "description": "level_editor_controller host UI: No object within 8 pixels of the cursor"
   },
   "editor.level_editor_controller.pick_an_object_before_changing_its_properties_1tnztd6": "Pick an object before changing its properties",
   "@editor.level_editor_controller.pick_an_object_before_changing_its_properties_1tnztd6": {
@@ -406,10 +398,6 @@
   "@editor.editor_hud.choose_a_block_from_the_library_first_12zdjb5": {
     "description": "editor_hud host UI: Choose a block from the library first"
   },
-  "editor.editor_hud.rings_need_no_brush_south_places_a_ring_16isg0z": "Rings need no brush; South places a ring",
-  "@editor.editor_hud.rings_need_no_brush_south_places_a_ring_16isg0z": {
-    "description": "Editor ring-placement hint. South names the lower gamepad face button, not a movement direction. Rings are Sonic collectibles."
-  },
   "editor.editor_hud.undo_1klxg": "Undo",
   "@editor.editor_hud.undo_1klxg": {
     "description": "editor_hud host UI: Undo"
@@ -506,29 +494,9 @@
   "@editor.editor_hud.delete_xskn2j": {
     "description": "editor_hud host UI: Delete"
   },
-  "editor.editor_hud.at_cursor_11owjn": "At cursor",
-  "@editor.editor_hud.at_cursor_11owjn": {
-    "description": "editor_hud host UI: At cursor"
-  },
   "editor.editor_hud.move_1fj75": "Move",
   "@editor.editor_hud.move_1fj75": {
     "description": "editor_hud host UI: Move"
-  },
-  "editor.editor_hud.to_cursor_1ybopyz": "To cursor",
-  "@editor.editor_hud.to_cursor_1ybopyz": {
-    "description": "editor_hud host UI: To cursor"
-  },
-  "editor.editor_hud.type_15ocz51": "Type +",
-  "@editor.editor_hud.type_15ocz51": {
-    "description": "editor_hud host UI: Type +"
-  },
-  "editor.editor_hud.subtype_1voaw62": "Subtype",
-  "@editor.editor_hud.subtype_1voaw62": {
-    "description": "editor_hud host UI: Subtype"
-  },
-  "editor.editor_hud.type_15ocz53": "Type -",
-  "@editor.editor_hud.type_15ocz53": {
-    "description": "editor_hud host UI: Type -"
   },
   "editor.editor_hud.flip_1azrh": "Flip",
   "@editor.editor_hud.flip_1azrh": {
@@ -1270,16 +1238,6 @@
       }
     }
   },
-  "editor.editor_hud_painter.in_this_level_s_library_1emeg0e": "{value0} in this level''s library",
-  "@editor.editor_hud_painter.in_this_level_s_library_1emeg0e": {
-    "description": "editor_hud_painter host UI: {value0} in this level''s library",
-    "placeholders": {
-      "value0": {
-        "type": "String",
-        "example": "3"
-      }
-    }
-  },
   "editor.editor_hud_painter.not_used_yet_4jkl3m": "Not used yet",
   "@editor.editor_hud_painter.not_used_yet_4jkl3m": {
     "description": "editor_hud_painter host UI: Not used yet"
@@ -1689,10 +1647,6 @@
   "editor.editor_project_workspace.close_project_qnwtld": "Close project",
   "@editor.editor_project_workspace.close_project_qnwtld": {
     "description": "editor_project_workspace host UI: Close project"
-  },
-  "editor.editor_project_workspace.new_blank_level_12gxxco": "New blank level",
-  "@editor.editor_project_workspace.new_blank_level_12gxxco": {
-    "description": "editor_project_workspace host UI: New blank level"
   },
   "editor.editor_project_workspace.open_project_10m6ezn": "Open project",
   "@editor.editor_project_workspace.open_project_10m6ezn": {
@@ -5426,10 +5380,6 @@
   "@editor.editor_project_workspace.apply_properties_42s405": {
     "description": "editor_project_workspace host UI: Apply properties"
   },
-  "editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": "Resize / new undo checkpoint",
-  "@editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": {
-    "description": "editor_project_workspace host UI: Resize / new undo checkpoint"
-  },
   "editor.editor_project_workspace.validate_and_export_1cta3wn": "Validate and export",
   "@editor.editor_project_workspace.validate_and_export_1cta3wn": {
     "description": "editor_project_workspace host UI: Validate and export"
@@ -5738,17 +5688,13 @@
       }
     }
   },
-  "editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4": "Properties applied. Bounds start a new undo checkpoint.",
-  "@editor.editor_project_workspace.properties_applied_bounds_start_a_new_undo_checkpoint_19g85n4": {
-    "description": "editor_project_workspace host UI: Properties applied. Bounds start a new undo checkpoint."
-  },
   "editor.editor_project_workspace.properties_applied_1h5chq": "Properties applied.",
   "@editor.editor_project_workspace.properties_applied_1h5chq": {
     "description": "editor_project_workspace host UI: Properties applied."
   },
-  "editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": "Level resized. A new undo checkpoint has started; save to keep this canvas.",
-  "@editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": {
-    "description": "editor_project_workspace host UI: Level resized. A new undo checkpoint has started; save to keep this canvas."
+  "editor.editor_project_workspace.level_resized": "Level resized. Undo brings back the old size and everything on it.",
+  "@editor.editor_project_workspace.level_resized": {
+    "description": "Status after the level was made larger or smaller, also when that removed what stood outside"
   },
   "editor.editor_project_workspace.exported_6a0trk": "Exported {value0}",
   "@editor.editor_project_workspace.exported_6a0trk": {
@@ -6366,10 +6312,6 @@
   "editor.action.flood_fill": "Flood fill",
   "@editor.action.flood_fill": {
     "description": "Editor action FLOOD_FILL in command menus. Its input identity does not change."
-  },
-  "editor.action.clear_region": "Clear region",
-  "@editor.action.clear_region": {
-    "description": "Editor action CLEAR_REGION in command menus. Its input identity does not change."
   },
   "editor.value.airborne": "Airborne",
   "@editor.value.airborne": {
@@ -7127,26 +7069,6 @@
   "@editor.menu.stageplay_workspace.overwrites_the_existing_file": {
     "description": "Editor menu presentation: Overwrites the existing file"
   },
-  "editor.menu.library.objects_including_internal": "{count} objects, including internal ones",
-  "@editor.menu.library.objects_including_internal": {
-    "description": "Editor menu presentation: {count} objects, including internal ones",
-    "placeholders": {
-      "count": {
-        "type": "String",
-        "example": "3"
-      }
-    }
-  },
-  "editor.menu.library.placeable_objects": "{count} placeable objects",
-  "@editor.menu.library.placeable_objects": {
-    "description": "Editor menu presentation: {count} placeable objects",
-    "placeholders": {
-      "count": {
-        "type": "String",
-        "example": "3"
-      }
-    }
-  },
   "editor.menu.palette.color_of_line": "Color {color} of line {line}",
   "@editor.menu.palette.color_of_line": {
     "description": "Editor menu presentation: Color {color} of line {line}",
@@ -7286,6 +7208,18 @@
         "example": "act_completed"
       }
     }
+  },
+  "editor.hud.command_failed": "That did not work. Your project is still open.",
+  "@editor.hud.command_failed": {
+    "description": "Editor status line when a command from the editor's menu or tool wheel could not be carried out and gave no reason of its own. The project stays open."
+  },
+  "editor.level_settings.moving_tiles": "Moving tiles",
+  "@editor.level_settings.moving_tiles": {
+    "description": "Level setting, On or Off: whether the waterfalls, flowers and colour changes of the stage a level was copied from go on moving in play"
+  },
+  "editor.palette.changes_in_play": "Changes in play. Pick another colour and it stays that way.",
+  "@editor.palette.changes_in_play": {
+    "description": "Note beside a colour in the level palette that the game keeps changing in play, such as the shades of a waterfall. A colour the creator picks instead no longer changes"
   },
   "editor.host.project_error": "Project error: {error}",
   "@editor.host.project_error": {

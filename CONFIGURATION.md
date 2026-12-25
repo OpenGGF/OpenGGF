@@ -367,7 +367,7 @@ set, and classifies skips with
 | `SHOW_LEGAL_DISCLAIMER_ON_STARTUP` | `startup.legalDisclaimer` | bool | `true` | Show the legal disclaimer screen on engine startup before the master title screen. White text on black, 5-second readability gate, any-key dismiss, fade-in/out transitions. Set `false` for headless tests, trace replay sessions, or CI runs that should not have to drive past this screen. |
 | `MASTER_TITLE_SCREEN_ON_STARTUP` | `startup.masterTitleScreen` | bool | `true` | Show the master title / game-selection screen on launch. When `false`, boots directly into the game set by `DEFAULT_ROM`. |
 | `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. |
-| `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip Sonic 2 title cards for additive mod zones until mod-supplied title-card art is supported. Stock cards still use the active zone registry name. |
+| `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip the Sonic 2 title card of a mod zone whose acts have no name of their own. Levels made in the editor and levels from a level file have one, so they always show their card. |
 | `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Jump straight to the level select screen instead of the title screen. Useful for development. Ignored (with the level-select key) when the active game module hides the level select. |
 | `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | (S3K only) Skip zone intro sequences such as the AIZ biplane cutscene and boot straight into playable gameplay. |
 
@@ -1262,132 +1262,46 @@ Trace playback retains its configured checkpoint interval.
 
 ### Level Editor (experimental)
 
-**F4** switches between level editing and the [Stageplay workspace](docs/guide/creating/stageplay.md)
-in both editor frontends. Stageplay owns its input while active: Space plays/pauses,
-left/right steps frames, Shift steps 60 frames, K directs the selected actor, C
-toggles camera direction, R records a take and F1 opens its commands. In a Live
-take, A/D move, S brakes and W jumps; a Posed take moves with WASD; Space or Esc
-stops recording. Stageplay settings live in the scene file, and these shortcuts are
-currently fixed. The [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys)
-lists every key for both editors.
+Open **Advanced → Editor projects** at the master title to create, open or import
+levels. The [level editor guide](docs/guide/creating/level-editor.md) shows how, and the
+[reference](docs/guide/creating/level-editor-reference.md) has the exact rules for
+projects, playtests and exports.
 
-Open **Advanced → Editor projects** at the master title to create, open, or import
-levels. Choose **New blank level**, then a game and ROM asset source. Entering from
-a supported gameplay layout adopts it as a project; **Clone this layout** makes
-a copy of an open document. Native collision remaps such as S1 loops cannot be
-cloned into a flat authored level. The [level editor guide](docs/guide/creating/level-editor.md)
-covers the complete workflow and supported scope.
+`EDITOR_ENABLED` / `debug.flags.editor` lets `Shift+Tab` open the editor from ordinary
+gameplay. It is off by default. Projects opened from the title don't need it.
 
-`EDITOR_ENABLED` / `debug.flags.editor` allows `Shift+Tab` entry from ordinary
-gameplay. While editing a project, the same shortcut switches to/from its
-playtest. Editor key/mouse shortcuts are hardcoded and are not configurable in
-`config.yaml`.
+The editor's keys and controller buttons are fixed. They can't be changed in
+`config.yaml` and don't follow the gameplay [Key Bindings](#key-bindings). The ones you
+need first:
 
 | Input | Action |
 |-------|--------|
-| `Shift+Tab` | Switch between the editor document and its playtest |
-| `F5` | Start a fresh current-project playtest at the authored start; does not save |
-| `F1` / controller Menu | Open the editor menu: everyday commands, projects, the full command sheet and **Exit to title** (asks to save first) |
-| Arrows / gamepad menu directions | Step whole blocks (8 pixels for objects/rings), or move selection in an open library |
-| `Tab` / north controller button | Open the library for the current brush kind |
-| `Page Up` / `Page Down` | Move through pages in an open library |
-| `Enter` / South in a library | Select the highlighted brush |
-| `O` | Cycle terrain, objects, and rings |
-| `Space` / left click | Place or apply the brush |
-| `E` / right click | Pick nearby terrain or a spawn |
-| `Delete` | Erase terrain or delete a spawn |
-| `M` | Move the selected spawn to the world cursor |
-| `L` | Toggle FG / BG |
-| `Enter` / `Escape` | Descend / ascend the hierarchy |
-| `H` / `J` | Flip a selected block/chunk cell or object horizontally / vertically |
-| `G` / `T` in Chunk view | Cycle pattern palette / toggle priority |
-| `=` / `-` with an object selected | Increase / decrease that object's subtype |
-| `R` with an object selected | Toggle respawn tracking |
-| `Ctrl+Z` / `Ctrl+Y` / `Ctrl+S` | Undo / redo / save the project |
-| `Ctrl+Shift+E` | Export to a new chosen directory |
-| `C` / `P` | Toggle collision overlay / select collision path |
-| `V` in Block view | Cycle the selected cell's collision mode |
-| `[` / `]` | Decrease / increase the selected chunk's collision-profile index |
-| Left drag in World | Paint terrain as one undoable stroke |
-| `F2` with an object selected | Named property list in HUD; desktop uses its inspector |
-| `F3` | Authored level settings: background scroll source, water height and allowed team |
-| `Shift` + left drag / `F6` at two corners | Rectangular world-cell selection |
-| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / preview paste of region |
-| `Enter` / `Escape` with paste preview | Commit / cancel paste |
-| Middle drag / `Ctrl+arrows` | Pan canvas independently of cursor |
-| Mouse wheel / `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom 0.25×–8× / reset to 1× |
+| `F1` / Menu | Editor menu, with every command and its key |
+| `Tab` / Y or Triangle | Library |
+| `O` | Next: terrain, objects, rings |
+| `G` | Ground brush |
+| `Q` / hold View | Tools wheel |
+| `W` | Whole level |
+| `F2` / `F3` | Object properties / level settings |
+| `Shift+Tab` / `F5` | Playtest from the cursor, and return / playtest from the start |
+| `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` | Undo / redo |
+| `Ctrl+S` | Save the project |
 
-Bindings live in `EditorInputHandler` and are independent of gameplay Key
-Bindings. Library sheets, project forms, and the editor menu own their input
-while open. HUD clicks cannot paint through to the world.
+[Level editor controls](docs/guide/playing/controls.md#experimental-level-editor) lists all
+of them. While the editor is open it owns the gamepad, so Genesis mappings, debug and
+rewind buttons do nothing.
 
-The editor draws a controller-first HUD at window resolution around the
-integer-scaled level: a top bar, a ten-slot brush hotbar and live button
-prompts for the pad family in use (Xbox, PlayStation or keyboard). While it is
-shown it owns the gamepad, so Genesis mappings, debug and rewind buttons do not
-fire in the editor. The HUD is the only built-in editor UI; initialisation
-failures propagate as engine errors.
+`F4` switches between the level and the
+[Stageplay workspace](docs/guide/creating/stageplay.md), which has its own fixed keys. See
+the [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys).
+
 A separate desktop editor, [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor),
-replaces the HUD when its jar is on the class path; the engine finds it through the
-`EditorWindowChrome` service.
-With the HUD, `Tab` opens the library sheet, `F1` the editor menu, `Q` the tools
-wheel and `1`–`0` choose a hotbar slot; the other keys above are unchanged.
+replaces the built-in interface when its jar is on the class path. The engine finds it
+through the `EditorWindowChrome` service.
 
-| Controller | Action |
-|------------|--------|
-| Left stick / D-pad | Move the cursor (D-pad steps whole blocks) or the cell in Block/Chunk view |
-| Right stick | Move the cursor quickly |
-| South (A / Cross) | Paint or place; hold and steer to paint one undoable stroke |
-| West (X / Square) | Pick what is under the cursor |
-| North (Y / Triangle) | Open the library for the current brush kind |
-| LB / RB | Previous / next hotbar brush; page the library or menu |
-| RT / LT | Edit the block or chunk under the cursor / go back up |
-| East (B / Circle) | Back: close a sheet or return to the parent view |
-| View (hold) | Tools wheel; steer and release, or use the D-pad and South |
-| Menu | Editor menu: save, playtests, projects, every editor command and Exit to title |
-| L3 / R3 | Toggle FG/BG layer / collision overlay |
-| Hold LB+RB, left stick / D-pad up/down | Pan canvas / zoom 0.25×–8× |
-| Object properties: up/down / left/right | Choose named field / change value |
-| Level palette: LB/RB, up/down, left/right | Choose color, RGB channel, native value |
-
-#### Projects, playtests, and export
-
-**Save project as** creates a complete `.ogfproject`; `Ctrl+S` saves to that path.
-Projects retain environment/team settings, campaign order, imported-art reservations, art, palettes, collision profiles, both layouts, typed gizmo placements and ring
-groups, game/source identity, and launch properties. They are independent of
-stock gameplay saves and legacy sidecars. Failed saves preserve the preceding
-project. Missing object keys remain in the document and block playtest until
-resolved, rather than disappearing on the next save.
-
-**Level properties** edits name, start, bounds, music, and the S3K object family.
-**Resize level** uses block cells (256 pixels for S1, 128 for S2/S3K), preserves
-overlap, adds empty terrain, and requires explicit crop authorization when shrinking.
-The start is clamped into the resized bounds. Resize and bounds changes establish
-new editing checkpoints. **Close project** offers Continue editing / Save and
-continue / Discard changes and continue for an unsaved document. Music accepts
-`stock:<decimal id>` or `owner:key`.
-
-**Playtest from level start**, **Playtest from cursor**, and `F5` construct fresh
-runtime snapshots of the current project. Returning restores authored data, selection,
-and history. Playtest changes do not alter the document, trigger destructive
-auto-save, or write stock gameplay saves.
-
-**Export level** uses the project properties and chooses a new destination each
-time; an existing directory is never replaced. S1/S2 use `ModLevelDefinition` v1 with
-16×16/8×8 blocks respectively. S3K uses v2 with explicit `S3KL`/`SKL` object-family
-metadata and sparse palette claims. S3K's engine-provided
-`openggf:authored-goal` object supplies an authored finish without repurposing a
-numeric stock ID.
-
-The exporter validates complete references, exact Genesis colors, and destination
-host capabilities, then reads back the staged directory before publication.
-Projects preserve exact RGB and larger native libraries; a project save does not
-certify a portable export. Unsupported native stock objects/events or host-owned
-palette cells produce actionable errors and leave the project intact.
-
-Exports contain ROM-derived data as well as authored changes. OpenGGF does not
-grant redistribution rights to Sega assets. Treat them as local development
-material unless you have permission to distribute every included asset.
+An exported level contains data from the ROM as well as your changes. OpenGGF doesn't
+grant redistribution rights to Sega assets. Treat exports as local development material
+unless you have permission to distribute every included asset.
 
 ---
 
