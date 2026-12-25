@@ -43,12 +43,23 @@ public final class EditorLooks {
             for (var part : palette.preview(spawn).parts())
                 names.putIfAbsent(part.artKey(), EditorStockObjectPalette.displayName(palette.entries().get(spawn.objectId()).label()));
         for (var key : available.keySet().stream().sorted().toList()) {
-            if (key.contains("shield") || key.contains("invincibility") || !key.matches("[a-zA-Z0-9_-]{1,80}")) continue;
+            if (!drawable(module, key)) continue;
             if (!names.containsKey(key) && !key.contains("spring") && !key.equals("monitor") && !key.equals("signpost")) continue;
-            if (ObjectArtOverlayProvider.overrides(module.getObjectArtProvider(), key)) continue;
             add(result, doc, key, names.getOrDefault(key, EditorStockObjectPalette.displayName(key)), false);
         }
         return List.copyOf(result);
+    }
+
+    private static boolean drawable(GameModule module, String key) {
+        return !key.contains("shield") && !key.contains("invincibility") && key.matches("[a-zA-Z0-9_-]{1,80}")
+                && !ObjectArtOverlayProvider.overrides(module.getObjectArtProvider(), key);
+    }
+
+    /** Whether {@link #subjects} lists the art an object in this level is drawn with. */
+    public static boolean changes(EditorProjectDocument doc, String key) {
+        var module = GameServices.worldSession().getGameModule();
+        return module.getGameId() == doc.metadata().gameId() && LevelObjectArt.sheets(doc.level()).containsKey(key)
+                && drawable(module, key) && !chapters(doc, new Subject(key, key, 0, false)).isEmpty();
     }
 
     private static void add(List<Subject> result, EditorProjectDocument doc, String key, String name, boolean character) {

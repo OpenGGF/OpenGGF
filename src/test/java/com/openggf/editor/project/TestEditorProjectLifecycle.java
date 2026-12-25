@@ -192,7 +192,7 @@ class TestEditorProjectLifecycle {
         }
 
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", project.toString());
         workspace.menu().submit();
         assertNull(workspace.menu().error());
@@ -206,7 +206,7 @@ class TestEditorProjectLifecycle {
         assertTrue(reopenedBeforeUndo.contentEquals(reopened.level()), "a new document owns a new history");
 
         workspace.openMenu();
-        choose(workspace, fixture.input, 5);
+        choose(workspace, fixture.input, "Clone this layout");
         workspace.menu().setValue("name", "Supported course copy");
         workspace.menu().submit();
         var clone = workspace.document();
@@ -627,7 +627,7 @@ class TestEditorProjectLifecycle {
 
     static void createBlank(EditorProjectWorkspace workspace, InputHandler input, GameId game, String name) {
         workspace.openMenu();
-        choose(workspace, input, 0);
+        choose(workspace, input, "New blank level");
         choose(workspace, input, game == GameId.S1 ? 0 : game == GameId.S2 ? 1 : 2);
         choose(workspace, input, 0);
         choose(workspace, input, 0);
@@ -638,6 +638,13 @@ class TestEditorProjectLifecycle {
         workspace.menu().submit();
         assertNull(workspace.menu().error());
         assertNotNull(workspace.document());
+    }
+
+    /** Walks to the command with this name and uses it. */
+    static void choose(EditorProjectWorkspace workspace, InputHandler input, String command) {
+        int row = workspace.menu().actionEntries().stream().map(entry -> entry.label()).toList().indexOf(command);
+        assertTrue(row >= 0, command);
+        choose(workspace, input, row);
     }
 
     static void choose(EditorProjectWorkspace workspace, InputHandler input, int row) {

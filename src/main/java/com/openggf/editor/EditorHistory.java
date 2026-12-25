@@ -7,7 +7,11 @@ import java.util.Objects;
 public final class EditorHistory {
     private final Deque<EditorCommand> undoStack = new ArrayDeque<>();
     private final Deque<EditorCommand> redoStack = new ArrayDeque<>();
+    private int revision;
     private boolean running;
+
+    /** Goes up with every edit, undo and redo. */
+    int revision() { return revision; }
 
     public void execute(EditorCommand command) {
         EditorCommand nonNullCommand = Objects.requireNonNull(command, "command");
@@ -44,6 +48,7 @@ public final class EditorHistory {
         running = true;
         try { step.run(); }
         finally { running = false; }
+        revision++;
     }
 
     /**

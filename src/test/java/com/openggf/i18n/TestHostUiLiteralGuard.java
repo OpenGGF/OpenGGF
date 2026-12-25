@@ -57,9 +57,7 @@ class TestHostUiLiteralGuard {
             "TraceHudOverlay.java: TRACE DETAILS", "TraceHudOverlay.java: Page ",
             "TraceHudOverlay.java: PgUp/PgDn: Page   Tab: Close",
             // Route tape engine-fact column heading, paired with the BIZHAWK column; both name the fact source.
-            "RouteHud.java: ENGINE",
-            // Product name beside its F4 key cap.
-            "EditorHudRuntime.java: Stageplay  F4");
+            "RouteHud.java: ENGINE");
 
     @Test
     void hostUiSinksReceiveCatalogTextNotEnglishLiterals() throws Exception {
