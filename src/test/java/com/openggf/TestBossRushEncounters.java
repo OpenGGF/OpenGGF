@@ -724,6 +724,9 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         player().setInvulnerableFrames(2_000);
         defeat(0);
         input.handleKeyEvent(right, GLFW_PRESS);
+        // This unpaced loop can outrun the destination's background build.
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the runway starts");
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
         advanceUntil(() -> driver.currentEncounterId().equals("CNZ") && GameServices.level().getCurrentZone() == 3,
                 2_500, "the runway installs Casino Night");
         assertFalse(driver.step.bossArenaActive(), "the snapshot precedes the arena trigger");
