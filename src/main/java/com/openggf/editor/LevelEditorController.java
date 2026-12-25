@@ -47,7 +47,10 @@ public final class LevelEditorController {
     /** What is hidden from the level view and what is locked in place. */
     public com.openggf.editor.canvas.EditorReach reach() { return reach; }
     private final com.openggf.editor.terrain.GroundBrush groundBrush = new com.openggf.editor.terrain.GroundBrush(this,
-            () -> projects() == null ? null : projects().ground());
+            new com.openggf.editor.terrain.GroundBrush.Lessons() {
+                @Override public com.openggf.editor.terrain.GroundKit ground() { return projects() == null ? null : projects().ground(); }
+                @Override public boolean groundMayUse(int paletteLine) { return projects() == null || projects().groundMayUse(paletteLine); }
+            });
     /** Draws ground whose edges join up by themselves. */
     public com.openggf.editor.terrain.GroundBrush groundBrush() { return groundBrush; }
     private PlacementSelection placementSelection = PlacementSelection.EMPTY;
@@ -63,6 +66,7 @@ public final class LevelEditorController {
     /** What the paste preview shows: the clipboard, or a stamp. */
     private com.openggf.editor.selection.EditorRegionOperations.Clipboard pasteSource;
     private Stamp placingStamp;
+    private boolean droppingStamp;
     private int regionAnchorX, regionAnchorY;
 
     private final EditorHistory history = new EditorHistory();
@@ -197,7 +201,8 @@ public final class LevelEditorController {
         regionSelection = null; clipboard = null; selectingRegion = false; pastePreview = false;
         pasteSource = null; placingStamp = null; shelf.forget();
         clipboardBlocks.clear(); clipboardChunks.clear();
-        canvas.cancel(); placementSelection = PlacementSelection.EMPTY; placementClipboard = null;
+        canvas.reset(); placementSelection = PlacementSelection.EMPTY; placementClipboard = null;
+        flashSpotFrames = 0;
         groundBrush.forget();
         cameraNavigationRequested = true;
         statusText = UiMessages.text("editor.level_editor_controller.ready_1axoqr");
@@ -449,7 +454,7 @@ public final class LevelEditorController {
 
     /** Drawings the stamp in hand needs and the project has lost arrive with it, and leave again when that is undone. */
     private EditorCommand withDrawings(EditorCommand place) {
-        Stamp stamp = placingStamp;
+        Stamp stamp = placingStamp();
         var document = projects == null ? null : projects.document();
         if (stamp == null || document == null || stamp.missingFrom(document.creations()).isEmpty()) return place;
         return new EditorCommand() {
@@ -483,14 +488,18 @@ public final class LevelEditorController {
         placingStamp = stamp;
         setStatus(UiMessages.text("editor.canvas.status.stamp_ready", Map.of("name", stamp.name())));
     }
-    /** The stamp the next click places, or null. */
-    public Stamp placingStamp() { return placingStamp; }
+    /** The stamp the next click places, or null. Any other command puts away what hangs from the cursor, and the stamp with it. */
+    public Stamp placingStamp() {
+        return pastePreview || droppingStamp || canvas.gesture() == EditorCanvas.Gesture.PASTE ? placingStamp : null;
+    }
 
     /** Puts down what hangs from the cursor. */
     public void dropGesture() {
         Stamp stamp = canvas.gesture() == EditorCanvas.Gesture.PASTE ? placingStamp : null;
         int known = sprites().creations().size();
-        canvas.drop();
+        droppingStamp = stamp != null;
+        try { canvas.drop(); }
+        finally { droppingStamp = false; }
         if (stamp == null) return;
         beginStamp(stamp);
         tellPlaced(stamp, known);
@@ -692,7 +701,7 @@ public final class LevelEditorController {
     public String objectName(ObjectSpawn object) {
         if (object.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation creation) {
             var sprite = sprites().find(creation.creationId());
-            if (sprite == null && placingStamp != null) sprite = placingStamp.sprites().find(creation.creationId());
+            if (sprite == null && placingStamp() != null) sprite = placingStamp().sprites().find(creation.creationId());
             if (sprite != null) return sprite.name();
         }
         String own = com.openggf.editor.canvas.CanvasText.ownName(object.objectKey());
@@ -793,7 +802,10 @@ public final class LevelEditorController {
             var ends = new java.util.HashSet<Integer>();
             for (var other : requireLevel().getObjects())
                 if (other.authoredProperties() instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Warp end
-                        && warps.containsKey(end.link())) ends.add(other.layoutIndex());
+                        && warps.containsKey(end.link())) {
+                    if (reach.locked(other)) throw new IllegalArgumentException(UiMessages.text("editor.canvas.about.locked", Map.of("name", objectName(other))));
+                    ends.add(other.layoutIndex());
+                }
             edit = new EditorPlacementOperations.Edit(placementOperations().edit(new PlacementSelection(ends, java.util.Set.of()), spawn -> {
                 var end = (com.openggf.level.objects.authored.AuthoredObjectProperties.Warp) spawn.authoredProperties();
                 return com.openggf.editor.properties.EditorGizmoPlacements.withProperties(spawn,
@@ -982,7 +994,7 @@ public final class LevelEditorController {
     }
     public void commitPastePreview() {
         if (!pastePreview) return;
-        Stamp stamp = placingStamp;
+        Stamp stamp = placingStamp();
         int known = sprites().creations().size();
         // What it is made of may have been changed while it was in hand.
         if (stamp != null) pasteSource = Stamps.clipboard(stamp, requireLevel(), regionOperations());
@@ -1046,10 +1058,7 @@ public final class LevelEditorController {
             @Override public java.util.Set<Integer> keptBlocks() { return LevelEditorController.this.keptBlocks(); }
             /** Stamps too: only a change made everywhere may alter what they were saved from. */
             @Override public java.util.Set<Integer> heldChunks() {
-                var held = new java.util.HashSet<>(clipboardChunks);
-                shelf.contents().stamps().forEach(stamp -> held.addAll(stamp.chunkStates().keySet()));
-                held.addAll(keptChunks());
-                return held;
+                return chunksInHand();
             }
             @Override public boolean usable(int line, int color) { return palettePaintable.test(line, color); }
         };
@@ -1070,8 +1079,16 @@ public final class LevelEditorController {
         return held;
     }
     public java.util.Set<Integer> chunksInHand() {
-        var held = new java.util.HashSet<>(clipboardChunks);
+        var held = stampChunks();
+        held.addAll(clipboardChunks);
         held.addAll(keptChunks());
+        return held;
+    }
+
+    /** What stamps were saved from: they are placed with it while it still looks the same. */
+    private java.util.Set<Integer> stampChunks() {
+        var held = new java.util.HashSet<Integer>();
+        shelf.contents().stamps().forEach(stamp -> held.addAll(stamp.chunkStates().keySet()));
         return held;
     }
 

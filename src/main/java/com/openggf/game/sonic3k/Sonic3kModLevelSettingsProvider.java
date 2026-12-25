@@ -43,16 +43,16 @@ public final class Sonic3kModLevelSettingsProvider extends StockModLevelSettings
             case Sonic3kZoneIds.ZONE_HCZ -> new StockScroll(new SwScrlHcz(table(rom,
                     Sonic3kConstants.HCZ_WATERLINE_SCROLL_DATA_ADDR, Sonic3kConstants.HCZ_WATERLINE_SCROLL_DATA_SIZE)), false);
             case Sonic3kZoneIds.ZONE_MGZ -> new StockScroll(SwScrlMgz.detachedPresentation(), true);
-            case Sonic3kZoneIds.ZONE_CNZ -> new StockScroll(new SwScrlCnz(), false);
+            case Sonic3kZoneIds.ZONE_CNZ -> new StockScroll(SwScrlCnz.detachedPresentation(), false);
             // Supplying null selects the pure indoor deformation, which no event of the act redraws.
             case Sonic3kZoneIds.ZONE_FBZ -> new StockScroll(new SwScrlFbz(() -> null), true);
-            case Sonic3kZoneIds.ZONE_ICZ -> new StockScroll(new SwScrlIcz(), true);
+            case Sonic3kZoneIds.ZONE_ICZ -> new StockScroll(SwScrlIcz.detachedPresentation(), true);
             case Sonic3kZoneIds.ZONE_LBZ -> new StockScroll(LbzBackgroundEvents.detachedPresentation(
                     table(rom, Sonic3kConstants.LBZ_WATERLINE_SCROLL_DATA_ADDR, Sonic3kConstants.LBZ_WATERLINE_SCROLL_DATA_SIZE),
                     table(rom, Sonic3kConstants.LBZ_DEATH_EGG_WAVE_DATA_ADDR, Sonic3kConstants.LBZ_DEATH_EGG_WAVE_DATA_SIZE)), false);
-            case Sonic3kZoneIds.ZONE_MHZ -> new StockScroll(new SwScrlMhz(), false);
-            case Sonic3kZoneIds.ZONE_SOZ -> new StockScroll(new SwScrlSoz(needed(rom)), false);
-            case Sonic3kZoneIds.ZONE_LRZ -> new StockScroll(new SwScrlLrz(), false);
+            case Sonic3kZoneIds.ZONE_MHZ -> new StockScroll(SwScrlMhz.detachedPresentation(), false);
+            case Sonic3kZoneIds.ZONE_SOZ -> new StockScroll(SwScrlSoz.detachedPresentation(needed(rom)), false);
+            case Sonic3kZoneIds.ZONE_LRZ -> new StockScroll(SwScrlLrz.detachedPresentation(), false);
             case Sonic3kZoneIds.ZONE_SSZ -> new StockScroll(SwScrlSsz.detachedPresentation(), true);
             case Sonic3kZoneIds.ZONE_DEZ -> new StockScroll(new SwScrlS3kDez(), false);
             case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> new StockScroll(SwScrlHpz.detachedPresentation(false), false);
@@ -60,7 +60,7 @@ public final class Sonic3kModLevelSettingsProvider extends StockModLevelSettings
             case Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA -> new StockScroll(source.act() == 0
                     ? new SwScrlS3kDez() : SwScrlHpz.detachedPresentation(true), false);
             case Sonic3kZoneIds.ZONE_DDZ -> new StockScroll(SwScrlDdz.detachedPresentation(), false);
-            case Sonic3kZoneIds.ZONE_GUMBALL -> new StockScroll(new SwScrlGumball(), false);
+            case Sonic3kZoneIds.ZONE_GUMBALL -> new StockScroll(SwScrlGumball.detachedPresentation(), false);
             case Sonic3kZoneIds.ZONE_GLOWING_SPHERE -> new StockScroll(new SwScrlPachinko(), false);
             // The two-player courses draw their pictures in their own mode. Another level of theirs
             // moves its background at a quarter of the camera's speed.

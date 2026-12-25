@@ -13,10 +13,13 @@ import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.game.audio.RomSoundCatalog;
 import com.openggf.i18n.UiMessages;
+import com.openggf.io.ModInputLimits;
+import com.openggf.io.ModLimitExceededException;
+import com.openggf.mods.PcmDecoder;
 import com.openggf.platform.image.PixelImage;
+import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -396,6 +399,12 @@ public final class ShareMenuFlow {
                                      LevelShareService.InstallConflictException conflict,
                                      boolean playAfterInstall) {
         EditorProjectMenu menu = host.menu();
+        if (!conflict.replaceable()) {
+            menu.showActions(UiMessages.text("share.error.import_already_installed"), List.of(new EditorProjectMenu.Action(
+                    UiMessages.text("share.conflict.keep"), UiMessages.text("share.conflict.keep_note"), () -> showShareResult(result, false))));
+            menu.setSubtitle(conflict.getMessage());
+            return;
+        }
         menu.showActions(UiMessages.text("share.conflict.title"), List.of(
                 new EditorProjectMenu.Action(
                         UiMessages.text("share.conflict.keep"),
@@ -683,35 +692,34 @@ public final class ShareMenuFlow {
                     String editedName = values.get("name");
                     String friendlyName = (editedName == null || editedName.isBlank())
                             ? defaultDisplay : editedName.strip();
+                    Path projectDir = document.path().toAbsolutePath().normalize().getParent();
                     String localName = existing != null
                             ? existing.localName()
-                            : LevelShareService.sanitiseLocalKey(friendlyName);
+                            : freeTrackName(document, projectDir, normalized, LevelShareService.sanitiseLocalKey(friendlyName), ext);
                     boolean loop = yes.equals(values.get("loop"));
+                    // The file is copied and its loop kept in its own samples, so it has to be readable by now.
                     AudioTiming currentTiming = host.probeAudioTiming(normalized).orElse(timingRef.get());
-                    int rate = currentTiming == null ? 44_100 : currentTiming.sourceRate();
-                    int totalFrames = currentTiming == null ? Integer.MAX_VALUE : currentTiming.sourceFrames();
+                    if (currentTiming == null) currentTiming = readTiming(normalized, ext);
+                    int rate = currentTiming.sourceRate();
+                    int totalFrames = currentTiming.sourceFrames();
                     long loopStartFrame = 0L;
                     OptionalLong loopEndFrame = OptionalLong.empty();
                     if (loop) {
                         loopStartFrame = parseLoopTimeToFrames(values.get("loopFrom"), rate);
                         String rawTo = values.get("loopTo");
                         if (rawTo != null && !rawTo.isBlank()) {
-                            long parsedEnd = parseLoopTimeToFrames(rawTo, rate);
-                            if (currentTiming != null) {
-                                parsedEnd = Math.min(parsedEnd, totalFrames);
-                            }
+                            long parsedEnd = Math.min(parseLoopTimeToFrames(rawTo, rate), totalFrames);
                             if (parsedEnd <= loopStartFrame) {
                                 throw new ShareUserMessages.UserFacingException(
                                         UiMessages.text("share.music.invalid_loop_order"));
                             }
                             loopEndFrame = OptionalLong.of(parsedEnd);
-                        } else if (currentTiming != null && loopStartFrame >= totalFrames) {
+                        } else if (loopStartFrame >= totalFrames) {
                             throw new ShareUserMessages.UserFacingException(
                                     UiMessages.text("share.music.invalid_loop_order"));
                         }
                     }
                     String relativeAudioPath = "audio/" + localName + ext;
-                    Path projectDir = document.path().toAbsolutePath().normalize().getParent();
                     Path destination = projectDir.resolve(relativeAudioPath).normalize();
                     try {
                         copyAudioIntoProject(normalized, destination);
@@ -946,6 +954,40 @@ public final class ShareMenuFlow {
         return MusicGroup.ZONES;
     }
 
+    /** Reads a whole track to learn that it can be played, and how long it is. */
+    private static AudioTiming readTiming(Path file, String extension) {
+        try {
+            var limits = ModInputLimits.production();
+            if (Files.size(file) > limits.maxAssetBytes())
+                throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_too_big"));
+            var sound = new PcmDecoder().decode("audio/track" + extension, Files.readAllBytes(file), limits);
+            return new AudioTiming(sound.sampleRate(), sound.frameCount());
+        } catch (ModLimitExceededException tooLong) {
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_too_big"), tooLong);
+        } catch (java.nio.file.NoSuchFileException | java.nio.file.AccessDeniedException unreadable) {
+            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(unreadable), unreadable);
+        } catch (IOException | IllegalArgumentException damaged) {
+            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_damaged"), damaged);
+        }
+    }
+
+    /**
+     * {@code wanted}, or the same with a number where that name already belongs to other music, of this project or
+     * of another in the same folder.
+     */
+    private static String freeTrackName(EditorProjectDocument document, Path folder, Path source, String wanted, String extension) {
+        String name = wanted;
+        for (int number = 2; ; name = wanted + "-" + number++) {
+            var track = document.media().findTrack(name);
+            Path taken = folder.resolve(track != null ? track.assetPath() : "audio/" + name + extension).normalize();
+            try {
+                if (!Files.exists(taken) || taken.equals(source) || Files.mismatch(taken, source) < 0) return name;
+            } catch (IOException unreadable) {
+                // Leave a file alone that can't be compared.
+            }
+        }
+    }
+
     private static void copyAudioIntoProject(Path source, Path destination) throws IOException {
         if (source.equals(destination)) return;
         Files.createDirectories(destination.getParent());
@@ -953,11 +995,7 @@ public final class ShareMenuFlow {
         boolean moved = false;
         try {
             Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
-            try {
-                Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException fallback) {
-                Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING);
-            }
+            AtomicFiles.replace(temp, destination);
             moved = true;
         } finally {
             if (!moved) Files.deleteIfExists(temp);

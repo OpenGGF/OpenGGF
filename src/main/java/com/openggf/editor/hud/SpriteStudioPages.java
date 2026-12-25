@@ -547,7 +547,7 @@ final class SpriteStudioPages {
                 at = colours("line." + i, list.x(), at, w, UiMessages.text("editor.sprite_studio.level_line", Map.of("number", String.valueOf(i + 1))),
                         session.colors(i), creation.palette() == i, () -> session.usePalette(palette, keepClose));
             }
-            return at;
+            return compact ? ownPalette(list.x(), at + 6, w) : at;
         });
         if (compact) return;
         float x = r.right() - side + 4, width = side - 4;
@@ -555,10 +555,17 @@ final class SpriteStudioPages {
         ui.frame(new Rect(x - 1, r.y(), width + 2, 94), LINE, 1);
         int frame = SpriteStudioAnimations.frameAt(session.animation(), hud.playTick);
         if (ui.drawing()) SpriteStudioScene.show(ui, stage, creation, hud.strip(creation), frame, false);
-        y = stage.bottom() + 6;
+        ownPalette(x, stage.bottom() + 6, width);
+    }
+
+    /** What can be done with the sprite's own colours besides choosing them; returns where it ends. */
+    private float ownPalette(float x, float y, float width) {
+        var session = hud.session();
+        var creation = session.creation();
         if (creation.usesCustomPalette()) y = action("palette.rename", x, y, width, UiMessages.text("editor.sprite_studio.rename_palette"), Icon.RENAME, false, hud::renamePalette);
         if (!creation.usesCustomPalette() || session.paletteUsers() > 1)
-            action("palette.separate", x, y, width, UiMessages.text("editor.sprite_studio.separate_palette"), Icon.DUPLICATE, false, () -> session.separatePalette(hud.paletteName()));
+            y = action("palette.separate", x, y, width, UiMessages.text("editor.sprite_studio.separate_palette"), Icon.DUPLICATE, false, () -> session.separatePalette(hud.paletteName()));
+        return y;
     }
 
     private float caption(String text, float x, float y, float w) {

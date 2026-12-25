@@ -94,6 +94,8 @@ public final class SpriteStudioCommands {
         public boolean pressed(InputHandler input) {
             if (code == 0) return false;
             int held = (input.isControlDown() || input.isSuperDown() ? CTRL : 0) | (input.isShiftDown() ? SHIFT : 0);
+            // Ctrl+Shift+Z is the other usual way to redo, and works in the level too.
+            if (id.equals("edit.redo") && held == (CTRL | SHIFT) && !input.isAltDown() && MenuInput.textKeyRepeated(input, GLFW_KEY_Z)) return true;
             return held == mods && !input.isAltDown() && (repeats ? MenuInput.textKeyRepeated(input, code) : MenuInput.textKeyPressed(input, code));
         }
     }

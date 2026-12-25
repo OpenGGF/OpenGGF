@@ -532,6 +532,30 @@
   "@share.check.issue.bundle_project_unreadable.next": {
     "description": "Suggested next step when a project in a campaign bundle cannot be opened"
   },
+  "share.check.issue.bundle_teams.summary": "The levels ask for different characters.",
+  "@share.check.issue.bundle_teams.summary": {
+    "description": "Check message: the levels of a campaign require different teams of characters."
+  },
+  "share.check.issue.bundle_teams.next": "Choose the same characters for all of them in Level settings.",
+  "@share.check.issue.bundle_teams.next": {
+    "description": "What to do about it."
+  },
+  "share.check.issue.bundle_media.summary": "Two levels replace the same music or picture of the game with different files.",
+  "@share.check.issue.bundle_media.summary": {
+    "description": "Check message: two levels of a campaign replace the same thing with different files."
+  },
+  "share.check.issue.bundle_media.next": "Use the same file in both.",
+  "@share.check.issue.bundle_media.next": {
+    "description": "What to do about it."
+  },
+  "share.check.issue.bundle_looks.summary": "Some levels redraw the same thing differently. All of them will show the first one.",
+  "@share.check.issue.bundle_looks.summary": {
+    "description": "Check message, only a warning: in a campaign, one redrawn look per character or object is used, that of the first level."
+  },
+  "share.check.issue.bundle_looks.next": "Redraw it the same way everywhere, or share the levels one by one.",
+  "@share.check.issue.bundle_looks.next": {
+    "description": "What to do about it."
+  },
   "share.check.issue.bundle_prefix": "{level}: {summary}",
   "@share.check.issue.bundle_prefix": {
     "description": "Prefixes a level check issue with the act's level name inside a campaign bundle",

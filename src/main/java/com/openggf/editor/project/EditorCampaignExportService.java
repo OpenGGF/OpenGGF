@@ -9,7 +9,6 @@ import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableArtOverrideKey;
 import com.openggf.game.PlayableSkinValidation;
 import com.openggf.i18n.UiMessages;
-import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.MutableLevel;
@@ -372,13 +371,7 @@ public final class EditorCampaignExportService {
     private static MutableLevel rebindMusicZones(
             EditorProjectDocument document, Path assetRoot, int actNumber, String modId,
             TrackPlanner planner, Path staging) throws IOException {
-        MutableLevel source = document.level();
-        boolean hasNamespacedZone = source.getObjects().stream().anyMatch(object ->
-                object.authoredProperties() instanceof AuthoredObjectProperties.MusicZone mz
-                        && mz.music() instanceof MusicReference.Namespaced);
-        if (!hasNamespacedZone) {
-            return source;
-        }
+        // The open level keeps its own looks and music zones.
         MutableLevel copy = MutableLevel.snapshot(document.snapshot());
         List<ObjectSpawn> objects = new ArrayList<>(copy.getObjects());
         for (int i = 0; i < objects.size(); i++) {
@@ -448,41 +441,6 @@ public final class EditorCampaignExportService {
         }
     }
 
-    private static byte[] readProjectFileBounded(Path assetRoot, String relativePath, long maxBytes,
-                                                 String label) throws IOException {
-        if (assetRoot == null) {
-            throw new IOException("Save the project before exporting attached media: " + relativePath);
-        }
-        String normalized = ModAssetRoot.requireNormalizedEntry(relativePath);
-        Path resolved = assetRoot.resolve(normalized).normalize();
-        if (!resolved.startsWith(assetRoot) || Files.isSymbolicLink(resolved)) {
-            throw new IOException(label + " escapes the project folder or is a symbolic link: " + relativePath);
-        }
-        Path current = assetRoot;
-        for (Path part : assetRoot.relativize(resolved)) {
-            current = current.resolve(part);
-            if (Files.isSymbolicLink(current)) {
-                throw new IOException(label + " cannot follow symbolic links: " + relativePath);
-            }
-        }
-        if (!Files.isRegularFile(resolved, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Missing " + label + " file: " + relativePath
-                    + ". Place the file inside the project folder or remove the reference.");
-        }
-        long size = Files.size(resolved);
-        if (size > maxBytes) {
-            throw new IOException(formatSizeExceeded(relativePath, size, maxBytes));
-        }
-        try (var assets = ModAssetRoot.directory(assetRoot.getParent(), assetRoot,
-                ModInputLimits.production(), DirectoryAccess.DEVELOPMENT)) {
-            byte[] bytes = assets.readBounded(normalized, maxBytes);
-            if (bytes.length > maxBytes) {
-                throw new IOException(formatSizeExceeded(relativePath, bytes.length, maxBytes));
-            }
-            return bytes;
-        }
-    }
-
     /** Collects, validates, deduplicates and stages custom WAV/OGG tracks across all acts. */
     private static final class TrackPlanner {
         private final String modId;
@@ -512,7 +470,7 @@ public final class EditorCampaignExportService {
                 return existing;
             }
 
-            byte[] bytes = readProjectFileBounded(assetRoot, track.assetPath(),
+            byte[] bytes = ProjectFolder.read(assetRoot, track.assetPath(),
                     limits.maxAssetBytes(), "custom music");
             String lower = track.assetPath().toLowerCase(Locale.ROOT);
             String ext = lower.endsWith(".ogg") ? ".ogg" : ".wav";
@@ -628,7 +586,7 @@ public final class EditorCampaignExportService {
         }
 
         void stageArt(String artKey, String relativePath, Path assetRoot, Path staging) throws IOException {
-            byte[] bytes = readProjectFileBounded(assetRoot, relativePath,
+            byte[] bytes = ProjectFolder.read(assetRoot, relativePath,
                     limits.maxAssetBytes(), "art override");
             try {
                 var sheet = BakedSheetReader.read(bytes, limits);

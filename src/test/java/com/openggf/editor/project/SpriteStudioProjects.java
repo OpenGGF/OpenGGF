@@ -42,6 +42,13 @@ public final class SpriteStudioProjects {
         return null;
     }
 
+    /** What the project is once its level has another size. */
+    public static EditorProjectDocument resized(EditorProjectDocument document, int width, int height) {
+        var next = document.copyForReplacement();
+        next.resize(width, height, true);
+        return next;
+    }
+
     private static final class Roomy extends TestEditorProjects.Fixture {
         Roomy(GameId game) {
             super(game);

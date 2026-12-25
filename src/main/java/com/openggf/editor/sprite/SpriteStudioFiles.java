@@ -42,11 +42,12 @@ public final class SpriteStudioFiles {
     }
 
     public static SpriteStudioImport picture(Path file) throws IOException {
-        SpritePictures.inspectHeader(file);
+        byte[] encoded = SpritePictures.readBoundedPng(file);
+        SpritePictures.inspectHeader(encoded);
         String name = file.getFileName().toString().replaceFirst("(?i)\\.png$", "").replace('_', ' ').strip();
         if (name.codePointCount(0, name.length()) > CreationDefinition.MAX_NAME)
             name = name.substring(0, name.offsetByCodePoints(0, CreationDefinition.MAX_NAME)).strip();
-        return new SpriteStudioImport(name.isEmpty() ? "PNG" : name, PngCodec.decode(Files.readAllBytes(file)));
+        return new SpriteStudioImport(name.isEmpty() ? "PNG" : name, PngCodec.decode(encoded));
     }
 
     /** A place for a new file named after the sprite, beside the player's other shared files. */

@@ -35,6 +35,12 @@ public final class OwnTitleCard {
     /** A new card begins, perhaps for another registry with the same zone numbers. */
     public void begin() { known = false; }
 
+    /** Another game may be next, with other letters. */
+    public void reset() {
+        known = false;
+        letters = null;
+    }
+
     /** The card's other tiles are about to be uploaded again, so these must be as well. */
     public void reload() { cached = false; }
 

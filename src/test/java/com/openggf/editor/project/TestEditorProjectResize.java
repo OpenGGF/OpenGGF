@@ -112,8 +112,8 @@ class TestEditorProjectResize {
         assertEquals(320, 3 * size - document.metadata().maxX());
         assertEquals(224, 3 * size - document.metadata().maxY());
         assertEquals(32, document.metadata().minX()); assertEquals(16, document.metadata().minY());
-        assertEquals(document.metadata().maxX(), document.metadata().startX());
-        assertEquals(document.metadata().maxY(), document.metadata().startY());
+        assertEquals(metadata.startX(), document.metadata().startX(), "the smaller level still shows its start");
+        assertEquals(metadata.startY(), document.metadata().startY());
         assertEquals(document.metadata().maxX(), document.level().getMaxX());
         assertEquals(document.metadata().maxY(), document.level().getMaxY());
         assertFalse(document.level().getObjects().stream().anyMatch(o -> o.layoutIndex() == 15));

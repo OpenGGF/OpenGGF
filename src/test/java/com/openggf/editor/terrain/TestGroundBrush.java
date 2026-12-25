@@ -135,6 +135,29 @@ class TestGroundBrush {
     }
 
     @Test
+    void groundAtTheTopOfTheLevelHasASurfaceToStandOn() {
+        stroke(false, 16, 0, 32, 0);
+        stroke(false, 16, 2, 32, 2);
+        assertTrue(ground(24, 0) && ground(24, 2));
+        assertJoined();
+    }
+
+    @Test
+    void aBlockThatOnlyALoopShowsIsNotTakenForAFreeOne() {
+        open(6);
+        for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) level.setChunkInBlock(5, x, y, new ChunkDesc(0x3000 | number(255)));
+        level.setBlockInMap(0, 7, 3, 0x80 | 5);
+        int[] loop = level.getBlock(5).saveState();
+        moveTo(10, 4);
+        brush.press(false);
+        moveTo(40, 14);
+        brush.follow();
+        brush.release();
+        assertArrayEquals(loop, level.getBlock(5).saveState());
+        assertEquals(0x80 | 5, Byte.toUnsignedInt(level.getMap().getValue(0, 7, 3)));
+    }
+
+    @Test
     void aFullLevelSaysSoAndKeepsWhatFitted() {
         open(5);
         moveTo(12, 12);
@@ -205,11 +228,11 @@ class TestGroundBrush {
 
     private static int number(int around) { return LOOKS.indexOf(around) + 1; }
 
-    /** Corners only count between two sides that are ground; beside the map the level goes on as it ends. */
+    /** Corners only count between two sides that are ground; beside and below the map the level goes on as it ends. */
     private static int around(boolean[][] ground, int x, int y) {
         int found = 0;
         for (int i = 0; i < AROUND.length; i++)
-            if (ground[Math.clamp(y + AROUND[i][1], 0, HEIGHT - 1)][Math.clamp(x + AROUND[i][0], 0, WIDTH - 1)]) found |= 1 << i;
+            if (y + AROUND[i][1] >= 0 && ground[Math.clamp(y + AROUND[i][1], 0, HEIGHT - 1)][Math.clamp(x + AROUND[i][0], 0, WIDTH - 1)]) found |= 1 << i;
         if ((found & 3) != 3) found |= 1 << 4;
         if ((found & 5) != 5) found |= 1 << 5;
         if ((found & 10) != 10) found |= 1 << 6;

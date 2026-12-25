@@ -134,8 +134,9 @@ public record CreationLibrary(List<CreationPalette> palettes, List<CreationDefin
             row = palettes.size();
             palettes.add(colors);
         } else if (row < 0) {
-            row = used.nextClearBit(CreationDefinition.CUSTOM_PALETTE) - CreationDefinition.CUSTOM_PALETTE;
-            if (row >= MAX_PALETTES) return -1;
+            row = 0;
+            while (row < MAX_PALETTES && used.get(CreationDefinition.CUSTOM_PALETTE + row)) row++;
+            if (row == MAX_PALETTES) return -1;
             palettes.set(row, colors);
         }
         used.set(CreationDefinition.CUSTOM_PALETTE + row);

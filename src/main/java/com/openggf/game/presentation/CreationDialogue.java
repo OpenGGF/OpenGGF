@@ -20,8 +20,8 @@ public final class CreationDialogue {
         if (!rules.rules().isEmpty()) {
             LevelWeather.render(manager,graphics,viewportWidth,rules);
             graphics.flushScreenSpace();
+            GoalCounters.render(manager,text,graphics,viewportWidth,projection,rules);
         }
-        GoalCounters.render(manager,text,graphics,viewportWidth,projection,rules);
         if (com.openggf.level.LevelCreations.library(level).isEmpty()) return;
         int hits = 0, keys = 0;
         for (var instance : manager.getObjectManager().getActiveObjects()) {

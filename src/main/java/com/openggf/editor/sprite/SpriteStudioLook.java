@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Another look for a character or object the game already has. Its poses may fill several libraries;
@@ -17,7 +18,7 @@ import java.util.Map;
  * own pictures which chapter it belongs to.
  */
 public final class SpriteStudioLook implements SpriteStudioSubject {
-    private final EditorProjectDocument document;
+    private final Supplier<EditorProjectDocument> document;
     private final String key, title;
     private final List<EditorLooks.Chapter> chapters;
     /** What each chapter shows now; null until it is read (again). */
@@ -27,13 +28,13 @@ public final class SpriteStudioLook implements SpriteStudioSubject {
     private LookSet.Look seen;
     private int open;
 
-    SpriteStudioLook(EditorProjectDocument document, String title, List<EditorLooks.Subject> subjects) {
+    SpriteStudioLook(Supplier<EditorProjectDocument> document, String title, List<EditorLooks.Subject> subjects) {
         this.document = document;
         this.title = title;
         key = subjects.getFirst().key();
         chapters = subjects.stream().map(subject -> EditorLooks.open(document, subject)).toList();
         pages = new CreationLibrary[chapters.size()];
-        seen = document.looks().find(key);
+        seen = document.get().looks().find(key);
         var poses = new ArrayList<CreationDefinition>();
         for (int i = 0; i < pages.length; i++) for (var pose : chapters.get(i).original().creations()) {
             chapterOf.put(pose.id(), i);
@@ -65,7 +66,7 @@ public final class SpriteStudioLook implements SpriteStudioSubject {
     /** The set of poses as the game draws it. */
     public CreationDefinition original(String id) { return chapters.get(chapterOf.get(id)).original().find(id); }
 
-    public boolean changed() { return document.looks().find(key) != null; }
+    public boolean changed() { return document.get().looks().find(key) != null; }
 
     /** Whether one pose is drawn differently from the game's own. */
     public boolean changed(CreationDefinition picture, int frame) {
@@ -99,7 +100,7 @@ public final class SpriteStudioLook implements SpriteStudioSubject {
     private int chapter(CreationLibrary library) { return chapterOf.get(library.creations().getFirst().id()); }
 
     private CreationLibrary page(int chapter) {
-        var now = document.looks().find(key);
+        var now = document.get().looks().find(key);
         if (now != seen) { seen = now; Arrays.fill(pages, null); }
         if (pages[chapter] == null) pages[chapter] = chapters.get(chapter).library();
         return pages[chapter];
@@ -107,9 +108,9 @@ public final class SpriteStudioLook implements SpriteStudioSubject {
 
     @Override public void publish(CreationLibrary edited) {
         int chapter = chapter(edited);
-        var before = document.looks().find(key);
+        var before = document.get().looks().find(key);
         chapters.get(chapter).publish(edited);
-        seen = document.looks().find(key);
+        seen = document.get().looks().find(key);
         // Colours, and putting everything back or undoing that, reach the poses of every chapter.
         if (before == null || seen == null || !java.util.Objects.equals(before.colors(), seen.colors())) Arrays.fill(pages, null);
         pages[chapter] = edited;

@@ -745,7 +745,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		gameLoop.setEditorInputHandler(editorInputHandler);
 		var editorSounds = new com.openggf.editor.EditorSounds(audioManager::playSfx);
 		editorInputHandler.setSounds(editorSounds);
-		gameLoop.setEditorProjectInputHandler(input -> editorSounds.during(this::updateEditorProjectMenus, input));
+		gameLoop.setEditorProjectInputHandler(input -> editorMenusMaySound()
+				? editorSounds.during(this::updateEditorProjectMenus, input) : updateEditorProjectMenus(input));
 		gameLoop.setEditorProjectPlaytestSupplier(() -> editorProjectPlaytestActive);
 		gameLoop.setEditorPlaytestToggleHandler(this::toggleEditorPlaytestMode);
 		gameLoop.setEditorFreshStartHandler(this::startGameplayFromBeginning);
@@ -774,6 +775,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean updateFileDialog(InputHandler input) {
 		var windows = editorChrome == null ? null : editorChrome.fileDialogs();
 		return windows != null && windows.tick(input);
+	}
+
+	/** False while a game is simply being played. */
+	private boolean editorMenusMaySound() {
+		return getCurrentGameMode() != GameMode.LEVEL || editorProjects.menu().isOpen() || stageplay.menu().isOpen()
+				|| routeTapes.menu().isOpen() || contentImportScreen.takesInput();
 	}
 
 	private boolean updateEditorProjectMenus(InputHandler input) {
@@ -3441,7 +3448,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			levelManager.loadZoneAndActForFreshRuntime(zone, act);
 		} catch (IOException e) {
-			throw new RuntimeException("Failed to load zone " + zone + " act " + act + " from data select", e);
+			throw new java.io.UncheckedIOException("Failed to load zone " + zone + " act " + act + " from data select", e);
 		}
 	}
 
@@ -4971,10 +4978,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int sourceWidth = configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
 		int sourceHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
 		var frame = levelEditorController.canvasView().frame();
-		int[] shown = frame == null ? new int[] {viewportX, viewportY, viewportWidth, viewportHeight} : frame.glViewport();
-		if (frame != null) { sourceWidth = frame.logicalWidth(); sourceHeight = frame.logicalHeight(); }
-		pipeline.resize(sourceWidth, sourceHeight, shown[2], shown[3]);
-		pipeline.apply(shown[0], shown[1], shown[2], shown[3], displayShaderFrameCounter++);
+		int x = viewportX, y = viewportY, width = viewportWidth, height = viewportHeight;
+		if (frame != null) {
+			sourceWidth = frame.logicalWidth();
+			sourceHeight = frame.logicalHeight();
+			int[] shown = frame.glViewport();
+			x = shown[0]; y = shown[1]; width = shown[2]; height = shown[3];
+		}
+		pipeline.resize(sourceWidth, sourceHeight, width, height);
+		pipeline.apply(x, y, width, height, displayShaderFrameCounter++);
 	}
 
 	private void renderWindowOverlays() {

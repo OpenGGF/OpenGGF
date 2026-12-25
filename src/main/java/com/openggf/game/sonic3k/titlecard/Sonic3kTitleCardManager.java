@@ -1473,6 +1473,7 @@ public class Sonic3kTitleCardManager
 
     @Override
     public void reset() {
+        ownCard.reset();
         state = Sonic3kTitleCardState.COMPLETE;
         stateTimer = 0;
         phaseCounter = 0;

@@ -452,7 +452,7 @@ public final class ContentImportScreen implements AutoCloseable {
                 if (!open) host.closed();
                 MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
             } catch (IllegalArgumentException | IllegalStateException | java.io.UncheckedIOException
-                     | com.openggf.game.modzone.ModZoneRegistrationException failure) {
+                     | com.openggf.game.modzone.ModZoneRegistrationException | com.openggf.mods.code.ModRegistrationException failure) {
                 open = true;
                 report(failure);
             }
@@ -570,15 +570,17 @@ public final class ContentImportScreen implements AutoCloseable {
         PreparedImport accepted = candidate;
         candidate = null;
         open = false;
+        LevelShareService.RemixResult remix = null;
         try {
             Path remixDir = com.openggf.platform.PlatformRuntime.storage().runtimePath("projects/remixes");
-            var remix = accepted.openRemix(remixDir);
+            remix = accepted.openRemix(remixDir);
             host.openProject(remix.document());
             host.closed();
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         } catch (IOException | IllegalArgumentException | IllegalStateException
                  | UnsupportedOperationException | java.io.UncheckedIOException failure) {
             open = true; selected = 0;
+            if (remix != null) remix.discard();
             report(accepted.isUnplayable() && failure instanceof LevelShareService.RemixRefusedException refused
                     && !refused.disallowedByAuthor()
                     ? new ShareUserMessages.UserFacingException(UiMessages.text("share.import.nothing_to_edit")) : failure);

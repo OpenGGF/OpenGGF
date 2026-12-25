@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.editor.project.EditorCampaign;
 import com.openggf.editor.project.EditorCampaignExportService;
+import com.openggf.editor.project.EditorCampaignResources;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectStore;
@@ -22,6 +23,7 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.mods.ModApiVersion;
 import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestException;
@@ -72,6 +74,9 @@ public final class LevelShareService {
     public static final String SHARE_INFO_ENTRY = "share-info.json";
     public static final String REMIX_PROJECT_ENTRY = "remix/project.ogfproject";
     public static final String REMIX_PREFIX = "remix/";
+    /** What a project can refer to. Anything else in a stranger's file stays in it. */
+    private static final java.util.regex.Pattern REMIX_FILE = java.util.regex.Pattern.compile("\\.(ogfproject|stageplay|ggfs|png|wav|ogg)$",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final String DEFAULT_VERSION = "1.0.0";
     private static final Set<String> WINDOWS_RESERVED = Set.of(
             "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
@@ -83,19 +88,23 @@ public final class LevelShareService {
         private final Path existingJar;
         private final String existingTitle;
         private final String existingAuthor;
+        private final boolean replaceable;
 
-        public InstallConflictException(Path existingJar, String existingTitle, String existingAuthor) {
+        public InstallConflictException(Path existingJar, String existingTitle, String existingAuthor, boolean replaceable) {
             super(UiMessages.text("share.error.install_conflict", Map.of(
                     "existingTitle", existingTitle,
                     "existingAuthor", existingAuthor)));
             this.existingJar = existingJar;
             this.existingTitle = existingTitle;
             this.existingAuthor = existingAuthor;
+            this.replaceable = replaceable;
         }
 
         public Path existingJar() { return existingJar; }
         public String existingTitle() { return existingTitle; }
         public String existingAuthor() { return existingAuthor; }
+        /** Whether it is a shared level, which another may take the place of; a mod is not. */
+        public boolean replaceable() { return replaceable; }
 
         @Override
         public String userMessage(LocaleView messages) {
@@ -206,7 +215,10 @@ public final class LevelShareService {
 
     public record InstallResult(Path installedJar, String modId, boolean enabled) { }
 
-    public record RemixResult(EditorProjectDocument document, ShareInfo info, Path extractedMediaRoot) { }
+    public record RemixResult(EditorProjectDocument document, ShareInfo info, Path extractedMediaRoot) {
+        /** Removes the unpacked files again when the project couldn't be opened. */
+        public void discard() { deleteTreeQuietly(extractedMediaRoot); }
+    }
 
     private final EditorCampaignExportService exporter = new EditorCampaignExportService();
     private final EditorProjectStore projectStore = new EditorProjectStore();
@@ -315,6 +327,7 @@ public final class LevelShareService {
             EditorProjectDocument remixedDoc = stageRemixMediaAndRewrite(only.document(), only.assetRoot(),
                     1, extras, limits);
             extras.put(REMIX_PROJECT_ENTRY, projectStore.encode(remixedDoc));
+            attachScenes(only, extras);
             return;
         }
         List<String> actFileNames = new ArrayList<>(staged.size());
@@ -330,7 +343,17 @@ public final class LevelShareService {
                 doc = doc.duplicate(doc.metadata().withCampaign(campaign));
             }
             extras.put(REMIX_PREFIX + actFileNames.get(i), projectStore.encode(doc));
+            attachScenes(item, extras);
         }
+    }
+
+    /** The scenes a level plays. Levels that disagree about a scene can't be packed together, which the export reports. */
+    private static void attachScenes(EditorCampaignExportService.StagedProject staged, Map<String, byte[]> extras) throws IOException {
+        List<String> scenes = staged.document().level().getObjects().stream()
+                .map(object -> object.authoredProperties() instanceof AuthoredObjectProperties.StageplayTrigger trigger ? trigger.resource() : null)
+                .filter(Objects::nonNull).distinct().toList();
+        if (!scenes.isEmpty() && staged.assetRoot() != null)
+            EditorCampaignResources.collect(staged.assetRoot(), scenes).forEach((path, bytes) -> extras.putIfAbsent(REMIX_PREFIX + path, bytes));
     }
 
     private static EditorProjectDocument stageRemixMediaAndRewrite(
@@ -448,7 +471,7 @@ public final class LevelShareService {
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             if (!isReplaceableSharedEditorJar(target)) {
                 checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
-                throw new InstallConflictException(target, target.getFileName().toString(), "?");
+                throw new InstallConflictException(target, target.getFileName().toString(), "?", false);
             }
             if (!allowReplaceDifferent) {
                 checkExistingTargetConflict(target, manifest, incomingInfo.orElse(null));
@@ -564,7 +587,7 @@ public final class LevelShareService {
         } catch (IOException | ModManifestException unreadable) {
             LOG.log(Level.FINE, "Existing mod JAR could not be inspected; refusing silent overwrite", unreadable);
         }
-        throw new InstallConflictException(existingJar, existingTitle, existingAuthor);
+        throw new InstallConflictException(existingJar, existingTitle, existingAuthor, isReplaceableSharedEditorJar(existingJar));
     }
 
     /**
@@ -715,7 +738,7 @@ public final class LevelShareService {
             for (String name : assets.validatedEntryNames()) {
                 if (!name.startsWith(REMIX_PREFIX)) continue;
                 String relative = name.substring(REMIX_PREFIX.length());
-                if (relative.isEmpty()) continue;
+                if (relative.isEmpty() || !REMIX_FILE.matcher(relative).find()) continue;
                 String safeRel = ModAssetRoot.requireNormalizedEntry(relative);
                 Path dest = targetDir.resolve(safeRel).normalize();
                 if (!dest.startsWith(targetDir)) {
@@ -901,7 +924,10 @@ public final class LevelShareService {
             rawName = rawName + ".jar";
         }
         String stem = rawName.substring(0, rawName.length() - 4);
-        String cleanStem = sanitiseFileName(stem);
+        // Dots inside a chosen name are the player's own, as in "my.level.v2".
+        String cleanStem = java.util.Arrays.stream(stem.split("\\.+")).filter(part -> !part.isBlank()).map(LevelShareService::sanitiseFileName)
+                .collect(java.util.stream.Collectors.joining("."));
+        if (cleanStem.isEmpty()) cleanStem = sanitiseFileName(stem);
         return normalized.resolveSibling(cleanStem + ".jar");
     }
 

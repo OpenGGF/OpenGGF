@@ -265,10 +265,20 @@ public final class EditorRegionOperations {
             pastedRings.put(ring.placementId(), created);
             rings.add(created);
         }
+        java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>(before.mapping());
+        // Loose rings still need the object record this game stores them in.
+        Set<Integer> grouped = new HashSet<>();
+        clipboard.groups.values().forEach(members -> members.forEach(ring -> grouped.add(ring.placementId())));
+        for (RingSpawn ring : preview.rings) if (!grouped.contains(ring.placementId())) {
+            RingSpawn created = pastedRings.get(ring.placementId());
+            ObjectSpawn body = factory.createRingBackingObject(created);
+            if (body == null) continue;
+            objects.add(body);
+            groups.put(body, List.of(created));
+        }
         // Stable sort preserves the native order within each 128-pixel placement column.
         objects.sort(Comparator.comparingInt(o -> o.x() & 0xFF80));
         rings.sort(Comparator.comparingInt(r -> r.x() & 0xFF80));
-        java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>(before.mapping());
         clipboard.groups.forEach((o, rs) -> groups.put(pastedObjects.get(o.layoutIndex()),
                 rs.stream().map(r -> pastedRings.get(r.placementId())).toList()));
         var after = state(objects, rings, groups);

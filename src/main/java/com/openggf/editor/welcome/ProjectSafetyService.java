@@ -15,6 +15,7 @@ import com.openggf.level.rings.RingSpawn;
 import com.openggf.platform.HexBytes;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
+import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -416,7 +417,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path tmpMeta = Files.createTempFile(slotDir, ".recovery-", ".json.tmp");
             try {
                 Files.write(tmpMeta, mapper.writeValueAsBytes(manifest));
-                Files.move(tmpMeta, metaTarget, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                AtomicFiles.replace(tmpMeta, metaTarget);
             } finally {
                 Files.deleteIfExists(tmpMeta);
             }
@@ -622,7 +623,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path tmp = Files.createTempFile(dir, ".ver-", ".tmp");
             try {
                 Files.copy(absProject, tmp, StandardCopyOption.REPLACE_EXISTING);
-                Files.move(tmp, dest, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                AtomicFiles.replace(tmp, dest);
             } finally {
                 Files.deleteIfExists(tmp);
             }
@@ -653,7 +654,7 @@ public final class ProjectSafetyService implements AutoCloseable {
                 Path tmpMeta = Files.createTempFile(dir, ".vermeta-", ".json.tmp");
                 try {
                     Files.write(tmpMeta, mapper.writeValueAsBytes(meta));
-                    Files.move(tmpMeta, dir.resolve(stamp + ".json"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                    AtomicFiles.replace(tmpMeta, dir.resolve(stamp + ".json"));
                 } finally {
                     Files.deleteIfExists(tmpMeta);
                 }

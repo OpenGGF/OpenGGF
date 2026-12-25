@@ -150,7 +150,7 @@ public final class EditorProjectWorkspace {
             }
             @Override public void finishPendingEdits() { host.finishPendingEdits(); }
             @Override public void saveDocument(EditorProjectDocument current) throws IOException {
-                store.save(Objects.requireNonNull(current.path(), "Project path"), current);
+                saveDocumentFile(Objects.requireNonNull(current.path(), "Project path"), current);
             }
             @Override public void applyMusicAndMedia(EditorProjectDocument current,
                                                      FullLevelExporter.ExportMusic music,
@@ -217,6 +217,8 @@ public final class EditorProjectWorkspace {
 
     /** How the zone the open project's art comes from draws its ground, or null when it was not read from there. */
     public com.openggf.editor.terrain.GroundKit ground() { return lessons == null ? null : lessons.ground().join(); }
+    /** Whether the game of the level on screen lets ground use a palette line. */
+    public boolean groundMayUse(int paletteLine) { return com.openggf.game.modzone.ModZoneStockObjects.of(host.currentModule()).groundMayUse(paletteLine); }
     /** Pieces of the game's own acts that belong to the open project's art. */
     public com.openggf.editor.stamp.ReadyPieces readyPieces() { return lessons == null ? com.openggf.editor.stamp.ReadyPieces.NONE : lessons.pieces(); }
 
@@ -724,9 +726,14 @@ public final class EditorProjectWorkspace {
                             && document.path().toAbsolutePath().normalize().equals(entry.path().toAbsolutePath().normalize());
                     if (isOpen) {
                         if (!document.isModified()) {
-                            document.syncRenamedMetadata(document.metadata().withName(trimmed));
+                            var before = document.metadata();
+                            document.syncRenamedMetadata(before.withName(trimmed));
+                            try { store.save(entry.path(), document); }
+                            catch (IOException | RuntimeException failure) {
+                                document.syncRenamedMetadata(before);
+                                throw failure;
+                            }
                             host.metadataChanged(document);
-                            store.save(entry.path(), document);
                             hubIndex.recordSaved(document, entry.path(), currentObjectPalette());
                         } else {
                             hubIndex.rename(entry, trimmed);
@@ -1202,9 +1209,10 @@ public final class EditorProjectWorkspace {
         if (current.path() != null) {
             initial = current.path().toString();
         } else if (current.originPath() != null && current.originPath().getParent() != null) {
-            initial = current.originPath().getParent().resolve(slug(current.metadata().name()) + ".ogfproject").toString();
+            initial = current.originPath().getParent().resolve(ProjectHubIndex.fileStem(current.metadata().name()) + ".ogfproject").toString();
         } else {
-            initial = "projects/" + slug(current.metadata().name()) + ".ogfproject";
+            Path free = hubIndex.suggestProjectPath(current.metadata().name()), here = Path.of("").toAbsolutePath();
+            initial = (free.startsWith(here) ? here.relativize(free) : free).toString();
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
@@ -1236,8 +1244,9 @@ public final class EditorProjectWorkspace {
      */
     private void saveDocumentFile(Path target, EditorProjectDocument current) throws IOException {
         Path normalized = target.toAbsolutePath().normalize();
-        Path previousPath = current.path() == null ? null : current.path().toAbsolutePath().normalize();
-        boolean changedPath = previousPath != null && !previousPath.equals(normalized);
+        // A project brought back after a crash has no file yet, but it knows the one it came from.
+        Path previousPath = current.originPath() == null ? null : current.originPath().toAbsolutePath().normalize();
+        boolean changedPath = !normalized.equals(previousPath);
         safety.backupBeforeOverwrite(normalized, currentObjectPalette());
         store.save(normalized, current);
         hubIndex.recordSaved(current, normalized, currentObjectPalette());
@@ -1308,7 +1317,7 @@ public final class EditorProjectWorkspace {
             return;
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.export_playable_level_11k1um6"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.new_export_directory_1fpj4pt"), "exports/editor/"
-                + current.metadata().gameId().code() + "/" + slug(current.metadata().name()))), UiMessages.text("editor.editor_project_workspace.validate_and_export_1cta3wn"), values -> io(() -> {
+                + current.metadata().gameId().code() + "/" + ProjectHubIndex.fileStem(current.metadata().name()))), UiMessages.text("editor.editor_project_workspace.validate_and_export_1cta3wn"), values -> io(() -> {
             GameModule module = host.currentModule();
             var m = current.metadata();
             var exporter = new FullLevelExporter(new ModLevelExportStagingValidator(module));
@@ -1317,12 +1326,12 @@ public final class EditorProjectWorkspace {
             recordLevelShared();
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk", Map.of("value0", String.valueOf(result.directory()))));
         }));
-        menu.setNewFolderChoice("path", slug(current.metadata().name()));
+        menu.setNewFolderChoice("path", ProjectHubIndex.fileStem(current.metadata().name()));
         menu.chooseNow("path");
     }
 
     private void exportNativeProject(EditorProjectDocument current) {
-        String suggestion = "exports/editor/" + current.metadata().gameId().code() + "/" + slug(current.metadata().name()) + ".zip";
+        String suggestion = "exports/editor/" + current.metadata().gameId().code() + "/" + ProjectHubIndex.fileStem(current.metadata().name()) + ".zip";
         menu.showForm(UiMessages.text("editor.project.export_native"), List.of(path("path",
                 UiMessages.text("editor.project.export_native_destination"), suggestion)),
                 UiMessages.text("editor.editor_project_workspace.validate_and_export_1cta3wn"), values -> io(() -> {
@@ -1429,8 +1438,8 @@ public final class EditorProjectWorkspace {
         var current = requireDocument();
         if (current.path() == null) { saveAsThen(this::exportCampaign); return; }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), List.of(
-                path("path", UiMessages.text("editor.editor_project_workspace.new_mod_jar_1uhiq0t"), "exports/" + slug(current.metadata().name()) + ".jar"),
-                text("id", UiMessages.text("editor.editor_project_workspace.mod_id_127amft"), "editor-" + slug(current.metadata().name())),
+                path("path", UiMessages.text("editor.editor_project_workspace.new_mod_jar_1uhiq0t"), "exports/" + ProjectHubIndex.fileStem(current.metadata().name()) + ".jar"),
+                text("id", UiMessages.text("editor.editor_project_workspace.mod_id_127amft"), "editor-" + com.openggf.editor.share.LevelShareService.sanitiseLocalKey(current.metadata().name())),
                 text("name", UiMessages.text("editor.editor_project_workspace.campaign_title_31sodk"), current.metadata().name()),
                 text("version", UiMessages.text("editor.editor_project_workspace.content_version_r9qwi9"), "1.0.0"), text("author", UiMessages.text("editor.editor_project_workspace.author_wmdne3"), "Level author")),
                 UiMessages.text("editor.editor_project_workspace.save_and_export_campaign_p4kxww"), values -> io(() -> {
@@ -1504,10 +1513,6 @@ public final class EditorProjectWorkspace {
     private static Path projectPath(String text) {
         if (text.isBlank()) throw new IllegalArgumentException(UiMessages.text("editor.editor_project_workspace.choose_a_project_file_1pmo80b"));
         return Path.of(text.endsWith(".ogfproject") ? text : text + ".ogfproject").toAbsolutePath().normalize();
-    }
-    private static String slug(String text) {
-        String slug = text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-|-$", "");
-        return slug.isBlank() ? "level" : slug;
     }
     private static int number(Map<String, String> values, String key) {
         try { return Integer.parseInt(values.get(key).strip()); }

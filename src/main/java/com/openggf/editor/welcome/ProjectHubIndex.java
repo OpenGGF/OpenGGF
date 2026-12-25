@@ -10,6 +10,7 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
+import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -292,7 +293,7 @@ public final class ProjectHubIndex implements AutoCloseable {
         String copyName = UiMessages.text("editor.welcome.hub.copy_name", Map.of("name", entry.name()));
         EditorProjectDocument copy = doc.duplicate(doc.metadata().withName(copyName));
         Path parent = entry.path().getParent() != null ? entry.path().getParent() : projectsRoot;
-        Path dest = uniqueProjectPath(parent, slug(copyName));
+        Path dest = uniqueProjectPath(parent, fileStem(copyName));
         store.save(dest, copy);
         return recordSaved(copy, dest);
     }
@@ -324,7 +325,7 @@ public final class ProjectHubIndex implements AutoCloseable {
         Path tmpMeta = Files.createTempFile(trashDir, ".trash-", ".meta.tmp");
         try {
             Files.write(tmpMeta, mapper.writeValueAsBytes(meta));
-            Files.move(tmpMeta, metaFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            AtomicFiles.replace(tmpMeta, metaFile);
         } finally {
             Files.deleteIfExists(tmpMeta);
         }
@@ -382,7 +383,7 @@ public final class ProjectHubIndex implements AutoCloseable {
         Path dest = entry.originalPath().toAbsolutePath().normalize();
         if (Files.exists(dest)) {
             Path parent = dest.getParent() != null ? dest.getParent() : projectsRoot;
-            dest = uniqueProjectPath(parent, slug(entry.name()));
+            dest = uniqueProjectPath(parent, fileStem(entry.name()));
         } else if (dest.getParent() != null) {
             Files.createDirectories(dest.getParent());
         }
@@ -408,7 +409,7 @@ public final class ProjectHubIndex implements AutoCloseable {
 
     /** Chooses a unique default project path under {@link #projectsRoot} for a new project name. */
     public Path suggestProjectPath(String name) {
-        return uniqueProjectPath(projectsRoot, slug(name));
+        return uniqueProjectPath(projectsRoot, fileStem(name));
     }
 
     public static String formatRelativeTime(long lastEditedMillis, long nowMillis) {
@@ -487,7 +488,7 @@ public final class ProjectHubIndex implements AutoCloseable {
             Path tmp = Files.createTempFile(hubRoot, ".index-", ".json.tmp");
             try {
                 Files.write(tmp, mapper.writeValueAsBytes(new StoredIndex(stored)));
-                Files.move(tmp, indexFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                AtomicFiles.replace(tmp, indexFile);
             } finally {
                 Files.deleteIfExists(tmp);
             }
@@ -523,9 +524,14 @@ public final class ProjectHubIndex implements AutoCloseable {
         return candidate;
     }
 
-    private static String slug(String text) {
-        String s = text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-|-$", "");
-        return s.isBlank() ? "level" : s;
+    /** A file name for something called {@code text}, in any script, that every system accepts. */
+    public static String fileStem(String text) {
+        String s = text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}\\p{M}_-]+", "-");
+        if (s.codePointCount(0, s.length()) > 48) s = s.substring(0, s.offsetByCodePoints(0, 48));
+        s = s.replaceAll("^-+|-+$", "");
+        if (s.isBlank()) return "level";
+        // Windows keeps these names for devices.
+        return s.matches("con|prn|aux|nul|com\\d|lpt\\d") ? s + "-level" : s;
     }
 
     private static boolean defaultOpenFolder(Path file) throws IOException {

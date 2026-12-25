@@ -2,6 +2,7 @@ package com.openggf.editor.project;
 
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.assets.EditorArtImport;
+import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.level.Level;
 import com.openggf.level.LevelCreations;
 import com.openggf.level.objects.ObjectSpawn;
@@ -42,6 +43,8 @@ public final class EditorProjectDocument {
         LevelCreations.installLooks(level, value);
     }
 
+    /** The open project this belongs to, however often its level is rebuilt. */
+    private Object project = new Object();
     private CreationLibrary creations = CreationLibrary.EMPTY;
     private CreationLibrary savedCreations;
     private EditorProjectMedia media = EditorProjectMedia.EMPTY;
@@ -102,7 +105,7 @@ public final class EditorProjectDocument {
         var result = metadata.withBounds(minX, maxX, minY, maxY);
         int x = metadata.startX(), y = metadata.startY(), size = level.getBlockPixelSize();
         return x < level.getMap().getWidth() * size && y < level.getMap().getHeight() * size
-                && com.openggf.editor.persistence.FullLevelExporter.startInView(minX, maxX, minY, maxY, x, y) ? result.withStart(x, y) : result;
+                && FullLevelExporter.startInView(minX, maxX, minY, maxY, x, y) ? result.withStart(x, y) : result;
     }
 
     public static EditorProjectDocument blank(EditorProjectMetadata metadata, Level library, int width, int height) {
@@ -297,7 +300,9 @@ public final class EditorProjectDocument {
             @Override public void apply() {
                 before = List.copyOf(level.getObjects());
                 var objects = new java.util.ArrayList<>(before);
-                objects.addAll(placements);
+                // The level may have been made smaller since.
+                int right = level.getMap().getWidth() * level.getBlockPixelSize(), bottom = level.getMap().getHeight() * level.getBlockPixelSize();
+                for (var spawn : placements) if (spawn.x() < right && spawn.y() < bottom) objects.add(spawn);
                 place(objects);
             }
             @Override public void undo() { place(before); }
@@ -398,8 +403,12 @@ public final class EditorProjectDocument {
         return candidate;
     }
 
+    /** Whether this is {@code other} around a rebuilt level: the same open project, with the same sprites and file. */
+    public boolean continues(EditorProjectDocument other) { return project == other.project; }
+
     /** Takes over the file, the last save and all that has no undo step in the level, such as sprites and stamps. */
     void carryFrom(EditorProjectDocument other) {
+        project = other.project;
         path = other.path;
         originPath = other.originPath;
         recoverySlotId = other.recoverySlotId;
@@ -447,10 +456,9 @@ public final class EditorProjectDocument {
         int maxX = Math.max(0, width * size - 1 - rightMargin);
         int maxY = Math.max(0, height * size - 1 - bottomMargin);
         int minX = Math.min(metadata.minX(), maxX), minY = Math.min(metadata.minY(), maxY);
-        // A side that is cropped takes the start along; the other one leaves it where it is.
-        var cropped = metadata.withBounds(minX, maxX, minY, maxY);
-        var start = metadata.withStart(width < level.getMap().getWidth() ? cropped.startX() : metadata.startX(),
-                height < level.getMap().getHeight() ? cropped.startY() : metadata.startY());
+        // Cropping takes the start along only if it would be out of sight.
+        var start = metadata.withStart(FullLevelExporter.nearestStartX(minX, maxX, width * size, metadata.startX()),
+                FullLevelExporter.nearestStartY(minY, maxY, height * size, metadata.startY()));
         replace(bounded(start, resized, minX, maxX, minY, maxY), resized);
         setShelf(shelf);
     }
