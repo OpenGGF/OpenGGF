@@ -37,6 +37,9 @@ If you open Stageplay from an editor project with unsaved changes, Stageplay
 copies the level into a new project folder (`projects/stageplay-…`) and the
 scene uses that copy. Your project and its save state are left alone.
 
+If OpenGGF closes before you save a scene, Stageplay offers your unsaved scenes the next
+time you open it. Opening one never changes your saved file until you save.
+
 To make a scene shorter, first delete any keys and cues beyond the new end.
 
 While Stageplay is open, the engine window grows to at least 1280×720 if the

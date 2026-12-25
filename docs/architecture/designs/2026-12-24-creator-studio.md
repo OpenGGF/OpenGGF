@@ -109,8 +109,9 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
    opens with its neighbours around it. The picture edited is what is on screen, including flips
    and palette lines; each 8x8 tile keeps its own line.
 2. A tile is usually used in many places. The studio says how many, and offers "everywhere" or
-   "only here". Only here makes copies through the existing derive commands. Animated tiles are
-   marked and can't be painted.
+   "only here". Only here makes copies through the existing derive commands. Tiles the game redraws
+   in play are framed. They can be painted in one place, where the copy stands still, but not
+   everywhere, because the game would draw over the change. New tiles never take their slots.
 3. The same page has a "Shape" view that draws the solid surface over the picture: drag column
    heights, or pick a ready slope. The angle follows from the shape, can be set by hand, and both
    collision paths are reachable where the game has two.
@@ -149,9 +150,22 @@ rings but no enemies, and is offered only when the project has the art and objec
   versions of each, and moves deleted ones to a Trash of its own.
 - A recovery copy is written every two minutes while there are unsaved changes, never during a
   stroke. Restoring one doesn't touch the saved file, and the first save afterwards asks whether to
-  replace it.
-- Templates are built at run time from the first zone's art. A copied act leaves out objects that
-  need their own stage.
+  replace it. Stageplay scenes have copies of their own (`SceneRecovery`), offered when Stageplay
+  opens. A fault writes copies of the project and the scene before the program ends.
+- Templates are built at run time from the first zone's art.
+
+## Levels made from a stage
+
+A level remembers the stage its tiles come from (`ModLevelSettings.SourceStage`), in the project and
+in a shared file.
+
+1. The host loads the pictures of that stage's objects, and they behave as they do there.
+2. A copied act keeps its moving tiles and colour cycles, drawn by the game's own animator. Colours
+   the creator changed or gave to sprites are listed as steady and stay as they are. "Moving tiles"
+   in the level settings turns this off. Sonic 3 & Knuckles tiles keep the first picture.
+3. The library offers only what works in the level. A copied act leaves out what can't work outside
+   the original game. The level check names an object that needs another stage, and that finding
+   blocks sharing. An object that only works where the game has it gets a warning if it was moved.
 
 ## Sharing
 

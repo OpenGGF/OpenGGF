@@ -163,6 +163,10 @@ tells you how many. Choose **Change it only here** to leave the others alone, or
 **Change it everywhere**. The **Select** tool cuts, copies, pastes and nudges a part of
 the picture.
 
+Tiles with a pink frame move in play, such as waterfalls and flowers. You can paint one in
+one place, and it stands still there. You can't change it everywhere unless you turn off
+**Moving tiles** in **Level settings**.
+
 **Shape** decides where the ground is solid. Blue is solid, and you can jump up
 through gold.
 
