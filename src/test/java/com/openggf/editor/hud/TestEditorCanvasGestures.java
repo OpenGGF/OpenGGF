@@ -238,7 +238,7 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
     @Test
     void controlKeepsALetterFromRunningItsPlainCommand() {
         place(MONITOR, 96, 96);
-        var before = objects();
+        var before = List.copyOf(objects());
         var ran = new java.util.ArrayList<com.openggf.editor.EditorInputHandler.Action>();
         editor.setDispatchListener(ran::add);
         for (int letter : new int[] {GLFW_KEY_B, GLFW_KEY_E, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H, GLFW_KEY_I, GLFW_KEY_J, GLFW_KEY_K,
@@ -439,7 +439,7 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
             controller.setWorldCursor(new EditorCursorState(x, 96));
             controller.placeSpawnAtCursor();
         }
-        var before = objects();
+        var before = List.copyOf(objects());
         assertEquals(2, before.size());
         chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
         controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(before.getFirst().layoutIndex()));

@@ -1,6 +1,7 @@
 package com.openggf.editor.welcome;
 
 import com.openggf.editor.EditorStockObjectPalette;
+import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorLevelCheck;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.render.EditorObjectPreviewCache;
@@ -21,7 +22,6 @@ import com.openggf.level.objects.creation.CreationPalette;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
-import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;

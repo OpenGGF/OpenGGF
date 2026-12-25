@@ -470,7 +470,7 @@ public final class EditorCampaignExportService {
                 return existing;
             }
 
-            byte[] bytes = ProjectFolder.read(assetRoot, track.assetPath(),
+            byte[] bytes = EditorCampaignResources.read(assetRoot, track.assetPath(),
                     limits.maxAssetBytes(), "custom music");
             String lower = track.assetPath().toLowerCase(Locale.ROOT);
             String ext = lower.endsWith(".ogg") ? ".ogg" : ".wav";
@@ -586,7 +586,7 @@ public final class EditorCampaignExportService {
         }
 
         void stageArt(String artKey, String relativePath, Path assetRoot, Path staging) throws IOException {
-            byte[] bytes = ProjectFolder.read(assetRoot, relativePath,
+            byte[] bytes = EditorCampaignResources.read(assetRoot, relativePath,
                     limits.maxAssetBytes(), "art override");
             try {
                 var sheet = BakedSheetReader.read(bytes, limits);

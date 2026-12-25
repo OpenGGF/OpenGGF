@@ -852,6 +852,10 @@ class TestArchUnitRules {
                     "com.openggf.mods.ModStateStore$LoadResult", "com.openggf.mods.SemanticVersion",
                     "com.openggf.tools.modsdk.ModJarValidator", "com.openggf.tools.modsdk.ModJarValidator$Finding",
                     "com.openggf.tools.modsdk.ModJarValidator$Report").contains(target);
+            // Music a creator brings along is decoded once, to say how long it is or that it can't be played.
+            case "com.openggf.editor.share.MusicFile" -> Set.of(
+                    "com.openggf.io.ModInputLimits", "com.openggf.io.ModLimitExceededException",
+                    "com.openggf.mods.PcmDecoder", "com.openggf.mods.PcmData").contains(target);
             // Screenplay import/export uses only the pure compiler and decompiler.
             case "com.openggf.editor.stageplay.StageplayWorkspace" -> Set.of(
                     "com.openggf.tools.StageplayScriptCompiler",

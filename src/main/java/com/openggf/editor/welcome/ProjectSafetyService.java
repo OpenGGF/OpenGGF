@@ -2,6 +2,7 @@ package com.openggf.editor.welcome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.editor.EditorStockObjectPalette;
+import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
@@ -15,7 +16,6 @@ import com.openggf.level.rings.RingSpawn;
 import com.openggf.platform.HexBytes;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
-import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

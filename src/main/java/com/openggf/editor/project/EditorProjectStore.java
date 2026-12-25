@@ -15,7 +15,6 @@ import com.openggf.editor.stamp.ProjectShelf;
 import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
-import com.openggf.util.AtomicFiles;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;

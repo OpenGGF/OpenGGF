@@ -3,9 +3,9 @@ package com.openggf.editor.welcome;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.ControllerPromptStyle;
+import com.openggf.editor.project.AtomicFiles;
 import com.openggf.i18n.UiMessages;
 import com.openggf.serialization.EngineMappers;
-import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;

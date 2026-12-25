@@ -113,7 +113,8 @@ class TestEditorProjectResize {
         assertEquals(224, 3 * size - document.metadata().maxY());
         assertEquals(32, document.metadata().minX()); assertEquals(16, document.metadata().minY());
         assertEquals(metadata.startX(), document.metadata().startX(), "the smaller level still shows its start");
-        assertEquals(metadata.startY(), document.metadata().startY());
+        // The bottom row of a Sonic 1 level is gone with the start in it; the start goes to the last line that is left.
+        assertEquals(Math.min(metadata.startY(), 3 * size - 1), document.metadata().startY());
         assertEquals(document.metadata().maxX(), document.level().getMaxX());
         assertEquals(document.metadata().maxY(), document.level().getMaxY());
         assertFalse(document.level().getObjects().stream().anyMatch(o -> o.layoutIndex() == 15));

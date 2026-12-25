@@ -2,6 +2,7 @@ package com.openggf.editor.share;
 
 import com.openggf.editor.FileDialogs;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorCampaignExportService;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
@@ -13,11 +14,7 @@ import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.game.audio.RomSoundCatalog;
 import com.openggf.i18n.UiMessages;
-import com.openggf.io.ModInputLimits;
-import com.openggf.io.ModLimitExceededException;
-import com.openggf.mods.PcmDecoder;
 import com.openggf.platform.image.PixelImage;
-import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -699,7 +696,7 @@ public final class ShareMenuFlow {
                     boolean loop = yes.equals(values.get("loop"));
                     // The file is copied and its loop kept in its own samples, so it has to be readable by now.
                     AudioTiming currentTiming = host.probeAudioTiming(normalized).orElse(timingRef.get());
-                    if (currentTiming == null) currentTiming = readTiming(normalized, ext);
+                    if (currentTiming == null) currentTiming = MusicFile.timing(normalized, ext);
                     int rate = currentTiming.sourceRate();
                     int totalFrames = currentTiming.sourceFrames();
                     long loopStartFrame = 0L;
@@ -952,23 +949,6 @@ public final class ShareMenuFlow {
             return MusicGroup.JINGLES;
         }
         return MusicGroup.ZONES;
-    }
-
-    /** Reads a whole track to learn that it can be played, and how long it is. */
-    private static AudioTiming readTiming(Path file, String extension) {
-        try {
-            var limits = ModInputLimits.production();
-            if (Files.size(file) > limits.maxAssetBytes())
-                throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_too_big"));
-            var sound = new PcmDecoder().decode("audio/track" + extension, Files.readAllBytes(file), limits);
-            return new AudioTiming(sound.sampleRate(), sound.frameCount());
-        } catch (ModLimitExceededException tooLong) {
-            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_too_big"), tooLong);
-        } catch (java.nio.file.NoSuchFileException | java.nio.file.AccessDeniedException unreadable) {
-            throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(unreadable), unreadable);
-        } catch (IOException | IllegalArgumentException damaged) {
-            throw new ShareUserMessages.UserFacingException(UiMessages.text("share.error.audio_damaged"), damaged);
-        }
     }
 
     /**

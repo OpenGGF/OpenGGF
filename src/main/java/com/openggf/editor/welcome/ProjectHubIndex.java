@@ -3,6 +3,7 @@ package com.openggf.editor.welcome;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.editor.EditorStockObjectPalette;
+import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.GameId;
@@ -10,7 +11,6 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.serialization.EngineMappers;
-import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;

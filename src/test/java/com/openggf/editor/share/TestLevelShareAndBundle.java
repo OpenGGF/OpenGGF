@@ -1412,7 +1412,7 @@ class TestLevelShareAndBundle {
                 "openRemix must open the project named by share-info remixProjectEntry, not hardcoded project.ogfproject");
         assertNotNull(opened.extractedMediaRoot());
 
-        // 2. Failed remix midway through extraction (file "remix/clash" collides with "remix/clash/nested.txt")
+        // 2. Failed remix midway through extraction (file "remix/clash.png" collides with "remix/clash.png/nested.png")
         // must delete its partial folder and leave nothing behind.
         Path collidingJar = tempDir.resolve("colliding-remix.jar");
         try (var zis = new java.util.zip.ZipInputStream(Files.newInputStream(baseJar));
@@ -1423,10 +1423,10 @@ class TestLevelShareAndBundle {
                 jos.write(zis.readAllBytes());
                 jos.closeEntry();
             }
-            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash"));
+            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash.png"));
             jos.write("file".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             jos.closeEntry();
-            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash/nested.txt"));
+            jos.putNextEntry(new java.util.jar.JarEntry("remix/clash.png/nested.png"));
             jos.write("nested".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             jos.closeEntry();
         }
