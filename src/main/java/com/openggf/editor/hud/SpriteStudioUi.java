@@ -31,7 +31,7 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         IntConsumer adjust;
         IntConsumer drag;
         String tip = "", key = "";
-        boolean focusable = true, enabled = true, shows;
+        boolean focusable = true, enabled = true, shows, heard;
 
         Widget(String id, Rect rect) { this.id = id; this.rect = rect; }
 
@@ -45,6 +45,8 @@ final class SpriteStudioUi implements SpriteStudioPainter {
         Widget tip(String text, String cap) { tip = text; key = cap; return this; }
         /** Shows the game's own picture for as long as it is held down. */
         Widget shows() { shows = true; return this; }
+        /** Makes a sound of its own, so the menu's stays out of it. */
+        Widget heard() { heard = true; return this; }
         Widget pointerOnly() { focusable = false; return this; }
         Widget enabled(boolean value) { enabled = value; return this; }
     }

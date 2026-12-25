@@ -1158,7 +1158,7 @@
   "@editor.canvas.limits.click": {
     "description": "Follows what is hidden or locked while the mouse is on the sign in the level editor's top bar."
   },
-  "editor.canvas.help.reach": "W: hide objects, rings or level marks, or lock what is selected. Ctrl+L: lock or unlock. Ctrl+Shift+L: show and unlock everything.",
+  "editor.canvas.help.reach": "X: hide objects, rings or level marks, or lock what is selected. Ctrl+L: lock or unlock. Ctrl+Shift+L: show and unlock everything.",
   "@editor.canvas.help.reach": {
     "description": "Help page of the level editor with a keyboard. W, Ctrl+L and Ctrl+Shift+L are keys; keep them."
   },

@@ -634,7 +634,13 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.SHOW_OR_HIDE_OBJECTS,
                         EditorInputHandler.Action.SHOW_OR_HIDE_RINGS,
                         EditorInputHandler.Action.SHOW_OR_HIDE_MARKS,
-                        EditorInputHandler.Action.BRING_EVERYTHING_BACK
+                        EditorInputHandler.Action.BRING_EVERYTHING_BACK,
+                        EditorInputHandler.Action.TOGGLE_GROUND_BRUSH,
+                        EditorInputHandler.Action.TOGGLE_GROUND_SLOPES,
+                        EditorInputHandler.Action.GROUND_LARGER,
+                        EditorInputHandler.Action.GROUND_SMALLER,
+                        EditorInputHandler.Action.SHOW_OVERVIEW,
+                        EditorInputHandler.Action.TOGGLE_CORNER_MAP
                 },
                 EditorInputHandler.Action.values());
     }

@@ -35,6 +35,7 @@ import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 
 /**
  * Package-private orchestration helper for launching data-only shared editor levels from the
@@ -48,11 +49,13 @@ final class SharedLevelLauncher {
 
     interface TitleHost {
         SonicConfigurationService config();
+        /** Applies the Game Setup of the game, as starting it from its card does. */
+        void applyLaunchProfile(String gameCode);
         void reloadExternalContent();
         void refreshLaunchConfig();
         void applyDisplayDimensions();
         void retireMasterTitle();
-        void initializeGame(ZoneKey startTarget);
+        void initializeGame(String levelMod);
         void showSharedLevelLaunchError(String gameCode, String modId);
     }
 
@@ -80,6 +83,14 @@ final class SharedLevelLauncher {
         }
         return RomImageCatalogue.forCurrentWorkingDirectory(configService)
                 .isAvailable(game.romGame().identity());
+    }
+
+    /** The first zone that the mod {@code modId} brings to {@code module}, or empty when it brings none. */
+    static OptionalInt firstZone(GameModule module, String modId) {
+        var zones = module.getZoneRegistry();
+        return IntStream.range(0, zones.getZoneCount())
+                .filter(zone -> zones.zoneKey(zone) instanceof ZoneKey.Mod key && key.ownerModId().equals(modId))
+                .findFirst();
     }
 
     /** Resolves a target mod zone key on {@code module}, or empty when absent/unregistered. */
@@ -146,12 +157,13 @@ final class SharedLevelLauncher {
         }
     }
 
-    /** Reloads mods, targets {@code game}, and boots through the unified {@code initializeGame(ZoneKey)} path. */
-    static void launchFromTitle(TitleHost host, String modId, String localKey, GameId game) {
+    /** Reloads mods, targets {@code game} with its own Game Setup and starts the levels of {@code modId}. */
+    static void launchFromTitle(TitleHost host, String modId, GameId game) {
         Objects.requireNonNull(host, "host");
         String gameCode = game == null
                 ? host.config().getString(SonicConfiguration.DEFAULT_ROM)
                 : game.code();
+        host.applyLaunchProfile(gameCode);
         try {
             host.reloadExternalContent();
         } catch (IllegalStateException | IllegalArgumentException | UncheckedIOException
@@ -164,7 +176,7 @@ final class SharedLevelLauncher {
         host.applyDisplayDimensions();
         host.config().setConfigValue(SonicConfiguration.DEFAULT_ROM, gameCode);
         host.retireMasterTitle();
-        host.initializeGame(ZoneKey.mod(modId, localKey));
+        host.initializeGame(modId);
     }
 
     /**

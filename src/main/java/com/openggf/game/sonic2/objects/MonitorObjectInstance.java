@@ -629,6 +629,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
                     var gameState = services.gameState();
                     var drowning = player.getDrowningController();
                     if ((gameState == null || gameState.getCurrentBossId() == 0)
+                            && !com.openggf.level.AuthoredRules.bossFight(services.levelManager())
                             && (drowning == null || drowning.getRemainingAir() > 12)) {
                         services.playMusic(GameMusic.INVINCIBILITY);
                     }

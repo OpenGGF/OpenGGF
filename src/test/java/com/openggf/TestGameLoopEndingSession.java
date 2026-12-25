@@ -114,6 +114,25 @@ class TestGameLoopEndingSession {
         order.verify(fade).deferFirstStepToNextVint();
     }
 
+    @Test void levelsOfTheirOwnEndAtTheMasterTitleWithoutTheStockEnding() {
+        var host = mock(GameLoopEndingSession.Host.class);
+        when(host.module()).thenReturn(module);
+        when(host.fade()).thenReturn(fade);
+        when(host.ownLevelsFinished()).thenReturn(true);
+        var ending = new GameLoopEndingSession(host, audio);
+        var completion = new AtomicReference<Runnable>();
+        doAnswer(call -> { completion.set(call.getArgument(0)); return null; }).when(fade).startFadeToBlack(any());
+        ending.startEndingFade();
+        assertTrue(ending.isTransitionPending());
+        verify(audio).fadeOutMusic();
+        verify(host, never()).returnToMasterTitle();
+        completion.get().run();
+        assertFalse(ending.isTransitionPending());
+        verify(host).returnToMasterTitle();
+        verify(host, never()).setGameMode(any());
+        verify(provider, never()).initialize();
+    }
+
     @Test void sameFactoryProducesTwoDistinctProviders() throws Exception {
         var first = mock(EndingProvider.class);
         when(module.getEndingProvider()).thenReturn(first, provider);

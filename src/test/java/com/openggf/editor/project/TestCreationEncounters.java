@@ -23,6 +23,8 @@ import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,6 +49,8 @@ class TestCreationEncounters {
     private LevelManager manager;
     /** Every request for music, in order. */
     private final List<Integer> music = new ArrayList<>();
+    /** The effects that were asked for since the last look, in order and each once. */
+    private final java.util.Set<Integer> effects = new java.util.LinkedHashSet<>();
 
     private interface Play { void run() throws Exception; }
 
@@ -75,6 +79,51 @@ class TestCreationEncounters {
             assertEquals(min, camera.getMinX());
             assertEquals(max, camera.getMaxX());
             assertEquals(List.of(boss(), manager.getCurrentLevelMusicId()), music);
+        }, act);
+    }
+
+    /** The games keep the music of their own bosses in the same places. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void theMusicOfAFightPlaysToItsEnd(GameId game) throws Exception {
+        var act = act(game, ModLevelSettings.DEFAULT, boss("boss", Movement.STILL, 0, 0, Map.of()));
+        place(act, "boss", 290, 150);
+        int tune = game == GameId.S3K ? 0x05 : 0x83;
+        var zone = new AuthoredObjectProperties.MusicZone(40, 288, MusicReference.stock(tune), true);
+        var objects = act.level().getObjects();
+        act.level().addObjectSpawn(new ObjectSpawn(200, 0, 0, 0, 0, false, 0, objects.size(), "openggf", zone.objectKey(), zone));
+        act.level().addObjectSpawn(new ObjectSpawn(100, 150, game == GameId.S3K ? 0x01 : 0x26,
+                switch (game) { case S1 -> 5; case S2 -> 7; default -> 8; }, 0, false, 150, act.level().getObjects().size()));
+        play(game, () -> {
+            step(2);
+            var player = session.player();
+            assertNotNull(progress().arena());
+            NativePositionOps.writeXPosResetSubpixel(player, 100);
+            for (int frame = 0; frame < 120 && player.getInvincibleFrames() == 0; frame++) {
+                player.setRolling(true);
+                step(1);
+            }
+            assertTrue(player.getInvincibleFrames() > 0, "the monitor makes Sonic invincible");
+            player.setRolling(false);
+            NativePositionOps.writeXPosResetSubpixel(player, 215);
+            step(4);
+            assertEquals(List.of(boss()), music, "invincibility and the music zone wait for the end of the fight");
+
+            player.setInvincibleFrames(2);
+            step(12);
+            assertEquals(0, player.getInvincibleFrames());
+            assertEquals(List.of(boss()), music, "the end of invincibility");
+
+            var air = player.getDrowningController();
+            while (air.getRemainingAir() > 11) air.update();
+            int countdown = GameServices.audio().getAudioProfile().getDrowningMusicId();
+            assertEquals(List.of(boss(), countdown), music, "a lack of air is heard, as at the games' own bosses");
+            air.replenishAir();
+            assertEquals(List.of(boss(), countdown, boss()), music, "new air brings back the fight");
+
+            music.clear();
+            beat(bosses().getFirst());
+            step(2);
+            assertEquals(List.of(manager.getCurrentLevelMusicId(), tune), music, "the zone Sonic stands in follows");
         }, act);
     }
 
@@ -431,10 +480,80 @@ class TestCreationEncounters {
         return looks;
     }
 
+    // ---- What sprites sound like ----
+
+    /** The same file of sprites, played from a shared level in each game, with the usual sounds and with the creator's own. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void spritesSoundAsTheirCreatorChose(GameId game) throws Exception {
+        for (boolean own : new boolean[]{false, true}) {
+            var sprites = List.of(
+                    sounding("spring", new Spring(Direction.UP, 0x900), own ? CreationSound.BUMPER : CreationSound.USUAL),
+                    sounding("coin", new Pickup(Reward.RINGS, 5), own ? CreationSound.MAGIC : CreationSound.USUAL),
+                    sounding("heart", new Pickup(Reward.EXTRA_LIFE, 1), own ? CreationSound.CHIME : CreationSound.USUAL),
+                    sounding("friend", new Talker("Hello", false), own ? CreationSound.BUBBLE : CreationSound.USUAL),
+                    sounding("button", new Scenery(false, Actions.NONE.set(DEVICE, 1).set(TRIGGER, 1)), own ? CreationSound.NONE : CreationSound.USUAL),
+                    beaten("snail", Actions.NONE, own ? CreationSound.CASH : CreationSound.USUAL),
+                    beaten("king", Actions.NONE.set(BOSS, 1), own ? CreationSound.JUMP : CreationSound.USUAL));
+            var library = CreationLibraryJson.parse(CreationLibraryJson.toJson(new CreationLibrary(List.of(), sprites)));
+            var act = act(game, ModLevelSettings.DEFAULT, library.creations().toArray(CreationDefinition[]::new));
+            for (int i = 0; i < sprites.size(); i++) if (i != 5) place(act, sprites.get(i).id(), 200 + 72 * i, 150);
+            place(act, "snail", 40, 150);
+            play(game, () -> {
+                var sounds = manager.getGameModule().getGameService(CreationSounds.class);
+                assertEquals(own ? List.of(sounds.id(CreationSound.CASH)) : List.of(sounds.id(CreationSound.POP)),
+                        heardWhile(() -> named("snail").onPlayerAttack(session.player(), null)));
+                assertEquals(List.of(sounds.id(own ? CreationSound.BUMPER : CreationSound.SPRING)), heardAt("spring"));
+                assertEquals(List.of(sounds.id(own ? CreationSound.MAGIC : CreationSound.RING)), heardAt("coin"));
+                int rings = session.player().getRingCount(), lives = GameServices.gameState().getLives();
+                assertEquals(5, rings);
+                music.clear();
+                assertEquals(own ? List.of(sounds.id(CreationSound.CHIME)) : List.of(), heardAt("heart"));
+                assertEquals(lives + 1, GameServices.gameState().getLives());
+                assertEquals(own ? 0 : 1, music.size(), "a sound of its own takes the place of the jingle");
+                assertEquals(own ? List.of(sounds.id(CreationSound.BUBBLE)) : List.of(), heardAt("friend"));
+                assertEquals(own ? List.of() : List.of(sounds.id(CreationSound.CLICK)), heardAt("button"));
+                assertEquals(List.of(sounds.id(own ? CreationSound.JUMP : CreationSound.BOOM)), heardWhile(() -> {
+                    stand("king", -70);
+                    step(4);
+                    beat(named("king"));
+                }).stream().filter(id -> own || id != sounds.id(CreationSound.POP)).toList());
+            }, act);
+        }
+    }
+
+    private static CreationDefinition sounding(String id, CreationBehaviour behaviour, CreationSound sound) {
+        return CreationDefinition.blank(id, id, 16, 16, 0, behaviour.withActions(behaviour.actions().set(SOUND, sound.ordinal())));
+    }
+    private static CreationDefinition beaten(String id, Actions actions, CreationSound sound) {
+        return enemy(id, 16, Movement.STILL, 0, 0, 1, actions.set(BEATEN_SOUND, sound.ordinal()));
+    }
+    private CreationInstance named(String id) {
+        return actors().stream().filter(actor -> ((Creation) actor.getSpawn().authoredProperties()).creationId().equals(id)).findFirst().orElseThrow();
+    }
+    private void stand(String id, int beside) {
+        int x = manager.getObjectManager().getAllSpawns().stream().filter(spawn -> spawn.authoredProperties() instanceof Creation c && c.creationId().equals(id))
+                .findFirst().orElseThrow().x();
+        NativePositionOps.writeXPosResetSubpixel(session.player(), x + beside);
+        NativePositionOps.writeYPosResetSubpixel(session.player(), 150);
+    }
+    private List<Integer> heardAt(String id) {
+        return heardWhile(() -> { stand(id, 0); step(4); });
+    }
+    private List<Integer> heardWhile(Runnable happens) {
+        effects.clear();
+        happens.run();
+        step(1);
+        return List.copyOf(effects);
+    }
+
     // ---- Harness ----
 
     private void play(GameId game, Play body, EditorProjectDocument... acts) throws Exception {
-        var rom = game == GameId.S3K ? RomTestUtils.ensureSonic3kRomAvailable() : RomTestUtils.ensureSonic2RomAvailable();
+        var rom = switch (game) {
+            case S1 -> RomTestUtils.ensureSonic1RomAvailable();
+            case S3K -> RomTestUtils.ensureSonic3kRomAvailable();
+            default -> RomTestUtils.ensureSonic2RomAvailable();
+        };
         assumeTrue(rom != null, "Configured host ROM required");
         var folder = java.nio.file.Files.createTempDirectory(directory, "act");
         var files = new ArrayList<Path>();
@@ -458,6 +577,7 @@ class TestCreationEncounters {
             settle();
             GameServices.audio().setRequestObserver((kind, id) -> {
                 if (kind == AudioRequestObserver.RequestClass.MUSIC) music.add(id);
+                else effects.add(id);
             });
             try { body.run(); }
             finally { GameServices.audio().setRequestObserver(AudioRequestObserver.NONE); }
@@ -509,6 +629,7 @@ class TestCreationEncounters {
     private static EditorProjectDocument act(GameId game, ModLevelSettings rules, CreationDefinition... sprites) {
         AbstractLevel source = game == GameId.S2 ? new TestCreationRuntime.Course() : new TestEditorProjects.Fixture(game);
         source.getPalette(1).getColor(8).fromSegaFormat(0xc00); // Exports take native colours only.
+        if (game == GameId.S1) source.getChunk(1).restoreState(new int[]{0, 0, 0, 0, 0, 0}); // One collision path.
         var document = EditorProjectDocument.blank(TestEditorProjects.metadata(game, source).withStart(40, 120)
                 .withSettings(rules), source, 6, 4);
         document.setCreations(new CreationLibrary(List.of(), List.of(sprites)));

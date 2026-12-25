@@ -313,6 +313,7 @@ public final class EditorProjectMenu {
     /** How soon after a press, in frames, and how near to it the second press of a double click comes. */
     private static final int DOUBLE_CLICK = 20, STILL = 3;
     private int ticks, pressedAt = -DOUBLE_CLICK - 1, pressedX, pressedY;
+    /** The page that press was made on, and the one that the last thing done brought up. */
     private long pressedOn, broughtUp = -1;
 
     /** Framed preview card bounds in MenuChrome top-left logical coordinates. */
@@ -515,12 +516,6 @@ public final class EditorProjectMenu {
     /** Returns true whenever this frame is owned by the modal, including its closing frame. */
     public boolean update(InputHandler input) {
         if (!isOpen()) return false;
-        boolean owned = updatePage(input);
-        if (pressedAt == ticks) broughtUp = generation;
-        return owned;
-    }
-
-    private boolean updatePage(InputHandler input) {
         lastInput = input; chromeFrame++; ticks++;
         accept = MenuInput.confirmLabel(input); back = MenuInput.backLabel(input); detailsLabel = MenuInput.detailsLabel(input);
         if (customPage != null) {
@@ -590,6 +585,7 @@ public final class EditorProjectMenu {
             Runnable backAction = onBack;
             close();
             if (backAction != null) backAction.run();
+            broughtUp = generation;
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return true;
         }
@@ -615,7 +611,10 @@ public final class EditorProjectMenu {
             if (selectionChanged != null) selectionChanged.accept(selected);
         }
         if (clicked && chooseOption(pointer.x())) return true;
-        if (MenuInput.accept(input) || clicked) activate();
+        if (MenuInput.accept(input) || clicked) {
+            activate();
+            broughtUp = generation;
+        }
         return true;
     }
 

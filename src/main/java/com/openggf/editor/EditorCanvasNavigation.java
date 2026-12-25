@@ -55,6 +55,11 @@ public final class EditorCanvasNavigation {
     public boolean fullView() { return fullView; }
     public void toggleFullView() { fullView = !fullView; }
 
+    private boolean cornerMap = true;
+    /** Whether the creator wants the small map of the whole level, where the window has room for one. */
+    public boolean cornerMap() { return cornerMap; }
+    public void toggleCornerMap() { cornerMap = !cornerMap; }
+
     /** Where the level is drawn, or null for the engine's own native-sized picture. */
     public Frame frame() { return frame; }
 

@@ -46,6 +46,10 @@ public final class LevelEditorController {
     private final com.openggf.editor.canvas.EditorReach reach = new com.openggf.editor.canvas.EditorReach(this);
     /** What is hidden from the level view and what is locked in place. */
     public com.openggf.editor.canvas.EditorReach reach() { return reach; }
+    private final com.openggf.editor.terrain.GroundBrush groundBrush = new com.openggf.editor.terrain.GroundBrush(this,
+            () -> projects() == null ? null : projects().ground());
+    /** Draws ground whose edges join up by themselves. */
+    public com.openggf.editor.terrain.GroundBrush groundBrush() { return groundBrush; }
     private PlacementSelection placementSelection = PlacementSelection.EMPTY;
     private EditorPlacementOperations.Clip placementClipboard;
     private boolean pointerCursor;
@@ -194,6 +198,7 @@ public final class LevelEditorController {
         pasteSource = null; placingStamp = null; shelf.forget();
         clipboardBlocks.clear(); clipboardChunks.clear();
         canvas.cancel(); placementSelection = PlacementSelection.EMPTY; placementClipboard = null;
+        groundBrush.forget();
         cameraNavigationRequested = true;
         statusText = UiMessages.text("editor.level_editor_controller.ready_1axoqr");
         statusNotification = false;
@@ -260,6 +265,7 @@ public final class LevelEditorController {
 
     public void setSpawnEditMode(EditorSpawnEditMode mode) {
         finishPendingEdits();
+        groundBrush.drop();
         spawnEditMode = Objects.requireNonNull(mode, "mode");
         if (mode == EditorSpawnEditMode.OBJECTS && objectPalette != null && !objectPalette.selectedIsKeyed()
                 && objectPalette.selectedObjectId() == 0)
@@ -292,6 +298,9 @@ public final class LevelEditorController {
     private void followSprites() {
         if (objectPalette != null && level != null) objectPalette.follow(com.openggf.level.LevelCreations.library(level));
     }
+    /** Whether a numbered object of the game can be placed at all. */
+    public boolean createsObject(int id) { return spawnFactory != null && spawnFactory.canCreateObject(id); }
+
     public boolean isPlaceableObject(EditorStockObjectPalette.Entry entry) {
         return entry.objectKey() != null ? objectPalette == null || objectPalette.offers(entry)
                 : spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId());
@@ -456,6 +465,7 @@ public final class LevelEditorController {
         finishPendingEdits();
         if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
         Stamps.withDrawings(stamp, sprites());
+        groundBrush.drop();
         if (stamp.area() == null) startPaste(Stamps.clip(stamp));
         else {
             pasteSource = Stamps.clipboard(stamp, requireLevel(), regionOperations());
@@ -946,6 +956,7 @@ public final class LevelEditorController {
         }
         if (clipboard == null) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.copy_or_cut_a_region_first_i3xtw3"));
         if (depth != EditorHierarchyDepth.WORLD) throw new IllegalStateException(UiMessages.text("editor.level_editor_controller.paste_regions_in_world_view_v98rvk"));
+        groundBrush.drop();
         placingStamp = null; pasteSource = clipboard;
         selectingRegion = false; pastePreview = true; setStatus(UiMessages.text("editor.level_editor_controller.paste_preview_move_enter_south_to_place_escape_east_can_hb88zi"));
     }
@@ -1042,6 +1053,18 @@ public final class LevelEditorController {
         kept.addAll(shelf.contents().recentBlocks());
         if (blockBrushIndex != null) kept.add(blockBrushIndex);
         return kept;
+    }
+
+    /** Blocks and chunks that something besides the level still shows, so nothing else may take their place. */
+    public java.util.Set<Integer> blocksInHand() {
+        var held = keptBlocks();
+        held.addAll(clipboardBlocks);
+        return held;
+    }
+    public java.util.Set<Integer> chunksInHand() {
+        var held = new java.util.HashSet<>(clipboardChunks);
+        held.addAll(keptChunks());
+        return held;
     }
 
     /** The chunk in hand. Favourite blocks need no entry: a block keeps its own chunks in use. */
@@ -1246,6 +1269,7 @@ public final class LevelEditorController {
             activeLayer = 0;
             return;
         }
+        groundBrush.drop();
         activeLayer = activeLayer == 0 ? 1 : 0;
         refreshSelectionFromActiveTarget();
     }
@@ -1259,6 +1283,7 @@ public final class LevelEditorController {
 
     public void selectBlock(int blockIndex) {
         requireNonNegative(blockIndex, "blockIndex");
+        groundBrush.drop();
         selection = new EditorSelectionState(blockIndex, null);
         blockBrushIndex = blockIndex;
         selectedChunkDescriptorRaw = null;
@@ -1346,6 +1371,7 @@ public final class LevelEditorController {
         finishPendingEdits();
         if (isSpawnEditing()) {setStatus(UiMessages.text("editor.level_editor_controller.switch_to_terrain_mode_to_edit_composition_mvxj6o"));return;}
         if (depth == EditorHierarchyDepth.WORLD && selection.selectedBlock() != null) {
+            groundBrush.drop();
             if(level!=null) {
                 WorldMapPosition p=resolveWorldMapPosition(level);
                 int target=Byte.toUnsignedInt(level.getMap().getValue(activeLayer,p.mapX(),p.mapY()));
@@ -1401,6 +1427,7 @@ public final class LevelEditorController {
     }
 
     private void applyWorldPrimaryAction() {
+        if (groundBrush.active()) { groundBrush.dab(false); return; }
         if (focusRegion != EditorFocusRegion.WORLD_CANVAS) {
             return;
         }
@@ -1438,6 +1465,7 @@ public final class LevelEditorController {
     public void eraseSelection() {
         finishPendingEdits();
         if (isSpawnEditing()) {deleteSpawnAtCursor();return;}
+        if (groundBrush.active()) { groundBrush.dab(true); return; }
         MutableLevel attached = requireLevel();
         // Imported libraries may have art at index zero. Select actual transparent
         // data and no collision instead of assuming a particular numeric slot.
@@ -1602,10 +1630,12 @@ public final class LevelEditorController {
         if (isSpawnEditing() || level == null) {
             setWorldCursor(new EditorCursorState(worldCursor.x() + dx * 8, worldCursor.y() + dy * 8));
         } else {
-            int size = level.getBlockPixelSize();
+            boolean ground = groundBrush.active();
+            int size = level.getBlockPixelSize(), across = ground ? groundBrush.stepX() : size, down = ground ? groundBrush.stepY() : size;
+            int left = ground ? groundBrush.startX() : 0, top = ground ? groundBrush.startY() : 0;
             setWorldCursor(new EditorCursorState(
-                    (Math.floorDiv(worldCursor.x(), size) + dx) * size + size / 2,
-                    (Math.floorDiv(worldCursor.y(), size) + dy) * size + size / 2));
+                    left + (Math.floorDiv(worldCursor.x() - left, across) + dx) * across + across / 2,
+                    top + (Math.floorDiv(worldCursor.y() - top, down) + dy) * down + down / 2));
         }
     }
 

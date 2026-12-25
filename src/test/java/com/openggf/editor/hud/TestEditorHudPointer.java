@@ -99,7 +99,7 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
         draw();
         assertTrue(hud.hits.stream().noneMatch(hit -> hit.kind() == EditorHud.HIT_BAR && hit.index() == EditorHud.Bar.BRING_BACK.ordinal()));
         chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
-        press(GLFW_KEY_W);
+        press(GLFW_KEY_X);
         assertEquals(Modal.WHEEL, hud.modal);
         click(EditorHud.HIT_WHEEL, 2);
         assertEquals(Modal.WHEEL, hud.modal, "Several kinds can be hidden one after the other");
@@ -166,6 +166,69 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
         assertEquals(steps + 1, undoSteps());
         prompt("Close");
         assertEquals(Modal.NONE, hud.modal);
+    }
+
+    @Test
+    void theWholeLevelIsOneKeyAwayAndLettingGoOfItGoesThere() {
+        place(SPRING, 900, 400);
+        var before = controller.worldCursor();
+        press(GLFW_KEY_W);
+        assertEquals(Modal.OVERVIEW, hud.modal);
+        press(GLFW_KEY_ESCAPE);
+        assertEquals(Modal.NONE, hud.modal);
+        assertEquals(before, controller.worldCursor(), "Only looking changes nothing");
+
+        // The level is 1024 by 512 pixels and all of it is shown.
+        press(GLFW_KEY_W);
+        var map = find(EditorHud.HIT_MAP, 0).rect().inset(6);
+        assertEquals(2, map.w() / map.h(), .05);
+        point((int) map.x() + 4, (int) map.y() + 4);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        point((int) (map.x() + map.w() * .75f), (int) (map.y() + map.h() / 2));
+        assertEquals(Modal.OVERVIEW, hud.modal, "The frame follows until the button is let go");
+        mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+        assertEquals(Modal.NONE, hud.modal);
+        // In the terrain the cursor sits in the middle of a block.
+        assertEquals(768, controller.worldCursor().x(), 64);
+        assertEquals(256, controller.worldCursor().y(), 64);
+
+        press(GLFW_KEY_W);
+        press(GLFW_KEY_HOME);
+        press(GLFW_KEY_ENTER);
+        assertEquals(64, controller.worldCursor().x());
+        assertEquals(64, controller.worldCursor().y());
+    }
+
+    @Test
+    void whatIsHiddenWhileBuildingIsNotOnTheMapEither() {
+        ring(700, 200);
+        press(GLFW_KEY_W);
+        assertTrue(ringsOnTheMap());
+        controller.reach().toggle(EditorReach.Kind.RINGS);
+        assertFalse(ringsOnTheMap());
+        controller.reach().bringBack();
+        assertTrue(ringsOnTheMap());
+    }
+
+    private boolean ringsOnTheMap() {
+        draw();
+        var picture = com.openggf.graphics.ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT);
+        return java.util.Arrays.stream(picture.pixels()).anyMatch(pixel -> (pixel & 0xFFFFFF) == 0xFFE27A);
+    }
+
+    @Test
+    void theSmallMapMovesTheViewAndCanBeSwitchedOff() {
+        var view = controller.canvasView();
+        var corner = find(EditorHud.HIT_CORNER, 0).rect();
+        assertTrue(corner.w() * corner.h() < WIDTH * HEIGHT / 20f, "It leaves the level alone: " + corner);
+        editor.handleAction(com.openggf.editor.EditorInputHandler.Action.TOGGLE_CORNER_MAP);
+        draw();
+        assertTrue(hud.hits.stream().noneMatch(hit -> hit.kind() == EditorHud.HIT_CORNER));
+        click(EditorHud.HIT_OVERVIEW, 0);
+        assertEquals(Modal.OVERVIEW, hud.modal);
+        prompt("Show small map");
+        prompt("Close");
+        assertTrue(view.cornerMap());
     }
 
     @Test

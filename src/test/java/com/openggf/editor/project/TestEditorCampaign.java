@@ -86,7 +86,8 @@ class TestEditorCampaign {
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 0));
             assertEquals(ZoneProgressionPlan.Credits.INSTANCE,
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 1));
-            assertEquals(zone, effective.getDataSelectHostProfile().newGameDestination().zone());
+            assertEquals(host.getDataSelectHostProfile().newGameDestination(),
+                    effective.getDataSelectHostProfile().newGameDestination(), "New Game stays the stock game");
             var acts = zones.getLevelDataForZone(zone);
             assertNotEquals(acts.getFirst().levelIndex(), acts.getLast().levelIndex());
             assertNotNull(zones.modZoneRuntimeContribution(acts.getLast().levelIndex()));

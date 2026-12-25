@@ -5384,10 +5384,6 @@
   "@editor.editor_project_workspace.apply_properties_42s405": {
     "description": "editor_project_workspace host UI: Apply properties"
   },
-  "editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": "Resize / new undo checkpoint",
-  "@editor.editor_project_workspace.resize_new_undo_checkpoint_1xxz1mv": {
-    "description": "editor_project_workspace host UI: Resize / new undo checkpoint"
-  },
   "editor.editor_project_workspace.validate_and_export_1cta3wn": "Validate and export",
   "@editor.editor_project_workspace.validate_and_export_1cta3wn": {
     "description": "editor_project_workspace host UI: Validate and export"
@@ -5699,10 +5695,6 @@
   "editor.editor_project_workspace.properties_applied_1h5chq": "Properties applied.",
   "@editor.editor_project_workspace.properties_applied_1h5chq": {
     "description": "editor_project_workspace host UI: Properties applied."
-  },
-  "editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": "Level resized. A new undo checkpoint has started; save to keep this canvas.",
-  "@editor.editor_project_workspace.level_resized_a_new_undo_checkpoint_has_started_save_to_xvvdpq": {
-    "description": "editor_project_workspace host UI: Level resized. A new undo checkpoint has started; save to keep this canvas."
   },
   "editor.editor_project_workspace.level_resized": "Level resized. Undo brings back the old size and everything on it.",
   "@editor.editor_project_workspace.level_resized": {

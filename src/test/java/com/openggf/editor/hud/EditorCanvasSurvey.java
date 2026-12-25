@@ -204,7 +204,7 @@ final class EditorCanvasSurvey {
         screen.tick(240);
         screen.pointAt(object.x() + 2, object.y() + 2);
         screen.capture(size + "locked");
-        screen.key(GLFW_KEY_W);
+        screen.key(GLFW_KEY_X);
         screen.key(GLFW_KEY_DOWN);
         screen.capture(size + "hide-or-lock");
         screen.key(GLFW_KEY_ESCAPE);

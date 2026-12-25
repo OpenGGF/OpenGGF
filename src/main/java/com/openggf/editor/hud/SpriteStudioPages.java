@@ -60,6 +60,7 @@ final class SpriteStudioPages {
             case WHEEL -> wheel(all);
             case IMPORT -> bring(all);
             case CONFIRM -> confirm(all);
+            case SOUND -> sounds(all);
             case STUDIO, GROUND -> { }
         }
     }
@@ -437,6 +438,39 @@ final class SpriteStudioPages {
         ui.wrapped(question.text(), r.x(), r.y() + 2, r.w(), TEXT);
         ui.button("confirm.no", new Rect(r.x(), r.bottom() - button, half, button), question.no(), null, true, true).run(() -> hud.answer(false));
         ui.button("confirm.yes", new Rect(r.right() - half, r.bottom() - button, half, button), question.yes(), question.icon(), false, true).run(() -> hud.answer(true));
+    }
+
+    // ------------------------------------------------------------------ sounds
+
+    /** Everything the sprite can sound like at one moment. A press only plays it; the button below takes it. */
+    private void sounds(Rect all) {
+        var behaviour = hud.session().creation().behaviour();
+        var sounds = SpriteStudioBehaviours.sounds(behaviour, hud.moment);
+        String take = UiMessages.text("editor.sprite_studio.sound.take"), hint = UiMessages.text("editor.sprite_studio.sound.hint");
+        Rect r = sheet(all, 330, 286, SpriteStudioText.moment(behaviour, hud.moment));
+        float y = ui.wrapped(hint, r.x(), r.y(), r.w(), TEXT_DIM) + 3, button = 22, gap = 3;
+        ui.button("sound.take", new Rect(r.x(), r.bottom() - button, r.w(), button), take, null, true, true).run(hud::takeSound);
+        var list = new Rect(r.x(), y, r.w(), r.bottom() - button - 5 - y);
+        float w = (float) Math.floor((r.w() - 4 - gap) / 2);
+        int lines = 1;
+        for (var sound : sounds) lines = Math.max(lines, SpriteStudioUi.rows(SpriteStudioText.sound(behaviour, hud.moment, sound), w - 26));
+        float h = Math.max(18, lines * (SpriteStudioUi.line() + 2) + 6);
+        ui.scroll("sounds", list, top -> {
+            for (int i = 0; i < sounds.size(); i++) {
+                var sound = sounds.get(i);
+                String id = "sound." + sound, name = SpriteStudioText.sound(behaviour, hud.moment, sound);
+                boolean on = sound == hud.heard, mirrored = ui.rightToLeft();
+                var row = new Rect(list.x() + i % 2 * (w + gap), (float) top + i / 2 * (h + 2), w, h);
+                ui.pill(row, on ? ACCENT_DARK : ui.hot(id) ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
+                if (on) ui.frame(row, ACCENT, 1);
+                ui.icon(Icon.SOUND, ui.snap(mirrored ? row.right() - 16 : row.x() + 4), ui.snap(row.y() + (h - 12) / 2), 12, on || ui.hot(id) ? 1 : .6f);
+                float height = SpriteStudioUi.rows(name, w - 26) * (SpriteStudioUi.line() + 2) - 2;
+                ui.wrapped(name, mirrored ? row.x() + 5 : row.x() + 21, Math.round(row.y() + (h - height) / 2), w - 26, on ? TEXT : TEXT_DIM);
+                if (ui.focused(id)) ui.focusFrame(row);
+                ui.add(id, row).run(() -> hud.hear(sound)).heard();
+            }
+            return top + (sounds.size() + 1) / 2 * (h + 2) - 2;
+        });
     }
 
     // ------------------------------------------------------------------ canvas size

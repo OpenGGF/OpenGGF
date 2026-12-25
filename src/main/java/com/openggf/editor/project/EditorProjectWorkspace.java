@@ -105,6 +105,8 @@ public final class EditorProjectWorkspace {
     private final EditorGuidedTour tour;
     private final PlaytestTrail playtestTrail = new PlaytestTrail();
     private EditorProjectDocument document;
+    /** What the acts read last have to teach; it holds for every project made with their art. */
+    private ZoneLessons lessons;
     private long lastObservedAutosaveMillis;
 
     public EditorProjectWorkspace(Host host) {
@@ -191,6 +193,19 @@ public final class EditorProjectWorkspace {
 
     public com.openggf.editor.share.ShareMenuFlow shareFlow() { return shareFlow; }
     public EditorProjectDocument document() { return document; }
+
+    /** How the zone the open project's art comes from draws its ground, or null when it was not read from there. */
+    public com.openggf.editor.terrain.GroundKit ground() { return lessons == null ? null : lessons.ground().join(); }
+    /** Pieces of the game's own acts that belong to the open project's art. */
+    public com.openggf.editor.stamp.ReadyPieces readyPieces() { return lessons == null ? com.openggf.editor.stamp.ReadyPieces.NONE : lessons.pieces(); }
+
+    /** Reads an act for a project to be made of, and what can be learned from it and its neighbours. */
+    private Level loadLibrary(GameModule module, int zone, int act) throws IOException {
+        var taught = ZoneLessons.learn(module, new ZoneLessons.Source(module.getGameId(), zone, act), other -> host.loadLibrary(zone, other));
+        lessons = taught.lessons();
+        return taught.level();
+    }
+
     public EditorProjectMenu menu() { return menu; }
     public ProjectHubIndex hubIndex() { return hubIndex; }
     public ProjectSafetyService safety() { return safety; }
@@ -604,7 +619,7 @@ public final class EditorProjectWorkspace {
         }
         welcomeIo("editor.welcome.error.create_failed", onError, () -> {
             var module = host.selectGame(game);
-            Level rawLibrary = host.loadLibrary(0, 0);
+            Level rawLibrary = loadLibrary(module, 0, 0);
             EditorProjectDocument created = EditorStarterTemplates.build(
                     module, rawLibrary, 0, 0, host.sourceFingerprint(), template, chosenName);
             replaceDocument(created);
@@ -638,7 +653,7 @@ public final class EditorProjectWorkspace {
                     : nativeHost.stageLabel(zone, act);
             choices.add(action(label, () -> io(() -> {
                 EditorProjectDocument created = EditorStarterTemplates.build(
-                        module, host.loadLibrary(zone, act), zone, act, host.sourceFingerprint(),
+                        module, loadLibrary(module, zone, act), zone, act, host.sourceFingerprint(),
                         EditorStarterTemplates.Template.STOCK_COPY, name);
                 replaceDocument(created);
                 tour.ensureStartedForNewSession();
@@ -748,7 +763,13 @@ public final class EditorProjectWorkspace {
 
     /** Explicitly copies a compatible loaded layout into a portable authored project. */
     public void adoptLoadedLevel(GameModule module, Level level, int zone, int act) throws IOException {
-        replaceDocument(adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act));
+        var copy = adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act);
+        // The level on screen may have been changed already; the pieces are read from the ROM.
+        if (!taught(copy) && !ZoneLessons.places(module, zone, act).isEmpty()) {
+            host.selectGame(module.getGameId());
+            loadLibrary(module, zone, act);
+        }
+        replaceDocument(copy);
     }
 
     private EditorProjectDocument copy(GameModule module, Level level, int zone, int act) throws IOException {
@@ -808,7 +829,7 @@ public final class EditorProjectWorkspace {
         if (module.getGameService(com.openggf.game.internal.NativeProjectHost.class) != null) {
             menu.showForm(UiMessages.text("editor.project.from_native_stage"), List.of(text("name", UiMessages.text("editor.editor_project_workspace.name_1fvl7"), "New Level")),
                     UiMessages.text("editor.editor_project_workspace.create_level_3ua2yo"), values -> io(() -> {
-                        adoptLoadedLevel(module, host.loadLibrary(zone, act), zone, act);
+                        adoptLoadedLevel(module, loadLibrary(module, zone, act), zone, act);
                         document.setMetadata(document.metadata().withName(values.get("name")));
                     }));
             menu.setSubtitle(UiMessages.text("editor.project.native_dimensions"));
@@ -817,7 +838,7 @@ public final class EditorProjectWorkspace {
         menu.showForm(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), List.of(text("name", UiMessages.text("editor.editor_project_workspace.name_1fvl7"), "New Level"),
                 integer("width", UiMessages.text("editor.editor_project_workspace.width_in_blocks_1693i07"), 16), integer("height", UiMessages.text("editor.editor_project_workspace.height_in_blocks_pvahc8"), 8)),
                 UiMessages.text("editor.editor_project_workspace.create_level_3ua2yo"), values -> io(() -> {
-                    Level library = com.openggf.level.LevelObjectArt.authoringLibrary(host.loadLibrary(zone, act), module.getObjectArtProvider());
+                    Level library = com.openggf.level.LevelObjectArt.authoringLibrary(loadLibrary(module, zone, act), module.getObjectArtProvider());
                     var blank = EditorProjectLevel.blank(library, number(values, "width"), number(values, "height"));
                     ModObjectZoneSet family = module.getGameId() == GameId.S3K
                             ? ModObjectZoneSet.valueOf((library instanceof Sonic3kLevel nativeLevel
@@ -882,7 +903,7 @@ public final class EditorProjectWorkspace {
     private void publishProject(EditorProjectDocument candidate, GameModule module) throws IOException {
         // Deserialization marks missing presentation art; a prepared document can also have a save path.
         if (candidate.needsObjectPreviewLibrary()) {
-            Level library = com.openggf.level.LevelObjectArt.authoringLibrary(host.loadLibrary(candidate.metadata().sourceZone(), candidate.metadata().sourceAct()), module.getObjectArtProvider());
+            Level library = com.openggf.level.LevelObjectArt.authoringLibrary(loadLibrary(module, candidate.metadata().sourceZone(), candidate.metadata().sourceAct()), module.getObjectArtProvider());
             candidate.attachObjectPreviewLibrary(library);
         }
         replaceDocument(candidate);
@@ -915,6 +936,8 @@ public final class EditorProjectWorkspace {
         var imported = EditorProjectDocument.cloneLevel(metadata, level);
         imported.setCreations(com.openggf.level.LevelCreations.library(level));
         imported.setLooks(com.openggf.level.LevelCreations.looks(level));
+        // Its art came with it, whatever act it is filed under.
+        lessons = null;
         replaceDocument(imported);
         host.status(UiMessages.text("editor.editor_project_workspace.imported_save_it_as_a_new_editor_project_15lojpa", Map.of("value0", String.valueOf(parsed.zoneName()))));
     }
@@ -938,9 +961,12 @@ public final class EditorProjectWorkspace {
                 }));
     }
 
+    private boolean taught(EditorProjectDocument project) { return lessons != null && lessons.about(project); }
+
     private void replaceDocument(EditorProjectDocument candidate) throws IOException {
         host.finishPendingEdits();
         if (document != candidate) playtestTrail.clear();
+        if (!taught(candidate)) lessons = null;
         host.showDocument(candidate);
         document = candidate;
     }
@@ -1209,11 +1235,11 @@ public final class EditorProjectWorkspace {
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.other_projects_use_their_saved_state_every_level_must_u_i7hggm"));
     }
 
-    public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; }); }
+    public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; lessons = null; }); }
 
     /** Leaves the editor for the title after the unsaved-work prompt; Keep editing changes nothing. */
     public void requestExit() {
-        beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; },
+        beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; lessons = null; },
                 UiMessages.text("editor.menu.exit.keep_editing"), UiMessages.text("editor.menu.exit.save_and_exit"),
                 UiMessages.text("editor.menu.exit.exit_without_saving"));
     }

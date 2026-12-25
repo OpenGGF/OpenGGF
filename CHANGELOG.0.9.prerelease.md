@@ -15,6 +15,8 @@ matching area heading; see the
 - Keep music and sound effects at their own volumes when rewind ends.
   A channel borrowed by an effect could play a note from the level music
   at the effects volume, even with music muted.
+- Rewind no longer closes a Sonic 2 level when you let go while its music is
+  still loading.
 - Add Android 10 host support for immersive display, Back, frame pacing and audio.
   The Android launcher shows the current OpenGGF logo.
   Title screens and gameplay use fixed offsets for batched tile draws on Android,
@@ -159,7 +161,8 @@ matching area heading; see the
     copies between sprites, new looks and the ground.
   - Choose what a sprite does without code: enemies that throw things, bosses,
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
-    Enemies walk on your blocks and turn at them.
+    Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
+    from a list you can listen to.
   - Give characters, enemies and objects a new look by drawing over them.
   - Paint the ground and pull its shape up or down by hand, or use ready slopes.
   - Set goals and rules for a level, such as a time limit, rings or enemies
@@ -170,7 +173,8 @@ matching area heading; see the
   - Start from a template, follow a short tour, and recover unsaved work after
     a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
-    window and plays. Bundle several levels into a campaign, add your own music,
+    window and plays; later it starts from **Play** in **Mods**, and New Game
+    stays the original game. Bundle several levels into a campaign, add your own music,
     and share single sprites too.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.

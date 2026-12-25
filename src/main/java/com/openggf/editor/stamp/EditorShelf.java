@@ -78,6 +78,18 @@ public final class EditorShelf {
 
     public void place(Stamp stamp) { controller.beginStamp(stamp); }
 
+    // ------------------------------------------------------------------ ready-made pieces
+
+    private ReadyPieces pieces() { return controller.projects() == null ? ReadyPieces.NONE : controller.projects().readyPieces(); }
+
+    /** Pieces of the game's own acts that fit the open project as it is now. */
+    public List<Stamp> ready() {
+        return document() == null ? List.of() : pieces().fitting(document().level(), controller::createsObject);
+    }
+
+    /** The act a ready-made piece comes from, counted from 1; 0 for a stamp of the creator's own. */
+    public int act(Stamp stamp) { return pieces().act(stamp); }
+
     private void add(Stamp stamp) {
         if (contents().stamps().size() >= ProjectShelf.MAX_STAMPS)
             throw new IllegalStateException(UiMessages.text("editor.canvas.error.too_many_stamps", Map.of("limit", ProjectShelf.MAX_STAMPS)));

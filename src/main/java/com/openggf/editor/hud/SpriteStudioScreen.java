@@ -619,8 +619,9 @@ final class SpriteStudioScreen {
             String id = "setting." + index++;
             switch (setting.control()) {
                 case TOGGLE -> y = ui.toggle(id, x, y, w, setting.label(), setting.on(), () -> session.behaviour(setting.step().apply(1)));
-                case TEXT -> y = message(id, x, y, w, setting);
+                case TEXT -> y = worded(id, x, y, w, setting, Icon.RENAME, hud::editMessage);
                 case SPRITE -> y = partner(id, x, y, w, setting);
+                case SOUND -> y = worded(id, x, y, w, setting, Icon.SOUND, () -> hud.chooseSound(setting.moment()));
                 default -> y = ui.stepper(id, x, y, w, setting.label(), setting.value(), setting.control() == SpriteStudioBehaviours.Control.NUMBER ? setting.fill() : -1,
                         by -> session.behaviour(setting.step().apply(by)));
             }
@@ -665,16 +666,17 @@ final class SpriteStudioScreen {
                 : UiMessages.text("editor.sprite_studio.hint.partner"), x + 6, y + 2, w - 12, TEXT) + 4;
     }
 
-    private float message(String id, float x, float y, float w, SpriteStudioBehaviours.Setting setting) {
+    /** A setting that opens something to choose or type its words in. */
+    private float worded(String id, float x, float y, float w, SpriteStudioBehaviours.Setting setting, Icon icon, Runnable open) {
         float line = SpriteStudioUi.line() + 2;
         int rows = SpriteStudioUi.rows(setting.value(), w - 12);
         var row = new Rect(x, y, w, (SpriteStudioUi.rows(setting.label(), w - 26) + rows) * line + 9);
         ui.rowPlate(id, row);
         float next = ui.wrapped(setting.label(), ui.rightToLeft() ? x + 20 : x + 6, y + 4, w - 26, TEXT);
-        ui.icon(Icon.RENAME, ui.snap(ui.rightToLeft() ? x + 4 : row.right() - 16), ui.snap(y + 3), 12, 1);
+        ui.icon(icon, ui.snap(ui.rightToLeft() ? x + 4 : row.right() - 16), ui.snap(y + 3), 12, 1);
         ui.wrapped(setting.value(), x + 6, next + 2, w - 12, GOLD);
         if (ui.focused(id)) ui.focusFrame(row);
-        ui.add(id, row).run(hud::editMessage);
+        ui.add(id, row).run(open);
         return row.bottom() + 2;
     }
 

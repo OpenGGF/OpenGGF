@@ -298,7 +298,8 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
                 // Pow_ChkInvinc: boss music wins in all revisions. REV01 also
                 // retains the drowning track at air <= 12; REV00 lacks that gate.
                 boolean bossActive = services.levelEventProvider() instanceof AbstractLevelEventManager events
-                        && events.isBossActive();
+                        && events.isBossActive()
+                        || com.openggf.level.AuthoredRules.bossFight(services.levelManager());
                 RetailRomRevision revision = services.gameModule() != null
                         ? services.gameModule().getGameService(RetailRomRevision.class) : RetailRomRevision.UNKNOWN;
                 var drowning = player.getDrowningController();

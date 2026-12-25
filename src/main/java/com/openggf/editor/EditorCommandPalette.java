@@ -166,8 +166,8 @@ public final class EditorCommandPalette {
     /**
      * When a shared key reaches this command. Del, Esc and Enter each mean one thing per context;
      * {@code EditorInputHandler} picks the command, and the menu groups say which is which. Each
-     * context states the editor state it needs: a selected region, object placement mode and an
-     * active paste preview, each required ({@code TRUE}), excluded ({@code FALSE}) or not
+     * context states the editor state it needs: a selected region, object placement mode, an
+     * active paste preview and an open block, each required ({@code TRUE}), excluded ({@code FALSE}) or not
      * consulted ({@code null}).
      */
     public enum Context {
@@ -189,21 +189,29 @@ public final class EditorCommandPalette {
         /** A key that means one thing for objects and rings... */
         PLACEMENT_MODE(null, true, null),
         /** ...and another for terrain. */
-        TERRAIN_MODE(null, false, null);
+        TERRAIN_MODE(null, false, null),
+        /** For terrain, a key may mean one thing in the level view... */
+        TERRAIN_LEVEL_VIEW(null, false, null, false),
+        /** ...and another while a block or chunk is open. */
+        INSIDE_A_BLOCK(null, false, null, true);
 
-        private final Boolean region, objectMode, pastePreview;
+        private final Boolean region, objectMode, pastePreview, insideBlock;
 
-        Context(Boolean region, Boolean objectMode, Boolean pastePreview) {
+        Context(Boolean region, Boolean objectMode, Boolean pastePreview) { this(region, objectMode, pastePreview, null); }
+
+        Context(Boolean region, Boolean objectMode, Boolean pastePreview, Boolean insideBlock) {
             this.region = region;
             this.objectMode = objectMode;
             this.pastePreview = pastePreview;
+            this.insideBlock = insideBlock;
         }
 
         /** Whether a shortcut with this context reaches its command in the given editor state. */
-        public boolean matches(boolean regionSelected, boolean inObjectMode, boolean pastePreviewActive) {
+        public boolean matches(boolean regionSelected, boolean inObjectMode, boolean pastePreviewActive, boolean inBlock) {
             return (region == null || region == regionSelected)
                     && (objectMode == null || objectMode == inObjectMode)
-                    && (pastePreview == null || pastePreview == pastePreviewActive);
+                    && (pastePreview == null || pastePreview == pastePreviewActive)
+                    && (insideBlock == null || insideBlock == inBlock);
         }
     }
 
@@ -241,6 +249,10 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.DESCEND, "editor.editor_command_palette.edit_selected_block_chunk_z5bwyi", g, "Enter", Context.TERRAIN_NO_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.ASCEND, "editor.menu.action.ascend", g, "Esc", Context.NO_REGION_OR_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_LAYER, "editor.menu.action.toggle_layer", g, "L", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_GROUND_BRUSH, "editor.ground.action.brush", g, "G", Context.TERRAIN_LEVEL_VIEW));
+        d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_GROUND_SLOPES, "editor.ground.action.slopes", g, "", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.GROUND_LARGER, "editor.ground.action.larger", g, "", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.GROUND_SMALLER, "editor.ground.action.smaller", g, "", Context.ANY));
         g = Group.REGION;
         d.add(new Descriptor(EditorInputHandler.Action.SELECT_REGION_CORNER, "editor.menu.action.select_region_corner", g, "F6", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.COPY_REGION, "editor.editor_hud.copy_region_hskli7", g, "Ctrl+C", Context.ANY));
@@ -253,7 +265,7 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.FLOOD_FILL, "editor.editor_hud.flood_fill_at_cursor_17z3uvc", g, "", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.CLEAR_REGION, "editor.canvas.action.clear_selection", g, "Esc", Context.REGION_SELECTED_NO_PASTE_PREVIEW));
         g = Group.PATTERN;
-        d.add(new Descriptor(EditorInputHandler.Action.CYCLE_PATTERN_PALETTE, "editor.menu.action.cycle_pattern_palette", g, "G", Context.TERRAIN_MODE));
+        d.add(new Descriptor(EditorInputHandler.Action.CYCLE_PATTERN_PALETTE, "editor.menu.action.cycle_pattern_palette", g, "G", Context.INSIDE_A_BLOCK));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_PATTERN_PRIORITY, "editor.menu.action.toggle_pattern_priority", g, "T", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.CYCLE_COLLISION_MODE, "editor.menu.action.cycle_collision_mode", g, "V", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.INCREMENT_SOLID_TILE_INDEX, "editor.menu.action.increment_solid_tile_index", g, "]", Context.TERRAIN_MODE));
@@ -293,6 +305,8 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.SHOW_OR_HIDE_RINGS, "editor.canvas.action.hide_rings", g, "", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.SHOW_OR_HIDE_MARKS, "editor.canvas.action.hide_marks", g, "", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.BRING_EVERYTHING_BACK, "editor.canvas.action.bring_back", g, "Ctrl+Shift+L", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.SHOW_OVERVIEW, "editor.overview.title", g, "W", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_CORNER_MAP, "editor.overview.action.corner_map", g, "", Context.ANY));
         g = Group.PROJECT;
         d.add(new Descriptor(EditorInputHandler.Action.SAVE, "editor.editor_hud.save_project_1tfh0gm", g, "Ctrl+S", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.EXPORT, "editor.editor_hud.export_level_zarsqg", g, "Ctrl+Shift+E", Context.ANY));

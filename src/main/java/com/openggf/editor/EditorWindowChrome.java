@@ -89,6 +89,9 @@ public interface EditorWindowChrome extends AutoCloseable {
     /** Shows the stamps to choose from; false when this chrome has no page for them. */
     default boolean showStamps() { return false; }
 
+    /** Shows the whole level at once; false when this chrome has no page for it. */
+    default boolean showOverview() { return false; }
+
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
 
