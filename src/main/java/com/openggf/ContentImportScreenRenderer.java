@@ -1,6 +1,9 @@
 package com.openggf;
 
+import com.openggf.game.MasterTitleScreen.ModManagerView;
+import com.openggf.game.MenuChrome;
 import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.platform.image.PixelImage;
@@ -28,8 +31,8 @@ public final class ContentImportScreenRenderer implements AutoCloseable {
     private PixelImage cachedPreview;
     private int previewTextureId;
 
-    public void render(ContentImportScreen screen, float[] projection, int width) {
-        if (!screen.isOpen()) return;
+    /** The page's font, for a game that is shown on it. */
+    public MenuPixelFont font() {
         if (renderer == null) {
             var created = new TexturedQuadRenderer();
             var createdFont = new MenuPixelFont();
@@ -41,7 +44,14 @@ public final class ContentImportScreenRenderer implements AutoCloseable {
                 throw new IllegalStateException("Unable to render content import screen", failure);
             }
         }
+        return font;
+    }
+
+    public void render(ContentImportScreen screen, float[] projection, int width) {
+        if (!screen.isOpen()) return;
+        font();
         renderer.setProjectionMatrix(projection);
+        if (screen.session() != null) { renderSession(screen.session(), projection, width); return; }
         font.beginMegaBatch();
         screen.render(font, width);
         font.endMegaBatch();
@@ -59,6 +69,16 @@ public final class ContentImportScreenRenderer implements AutoCloseable {
         } else {
             releasePreviewTexture();
         }
+    }
+
+    /** Another process's game is 320 pixels wide, like the pages around it. */
+    private void renderSession(ModManagerView session, float[] projection, int width) {
+        releasePreviewTexture();
+        int margin = ContentImportScreen.sessionMargin(width);
+        if (margin > 0) MenuChrome.widePageFrame(font, width, margin);
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(-margin, width - margin, 0, LOGICAL_HEIGHT));
+        try { session.renderOn(renderer); }
+        finally { renderer.setProjectionMatrix(projection); }
     }
 
     private void syncPreviewTexture(PixelImage image) {

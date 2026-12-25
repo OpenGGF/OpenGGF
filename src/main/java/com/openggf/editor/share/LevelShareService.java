@@ -606,8 +606,8 @@ public final class LevelShareService {
         }
     }
 
-    /** Inspects {@code share-info.json} from an already-validated {@link PackedModAssetRoot}. */
-    public Optional<ShareInfo> inspectShareInfo(PackedModAssetRoot assets) throws IOException {
+    /** Inspects {@code share-info.json} from an already-validated package. */
+    public Optional<ShareInfo> inspectShareInfo(com.openggf.io.SnapshotModAssetRoot assets) throws IOException {
         Objects.requireNonNull(assets, "assets");
         if (!assets.validatedEntryNames().contains(SHARE_INFO_ENTRY)) {
             return Optional.empty();
@@ -617,7 +617,7 @@ public final class LevelShareService {
     }
 
     /** Reads the embedded {@code cover.png} inside a shared mod JAR if present. */
-    public Optional<PixelImage> readCover(PackedModAssetRoot assets) throws IOException {
+    public Optional<PixelImage> readCover(com.openggf.io.SnapshotModAssetRoot assets) throws IOException {
         Objects.requireNonNull(assets, "assets");
         if (!assets.validatedEntryNames().contains(COVER_ENTRY)) {
             return Optional.empty();

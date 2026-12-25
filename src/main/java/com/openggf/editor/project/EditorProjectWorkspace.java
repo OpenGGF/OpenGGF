@@ -75,6 +75,12 @@ public final class EditorProjectWorkspace {
         default void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
             throw new UnsupportedOperationException("Play as friend is unavailable");
         }
+        /** Whether this build opens files from others, and so a finished level, only outside its own process. */
+        default boolean sharesIsolated() { return false; }
+        default boolean canPlayIsolated() { return false; }
+        default void openIsolated(Path sharedJar, boolean play) {
+            throw new UnsupportedOperationException("This host opens packages itself");
+        }
         default void focusWorld(int x, int y) { }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
@@ -150,6 +156,12 @@ public final class EditorProjectWorkspace {
             @Override public void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
                 recordLevelShared();
                 host.playAsFriend(installedJar, modId, localKey);
+            }
+            @Override public boolean sharesIsolated() { return host.sharesIsolated(); }
+            @Override public boolean canPlayIsolated() { return host.canPlayIsolated(); }
+            @Override public void openIsolated(Path sharedJar, boolean play) {
+                recordLevelShared();
+                host.openIsolated(sharedJar, play);
             }
             @Override public int[] currentViewCenter() {
                 EditorCursorState cursor = host.cursor();

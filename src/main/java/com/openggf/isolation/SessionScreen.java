@@ -17,6 +17,7 @@ import com.openggf.game.MenuStyle;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.ModManagerScreen;
 import com.openggf.mods.ui.PlayerModBrowser;
 import com.openggf.platform.PlatformRuntime;
@@ -82,20 +83,44 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private long pairDeadline;
     private RomIdentity preferred;
     private SessionInput pulse;
+    /** The shared level being played. It has one game, no saves and nothing to set up. */
+    private SharedLevelCard level;
+    /** Set when this screen is there for one level only. */
+    private final SharedLevelCard only;
+    /** Shows what is in a file of the player's before anything is done with it. */
+    private final Consumer<Path> importer;
+    private String focusId;
+    private Path openFile;
 
-    public SessionScreen(PixelFont font, RomManager roms, AudioManager audio) {
+    public SessionScreen(PixelFont font, RomManager roms, AudioManager audio, Consumer<Path> importer) {
         this(font, audio, (PlayerPlatform) PlatformRuntime.host(),
-                new SessionLibrary((PlayerPlatform) PlatformRuntime.host(), roms));
+                new SessionLibrary((PlayerPlatform) PlatformRuntime.host(), roms), importer, null);
+        reload();
     }
 
     SessionScreen(PixelFont font, AudioManager audio, PlayerPlatform player, SessionLibrary library) {
+        this(font, audio, player, library, (Consumer<Path>) null, null);
+        reload();
+    }
+
+    /** Plays the level in {@code file} at once. */
+    SessionScreen(PixelFont font, AudioManager audio, PlayerPlatform player, SessionLibrary library,
+                  Path file, SharedLevelCard card) {
+        this(font, audio, player, library, (Consumer<Path>) null, card);
+        home();
+        play(SessionLibrary.local(file, Source.PICKED), card);
+    }
+
+    private SessionScreen(PixelFont font, AudioManager audio, PlayerPlatform player, SessionLibrary library,
+                          Consumer<Path> importer, SharedLevelCard only) {
         this.font = font;
         this.browserText = ModManagerScreenHost.textSink(font);
         this.audio = audio;
         this.player = player;
         this.library = library;
+        this.importer = importer;
+        this.only = only;
         profiles = new SessionProfiles(player.storage().files());
-        reload();
     }
 
     @Override public void setGameFilter(String game) {
@@ -152,7 +177,23 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
 
     private void reload() {
         group.clear();
-        read(library::list, result -> { listing = result; home(); }, FILE_FAILED);
+        read(library::list, result -> {
+            listing = result;
+            String id = focusId;
+            focusId = null;
+            home(listing.items().stream().filter(entry -> entry.id().equals(id)).findFirst().orElse(null));
+        }, FILE_FAILED);
+    }
+
+    @Override public void focusInstalled(String id) {
+        focusId = id;
+        if (work == null) reload();
+    }
+
+    @Override public void openFile(Path file) { openFile = file; }
+
+    @Override public boolean acceptsDrop() {
+        return game == null && work == null && browser == null && discover == null && pair == null && !picking;
     }
 
     private void page(String name, String detail, Runnable onBack) {
@@ -171,6 +212,11 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void home() { home(null); }
 
     private void home(Entry installed) {
+        if (only != null) {
+            page(only.title(), "", this::exit);
+            action(BACK, this::exit);
+            return;
+        }
         updateGameBadges();
         page(MODS.text(), group.isEmpty() ? ENTRY.text() : GROUP_INFO.text(), this::exit);
         if (!group.isEmpty()) {
@@ -356,6 +402,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     }
 
     private void options(Entry entry, Runnable parent) {
+        if (entry.level() != null) { levelOptions(entry, parent); return; }
         page(entry.label(), entry.unavailable() ? REJECTED.text() : entry.version(), parent);
         if (!entry.unavailable() && entry.origin() != Source.INCLUDED && !player.acceptsCreatorCode()) {
             message = DATA_ONLY.text();
@@ -379,6 +426,35 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             action(UNINSTALL, () -> confirm(REMOVE_CONFIRM, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
         }
         action(BACK, parent);
+    }
+
+    private void levelOptions(Entry entry, Runnable parent) {
+        var card = entry.level();
+        page(card.title(), UiMessages.text("share.import.shared_by", Map.of("author", card.author())), parent);
+        action(PLAY, () -> {
+            if (availableGames().contains(card.game().romGame().identity())) play(entry, card);
+            else locateRom = card.game().code();
+        });
+        if (!availableGames().contains(card.game().romGame().identity())) message = SharedLevels.needsRom(card.game());
+        if (library.removable(entry)) {
+            action(UNINSTALL, () -> confirm(REMOVE_LEVEL, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
+        }
+        action(BACK, parent);
+    }
+
+    /** Everything a shared level needs is known: its own game, and no save. */
+    private void play(Entry entry, SharedLevelCard card) {
+        if (player.sessionLauncher() == null) { failed(NO_LEVELS); return; }
+        trial = true;
+        read(() -> {
+            library.list(); // Withdrawals apply to files from anywhere.
+            var plan = library.prepare(List.of(entry), List.of(card.game().romGame().identity()), false, true);
+            if (!plan.artifacts().get(0).sha256().equals(card.sha256())) throw new IOException("Package changed");
+            return plan;
+        }, plan -> {
+            level = card;
+            launch(plan, false);
+        }, LEVEL_REFUSED);
     }
 
     private void install(Entry entry) {
@@ -417,6 +493,11 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (closed) return;
         picking = false;
         if (paths.isEmpty()) return;
+        if (importer != null && paths.size() == 1) { importer.accept(paths.get(0)); return; }
+        choose(paths);
+    }
+
+    private void choose(List<Path> paths) {
         try {
             List<Entry> picked = paths.stream().limit(SessionPlan.MAX_PACKAGES)
                     .map(path -> SessionLibrary.local(path, Source.PICKED)).toList();
@@ -600,6 +681,13 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     private void pause() {
         paused = true;
         game.pause(true);
+        if (level != null) {
+            page(level.title(), PAUSED.text(), this::resume);
+            action(RESUME, this::resume);
+            action(LEAVE_LEVEL, () -> { paused = false; game.finish(); });
+            if (game.audioUnavailable()) message = MUTED.text();
+            return;
+        }
         page(PAUSED.text(), trial ? TRIAL.text() : PROFILE.text() + "  " + game.saveProfile().substring(0, 12), this::resume);
         action(RESUME, this::resume);
         if (pair == null) {
@@ -628,8 +716,19 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             case CANCELLED, FINISHED, FAILED, TIMEOUT -> {
                 var terminal = game.state();
                 var stage = game.stage();
+                boolean shared = level != null;
                 cleanupGame();
+                if (only != null && terminal == SessionClient.State.CANCELLED) { exit(); return true; }
                 home();
+                if (shared) {
+                    message = switch (terminal) {
+                        case FAILED -> (stage == SessionClient.Stage.LAUNCH ? NO_LEVELS
+                                : stage == SessionClient.Stage.LOAD_PACKAGE ? LEVEL_REFUSED : LEVEL_STOPPED).text();
+                        case TIMEOUT -> TIMEOUT.text();
+                        default -> "";
+                    };
+                    return true;
+                }
                 message = switch (terminal) {
                     case FAILED -> switch (stage) {
                         case OPEN_SAVE -> SAVE_FULL.text();
@@ -678,6 +777,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
 
     private void cleanupGame() {
         typing = false;
+        level = null;
         if (game != null) {
             game.close();
             game = null;
@@ -695,6 +795,12 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
         if (work != null) {
             if (MenuInput.back(input) || p.backClick()) exit();
             else poll();
+            return;
+        }
+        if (openFile != null) {
+            var file = openFile;
+            openFile = null;
+            choose(List.of(file));
             return;
         }
         if (picking) {
@@ -787,8 +893,9 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
     @Override public void render() {
         if (discover != null) { discover.render(browserText, gameBadges, tick); return; }
         if (browser != null) { browser.render(font, 320); return; }
-        String busy = work != null || picking ? PROGRESS.text()
-                : game != null && !paused ? (game.state() == SessionClient.State.SAVING ? SAVING : LOADING).text() : null;
+        String busy = work != null || picking ? (only != null ? STARTING_LEVEL : PROGRESS).text()
+                : game != null && !paused ? (game.state() == SessionClient.State.SAVING ? SAVING
+                        : level != null ? STARTING_LEVEL : LOADING).text() : null;
         String count = rows.size() > VISIBLE ? (focus + 1) + "/" + rows.size() : null;
         int titleWidth = count == null ? 300 : 280 - MenuChrome.compactWidth(count);
         MenuChrome.page(font, 320, MenuStyle.pageText(title, titleWidth, 1f, tick), count,

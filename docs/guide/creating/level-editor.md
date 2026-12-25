@@ -615,14 +615,18 @@ Choose **Share level** in the project menu to make one file that works on its ow
 4. Choose **Create shared file**, then **Play it as a friend would** to try the
    finished file yourself, and **Show file** to find it.
 
-Your friend drops the file on the OpenGGF window and can play it at once. They need
-OpenGGF and their own ROM of the same game. The file holds your level, sprites, looks
-and music. It contains no code.
+Your friend drops the file on the OpenGGF window and can play it at once with
+**Play now**, or keep it with **Add to my mods**. They need OpenGGF and their own ROM of
+the same game. The file holds your level, sprites, looks and music. It contains no code.
+
+OpenGGF plays files from other people in a protected process of its own. For now only
+the Linux download has it. On another system the page says so when the file is dropped,
+and your friend can still open the level in the editor if you allowed remixes.
+
 Music and pictures that replace ones from the game do so only in your levels. The rest
-of your friend's game stays as it was: **New Game** still starts the original game, even
-while your level is switched on. To play your level again, they open **Mods**, choose it
-and press **Play**. It keeps no save. At the end,
-or after GAME OVER, they are back at the OpenGGF title.
+of your friend's game stays as it was: **New Game** still starts the original game. To play
+your level again, they open **Mods**, choose it and press **Play**. It keeps no save. At
+the end, or after GAME OVER, they are back where they started it.
 
 **Share bundle** puts several levels into one file, in the order you set under
 **Campaign levels**. **Level music** picks a track from the game by name, or adds your

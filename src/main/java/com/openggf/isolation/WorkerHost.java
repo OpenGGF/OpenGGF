@@ -55,6 +55,9 @@ public final class WorkerHost implements ModExecutionHost, RomImageCatalogue.Pro
         window.observeControls(menu, rewind);
     }
 
+    /** The shared level that this process was started for was left or finished. */
+    public void levelsOver() { window.over(); }
+
     public List<ModDescriptor> mods() { return payload.mods(); }
     @Override public RomImageCatalogue images() { return payload.catalogue(); }
     @Override public Role modRole() { return Role.WORKER; }

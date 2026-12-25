@@ -3396,9 +3396,21 @@ public class MasterTitleScreen {
         return modManagerScreen == null ? null : modManagerScreen.reloadSelection();
     }
 
+    void showInMods(String id) {
+        if (modManagerScreen == null) openModManager();
+        if (modManagerScreen != null) modManagerScreen.focusInstalled(id);
+    }
+
     void reopenModManager(String selectedId) {
         openModManager();
         if (modManagerScreen != null) modManagerScreen.focusInstalled(selectedId);
+    }
+
+    /** Opens the page of one package in the mod manager. */
+    void openModFile(java.nio.file.Path file) {
+        if (askToEndSuspended(UiMessages.text("hub.ui.changing_mods_ends_it"), () -> openModFile(file))) return;
+        if (modManagerScreen == null) openModManager(null);
+        if (modManagerScreen != null) modManagerScreen.openFile(file);
     }
 
     private void openModManager(String gameId) {
@@ -3579,7 +3591,8 @@ public class MasterTitleScreen {
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
+                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null
+                && (modManagerScreen == null || modManagerScreen.acceptsDrop())
                 && playbackBrowser == null && catalogLoad == null;
     }
 
@@ -3589,6 +3602,10 @@ public class MasterTitleScreen {
         default Image detailCover() { return null; }
         default String reloadSelection() { return null; }
         default void focusInstalled(String id) { }
+        /** Shows what can be done with a package that is not installed. */
+        default void openFile(java.nio.file.Path file) { }
+        /** Whether a file can be dropped on the window while this is open. */
+        default boolean acceptsDrop() { return false; }
         default void setGameFilter(String gameId) { }
         default void setCartridgeAvailability(Map<String, Boolean> availability) { }
         default String consumeLocateRomRequest() { return null; }

@@ -764,6 +764,10 @@
   "@share.error.import_too_big": {
     "description": "User error when a dropped mod or archive exceeds size limits"
   },
+  "share.error.import_zipped_mod": "Unpack this ZIP first, then drop the mod that is in it.",
+  "@share.error.import_zipped_mod": {
+    "description": "Shown when a mod is dropped inside a ZIP file"
+  },
   "share.error.audio_damaged": "That music can't be played. Save it as a 16-bit WAV or an OGG Vorbis file.",
   "@share.error.audio_damaged": {
     "description": "User error when a custom WAV or OGG music file fails audio decoding"
@@ -848,9 +852,13 @@
       }
     }
   },
-  "share.result.friend_hint": "Your friend drops this file on the OpenGGF window and plays.",
+  "share.result.friend_hint": "Your friend drops it on the OpenGGF window and plays.",
   "@share.result.friend_hint": {
     "description": "One-line instruction on the Share result page telling the creator what their friend does with the file"
+  },
+  "share.result.not_playable_here": "The file is ready. This OpenGGF can't play it on this computer, but your friends' may.",
+  "@share.result.not_playable_here": {
+    "description": "Status line after sharing a level, in a version that cannot play shared levels"
   },
   "share.result.status_installed": "It is in your mods now.",
   "@share.result.status_installed": {
@@ -868,7 +876,7 @@
   "@share.result.add_to_mods": {
     "description": "Primary action button installing and enabling the shared file in the local mods folder"
   },
-  "share.result.add_to_mods_note": "Play it from the start menu whenever you like",
+  "share.result.add_to_mods_note": "Keep it and play it any time",
   "@share.result.add_to_mods_note": {
     "description": "Consequence line under Add to my mods"
   },
@@ -1244,15 +1252,6 @@
   "@share.import.replaces_older": {
     "description": "Status notice on the drop screen explaining that updating replaces the older installed copy of this level"
   },
-  "share.import.missing_game_file_update": "You need your {game} ROM to play it. Update replaces the older copy.",
-  "@share.import.missing_game_file_update": {
-    "description": "Status notice on the drop screen when updating an installed editor level whose required ROM or disc is missing",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
   "share.import.conflict_non_editor": "You have a different mod with the same ID, so this one can't be added.",
   "@share.import.conflict_non_editor": {
     "description": "Warning notice on the drop screen when an existing code or non-editor mod already uses the same ID as a dropped shared level"
@@ -1293,14 +1292,45 @@
   "@share.import.adding_please_wait": {
     "description": "Status line on the drop screen while a no-code shared level is being added to the mods folder"
   },
-  "share.import.missing_game_file": "You need your {game} ROM to play it. You can add it now anyway.",
-  "@share.import.missing_game_file": {
-    "description": "Notice on the drop screen when the required ROM or disc for a shared level is not configured yet",
+  "share.import.level_heading": "A level for you to play",
+  "@share.import.level_heading": {
+    "description": "Page heading when a dropped file holds one level that a friend made"
+  },
+  "share.import.levels_heading": "Levels for you to play",
+  "@share.import.levels_heading": {
+    "description": "Page heading when a dropped file holds several levels that a friend made"
+  },
+  "share.import.level_subtitle": "Play now, or keep it in your mods.",
+  "@share.import.level_subtitle": {
+    "description": "Line under the heading of the page for a dropped shared level"
+  },
+  "share.import.needs_rom": "You need your {game} ROM to play it. Put the file in {folder}",
+  "@share.import.needs_rom": {
+    "description": "Notice for a shared level whose game is missing. The message ends with the path of the folder that OpenGGF searches",
     "placeholders": {
       "game": {
         "type": "String"
+      },
+      "folder": {
+        "type": "String"
       }
     }
+  },
+  "share.import.no_isolation": "This OpenGGF can't play levels from others on this computer.",
+  "@share.import.no_isolation": {
+    "description": "Shown before the player tries, where the protected process for files from other people is not available"
+  },
+  "share.import.no_isolation_detail": "Levels from others run in a protected process, which this version does not have here. If the author allows it, you can still open the level in the editor.",
+  "@share.import.no_isolation_detail": {
+    "description": "Explanation on the page of a dropped shared level that cannot be played in this version"
+  },
+  "share.import.nothing_to_edit": "There is no level in this file that you can edit.",
+  "@share.import.nothing_to_edit": {
+    "description": "Error after Edit a copy, when the dropped file is another kind of mod"
+  },
+  "share.import.package_caps": "SHARED FILE",
+  "@share.import.package_caps": {
+    "description": "Tag for a dropped file whose contents are unknown because it cannot be opened safely"
   },
   "share.import.shared_by": "By {author}",
   "@share.import.shared_by": {

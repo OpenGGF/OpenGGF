@@ -16,6 +16,13 @@ public final class TitleContentImportAccess {
 
     public static void openMods(MasterTitleScreen screen) { Objects.requireNonNull(screen).openModManager(); }
 
+    public static void openModFile(MasterTitleScreen screen, java.nio.file.Path file) {
+        Objects.requireNonNull(screen).openModFile(file);
+    }
+
+    /** Shows an installed package in the mod manager, which may be open already. */
+    public static void showInMods(MasterTitleScreen screen, String id) { Objects.requireNonNull(screen).showInMods(id); }
+
     public static String reloadSelection(MasterTitleScreen screen) { return screen.modReloadSelection(); }
 
     public static void reopenMods(MasterTitleScreen screen, String id) { screen.reopenModManager(id); }
