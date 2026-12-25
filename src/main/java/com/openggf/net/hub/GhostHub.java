@@ -280,10 +280,15 @@ public final class GhostHub {
     }
 
     public void onAttemptStart(int slot, int attemptId) {
+        onAttemptStart(slot, attemptId, Long.MAX_VALUE);
+    }
+
+    /** @see GhostStreamValidator#onAttemptStart(int, long) */
+    void onAttemptStart(int slot, int attemptId, long possibleStartMillis) {
         Player player = players.get(slot);
         if (player != null) {
             player.last = null; player.previous = null;
-            player.validator.onAttemptStart(attemptId);
+            player.validator.onAttemptStart(attemptId, possibleStartMillis);
         }
     }
 

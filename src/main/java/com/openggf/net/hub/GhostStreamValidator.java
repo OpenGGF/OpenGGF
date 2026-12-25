@@ -19,6 +19,8 @@ public final class GhostStreamValidator {
     public static final int MAX_FRAME_LEAD = 12;
     public static final long PACING_WARMUP_MILLIS = 3000;
     public static final int PACING_MIN_FPS = 54;
+    /** How long before the host heard {@code AttemptStart} the attempt may really have begun. */
+    public static final long MAX_START_DELAY_MILLIS = 2000;
 
     private int swapFirst = -1, swapLast;
     private com.openggf.net.protocol.ControlMessage.SwapTarget swapTarget;
@@ -32,6 +34,10 @@ public final class GhostStreamValidator {
     private final java.util.Map<Integer, Checkpoint> checkpointReceipts = new java.util.HashMap<>();
     void requireCheckpointReceipts(boolean required) { checkpointReceiptsRequired = required; }
     boolean checkpoint(int attempt, int frame, int progress, int x, int y) {
+        if (attemptStarted && attempt == currentAttemptId && rejectedStreamEnd > 0
+                && frame >= nextExpectedFrameIndex && frame <= rejectedStreamEnd + MAX_FRAME_LEAD) {
+            return false; // Belongs to frames already rejected and counted.
+        }
         if (!attemptStarted || attempt != currentAttemptId || !checkpointReceiptsRequired
                 || frame < nextExpectedFrameIndex || frame > nextExpectedFrameIndex + MAX_FRAME_LEAD
                 || progress < 1 || progress > 15 || checkpointReceipts.containsKey(frame)
@@ -55,7 +61,12 @@ public final class GhostStreamValidator {
 
     private int currentAttemptId = Integer.MIN_VALUE;
     private int nextExpectedFrameIndex;
-    private long attemptFirstSeenMillis;
+    /** How far a stream rejected for running early has carried on, or -1 for none. */
+    private int rejectedStreamEnd = -1;
+    /** When the host heard AttemptStart, and the earliest the attempt can have begun. */
+    private long attemptHeardMillis, earliestStartMillis;
+    /** When the attempt began, as far as its frames show. Rate and pacing count from here. */
+    private long attemptStartMillis;
     private boolean attemptFlagged;
     private boolean attemptStarted;
     private GhostFrame previousFrame;
@@ -76,8 +87,18 @@ public final class GhostStreamValidator {
         profile = profileOrNull;
     }
 
-    /** Anchors stream pacing to the server-observed control message, not first data. */
+    /** Starts an attempt that cannot have begun before its {@code AttemptStart} was heard. */
     public void onAttemptStart(int attemptId) {
+        onAttemptStart(attemptId, Long.MAX_VALUE);
+    }
+
+    /**
+     * Anchors stream pacing to the server-observed control message, not first data. A stalled
+     * connection delivers that message late with the frames queued behind it, so those frames may
+     * move the start back: never before {@code possibleStartMillis}, when the round allowed
+     * attempts, nor by more than {@link #MAX_START_DELAY_MILLIS}.
+     */
+    public void onAttemptStart(int attemptId, long possibleStartMillis) {
         if (attemptId <= currentAttemptId) {
             violate("attempt-order", "attempt " + attemptId
                     + " did not advance past " + currentAttemptId);
@@ -85,7 +106,10 @@ public final class GhostStreamValidator {
         }
         currentAttemptId = attemptId;
         nextExpectedFrameIndex = 0;
-        attemptFirstSeenMillis = wallClockMillis.getAsLong();
+        rejectedStreamEnd = -1;
+        attemptHeardMillis = attemptStartMillis = wallClockMillis.getAsLong();
+        earliestStartMillis = Math.clamp(possibleStartMillis,
+                attemptHeardMillis - MAX_START_DELAY_MILLIS, attemptHeardMillis);
         attemptFlagged = false;
         attemptStarted = true;
         previousFrame = null;
@@ -110,26 +134,34 @@ public final class GhostStreamValidator {
         if (!attemptStarted || batch.attemptId() != currentAttemptId) {
             return violate("attempt-start", "stream arrived without matching AttemptStart");
         }
+        double availableTokens = availableRateTokens(now);
         if (batch.startFrameIndex() != nextExpectedFrameIndex) {
+            if (rejectedStreamEnd > 0 && batch.startFrameIndex() == rejectedStreamEnd
+                    && availableTokens >= batch.frameCount()) {
+                // The sender cannot know its stream was rejected. Carrying on at a playable rate
+                // is the same fault, already counted; the attempt has lost its finish evidence.
+                rejectedStreamEnd += batch.frameCount();
+                spendRateTokens(availableTokens, batch.frameCount(), now);
+                return Verdict.DROP;
+            }
             return violate("frame-gap", "expected frame " + nextExpectedFrameIndex
                     + " got " + batch.startFrameIndex());
         }
 
-        long elapsed = Math.max(0, now - attemptFirstSeenMillis);
-        long maxProgress = MAX_FRAME_LEAD
-                + elapsed * RATE_REFILL_PER_SECOND / 1000;
         long proposedProgress = (long) nextExpectedFrameIndex + batch.frameCount();
-        if (proposedProgress > maxProgress) {
+        long startMillis = attemptStartMillis;
+        if (proposedProgress > MAX_FRAME_LEAD) {
+            startMillis = Math.min(startMillis,
+                    now - millisToPlay(proposedProgress - MAX_FRAME_LEAD));
+        }
+        if (startMillis < earliestStartMillis) {
+            rejectedStreamEnd = batch.startFrameIndex() + batch.frameCount();
             return violate("rate-cap", "attempt " + currentAttemptId + " advanced to "
-                    + proposedProgress + " frames after " + elapsed + " ms");
+                    + proposedProgress + " frames after "
+                    + Math.max(0, now - earliestStartMillis) + " ms");
         }
+        rejectedStreamEnd = -1;
 
-        double availableTokens = rateTokens;
-        if (rateLastRefillMillis != Long.MIN_VALUE && now > rateLastRefillMillis) {
-            availableTokens = Math.min(RATE_BURST_FRAMES,
-                    availableTokens + (now - rateLastRefillMillis)
-                            * RATE_REFILL_PER_SECOND / 1000.0);
-        }
         if (availableTokens < batch.frameCount()) {
             return violate("rate-cap",
                     "sustained frame rate above " + RATE_REFILL_PER_SECOND + "/s");
@@ -231,13 +263,11 @@ public final class GhostStreamValidator {
         savedAnchors.clear(); savedAnchors.addAll(nextSavedAnchors);
         resetsByProgress.clear(); resetsByProgress.putAll(nextResets); anchors.clear(); anchors.putAll(nextAnchors);
         previousFrame = previous;
+        attemptStartMillis = startMillis;
         streamDigest.update(frameData);
         nextExpectedFrameIndex = batch.startFrameIndex() + batch.frameCount();
         checkpointReceipts.keySet().removeIf(frame -> frame < nextExpectedFrameIndex);
-        rateTokens = availableTokens - batch.frameCount();
-        if (rateLastRefillMillis == Long.MIN_VALUE || now > rateLastRefillMillis) {
-            rateLastRefillMillis = now;
-        }
+        spendRateTokens(availableTokens, batch.frameCount(), now);
 
         if (pacingFlagged(now)) {
             return violationCount >= KICK_THRESHOLD ? Verdict.KICK : Verdict.ACCEPT_FLAGGED;
@@ -251,8 +281,12 @@ public final class GhostStreamValidator {
         long now = wallClockMillis.getAsLong();
         if (!attemptStarted || attemptId != currentAttemptId || finishFrame < 0
                 || nextExpectedFrameIndex != finishFrame + 1) {
-            violate("finish-evidence", "attempt " + attemptId + " expected through frame "
-                    + finishFrame + " but received " + nextExpectedFrameIndex);
+            boolean alreadyCounted = attemptStarted && attemptId == currentAttemptId
+                    && rejectedStreamEnd > 0 && rejectedStreamEnd == finishFrame + 1;
+            if (!alreadyCounted) {
+                violate("finish-evidence", "attempt " + attemptId + " expected through frame "
+                        + finishFrame + " but received " + nextExpectedFrameIndex);
+            }
             return false;
         }
         if (pacingFlagged(now) || attemptFlagged) {
@@ -281,7 +315,8 @@ public final class GhostStreamValidator {
     boolean plausibleClockStart(int clockStart, long scheduledGo) {
         // Allow two seconds of transport/load skew, but never discard an arbitrary
         // prefix of the hub's contiguous validated stream as an alleged countdown.
-        long lead = Math.max(0, scheduledGo - attemptFirstSeenMillis);
+        // Measured from the message, not the inferred start, which the sender's frames can move.
+        long lead = Math.max(0, scheduledGo - attemptHeardMillis);
         return clockStart <= MAX_FRAME_LEAD + (lead + 2000) * RATE_REFILL_PER_SECOND / 1000;
     }
 
@@ -294,7 +329,7 @@ public final class GhostStreamValidator {
     }
 
     private boolean pacingFlagged(long now) {
-        long elapsed = Math.max(0, now - attemptFirstSeenMillis);
+        long elapsed = Math.max(0, now - attemptStartMillis);
         if (elapsed <= PACING_WARMUP_MILLIS
                 || nextExpectedFrameIndex >= elapsed * PACING_MIN_FPS / 1000) {
             return attemptFlagged;
@@ -306,6 +341,24 @@ public final class GhostStreamValidator {
                     + nextExpectedFrameIndex * 1000L / Math.max(elapsed, 1) + " fps");
         }
         return true;
+    }
+
+    private double availableRateTokens(long now) {
+        if (rateLastRefillMillis == Long.MIN_VALUE || now <= rateLastRefillMillis) return rateTokens;
+        return Math.min(RATE_BURST_FRAMES, rateTokens + (now - rateLastRefillMillis)
+                * RATE_REFILL_PER_SECOND / 1000.0);
+    }
+
+    private void spendRateTokens(double available, int frames, long now) {
+        rateTokens = available - frames;
+        if (rateLastRefillMillis == Long.MIN_VALUE || now > rateLastRefillMillis) {
+            rateLastRefillMillis = now;
+        }
+    }
+
+    /** Wall time that {@code frames} need at the fastest accepted rate. */
+    private static long millisToPlay(long frames) {
+        return (frames * 1000 + RATE_REFILL_PER_SECOND - 1) / RATE_REFILL_PER_SECOND;
     }
 
     private Verdict violate(String kind, String detail) {

@@ -247,4 +247,81 @@ class TestGhostStreamValidator {
                 v.onBatch(batch(1, 0, frames(100, 2, 3))));
         assertFalse(v.hasFinishEvidence(1, 2, hash(frames(100, 2, 3))));
     }
+
+    /** A start heard {@code delay} ms late, with every frame played meanwhile behind it. */
+    private GhostStreamValidator heardLate(long delay, int frames) {
+        GhostStreamValidator v = validator(PROFILE);
+        v.onAttemptStart(1, now - delay);
+        for (int index = 0; index < frames; index += 3) {
+            assertEquals(GhostStreamValidator.Verdict.ACCEPT,
+                    v.onBatch(batch(1, index, frames(100 + index * 2, 2, 3))));
+        }
+        return v;
+    }
+
+    @Test
+    void lateStartAllowsOnlyTheFramesThatFitTheDelay() {
+        GhostStreamValidator v = heardLate(1_000, 78); // 12 + 1000 ms at 66/s
+        assertEquals(GhostStreamValidator.Verdict.DROP, v.onBatch(batch(1, 78, frames(256, 2, 3))));
+        assertEquals(List.of("rate-cap"), violations);
+    }
+
+    @Test
+    void lateStartAllowanceStopsAtTwoSeconds() {
+        GhostStreamValidator v = heardLate(60_000, 144); // 12 + 2000 ms at 66/s
+        assertEquals(GhostStreamValidator.Verdict.DROP, v.onBatch(batch(1, 144, frames(388, 2, 3))));
+        assertEquals(List.of("rate-cap"), violations);
+    }
+
+    @Test
+    void slowMotionIsMeasuredFromTheMovedStart() {
+        // 144 frames need two seconds before the message, so 3.5 s later is 5.5 s of play.
+        GhostStreamValidator v = heardLate(2_000, 144);
+        now += 3_500;
+        assertEquals(GhostStreamValidator.Verdict.ACCEPT_FLAGGED,
+                v.onBatch(batch(1, 144, frames(388, 2, 3))));
+        assertEquals(List.of("pacing"), violations);
+    }
+
+    @Test
+    void movedStartDoesNotLengthenTheAllowedCountdown() {
+        long go = now;
+        GhostStreamValidator onTime = heardLate(0, 0);
+        GhostStreamValidator late = heardLate(2_000, 144);
+        for (GhostStreamValidator v : List.of(onTime, late)) {
+            assertTrue(v.plausibleClockStart(144, go));
+            assertFalse(v.plausibleClockStart(145, go));
+        }
+    }
+
+    @Test
+    void onlyAnEarlyStreamMayCarryOnAfterRejection() {
+        GhostStreamValidator v = validator(PROFILE);
+        v.onAttemptStart(1);
+        v.onBatch(batch(1, 0, frames(100, 2, 3)));
+        GhostStreamValidator.Verdict last = null;
+        for (int i = 0; i < GhostStreamValidator.KICK_THRESHOLD; i++) {
+            now += 50;
+            last = v.onBatch(batch(1, 3 + i * 3, frames(1_000, 2, 3)));
+        }
+        assertEquals(GhostStreamValidator.Verdict.KICK, last, "a teleporting stream");
+        assertEquals("speed", violations.getFirst());
+    }
+
+    @Test
+    void streamContinuingPastARejectedBatchIsOneViolation() throws Exception {
+        GhostStreamValidator v = heardLate(0, 12);
+        for (int index = 12; index < 120; index += 3) {
+            assertEquals(GhostStreamValidator.Verdict.DROP,
+                    v.onBatch(batch(1, index, frames(100 + index * 2, 2, 3))));
+        }
+        assertFalse(v.hasFinishEvidence(1, 119, hash(frames(100, 2, 120))));
+        assertEquals(List.of("rate-cap"), violations);
+
+        v.onBatch(batch(1, 200, frames(500, 2, 3)));
+        assertEquals(List.of("rate-cap", "frame-gap"), violations, "a jump is a new fault");
+        v.onAttemptStart(2);
+        v.onBatch(batch(2, 120, frames(340, 2, 3)));
+        assertEquals(3, violations.size(), "a new attempt forgets the old stream");
+    }
 }

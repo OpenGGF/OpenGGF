@@ -100,10 +100,14 @@ public final class HostRoundEngine {
         if (phase != Phase.COUNTDOWN && phase != Phase.RUNNING) return false;
         if (!entrants.containsKey(id) || started.containsKey(id) || out.containsKey(id)) return false;
         if (now > countdownEndsAt + 2000) { out.put(id, "DNS"); return false; }
-        // Arena AttemptStart is sent at release, before the native countdown's GO.
-        if (now < countdownEndsAt - ("ARENA".equals(config.trackKind()) ? 4000 : 0)) return false;
+        if (now < attemptsOpenMillis()) return false;
         started.put(id, attempt);
         return true;
+    }
+    /** The first moment this round accepts an attempt. */
+    long attemptsOpenMillis() {
+        // Arena AttemptStart is sent at release, before the native countdown's GO.
+        return countdownEndsAt - (competition() && "ARENA".equals(config.trackKind()) ? 4000 : 0);
     }
     void forfeit(String id, String reason) {
         if (competition() && entrants.containsKey(id) && !bests.containsKey(id))

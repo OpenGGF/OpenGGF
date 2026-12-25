@@ -1542,7 +1542,7 @@ public final class RoomHost {
         }
         member.refusedAttemptId = -1;
         member.activeAttemptId = attemptId;
-        hub.onAttemptStart(member.slot, attemptId);
+        hub.onAttemptStart(member.slot, attemptId, round.attemptsOpenMillis());
     }
 
     private void resetAttempt(Member member, int attemptId) {
